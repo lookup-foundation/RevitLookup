@@ -36,9 +36,6 @@ internal sealed partial class McpPageViewModel(AiClientSettings settings, McpSer
     /// <inheritdoc />
     public override Symbol Icon => Symbol.PlugConnected;
 
-    /// <inheritdoc />
-    public override bool HasDefaults => false;
-
     /// <summary>
     ///     Gets the clients on this computer.
     /// </summary>

@@ -15,7 +15,9 @@
 using Avalonia.Media;
 using RevitLookup.Contracts.Geometry;
 using RevitLookup.Desktop.Geometry;
+using RevitLookup.Desktop.Geometry.Options;
 using RevitLookup.Desktop.Tests.Inspector;
+using RevitLookup.Playground.Revit.Sessions;
 using TUnit.Core.Executors;
 
 namespace RevitLookup.Desktop.Tests.Geometry;
@@ -33,8 +35,8 @@ internal sealed class DrawnShapesTests
         var options = desktop.GetOptions(ShapeKind.BoundingBox);
 
         // Act
-        options.Parts[0].Color = Color.Parse("#112233");
-        options.Parts[2].IsVisible = false;
+        options.GetColors(ColorSet.Light).Parts[0].Color = Color.Parse("#112233");
+        options.GetColors(ColorSet.Light).Parts[2].IsVisible = false;
         await WaitForLookAsync(desktop, cancellationToken);
 
         // Assert
@@ -83,11 +85,57 @@ internal sealed class DrawnShapesTests
         var countBefore = desktop.Requests!.Count("geometry/draw");
 
         // Act
-        desktop.GetOptions(ShapeKind.Solid).Parts[0].Color = Color.Parse("#112233");
+        desktop.GetOptions(ShapeKind.Solid).GetColors(ColorSet.Light).Parts[0].Color = Color.Parse("#112233");
         ConnectedDesktop.Settle();
 
         // Assert
         await Assert.That(desktop.Requests.Count("geometry/draw")).IsEqualTo(countBefore);
+    }
+
+    [Test]
+    [Arguments(ThemeOption.Light, 1)]
+    [Arguments(ThemeOption.Dark, 0)]
+    public async Task Look_ColorForOtherBackground_SendsNoRequest(ThemeOption theme, int otherIndex, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, prepare: desktop => desktop.Addin.Revit.ThemeOption = theme);
+        await desktop.ShowDoorAsync(cancellationToken);
+        var countBefore = desktop.Requests!.Count("geometry/draw");
+
+        // Act
+        desktop.GetOptions(ShapeKind.BoundingBox).GetColors(ColorSet.All[otherIndex]).Parts[0].Color = Color.Parse("#112233");
+        ConnectedDesktop.Settle();
+
+        // Assert
+        await Assert.That(desktop.Requests.Count("geometry/draw")).IsEqualTo(countBefore);
+        await Assert.That(ReadColors(desktop)).IsEqualTo(GetColors(ColorSet.All[1 - otherIndex]));
+    }
+
+    [Test]
+    public async Task Look_BackgroundOfRevitChanges_HasColorsForBackground(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, prepare: static desktop => desktop.Addin.Revit.ThemeOption = ThemeOption.Light);
+        await desktop.ShowDoorAsync(cancellationToken);
+
+        // Act
+        var lightColors = ReadColors(desktop);
+        desktop.Addin.Revit.ThemeOption = ThemeOption.Dark;
+        await ConnectedDesktop.WaitAsync(() => ReadColors(desktop) != lightColors, cancellationToken);
+        await WaitForLookAsync(desktop, cancellationToken);
+        var darkColors = ReadColors(desktop);
+        desktop.Addin.Revit.ThemeOption = ThemeOption.Light;
+        await ConnectedDesktop.WaitAsync(() => ReadColors(desktop) != darkColors, cancellationToken);
+        await WaitForLookAsync(desktop, cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(lightColors).IsEqualTo(GetColors(ColorSet.Light));
+            await Assert.That(darkColors).IsEqualTo(GetColors(ColorSet.Dark));
+            await Assert.That(ReadColors(desktop)).IsEqualTo(lightColors);
+            await Assert.That(desktop.VisibleShapes).HasSingleItem();
+        }
     }
 
     [Test]
@@ -100,7 +148,7 @@ internal sealed class DrawnShapesTests
 
         // Act
         shapes.HideAllCommand.Execute(null);
-        desktop.GetOptions(ShapeKind.BoundingBox).Parts[0].Color = Color.Parse("#112233");
+        desktop.GetOptions(ShapeKind.BoundingBox).GetColors(ColorSet.Light).Parts[0].Color = Color.Parse("#112233");
         await desktop.WaitForShapesAsync(0, cancellationToken);
         await ConnectedDesktop.WaitAsync(() => !shapes.UpdateLooksCommand.IsRunning, cancellationToken);
         ConnectedDesktop.Settle();
@@ -121,12 +169,31 @@ internal sealed class DrawnShapesTests
         var countBefore = desktop.Requests!.Count("geometry/draw");
 
         // Act
-        desktop.GetOptions(ShapeKind.BoundingBox).Parts[0].Color = Color.Parse("#112233");
+        desktop.GetOptions(ShapeKind.BoundingBox).GetColors(ColorSet.Light).Parts[0].Color = Color.Parse("#112233");
         ConnectedDesktop.Settle();
 
         // Assert
         await Assert.That(desktop.Requests.Count("geometry/draw")).IsEqualTo(countBefore);
         await Assert.That(desktop.GetService<DrawnShapes>().HasFailures).IsTrue();
+    }
+
+    private static (Color Surface, Color Edges) GetColors(ColorSet colorSet)
+    {
+        return (colorSet.SurfaceColor, colorSet.LineColor);
+    }
+
+    private static (Color Surface, Color Edges) ReadColors(ConnectedDesktop desktop)
+    {
+        var layers = desktop.VisibleShapes.Single();
+
+        return (GetColor(ShapePart.Surface), GetColor(ShapePart.Edges));
+
+        Color GetColor(ShapePart part)
+        {
+            var look = layers.First(layer => layer.Part == part).Look;
+
+            return Color.FromRgb(look.Red, look.Green, look.Blue);
+        }
     }
 
     private static async Task WaitForLookAsync(ConnectedDesktop desktop, CancellationToken cancellationToken)

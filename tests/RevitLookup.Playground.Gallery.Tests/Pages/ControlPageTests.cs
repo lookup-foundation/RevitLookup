@@ -69,7 +69,7 @@ internal sealed class ControlPageTests
             await GalleryWindow.WaitAsync(() => viewModel.Shape?.Picture.Kind == kind, cancellationToken);
 
             // Assert
-            await Assert.That(viewModel.Shape!.Options.Kind).IsEqualTo(kind);
+            await Assert.That(viewModel.Shape!.Options.Options.Kind).IsEqualTo(kind);
         }
 
         await Assert.That(GeometryPreviewPageViewModel.Kinds).IsEquivalentTo(gallery.Services.GetRequiredService<EmulatedDesktop>().Services.GetRequiredService<GeometryOptions>().Shapes.Select(shape => shape.Kind));

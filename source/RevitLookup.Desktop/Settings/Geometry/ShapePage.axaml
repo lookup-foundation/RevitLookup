@@ -10,16 +10,36 @@
     x:DataType="geometry:ShapePageViewModel">
 
     <StackPanel Spacing="24">
-        <ui:SettingsGroup Header="Preview">
-            <inspection:GeometryView
-                Height="200"
-                AutomationProperties.Name="Preview"
-                shapes:ShapeAppearance.Style="{Binding Options.Style}"
-                Frame="{Binding Options.PreviewFrame}"
-                Geometry="{Binding Options.Preview}" />
+        <ui:SettingsGroup AutomationProperties.Name="Preview">
+            <ui:SettingsGroup.Header>
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                    <TextBlock VerticalAlignment="Center" Text="Preview" />
+                    <ui:Segmented
+                        Grid.Column="1"
+                        AutomationProperties.Name="Background"
+                        FontWeight="Normal"
+                        SelectedIndex="{Binding Shape.Choice.Index}">
+                        <ui:SegmentedItem Content="Light" />
+                        <ui:SegmentedItem Content="Dark" />
+                    </ui:Segmented>
+                </Grid>
+            </ui:SettingsGroup.Header>
+            <ThemeVariantScope RequestedThemeVariant="{Binding Shape.Choice.Set.Theme}">
+                <!-- The fill of the group is transparent, and the other theme needs its own island behind it -->
+                <Border Background="{DynamicResource IslandFillBrush}" CornerRadius="{DynamicResource OverlayCornerRadius}">
+                    <Border Background="{DynamicResource SettingsGroupFillBrush}" CornerRadius="{DynamicResource OverlayCornerRadius}">
+                        <inspection:GeometryView
+                            Height="200"
+                            AutomationProperties.Name="Preview"
+                            shapes:ShapeAppearance.Style="{Binding Shape.Colors.Style}"
+                            Frame="{Binding Shape.Options.PreviewFrame}"
+                            Geometry="{Binding Shape.Options.Preview}" />
+                    </Border>
+                </Border>
+            </ThemeVariantScope>
         </ui:SettingsGroup>
 
-        <ui:SettingsGroup Header="Colors" ItemsSource="{Binding Options.Parts}">
+        <ui:SettingsGroup Header="Colors" ItemsSource="{Binding Shape.Colors.Parts}">
             <ui:SettingsGroup.ItemTemplate>
                 <DataTemplate x:DataType="options:PartOption">
                     <ui:SettingsCard Header="{Binding Name}" Description="{Binding Description}">
@@ -52,7 +72,7 @@
             </ui:SettingsGroup.ItemTemplate>
         </ui:SettingsGroup>
 
-        <ui:SettingsGroup Header="Appearance" ItemsSource="{Binding Options.Sizes}">
+        <ui:SettingsGroup Header="Appearance" ItemsSource="{Binding Shape.Options.Sizes}">
             <ui:SettingsGroup.ItemTemplate>
                 <DataTemplate x:DataType="options:SizeOption">
                     <ui:SettingsCard Header="{Binding Definition.Name}" Description="{Binding Definition.Description}">

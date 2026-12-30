@@ -21,9 +21,10 @@ namespace RevitLookup.Desktop.Geometry.Options;
 /// <summary>
 ///     Represents the visibility and the color of one part.
 /// </summary>
-/// <param name="definition">The part with its default color.</param>
+/// <param name="definition">The part with its default colors.</param>
 /// <param name="shape">The kind that contains the part.</param>
-internal sealed class PartOption(PartDefinition definition, ShapeOptions shape) : ObservableObject
+/// <param name="colorSet">The set with the color.</param>
+internal sealed class PartOption(PartDefinition definition, ShapeOptions shape, ColorSet colorSet) : ObservableObject
 {
     /// <summary>
     ///     Gets the name of the part.
@@ -55,13 +56,18 @@ internal sealed class PartOption(PartDefinition definition, ShapeOptions shape) 
     }
 
     /// <summary>
-    ///     Gets or sets the color of the part.
+    ///     Gets or sets the color of the part in the set.
     /// </summary>
     public Color Color
     {
-        get => definition.GetColor(shape.Settings);
-        set => shape.Update(settings => settings.WithPart(settings.GetPart(definition.Part) with { Color = PartDefinition.Format(value) }));
+        get => definition.GetColor(shape.Settings, colorSet);
+        set => shape.Update(settings => settings.WithPart(settings.GetPart(definition.Part).WithColor(colorSet, PartDefinition.Format(value))));
     }
+
+    /// <summary>
+    ///     Gets a value indicating whether the visibility or the color differs from its default.
+    /// </summary>
+    public bool HasChanges => definition.HasChanges(shape.Settings, colorSet);
 
     /// <summary>
     ///     Reports a change of the settings.

@@ -174,6 +174,7 @@ internal sealed partial class WindowService(
         eventArgs.Cancel = true;
         _mainWindow.StopPlacementAboveRevit();
         _mainWindow.Window.Hide();
+        _mainWindow.ViewModel.OnClosed();
     }
 
     private void OnSettingsChanged(object? sender, EventArgs eventArgs)

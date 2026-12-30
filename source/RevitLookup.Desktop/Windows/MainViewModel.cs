@@ -140,6 +140,17 @@ internal sealed partial class MainViewModel : ObservableObject, IDisposable
         _sections[Section].CopyFrom(source._sections[Section]);
     }
 
+    /// <summary>
+    ///     Reports to the sections that a person closed the window.
+    /// </summary>
+    public void OnClosed()
+    {
+        foreach (var section in _sections.Values)
+        {
+            section.OnWindowClosed();
+        }
+    }
+
     /// <inheritdoc />
     public void Dispose()
     {

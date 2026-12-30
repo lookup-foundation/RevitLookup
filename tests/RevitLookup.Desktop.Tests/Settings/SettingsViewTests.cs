@@ -17,6 +17,7 @@ using Avalonia.Automation.Peers;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.VisualTree;
+using CommunityToolkit.Mvvm.Input;
 using LookupFoundation.UI.Avalonia.Controls;
 using LookupFoundation.UI.Avalonia.Icons;
 using LookupFoundation.UI.Avalonia.Inspection;
@@ -350,9 +351,6 @@ internal sealed class SettingsViewTests
         public bool IsChanged { get; private set; } = true;
 
         /// <inheritdoc />
-        protected override void RestoreDefaults()
-        {
-            IsChanged = false;
-        }
+        public override IRelayCommand RestoreDefaultsCommand => new RelayCommand(() => IsChanged = false);
     }
 }

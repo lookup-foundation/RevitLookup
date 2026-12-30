@@ -13,9 +13,18 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using Avalonia.Controls;
+using Avalonia.Styling;
+using LookupFoundation.UI.Avalonia.Controls;
+using LookupFoundation.UI.Avalonia.Inspection;
 using RevitLookup.Contracts.Geometry;
+using RevitLookup.Desktop.Appearance;
+using RevitLookup.Desktop.Geometry;
+using RevitLookup.Desktop.Geometry.Options;
+using RevitLookup.Desktop.Settings;
+using RevitLookup.Desktop.Settings.General;
 using RevitLookup.Desktop.Tests.Inspector;
 using RevitLookup.Desktop.Tests.Settings;
+using RevitLookup.Playground.Revit.Sessions;
 using TUnit.Core.Executors;
 
 namespace RevitLookup.Desktop.Tests.Geometry.Options;
@@ -39,6 +48,83 @@ internal sealed class ShapeOptionsViewTests
 
         // Assert
         await Assert.That(shades).Count().IsEqualTo(4);
-        await Assert.That(desktop.GetOptions(ShapeKind.Solid).Style.Parts![0].Color).IsEqualTo(expectedCode);
+        await Assert.That(desktop.GetOptions(ShapeKind.Solid).GetColors(ColorSet.Light).Style.Parts![0].Color).IsEqualTo(expectedCode);
+    }
+
+    [Test]
+    [Arguments(ThemeOption.Light, WindowTheme.Dark, 0)]
+    [Arguments(ThemeOption.Dark, WindowTheme.Light, 1)]
+    public async Task Preview_EachOpening_HasColorsOfBackgroundInRevit(ThemeOption revitTheme, WindowTheme windowTheme, int expectedIndex, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, prepare: desktop => desktop.Addin.Revit.ThemeOption = revitTheme);
+        desktop.GetService<SettingsFile<GeneralSettings>>().Update(settings => settings with { Theme = windowTheme });
+        var window = await desktop.OpenPictureAsync(desktop.Door, cancellationToken);
+        var button = window.FindVisible<Button>().Single(static button => ToolTip.GetTip(button) is "Graphic Display Options");
+        var options = desktop.GetOptions(ShapeKind.BoundingBox);
+
+        // Act
+        var first = OpenOptions();
+        first.Switch.SelectedIndex = 1 - expectedIndex;
+        ConnectedDesktop.Settle();
+        var (chosenTheme, chosenStyle) = (first.Preview.ActualThemeVariant, ShapeAppearance.GetStyle(first.Preview));
+        button.Flyout!.Hide();
+        ConnectedDesktop.Settle();
+        var second = OpenOptions();
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(first.Index).IsEqualTo(expectedIndex);
+            await Assert.That(chosenTheme).IsEqualTo(ColorSet.All[1 - expectedIndex].Theme);
+            await Assert.That(chosenStyle).IsSameReferenceAs(options.GetColors(ColorSet.All[1 - expectedIndex]).Style);
+            await Assert.That(second.Index).IsEqualTo(expectedIndex);
+            await Assert.That(second.Preview.ActualThemeVariant).IsEqualTo(ColorSet.All[expectedIndex].Theme);
+            await Assert.That(ShapeAppearance.GetStyle(second.Preview)).IsSameReferenceAs(options.GetColors(ColorSet.All[expectedIndex]).Style);
+            await Assert.That(window.ActualThemeVariant).IsEqualTo(windowTheme is WindowTheme.Dark ? ThemeVariant.Dark : ThemeVariant.Light);
+        }
+
+        (Segmented Switch, GeometryView Preview, int Index) OpenOptions()
+        {
+            window.Click(button);
+            var view = window.FindVisible<ShapeOptionsView>().Single();
+            var backgroundSwitch = view.FindVisible<Segmented>().Single();
+
+            return (backgroundSwitch, view.FindVisible<GeometryView>().Single(), backgroundSwitch.SelectedIndex);
+        }
+    }
+    [Test]
+    public async Task Preview_BackgroundOfRevitChanges_HasItsColors(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, prepare: static desktop => desktop.Addin.Revit.ThemeOption = ThemeOption.Light);
+        var window = await desktop.OpenPictureAsync(desktop.Door, cancellationToken);
+        var button = window.FindVisible<Button>().Single(static button => ToolTip.GetTip(button) is "Graphic Display Options");
+        var shapes = desktop.GetService<DrawnShapes>();
+
+        // Act
+        window.Click(button);
+        var indexAtStart = ReadIndex();
+        await ChangeThemeAsync(ThemeOption.Dark, ColorSet.Dark);
+        var indexWhileOpen = ReadIndex();
+        button.Flyout!.Hide();
+        await ChangeThemeAsync(ThemeOption.Light, ColorSet.Light);
+        window.Click(button);
+        var indexAfterFirstClose = ReadIndex();
+        button.Flyout.Hide();
+        await ChangeThemeAsync(ThemeOption.Dark, ColorSet.Dark);
+        window.Click(button);
+
+        // Assert
+        await Assert.That((indexAtStart, indexWhileOpen, indexAfterFirstClose, ReadIndex())).IsEqualTo((0, 1, 0, 1));
+
+        int ReadIndex() => window.FindVisible<ShapeOptionsView>().Single().FindVisible<Segmented>().Single().SelectedIndex;
+
+        async Task ChangeThemeAsync(ThemeOption theme, ColorSet expectedSet)
+        {
+            desktop.Addin.Revit.ThemeOption = theme;
+            await ConnectedDesktop.WaitAsync(() => shapes.ColorSet == expectedSet, cancellationToken);
+            ConnectedDesktop.Settle();
+        }
     }
 }

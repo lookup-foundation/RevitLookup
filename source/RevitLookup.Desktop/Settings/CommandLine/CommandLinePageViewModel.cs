@@ -34,9 +34,6 @@ internal sealed partial class CommandLinePageViewModel(TerminalProgram program, 
     /// <inheritdoc />
     public override Symbol Icon => Symbol.WindowConsole;
 
-    /// <inheritdoc />
-    public override bool HasDefaults => false;
-
     /// <summary>
     ///     Gets a value indicating whether a new terminal finds the program by its name.
     /// </summary>

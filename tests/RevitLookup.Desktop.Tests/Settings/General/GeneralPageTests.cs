@@ -192,10 +192,13 @@ internal sealed class GeneralPageTests
 
         // Act
         var button = window.FindVisible<Button>().Single(button => button.Content is "Restore Defaults");
+        var isEnabledBefore = button.IsEffectivelyEnabled;
         button.Command!.Execute(null);
         ConnectedDesktop.Settle();
 
         // Assert
+        await Assert.That(isEnabledBefore).IsTrue();
+        await Assert.That(button.IsEffectivelyEnabled).IsFalse();
         await Assert.That(indexesBefore).All(indexes => indexes is (2, 1));
         await Assert.That(desktop.Windows.Select(GetIndexes)).All(indexes => indexes is (0, 0));
         await Assert.That(settings.Current).IsEqualTo(new GeneralSettings());

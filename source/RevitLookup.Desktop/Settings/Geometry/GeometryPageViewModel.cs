@@ -12,7 +12,9 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using CommunityToolkit.Mvvm.Input;
 using LookupFoundation.UI.Avalonia.Icons;
+using RevitLookup.Desktop.Appearance;
 using RevitLookup.Desktop.Geometry.Options;
 
 namespace RevitLookup.Desktop.Settings.Geometry;
@@ -20,9 +22,27 @@ namespace RevitLookup.Desktop.Settings.Geometry;
 /// <summary>
 ///     Represents the page with all kinds of geometry that Revit can show.
 /// </summary>
-/// <param name="options">The looks of the kinds.</param>
-internal sealed class GeometryPageViewModel(GeometryOptions options) : SettingsPageViewModel
+internal sealed class GeometryPageViewModel : SettingsPageViewModel, IDisposable
 {
+    private readonly ApplicationAppearance _appearance;
+    private readonly ColorSetChoice _choice;
+    private readonly GeometryOptions _options;
+
+    /// <summary>
+    ///     Initializes a new instance of the <see cref="GeometryPageViewModel" /> class.
+    /// </summary>
+    /// <param name="options">The kinds.</param>
+    /// <param name="appearance">The theme of the window, which determines the first colors of the previews.</param>
+    public GeometryPageViewModel(GeometryOptions options, ApplicationAppearance appearance)
+    {
+        _options = options;
+        _appearance = appearance;
+        _choice = new ColorSetChoice(GetWindowSet());
+        Children = options.Shapes.Select(shape => new ShapePageViewModel(shape, _choice)).ToArray();
+
+        appearance.ThemeChanged += OnThemeChanged;
+    }
+
     /// <inheritdoc />
     public override string Name => "Geometry";
 
@@ -30,11 +50,30 @@ internal sealed class GeometryPageViewModel(GeometryOptions options) : SettingsP
     public override Symbol Icon => Symbol.Color;
 
     /// <inheritdoc />
-    public override IReadOnlyList<SettingsPageViewModel> Children { get; } = options.Shapes.Select(static shape => new ShapePageViewModel(shape)).ToArray();
+    public override IRelayCommand RestoreDefaultsCommand => _options.ResetCommand;
 
     /// <inheritdoc />
-    protected override void RestoreDefaults()
+    public override IReadOnlyList<SettingsPageViewModel> Children { get; }
+
+    /// <inheritdoc />
+    public override void OnWindowClosed()
     {
-        options.Reset();
+        _choice.Reset();
+    }
+
+    /// <inheritdoc />
+    public void Dispose()
+    {
+        _appearance.ThemeChanged -= OnThemeChanged;
+    }
+
+    private ColorSet GetWindowSet()
+    {
+        return _appearance.IsDark ? ColorSet.Dark : ColorSet.Light;
+    }
+
+    private void OnThemeChanged(object? sender, EventArgs eventArgs)
+    {
+        _choice.Follow(GetWindowSet());
     }
 }

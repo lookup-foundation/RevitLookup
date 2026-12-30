@@ -12,7 +12,6 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using System.Diagnostics.CodeAnalysis;
 using Avalonia.Media;
 using LookupFoundation.UI.Avalonia.Icons;
 using RevitLookup.Contracts.Geometry;
@@ -24,8 +23,8 @@ namespace RevitLookup.Desktop.Geometry.Options;
 /// </summary>
 /// <param name="Part">The part.</param>
 /// <param name="Name">The name for a person, in the plural if a shape has several parts of this kind.</param>
-/// <param name="DefaultColor">The color before a change, or <see langword="null" /> if other parts determine the color.</param>
-internal sealed record PartDefinition(ShapePart Part, string Name, Color? DefaultColor)
+/// <param name="ReadDefaultColor">The function that reads the color before a change, or <see langword="null" /> if other parts determine the color.</param>
+internal sealed record PartDefinition(ShapePart Part, string Name, Func<ColorSet, Color>? ReadDefaultColor)
 {
     /// <summary>
     ///     Gets the explanation of the name, or <see langword="null" /> if the name is enough.
@@ -53,31 +52,43 @@ internal sealed record PartDefinition(ShapePart Part, string Name, Color? Defaul
     /// <summary>
     ///     Gets a value indicating whether a person can select the color of the part.
     /// </summary>
-    [MemberNotNullWhen(true, nameof(DefaultColor))]
-    public bool HasColor => DefaultColor is not null;
+    public bool HasColor => ReadDefaultColor is not null;
 
     /// <summary>
     ///     Reads the color of the part.
     /// </summary>
     /// <param name="settings">The settings of the shape.</param>
+    /// <param name="colorSet">The set with the color.</param>
     /// <returns>The color.</returns>
     /// <remarks>The default replaces a damaged color of the file.</remarks>
-    public Color GetColor(ShapeSettings settings)
+    public Color GetColor(ShapeSettings settings, ColorSet colorSet)
     {
-        return Color.TryParse(settings.GetPart(Part).Color, out var color) ? Color.FromRgb(color.R, color.G, color.B) : DefaultColor.GetValueOrDefault();
+        return Color.TryParse(settings.GetPart(Part).GetColor(colorSet), out var color) ? Color.FromRgb(color.R, color.G, color.B) : ReadDefaultColor?.Invoke(colorSet) ?? default;
+    }
+
+    /// <summary>
+    ///     Determines whether a person has changed the visibility or the color of the part.
+    /// </summary>
+    /// <param name="settings">The settings of the shape.</param>
+    /// <param name="colorSet">The set with the color.</param>
+    /// <returns><see langword="true" /> if a value differs from its default; otherwise, <see langword="false" />.</returns>
+    public bool HasChanges(ShapeSettings settings, ColorSet colorSet)
+    {
+        return !settings.GetPart(Part).IsVisible || ReadDefaultColor is not null && GetColor(settings, colorSet) != ReadDefaultColor(colorSet);
     }
 
     /// <summary>
     ///     Creates the look of the part for Revit.
     /// </summary>
     /// <param name="settings">The settings of the shape.</param>
+    /// <param name="colorSet">The set with the color.</param>
     /// <returns>The look.</returns>
-    public ShapePartStyle CreateStyle(ShapeSettings settings)
+    public ShapePartStyle CreateStyle(ShapeSettings settings, ColorSet colorSet)
     {
         return new ShapePartStyle
         {
             Part = Part,
-            Color = HasColor ? Format(GetColor(settings)) : null,
+            Color = HasColor ? Format(GetColor(settings, colorSet)) : null,
             IsVisible = settings.GetPart(Part).IsVisible
         };
     }

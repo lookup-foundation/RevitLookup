@@ -51,7 +51,7 @@ internal sealed class GeometryPreviewTests
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var options = desktop.GetOptions(ShapeKind.BoundingBox);
-        options.Parts[0].Color = Color.Parse("#123456");
+        options.GetColors(ColorSet.Light).Parts[0].Color = Color.Parse("#123456");
         var window = await desktop.OpenPictureAsync(desktop.Door, cancellationToken);
         var textBefore = window.ShapesText;
 
@@ -65,7 +65,7 @@ internal sealed class GeometryPreviewTests
             await Assert.That(textBefore).IsNull();
             await Assert.That(window.ShapesText).IsEqualTo("1 shape in Revit");
             await Assert.That(window.ShowButton.IsChecked).IsTrue();
-            await Assert.That(desktop.VisibleShapes.Single().Select(static layer => $"{layer.Part} #{layer.Look.Red:X2}{layer.Look.Green:X2}{layer.Look.Blue:X2} {layer.Look.IsVisible}").Distinct()).IsEquivalentTo(["Surface #123456 True", "Edges #1E51FF True", "Axes #FF591E True"], CollectionOrdering.Matching);
+            await Assert.That(desktop.VisibleShapes.Single().Select(static layer => $"{layer.Part} #{layer.Look.Red:X2}{layer.Look.Green:X2}{layer.Look.Blue:X2} {layer.Look.IsVisible}").Distinct()).IsEquivalentTo(["Surface #123456 True", "Edges #002642 True", "Axes #FF591E True"], CollectionOrdering.Matching);
             await Assert.That(desktop.VisibleShapes.Single().First(static layer => layer.Part is ShapePart.Surface).Look.Transparency).IsEqualTo(0.6);
         }
     }
@@ -312,7 +312,7 @@ internal sealed class GeometryPreviewTests
         ConnectedDesktop.Settle();
 
         // Assert
-        var style = desktop.GetOptions(ShapeKind.BoundingBox).Style;
+        var style = desktop.GetOptions(ShapeKind.BoundingBox).GetColors(ColorSet.Light).Style;
         var preview = options.FindVisible<GeometryView>().Single();
 
         using (Assert.Multiple())
@@ -336,7 +336,7 @@ internal sealed class GeometryPreviewTests
 
         // Act
         var options = desktop.GetOptions(ShapeKind.BoundingBox);
-        foreach (var part in options.Parts)
+        foreach (var part in ColorSet.All.SelectMany(set => options.GetColors(set).Parts))
         {
             part.Color = Color.Parse("#123456");
         }
@@ -378,7 +378,7 @@ internal sealed class GeometryPreviewTests
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-        desktop.GetOptions(ShapeKind.Point).Parts.Single(static part => part.Name is "X axis").Color = Color.Parse("#123456");
+        desktop.GetOptions(ShapeKind.Point).GetColors(ColorSet.Light).Parts.Single(static part => part.Name is "X axis").Color = Color.Parse("#123456");
         var window = await OpenVertexAsync(desktop, cancellationToken);
 
         // Act

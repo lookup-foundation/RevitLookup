@@ -33,6 +33,16 @@ internal sealed class ApplicationAppearance(SettingsFile<GeneralSettings> settin
     private Application? _application;
 
     /// <summary>
+    ///     An event that is raised when the theme of the windows changes.
+    /// </summary>
+    public event EventHandler? ThemeChanged;
+
+    /// <summary>
+    ///     Gets a value indicating whether the windows have the dark theme.
+    /// </summary>
+    public bool IsDark => _application?.ActualThemeVariant == ThemeVariant.Dark;
+
+    /// <summary>
     ///     Applies the settings to the application and follows their changes and the theme of Revit.
     /// </summary>
     /// <param name="application">The application with the windows.</param>
@@ -40,6 +50,7 @@ internal sealed class ApplicationAppearance(SettingsFile<GeneralSettings> settin
     {
         _application = application;
 
+        application.ActualThemeVariantChanged += OnApplicationThemeChanged;
         settings.Changed += OnSettingsChanged;
         session.StateChanged += OnSessionStateChanged;
 
@@ -49,6 +60,7 @@ internal sealed class ApplicationAppearance(SettingsFile<GeneralSettings> settin
     /// <inheritdoc />
     public void Dispose()
     {
+        _application?.ActualThemeVariantChanged -= OnApplicationThemeChanged;
         settings.Changed -= OnSettingsChanged;
         session.StateChanged -= OnSessionStateChanged;
     }
@@ -95,6 +107,11 @@ internal sealed class ApplicationAppearance(SettingsFile<GeneralSettings> settin
             RevitTheme.Dark => ThemeVariant.Dark,
             _ => ThemeVariant.Default
         };
+    }
+
+    private void OnApplicationThemeChanged(object? sender, EventArgs eventArgs)
+    {
+        ThemeChanged?.Invoke(this, EventArgs.Empty);
     }
 
     private void OnSettingsChanged(object? sender, EventArgs eventArgs)

@@ -44,6 +44,11 @@ internal sealed class SizeOption(SizeDefinition definition, ShapeOptions shape) 
     public string Text => string.Create(CultureInfo.InvariantCulture, $"{Value:0} {definition.Unit}");
 
     /// <summary>
+    ///     Gets a value indicating whether the number differs from its default.
+    /// </summary>
+    public bool HasChanges => !Value.Equals(definition.DefaultValue);
+
+    /// <summary>
     ///     Reports a change of the settings.
     /// </summary>
     public void Refresh()

@@ -110,12 +110,16 @@
                         </DataTemplate>
                     </ui:BreadcrumbBar.ItemTemplate>
                 </ui:BreadcrumbBar>
-                <Button
-                    Classes="subtle"
+                <!-- A disabled button receives no pointer, and without the background a press on it moves the window -->
+                <Panel
                     Grid.Column="1"
-                    IsVisible="{Binding SelectedPage.HasDefaults}"
-                    Command="{Binding SelectedPage.RestoreDefaultsCommand}"
-                    Content="Restore Defaults" />
+                    Background="Transparent"
+                    IsVisible="{Binding SelectedPage.HasDefaults}">
+                    <Button
+                        Classes="subtle"
+                        Command="{Binding SelectedPage.RestoreDefaultsCommand}"
+                        Content="Restore Defaults" />
+                </Panel>
             </Grid>
         </sections:SectionLayout.Tools>
         <ScrollViewer>

@@ -36,7 +36,12 @@ internal abstract partial class SettingsPageViewModel : ObservableObject
     /// <summary>
     ///     Gets a value indicating whether the page has settings with defaults.
     /// </summary>
-    public virtual bool HasDefaults => true;
+    public bool HasDefaults => RestoreDefaultsCommand is not null;
+
+    /// <summary>
+    ///     Gets the command that returns the settings of the page to their defaults, or <see langword="null" /> if the page has no settings with defaults.
+    /// </summary>
+    public virtual IRelayCommand? RestoreDefaultsCommand => null;
 
     /// <summary>
     ///     Gets the pages below the page in the list.
@@ -50,10 +55,9 @@ internal abstract partial class SettingsPageViewModel : ObservableObject
     public partial bool IsExpanded { get; set; }
 
     /// <summary>
-    ///     Returns the settings of the page to their defaults.
+    ///     Discards the choices that a person made until the window closes.
     /// </summary>
-    [RelayCommand]
-    protected virtual void RestoreDefaults()
+    public virtual void OnWindowClosed()
     {
     }
 }
