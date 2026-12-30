@@ -13,6 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using LookupEngine;
+using RevitLookup.Backend.Inspection.Values;
 using RevitLookup.Contracts.Errors;
 using RevitLookup.Contracts.Inspection;
 
@@ -102,7 +103,7 @@ internal sealed record MemberStep(string Name) : PathStep
 /// <summary>
 ///     Represents a step to an item of a collection.
 /// </summary>
-/// <param name="Text">The index or the key in square brackets, for example <c>[0]</c>.</param>
+/// <param name="Text">The index or the key in square brackets, for example <c>[0]</c> or <c>["Level 1"]</c>.</param>
 internal sealed record ItemStep(string Text) : PathStep
 {
     /// <summary>
@@ -118,6 +119,16 @@ internal sealed record ItemStep(string Text) : PathStep
     public bool IsKey(string? description)
     {
         return description is not null && Text == FormatKey(description);
+    }
+
+    /// <summary>
+    ///     Returns the text of the step that selects an item by its position.
+    /// </summary>
+    /// <param name="index">The position of the item in the collection.</param>
+    /// <returns>The index in square brackets.</returns>
+    public static string FormatIndex(int index)
+    {
+        return $"[{ValueText.Format(index)}]";
     }
 
     /// <summary>

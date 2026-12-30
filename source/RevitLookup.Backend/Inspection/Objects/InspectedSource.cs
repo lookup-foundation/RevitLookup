@@ -44,6 +44,12 @@ internal sealed record InspectedSource<TDocument>(object Value, TDocument? Docum
     public string? Description { get; init; }
 
     /// <summary>
+    ///     Gets or initializes the exception of the call that returns the object, or <see langword="null" /> if the call succeeded.
+    /// </summary>
+    /// <remarks>Only a variant has an exception, and <see cref="Value" /> replaces its missing object.</remarks>
+    public Exception? Exception { get; init; }
+
+    /// <summary>
     ///     Gets or initializes the items of a collection that calculates them during each enumeration, or <see langword="null" /> if no request stored them.
     /// </summary>
     public IReadOnlyList<object?>? Items { get; init; }

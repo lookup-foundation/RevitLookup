@@ -38,6 +38,7 @@ internal closed record DetailsSubject
     public bool HasUnreadData => this switch
     {
         MemberSubject member => member.ValueId is not null || member.ConvertibleNumber is not null || member.HasCutText,
+        ObjectSubject { Object.Exception: not null } => false,
         ObjectSubject item => item.IsListItem || item.Object.PreviewKind is not (null or PreviewKind.UnknownFutureValue),
         CollectionSubject collection => collection.Target is not ValuesTarget,
         SetSubject or ComparedMemberSubject => false

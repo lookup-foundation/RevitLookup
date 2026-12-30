@@ -71,8 +71,8 @@ internal sealed class ObjectCopier(ObjectReader objectReader)
         var texts = new List<string>(objects.Count);
         foreach (var item in objects)
         {
-            var members = await objectReader.ReadAllAsync(item.Content.ObjectId, cancellationToken);
-            texts.Add(InspectionJson.FormatObject(item.Path, item.Content.ItemCount, members.Select(member => (member.Path, member))));
+            var members = item.Content.Exception is null ? await objectReader.ReadAllAsync(item.Content.ObjectId, cancellationToken) : [];
+            texts.Add(InspectionJson.FormatObject(item.Path, item.Content.ItemCount, item.Content.Exception, members.Select(member => (member.Path, member))));
         }
 
         return InspectionJson.FormatArray(texts);

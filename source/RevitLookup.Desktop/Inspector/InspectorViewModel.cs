@@ -363,16 +363,24 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>
-    ///     Opens the objects on a path that a person entered and selects its last member.
+    ///     Opens the objects on a path that a person entered and selects its last member or its variant with an exception.
     /// </summary>
     /// <param name="path">The objects that Revit returned.</param>
     public void Open(OpenedPath path)
     {
         OpenPath(path.Targets);
 
-        if (path.Member is { } member && RequestedPath is [.., MembersStep step])
+        switch (RequestedPath)
         {
-            step.Find(member);
+            case [.., MembersStep step] when path.Member is { } member:
+                step.Find(member);
+                break;
+            case [.., ItemsStep step] when path.FailedVariant is { } variant:
+                step.Find(variant);
+                break;
+            case [.., ComparisonStep step] when path.FailedVariant is { } variant:
+                step.Find(variant);
+                break;
         }
     }
 

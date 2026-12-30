@@ -88,7 +88,7 @@ internal sealed class MemberCopier(CopiedObject owner, IReadOnlyList<MemberRow> 
             case CopyFormat.Id or CopyFormat.ObjectName:
                 return await new ObjectCopier(objectReader).CreateAsync(format, await FindObjectsAsync(rows, cancellationToken), cancellationToken);
             case CopyFormat.Json:
-                return InspectionJson.FormatArray([InspectionJson.FormatObject(owner.Path, owner.Content.ItemCount, (await ReadMembersAsync(rows, cancellationToken)).Select(member => (member.Path, member)))]);
+                return InspectionJson.FormatArray([InspectionJson.FormatObject(owner.Path, owner.Content.ItemCount, exception: null, (await ReadMembersAsync(rows, cancellationToken)).Select(member => (member.Path, member)))]);
         }
 
         var texts = new List<string?>(rows.Count);

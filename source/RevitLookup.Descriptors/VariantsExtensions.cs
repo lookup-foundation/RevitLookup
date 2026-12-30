@@ -33,7 +33,10 @@ internal static class VariantsExtensions
         /// <param name="describe">A function that returns the name of an item.</param>
         /// <param name="resolve">A function that returns the value of the member for an item.</param>
         /// <returns>The values with the names of their items.</returns>
-        /// <remarks>If several items have the same name, the second and each following name ends with a number, for example <c>Comments (2)</c>.</remarks>
+        /// <remarks>
+        ///     If <paramref name="resolve" /> throws an exception for an item, only the variant of the item contains it.
+        ///     If several items have the same name, the second and each following name ends with a number, for example <c>Comments (2)</c>.
+        /// </remarks>
         public static IVariant ForEach<TItem, TResult>(IReadOnlyCollection<TItem> items, Func<TItem, string> describe, Func<TItem, TResult> resolve)
         {
             var variants = Variants.Values<TResult>(items.Count);
@@ -41,7 +44,7 @@ internal static class VariantsExtensions
 
             foreach (var item in items)
             {
-                variants.Add(resolve(item), CreateUniqueName(describe(item), names));
+                variants.Add(() => resolve(item), CreateUniqueName(describe(item), names));
             }
 
             return variants;

@@ -15,6 +15,7 @@
 using System.Collections;
 using System.Reflection;
 using LookupEngine.Abstractions;
+using LookupEngine.Abstractions.Decomposition;
 using RevitLookup.Backend.Inspection.Objects;
 using RevitLookup.Backend.Inspection.Paths;
 using RevitLookup.Backend.Inspection.Values;
@@ -75,6 +76,14 @@ internal sealed class MemberReader<TDocument>(IRevitModel<TDocument> model, Obje
             }
 
             var source = registry.Resolve(objectId);
+            if (source.Exception is { } exception)
+            {
+                // The object doesn't exist, therefore each of its members fails for the same reason
+                members.AddRange(paths?.Select(path => CreateUnknownMember(typeof(object), path[^1].ToString()) with { State = MemberState.Failed, Exception = exception.ToMemberException() }) ?? []);
+                yield return null;
+                continue;
+            }
+
             var steps = paths is null ? ReadMembers(source) : ReadPaths(objectId, source, paths);
 
             foreach (var member in steps)
@@ -196,7 +205,7 @@ internal sealed class MemberReader<TDocument>(IRevitModel<TDocument> model, Obje
 
         if (call is null)
         {
-            return rejection is null ? ConvertMember() : ConvertMember() with { State = MemberState.Failed, Exception = CreateException(rejection) };
+            return rejection is null ? ConvertMember() : ConvertMember() with { State = MemberState.Failed, Exception = rejection.ToMemberException() };
         }
 
         if (request.IsInTransaction)
@@ -230,7 +239,13 @@ internal sealed class MemberReader<TDocument>(IRevitModel<TDocument> model, Obje
         {
             return model.IsTransactionRequired(exception)
                 ? declaration with { State = MemberState.Deferred }
-                : declaration with { State = MemberState.Failed, Exception = CreateException(exception) };
+                : declaration with { State = MemberState.Failed, Exception = exception.ToMemberException() };
+        }
+
+        // An evaluation in a transaction also reads the arguments that Revit rejects outside of it
+        if (member.Value.RawValue is IEnumerable<IVariant> variants && variants.Any(variant => variant.Exception is { } variantException && model.IsTransactionRequired(variantException)))
+        {
+            return declaration with { State = MemberState.Deferred };
         }
 
         if (member.State is not EngineState.Evaluated)
@@ -253,7 +268,7 @@ internal sealed class MemberReader<TDocument>(IRevitModel<TDocument> model, Obje
         catch (Exception conversionException)
         {
             // Revit calculates the items of some collections during their enumeration
-            return declaration with { State = MemberState.Failed, Exception = CreateException(conversionException) };
+            return declaration with { State = MemberState.Failed, Exception = conversionException.ToMemberException() };
         }
     }
 
@@ -280,7 +295,7 @@ internal sealed class MemberReader<TDocument>(IRevitModel<TDocument> model, Obje
         }
         catch (Exception exception)
         {
-            return declaration with { State = MemberState.Failed, Exception = CreateException(exception) };
+            return declaration with { State = MemberState.Failed, Exception = exception.ToMemberException() };
         }
     }
 
@@ -317,7 +332,7 @@ internal sealed class MemberReader<TDocument>(IRevitModel<TDocument> model, Obje
         return CreateUnknownMember(type.VisibleType, step.ToString()) with
         {
             State = MemberState.Failed,
-            Exception = CreateException(new MissingMemberException($"The type '{type.Name}' does not contain the member '{step}'."))
+            Exception = new MissingMemberException($"The type '{type.Name}' does not contain the member '{step}'.").ToMemberException()
         };
     }
 
@@ -331,15 +346,6 @@ internal sealed class MemberReader<TDocument>(IRevitModel<TDocument> model, Obje
             ReturnType = typeof(object).ToString(),
             CanWrite = false,
             State = MemberState.Pending
-        };
-    }
-
-    private static MemberException CreateException(Exception exception)
-    {
-        return new MemberException
-        {
-            Type = exception.GetType().ToString(),
-            Message = exception.Message
         };
     }
 

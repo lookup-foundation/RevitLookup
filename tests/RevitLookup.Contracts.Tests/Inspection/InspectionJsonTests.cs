@@ -55,7 +55,20 @@ internal sealed class InspectionJsonTests
     [Arguments(null, null, """{ "Value": null }""")]
     public async Task FormatObject_PathAndItemCount_PrecedeMembers(string? path, int? itemCount, string expectedJson)
     {
-        await Assert.That(InspectionJson.FormatObject(path, itemCount, [("Value", CreateMember())])).IsEqualTo(expectedJson);
+        await Assert.That(InspectionJson.FormatObject(path, itemCount, exception: null, [("Value", CreateMember())])).IsEqualTo(expectedJson);
+    }
+
+    [Test]
+    public async Task FormatObject_Exception_ReplacesMembers()
+    {
+        // Arrange
+        var exception = new MemberException { Type = "Autodesk.Revit.Exceptions.ArgumentException", Message = "The \"Tee\" isn't a segment." };
+
+        // Act
+        var json = InspectionJson.FormatObject("42.GetSegmentLength()[1]", itemCount: null, exception, [("Value", CreateMember())]);
+
+        // Assert
+        await Assert.That(json).IsEqualTo("""{ "$path": "42.GetSegmentLength()[1]", "$exception": { "type": "Autodesk.Revit.Exceptions.ArgumentException", "message": "The \"Tee\" isn't a segment." } }""");
     }
 
     [Test]
@@ -75,7 +88,7 @@ internal sealed class InspectionJsonTests
 
     private static string Format(InspectedMember member)
     {
-        return InspectionJson.FormatObject(path: null, itemCount: null, [(member.Name, member)]);
+        return InspectionJson.FormatObject(path: null, itemCount: null, exception: null, [(member.Name, member)]);
     }
 
     public static IEnumerable<Func<(InspectedValue Value, string ExpectedJson)>> GetValues()

@@ -186,7 +186,10 @@ internal sealed class OpenObjects<TDocument> : IDisposable where TDocument : cla
 
         if (reader.MissingStep is { } missingStep)
         {
-            throw new ContractException(new NotFoundError { MissingPart = missingStep.ToString() });
+            yield return ReferenceEquals(missingStep, steps[^1]) && FindFailedVariant(reader.Owner, missingStep) is { } variant
+                ? variant
+                : throw new ContractException(new NotFoundError { MissingPart = missingStep.ToString() });
+            yield break;
         }
 
         yield return null;
@@ -206,23 +209,16 @@ internal sealed class OpenObjects<TDocument> : IDisposable where TDocument : cla
     }
 
     /// <summary>
-    ///     Creates the source of an item of a collection.
+    ///     Creates the sources of the items of a collection.
     /// </summary>
-    /// <param name="item">The item.</param>
+    /// <param name="items">All items or the first ones.</param>
     /// <param name="collection">The collection.</param>
-    /// <param name="index">The position of the item in the collection.</param>
-    /// <returns>The item with the path that opens it.</returns>
-    public InspectedSource<TDocument> CreateItem(object? item, InspectedSource<TDocument> collection, int index)
+    /// <returns>The items with the paths that open them.</returns>
+    public IEnumerable<InspectedSource<TDocument>> CreateItems(IEnumerable<object?> items, InspectedSource<TDocument> collection)
     {
-        var variant = item as IVariant;
-        var value = variant is null ? item : variant.Value;
+        var steps = ItemSteps.Create(collection.Value);
 
-        return new InspectedSource<TDocument>(value ?? NullItem, collection.Document, $"{collection.Path}[{ValueText.Format(index)}]")
-        {
-            Key = variant?.Description is { } name ? ItemStep.FormatKey(name)[1..^1] : null,
-            Description = variant?.Description,
-            IsRedirectable = true
-        };
+        return items.Select((item, index) => CreateItem(item, collection, steps.Format(index)));
     }
 
     /// <summary>
@@ -254,6 +250,7 @@ internal sealed class OpenObjects<TDocument> : IDisposable where TDocument : cla
     {
         var type = source.Type;
         var decomposedObject = Composer.ReadObject(source.Value, source.Document);
+        var exception = source.Exception?.ToMemberException();
 
         if (!Catalog.Contains(type))
         {
@@ -262,15 +259,16 @@ internal sealed class OpenObjects<TDocument> : IDisposable where TDocument : cla
 
         var quantity = Model.ConvertQuantity(decomposedObject.Descriptor, source.Document, units);
         var dictionaryItem = DictionaryItem.Create(source.Value);
-        var value = hasValue ? ConvertValue(objectId, source, decomposedObject, dictionaryItem, units) : null;
+        var value = hasValue && exception is null ? ConvertValue(objectId, source, decomposedObject, dictionaryItem, units) : null;
         var description = new InspectedObject
         {
             ObjectId = objectId,
             Path = source.Path,
-            Name = source.Value == NullItem ? ValueText.Null : Converter.GetText(decomposedObject, type, int.MaxValue),
+            Name = exception is not null ? TypeName.Shorten(exception.Type) : source.Value == NullItem ? ValueText.Null : Converter.GetText(decomposedObject, type, int.MaxValue),
             Key = dictionaryItem is null ? source.Key : Converter.FormatKey(dictionaryItem.Key, source.Document, units),
             Description = ValueText.Join(decomposedObject.Description ?? source.Description, quantity?.Text),
             Value = value,
+            Exception = exception,
             Summary = Model.GetSummary(decomposedObject.Descriptor),
             Type = type.VisibleType.ToString(),
             BaseTypes = [..new ObjectType(type.VisibleType, IsStatic: false).GetHierarchy().Skip(1).Select(static baseType => baseType.ToString())],
@@ -291,6 +289,32 @@ internal sealed class OpenObjects<TDocument> : IDisposable where TDocument : cla
             Name = elementName.Length > 0 ? elementName : decomposedObject.TypeName,
             Description = ValueText.Format(elementId),
             Element = new ElementReference { DocumentId = Model.GetDocumentId(source.Document), ElementId = elementId }
+        };
+    }
+
+    /// <summary>
+    ///     Finds the variant that a step selects if the variant has an exception.
+    /// </summary>
+    private InspectedSource<TDocument>? FindFailedVariant(InspectedSource<TDocument> collection, PathStep step)
+    {
+        var steps = ItemSteps.Create(collection.Value);
+
+        return step is ItemStep itemStep && steps.FindIndex(itemStep) is { } index && ((IEnumerable<IVariant>)collection.Value).ElementAt(index) is { Exception: not null } variant
+            ? CreateItem(variant, collection, steps.Format(index))
+            : null;
+    }
+
+    private InspectedSource<TDocument> CreateItem(object? item, InspectedSource<TDocument> collection, string step)
+    {
+        var variant = item as IVariant;
+        var value = variant is null ? item : variant.Value;
+
+        return new InspectedSource<TDocument>(value ?? NullItem, collection.Document, $"{collection.Path}{step}")
+        {
+            Key = variant?.Description is { } name ? ItemStep.FormatKey(name)[1..^1] : null,
+            Description = variant?.Description,
+            Exception = variant?.Exception,
+            IsRedirectable = true
         };
     }
 

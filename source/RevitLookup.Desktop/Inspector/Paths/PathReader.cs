@@ -13,6 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using RevitLookup.Contracts.Errors;
+using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Desktop.Copying;
@@ -111,11 +112,20 @@ internal sealed class PathReader(ObjectReader objectReader, OpenObjects openObje
             if (ValuePath.IsItem(step))
             {
                 var itemCode = int.TryParse(step.AsSpan(1..^1), out var index) ? code?.CreateItem(index, owner) : null;
-                target = await OpenAsync(stepPath, openedPath, documentId, itemCode, cancellationToken);
+                var item = await OpenAsync(stepPath, openedPath, documentId, cancellationToken);
+
+                if (item.Exception is not null)
+                {
+                    openedPath.FailedVariant = item;
+
+                    return position == path.Steps.Count - 1;
+                }
+
+                target = CreateTarget(item, itemCode);
             }
             else if (ValuePath.IsElementId(step))
             {
-                target = await OpenAsync(stepPath, openedPath, documentId, code: null, cancellationToken);
+                target = CreateTarget(await OpenAsync(stepPath, openedPath, documentId, cancellationToken), code: null);
             }
             else
             {
@@ -138,7 +148,7 @@ internal sealed class PathReader(ObjectReader objectReader, OpenObjects openObje
 
                 var memberCode = CodeExpression.CreateMember(code, owner, member, isHidden: false);
                 var opensByPath = member.Value?.OpensByPath is true || member.Kind is MemberKind.Parameter && position < path.Steps.Count - 1;
-                target = opensByPath ? await OpenAsync(stepPath, openedPath, documentId, memberCode, cancellationToken) with { Name = member.DisplayName } : InspectorTarget.Create(member, memberCode, source);
+                target = opensByPath ? CreateTarget(await OpenAsync(stepPath, openedPath, documentId, cancellationToken), memberCode) with { Name = member.DisplayName } : InspectorTarget.Create(member, memberCode, source);
 
                 if (target is null)
                 {
@@ -182,11 +192,16 @@ internal sealed class PathReader(ObjectReader objectReader, OpenObjects openObje
         return collection.CreateParameters(parameters) ?? (InspectorTarget)collection;
     }
 
-    private async Task<InspectorTarget> OpenAsync(string path, OpenedPath openedPath, string? documentId, CodeExpression? code, CancellationToken cancellationToken)
+    private async Task<InspectedObject> OpenAsync(string path, OpenedPath openedPath, string? documentId, CancellationToken cancellationToken)
     {
         var inspectedObject = await objectReader.OpenAsync(path, documentId, cancellationToken);
         openedPath.Own(inspectedObject.ObjectId);
 
+        return inspectedObject;
+    }
+
+    private static ObjectTarget CreateTarget(InspectedObject inspectedObject, CodeExpression? code)
+    {
         return new ObjectTarget { ObjectId = inspectedObject.ObjectId, Name = inspectedObject.Name, Code = code };
     }
 }

@@ -45,6 +45,11 @@ internal sealed class OpenedPath(InspectedObject start, OpenObjects openObjects)
     public InspectedMember? Member { get; set; }
 
     /// <summary>
+    ///     Gets the variant at the end of the path if it has an exception; otherwise, <see langword="null" />.
+    /// </summary>
+    public InspectedObject? FailedVariant { get; set; }
+
+    /// <summary>
     ///     Adds an object to the breadcrumbs.
     /// </summary>
     /// <param name="target">The object.</param>

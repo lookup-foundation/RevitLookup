@@ -132,6 +132,11 @@ internal sealed record DetailsContent
 
     private static DetailsContent Create(string itemName, InspectedObject item, double? convertibleNumber, DetailsSupplement? supplement, int? decimalDigitCount)
     {
+        if (item.Exception is { } exception)
+        {
+            return new DetailsContent { Title = itemName, Values = MemberValues.CreateException(exception).ToArray() };
+        }
+
         return Create(item, supplement, decimalDigitCount) with
         {
             Title = itemName,

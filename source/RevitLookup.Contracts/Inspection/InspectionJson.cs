@@ -28,6 +28,7 @@ public static class InspectionJson
     private const string Null = "null";
     private const string PathField = "$path";
     private const string ItemCountField = "$itemCount";
+    private const string ExceptionField = "$exception";
 
     /// <summary>
     ///     Formats a list of objects.
@@ -47,10 +48,11 @@ public static class InspectionJson
     /// </summary>
     /// <param name="path">The path that opens the object, or <see langword="null" /> if it has none.</param>
     /// <param name="itemCount">The number of the items, or <see langword="null" /> if the object isn't a collection.</param>
-    /// <param name="members">The names of the fields and the members with their values.</param>
-    /// <returns>The object in one line. The fields <c>$path</c> and <c>$itemCount</c> precede the members.</returns>
+    /// <param name="exception">The exception of the call that returns the object, or <see langword="null" /> if the call succeeded.</param>
+    /// <param name="members">The names of the fields and the members with their values. The method ignores them if the object has an exception.</param>
+    /// <returns>The object in one line. The fields <c>$path</c> and <c>$itemCount</c> precede the members, and the field <c>$exception</c> replaces them.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="members" /> is <see langword="null" />.</exception>
-    public static string FormatObject(string? path, int? itemCount, IEnumerable<(string Name, InspectedMember Member)> members)
+    public static string FormatObject(string? path, int? itemCount, MemberException? exception, IEnumerable<(string Name, InspectedMember Member)> members)
     {
         ArgumentNullException.ThrowIfNull(members);
 
@@ -66,6 +68,12 @@ public static class InspectionJson
             if (itemCount is { } count)
             {
                 yield return (ItemCountField, FormatNumber(count));
+            }
+
+            if (exception is not null)
+            {
+                yield return (ExceptionField, FormatException(exception));
+                yield break;
             }
 
             foreach (var (name, member) in members)
@@ -118,10 +126,15 @@ public static class InspectionJson
     {
         return member switch
         {
-            { Exception: { } exception } => FormatObject(("exception", FormatObject(("type", FormatText(exception.Type)), ("message", FormatText(exception.Message))))),
+            { Exception: { } exception } => FormatObject(("exception", FormatException(exception))),
             { Value: { } value } => FormatValue(value),
             _ => Null
         };
+    }
+
+    private static string FormatException(MemberException exception)
+    {
+        return FormatObject(("type", FormatText(exception.Type)), ("message", FormatText(exception.Message)));
     }
 
     private static string FormatValue(InspectedValue value)

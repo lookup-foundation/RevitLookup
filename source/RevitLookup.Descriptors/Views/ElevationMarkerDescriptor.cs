@@ -28,19 +28,8 @@ internal sealed class ElevationMarkerDescriptor(ElevationMarker elevationMarker)
 
         IVariant ResolveGetViewId()
         {
-            var variants = Variants.Values<ElementId>(elevationMarker.MaximumViewCount);
-            for (var index = 0; index < elevationMarker.MaximumViewCount; index++)
-            {
-                // An available index is an index without a view
-                if (elevationMarker.IsAvailableIndex(index))
-                {
-                    continue;
-                }
-
-                variants.Add(elevationMarker.GetViewId(index), $"Index {index}");
-            }
-
-            return variants;
+            // An available index is an index without a view
+            return Variants.ForRange("Index", elevationMarker.MaximumViewCount, index => elevationMarker.IsAvailableIndex(index) ? null : elevationMarker.GetViewId(index));
         }
     }
 }

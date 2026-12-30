@@ -108,14 +108,7 @@ internal sealed class ForgeTypeIdDescriptor : Descriptor, IDescriptorConfigurato
 
     private static IVariant ForCloudRegions<TResult>(Func<string, TResult> resolve)
     {
-        var regions = ModelPathUtils.GetAllCloudRegions();
-        var variants = Variants.Values<TResult>(regions.Count);
-        foreach (var region in regions)
-        {
-            variants.Add(resolve(region), region);
-        }
-
-        return variants;
+        return Variants.ForEach(ModelPathUtils.GetAllCloudRegions().ToArray(), static region => region, resolve);
     }
 #endif
 }

@@ -14,7 +14,9 @@
 
 using LookupFoundation.UI.Avalonia.Inspection;
 using RevitLookup.Contracts.Errors;
+using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Desktop.Inspector.Members;
+using RevitLookup.Desktop.Inspector.Values;
 using StreamJsonRpc;
 using StreamJsonRpc.Protocol;
 
@@ -80,6 +82,16 @@ internal sealed record InspectorFailure
             CommonErrorData { TypeName: { } typeName } error => Create(new ErrorValue(TypeName.Shorten(typeName), error.Message ?? string.Empty)),
             _ => new InspectorFailure { Title = "The reading of the object failed", Reason = exception.Message }
         };
+    }
+
+    /// <summary>
+    ///     Creates an <see cref="InspectorFailure" /> from the exception of the call that returns an object.
+    /// </summary>
+    /// <param name="exception">The exception.</param>
+    /// <returns>The <see cref="InspectorFailure" />.</returns>
+    public static InspectorFailure Create(MemberException exception)
+    {
+        return Create(ValueFormatter.Format(exception));
     }
 
     private static InspectorFailure Create(ErrorValue error)
