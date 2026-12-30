@@ -44,7 +44,6 @@ internal static class RevitAddinRegistration
             foreach (var installation in installations)
             {
                 builder.AddExecutable($"{ResourceNamePrefix}{installation.Version}", DotnetCommand, project.DirectoryName!, "run", "--project", project.FullName, "--configuration", installation.Configuration)
-                    .WithPlaygroundFolder()
                     .WithOtlpExporter(OtlpProtocol.HttpProtobuf)
                     .WithExplicitStart();
             }

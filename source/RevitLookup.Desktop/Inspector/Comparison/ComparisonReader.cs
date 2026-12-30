@@ -27,19 +27,21 @@ namespace RevitLookup.Desktop.Inspector.Comparison;
 /// <param name="timeProvider">The clock of the requests.</param>
 internal sealed class ComparisonReader(ObjectReader objectReader, TimeProvider timeProvider) : ItemRowReader
 {
-    private static readonly string MissingMemberType = typeof(MissingMemberException).ToString();
-
-    /// <summary>
-    ///     The paths of the members of <see cref="object" /> that Revit calls itself.
-    /// </summary>
-    private static readonly string[] RootMemberPaths = ["GetType", "ToString", "GetHashCode"];
-
+    private AdditionalMembers? _additionalMembers;
     private int _portionSize = 1;
 
     /// <summary>
     ///     Gets or sets the comparison that receives the values.
     /// </summary>
-    public required ObjectComparison Comparison { get; set; }
+    public required ObjectComparison Comparison
+    {
+        get;
+        set
+        {
+            field = value;
+            _additionalMembers = null;
+        }
+    }
 
     /// <summary>
     ///     Orders objects by their distance in the set.
@@ -137,47 +139,79 @@ internal sealed class ComparisonReader(ObjectReader objectReader, TimeProvider t
 
         var objectIds = Array.ConvertAll(objects, static item => item.Row.ObjectId);
         var results = await objectReader.CompareAsync(objectIds, memberPaths: null, cancellationToken, timer);
-        var rootResults = comparison.HasRootMembers ? await objectReader.CompareAsync(objectIds, RootMemberPaths, cancellationToken, timer) : [];
+        var additionalMembers = await FindAdditionalMembersAsync(comparison, objectIds[0], cancellationToken);
+        var additionalResults = additionalMembers.InstancePaths.Count > 0 ? await objectReader.CompareAsync(objectIds, additionalMembers.InstancePaths, cancellationToken, timer) : null;
 
         for (var position = 0; position < objects.Length && comparison == Comparison; position++)
         {
-            var members = results[position].Members;
-            var hasUnreadMembers = members.Any(member => member.State is MemberState.Pending);
+            var publicMembers = results[position].Members;
+            var instanceMembers = additionalResults?[position].Members ?? [];
 
             // The next request reads an object without values together with the following ones
-            if (hasUnreadMembers && position > 0 && members.All(member => member.State is not (MemberState.Evaluated or MemberState.Failed)))
+            if (position > 0 && (HasNoValues(publicMembers) || HasNoValues(instanceMembers)))
             {
                 continue;
             }
 
-            var completeMembers = hasUnreadMembers ? await CompleteAsync(objectIds[position], members, timer, cancellationToken) : members;
-            if (comparison.HasRootMembers)
-            {
-                completeMembers = [..await ReadRootMembersAsync(objectIds[position], rootResults[position].Members, timer, cancellationToken), ..completeMembers];
-            }
+            var members = additionalMembers.Combine(
+                await CompleteAsync(objectIds[position], publicMembers, timer, cancellationToken),
+                await CompleteAsync(objectIds[position], instanceMembers, timer, cancellationToken),
+                await ReadStaticMembersAsync(additionalMembers, objects[position].Object.Type, objectIds[position], cancellationToken));
 
             // The units or the model changed after the request
             if (comparison == Comparison)
             {
-                Show(objects[position].Row, objects[position].Object, completeMembers);
+                Show(objects[position].Row, objects[position].Object, members);
             }
         }
     }
 
-    /// <summary>
-    ///     Reads the remaining values of the members of <see cref="object" />.
-    /// </summary>
-    /// <remarks>
-    ///     A path finds the member of the most derived class, which overrides the member of <see cref="object" />.
-    ///     An object that represents a class has only static members, and its result contains an exception for each path.
-    /// </remarks>
-    private async Task<IEnumerable<InspectedMember>> ReadRootMembersAsync(string objectId, IReadOnlyList<InspectedMember> members, ResponseTimer timer, CancellationToken cancellationToken)
+    private async Task<AdditionalMembers> FindAdditionalMembersAsync(ObjectComparison comparison, string objectId, CancellationToken cancellationToken)
     {
-        return (await CompleteAsync(objectId, members, timer, cancellationToken)).Where(member => member.Exception?.Type != MissingMemberType).Select(member => member with { DeclaringType = TypeName.Root });
+        if (_additionalMembers is { } knownMembers && comparison == Comparison)
+        {
+            return knownMembers;
+        }
+
+        var declarations = AdditionalMembers.RequiresDeclarations(comparison.Filter) ? await objectReader.GetMembersAsync(objectId, cancellationToken) : [];
+        var additionalMembers = new AdditionalMembers(comparison.Filter, declarations);
+        if (comparison == Comparison)
+        {
+            _additionalMembers = additionalMembers;
+        }
+
+        return additionalMembers;
     }
 
-    private async Task<IReadOnlyList<InspectedMember>> CompleteAsync(string objectId, IReadOnlyList<InspectedMember> members, ResponseTimer timer, CancellationToken cancellationToken)
+    // The value of a static member is the same for each object of a class
+    private async Task<IReadOnlyList<InspectedMember>> ReadStaticMembersAsync(AdditionalMembers additionalMembers, string type, string objectId, CancellationToken cancellationToken)
     {
+        if (additionalMembers.StaticPaths.Count == 0)
+        {
+            return [];
+        }
+
+        if (!additionalMembers.StaticMembers.TryGetValue(type, out var members))
+        {
+            members = await CompleteAsync(objectId, await objectReader.CompareAsync(objectId, additionalMembers.StaticPaths, cancellationToken), timer: null, cancellationToken);
+            additionalMembers.StaticMembers[type] = members;
+        }
+
+        return members;
+    }
+
+    private static bool HasNoValues(IReadOnlyList<InspectedMember> members)
+    {
+        return members.Any(static member => member.State is MemberState.Pending) && members.All(static member => member.State is not (MemberState.Evaluated or MemberState.Failed));
+    }
+
+    private async Task<IReadOnlyList<InspectedMember>> CompleteAsync(string objectId, IReadOnlyList<InspectedMember> members, ResponseTimer? timer, CancellationToken cancellationToken)
+    {
+        if (members.All(static member => member.State is not MemberState.Pending))
+        {
+            return members;
+        }
+
         var completeMembers = members.ToArray();
 
         while (true)

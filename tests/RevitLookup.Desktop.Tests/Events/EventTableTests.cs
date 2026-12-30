@@ -117,6 +117,22 @@ internal sealed class EventTableTests
     }
 
     [Test]
+    public async Task Resize_WideWindow_ShowsWholeCallers(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await RecordEventsAsync(desktop, count: 12, cancellationToken);
+
+        // Act
+        window.Resize(width: 1920, height: 800);
+
+        // Assert
+        var callers = window.BottomTable.FindVisible<TextBlock>().Where(text => Callers.Contains(text.Text)).ToArray();
+
+        await Assert.That(callers).IsNotEmpty().And.All(caller => !caller.TextLayout.TextLines[0].HasCollapsed);
+    }
+
+    [Test]
     public async Task Select_EventsWithAndWithoutArguments_PreservesWidths(CancellationToken cancellationToken)
     {
         // Arrange

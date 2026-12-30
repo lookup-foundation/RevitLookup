@@ -93,6 +93,26 @@ internal sealed class GetCommandTests
     }
 
     [Test]
+    [Arguments(2_000, "Samples[\"Sample 3\"]: Showing 2,000 of 10,000 items. Set '--limit' to see more.")]
+    [Arguments(10_000, "")]
+    public async Task Get_LargestSample_PrintsItemsWithinLimit(int limit, string expectedError, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var table = new TestTable();
+        await table.OpenRevitAsync(processId: 100, cancellationToken);
+
+        // Act
+        var result = await table.RunAsync(["get", "Samples[\"Sample 3\"]", "--json", "Name", "--limit", $"{limit}"], cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(result.Output.Split(Environment.NewLine).Count(static line => line.Contains("$path", StringComparison.Ordinal))).IsEqualTo(limit);
+            await Assert.That(result.Error.TrimEnd()).IsEqualTo(expectedError);
+        }
+    }
+
+    [Test]
     public async Task Get_VariantsAndOneOfThem_PrintsArgumentsAndValue(CancellationToken cancellationToken)
     {
         // Arrange

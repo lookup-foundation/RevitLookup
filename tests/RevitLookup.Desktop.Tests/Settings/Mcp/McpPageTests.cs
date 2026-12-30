@@ -147,15 +147,16 @@ internal sealed class McpPageTests
     [Test]
     [Arguments(true)]
     [Arguments(false)]
-    public async Task CopyConfiguration_OtherClient_EqualsEntryOfClients(bool isInPath, CancellationToken cancellationToken)
+    public async Task CopyConfiguration_OtherClient_EqualsEntryOfClients(bool isInstalled, CancellationToken cancellationToken)
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         Directory.CreateDirectory(desktop.ClientFolders.Cursor);
-        if (isInPath)
+        var launcherPath = Path.Combine(desktop.LauncherPath, OperatingSystem.IsWindows() ? "revitlookup.exe" : "revitlookup");
+        if (isInstalled)
         {
-            Directory.CreateDirectory(desktop.TerminalPath);
-            await File.WriteAllTextAsync(Path.Combine(desktop.TerminalPath, OperatingSystem.IsWindows() ? "revitlookup.exe" : "revitlookup"), string.Empty, cancellationToken);
+            Directory.CreateDirectory(desktop.LauncherPath);
+            await File.WriteAllTextAsync(launcherPath, string.Empty, cancellationToken);
         }
 
         var window = await OpenPageAsync(desktop, cancellationToken);
@@ -169,7 +170,7 @@ internal sealed class McpPageTests
         var format = new JsonFormat();
         var copiedEntry = format.Read((await window.Clipboard!.TryGetTextAsync())!)!;
         var writtenEntry = format.Read(await File.ReadAllTextAsync(Path.Combine(desktop.ClientFolders.Cursor, "mcp.json"), cancellationToken))!;
-        await Assert.That(copiedEntry.Command).IsEqualTo(isInPath ? "revitlookup" : ServerEntry.Installed.Command);
+        await Assert.That(copiedEntry.Command).IsEqualTo(isInstalled ? launcherPath : ServerEntry.Installed.Command);
         await Assert.That(copiedEntry.IsSameServer(writtenEntry)).IsTrue();
     }
 

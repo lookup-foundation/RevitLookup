@@ -22,15 +22,16 @@ namespace Autodesk.RevitSamples;
 /// <summary>The object that is a collection with different items.</summary>
 public class EnumerableSample : EventSample, IEnumerable<object?>
 {
-    private const int ItemCount = 2_000;
+    private readonly int _itemCount;
 
-    internal EnumerableSample(string name, Faker faker, SampleSession session) : base(name, faker, session)
+    internal EnumerableSample(string name, int itemCount, Faker faker, SampleSession session) : base(name, faker, session)
     {
+        _itemCount = itemCount;
     }
 
     public IEnumerator<object?> GetEnumerator()
     {
-        return Enumerable.Range(1, ItemCount).Select(CreateItem).GetEnumerator();
+        return Enumerable.Range(1, _itemCount).Select(CreateItem).GetEnumerator();
     }
 
     IEnumerator IEnumerable.GetEnumerator()

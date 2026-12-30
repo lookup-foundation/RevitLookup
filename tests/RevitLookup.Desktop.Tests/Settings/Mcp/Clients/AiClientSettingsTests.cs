@@ -28,10 +28,12 @@ internal sealed class AiClientSettingsTests : IDisposable
 
     public AiClientSettingsTests()
     {
-        _settings = new AiClientSettings(AiClientFolders.Create(Path.Combine(_path, "Profile"), Path.Combine(_path, "Roaming"), Path.Combine(_path, "Local")), new TerminalFolders(() => [_path]), NullLogger<AiClientSettings>.Instance);
+        _settings = new AiClientSettings(AiClientFolders.Create(Path.Combine(_path, "Profile"), Path.Combine(_path, "Roaming"), Path.Combine(_path, "Local")), new LauncherFolders([Path.Combine(_path, "Launcher")]), new TerminalFolders(() => [_path]), NullLogger<AiClientSettings>.Instance);
     }
 
     private string ProgramPath => Path.Combine(_path, OperatingSystem.IsWindows() ? "revitlookup.exe" : "revitlookup");
+
+    private string LauncherPath => Path.Combine(_path, "Launcher", OperatingSystem.IsWindows() ? "revitlookup.exe" : "revitlookup");
 
     [Test]
     [Arguments("Claude Code", "Profile/.claude.json")]
@@ -82,15 +84,19 @@ internal sealed class AiClientSettingsTests : IDisposable
     }
 
     [Test]
-    [Arguments(true)]
-    [Arguments(false)]
-    public async Task Configure_Command_DependsOnPath(bool isInPath, CancellationToken cancellationToken)
+    [MatrixDataSource]
+    public async Task Configure_Command_DependsOnlyOnLauncher([Matrix(true, false)] bool isInstalled, [Matrix(true, false)] bool isInPath, CancellationToken cancellationToken)
     {
         // Arrange
-        var expectedEntry = isInPath ? new ServerEntry("revitlookup", ["mcp"]) : ServerEntry.Installed;
+        var expectedEntry = isInstalled ? new ServerEntry(LauncherPath, ["mcp"]) : ServerEntry.Installed;
+        if (isInstalled)
+        {
+            await CreateProgramAsync(LauncherPath, cancellationToken);
+        }
+
         if (isInPath)
         {
-            await CreateProgramAsync(cancellationToken);
+            await CreateProgramAsync(ProgramPath, cancellationToken);
         }
 
         foreach (var client in _settings.Clients)
@@ -108,7 +114,7 @@ internal sealed class AiClientSettingsTests : IDisposable
     public async Task Configure_ProgramOfOneVersion_ReplacesEntry(CancellationToken cancellationToken)
     {
         // Arrange
-        await CreateProgramAsync(cancellationToken);
+        await CreateProgramAsync(LauncherPath, cancellationToken);
         foreach (var client in _settings.Clients)
         {
             Directory.CreateDirectory(Path.GetDirectoryName(client.SettingsPath)!);
@@ -122,7 +128,7 @@ internal sealed class AiClientSettingsTests : IDisposable
             var text = await File.ReadAllTextAsync(client.SettingsPath, cancellationToken);
             await Assert.That(stateBefore).IsEqualTo(AiClientState.Outdated).Because(client.Name);
             await Assert.That(_settings.Read(client)).IsEqualTo(AiClientState.Configured).Because(client.Name);
-            await Assert.That(text).IsEqualTo(client.Format.Write("", new ServerEntry("revitlookup", ["mcp"]))).Because(client.Name);
+            await Assert.That(text).IsEqualTo(client.Format.Write("", new ServerEntry(LauncherPath, ["mcp"]))).Because(client.Name);
         }
     }
 
@@ -142,6 +148,23 @@ internal sealed class AiClientSettingsTests : IDisposable
     }
 
     [Test]
+    public async Task Read_LauncherOfUninstalledVersion_ReturnsOutdated(CancellationToken cancellationToken)
+    {
+        // Arrange
+        await CreateProgramAsync(LauncherPath, cancellationToken);
+        var client = _settings.Clients.Single(client => client.Name == "Claude Desktop");
+        _settings.Configure(client);
+        var stateBefore = _settings.Read(client);
+
+        // Act
+        File.Delete(LauncherPath);
+
+        // Assert
+        await Assert.That(stateBefore).IsEqualTo(AiClientState.Configured);
+        await Assert.That(_settings.Read(client)).IsEqualTo(AiClientState.Outdated);
+    }
+
+    [Test]
     [Arguments("revitlookup", true, AiClientState.Configured)]
     [Arguments("revitlookup.exe", true, AiClientState.Configured)]
     [Arguments("revitlookup", false, AiClientState.Outdated)]
@@ -153,7 +176,7 @@ internal sealed class AiClientSettingsTests : IDisposable
         await File.WriteAllTextAsync(client.SettingsPath, client.Format.Write("", new ServerEntry(command, ["mcp"])), cancellationToken);
         if (isInPath)
         {
-            await CreateProgramAsync(cancellationToken);
+            await CreateProgramAsync(ProgramPath, cancellationToken);
         }
 
         // Act
@@ -175,7 +198,7 @@ internal sealed class AiClientSettingsTests : IDisposable
         await File.WriteAllTextAsync(client.SettingsPath, client.Format.Write("", new ServerEntry(ProgramPath, [argument])), cancellationToken);
         if (isInstalled)
         {
-            await CreateProgramAsync(cancellationToken);
+            await CreateProgramAsync(ProgramPath, cancellationToken);
         }
 
         // Act
@@ -298,9 +321,9 @@ internal sealed class AiClientSettingsTests : IDisposable
         }
     }
 
-    private async Task CreateProgramAsync(CancellationToken cancellationToken)
+    private static async Task CreateProgramAsync(string path, CancellationToken cancellationToken)
     {
-        Directory.CreateDirectory(_path);
-        await File.WriteAllTextAsync(ProgramPath, string.Empty, cancellationToken);
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        await File.WriteAllTextAsync(path, string.Empty, cancellationToken);
     }
 }

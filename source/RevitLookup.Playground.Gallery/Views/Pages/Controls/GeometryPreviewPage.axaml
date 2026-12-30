@@ -18,7 +18,7 @@
         <StackPanel Spacing="16">
             <controls:ControlExample
                 Header="Geometry preview"
-                Description="Turn the shape with the left mouse button and move it with the right one. The button Show in Revit draws the shape in the emulated Revit."
+                Description="The picture has the colors of the theme. Turn the shape with the left mouse button and move it with the right one. The button Show in Revit draws the shape in the emulated Revit."
                 XamlCode="{Binding Xaml}">
                 <Panel Width="{Binding Width}" HorizontalAlignment="Left">
                     <geometry:GeometryPreview DataContext="{Binding Shape}" />
@@ -46,7 +46,7 @@
             </controls:ControlExample>
             <controls:ControlExample
                 Header="Graphic display options"
-                Description="The options change the shape above. Each kind of a shape has its own parts and sizes.">
+                Description="The options change the preview and the shape in Revit. Each kind of a shape has its own parts and sizes.">
                 <options:ShapeOptionsView
                     Width="320"
                     HorizontalAlignment="Left"

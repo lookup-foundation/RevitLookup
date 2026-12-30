@@ -289,7 +289,7 @@ internal sealed class OpenModel(RevitConnector connector, ResponseStyle style)
         }
         else if (count < totalCount)
         {
-            yield return $"Showing {count} of {totalCount} {results}. Set {style.Limit} to see more.";
+            yield return $"Showing {count:N0} of {totalCount:N0} {results}. Set {style.Limit} to see more.";
         }
     }
 }

@@ -5,21 +5,35 @@
     xmlns:geometry="using:RevitLookup.Desktop.Geometry"
     xmlns:inspection="using:LookupFoundation.UI.Avalonia.Inspection"
     xmlns:options="using:RevitLookup.Desktop.Geometry.Options"
+    xmlns:pictures="using:RevitLookup.Desktop.Inspector.Details.Pictures"
     xmlns:ui="https://github.com/lookup-foundation"
     x:DataType="geometry:GeometryPreviewViewModel">
 
     <StackPanel Spacing="8">
-        <Border Classes="picture" Height="208">
-            <inspection:GeometryView
-                AutomationProperties.Name="Geometry"
-                geometry:ShapeAppearance.Style="{Binding Options.Style}"
-                Geometry="{Binding Picture.Geometry}" />
+        <!-- The text of the button without a background starts on the line of the picture: the padding of the button is 8, and its border is 1 -->
+        <Border
+            Classes="picture"
+            Height="208"
+            Margin="9,0">
+            <Panel>
+                <inspection:GeometryView
+                    AutomationProperties.Name="Geometry"
+                    Geometry="{Binding Picture.Geometry}"
+                    IsVisible="{Binding Picture.Geometry, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                <inspection:PointView
+                    x:DataType="pictures:PointPicture"
+                    AutomationProperties.Name="Point"
+                    DataContext="{Binding Picture.Point, DataType=geometry:GeometryPreviewViewModel}"
+                    IsVisible="{Binding Converter={x:Static ObjectConverters.IsNotNull}}"
+                    Point="{Binding Point}"
+                    XText="{Binding XText}"
+                    YText="{Binding YText}"
+                    ZText="{Binding ZText}" />
+            </Panel>
         </Border>
         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="4">
-            <!-- The icon starts on the line of the picture: the padding of the button is 8, and its border is 1 -->
             <ToggleButton
                 Classes="subtle"
-                Margin="-9,0,0,0"
                 Padding="8,6"
                 HorizontalAlignment="Stretch"
                 HorizontalContentAlignment="Left"
@@ -47,6 +61,7 @@
             </Button>
         </Grid>
         <ui:InfoBar
+            Margin="9,0"
             IsClosable="False"
             IsOpen="{Binding ErrorMessage, Mode=OneWay, Converter={x:Static ObjectConverters.IsNotNull}}"
             IsVisible="{Binding ErrorMessage, Converter={x:Static ObjectConverters.IsNotNull}}"

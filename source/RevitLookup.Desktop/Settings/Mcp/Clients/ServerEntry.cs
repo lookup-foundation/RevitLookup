@@ -12,8 +12,6 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using RevitLookup.Desktop.Settings.CommandLine;
-
 namespace RevitLookup.Desktop.Settings.Mcp.Clients;
 
 /// <summary>
@@ -31,12 +29,8 @@ internal sealed record ServerEntry(string? Command, IReadOnlyList<string> Argume
     /// <summary>
     ///     Gets the entry that starts the command line installed next to the window.
     /// </summary>
+    /// <remarks>The program belongs to one version of Revit.</remarks>
     public static ServerEntry Installed { get; } = new(Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "Cli", OperatingSystem.IsWindows() ? "RevitLookup.Cli.exe" : "RevitLookup.Cli")), ["mcp"]);
-
-    /// <summary>
-    ///     Gets the entry that starts the command of all installed versions by its name.
-    /// </summary>
-    public static ServerEntry Shared { get; } = Installed with { Command = TerminalFolders.ProgramName };
 
     /// <summary>
     ///     Determines whether another entry starts the same program with the same arguments.

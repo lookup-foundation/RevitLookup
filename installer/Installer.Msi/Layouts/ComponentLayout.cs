@@ -18,7 +18,7 @@ public static class ComponentLayout
     extension(Project project)
     {
         /// <summary>
-        ///     Gives each component with a file its own registry value as the key path.
+        ///     Gives each component with a file or an environment variable its own registry value as the key path.
         /// </summary>
         /// <param name="scope">The installation scope of the package.</param>
         /// <remarks>
@@ -43,7 +43,7 @@ public static class ComponentLayout
         foreach (var component in document.FindAll("Component"))
         {
             var registryKeys = component.Elements().Where(static element => element.Name.LocalName == "RegistryKey").ToArray();
-            if (registryKeys.Length == 0 && component.Elements().All(static element => element.Name.LocalName != "File"))
+            if (registryKeys.Length == 0 && component.Elements().All(static element => element.Name.LocalName is not ("File" or "Environment")))
             {
                 continue;
             }

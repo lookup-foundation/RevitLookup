@@ -144,7 +144,7 @@ internal sealed class WindowResizeTests
     [Arguments(WindowContent.MembersInReference, 1100)]
     [Arguments(WindowContent.Reference, 1100)]
     [Arguments(WindowContent.RevitIni, MinWidth)]
-    [Arguments(WindowContent.Events, 1050)]
+    [Arguments(WindowContent.Events, 939)]
     public async Task Width_GrowsByOnePixel_MovesNoTextBackOrFurther(WindowContent content, int breakpoint, CancellationToken cancellationToken)
     {
         // Arrange

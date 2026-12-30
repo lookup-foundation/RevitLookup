@@ -76,6 +76,21 @@ internal sealed class DesktopHostTests
     }
 
     [Test]
+    [Arguments("Production", "RevitLookup")]
+    [Arguments("Development", "RevitLookup.Playground")]
+    public async Task CreateBuilder_WithoutConfiguredName_UsesFolderOfEnvironment(string environmentName, string expectedName)
+    {
+        // Arrange
+        var builder = DesktopHost.CreateBuilder(_ => throw new NotSupportedException(), environmentName);
+
+        // Act
+        await using var services = builder.Services.BuildServiceProvider();
+
+        // Assert
+        await Assert.That(services.GetRequiredService<IOptions<ProductFolderOptions>>().Value.Name).IsEqualTo(expectedName);
+    }
+
+    [Test]
     [Arguments("")]
     [Arguments("../RevitLookup")]
     [Arguments("RevitLookup/Playground")]

@@ -15,6 +15,7 @@
 using Avalonia.Controls;
 using Avalonia.Input;
 using LookupFoundation.UI.Avalonia.Controls;
+using RevitLookup.Desktop.Inspector;
 using RevitLookup.Desktop.Inspector.Items;
 using RevitLookup.Desktop.Sections;
 using RevitLookup.Desktop.Tests.Explorer;
@@ -56,11 +57,14 @@ internal sealed class SampleViewTests
     }
 
     [Test]
-    public async Task ScrollToEnd_Sample_ShowsLastItemAfterMembers(CancellationToken cancellationToken)
+    [Arguments(1, "10", "[9]")]
+    [Arguments(2, "1,000", "[999]")]
+    [Arguments(3, "10,000", "[9999]")]
+    public async Task ScrollToEnd_Sample_ShowsLastItemAfterMembers(int number, string expectedCount, string expectedName, CancellationToken cancellationToken)
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-        var window = await OpenSampleAsync(desktop, cancellationToken);
+        var window = await OpenSampleAsync(desktop, cancellationToken, number);
         var firstRows = window.VisibleRows.Take(2).Select(static row => row.Name).ToArray();
 
         // Act
@@ -71,9 +75,26 @@ internal sealed class SampleViewTests
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(window.VisibleRows[^1].Name).IsEqualTo("[1999]");
+            await Assert.That(window.VisibleRows[^1].Name).IsEqualTo(expectedName);
+            await Assert.That(window.Inspector.CurrentStep!.Rows.OfType<GroupRow>().Last().CountText).IsEqualTo(expectedCount);
             await Assert.That(firstRows).DoesNotContain("Items");
         }
+    }
+
+    [Test]
+    public async Task Search_LargestSample_ShowsLastItem(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await OpenSampleAsync(desktop, cancellationToken, number: 3);
+        var step = window.Inspector.CurrentStep!;
+
+        // Act
+        step.SearchText = "Item 10000";
+        await window.WaitAsync(() => step.Rows.OfType<ItemRow>().Count() == 1, cancellationToken);
+
+        // Assert
+        await Assert.That(step.Rows.Select(static row => row.Name)).IsEquivalentTo(["Items", "[9999]"], CollectionOrdering.Matching);
     }
 
     [Test]
@@ -135,13 +156,19 @@ internal sealed class SampleViewTests
         }
     }
 
-    private static async Task<MainWindow> OpenSampleAsync(ConnectedDesktop desktop, CancellationToken cancellationToken)
+    private static async Task<MainWindow> OpenSampleAsync(ConnectedDesktop desktop, CancellationToken cancellationToken, int number = 1)
     {
         var window = await desktop.RequestWindowAsync(cancellationToken);
         window.Resize(width: 1400, height: 1000);
         await desktop.Addin.Window.OpenAsync([desktop.Addin.EntryPoints.GetFirstSample()]);
         await window.WaitAsync(() => window.ViewModel.Section is Section.Revit, cancellationToken);
         await window.WaitForObjectAsync(cancellationToken);
+
+        if (number > 1)
+        {
+            await window.SelectAsync(window.FindRow($"Sample {number}"), cancellationToken);
+            await window.WaitForObjectAsync(cancellationToken);
+        }
 
         return window;
     }

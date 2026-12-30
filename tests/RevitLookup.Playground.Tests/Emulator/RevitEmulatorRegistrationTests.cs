@@ -39,7 +39,7 @@ internal sealed class RevitEmulatorRegistrationTests
     }
 
     [Test]
-    public async Task AddRevitEmulator_Environment_ContainsFolderAndDashboard(CancellationToken cancellationToken)
+    public async Task AddRevitEmulator_Environment_ContainsDashboard(CancellationToken cancellationToken)
     {
         // Arrange
         await using var playground = new TestPlayground(static builder => builder.AddRevitEmulator());
@@ -50,7 +50,6 @@ internal sealed class RevitEmulatorRegistrationTests
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(environment["ProductFolder__Name"]).IsEqualTo("RevitLookup.Playground");
             await Assert.That(environment["OTEL_EXPORTER_OTLP_ENDPOINT"]).IsEqualTo(TestPlayground.TelemetryEndpoint);
             await Assert.That(environment["OTEL_EXPORTER_OTLP_PROTOCOL"]).IsEqualTo("http/protobuf");
         }

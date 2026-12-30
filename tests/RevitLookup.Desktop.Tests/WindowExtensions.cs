@@ -19,6 +19,7 @@ using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.VisualTree;
+using LookupFoundation.UI.Avalonia.Controls;
 using RevitLookup.Desktop.Inspector;
 using RevitLookup.Desktop.Sections;
 using RevitLookup.Desktop.Windows;
@@ -114,6 +115,27 @@ internal static class WindowExtensions
         public Rect GetPlace(Control control)
         {
             return new Rect(control.TranslatePoint(new Point(0, 0), window)!.Value, control.Bounds.Size);
+        }
+
+        /// <summary>
+        ///     Finds the part of a control that its containers draw.
+        /// </summary>
+        /// <param name="control">The control.</param>
+        /// <returns>The bounds without the parts outside the containers that clip their content, in the coordinates of the window.</returns>
+        public Rect GetVisiblePlace(Control control)
+        {
+            return control.GetVisualAncestors().OfType<Control>().Where(static container => container.ClipToBounds).Aggregate(window.GetPlace(control), (place, container) => place.Intersect(window.GetPlace(container)));
+        }
+
+        /// <summary>
+        ///     Finds the texts at the places of the visible bars.
+        /// </summary>
+        /// <returns>The texts that a person sees through a <see cref="Skeleton" />.</returns>
+        public IReadOnlyList<string?> FindTextsUnderBars()
+        {
+            var bars = window.FindVisible<Skeleton>().Select(window.GetVisiblePlace).ToArray();
+
+            return [..window.FindVisible<TextBlock>().Where(static text => text.Text?.Length > 0).Where(text => bars.Any(window.GetVisiblePlace(text).Intersects)).Select(static text => text.Text)];
         }
 
         /// <summary>

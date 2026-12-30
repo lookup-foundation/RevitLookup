@@ -14,6 +14,8 @@
 
 using System.Text.Json.Serialization.Metadata;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
+using RevitLookup.Contracts.Folders;
 using RevitLookup.Desktop.Sessions;
 using RevitLookup.Desktop.Settings.CommandLine;
 using RevitLookup.Desktop.Settings.General;
@@ -56,6 +58,7 @@ internal static class SettingsRegistration
             services.AddSingleton<AiClientSettings>();
             services.AddScoped<SettingsPageViewModel, McpPageViewModel>();
 
+            services.AddSingleton(static provider => LauncherFolders.Create(provider.GetRequiredService<IOptions<ProductFolderOptions>>().Value));
             services.AddSingleton(TerminalFolders.CurrentUser);
             services.AddScoped<SettingsPageViewModel, CommandLinePageViewModel>();
 

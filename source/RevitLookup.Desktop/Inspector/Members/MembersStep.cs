@@ -623,10 +623,9 @@ internal sealed partial class MembersStep : InspectorStep
         Arrange();
     }
 
-    // The window shows the numbers of the previous object until Revit returns the names of the members
     private void UpdateCounts(IReadOnlyList<MemberRow> members)
     {
-        if (HasKinds && IsVisible && HasContent)
+        if (HasKinds && IsVisible)
         {
             _options.UpdateCounts(HasList ? members : null);
         }

@@ -36,8 +36,8 @@ internal sealed class BackgroundPipeTests
 
     [Test]
     [NotInParallel(ProductFolderOptions.NameVariable)]
-    public async Task CreateName_WithoutVariable_ReturnsNameOfInstalledProduct()
+    public async Task CreateName_WithoutVariable_ReturnsNameOfDevelopmentBuild()
     {
-        await Assert.That(BackgroundPipe.CreateName("2027")).IsEqualTo(BackgroundPipe.CreateName("2027", ProductFolderOptions.DefaultName));
+        await Assert.That(BackgroundPipe.CreateName("2027")).IsEqualTo(BackgroundPipe.CreateName("2027", "RevitLookup.Playground"));
     }
 }

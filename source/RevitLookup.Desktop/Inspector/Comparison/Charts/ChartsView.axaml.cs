@@ -97,14 +97,27 @@ internal sealed partial class ChartsView : UserControl
 
     private void ShowCards()
     {
+        UpdateVisibility();
         Lines.ItemsSource = _step?.Rows.OfType<ChartCard>().Chunk(ColumnCount).Select(cards => new ChartLine { Cards = cards, ColumnCount = ColumnCount }).ToArray();
+    }
+
+    // The tree knows the contents of a branch before Revit returns the values, and their card would be under the bars
+    private void UpdateVisibility()
+    {
+        this.ShowBars(_step, PendingCards);
+        Cards.IsVisible = _step is { IsPending: false, Rows.Count: > 0 };
     }
 
     private void OnStepPropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)
     {
-        if (eventArgs.PropertyName is nameof(ComparisonStep.Rows))
+        switch (eventArgs.PropertyName)
         {
-            ShowCards();
+            case nameof(ComparisonStep.Rows):
+                ShowCards();
+                break;
+            case nameof(ComparisonStep.IsPending):
+                UpdateVisibility();
+                break;
         }
     }
 

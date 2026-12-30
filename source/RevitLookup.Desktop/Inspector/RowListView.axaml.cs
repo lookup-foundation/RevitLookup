@@ -78,11 +78,6 @@ internal sealed partial class RowListView : UserControl
 
     private const double RowHeight = 32;
 
-    /// <summary>
-    ///     The key of the resource with the time between a <see cref="Skeleton" /> and its bar.
-    /// </summary>
-    private const string PendingDelayKey = "SkeletonDelay";
-
     private double? _chosenNameWidth;
     private bool _isNewWindowClick;
     private bool _isUpdatingRows;
@@ -133,7 +128,7 @@ internal sealed partial class RowListView : UserControl
         _step = DataContext as InspectorStep;
         _longestNameWidth = 0;
 
-        ShowPendingRows();
+        this.ShowBars(_step, PendingRows);
         ShowRows();
         if (_step is null)
         {
@@ -172,21 +167,6 @@ internal sealed partial class RowListView : UserControl
         {
             PendingRows.ItemsSource = Enumerable.Range(0, rowCount).ToArray();
         }
-    }
-
-    private void ShowPendingRows()
-    {
-        // A bar reads its delay when it becomes visible
-        if (_step is { IsDelayed: true })
-        {
-            Resources[PendingDelayKey] = TimeSpan.Zero;
-        }
-        else
-        {
-            Resources.Remove(PendingDelayKey);
-        }
-
-        PendingRows.IsVisible = _step is { IsPending: true };
     }
 
     private void ShowRows()
@@ -296,7 +276,7 @@ internal sealed partial class RowListView : UserControl
                 ShowRows();
                 break;
             case nameof(InspectorStep.IsPending):
-                ShowPendingRows();
+                this.ShowBars(_step, PendingRows);
                 break;
             case nameof(InspectorStep.LongestNames):
                 UpdateLongestName();

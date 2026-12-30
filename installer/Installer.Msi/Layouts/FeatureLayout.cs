@@ -12,13 +12,13 @@ namespace Installer.Msi.Layouts;
 public static class FeatureLayout
 {
     /// <summary>
-    ///     The identifier of the feature that installs the add-in and the window.
+    ///     The identifier of the feature that installs the add-in, the window, and the launcher of the command line.
     /// </summary>
     /// <remarks>An update preserves the selection of a feature with the same identifier.</remarks>
     public const string AddinFeatureId = "RevitLookup";
 
     /// <summary>
-    ///     The identifier of the feature that installs the launcher of the command line.
+    ///     The identifier of the feature that adds the launcher of the command line to <c>PATH</c>.
     /// </summary>
     /// <remarks>An update preserves the selection of a feature with the same identifier.</remarks>
     public const string CommandLineFeatureId = "CommandLine";
@@ -44,7 +44,7 @@ public static class FeatureLayout
         /// <exception cref="DirectoryNotFoundException">The base directory of a file set doesn't exist.</exception>
         /// <exception cref="InvalidDataException">A file set matches no files.</exception>
         /// <remarks>
-        ///     A person cannot turn off the add-in.
+        ///     A person cannot turn off the add-in and the launcher, because an AI client starts the MCP server with the launcher.
         ///     The feature of the command line is a child of the add-in, and Windows Installer installs a child only with its parent.
         /// </remarks>
         public Dir[] CreateFeatureLayout(DirectoryInfo contentRoot, InstallScope scope, MediaLayout mediaLayout)
@@ -76,7 +76,7 @@ public static class FeatureLayout
             var commandLineFeature = new Feature
             {
                 Id = CommandLineFeatureId,
-                Name = "Command line and MCP server",
+                Name = "Command line",
                 Description = "Adds the revitlookup command to PATH"
             };
 
@@ -85,7 +85,7 @@ public static class FeatureLayout
             return
             [
                 addinsDirectory,
-                new Dir(new Id(LauncherLayout.DirectoryId), LauncherLayout.ResolveDirectory(scope), CreateFiles(launcherFiles, commandLineFeature, contentRoot, mediaLayout))
+                new Dir(new Id(LauncherLayout.DirectoryId), LauncherLayout.ResolveDirectory(scope), CreateFiles(launcherFiles, addinFeature, contentRoot, mediaLayout))
             ];
         }
 

@@ -13,8 +13,6 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using Avalonia;
-using Microsoft.Extensions.Configuration;
-using RevitLookup.Contracts.Folders;
 
 namespace RevitLookup.Playground.Revit;
 
@@ -30,12 +28,7 @@ internal static class Program
     [STAThread]
     public static void Main(string[] args)
     {
-        var builder = EmulatorHost.CreateBuilder(args);
-
-        // The background process has the same product folder as the emulator
-        Environment.SetEnvironmentVariable(ProductFolderOptions.NameVariable, builder.Configuration[ConfigurationPath.Combine(ProductFolderOptions.ConfigurationSectionName, nameof(ProductFolderOptions.Name))]);
-
-        EmulatorHost.Start(builder);
+        EmulatorHost.Start(EmulatorHost.CreateBuilder(args));
         BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
         EmulatorHost.Stop();
     }

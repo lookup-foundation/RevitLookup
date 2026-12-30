@@ -243,7 +243,7 @@ internal sealed partial class ComparisonStep : InspectorStep
     /// <inheritdoc />
     public override void Arrange()
     {
-        ReadRootMembers();
+        ReadAdditionalMembers();
         UpdatePins();
 
         var members = GetListedMembers();
@@ -716,19 +716,18 @@ internal sealed partial class ComparisonStep : InspectorStep
         return [.._members.Where(member => _options.Contains(member) && IsInLayout(member))];
     }
 
-    // The window shows the numbers of the previous object until Revit returns the first values
     private void UpdateCounts(IReadOnlyList<ComparedRow> members)
     {
-        if (HasKinds && IsVisible && HasContent)
+        if (HasKinds && IsVisible)
         {
             _options.UpdateCounts(HasList ? members : null);
         }
     }
 
     // The filter excludes the members without a request, and a comparison without them requires one reading
-    private void ReadRootMembers()
+    private void ReadAdditionalMembers()
     {
-        if (HasRootMembers && !_reader.Comparison.HasRootMembers && _rows.Length > 0 && Failure is null)
+        if (!_reader.Comparison.Contains(ComparedMembers) && _rows.Length > 0 && Failure is null)
         {
             RemoveTargetValues();
             ReadValuesAgain();
@@ -762,7 +761,7 @@ internal sealed partial class ComparisonStep : InspectorStep
 
     private ObjectComparison CreateComparison()
     {
-        return new ObjectComparison(_rows.Length) { HasRootMembers = HasRootMembers };
+        return new ObjectComparison(_rows.Length) { Filter = ComparedMembers };
     }
 
     // The next window reads the current values
@@ -1062,7 +1061,7 @@ internal sealed partial class ComparisonStep : InspectorStep
 
     private IReadOnlySet<MemberKey>? Parameters => (Target as SelectionTarget)?.Parameters;
 
-    private bool HasRootMembers => HasKinds && _options.HasRootMembers;
+    private MemberFilter ComparedMembers => HasKinds ? _options.ComparedMembers : new MemberFilter();
 
     private MemberKindFilter SelectedKind => HasKinds ? _options.SelectedKind : MemberKindFilter.OnlyParameters;
 

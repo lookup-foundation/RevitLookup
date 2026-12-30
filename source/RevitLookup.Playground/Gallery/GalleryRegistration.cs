@@ -1,0 +1,42 @@
+// Copyright (c) Lookup Foundation and Contributors
+// 
+// Permission to use, copy, modify, and distribute this software in
+// object code form for any purpose and without fee is hereby granted,
+// provided that the above copyright notice appears in all copies and
+// that both that copyright notice and the limited warranty and
+// restricted rights notice below appear in all supporting
+// documentation.
+// 
+// THIS PROGRAM IS PROVIDED "AS IS" AND WITH ALL FAULTS.
+// NO IMPLIED WARRANTY OF MERCHANTABILITY OR FITNESS FOR A PARTICULAR USE IS PROVIDED.
+// THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
+// UNINTERRUPTED OR ERROR FREE.
+
+using Aspire.Hosting.Dotnet;
+
+namespace RevitLookup.Playground.Gallery;
+
+/// <summary>
+///     Contains extension members for <see cref="IDistributedApplicationBuilder" /> to add the gallery.
+/// </summary>
+internal static class GalleryRegistration
+{
+    private const string ResourceName = "gallery";
+
+    /// <summary>
+    ///     Defines extensions for <see cref="IDistributedApplicationBuilder" />.
+    /// </summary>
+    /// <param name="builder">The <see cref="IDistributedApplicationBuilder" /> to add the resource to.</param>
+    extension(IDistributedApplicationBuilder builder)
+    {
+        /// <summary>
+        ///     Adds the gallery of the controls and the dialogs to the specified <see cref="IDistributedApplicationBuilder" />.
+        /// </summary>
+        /// <returns>The <see cref="IResourceBuilder{T}" /> of the gallery.</returns>
+        /// <remarks>The resource starts only from the dashboard.</remarks>
+        public IResourceBuilder<DotnetProjectResource> AddGallery()
+        {
+            return builder.AddDotnetProject(ResourceName, Sourcy.DotNet.Projects.RevitLookup_Playground_Gallery.FullName).WithExplicitStart();
+        }
+    }
+}

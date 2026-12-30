@@ -107,7 +107,7 @@
             </Border>
         </DataTemplate>
         <DataTemplate DataType="geometry:GeometryPreviewViewModel">
-            <geometry:GeometryPreview Classes="inset" />
+            <geometry:GeometryPreview />
         </DataTemplate>
         <DataTemplate DataType="pictures:LayersPicture">
             <pictures:CompoundStructureView MaterialCommand="{Binding $parent[details:DetailsView].((details:DetailsViewModel)DataContext).OpenMaterialCommand}" />

@@ -71,7 +71,7 @@
                 IsVisible="{Binding CanHideCommonValues}"
                 SelectedIndex="{Binding Comparison.ValuesIndex}">
                 <ui:SegmentedItem Content="All" />
-                <ui:SegmentedItem Content="Different" />
+                <ui:SegmentedItem Content="Differences" />
             </ui:Segmented>
         </Grid>
         <StackPanel IsVisible="{Binding HasKinds}">
@@ -79,20 +79,15 @@
                 Theme="{StaticResource BodyStrongTextBlockStyle}"
                 Margin="0,0,0,4"
                 Text="Show" />
-            <CheckBox
-                Content="Fields"
-                IsChecked="{Binding Options.HasFields}"
-                IsVisible="{Binding !HasLayouts}" />
+            <CheckBox Content="Fields" IsChecked="{Binding Options.HasFields}" />
             <CheckBox Content="Inherited from Object" IsChecked="{Binding Options.HasRootMembers}" />
-            <CheckBox Content="Methods with parameters" IsChecked="{Binding Options.HasMethodsWithParameters}" />
+            <!-- A method with parameters has no value to compare -->
             <CheckBox
-                Content="Non-public"
-                IsChecked="{Binding Options.HasPrivateMembers}"
+                Content="Methods with parameters"
+                IsChecked="{Binding Options.HasMethodsWithParameters}"
                 IsVisible="{Binding !HasLayouts}" />
-            <CheckBox
-                Content="Static"
-                IsChecked="{Binding Options.HasStaticMembers}"
-                IsVisible="{Binding !HasLayouts}" />
+            <CheckBox Content="Non-public" IsChecked="{Binding Options.HasPrivateMembers}" />
+            <CheckBox Content="Static" IsChecked="{Binding Options.HasStaticMembers}" />
         </StackPanel>
         <table:ColumnListView DataContext="{Binding TableStep}" IsVisible="{Binding $parent[members:MemberFilterView].((inspector:InspectorViewModel)DataContext)?.TableStep, Converter={x:Static ObjectConverters.IsNotNull}}" />
     </StackPanel>

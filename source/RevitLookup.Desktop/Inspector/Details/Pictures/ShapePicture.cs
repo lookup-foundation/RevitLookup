@@ -12,11 +12,12 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using LookupFoundation.UI.Avalonia.Inspection;
 using RevitLookup.Contracts.Geometry;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Previews;
+using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Desktop.Geometry;
+using Geometry3D = LookupFoundation.UI.Avalonia.Inspection.Geometry3D;
 
 namespace RevitLookup.Desktop.Inspector.Details.Pictures;
 
@@ -55,19 +56,28 @@ internal sealed record ShapePicture : Picture
     public required string Name { get; init; }
 
     /// <summary>
-    ///     Gets the geometry in millimeters.
+    ///     Gets the geometry in millimeters, or <see langword="null" /> for a point.
     /// </summary>
-    public required Geometry3D Geometry { get; init; }
+    public Geometry3D? Geometry { get; private init; }
+
+    /// <summary>
+    ///     Gets the point with the texts of its coordinates, or <see langword="null" /> for every other kind.
+    /// </summary>
+    public PointPicture? Point { get; private init; }
 
     /// <summary>
     ///     Creates a <see cref="ShapePicture" /> from the data of an object.
     /// </summary>
     /// <param name="preview">The data.</param>
     /// <param name="inspectedObject">The object.</param>
+    /// <param name="decimalDigitCount">The number of digits after the point, or <see langword="null" /> for all digits.</param>
     /// <returns>The <see cref="ShapePicture" />, or <see langword="null" /> if the data contains nothing to draw.</returns>
-    public static ShapePicture? Create(ShapePreview preview, InspectedObject inspectedObject)
+    public static ShapePicture? Create(ShapePreview preview, InspectedObject inspectedObject, int? decimalDigitCount)
     {
-        if (preview.CreateGeometry() is not { } geometry)
+        var point = preview.ShapeKind is ShapeKind.Point && inspectedObject.Value is VectorValue { Quantities: { } coordinates } ? PointPicture.Create(coordinates, decimalDigitCount) : null;
+        var geometry = preview.ShapeKind is ShapeKind.Point ? null : preview.CreateGeometry();
+
+        if (point is null && geometry is null)
         {
             return null;
         }
@@ -79,7 +89,8 @@ internal sealed record ShapePicture : Picture
             DocumentId = preview.DocumentId,
             Path = preview.Path,
             Name = inspectedObject.Name,
-            Geometry = geometry
+            Geometry = geometry,
+            Point = point
         };
     }
 }

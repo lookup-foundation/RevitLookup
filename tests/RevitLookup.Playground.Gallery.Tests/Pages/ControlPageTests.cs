@@ -12,12 +12,14 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.VisualTree;
 using LookupFoundation.UI.Avalonia.Inspection;
 using LookupFoundation.UI.Avalonia.Markdown;
 using LookupFoundation.UI.Avalonia.Playground.Controls;
 using Microsoft.Extensions.DependencyInjection;
+using RevitLookup.Desktop.Geometry;
 using RevitLookup.Desktop.Geometry.Options;
 using RevitLookup.Desktop.Inspector.Comparison;
 using RevitLookup.Desktop.Inspector.Comparison.Charts;
@@ -71,6 +73,26 @@ internal sealed class ControlPageTests
         }
 
         await Assert.That(GeometryPreviewPageViewModel.Kinds).IsEquivalentTo(gallery.Services.GetRequiredService<EmulatedDesktop>().Services.GetRequiredService<GeometryOptions>().Shapes.Select(shape => shape.Kind));
+    }
+
+    [Test]
+    public async Task ShowInRevit_Page_HasCompleteBackground(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var gallery = GalleryWindow.Open();
+        var page = await gallery.OpenAsync<GeometryPreviewPage>();
+        var viewModel = (GeometryPreviewPageViewModel)page.DataContext!;
+
+        // Act
+        await GalleryWindow.WaitAsync(() => viewModel.Shape is not null, cancellationToken);
+
+        // Assert
+        var preview = page.GetVisualDescendants().OfType<GeometryPreview>().First();
+        foreach (var button in preview.GetVisualDescendants().OfType<Button>().Where(static button => button.IsEffectivelyVisible))
+        {
+            var place = new Rect(button.Bounds.Size).TransformToAABB(button.TransformToVisual(preview)!.Value);
+            await Assert.That(new Rect(preview.Bounds.Size).Contains(place)).IsTrue().Because($"{place} is inside {preview.Bounds.Size}");
+        }
     }
 
     [Test]

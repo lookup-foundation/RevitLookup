@@ -256,7 +256,7 @@ internal sealed class RootMembersTests
         await window.WaitAsync(() => window.Inspector.CurrentStep switch
         {
             MembersStep step => step.Rows.OfType<MemberRow>().Where(static member => member.Key.DeclaringType == "System.Object").All(static member => member.Member.State is not MemberState.Pending),
-            ComparisonStep { IsReading: false } step => step.Comparison.HasRootMembers,
+            ComparisonStep { IsReading: false } step => step.Comparison.Filter.IncludeRootMembers,
             _ => false
         }, cancellationToken);
         ConnectedDesktop.Settle();

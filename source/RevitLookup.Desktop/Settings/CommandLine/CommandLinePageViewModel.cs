@@ -21,8 +21,9 @@ namespace RevitLookup.Desktop.Settings.CommandLine;
 /// <summary>
 ///     Represents the page that explains the command line.
 /// </summary>
+/// <param name="launcherFolders">The folders in which the installer puts the launcher.</param>
 /// <param name="terminalFolders">The folders in which a new terminal finds the command.</param>
-internal sealed partial class CommandLinePageViewModel(TerminalFolders terminalFolders) : SettingsPageViewModel
+internal sealed partial class CommandLinePageViewModel(LauncherFolders launcherFolders, TerminalFolders terminalFolders) : SettingsPageViewModel
 {
     /// <inheritdoc />
     public override string Name => "Command Line";
@@ -34,9 +35,11 @@ internal sealed partial class CommandLinePageViewModel(TerminalFolders terminalF
     public override bool HasDefaults => false;
 
     /// <summary>
-    ///     Gets the full path of the program that is installed next to the window.
+    ///     Gets the full path of the launcher, or of the program next to the window if no launcher is installed.
     /// </summary>
-    public string ProgramPath { get; } = ServerEntry.Installed.Command!;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Availability))]
+    public partial string ProgramPath { get; private set; } = ServerEntry.Installed.Command!;
 
     /// <summary>
     ///     Gets a value indicating whether a new terminal finds the program by its name.
@@ -64,10 +67,11 @@ internal sealed partial class CommandLinePageViewModel(TerminalFolders terminalF
     ];
 
     /// <summary>
-    ///     Finds the program in the folders of a new terminal.
+    ///     Finds the launcher and searches for it in the folders of a new terminal.
     /// </summary>
     public void Refresh()
     {
+        ProgramPath = launcherFolders.FindLauncher() ?? ServerEntry.Installed.Command!;
         IsInPath = terminalFolders.Contains(TerminalFolders.ProgramName);
     }
 }
