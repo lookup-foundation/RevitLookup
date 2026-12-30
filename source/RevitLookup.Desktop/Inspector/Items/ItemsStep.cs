@@ -30,6 +30,7 @@ internal sealed class ItemsStep : InspectorStep
     private readonly RevitSession _session;
     private readonly ItemsTarget _target;
     private readonly ValueObjectReader? _valueReader;
+    private InspectedObject? _requestedVariant;
 
     /// <summary>
     ///     Initializes a new instance of the <see cref="ItemsStep" /> class.
@@ -74,13 +75,32 @@ internal sealed class ItemsStep : InspectorStep
     /// <inheritdoc />
     protected override bool HasUnreadVisibleRows => _items.HasUnreadVisibleRows;
 
+    /// <summary>
+    ///     Selects a variant when Revit returns the items.
+    /// </summary>
+    /// <param name="variant">The variant that Revit returned.</param>
+    /// <remarks>The step reads all items until it finds the variant.</remarks>
+    public void Find(InspectedObject variant)
+    {
+        _requestedVariant = variant;
+        Arrange();
+        FindRequestedVariant();
+    }
+
+    /// <inheritdoc />
+    public override void Start()
+    {
+        base.Start();
+        FindRequestedVariant();
+    }
+
     /// <inheritdoc />
     public override void Arrange()
     {
         Show(_items.Find(SearchText));
         UpdateStatus();
 
-        if (SearchText.Length == 0)
+        if (SearchText.Length == 0 && _requestedVariant is null)
         {
             _items.ReadVisible();
         }
@@ -100,6 +120,7 @@ internal sealed class ItemsStep : InspectorStep
             UpdateStatus();
         }
 
+        _requestedVariant = null;
         _items.ReadVisible();
     }
 
@@ -185,6 +206,16 @@ internal sealed class ItemsStep : InspectorStep
         _items.MarkUnread();
     }
 
+    private void FindRequestedVariant()
+    {
+        if (IsVisible && _requestedVariant is { } variant && ItemRow.FindVariant(_items.Rows, variant) is { } row)
+        {
+            _requestedVariant = null;
+            Arrange();
+            ShowRow(row);
+        }
+    }
+
     private void Open(ItemRow item, bool isNewWindow)
     {
         SelectedRow = item;
@@ -215,6 +246,7 @@ internal sealed class ItemsStep : InspectorStep
             Arrange();
         }
 
+        FindRequestedVariant();
         CompletePreparation();
     }
 

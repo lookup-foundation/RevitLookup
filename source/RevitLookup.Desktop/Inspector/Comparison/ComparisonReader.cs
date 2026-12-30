@@ -121,12 +121,25 @@ internal sealed class ComparisonReader(ObjectReader objectReader, TimeProvider t
     protected override async Task ReadContentAsync(IReadOnlyList<ItemRow> rows, CancellationToken cancellationToken)
     {
         var comparison = Comparison;
-        var objectIds = rows.Select(row => row.ObjectId).ToArray();
-        var inspectedObjects = await objectReader.DescribeAsync(objectIds, cancellationToken);
+        var descriptions = rows.Zip(await objectReader.DescribeAsync([..rows.Select(row => row.ObjectId)], cancellationToken)).ToArray();
+
+        // A variant with an exception has no members
+        foreach (var (row, variant) in descriptions.Where(item => item.Second.Exception is not null && comparison == Comparison))
+        {
+            row.Show(variant, objectReader.DecimalDigitCount);
+        }
+
+        (ItemRow Row, InspectedObject Object)[] objects = [..descriptions.Where(static item => item.Second.Exception is null)];
+        if (objects.Length == 0)
+        {
+            return;
+        }
+
+        var objectIds = Array.ConvertAll(objects, static item => item.Row.ObjectId);
         var results = await objectReader.CompareAsync(objectIds, memberPaths: null, cancellationToken);
         var rootResults = comparison.HasRootMembers ? await objectReader.CompareAsync(objectIds, RootMemberPaths, cancellationToken) : [];
 
-        for (var position = 0; position < rows.Count && comparison == Comparison; position++)
+        for (var position = 0; position < objects.Length && comparison == Comparison; position++)
         {
             var members = results[position].Members;
             var hasUnreadMembers = members.Any(member => member.State is MemberState.Pending);
@@ -146,7 +159,7 @@ internal sealed class ComparisonReader(ObjectReader objectReader, TimeProvider t
             // The units or the model changed after the request
             if (comparison == Comparison)
             {
-                Show(rows[position], inspectedObjects[position], completeMembers);
+                Show(objects[position].Row, objects[position].Object, completeMembers);
             }
         }
     }

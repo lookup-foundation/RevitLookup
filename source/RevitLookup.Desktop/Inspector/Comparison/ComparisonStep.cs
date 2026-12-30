@@ -73,6 +73,7 @@ internal sealed partial class ComparisonStep : InspectorStep
     private bool _hasOutdatedQuantities;
     private bool _isObjectSearch;
     private bool _isReadingAll;
+    private InspectedObject? _requestedVariant;
     private IReadOnlyList<ComparedRow> _members = [];
 
     /// <summary>
@@ -274,6 +275,16 @@ internal sealed partial class ComparisonStep : InspectorStep
     }
 
     /// <summary>
+    ///     Selects a variant in the table when Revit returns it.
+    /// </summary>
+    /// <param name="variant">The variant that Revit returned for a path.</param>
+    public void Find(InspectedObject variant)
+    {
+        _requestedVariant = variant;
+        FindRequestedVariant();
+    }
+
+    /// <summary>
     ///     Applies the layout that a person selected.
     /// </summary>
     public void ChangeLayout()
@@ -323,6 +334,7 @@ internal sealed partial class ComparisonStep : InspectorStep
         }
 
         base.Start();
+        FindRequestedVariant();
 
         // The window can show the step before all values arrive
         if (IsLoaded && CanCancel)
@@ -955,6 +967,17 @@ internal sealed partial class ComparisonStep : InspectorStep
         UpdateStatus();
         _overview = null;
         OnPropertyChanged(nameof(Comparison));
+        FindRequestedVariant();
+    }
+
+    // Only the table has rows of objects
+    private void FindRequestedVariant()
+    {
+        if (IsVisible && Layout is ComparisonLayout.Table && _requestedVariant is { } variant && ItemRow.FindVariant(_rows, variant) is { } row)
+        {
+            _requestedVariant = null;
+            ShowRow(row);
+        }
     }
 
     private InspectorFailure? FindCommonFailure()
