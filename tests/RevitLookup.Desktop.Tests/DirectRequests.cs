@@ -16,7 +16,10 @@ using System.Diagnostics;
 using Avalonia.Threading;
 using Microsoft.Extensions.Time.Testing;
 using Microsoft.VisualStudio.Threading;
+using RevitLookup.Contracts.Errors;
 using RevitLookup.Playground.Revit;
+using StreamJsonRpc;
+using StreamJsonRpc.Protocol;
 
 namespace RevitLookup.Desktop.Tests;
 
@@ -133,6 +136,21 @@ internal sealed class DirectRequests(EmulatedAddin addin, TimeProvider timeProvi
         }
     }
 
+    /// <summary>
+    ///     Creates the exception that the client of a connection receives.
+    /// </summary>
+    private static RemoteInvocationException CreateRemoteException(Exception exception)
+    {
+        if (exception is ContractException rejection)
+        {
+            return new RemoteInvocationException(rejection.Message, rejection.ErrorCode, rejection.ErrorData, rejection.Error);
+        }
+
+        var errorData = new CommonErrorData(exception);
+
+        return new RemoteInvocationException(exception.Message, (int)JsonRpcErrorCode.InvocationError, errorData, errorData);
+    }
+
     private async Task<TResult> SendNowAsync<TResult>(Func<Task<TResult>> send)
     {
         _count++;
@@ -140,6 +158,10 @@ internal sealed class DirectRequests(EmulatedAddin addin, TimeProvider timeProvi
         try
         {
             return await send();
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            throw CreateRemoteException(exception);
         }
         finally
         {

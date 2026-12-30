@@ -32,10 +32,12 @@ namespace RevitLookup.Desktop.Tests.Inspector;
 internal sealed class InspectorFailureTests
 {
     [Test]
-    public async Task TryAgain_ElementThatRevitCannotRead_ShowsExceptionUntilReading(CancellationToken cancellationToken)
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task TryAgain_ElementThatRevitCannotRead_ShowsExceptionUntilReading(bool isDirect, CancellationToken cancellationToken)
     {
         // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, isDirect: isDirect);
         desktop.Addin.Revit.Session.ShouldFailReading = true;
 
         // Act
@@ -62,10 +64,12 @@ internal sealed class InspectorFailureTests
     }
 
     [Test]
-    public async Task TryAgain_DeletedElement_ShowsMembersAfterUndo(CancellationToken cancellationToken)
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task TryAgain_DeletedElement_ShowsMembersAfterUndo(bool isDirect, CancellationToken cancellationToken)
     {
         // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: new FakeTimeProvider());
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: new FakeTimeProvider(), isDirect: isDirect);
         var wall = desktop.Walls[0];
         var window = await OpenDeletedElementAsync(desktop, wall, cancellationToken);
 
