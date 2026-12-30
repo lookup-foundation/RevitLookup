@@ -40,65 +40,14 @@ internal static class ShapeSamples
     };
 
     /// <summary>
-    ///     Gets a terrain of 1350 × 1350 mm with 18 triangles.
+    ///     Gets a terrain of 1350 × 1350 mm with 162 triangles.
     /// </summary>
-    public static ShapePreview Mesh { get; } = Create(
-        ShapeKind.Mesh,
-        [
-            (0, 0, 0), (1.5, 0, 0.35), (3, 0, 0.2), (4.5, 0, 0),
-            (0, 1.5, 0.3), (1.5, 1.5, 1), (3, 1.5, 0.7), (4.5, 1.5, 0.2),
-            (0, 3, 0.15), (1.5, 3, 0.65), (3, 3, 1.1), (4.5, 3, 0.35),
-            (0, 4.5, 0), (1.5, 4.5, 0.2), (3, 4.5, 0.4), (4.5, 4.5, 0.1)
-        ],
-        unitMillimeters: 300) with
-    {
-        Triangles =
-        [
-            0, 1, 5, 0, 5, 4,
-            1, 2, 6, 1, 6, 5,
-            2, 3, 7, 2, 7, 6,
-            4, 5, 9, 4, 9, 8,
-            5, 6, 10, 5, 10, 9,
-            6, 7, 11, 6, 11, 10,
-            8, 9, 13, 8, 13, 12,
-            9, 10, 14, 9, 14, 13,
-            10, 11, 15, 10, 15, 14
-        ]
-    };
+    public static ShapePreview Mesh { get; } = CreateTerrain();
 
     /// <summary>
-    ///     Gets a solid with the form of a step.
+    ///     Gets an I-beam with the profile HE 100 M of <see href="https://www.stad.fr/en/sections-products-ranges-he">EN 10365</see> and a length of 150 mm.
     /// </summary>
-    public static ShapePreview Solid { get; } = Create(
-        ShapeKind.Solid,
-        [
-            (0, 0, 0), (4, 0, 0), (4, 0, 1), (2, 0, 1), (2, 0, 2), (0, 0, 2),
-            (0, 3, 0), (4, 3, 0), (4, 3, 1), (2, 3, 1), (2, 3, 2), (0, 3, 2)
-        ]) with
-    {
-        Triangles =
-        [
-            0, 1, 2, 0, 2, 3, 0, 3, 4, 0, 4, 5,
-            6, 8, 7, 6, 9, 8, 6, 10, 9, 6, 11, 10,
-            0, 6, 7, 0, 7, 1,
-            1, 7, 8, 1, 8, 2,
-            2, 8, 9, 2, 9, 3,
-            3, 9, 10, 3, 10, 4,
-            4, 10, 11, 4, 11, 5,
-            5, 11, 6, 5, 6, 0
-        ],
-        Lines =
-        [
-            [0, 1, 2, 3, 4, 5, 0],
-            [6, 7, 8, 9, 10, 11, 6],
-            [0, 6],
-            [1, 7],
-            [2, 8],
-            [3, 9],
-            [4, 10],
-            [5, 11]
-        ]
-    };
+    public static ShapePreview Solid { get; } = CreateBeam();
 
     /// <summary>
     ///     Gets a curve of three segments with a length of 2.6 m.
@@ -120,6 +69,73 @@ internal static class ShapeSamples
     ///     Gets a point.
     /// </summary>
     public static ShapePreview Point { get; } = Create(ShapeKind.Point, [(0, 0, 0)]);
+
+    private static ShapePreview CreateTerrain()
+    {
+        const int pointsPerSide = 10;
+
+        var points =
+            from row in Enumerable.Range(0, pointsPerSide)
+            from column in Enumerable.Range(0, pointsPerSide)
+            select ((double)column, (double)row, 1.05 * Math.Sin(column * 0.75) * Math.Cos(row * 0.6));
+
+        var triangles =
+            from row in Enumerable.Range(0, pointsPerSide - 1)
+            from column in Enumerable.Range(0, pointsPerSide - 1)
+            let corner = row * pointsPerSide + column
+            from index in (int[]) [corner, corner + 1, corner + pointsPerSide + 1, corner, corner + pointsPerSide + 1, corner + pointsPerSide]
+            select index;
+
+        return Create(ShapeKind.Mesh, points, unitMillimeters: 150) with { Triangles = triangles.ToArray() };
+    }
+
+    private static ShapePreview CreateBeam()
+    {
+        const double height = 120;
+        const double halfWidth = 53;
+        const double halfWebThickness = 6;
+        const double flangeThickness = 20;
+        const double filletRadius = 12;
+        const double length = 150;
+        const int filletSegments = 6;
+
+        // The profile is counterclockwise from its lower right corner, and a half turn assigns the point i to the point i + 18
+        var fillet = Enumerable.Range(0, filletSegments + 1)
+            .Select(static segment => Math.SinCos(segment * Math.PI / 2 / filletSegments))
+            .Select(static angle => (X: halfWebThickness + filletRadius * (1 - angle.Sin), Z: flangeThickness + filletRadius * (1 - angle.Cos)));
+
+        (double X, double Z)[] quarter = [(halfWidth, 0), (halfWidth, flangeThickness), ..fillet];
+        (double X, double Z)[] half = [..quarter, ..quarter.Reverse().Select(static point => (point.X, height - point.Z))];
+        (double X, double Z)[] profile = [..half, ..half.Select(static point => (-point.X, height - point.Z))];
+
+        var count = profile.Length;
+        var last = count - 1;
+        int[] flange = [0, 1, 2, 0, 2, last - 2, 0, last - 2, last - 1, 0, last - 1, last];
+        var web = Enumerable.Range(2, half.Length - 5).SelectMany(index => (int[]) [index, index + 1, last - index - 1, index, last - index - 1, last - index]);
+        int[] front = [..flange, ..flange.Select(index => (index + half.Length) % count), ..web];
+        var back = front.Reverse().Select(index => index + count);
+        var sides = Enumerable.Range(0, count).SelectMany(index =>
+        {
+            var next = (index + 1) % count;
+
+            return (int[]) [index, index + count, next + count, index, next + count, next];
+        });
+
+        int[] quarterCorners = [0, 1, 2, quarter.Length - 1];
+        int[] halfCorners = [..quarterCorners, ..quarterCorners.Select(index => half.Length - 1 - index)];
+        int[] corners = [..halfCorners, ..halfCorners.Select(index => index + half.Length)];
+
+        return Create(ShapeKind.Solid, [..profile.Select(static point => (point.X, 0d, point.Z)), ..profile.Select(static point => (point.X, length, point.Z))], unitMillimeters: 1) with
+        {
+            Triangles = [..front, ..back, ..sides],
+            Lines =
+            [
+                [..Enumerable.Range(0, count), 0],
+                [..Enumerable.Range(count, count), count],
+                ..corners.Select(index => (int[]) [index, index + count])
+            ]
+        };
+    }
 
     private static ShapePreview Create(ShapeKind kind, IEnumerable<(double X, double Y, double Z)> points, double unitMillimeters = 1000)
     {

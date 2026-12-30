@@ -245,6 +245,26 @@ internal sealed class WpfSettingsConverterTests : IDisposable
     }
 
     [Test]
+    public async Task ConvertGeometry_DefaultColorsOfAxes_ReturnsNewDefaults()
+    {
+        // Act
+        var settings = WpfSettingsConverter.ConvertGeometry(Read("""{ "XyzSettings": { "XColor": { "R": 30, "G": 227, "B": 255 }, "YColor": { "R": 30, "G": 144, "B": 255 }, "ZColor": { "R": 30, "G": 81, "B": 255 } } }"""));
+
+        // Assert
+        await Assert.That(settings).IsEqualTo(new GeometrySettings());
+    }
+
+    [Test]
+    public async Task ConvertGeometry_DefaultColorOfAnotherAxis_ReturnsChangedColor()
+    {
+        // Act
+        var settings = WpfSettingsConverter.ConvertGeometry(Read("""{ "XyzSettings": { "XColor": { "R": 30, "G": 144, "B": 255 } } }"""));
+
+        // Assert
+        await Assert.That(settings).IsEqualTo(CreateSettings(ShapeKind.Point, new PartSettings { Part = ShapePart.XAxis, Color = "#1E90FF" }));
+    }
+
+    [Test]
     [Arguments("""{ "R": 1, "G": 2 }""", null)]
     [Arguments("""{ "R": 1, "G": "green", "B": 3 }""", null)]
     [Arguments(""" "#010203" """, null)]

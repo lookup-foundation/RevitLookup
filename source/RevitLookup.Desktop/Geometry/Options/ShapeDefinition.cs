@@ -28,7 +28,11 @@ internal sealed record ShapeDefinition
     private static readonly Color Orange = Color.FromRgb(0xFF, 0x59, 0x1E);
     private static readonly Color Blue = Color.FromRgb(0x1E, 0x90, 0xFF);
     private static readonly Color DarkBlue = Color.FromRgb(0x1E, 0x51, 0xFF);
-    private static readonly Color LightBlue = Color.FromRgb(0x1E, 0xE3, 0xFF);
+
+    // X is red, Y is green, and Z is blue, as in 3ds Max. These shades of Fluent 2 have a contrast of at least 3:1 to a card in both themes and to a white and a black view
+    private static readonly Color AxisRed = Color.FromRgb(0xD7, 0x49, 0x4C);
+    private static readonly Color AxisGreen = Color.FromRgb(0x21, 0x8C, 0x21);
+    private static readonly Color AxisBlue = Color.FromRgb(0x00, 0x78, 0xD4);
 
     /// <summary>
     ///     Gets the kinds in the order of the settings.
@@ -165,9 +169,9 @@ internal sealed record ShapeDefinition
             Parts =
             [
                 new PartDefinition(ShapePart.Planes, "Planes", DefaultColor: null) { Description = "Squares between the axes" },
-                new PartDefinition(ShapePart.XAxis, "X axis", LightBlue),
-                new PartDefinition(ShapePart.YAxis, "Y axis", Blue),
-                new PartDefinition(ShapePart.ZAxis, "Z axis", DarkBlue)
+                new PartDefinition(ShapePart.XAxis, "X axis", AxisRed),
+                new PartDefinition(ShapePart.YAxis, "Y axis", AxisGreen),
+                new PartDefinition(ShapePart.ZAxis, "Z axis", AxisBlue)
             ],
             Sizes =
             [

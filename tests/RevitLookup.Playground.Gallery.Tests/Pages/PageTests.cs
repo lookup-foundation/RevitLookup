@@ -17,7 +17,9 @@ using Avalonia.Controls;
 using Avalonia.Styling;
 using Avalonia.VisualTree;
 using LookupFoundation.UI.Avalonia.Playground.Controls;
+using RevitLookup.Desktop.Geometry;
 using RevitLookup.Desktop.Tests;
+using RevitLookup.Playground.Gallery.ViewModels.Pages.Controls;
 using RevitLookup.Playground.Gallery.Views.Pages.Controls;
 using TUnit.Core.Executors;
 
@@ -95,6 +97,24 @@ internal sealed class PageTests
 
         // Assert
         await Assert.That(slider.FindAncestorOfType<ControlExample>()!.XamlCode).Contains($"Width=\"{slider.Value}\"").Because("the slider starts with a multiple of its step");
+    }
+
+    [Test]
+    public async Task Open_NarrowestWindow_HasSpaceForLargestPicture()
+    {
+        // Arrange
+        using var gallery = GalleryWindow.Open();
+        gallery.Window.Width = gallery.Window.MinWidth;
+
+        // Act
+        var page = await gallery.OpenAsync<GeometryPreviewPage>();
+        var preview = page.GetVisualDescendants().OfType<GeometryPreview>().First();
+        var example = preview.FindAncestorOfType<ControlExample>()!;
+
+        // Assert
+        var place = new Rect(preview.Bounds.Size).TransformToAABB(preview.TransformToVisual(example)!.Value);
+        await Assert.That(preview.Bounds.Width).IsEqualTo(GeometryPreviewPageViewModel.MaximumWidth);
+        await Assert.That(new Rect(example.Bounds.Size).Contains(place)).IsTrue().Because($"{place} is inside {example.Bounds.Size}");
     }
 
     [Test]

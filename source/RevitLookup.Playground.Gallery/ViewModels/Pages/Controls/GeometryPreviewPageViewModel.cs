@@ -29,14 +29,15 @@ namespace RevitLookup.Playground.Gallery.ViewModels.Pages.Controls;
 /// <summary>
 ///     Represents the options of <see cref="GeometryPreview" /> and of <see cref="ShapeOptionsView" />.
 /// </summary>
-/// <param name="desktop">The services of the window with the geometry of a wall.</param>
+/// <param name="desktop">The services of the window with the objects that Revit draws.</param>
 /// <param name="logger">The <see cref="ILogger{TCategoryName}" /> of the shape.</param>
 internal sealed partial class GeometryPreviewPageViewModel(EmulatedDesktop desktop, ILogger<GeometryPreviewViewModel> logger) : ObservableObject, IDisposable
 {
     /// <summary>
-    ///     The width where the height of the picture limits the size of each shape.
+    ///     The largest width of the picture.
     /// </summary>
-    public const double MaximumWidth = 234;
+    /// <remarks>The narrowest window has space for a picture with this width.</remarks>
+    public const double MaximumWidth = 440;
 
     private const string SolidPath = "Geometry[0][0]";
     private const string FacePath = $"{SolidPath}.Faces[0]";
@@ -106,9 +107,12 @@ internal sealed partial class GeometryPreviewPageViewModel(EmulatedDesktop deskt
     {
         var wall = desktop.Addin.Revit.Session.Document!.Walls[0];
         var item = await desktop.OpenAsync($"{wall.Id}.{Paths[Kind]}");
-        var preview = await desktop.Reader.GetPreviewAsync(item.ObjectId, maxImageSize: default, CancellationToken.None);
+        var preview = (ShapePreview)await desktop.Reader.GetPreviewAsync(item.ObjectId, maxImageSize: default, CancellationToken.None);
 
-        if (cancellationToken.IsCancellationRequested || ShapePicture.Create((ShapePreview)preview, item, decimalDigitCount: null) is not { } picture)
+        // The picture has the form of the settings, and Revit draws the object of the wall
+        var sample = ShapeDefinition.All.Single(definition => definition.Kind == preview.ShapeKind).Sample with { DocumentId = preview.DocumentId, Path = preview.Path };
+
+        if (cancellationToken.IsCancellationRequested || ShapePicture.Create(sample, item, decimalDigitCount: null) is not { } picture)
         {
             return;
         }
