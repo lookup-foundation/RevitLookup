@@ -16,6 +16,7 @@ using Avalonia.Controls;
 using Avalonia.VisualTree;
 using LookupFoundation.UI.Avalonia.Inspection;
 using LookupFoundation.UI.Avalonia.Markdown;
+using LookupFoundation.UI.Avalonia.Playground.Controls;
 using Microsoft.Extensions.DependencyInjection;
 using RevitLookup.Desktop.Geometry.Options;
 using RevitLookup.Desktop.Inspector.Comparison;
@@ -80,6 +81,9 @@ internal sealed class ControlPageTests
         var page = await gallery.OpenAsync<CompoundStructurePage>();
         var viewModel = (CompoundStructurePageViewModel)page.DataContext!;
 
+        var layerCounts = CompoundStructurePageViewModel.Constructions.Select(static construction => WallStructure.GetLayers(construction).Count).ToArray();
+        await Assert.That(layerCounts).IsInDescendingOrder().And.HasDistinctItems();
+
         foreach (var construction in CompoundStructurePageViewModel.Constructions.Reverse())
         {
             var previousPicture = viewModel.Picture;
@@ -89,7 +93,7 @@ internal sealed class ControlPageTests
             await GalleryWindow.WaitAsync(() => viewModel.Picture != previousPicture, cancellationToken);
 
             // Assert
-            await Assert.That(page.GetVisualDescendants().OfType<Button>().Count(static button => button.DataContext is LayerItem)).IsEqualTo(WallStructure.GetLayers(construction).Count).Because(construction);
+            await Assert.That(page.GetVisualDescendants().OfType<CompoundStructureView>().First().GetVisualDescendants().OfType<Button>().Count(static button => button.DataContext is LayerItem)).IsEqualTo(WallStructure.GetLayers(construction).Count).Because(construction);
         }
     }
 
@@ -103,18 +107,19 @@ internal sealed class ControlPageTests
         using var gallery = GalleryWindow.Open();
         var viewModel = (ValueEditorPageViewModel)(await gallery.OpenAsync<ValueEditorPage>()).DataContext!;
         viewModel.Result = Enum.Parse<WriteResult>(resultName);
+        var row = viewModel.SelectedRow = viewModel.Rows[1];
 
         // Act
         viewModel.EditCommand.Execute(null);
-        var editor = viewModel.Editor!;
+        var editor = row.Editor!;
         editor.Text = "Core Centerline";
         await editor.CommitAsync().WaitAsync(cancellationToken);
 
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(viewModel.Value).IsEqualTo(expectedValue);
-            await Assert.That(viewModel.PreviousValue).IsEqualTo(expectedPreviousValue);
+            await Assert.That(row.Value).IsEqualTo(expectedValue);
+            await Assert.That(row.PreviousValue).IsEqualTo(expectedPreviousValue);
             await Assert.That(editor.HasErrors).IsEqualTo(resultName is nameof(WriteResult.Rejected));
         }
     }
@@ -143,6 +148,7 @@ internal sealed class ControlPageTests
     [Arguments("Ranges of numbers", true, false, 7)]
     [Arguments("Directions", true, true, 8)]
     [Arguments("Long names", false, false, 4)]
+    [Arguments("Many values", false, false, 7)]
     [Arguments("One value", false, false, 1)]
     public async Task Form_EachForm_ShowsItsChart(string formName, bool hasColumns, bool hasColumnNames, int barCount)
     {
@@ -185,42 +191,66 @@ internal sealed class ControlPageTests
     }
 
     [Test]
-    public async Task Open_ValueSummaryPage_ShowsValuesAndTable(CancellationToken cancellationToken)
+    public async Task Open_ValueSummaryPage_ShowsEachSummaryAndTable(CancellationToken cancellationToken)
     {
         // Arrange
         using var gallery = GalleryWindow.Open();
 
         // Act
         var page = await gallery.OpenAsync<ValueSummaryPage>();
-        var viewModel = (ValueSummaryPageViewModel)page.DataContext!;
-        await GalleryWindow.WaitAsync(() => viewModel.Members.Count > 0 && page.GetVisualDescendants().OfType<ComparedCell>().Any(static cell => cell.Value is not null), cancellationToken);
+        await GalleryWindow.WaitAsync(() => page.GetVisualDescendants().OfType<ComparedCell>().Any(static cell => cell.Value is not null), cancellationToken);
 
         // Assert
-        var views = page.GetVisualDescendants().OfType<ValueSummaryView>().ToArray();
+        var rows = page.GetVisualDescendants().OfType<ValueSummaryView>().Select(static view => (ComparedRow)view.DataContext!).ToArray();
         using (Assert.Multiple())
         {
-            await Assert.That(views.Any(static view => view.DataContext is ComparedRow { Shares.Count: > 0 })).IsTrue();
-            await Assert.That(views.Length).IsLessThan(viewModel.Members.Count).Because("each update of the comparison creates the visible rows again");
+            await Assert.That(rows).Contains(static row => row.Shares.Count > 0);
+            await Assert.That(rows).Contains(static row => row.Range is not null);
+            await Assert.That(rows).Contains(static row => row.Range is null && row.Summary.Length > 0);
         }
     }
 
     [Test]
-    public async Task Type_EachClass_SelectsMemberWithMostParameters(CancellationToken cancellationToken)
+    [Arguments(nameof(ChartCardPage), "Function")]
+    [Arguments(nameof(ValueSummaryPage), "Exterior (24)")]
+    public async Task States_PointerOver_ChangesColorOfText(string pageName, string text)
     {
         // Arrange
         using var gallery = GalleryWindow.Open();
-        var viewModel = (MemberEvaluationPageViewModel)(await gallery.OpenAsync<MemberEvaluationPage>()).DataContext!;
+        var page = await gallery.OpenAsync(gallery.Menu.MenuItems.SelectMany(static item => item.Children).Single(item => item.PageType?.Name == pageName));
 
-        foreach (var type in viewModel.Types.Reverse())
+        // Act
+        page.GetVisualDescendants().OfType<TabControl>().First().SelectedIndex = 1;
+        GalleryWindow.Settle();
+
+        // Assert
+        var matrix = page.GetVisualDescendants().OfType<StateMatrix>().Single();
+        var brushes = matrix.States.Select(state => matrix.FindCellControl(matrix.Rows[0], state)!.GetVisualDescendants().OfType<TextBlock>().Single(block => block.IsEffectivelyVisible && block.Text == text).Foreground);
+        await Assert.That(brushes).HasDistinctItems();
+    }
+
+    [Test]
+    public async Task Evaluate_SampleMethod_ShowsResult(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var gallery = GalleryWindow.Open();
+        var page = await gallery.OpenAsync<MemberEvaluationPage>();
+        var viewModel = (MemberEvaluationPageViewModel)page.DataContext!;
+        await GalleryWindow.WaitAsync(() => viewModel.Member is { HasArguments: true }, cancellationToken);
+        var arguments = viewModel.Member!.Call!.Arguments;
+        arguments[0].Text = "Wall";
+        arguments[1].Text = "3";
+
+        // Act
+        await viewModel.Member.Call.EvaluateCommand.ExecuteAsync(null);
+        GalleryWindow.Settle();
+
+        // Assert
+        using (Assert.Multiple())
         {
-            var previousMembers = viewModel.Members;
-
-            // Act
-            viewModel.Type = type;
-            await GalleryWindow.WaitAsync(() => viewModel.Member is { HasArguments: true } member && !previousMembers.Contains(member), cancellationToken);
-
-            // Assert
-            await Assert.That(viewModel.Member!.Call!.Arguments.Count).IsEqualTo(viewModel.Members.Max(static member => member.Call!.Arguments.Count));
+            await Assert.That(viewModel.Member.Name).IsEqualTo("Repeat(string, int, bool)");
+            await Assert.That(page.GetVisualDescendants().OfType<TextBlock>()).Contains(static text => text.Text is "WallWallWall");
+            await Assert.That(viewModel.Members).Contains(static member => member.Call!.Arguments.Any(static argument => !argument.IsSupported)).And.Contains(static member => member.Call!.Arguments.Count == 0);
         }
     }
 

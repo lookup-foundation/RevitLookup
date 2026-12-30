@@ -16,36 +16,32 @@
     <ScrollViewer Classes="page" HorizontalScrollBarVisibility="Disabled">
         <StackPanel Spacing="16">
             <controls:ControlExample
-                Header="Layers"
+                Header="Compound structure"
                 Description="A compound structure shows its cross section and a row for each layer. Select a row to open its material."
-                XamlCode="{Binding Xaml}">
-                <Panel Width="{x:Static viewModels:CompoundStructurePageViewModel.MaximumWidth}">
-                    <Panel Width="{Binding Width}">
-                        <pictures:CompoundStructureView DataContext="{Binding Picture}" MaterialCommand="{Binding $parent[UserControl].((viewModels:CompoundStructurePageViewModel)DataContext).OpenCommand}" />
-                    </Panel>
-                </Panel>
+                XamlCode="{x:Static viewModels:CompoundStructurePageViewModel.Xaml}">
+                <pictures:CompoundStructureView DataContext="{Binding Picture}" MaterialCommand="{Binding $parent[UserControl].((viewModels:CompoundStructurePageViewModel)DataContext).OpenCommand}" />
                 <controls:ControlExample.Options>
-                    <StackPanel Spacing="12">
-                        <StackPanel Spacing="4">
-                            <Label Content="Construction" Target="ConstructionBox" />
-                            <ComboBox
-                                x:Name="ConstructionBox"
-                                HorizontalAlignment="Stretch"
-                                ItemsSource="{Binding Constructions}"
-                                SelectedItem="{Binding Construction}" />
-                        </StackPanel>
-                        <controls:OptionSlider
-                            Header="Width"
-                            Minimum="{x:Static viewModels:ExampleWidth.NarrowestDetails}"
-                            Maximum="{x:Static viewModels:CompoundStructurePageViewModel.MaximumWidth}"
-                            SmallChange="2"
-                            TickFrequency="27"
-                            Value="{Binding Width}" />
+                    <StackPanel Spacing="4">
+                        <Label Content="Construction" Target="ConstructionBox" />
+                        <ComboBox
+                            x:Name="ConstructionBox"
+                            HorizontalAlignment="Stretch"
+                            ItemsSource="{x:Static viewModels:CompoundStructurePageViewModel.Constructions}"
+                            SelectedItem="{Binding Construction}" />
                     </StackPanel>
                 </controls:ControlExample.Options>
                 <controls:ControlExample.Output>
                     <TextBlock Text="{Binding OpenMaterial, StringFormat='Material: {0}', TargetNullValue='Material: select a layer'}" TextWrapping="Wrap" />
                 </controls:ControlExample.Output>
+            </controls:ControlExample>
+
+            <controls:ControlExample
+                Header="Compound structure in the details"
+                Description="The details show the same layers with a smaller width. A long name ends with an ellipsis, and its tooltip shows the complete name."
+                XamlCode="{x:Static viewModels:CompoundStructurePageViewModel.NarrowXaml}">
+                <Panel Width="{x:Static viewModels:ExampleWidth.DefaultDetails}" HorizontalAlignment="Left">
+                    <pictures:CompoundStructureView DataContext="{Binding Picture}" MaterialCommand="{Binding $parent[UserControl].((viewModels:CompoundStructurePageViewModel)DataContext).OpenCommand}" />
+                </Panel>
             </controls:ControlExample>
         </StackPanel>
     </ScrollViewer>

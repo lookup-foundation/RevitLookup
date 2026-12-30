@@ -27,6 +27,7 @@
                 IsVisible="{Binding Member, Converter={x:Static ObjectConverters.IsNull}}"
                 Text="{Binding Name}" />
             <Button
+                x:Name="NameButton"
                 Classes="title"
                 HorizontalAlignment="Left"
                 Command="{Binding SelectCommand}"

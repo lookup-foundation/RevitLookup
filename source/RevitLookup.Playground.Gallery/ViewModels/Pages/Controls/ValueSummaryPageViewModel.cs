@@ -12,7 +12,6 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using System.ComponentModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using LookupFoundation.UI.Avalonia.Playground.Markup;
@@ -24,85 +23,42 @@ using RevitLookup.Playground.Gallery.Emulators;
 namespace RevitLookup.Playground.Gallery.ViewModels.Pages.Controls;
 
 /// <summary>
-///     Represents the options of <see cref="ValueSummaryView" /> and <see cref="ObjectTableView" />.
+///     Represents the examples of <see cref="ValueSummaryView" /> and <see cref="ObjectTableView" />.
 /// </summary>
-internal sealed partial class ValueSummaryPageViewModel : ObservableObject, IDisposable
+/// <param name="desktop">The services of the window.</param>
+/// <param name="table">The comparison with a column for each member.</param>
+internal sealed partial class ValueSummaryPageViewModel(EmulatedDesktop desktop, EmulatedInspector table) : ObservableObject, IDisposable
 {
     /// <summary>
-    ///     The width of the values beside the names in the narrowest list.
+    ///     Gets the XAML of the summary.
     /// </summary>
-    public const double MinimumWidth = 80;
-
-    private readonly EmulatedInspector _inspector;
+    public static string Xaml { get; } = XamlSnippet.WriteElement("shares:ValueSummaryView", [("DataContext", "{Binding Member}")]);
 
     /// <summary>
-    ///     Initializes a new instance of the <see cref="ValueSummaryPageViewModel" /> class.
+    ///     Gets the members with different values, or an empty list until the connection to Revit.
     /// </summary>
-    /// <param name="inspector">The comparison with a row for each member.</param>
-    /// <param name="table">The comparison with a column for each member.</param>
-    public ValueSummaryPageViewModel(EmulatedInspector inspector, EmulatedInspector table)
-    {
-        Table = table;
-        _inspector = inspector;
-        _inspector.PropertyChanged += OnInspectorPropertyChanged;
-    }
-
-    /// <summary>
-    ///     Gets the names of the categories.
-    /// </summary>
-    public IReadOnlyList<string> Categories => _inspector.Categories;
-
-    /// <summary>
-    ///     Gets or sets the category whose elements the page compares.
-    /// </summary>
-    [ObservableProperty]
-    public partial string Category { get; set; } = "Walls";
-
-    /// <summary>
-    ///     Gets the members with different values.
-    /// </summary>
-    [ObservableProperty]
-    public partial IReadOnlyList<ComparedRow> Members { get; private set; } = [];
+    public IReadOnlyList<ComparedRow> Members => [.. Step?.Rows.OfType<ComparedRow>() ?? []];
 
     /// <summary>
     ///     Gets the comparison with a column for each member.
     /// </summary>
-    public EmulatedInspector Table { get; }
+    public EmulatedInspector Table => table;
 
-    /// <summary>
-    ///     Gets or sets the width of the values.
-    /// </summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(Xaml))]
-    public partial double Width { get; set; } = ExampleWidth.Available;
-
-    /// <summary>
-    ///     Gets the XAML of the shares with the selected width.
-    /// </summary>
-    public string Xaml => XamlSnippet.WriteElement("shares:ValueSummaryView", [("Width", $"{Width}"), ("DataContext", "{Binding Member}")]);
+    [NotifyPropertyChangedFor(nameof(Members))]
+    private partial ComparisonStep? Step { get; set; }
 
     /// <inheritdoc />
     public void Dispose()
     {
-        _inspector.PropertyChanged -= OnInspectorPropertyChanged;
+        Step?.Dispose();
     }
 
-    partial void OnCategoryChanged(string value)
+    [RelayCommand]
+    private async Task LoadAsync(CancellationToken cancellationToken)
     {
-        LoadCommand.Execute(null);
-    }
-
-    [RelayCommand(AllowConcurrentExecutions = true)]
-    private Task LoadAsync(CancellationToken cancellationToken)
-    {
-        return Task.WhenAll(_inspector.OpenCategoryAsync(Category, ComparisonLayout.List, cancellationToken), Table.OpenCategoryAsync(Category, ComparisonLayout.Table, cancellationToken));
-    }
-
-    private void OnInspectorPropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)
-    {
-        if (eventArgs.PropertyName is nameof(EmulatedInspector.Rows))
-        {
-            Members = [.. _inspector.Rows.OfType<ComparedRow>()];
-        }
+        await desktop.ConnectAsync();
+        Step = ChartForm.CreateStep(desktop.Services, ComparisonLayout.List);
+        await Table.OpenCategoryAsync("Walls", ComparisonLayout.Table, cancellationToken);
     }
 }

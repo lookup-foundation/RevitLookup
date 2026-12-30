@@ -18,45 +18,50 @@
         <StackPanel Spacing="16">
             <controls:ControlExample
                 Header="Value editor"
-                Description="Press Enter to write the value or Esc to restore it. After a change, the previous value is beside the new one."
-                XamlCode="{Binding Xaml}">
-                <StackPanel HorizontalAlignment="Left" Spacing="12">
-                    <editing:PreviousValuePanel Width="{Binding Width}">
-                        <ContentControl
-                            HorizontalContentAlignment="Stretch"
-                            VerticalContentAlignment="Center"
-                            ClipToBounds="{Binding Editor, Converter={x:Static ObjectConverters.IsNull}}"
-                            Content="{Binding Content}" />
-                        <ui:Badge
-                            Padding="6,2"
-                            VerticalAlignment="Center"
-                            Background="{DynamicResource SystemFillColorCautionBackgroundBrush}"
-                            ClipToBounds="True"
-                            Foreground="{DynamicResource TextFillColorPrimaryBrush}"
-                            IsVisible="{Binding PreviousValue, Converter={x:Static ObjectConverters.IsNotNull}}">
-                            <TextBlock Text="{Binding PreviousValue, StringFormat='Previous: {0}'}" TextTrimming="CharacterEllipsis" />
-                        </ui:Badge>
-                    </editing:PreviousValuePanel>
+                Description="Select a row and click Edit. A field or a list replaces the value. Press Enter to write the value or Esc to restore it. After a change, the previous value is beside the new one."
+                XamlCode="{x:Static viewModels:ValueEditorPageViewModel.Xaml}">
+                <StackPanel Spacing="12">
+                    <ListBox
+                        Classes="rows"
+                        ItemsSource="{Binding Rows}"
+                        SelectedItem="{Binding SelectedRow}">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate x:DataType="viewModels:EditedRow">
+                                <Grid
+                                    Margin="12,0"
+                                    ColumnDefinitions="160,*"
+                                    ColumnSpacing="16">
+                                    <TextBlock VerticalAlignment="Center" Text="{Binding Name}" />
+                                    <editing:PreviousValuePanel Grid.Column="1">
+                                        <ContentControl
+                                            HorizontalContentAlignment="Stretch"
+                                            VerticalContentAlignment="Center"
+                                            ClipToBounds="{Binding Editor, Converter={x:Static ObjectConverters.IsNull}}"
+                                            Content="{Binding Content}" />
+                                        <ui:Badge
+                                            Padding="6,2"
+                                            VerticalAlignment="Center"
+                                            Background="{DynamicResource SystemFillColorCautionBackgroundBrush}"
+                                            ClipToBounds="True"
+                                            Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                                            IsVisible="{Binding PreviousValue, Converter={x:Static ObjectConverters.IsNotNull}}">
+                                            <TextBlock Text="{Binding PreviousValue, StringFormat='Previous: {0}'}" TextTrimming="CharacterEllipsis" />
+                                        </ui:Badge>
+                                    </editing:PreviousValuePanel>
+                                </Grid>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
                     <Button Command="{Binding EditCommand}" Content="Edit" />
                 </StackPanel>
                 <controls:ControlExample.Options>
-                    <StackPanel Spacing="12">
-                        <controls:OptionSlider
-                            Header="Width"
-                            Minimum="{x:Static viewModels:ValueEditorPageViewModel.MinimumWidth}"
-                            Maximum="{x:Static viewModels:ValueEditorPageViewModel.MaximumWidth}"
-                            SmallChange="2"
-                            TickFrequency="24"
-                            Value="{Binding Width}" />
-                        <StackPanel Spacing="4">
-                            <Label Content="Result" Target="ResultBox" />
-                            <ComboBox
-                                x:Name="ResultBox"
-                                HorizontalAlignment="Stretch"
-                                ItemsSource="{Binding Results}"
-                                SelectedItem="{Binding Result}" />
-                        </StackPanel>
-                        <CheckBox Content="Options" IsChecked="{Binding HasOptions}" />
+                    <StackPanel Spacing="4">
+                        <Label Content="Result" Target="ResultBox" />
+                        <ComboBox
+                            x:Name="ResultBox"
+                            HorizontalAlignment="Stretch"
+                            ItemsSource="{x:Static viewModels:ValueEditorPageViewModel.Results}"
+                            SelectedItem="{Binding Result}" />
                     </StackPanel>
                 </controls:ControlExample.Options>
             </controls:ControlExample>

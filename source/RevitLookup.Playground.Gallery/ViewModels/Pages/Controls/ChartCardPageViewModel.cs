@@ -15,10 +15,8 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using LookupFoundation.UI.Avalonia.Playground.Markup;
-using Microsoft.Extensions.DependencyInjection;
 using RevitLookup.Desktop.Inspector.Comparison;
 using RevitLookup.Desktop.Inspector.Comparison.Charts;
-using RevitLookup.Desktop.Inspector.Members;
 using RevitLookup.Playground.Gallery.Emulators;
 
 namespace RevitLookup.Playground.Gallery.ViewModels.Pages.Controls;
@@ -45,6 +43,16 @@ internal sealed partial class ChartCardPageViewModel(EmulatedDesktop desktop) : 
     public static IReadOnlyList<ChartForm> Forms => ChartForm.All;
 
     /// <summary>
+    ///     Gets the XAML of the card.
+    /// </summary>
+    public static string CardXaml { get; } = XamlSnippet.WriteElement("charts:ChartCardView", [("DataContext", "{Binding Card}")]);
+
+    /// <summary>
+    ///     Gets the XAML of the narrow card.
+    /// </summary>
+    public static string NarrowCardXaml { get; } = XamlSnippet.WriteElement("charts:ChartCardView", [("Width", $"{ExampleWidth.DefaultDetails}"), ("DataContext", "{Binding Card}")]);
+
+    /// <summary>
     ///     Gets or sets the form of the visible chart.
     /// </summary>
     [ObservableProperty]
@@ -57,23 +65,11 @@ internal sealed partial class ChartCardPageViewModel(EmulatedDesktop desktop) : 
     public ChartCard? Card => Step?.Rows.OfType<ChartCard>().Single(card => card.Name == Form.CardName);
 
     /// <summary>
-    ///     Gets or sets the width of the card.
-    /// </summary>
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(CardXaml))]
-    public partial double Width { get; set; } = ExampleWidth.Available;
-
-    /// <summary>
     ///     Gets or sets the height of the columns.
     /// </summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ChartXaml))]
     public partial double ColumnHeight { get; set; } = MinimumColumnHeight;
-
-    /// <summary>
-    ///     Gets the XAML of the card with the selected width.
-    /// </summary>
-    public string CardXaml => XamlSnippet.WriteElement("charts:ChartCardView", [("Width", $"{Width}"), ("DataContext", "{Binding Card}")]);
 
     /// <summary>
     ///     Gets the XAML of the chart with the selected height.
@@ -94,12 +90,6 @@ internal sealed partial class ChartCardPageViewModel(EmulatedDesktop desktop) : 
     private async Task LoadAsync()
     {
         await desktop.ConnectAsync();
-
-        var options = ActivatorUtilities.CreateInstance<ComparisonOptions>(desktop.Services);
-        options.Layout = ComparisonLayout.Charts;
-
-        var step = ActivatorUtilities.CreateInstance<ComparisonStep>(desktop.Services, ChartForm.CreateTarget(), options, ActivatorUtilities.CreateInstance<MemberListOptions>(desktop.Services));
-        step.Start();
-        Step = step;
+        Step = ChartForm.CreateStep(desktop.Services, ComparisonLayout.Charts);
     }
 }

@@ -23,73 +23,43 @@ using RevitLookup.Playground.Gallery.Emulators;
 namespace RevitLookup.Playground.Gallery.ViewModels.Pages.Controls;
 
 /// <summary>
-///     Represents the options of <see cref="MemberEvaluationView" />.
+///     Represents the methods whose fields a <see cref="MemberEvaluationView" /> shows.
 /// </summary>
 internal sealed partial class MemberEvaluationPageViewModel : ObservableObject, IDisposable
 {
     /// <summary>
-    ///     The width where the longest text of a field fits.
+    ///     The path of the emulated object whose methods have parameters of different types.
     /// </summary>
-    public const double MaximumWidth = 304;
+    private const string SamplePath = "Samples[\"Sample 1\"]";
 
     private readonly EmulatedInspector _inspector;
-    private readonly IReadOnlyDictionary<string, string> _paths;
 
     /// <summary>
     ///     Initializes a new instance of the <see cref="MemberEvaluationPageViewModel" /> class.
     /// </summary>
-    /// <param name="desktop">The emulated Revit with the objects.</param>
-    /// <param name="inspector">The members of an object.</param>
-    public MemberEvaluationPageViewModel(EmulatedDesktop desktop, EmulatedInspector inspector)
+    /// <param name="inspector">The members of the object.</param>
+    public MemberEvaluationPageViewModel(EmulatedInspector inspector)
     {
         _inspector = inspector;
         _inspector.PropertyChanged += OnInspectorPropertyChanged;
-
-        var document = desktop.Addin.Revit.Session.Document!;
-        _paths = new Dictionary<string, string>
-        {
-            ["Autodesk.Revit.DB.Wall"] = $"{document.Walls[0].Id}",
-            ["Autodesk.Revit.DB.Document"] = "Document",
-            ["Autodesk.Revit.DB.Level"] = $"{document.GetElements("Levels")[0].Id}",
-            ["Autodesk.Revit.DB.Architecture.Room"] = $"{document.GetElements("Rooms")[0].Id}",
-            ["Autodesk.Revit.UI.UIApplication"] = "UIApplication"
-        };
     }
 
     /// <summary>
-    ///     Gets the classes of the objects.
+    ///     Gets the XAML of the evaluation.
     /// </summary>
-    public IReadOnlyList<string> Types => [.. _paths.Keys];
+    public static string Xaml { get; } = XamlSnippet.WriteElement("calls:MemberEvaluationView", [("DataContext", "{Binding Member.Call}")]);
 
     /// <summary>
-    ///     Gets or sets the class whose members the page lists.
-    /// </summary>
-    [ObservableProperty]
-    public partial string Type { get; set; } = "Autodesk.Revit.DB.Wall";
-
-    /// <summary>
-    ///     Gets the members that a person evaluates.
+    ///     Gets the methods that a person evaluates, from the one with the most parameters to the ones without parameters.
     /// </summary>
     [ObservableProperty]
     public partial IReadOnlyList<MemberRow> Members { get; private set; } = [];
 
     /// <summary>
-    ///     Gets or sets the member whose call the page shows.
+    ///     Gets or sets the method that the page evaluates.
     /// </summary>
     [ObservableProperty]
     public partial MemberRow? Member { get; set; }
-
-    /// <summary>
-    ///     Gets or sets the width of the call.
-    /// </summary>
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(Xaml))]
-    public partial double Width { get; set; } = ExampleWidth.DefaultDetails;
-
-    /// <summary>
-    ///     Gets the XAML of the call with the selected width.
-    /// </summary>
-    public string Xaml => XamlSnippet.WriteElement("calls:MemberEvaluationView", [("Width", $"{Width}"), ("DataContext", "{Binding Member.Call}")]);
 
     /// <inheritdoc />
     public void Dispose()
@@ -97,15 +67,10 @@ internal sealed partial class MemberEvaluationPageViewModel : ObservableObject, 
         _inspector.PropertyChanged -= OnInspectorPropertyChanged;
     }
 
-    partial void OnTypeChanged(string value)
-    {
-        LoadCommand.Execute(null);
-    }
-
-    [RelayCommand(AllowConcurrentExecutions = true)]
+    [RelayCommand]
     private Task LoadAsync(CancellationToken cancellationToken)
     {
-        return _inspector.OpenAsync(_paths[Type], cancellationToken);
+        return _inspector.OpenAsync(SamplePath, cancellationToken);
     }
 
     private void OnInspectorPropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)

@@ -18,27 +18,14 @@
             <controls:ControlExample
                 Header="Search of the tree"
                 Description="Enter a name, an identifier, or a path. Press Enter to select the match, Down to move the focus to the tree, or Esc to close the search. Text with several lines from a spreadsheet becomes a list with commas."
-                XamlCode="{Binding Xaml}">
-                <Panel Width="{x:Static viewModels:TreeSearchPageViewModel.MaximumWidth}">
-                    <StackPanel Width="{Binding Width}" Spacing="8">
-                        <explorer:TreeSearchBox DataContext="{Binding Explorer}" Tree="{Binding #Tree}" />
-                        <explorer:ExplorerView
-                            x:Name="Tree"
-                            Height="400"
-                            DataContext="{Binding Explorer}" />
-                    </StackPanel>
-                </Panel>
-                <controls:ControlExample.Options>
-                    <StackPanel Spacing="12">
-                        <controls:OptionSlider
-                            Header="Width"
-                            Minimum="{x:Static viewModels:TreeSearchPageViewModel.MinimumWidth}"
-                            Maximum="{x:Static viewModels:TreeSearchPageViewModel.MaximumWidth}"
-                            SmallChange="2"
-                            TickFrequency="20"
-                            Value="{Binding Width}" />
-                    </StackPanel>
-                </controls:ControlExample.Options>
+                XamlCode="{x:Static viewModels:TreeSearchPageViewModel.Xaml}">
+                <StackPanel Spacing="8">
+                    <explorer:TreeSearchBox DataContext="{Binding Explorer}" Tree="{Binding #Tree}" />
+                    <explorer:ExplorerView
+                        x:Name="Tree"
+                        Height="400"
+                        DataContext="{Binding Explorer}" />
+                </StackPanel>
             </controls:ControlExample>
         </StackPanel>
     </ScrollViewer>

@@ -31,32 +31,27 @@ internal sealed partial class ValuesPageViewModel(EmulatedDesktop desktop) : Obs
     /// <summary>
     ///     The width of the values beside the names in the narrowest list.
     /// </summary>
-    public const double MinimumWidth = 80;
+    public const double NarrowWidth = 80;
 
-    /// <summary>
-    ///     The width where the longest value fits.
-    /// </summary>
-    public const double MaximumWidth = 362;
+    private const string ContentXaml = "{Binding Converter={x:Static values:ContentConverters.Member}}";
 
     private static readonly RelayCommand OpenCommand = new(static () => { });
+
+    /// <summary>
+    ///     Gets the XAML of a value.
+    /// </summary>
+    public static string Xaml { get; } = XamlSnippet.WriteElement("ContentControl", [("Content", ContentXaml)]);
+
+    /// <summary>
+    ///     Gets the XAML of a value in a narrow list.
+    /// </summary>
+    public static string NarrowXaml { get; } = XamlSnippet.WriteElement("ContentControl", [("Width", $"{NarrowWidth}"), ("Content", ContentXaml)]);
 
     /// <summary>
     ///     Gets the values of the members.
     /// </summary>
     [ObservableProperty]
     public partial IReadOnlyList<MemberContent> Members { get; private set; } = [];
-
-    /// <summary>
-    ///     Gets or sets the width of the column with the values.
-    /// </summary>
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(Xaml))]
-    public partial double Width { get; set; } = MaximumWidth;
-
-    /// <summary>
-    ///     Gets the XAML of a value with the selected width.
-    /// </summary>
-    public string Xaml => XamlSnippet.WriteElement("ContentControl", [("Width", $"{Width}"), ("Content", "{Binding Converter={x:Static values:ContentConverters.Member}}")]);
 
     [RelayCommand]
     private async Task LoadAsync()

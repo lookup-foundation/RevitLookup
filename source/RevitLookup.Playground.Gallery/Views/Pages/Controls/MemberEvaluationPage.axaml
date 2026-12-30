@@ -7,6 +7,7 @@
     xmlns:calls="using:RevitLookup.Desktop.Inspector.Calls"
     xmlns:controls="using:LookupFoundation.UI.Avalonia.Playground.Controls"
     xmlns:members="using:RevitLookup.Desktop.Inspector.Members"
+    xmlns:values="using:RevitLookup.Desktop.Inspector.Values"
     xmlns:viewModels="using:RevitLookup.Playground.Gallery.ViewModels.Pages.Controls"
     x:DataType="viewModels:MemberEvaluationPageViewModel"
     d:DesignHeight="800"
@@ -17,49 +18,31 @@
     <ScrollViewer Classes="page" HorizontalScrollBarVisibility="Disabled">
         <StackPanel Spacing="16">
             <controls:ControlExample
-                Header="Call of a member"
-                Description="Each parameter has a field for its type. A field with a warning belongs to a type that only a C# script can create."
-                XamlCode="{Binding Xaml}">
-                <Panel Width="{x:Static viewModels:MemberEvaluationPageViewModel.MaximumWidth}">
-                    <Panel Width="{Binding Width}">
-                        <calls:MemberEvaluationView DataContext="{Binding Member?.Call}" />
-                    </Panel>
-                </Panel>
+                Header="Member evaluation"
+                Description="Each parameter has a field for its type. A warning marks the type that only a C# script can create. A method without parameters has only the check box and the button."
+                XamlCode="{x:Static viewModels:MemberEvaluationPageViewModel.Xaml}">
+                <calls:MemberEvaluationView DataContext="{Binding Member?.Call}" />
                 <controls:ControlExample.Options>
-                    <StackPanel Spacing="12">
-                        <StackPanel Spacing="4">
-                            <Label Content="Class" Target="TypeBox" />
-                            <ComboBox
-                                x:Name="TypeBox"
-                                HorizontalAlignment="Stretch"
-                                ItemsSource="{Binding Types}"
-                                SelectedItem="{Binding Type}" />
-                        </StackPanel>
-                        <StackPanel Spacing="4">
-                            <Label Content="Member" Target="MemberBox" />
-                            <ComboBox
-                                x:Name="MemberBox"
-                                HorizontalAlignment="Stretch"
-                                ItemsSource="{Binding Members}"
-                                SelectedItem="{Binding Member}">
-                                <ComboBox.ItemTemplate>
-                                    <DataTemplate x:DataType="members:MemberRow">
-                                        <TextBlock Text="{Binding Signature}" TextTrimming="CharacterEllipsis" />
-                                    </DataTemplate>
-                                </ComboBox.ItemTemplate>
-                            </ComboBox>
-                        </StackPanel>
-                        <controls:OptionSlider
-                            Header="Width"
-                            Minimum="{x:Static viewModels:ExampleWidth.NarrowestDetails}"
-                            Maximum="{x:Static viewModels:MemberEvaluationPageViewModel.MaximumWidth}"
-                            SmallChange="2"
-                            TickFrequency="19"
-                            Value="{Binding Width}" />
+                    <StackPanel Spacing="4">
+                        <Label Content="Method" Target="MemberBox" />
+                        <ComboBox
+                            x:Name="MemberBox"
+                            HorizontalAlignment="Stretch"
+                            ItemsSource="{Binding Members}"
+                            SelectedItem="{Binding Member}">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate x:DataType="members:MemberRow">
+                                    <TextBlock Text="{Binding Signature}" TextTrimming="CharacterEllipsis" />
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
                     </StackPanel>
                 </controls:ControlExample.Options>
                 <controls:ControlExample.Output>
-                    <TextBlock Text="{Binding Member?.Text}" TextWrapping="Wrap" />
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <TextBlock VerticalAlignment="Center" Text="Result:" />
+                        <ContentControl VerticalAlignment="Center" Content="{Binding Member?.Content, Converter={x:Static values:ContentConverters.Member}}" />
+                    </StackPanel>
                 </controls:ControlExample.Output>
             </controls:ControlExample>
         </StackPanel>

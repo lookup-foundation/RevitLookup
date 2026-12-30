@@ -13,6 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using Avalonia.Controls;
+using RevitLookup.Desktop.Inspector.Values;
 using RevitLookup.Playground.Gallery.ViewModels.Pages.Controls;
 
 namespace RevitLookup.Playground.Gallery.Views.Pages.Controls;
@@ -29,6 +30,7 @@ internal sealed partial class MemberEvaluationPage : UserControl
     public MemberEvaluationPage()
     {
         InitializeComponent();
+        DataTemplates.AddRange(new ContentTemplates());
     }
 
     /// <summary>
