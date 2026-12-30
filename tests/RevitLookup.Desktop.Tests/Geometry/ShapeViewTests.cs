@@ -16,6 +16,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using LookupFoundation.UI.Avalonia.Controls;
+using LookupFoundation.UI.Avalonia.Icons;
 using Microsoft.Extensions.Time.Testing;
 using RevitLookup.Contracts.Geometry;
 using RevitLookup.Desktop.Geometry;
@@ -414,6 +415,21 @@ internal sealed class ShapeViewTests
             await Assert.That(text.TextLayout.TextLines[0].HasCollapsed).IsTrue();
             await Assert.That(ToolTip.GetTip(text)).IsEqualTo("Show in Revit");
         }
+    }
+
+    [Test]
+    public async Task ShowInRevit_Details_StartsOnLineOfOtherTexts(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+
+        // Act
+        var window = await desktop.OpenPictureAsync(desktop.Door, cancellationToken);
+
+        // Assert
+        var icon = window.ShowButton.FindVisible<SymbolIcon>().Single();
+        var title = window.FindVisible<DetailsView>().Single().FindVisible<SelectableTextBlock>().First();
+        await Assert.That(window.GetPlace(icon).X).IsEqualTo(window.GetPlace(title).X);
     }
 
     private static async Task<MainWindow> OpenFacesAsync(ConnectedDesktop desktop, CancellationToken cancellationToken)
