@@ -27,6 +27,7 @@ using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Tree;
 using RevitLookup.Desktop.About.Updates;
 using RevitLookup.Desktop.Events;
+using RevitLookup.Desktop.Sessions;
 using RevitLookup.Desktop.Settings.CommandLine;
 using RevitLookup.Desktop.Settings.Mcp.Clients;
 using RevitLookup.Desktop.Windows;
@@ -35,6 +36,7 @@ using RevitLookup.Inspection.Members;
 using RevitLookup.Playground.Revit;
 using RevitLookup.Playground.Revit.Model.Elements;
 using RevitLookup.Playground.Revit.Model.Session;
+using RevitLookup.Playground.Revit.Model.Units;
 
 namespace RevitLookup.Desktop.Tests;
 
@@ -190,6 +192,33 @@ internal sealed class ConnectedDesktop : IDisposable
     public void AfterNextObjects(Action action)
     {
         _objectsAction = action;
+    }
+
+    /// <summary>
+    ///     Changes the units of the project and waits until the windows receive the notification about them.
+    /// </summary>
+    /// <param name="units">The units.</param>
+    /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    /// <remarks>The notification about the units follows the event of the changed document as a separate message.</remarks>
+    public async Task ChangeUnitsAsync(ProjectUnits units, CancellationToken cancellationToken)
+    {
+        var session = GetService<RevitSession>();
+        var completion = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        session.UnitsChanged += OnUnitsChanged;
+
+        try
+        {
+            Addin.Revit.Units = units;
+            await completion.Task.WaitAsync(cancellationToken);
+            Settle();
+        }
+        finally
+        {
+            session.UnitsChanged -= OnUnitsChanged;
+        }
+
+        void OnUnitsChanged(object? sender, EventArgs eventArgs) => completion.TrySetResult();
     }
 
     /// <summary>
