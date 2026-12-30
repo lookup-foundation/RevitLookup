@@ -15,6 +15,24 @@
     RequestedThemeVariant="{Binding Revit.VisibleTheme, Converter={x:Static controlPanel:ControlPanelConverters.ThemeOptionToVariant}}"
     WindowStartupLocation="CenterScreen">
 
+    <Window.Styles>
+        <Style Selector="ui|SegmentedItem ui|InfoBadge">
+            <Setter Property="Width" Value="8" />
+            <Setter Property="Height" Value="8" />
+            <!-- The dot is outside the text, and the tabs have the same width with and without it -->
+            <Setter Property="Margin" Value="0,0,-11,0" />
+            <Setter Property="HorizontalAlignment" Value="Right" />
+            <Setter Property="VerticalAlignment" Value="Top" />
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
+        <Style Selector="ui|SegmentedItem.on">
+            <Setter Property="AutomationProperties.ItemStatus" Value="A delay or an error is on" />
+        </Style>
+        <Style Selector="ui|SegmentedItem.on ui|InfoBadge">
+            <Setter Property="IsVisible" Value="True" />
+        </Style>
+    </Window.Styles>
+
     <Grid RowDefinitions="Auto,*">
         <ui:Segmented
             Margin="8"
@@ -31,15 +49,29 @@
                     <ui:SymbolIcon Symbol="Document" />
                 </ui:SegmentedItem.Icon>
             </ui:SegmentedItem>
-            <ui:SegmentedItem x:Name="RevitTab" Content="Revit">
+            <ui:SegmentedItem
+                x:Name="RevitTab"
+                Classes.on="{Binding Revit.IsSwitchedOn}"
+                AutomationProperties.Name="Revit">
                 <ui:SegmentedItem.Icon>
                     <ui:SymbolIcon Symbol="Building" />
                 </ui:SegmentedItem.Icon>
+                <Panel>
+                    <TextBlock Text="Revit" />
+                    <ui:InfoBadge Theme="{StaticResource CautionDotInfoBadgeTheme}" />
+                </Panel>
             </ui:SegmentedItem>
-            <ui:SegmentedItem x:Name="UpdatesTab" Content="Updates">
+            <ui:SegmentedItem
+                x:Name="UpdatesTab"
+                Classes.on="{Binding Updates.IsSwitchedOn}"
+                AutomationProperties.Name="Updates">
                 <ui:SegmentedItem.Icon>
                     <ui:SymbolIcon Symbol="ArrowSync" />
                 </ui:SegmentedItem.Icon>
+                <Panel>
+                    <TextBlock Text="Updates" />
+                    <ui:InfoBadge Theme="{StaticResource CautionDotInfoBadgeTheme}" />
+                </Panel>
             </ui:SegmentedItem>
         </ui:Segmented>
         <Border

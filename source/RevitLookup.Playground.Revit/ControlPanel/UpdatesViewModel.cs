@@ -12,7 +12,6 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using System.Runtime.CompilerServices;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using RevitLookup.Contracts.Updates.Installation;
@@ -99,16 +98,22 @@ internal sealed partial class UpdatesViewModel : ObservableObject, IDisposable
     };
 
     /// <summary>
+    ///     Gets the text about the delays and the errors, or <see langword="null" /> if all of them are off.
+    /// </summary>
+    public string? StateText => SwitchedOnText.Create([HasDelay, HasInstallationTime], [HasError, HasInstallationError]);
+
+    /// <summary>
+    ///     Gets a value indicating whether a delay or an error is on.
+    /// </summary>
+    public bool IsSwitchedOn => StateText is not null;
+
+    /// <summary>
     ///     Gets or sets the latest version of RevitLookup on GitHub.
     /// </summary>
     public ReleaseVersion LatestVersion
     {
         get => Settings.HasNewVersion ? ReleaseCatalog.NewVersion : ReleaseCatalog.FirstVersion;
-        set
-        {
-            ChangeSettings(Settings with { HasNewVersion = value == ReleaseCatalog.NewVersion });
-            RaiseVersionsChanged();
-        }
+        set => ChangeSettings(Settings with { HasNewVersion = value == ReleaseCatalog.NewVersion });
     }
 
     /// <summary>
@@ -121,6 +126,11 @@ internal sealed partial class UpdatesViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>
+    ///     Gets a value indicating whether the server waits before it sends a response.
+    /// </summary>
+    public bool HasDelay => Delay > TimeSpan.Zero;
+
+    /// <summary>
     ///     Gets or sets the error of the responses.
     /// </summary>
     public ResponseError Error
@@ -128,6 +138,11 @@ internal sealed partial class UpdatesViewModel : ObservableObject, IDisposable
         get => Settings.Error;
         set => ChangeSettings(Settings with { Error = value });
     }
+
+    /// <summary>
+    ///     Gets a value indicating whether the responses have an error.
+    /// </summary>
+    public bool HasError => Error is not ResponseError.None;
 
     /// <summary>
     ///     Gets or sets the version of the installed files.
@@ -168,8 +183,17 @@ internal sealed partial class UpdatesViewModel : ObservableObject, IDisposable
     public TimeSpan InstallationTime
     {
         get => _updates.InstallationTime;
-        set => SetProperty(_updates.InstallationTime, value, _updates, static (updates, time) => updates.InstallationTime = time);
+        set
+        {
+            _updates.InstallationTime = value;
+            RaiseDelaysAndErrorsChanged();
+        }
     }
+
+    /// <summary>
+    ///     Gets a value indicating whether an installation takes time.
+    /// </summary>
+    public bool HasInstallationTime => InstallationTime > TimeSpan.Zero;
 
     /// <summary>
     ///     Gets or sets the error of the next installation.
@@ -177,8 +201,17 @@ internal sealed partial class UpdatesViewModel : ObservableObject, IDisposable
     public InstallationError InstallationError
     {
         get => _updates.InstallationError;
-        set => SetProperty(_updates.InstallationError, value, _updates, static (updates, error) => updates.InstallationError = error);
+        set
+        {
+            _updates.InstallationError = value;
+            RaiseDelaysAndErrorsChanged();
+        }
     }
+
+    /// <summary>
+    ///     Gets a value indicating whether the next installation fails.
+    /// </summary>
+    public bool HasInstallationError => InstallationError is not InstallationError.None;
 
     private GitHubSettings Settings => _settings ?? new GitHubSettings();
 
@@ -193,6 +226,14 @@ internal sealed partial class UpdatesViewModel : ObservableObject, IDisposable
     private void Restart()
     {
         _session.Restart();
+    }
+
+    [RelayCommand]
+    private void Reset()
+    {
+        ChangeSettings(Settings with { Delay = TimeSpan.Zero, Error = ResponseError.None });
+        InstallationTime = TimeSpan.Zero;
+        InstallationError = InstallationError.None;
     }
 
     [RelayCommand]
@@ -211,8 +252,7 @@ internal sealed partial class UpdatesViewModel : ObservableObject, IDisposable
             if (_settings is null)
             {
                 _settings = settings;
-                OnPropertyChanged(nameof(Delay));
-                OnPropertyChanged(nameof(Error));
+                RaiseDelaysAndErrorsChanged();
                 RaiseVersionsChanged();
             }
         }
@@ -222,7 +262,7 @@ internal sealed partial class UpdatesViewModel : ObservableObject, IDisposable
         }
     }
 
-    private void ChangeSettings(GitHubSettings settings, [CallerMemberName] string? propertyName = null)
+    private void ChangeSettings(GitHubSettings settings)
     {
         if (settings == Settings)
         {
@@ -230,7 +270,8 @@ internal sealed partial class UpdatesViewModel : ObservableObject, IDisposable
         }
 
         _settings = settings;
-        OnPropertyChanged(propertyName);
+        RaiseDelaysAndErrorsChanged();
+        RaiseVersionsChanged();
 
         _request = WriteSettingsAsync(_request, settings);
     }
@@ -258,6 +299,20 @@ internal sealed partial class UpdatesViewModel : ObservableObject, IDisposable
     private void OnInstalledProductChanged(object? sender, EventArgs eventArgs)
     {
         RaiseVersionsChanged();
+    }
+
+    private void RaiseDelaysAndErrorsChanged()
+    {
+        OnPropertyChanged(nameof(StateText));
+        OnPropertyChanged(nameof(IsSwitchedOn));
+        OnPropertyChanged(nameof(Delay));
+        OnPropertyChanged(nameof(HasDelay));
+        OnPropertyChanged(nameof(Error));
+        OnPropertyChanged(nameof(HasError));
+        OnPropertyChanged(nameof(InstallationTime));
+        OnPropertyChanged(nameof(HasInstallationTime));
+        OnPropertyChanged(nameof(InstallationError));
+        OnPropertyChanged(nameof(HasInstallationError));
     }
 
     private void RaiseVersionsChanged()

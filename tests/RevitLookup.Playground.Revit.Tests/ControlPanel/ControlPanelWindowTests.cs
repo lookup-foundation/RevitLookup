@@ -13,6 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using Avalonia;
+using Avalonia.Automation.Peers;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Input;
@@ -23,9 +24,11 @@ using LookupFoundation.UI.Avalonia.Controls;
 using LookupFoundation.UI.Avalonia.Icons;
 using RevitLookup.Contracts.Selection;
 using RevitLookup.Contracts.Sessions;
+using RevitLookup.Playground.GitHub.Settings;
 using RevitLookup.Playground.Revit.ControlPanel;
 using RevitLookup.Playground.Revit.Desktop;
 using RevitLookup.Playground.Revit.Sessions;
+using RevitLookup.Playground.Revit.Updates;
 using TUnit.Assertions.Enums;
 using TUnit.Core.Executors;
 
@@ -89,11 +92,16 @@ internal sealed class ControlPanelWindowTests : IAsyncDisposable
 
     [Test]
     [MatrixDataSource]
-    public async Task Show_EachWidth_CutsOffNothing([Matrix("RevitLookup", "Documents", "Revit", "Updates")] string tabName, [Matrix(560, 650, 1400)] int width)
+    public async Task Show_EachWidth_CutsOffNothing([Matrix("RevitLookup", "Documents", "Revit", "Updates")] string tabName, [Matrix(560, 650, 1400)] int width, [Matrix(false, true)] bool isEverythingOn)
     {
         // Arrange
         Window.Width = width;
         ViewModel.Updates.InstalledVersion = ViewModel.Updates.Versions[1];
+
+        if (isEverythingOn)
+        {
+            SwitchOnEverything();
+        }
 
         // Act
         Window.ShowTab(tabName);
@@ -117,6 +125,57 @@ internal sealed class ControlPanelWindowTests : IAsyncDisposable
             await Assert.That(allBounds.Where(bounds => bounds.Top > header.Top)).All(bounds => bounds.Left >= header.Left && bounds.Right <= header.Right);
             await Assert.That(clippedTexts).IsEmpty();
         }
+    }
+
+    [Test]
+    public async Task Show_SwitchedOnDelays_HasDotInsideEachTabOfSameWidth()
+    {
+        // Arrange
+        Window.Width = Window.MinWidth;
+        Window.Show();
+        Dispatcher.UIThread.RunJobs();
+        var boundsWithoutDots = GetTabBounds();
+
+        // Act
+        SwitchOnEverything();
+        Dispatcher.UIThread.RunJobs();
+        var bounds = GetTabBounds();
+        var dots = Window.FindVisible<InfoBadge>().Select(Window.GetBounds).ToArray();
+        var statuses = Window.FindVisible<SegmentedItem>().Select(static tab => ControlAutomationPeer.CreatePeerForElement(tab).GetItemStatus()).ToArray();
+        Window.Close();
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(bounds).IsEquivalentTo(boundsWithoutDots, CollectionOrdering.Matching);
+            await Assert.That(dots).Count().IsEqualTo(2);
+            await Assert.That(bounds[2].Contains(dots[0])).IsTrue();
+            await Assert.That(bounds[3].Contains(dots[1])).IsTrue();
+            await Assert.That(statuses).IsEquivalentTo([null, null, "A delay or an error is on", "A delay or an error is on"], CollectionOrdering.Matching);
+        }
+
+        Rect[] GetTabBounds() => [.. Window.FindVisible<SegmentedItem>().Select(Window.GetBounds)];
+    }
+
+    [Test]
+    [Arguments("Documents", 0)]
+    [Arguments("RevitLookup", 1)]
+    public async Task Show_Header_AlignsStateAndTitle(string tabName, int expectedIconCount)
+    {
+        // Arrange
+        Window.ShowTab(tabName);
+
+        // Act
+        var title = Window.FindVisible<TextBlock>().First(textBlock => textBlock.Text == Window.Header.Title);
+        var state = Window.FindVisible<TextBlock>().Single(textBlock => textBlock.Text == Window.Header.State && textBlock.FindAncestorOfType<PageHeader>() is not null);
+        var icons = state.GetVisualParent()!.GetVisualChildren().OfType<SymbolIcon>().Where(static icon => icon.IsVisible).ToArray();
+        var stateLeft = Window.GetBounds(icons is [var icon] ? icon : state).Left;
+        var titleLeft = Window.GetBounds(title).Left;
+        Window.Close();
+
+        // Assert
+        await Assert.That(icons).Count().IsEqualTo(expectedIconCount);
+        await Assert.That(stateLeft).IsEqualTo(titleLeft);
     }
 
     [Test]
@@ -322,5 +381,22 @@ internal sealed class ControlPanelWindowTests : IAsyncDisposable
             await Assert.That(result.ObjectId is not null).IsEqualTo(answer == "Pick");
             await Assert.That(isMessageVisible).IsFalse();
         }
+    }
+
+    private void SwitchOnEverything()
+    {
+        ViewModel.Revit.Delay = TimeSpan.FromSeconds(1);
+        ViewModel.Revit.MaximumMemberDelay = TimeSpan.FromSeconds(1);
+        ViewModel.Revit.IsDialogOpen = true;
+        ViewModel.Revit.IsCommandActive = true;
+        ViewModel.Revit.ShouldRejectTransactions = true;
+        ViewModel.Revit.ShouldFailReading = true;
+        ViewModel.Revit.ShouldFailDrawing = true;
+        ViewModel.Revit.ShouldCancelSaves = true;
+        ViewModel.Revit.ShouldFailExports = true;
+        ViewModel.Updates.Delay = TimeSpan.FromSeconds(10);
+        ViewModel.Updates.Error = ResponseError.RequestLimit;
+        ViewModel.Updates.InstallationTime = TimeSpan.FromSeconds(10);
+        ViewModel.Updates.InstallationError = InstallationError.OtherPublisher;
     }
 }

@@ -47,6 +47,24 @@ internal static class ControlPanelExtensions
         public IReadOnlyList<string?> Texts => [.. window.FindVisible<TextBlock>().Select(static textBlock => textBlock.Text)];
 
         /// <summary>
+        ///     Gets the names of the visible cards with the color of a switched-on delay or error.
+        /// </summary>
+        public IReadOnlyList<string?> MarkedCards
+        {
+            get
+            {
+                var markBrush = window.FindResource(window.ActualThemeVariant, "SystemFillColorCautionBackgroundBrush");
+
+                return [.. window.FindVisible<SettingsCard>().Where(card => card.Background == markBrush).Select(GetName)];
+            }
+        }
+
+        /// <summary>
+        ///     Gets the names of the tabs with a dot.
+        /// </summary>
+        public IReadOnlyList<string?> MarkedTabs => [.. window.FindVisible<InfoBadge>().Select(static badge => GetName(badge.FindAncestorOfType<SegmentedItem>()!))];
+
+        /// <summary>
         ///     Finds the visible controls of a type.
         /// </summary>
         /// <typeparam name="TControl">The type of the controls.</typeparam>

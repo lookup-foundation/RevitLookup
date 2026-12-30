@@ -41,6 +41,12 @@ public sealed partial class DesktopLauncher(string executablePath, Func<AddinCon
     public event EventHandler<DesktopFailedEventArgs>? Failed;
 
     /// <summary>
+    ///     An event that is raised when the connection of the process closes before <see cref="Dispose" />.
+    /// </summary>
+    /// <remarks>The thread pool raises the event.</remarks>
+    internal event EventHandler? Disconnected;
+
+    /// <summary>
     ///     Gets the time for the connection and the handshake of a process.
     /// </summary>
     internal TimeSpan ConnectTimeout { get; init; } = TimeSpan.FromSeconds(30);
@@ -185,6 +191,7 @@ public sealed partial class DesktopLauncher(string executablePath, Func<AddinCon
 
         if (!_shutdown.IsCancellationRequested)
         {
+            Disconnected?.Invoke(this, EventArgs.Empty);
             RecordFailure(new InvalidOperationException("The window process ended unexpectedly."), isRequestedByPerson: false);
         }
     }

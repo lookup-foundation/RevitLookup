@@ -16,12 +16,17 @@
 
     <Grid RowDefinitions="Auto,Auto,*">
         <controlPanel:PageHeader
+            Classes.caution="{Binding IsSwitchedOn}"
             Title="{Binding Title}"
             Description="Version, speed, and errors of the emulated Revit"
-            State="Emulator">
+            State="{Binding StateText}">
             <controlPanel:PageHeader.Picture>
                 <ui:SymbolIcon FontSize="40" Symbol="Building" />
             </controlPanel:PageHeader.Picture>
+            <Button
+                Command="{Binding ResetCommand}"
+                Content="Reset"
+                IsVisible="{Binding IsSwitchedOn}" />
         </controlPanel:PageHeader>
         <Separator Grid.Row="1" Margin="0" />
         <ScrollViewer Grid.Row="2">
@@ -135,7 +140,10 @@
                 </ui:SettingsGroup>
 
                 <ui:SettingsGroup Header="Performance">
-                    <ui:SettingsCard Header="Response delay" Description="Simulates a large model or a slow computer">
+                    <ui:SettingsCard
+                        Classes.on="{Binding HasDelay}"
+                        Header="Response delay"
+                        Description="Simulates a large model or a slow computer">
                         <ui:SettingsCard.HeaderIcon>
                             <ui:SymbolIcon Symbol="HourglassHalf" />
                         </ui:SettingsCard.HeaderIcon>
@@ -146,7 +154,10 @@
                             ItemsSource="{Binding Durations}"
                             SelectedItem="{Binding Delay}" />
                     </ui:SettingsCard>
-                    <ui:SettingsCard Header="Member delay" Description="Simulates properties and methods that take long to read">
+                    <ui:SettingsCard
+                        Classes.on="{Binding HasMemberDelay}"
+                        Header="Member delay"
+                        Description="Simulates properties and methods that take long to read">
                         <ui:SettingsCard.HeaderIcon>
                             <ui:SymbolIcon Symbol="Timer" />
                         </ui:SettingsCard.HeaderIcon>
@@ -169,13 +180,19 @@
                 </ui:SettingsGroup>
 
                 <ui:SettingsGroup Header="Wait for Revit">
-                    <ui:SettingsCard Header="Open dialog" Description="RevitLookup waits until the dialog closes">
+                    <ui:SettingsCard
+                        Classes.on="{Binding IsDialogOpen}"
+                        Header="Open dialog"
+                        Description="RevitLookup waits until the dialog closes">
                         <ui:SettingsCard.HeaderIcon>
                             <ui:SymbolIcon Symbol="WindowMultiple" />
                         </ui:SettingsCard.HeaderIcon>
                         <ToggleSwitch AutomationProperties.Name="Open dialog" IsChecked="{Binding IsDialogOpen}" />
                     </ui:SettingsCard>
-                    <ui:SettingsCard Header="Active command" Description="RevitLookup waits until the command ends">
+                    <ui:SettingsCard
+                        Classes.on="{Binding HasActiveCommand}"
+                        Header="Active command"
+                        Description="RevitLookup waits until the command ends">
                         <ui:SettingsCard.HeaderIcon>
                             <ui:SymbolIcon Symbol="PlayCircle" />
                         </ui:SettingsCard.HeaderIcon>
@@ -184,23 +201,50 @@
                 </ui:SettingsGroup>
 
                 <ui:SettingsGroup Header="Errors">
-                    <ui:SettingsCard Header="Reject changes" Description="Simulates a change that Revit rolls back">
+                    <ui:SettingsCard
+                        Classes.on="{Binding ShouldRejectTransactions}"
+                        Header="Reject changes"
+                        Description="Simulates a change that Revit rolls back">
                         <ui:SettingsCard.HeaderIcon>
                             <ui:SymbolIcon Symbol="ArrowUndo" />
                         </ui:SettingsCard.HeaderIcon>
                         <ToggleSwitch AutomationProperties.Name="Reject changes" IsChecked="{Binding ShouldRejectTransactions}" />
                     </ui:SettingsCard>
-                    <ui:SettingsCard Header="Fail to read elements" Description="Simulates a model with damaged elements">
+                    <ui:SettingsCard
+                        Classes.on="{Binding ShouldFailReading}"
+                        Header="Fail to read elements"
+                        Description="Simulates a model with damaged elements">
                         <ui:SettingsCard.HeaderIcon>
                             <ui:SymbolIcon Symbol="TextBulletListDismiss" />
                         </ui:SettingsCard.HeaderIcon>
                         <ToggleSwitch AutomationProperties.Name="Fail to read elements" IsChecked="{Binding ShouldFailReading}" />
                     </ui:SettingsCard>
-                    <ui:SettingsCard Header="Fail to draw geometry" Description="Simulates an error of Show in Revit">
+                    <ui:SettingsCard
+                        Classes.on="{Binding ShouldFailDrawing}"
+                        Header="Fail to draw geometry"
+                        Description="Simulates an error of Show in Revit">
                         <ui:SettingsCard.HeaderIcon>
                             <ui:SymbolIcon Symbol="EyeOff" />
                         </ui:SettingsCard.HeaderIcon>
                         <ToggleSwitch AutomationProperties.Name="Fail to draw geometry" IsChecked="{Binding ShouldFailDrawing}" />
+                    </ui:SettingsCard>
+                    <ui:SettingsCard
+                        Classes.on="{Binding ShouldCancelSaves}"
+                        Header="Cancel saving"
+                        Description="Simulates an add-in that cancels the save">
+                        <ui:SettingsCard.HeaderIcon>
+                            <ui:SymbolIcon Symbol="DocumentDismiss" />
+                        </ui:SettingsCard.HeaderIcon>
+                        <ToggleSwitch AutomationProperties.Name="Cancel saving" IsChecked="{Binding ShouldCancelSaves}" />
+                    </ui:SettingsCard>
+                    <ui:SettingsCard
+                        Classes.on="{Binding ShouldFailExports}"
+                        Header="Fail to export"
+                        Description="Simulates a file that is in use">
+                        <ui:SettingsCard.HeaderIcon>
+                            <ui:SymbolIcon Symbol="ArrowExport" />
+                        </ui:SettingsCard.HeaderIcon>
+                        <ToggleSwitch AutomationProperties.Name="Fail to export" IsChecked="{Binding ShouldFailExports}" />
                     </ui:SettingsCard>
                 </ui:SettingsGroup>
             </StackPanel>

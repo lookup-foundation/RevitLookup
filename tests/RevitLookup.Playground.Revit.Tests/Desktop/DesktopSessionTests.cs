@@ -78,6 +78,8 @@ internal sealed class DesktopSessionTests
         session.Addin.Revit.SystemTheme = RevitTheme.Dark;
         session.Addin.Revit.Session.ShouldRejectTransactions = true;
         session.Addin.Revit.Session.ShouldFailReading = true;
+        session.Addin.Revit.Session.ShouldCancelSaves = true;
+        session.Addin.Revit.Session.ShouldFailExports = true;
         session.Addin.Revit.ShouldFailDrawing = true;
         await session.Addin.OpenWindowAsync();
         using var process = Process.GetProcessById(session.ProcessId!.Value);
@@ -99,6 +101,8 @@ internal sealed class DesktopSessionTests
             await Assert.That(session.Addin.Revit.SystemTheme).IsEqualTo(RevitTheme.Dark);
             await Assert.That(session.Addin.Revit.Session.ShouldRejectTransactions).IsTrue();
             await Assert.That(session.Addin.Revit.Session.ShouldFailReading).IsTrue();
+            await Assert.That(session.Addin.Revit.Session.ShouldCancelSaves).IsTrue();
+            await Assert.That(session.Addin.Revit.Session.ShouldFailExports).IsTrue();
             await Assert.That(session.Addin.Revit.ShouldFailDrawing).IsTrue();
         }
     }

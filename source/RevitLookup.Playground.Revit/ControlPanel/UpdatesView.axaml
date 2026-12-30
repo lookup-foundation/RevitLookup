@@ -31,15 +31,25 @@
     </UserControl.Styles>
 
     <Grid RowDefinitions="Auto,Auto,*,Auto">
-        <controlPanel:PageHeader Title="{Binding Title}" Description="Try an update without a real release">
+        <controlPanel:PageHeader
+            Classes.caution="{Binding IsSwitchedOn}"
+            Title="{Binding Title}"
+            Description="Try an update without a real release"
+            State="{Binding StateText}">
             <controlPanel:PageHeader.Picture>
                 <ui:SymbolIcon FontSize="40" Symbol="ArrowSync" />
             </controlPanel:PageHeader.Picture>
-            <Button
-                Classes="accent"
-                Command="{Binding RestartCommand}"
-                Content="Restart Revit"
-                IsVisible="{Binding IsRestartRequired}" />
+            <StackPanel Orientation="Horizontal" Spacing="8">
+                <Button
+                    Command="{Binding ResetCommand}"
+                    Content="Reset"
+                    IsVisible="{Binding IsSwitchedOn}" />
+                <Button
+                    Classes="accent"
+                    Command="{Binding RestartCommand}"
+                    Content="Restart Revit"
+                    IsVisible="{Binding IsRestartRequired}" />
+            </StackPanel>
         </controlPanel:PageHeader>
         <Separator Grid.Row="1" Margin="0" />
         <ScrollViewer Grid.Row="2">
@@ -101,7 +111,10 @@
                 </ui:SettingsGroup>
 
                 <ui:SettingsGroup Header="GitHub" Description="Sample releases on this computer. Nothing is published.">
-                    <ui:SettingsCard Header="Response delay" Description="Simulates a slow connection">
+                    <ui:SettingsCard
+                        Classes.on="{Binding HasDelay}"
+                        Header="Response delay"
+                        Description="Simulates a slow connection">
                         <ui:SettingsCard.HeaderIcon>
                             <ui:SymbolIcon Symbol="Timer" />
                         </ui:SettingsCard.HeaderIcon>
@@ -111,7 +124,10 @@
                             ItemsSource="{Binding Durations}"
                             SelectedItem="{Binding Delay}" />
                     </ui:SettingsCard>
-                    <ui:SettingsCard Header="Response error" Description="Simulates a failed check or download">
+                    <ui:SettingsCard
+                        Classes.on="{Binding HasError}"
+                        Header="Response error"
+                        Description="Simulates a failed check or download">
                         <ui:SettingsCard.HeaderIcon>
                             <ui:SymbolIcon Symbol="Warning" />
                         </ui:SettingsCard.HeaderIcon>
@@ -146,7 +162,10 @@
                             </ComboBox.ItemTemplate>
                         </ComboBox>
                     </ui:SettingsCard>
-                    <ui:SettingsCard Header="Installation time" Description="Simulates a slow computer">
+                    <ui:SettingsCard
+                        Classes.on="{Binding HasInstallationTime}"
+                        Header="Installation time"
+                        Description="Simulates a slow computer">
                         <ui:SettingsCard.HeaderIcon>
                             <ui:SymbolIcon Symbol="Clock" />
                         </ui:SettingsCard.HeaderIcon>
@@ -156,7 +175,10 @@
                             ItemsSource="{Binding Durations}"
                             SelectedItem="{Binding InstallationTime}" />
                     </ui:SettingsCard>
-                    <ui:SettingsCard Header="Installation error" Description="Simulates a failed update">
+                    <ui:SettingsCard
+                        Classes.on="{Binding HasInstallationError}"
+                        Header="Installation error"
+                        Description="Simulates a failed update">
                         <ui:SettingsCard.HeaderIcon>
                             <ui:SymbolIcon Symbol="ErrorCircle" />
                         </ui:SettingsCard.HeaderIcon>

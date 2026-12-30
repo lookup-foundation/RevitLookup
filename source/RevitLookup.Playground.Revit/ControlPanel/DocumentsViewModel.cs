@@ -37,7 +37,16 @@ internal sealed partial class DocumentsViewModel : ObservableObject, IDisposable
     /// <remarks>With a constant seed, a defect of the window repeats after a restart of the emulator.</remarks>
     private const int EventSeed = 1;
 
-    private static readonly string[] SelectableCategories = ["Walls", "Doors", "Rooms", "Levels"];
+    private static readonly SelectionOption EmptySelection = new("None", static _ => []);
+
+    private static readonly SelectionOption[] ElementSelections =
+    [
+        new("Wall", static document => document.GetElements("Walls").Take(1)),
+        new("Door", static document => document.GetElements("Doors").Take(1)),
+        new("Room", static document => document.GetElements("Rooms").Take(1)),
+        new("Level", static document => document.GetElements("Levels").Take(1)),
+        new("Doors of a level", static document => document.GetElements("Doors") is [var firstDoor, ..] doors ? doors.Where(door => door.Level == firstDoor.Level) : [])
+    ];
 
     private static readonly ProjectUnits[] UnitOptions = [ProjectUnits.Metric, ProjectUnits.Imperial];
 
@@ -93,7 +102,7 @@ internal sealed partial class DocumentsViewModel : ObservableObject, IDisposable
     ///     Gets a value indicating whether the sample project is open.
     /// </summary>
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(SelectNextElementCommand), nameof(SaveCommand), nameof(CancelSaveCommand), nameof(FailExportCommand))]
+    [NotifyCanExecuteChangedFor(nameof(SaveCommand), nameof(ExportCommand))]
     public partial bool IsSampleProjectOpen { get; private set; }
 
     /// <summary>
@@ -148,8 +157,21 @@ internal sealed partial class DocumentsViewModel : ObservableObject, IDisposable
     ///     Gets a value indicating whether the sample project contains doors.
     /// </summary>
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(SelectDoorsCommand), nameof(RenumberDoorsCommand))]
+    [NotifyCanExecuteChangedFor(nameof(RenumberDoorsCommand))]
     public partial bool HasDoors { get; private set; }
+
+    /// <summary>
+    ///     Gets the options for the selected elements that the sample project contains.
+    /// </summary>
+    [ObservableProperty]
+    public partial IReadOnlyList<SelectionOption> Selections { get; private set; } = [EmptySelection];
+
+    /// <summary>
+    ///     Gets or sets the option of <see cref="SelectedElements" />.
+    /// </summary>
+    /// <value>The value is <see langword="null" /> if RevitLookup selected other elements.</value>
+    [ObservableProperty]
+    public partial SelectionOption? Selection { get; set; }
 
     /// <summary>
     ///     Gets the selected elements.
@@ -250,6 +272,21 @@ internal sealed partial class DocumentsViewModel : ObservableObject, IDisposable
         }
     }
 
+    partial void OnSelectionChanged(SelectionOption? value)
+    {
+        if (value is null || _addin.Revit.Session.Document is not { } document)
+        {
+            return;
+        }
+
+        var elements = _addin.Revit.Run(() => value.Find(document).ToArray());
+
+        if (!elements.SequenceEqual(SelectedElements))
+        {
+            _addin.Selection.Select(elements);
+        }
+    }
+
     [RelayCommand]
     private void ShowProject(ProjectViewModel project)
     {
@@ -284,27 +321,6 @@ internal sealed partial class DocumentsViewModel : ObservableObject, IDisposable
         RejectionMessage = null;
     }
 
-    [RelayCommand(CanExecute = nameof(IsSampleProjectOpen))]
-    private void SelectNextElement()
-    {
-        if (_addin.Revit.Session.Document is not { } document)
-        {
-            return;
-        }
-
-        var elements = _addin.Revit.Run(() => SelectableCategories.SelectMany(category => document.GetElements(category).Take(1)).ToArray());
-        var selectedCategory = _addin.Selection.SelectedElements.FirstOrDefault()?.Category;
-        var nextIndex = (Array.FindIndex(elements, element => element.Category == selectedCategory) + 1) % elements.Length;
-        _addin.Selection.Select([elements[nextIndex]]);
-    }
-
-    [RelayCommand(CanExecute = nameof(HasDoors))]
-    private void SelectDoors()
-    {
-        var doors = _addin.Revit.Run(() => _addin.Revit.Session.Document?.GetElements("Doors").GroupBy(static door => door.Level).FirstOrDefault()?.ToArray() ?? []);
-        _addin.Selection.Select(doors);
-    }
-
     [RelayCommand(CanExecute = nameof(CanDeleteSelection))]
     private void DeleteSelection()
     {
@@ -326,19 +342,13 @@ internal sealed partial class DocumentsViewModel : ObservableObject, IDisposable
     [RelayCommand(CanExecute = nameof(IsSampleProjectOpen))]
     private void Save()
     {
-        _addin.Events.SaveDocument(isCanceled: false);
+        _addin.Events.SaveDocument(_addin.Revit.Session.ShouldCancelSaves);
     }
 
     [RelayCommand(CanExecute = nameof(IsSampleProjectOpen))]
-    private void CancelSave()
+    private void Export()
     {
-        _addin.Events.SaveDocument(isCanceled: true);
-    }
-
-    [RelayCommand(CanExecute = nameof(IsSampleProjectOpen))]
-    private void FailExport()
-    {
-        _addin.Events.ExportView(hasFailed: true);
+        _addin.Events.ExportView(_addin.Revit.Session.ShouldFailExports);
     }
 
     [RelayCommand]
@@ -437,8 +447,33 @@ internal sealed partial class DocumentsViewModel : ObservableObject, IDisposable
 
         IsSampleProjectOpen = SampleProject.IsOpen;
         HasDoors = _addin.Revit is { IsDocumentOpen: true, ModelSize: not ModelSize.Empty };
-        SelectedElements = _addin.Selection.SelectedElements;
+        RefreshSelection();
         LastChangeName = _addin.Revit.LastTransactionName;
         ActivePickKind = _addin.Selection.ActivePickKind;
+    }
+
+    private void RefreshSelection()
+    {
+        SelectedElements = _addin.Selection.SelectedElements;
+
+        var (options, selectedOption) = _addin.Revit.Run(() =>
+        {
+            if (_addin.Revit.Session.Document is not { } document)
+            {
+                return ([EmptySelection], EmptySelection);
+            }
+
+            SelectionOption[] availableOptions = [EmptySelection, .. ElementSelections.Where(option => option.Find(document).Any())];
+
+            return (availableOptions, availableOptions.FirstOrDefault(option => option.Find(document).SequenceEqual(SelectedElements)));
+        });
+
+        // A list with other options has no selected item until the next assignment
+        if (!options.SequenceEqual(Selections))
+        {
+            Selections = options;
+        }
+
+        Selection = selectedOption;
     }
 }

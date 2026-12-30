@@ -20,7 +20,7 @@ namespace RevitLookup.Playground.Revit.ControlPanel;
 /// <summary>
 ///     Represents the header of a tab: a picture, the name and the state of the subject, and the purpose of the tab.
 /// </summary>
-/// <remarks>The content of the control is an action at the right edge.</remarks>
+/// <remarks>The content of the control is an action at the right edge. The classes <c>inactive</c>, <c>success</c>, and <c>caution</c> show an icon before the state.</remarks>
 internal sealed partial class PageHeader : ContentControl
 {
     /// <summary>

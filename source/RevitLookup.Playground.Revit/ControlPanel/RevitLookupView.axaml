@@ -7,7 +7,12 @@
     x:DataType="controlPanel:RevitLookupViewModel">
 
     <Grid RowDefinitions="Auto,Auto,*">
-        <controlPanel:PageHeader Title="{Binding Title}" Description="Open the add-in and control its window">
+        <controlPanel:PageHeader
+            Classes.inactive="{Binding !IsRunning}"
+            Classes.success="{Binding IsRunning}"
+            Title="{Binding Title}"
+            Description="Open the add-in and control its window"
+            State="{Binding StateText}">
             <controlPanel:PageHeader.Picture>
                 <Image
                     Width="64"

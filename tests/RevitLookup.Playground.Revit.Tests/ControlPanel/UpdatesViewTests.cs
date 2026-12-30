@@ -108,6 +108,42 @@ internal sealed class UpdatesViewTests : IAsyncDisposable
     }
 
     [Test]
+    public async Task Reset_Click_SwitchesOffDelaysAndErrors(CancellationToken cancellationToken)
+    {
+        // Arrange
+        var server = _emulator.GetService<GitHubServer>();
+        Window.ShowTab("Updates");
+        Window.Choose("Latest version", "1.1.0");
+        Window.Choose("Installation type", "All users");
+        var marksBefore = GetMarks();
+
+        // Act
+        Window.ClickOption("Response delay", "1 s");
+        var marksOfDelay = GetMarks();
+        Window.Choose("Response error", "No connection");
+        Window.ClickOption("Installation time", "5 s");
+        Window.Choose("Installation error", "Installer error");
+        var marks = GetMarks();
+        Window.ClickButton("Reset");
+        var marksAfter = GetMarks();
+        await Window.WaitAsync(() => server.Settings == new GitHubSettings { HasNewVersion = true }, cancellationToken);
+        Window.Close();
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(marksBefore).IsEqualTo((null, "", ""));
+            await Assert.That(marksOfDelay).IsEqualTo(("Switched on: 1 delay", "Updates", "Response delay"));
+            await Assert.That(marks).IsEqualTo(("Switched on: 2 delays, 2 errors", "Updates", "Response delay, Response error, Installation time, Installation error"));
+            await Assert.That(marksAfter).IsEqualTo(marksBefore);
+            await Assert.That((Session.Updates.InstallationTime, Session.Updates.InstallationError)).IsEqualTo((TimeSpan.Zero, InstallationError.None));
+            await Assert.That(Session.Updates.InstalledProduct.Kind).IsEqualTo(InstallationKind.MultiUser);
+        }
+
+        (string? State, string Tabs, string Cards) GetMarks() => (Window.Header.State, string.Join(", ", Window.MarkedTabs), string.Join(", ", Window.MarkedCards));
+    }
+
+    [Test]
     public async Task InstallationSettings_Options_RemainAfterRestart()
     {
         // Arrange

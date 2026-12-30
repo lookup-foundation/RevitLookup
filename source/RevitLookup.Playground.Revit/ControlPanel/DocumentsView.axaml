@@ -135,10 +135,19 @@
                         <ui:SettingsCard.HeaderIcon>
                             <ui:SymbolIcon Symbol="SelectObject" />
                         </ui:SettingsCard.HeaderIcon>
-                        <StackPanel Orientation="Horizontal" Spacing="8">
-                            <Button Command="{Binding SelectNextElementCommand}" Content="Select Next" />
-                            <Button Command="{Binding SelectDoorsCommand}" Content="Select Doors" />
-                        </StackPanel>
+                        <ComboBox
+                            MinWidth="160"
+                            AutomationProperties.Name="Selection"
+                            IsEnabled="{Binding IsSampleProjectOpen}"
+                            ItemsSource="{Binding Selections}"
+                            PlaceholderText="Other elements"
+                            SelectedItem="{Binding Selection}">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate x:DataType="controlPanel:SelectionOption">
+                                    <TextBlock Text="{Binding Name}" />
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
                     </ui:SettingsCard>
                     <ui:SettingsCard Header="Delete selection" Description="{Binding SelectionText}">
                         <ui:SettingsCard.HeaderIcon>
@@ -167,17 +176,11 @@
                         </ui:SettingsCard.HeaderIcon>
                         <Button Command="{Binding SaveCommand}" Content="Save" />
                     </ui:SettingsCard>
-                    <ui:SettingsCard Header="Canceled save" Description="Simulates an add-in that cancels the save">
-                        <ui:SettingsCard.HeaderIcon>
-                            <ui:SymbolIcon Symbol="DocumentDismiss" />
-                        </ui:SettingsCard.HeaderIcon>
-                        <Button Command="{Binding CancelSaveCommand}" Content="Save" />
-                    </ui:SettingsCard>
-                    <ui:SettingsCard Header="Failed export" Description="Simulates a file that is in use">
+                    <ui:SettingsCard Header="Export" Description="Raises the events of an export">
                         <ui:SettingsCard.HeaderIcon>
                             <ui:SymbolIcon Symbol="ArrowExport" />
                         </ui:SettingsCard.HeaderIcon>
-                        <Button Command="{Binding FailExportCommand}" Content="Export" />
+                        <Button Command="{Binding ExportCommand}" Content="Export" />
                     </ui:SettingsCard>
                     <ui:SettingsCard Header="Random events" Description="Fills the Events panel while it records">
                         <ui:SettingsCard.HeaderIcon>

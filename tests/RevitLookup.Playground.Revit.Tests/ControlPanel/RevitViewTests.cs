@@ -14,6 +14,7 @@
 
 using Avalonia.Controls;
 using Avalonia.Input;
+using RevitLookup.Contracts.Selection;
 using RevitLookup.Contracts.Sessions;
 using RevitLookup.Playground.Revit.ControlPanel;
 using RevitLookup.Playground.Revit.Desktop;
@@ -89,6 +90,116 @@ internal sealed class RevitViewTests : IAsyncDisposable
             await Assert.That(Session.Addin.Revit.ModelSize).IsEqualTo(revit.ModelSize);
             await Assert.That(isDialogOpen).IsFalse();
         }
+    }
+
+    [Test]
+    [Arguments("Open dialog", "Switched on: open dialog")]
+    [Arguments("Active command", "Switched on: active command")]
+    [Arguments("Reject changes", "Switched on: 1 error")]
+    [Arguments("Fail to read elements", "Switched on: 1 error")]
+    [Arguments("Fail to draw geometry", "Switched on: 1 error")]
+    [Arguments("Cancel saving", "Switched on: 1 error")]
+    [Arguments("Fail to export", "Switched on: 1 error")]
+    public async Task Switch_Click_MarksTabHeaderAndCard(string switchName, string expectedState)
+    {
+        // Arrange
+        Window.ShowTab("Revit");
+        var marksBefore = GetMarks();
+
+        // Act
+        Window.Click(Window.Find<ToggleSwitch>(switchName));
+        var marks = GetMarks();
+        Window.Click(Window.Find<ToggleSwitch>(switchName));
+        var marksAfter = GetMarks();
+        Window.Close();
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(marksBefore).IsEqualTo(("Emulator", "", ""));
+            await Assert.That(marks).IsEqualTo((expectedState, "Revit", switchName));
+            await Assert.That(marksAfter).IsEqualTo(marksBefore);
+        }
+    }
+
+    [Test]
+    public async Task Reset_Click_SwitchesOffDelaysAndErrors()
+    {
+        // Arrange
+        Window.ShowTab("Revit");
+        Window.Choose("Version", "2025");
+        Window.ClickOption("Theme", "Dark");
+        var revit = Session.Addin.Revit;
+        Window.Choose("Response delay", "100 ms");
+        Window.Choose("Shortest delay", "1 s");
+        foreach (var toggleSwitch in Window.FindVisible<ToggleSwitch>().ToArray())
+        {
+            Window.Click(toggleSwitch);
+        }
+
+        // Act
+        var marksBefore = GetMarks();
+        Window.OpenTab("Documents");
+        var marksOnOtherTab = Window.MarkedTabs;
+        Window.OpenTab("Revit");
+        Window.ClickButton("Reset");
+        var marks = GetMarks();
+        var hasResetButton = Window.FindVisible<Button>().Any(static button => button.Content is "Reset");
+        Window.Close();
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(marksBefore).IsEqualTo(("Switched on: open dialog, active command, 2 delays, 5 errors", "Revit", "Response delay, Member delay, Open dialog, Active command, Reject changes, Fail to read elements, Fail to draw geometry, Cancel saving, Fail to export"));
+            await Assert.That(marksOnOtherTab.Single()).IsEqualTo("Revit");
+            await Assert.That(marks).IsEqualTo(("Emulator", "", ""));
+            await Assert.That(hasResetButton).IsFalse();
+            await Assert.That(revit.Delay).IsEqualTo(TimeSpan.Zero);
+            await Assert.That(revit.Session.MemberDelay).IsEqualTo(new MemberDelay());
+            await Assert.That(revit is { IsDialogOpen: false, IsCommandActive: false, ShouldFailDrawing: false, Session: { ShouldRejectTransactions: false, ShouldFailReading: false, ShouldCancelSaves: false, ShouldFailExports: false } }).IsTrue();
+            await Assert.That((Session.Addin.Revit, revit.Session.RevitVersion, revit.Theme)).IsEqualTo((revit, 2025, RevitTheme.Dark)).Because("the version and the theme aren't delays or errors");
+        }
+    }
+
+    [Test]
+    public async Task Version_SwitchedOnDelayAndErrors_RemainOn()
+    {
+        // Arrange
+        Window.ShowTab("Revit");
+        Window.Choose("Response delay", "10 ms");
+        Window.Click(Window.Find<ToggleSwitch>("Cancel saving"));
+        Window.Click(Window.Find<ToggleSwitch>("Fail to export"));
+
+        // Act
+        Window.Choose("Version", "2024");
+        var marks = GetMarks();
+        Window.Close();
+
+        // Assert
+        await Assert.That(marks).IsEqualTo(("Switched on: 1 delay, 2 errors", "Revit", "Response delay, Cancel saving, Fail to export"));
+    }
+
+    [Test]
+    public async Task Pick_RequestOfWindow_HasNoMarkAndRemainsAfterReset(CancellationToken cancellationToken)
+    {
+        // Arrange
+        var contracts = Session.Addin.CreateCommandContracts();
+        Window.ShowTab("Revit");
+
+        // Act
+        var pick = contracts.Selection!.PickAsync(new PickObjectRequest { PickKind = PickKind.Face }, cancellationToken);
+        await Window.WaitAsync(() => Window.Find<ToggleSwitch>("Active command").IsChecked is true, cancellationToken);
+        var marks = GetMarks();
+        Window.Click(Window.Find<ToggleSwitch>("Reject changes"));
+        Window.ClickButton("Reset");
+        var activePickKind = Session.Addin.Selection.ActivePickKind;
+        Window.ClickButton("Cancel");
+        await pick;
+        Window.Close();
+
+        // Assert
+        await Assert.That(marks).IsEqualTo(("Emulator", "", ""));
+        await Assert.That(activePickKind).IsEqualTo(PickKind.Face);
     }
 
     [Test]
@@ -210,7 +321,9 @@ internal sealed class RevitViewTests : IAsyncDisposable
             ["Active command"] = nameof(revit.IsCommandActive),
             ["Reject changes"] = nameof(revit.Session.ShouldRejectTransactions),
             ["Fail to read elements"] = nameof(revit.Session.ShouldFailReading),
-            ["Fail to draw geometry"] = nameof(revit.ShouldFailDrawing)
+            ["Fail to draw geometry"] = nameof(revit.ShouldFailDrawing),
+            ["Cancel saving"] = nameof(revit.Session.ShouldCancelSaves),
+            ["Fail to export"] = nameof(revit.Session.ShouldFailExports)
         });
         await Assert.That(statesAfterSpaceKey).IsEmpty();
         await Assert.That(Session.Addin.Revit).IsSameReferenceAs(revit);
@@ -223,10 +336,17 @@ internal sealed class RevitViewTests : IAsyncDisposable
                 (nameof(revit.IsCommandActive), revit.IsCommandActive),
                 (nameof(revit.Session.ShouldRejectTransactions), revit.Session.ShouldRejectTransactions),
                 (nameof(revit.Session.ShouldFailReading), revit.Session.ShouldFailReading),
-                (nameof(revit.ShouldFailDrawing), revit.ShouldFailDrawing)
+                (nameof(revit.ShouldFailDrawing), revit.ShouldFailDrawing),
+                (nameof(revit.Session.ShouldCancelSaves), revit.Session.ShouldCancelSaves),
+                (nameof(revit.Session.ShouldFailExports), revit.Session.ShouldFailExports)
             ];
 
             return string.Join(", ", allStates.Where(static state => state.IsActive).Select(static state => state.Name));
         }
+    }
+
+    private (string? State, string Tabs, string Cards) GetMarks()
+    {
+        return (Window.Header.State, string.Join(", ", Window.MarkedTabs), string.Join(", ", Window.MarkedCards));
     }
 }

@@ -37,6 +37,11 @@
         <Setter Property="OffContent" Value="{x:Null}" />
     </Style>
 
+    <!-- A person sees which delays and errors are on -->
+    <Style Selector="ui|SettingsCard.on">
+        <Setter Property="Background" Value="{DynamicResource SystemFillColorCautionBackgroundBrush}" />
+    </Style>
+
     <Style Selector="controlPanel|PageHeader">
         <Setter Property="MaxWidth" Value="{StaticResource ControlPanelContentMaxWidth}" />
         <Setter Property="Margin" Value="20" />

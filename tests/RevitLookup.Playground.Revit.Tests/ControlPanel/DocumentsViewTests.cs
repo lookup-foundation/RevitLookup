@@ -14,6 +14,7 @@
 
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Threading;
 using LookupFoundation.UI.Avalonia.Controls;
 using RevitLookup.Contracts.Events;
 using RevitLookup.Contracts.Inspection.Members;
@@ -99,7 +100,7 @@ internal sealed class DocumentsViewTests : IAsyncDisposable
     public async Task CloseButton_LastProject_DisablesActionsUntilProjectOpens()
     {
         // Arrange
-        string[] actionNames = ["Select Next", "Select Doors", "Delete", "Renumber", "Undo", "Save", "Export"];
+        string[] actionNames = ["Selection", "Delete", "Renumber", "Undo", "Save", "Export"];
         Window.ShowTab("Documents");
 
         // Act
@@ -115,11 +116,11 @@ internal sealed class DocumentsViewTests : IAsyncDisposable
         {
             await Assert.That(header).IsEqualTo(("No open documents", null, "Open the sample project or create a new one"));
             await Assert.That(enabledActionsOfClosedProject).IsEmpty();
-            await Assert.That(enabledActions).IsEquivalentTo(["Select Next", "Select Doors", "Renumber", "Save", "Save", "Export"]);
+            await Assert.That(enabledActions).IsEquivalentTo(["Selection", "Renumber", "Save", "Export"]);
             await Assert.That(Session.Addin.Revit.IsDocumentOpen).IsTrue();
         }
 
-        string[] GetEnabledActions() => [.. Window.FindVisible<Button>().Where(button => button.IsEffectivelyEnabled && actionNames.Contains(button.Content)).Select(static button => $"{button.Content}")];
+        string[] GetEnabledActions() => [.. Window.FindVisible<Control>().Where(static control => control is ComboBox or Button and not SettingsCard && control.IsEffectivelyEnabled).Select(static control => $"{ControlPanelExtensions.GetName(control)}").Where(actionNames.Contains)];
     }
 
     [Test]
@@ -133,9 +134,7 @@ internal sealed class DocumentsViewTests : IAsyncDisposable
         // Act
         Window.ClickOption("Size", "Empty project");
         var emptyProject = (Session.Addin.Revit.ModelSize, GetHeaderTexts().State);
-        var canSelectDoors = Window.FindButton("Select Doors").IsEffectivelyEnabled;
         var canRenumberDoors = Window.FindButton("Renumber").IsEffectivelyEnabled;
-        var canSelectNext = Window.FindButton("Select Next").IsEffectivelyEnabled;
         Window.Press(PhysicalKey.ArrowRight);
         var mediumProject = (Session.Addin.Revit.ModelSize, GetHeaderTexts().State);
         Window.Close();
@@ -147,7 +146,7 @@ internal sealed class DocumentsViewTests : IAsyncDisposable
             await Assert.That(Session.Addin.Revit.Session.RevitVersion).IsEqualTo(revit.Session.RevitVersion);
             await Assert.That(emptyProject).IsEqualTo((ModelSize.Empty, "Active document, empty project"));
             await Assert.That(mediumProject).IsEqualTo((ModelSize.Medium, "Active document, 5,000 elements"));
-            await Assert.That((canSelectDoors, canRenumberDoors, canSelectNext)).IsEqualTo((false, false, true));
+            await Assert.That(canRenumberDoors).IsFalse();
             await Assert.That(Session.Addin.Revit.Session.Documents).HasSingleItem();
         }
     }
@@ -200,13 +199,13 @@ internal sealed class DocumentsViewTests : IAsyncDisposable
         var document = Session.Addin.Revit.Session.Document!;
 
         // Act
-        Window.ClickButton("Select Next");
-        Window.ClickButton("Select Next");
+        Window.Choose("Selection", "Door");
         var selectionText = GetDescription("Delete selection");
         Window.ClickButton("Delete");
         var textsAfterDeletion = (GetDescription("Delete selection"), GetDescription("Undo"));
         var elementAfterDeletion = document.FindElement(350211);
         var canDelete = Window.FindButton("Delete").IsEffectivelyEnabled;
+        var optionAfterDeletion = Window.GetOption("Selection");
         Window.ClickButton("Undo");
         var textAfterUndo = GetDescription("Undo");
         var canUndo = Window.FindButton("Undo").IsEffectivelyEnabled;
@@ -219,6 +218,7 @@ internal sealed class DocumentsViewTests : IAsyncDisposable
             await Assert.That(textsAfterDeletion).IsEqualTo(("No selected elements", "Last change: Delete Single Flush 900 x 2100"));
             await Assert.That(elementAfterDeletion).IsNull();
             await Assert.That(canDelete).IsFalse();
+            await Assert.That(optionAfterDeletion).IsEqualTo("None");
             await Assert.That(textAfterUndo).IsEqualTo("No changes");
             await Assert.That(canUndo).IsFalse();
             await Assert.That(document.FindElement(350211)).IsNotNull();
@@ -226,13 +226,77 @@ internal sealed class DocumentsViewTests : IAsyncDisposable
     }
 
     [Test]
-    public async Task SelectDoors_Click_SelectsDoorsOfOneLevel()
+    [Arguments("Wall", "Walls")]
+    [Arguments("Door", "Doors")]
+    [Arguments("Room", "Rooms")]
+    [Arguments("Level", "Levels")]
+    public async Task Selection_OptionOfCategory_SelectsOneElementUntilOptionNone(string option, string expectedCategory)
     {
         // Arrange
         Window.ShowTab("Documents");
 
         // Act
-        Window.ClickButton("Select Doors");
+        Window.Choose("Selection", option);
+        var selectedElements = Session.Addin.Selection.SelectedElements;
+        Window.Choose("Selection", "None");
+        var elementsOfOptionNone = Session.Addin.Selection.SelectedElements;
+        var selectionText = GetDescription("Delete selection");
+        Window.Close();
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(selectedElements.Select(static element => element.Category.Name)).IsEquivalentTo([expectedCategory]);
+            await Assert.That(elementsOfOptionNone).IsEmpty();
+            await Assert.That(selectionText).IsEqualTo("No selected elements");
+        }
+    }
+
+    [Test]
+    [Arguments("Empty project", new[] { "None", "Level" })]
+    [Arguments("Medium project", new[] { "None", "Wall", "Door", "Room", "Level", "Doors of a level" })]
+    public async Task Selection_Project_OffersOnlyItsElements(string projectSize, string[] expectedOptions)
+    {
+        // Arrange
+        Window.ShowTab("Documents");
+
+        // Act
+        Window.ClickOption("Size", projectSize);
+        var options = Window.Find<ComboBox>("Selection").Items.Cast<SelectionOption>().Select(static option => option.Name).ToArray();
+        var selectedOption = Window.GetOption("Selection");
+        Window.Close();
+
+        // Assert
+        await Assert.That(options).IsEquivalentTo(expectedOptions, CollectionOrdering.Matching);
+        await Assert.That(selectedOption).IsEqualTo("None");
+    }
+
+    [Test]
+    public async Task Selection_OtherElementsOfRevitLookup_AreNotReplaced()
+    {
+        // Arrange
+        Window.ShowTab("Documents");
+        var lastWall = Session.Addin.Revit.Session.Document!.GetElements("Walls")[^1];
+
+        // Act
+        Session.Addin.Selection.Select([lastWall]);
+        Dispatcher.UIThread.RunJobs();
+        var option = Window.GetOption("Selection");
+        Window.Close();
+
+        // Assert
+        await Assert.That(option).IsEqualTo("Other elements");
+        await Assert.That(Session.Addin.Selection.SelectedElements).IsEquivalentTo([lastWall]);
+    }
+
+    [Test]
+    public async Task Selection_DoorsOfLevel_SelectsAllDoorsOfOneLevel()
+    {
+        // Arrange
+        Window.ShowTab("Documents");
+
+        // Act
+        Window.Choose("Selection", "Doors of a level");
         var selectedElements = Session.Addin.Selection.SelectedElements;
         var selectionText = GetDescription("Delete selection");
         Window.Close();
@@ -299,18 +363,26 @@ internal sealed class DocumentsViewTests : IAsyncDisposable
     }
 
     [Test]
-    [Arguments("Save", "DocumentSaving", "DocumentSaved", "Succeeded")]
-    [Arguments("Canceled save", "DocumentSaving", "DocumentSaved", "Cancelled")]
-    [Arguments("Failed export", "FileExporting", "FileExported", "Failed")]
-    public async Task EventsRow_Click_RaisesEventsWithStatus(string rowName, string expectedFirstEvent, string expectedLastEvent, string expectedStatus, CancellationToken cancellationToken)
+    [Arguments("Save", null, "DocumentSaving", "DocumentSaved", "Succeeded")]
+    [Arguments("Save", "Cancel saving", "DocumentSaving", "DocumentSaved", "Cancelled")]
+    [Arguments("Export", null, "FileExporting", "FileExported", "Succeeded")]
+    [Arguments("Export", "Fail to export", "FileExporting", "FileExported", "Failed")]
+    public async Task EventsRow_Click_RaisesEventsWithStatus(string buttonName, string? errorName, string expectedFirstEvent, string expectedLastEvent, string expectedStatus, CancellationToken cancellationToken)
     {
         // Arrange
         var contracts = Session.Addin.CreateCommandContracts();
         var events = await RecordEventsAsync(contracts.Events!, cancellationToken);
-        Window.ShowTab("Documents");
+        Window.ShowTab("Revit");
+
+        if (errorName is not null)
+        {
+            Window.Click(Window.Find<ToggleSwitch>(errorName));
+        }
+
+        Window.OpenTab("Documents");
 
         // Act
-        Window.Click(Window.FindVisible<SettingsCard>().Single(card => card.Header as string == rowName).Content as Button ?? throw new InvalidOperationException("The row has no button."));
+        Window.ClickButton(buttonName);
         var status = await contracts.Inspection!.ReadMembersAsync(new ReadMembersRequest { ObjectIds = [events[^1].ObjectId], MemberPaths = ["Status"], MaxItemCount = 1, MaxTextLength = 200, TimeLimitMilliseconds = int.MaxValue }, cancellationToken);
         Window.Close();
 

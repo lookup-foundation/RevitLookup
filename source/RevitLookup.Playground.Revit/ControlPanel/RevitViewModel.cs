@@ -75,6 +75,16 @@ internal sealed partial class RevitViewModel : ObservableObject, IDisposable
     public string Title => $"Autodesk Revit {Version}";
 
     /// <summary>
+    ///     Gets the text about the open dialog, the active command, the delays, and the errors.
+    /// </summary>
+    public string StateText => SwitchedOn ?? "Emulator";
+
+    /// <summary>
+    ///     Gets a value indicating whether a dialog is open, a command is active, or a delay or an error is on.
+    /// </summary>
+    public bool IsSwitchedOn => SwitchedOn is not null;
+
+    /// <summary>
     ///     Gets the features of RevitLookup that require a version of Revit.
     /// </summary>
     public IReadOnlyList<RevitFeature> Features =>
@@ -88,6 +98,7 @@ internal sealed partial class RevitViewModel : ObservableObject, IDisposable
     ///     Gets or sets the time before Revit processes a request.
     /// </summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(StateText), nameof(IsSwitchedOn), nameof(HasDelay))]
     public partial TimeSpan Delay { get; set; }
 
     /// <summary>
@@ -102,6 +113,7 @@ internal sealed partial class RevitViewModel : ObservableObject, IDisposable
     /// </summary>
     /// <remarks>A time below <see cref="MinimumMemberDelay" /> changes the shortest time to the same value.</remarks>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(StateText), nameof(IsSwitchedOn), nameof(HasMemberDelay))]
     public partial TimeSpan MaximumMemberDelay { get; set; }
 
     /// <summary>
@@ -145,31 +157,66 @@ internal sealed partial class RevitViewModel : ObservableObject, IDisposable
     ///     Gets or sets a value indicating whether a dialog blocks Revit.
     /// </summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(StateText), nameof(IsSwitchedOn))]
     public partial bool IsDialogOpen { get; set; }
 
     /// <summary>
     ///     Gets or sets a value indicating whether a command of Revit is active.
     /// </summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(StateText), nameof(IsSwitchedOn), nameof(HasActiveCommand))]
     public partial bool IsCommandActive { get; set; }
 
     /// <summary>
     ///     Gets or sets a value indicating whether Revit rolls back each transaction.
     /// </summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(StateText), nameof(IsSwitchedOn))]
     public partial bool ShouldRejectTransactions { get; set; }
 
     /// <summary>
     ///     Gets or sets a value indicating whether Revit throws an exception when a client opens an element.
     /// </summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(StateText), nameof(IsSwitchedOn))]
     public partial bool ShouldFailReading { get; set; }
+
+    /// <summary>
+    ///     Gets or sets a value indicating whether another add-in cancels each save.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(StateText), nameof(IsSwitchedOn))]
+    public partial bool ShouldCancelSaves { get; set; }
+
+    /// <summary>
+    ///     Gets or sets a value indicating whether each export fails.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(StateText), nameof(IsSwitchedOn))]
+    public partial bool ShouldFailExports { get; set; }
 
     /// <summary>
     ///     Gets or sets a value indicating whether the drawing of each shape in the views fails.
     /// </summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(StateText), nameof(IsSwitchedOn))]
     public partial bool ShouldFailDrawing { get; set; }
+
+    /// <summary>
+    ///     Gets a value indicating whether Revit waits before it processes a request.
+    /// </summary>
+    public bool HasDelay => Delay > TimeSpan.Zero;
+
+    /// <summary>
+    ///     Gets a value indicating whether Revit waits before it reads a member.
+    /// </summary>
+    public bool HasMemberDelay => MaximumMemberDelay > TimeSpan.Zero;
+
+    /// <summary>
+    ///     Gets a value indicating whether a command other than a pick is active.
+    /// </summary>
+    /// <remarks>The window shows a message about a pick.</remarks>
+    public bool HasActiveCommand => IsCommandActive && _session.Addin.Selection.ActivePickKind is null;
 
     /// <summary>
     ///     Gets a value indicating whether the version of Revit has a light and a dark theme.
@@ -180,6 +227,12 @@ internal sealed partial class RevitViewModel : ObservableObject, IDisposable
     ///     Gets the theme of the control panel.
     /// </summary>
     public ThemeOption VisibleTheme => HasThemes ? Theme : ThemeOption.System;
+
+    private string? SwitchedOn => SwitchedOnText.Create(
+        [HasDelay, HasMemberDelay],
+        [ShouldRejectTransactions, ShouldFailReading, ShouldFailDrawing, ShouldCancelSaves, ShouldFailExports],
+        IsDialogOpen ? "open dialog" : null,
+        HasActiveCommand ? "active command" : null);
 
     /// <inheritdoc />
     public void Dispose()
@@ -246,6 +299,16 @@ internal sealed partial class RevitViewModel : ObservableObject, IDisposable
         _revit.Session.ShouldFailReading = value;
     }
 
+    partial void OnShouldCancelSavesChanged(bool value)
+    {
+        _revit.Session.ShouldCancelSaves = value;
+    }
+
+    partial void OnShouldFailExportsChanged(bool value)
+    {
+        _revit.Session.ShouldFailExports = value;
+    }
+
     partial void OnShouldFailDrawingChanged(bool value)
     {
         _revit.ShouldFailDrawing = value;
@@ -255,6 +318,25 @@ internal sealed partial class RevitViewModel : ObservableObject, IDisposable
     private void Restart()
     {
         _session.Restart();
+    }
+
+    [RelayCommand]
+    private void Reset()
+    {
+        Delay = TimeSpan.Zero;
+        MaximumMemberDelay = TimeSpan.Zero;
+        IsDialogOpen = false;
+        ShouldRejectTransactions = false;
+        ShouldFailReading = false;
+        ShouldCancelSaves = false;
+        ShouldFailExports = false;
+        ShouldFailDrawing = false;
+
+        // The end of the command cancels a pick
+        if (HasActiveCommand)
+        {
+            IsCommandActive = false;
+        }
     }
 
     private bool HasCapability(RevitCapability capability)
@@ -294,6 +376,8 @@ internal sealed partial class RevitViewModel : ObservableObject, IDisposable
         IsCommandActive = _revit.IsCommandActive;
         ShouldRejectTransactions = _revit.Session.ShouldRejectTransactions;
         ShouldFailReading = _revit.Session.ShouldFailReading;
+        ShouldCancelSaves = _revit.Session.ShouldCancelSaves;
+        ShouldFailExports = _revit.Session.ShouldFailExports;
         ShouldFailDrawing = _revit.ShouldFailDrawing;
     }
 }

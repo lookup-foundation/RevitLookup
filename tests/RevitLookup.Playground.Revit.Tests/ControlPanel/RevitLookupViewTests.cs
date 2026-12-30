@@ -12,6 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using System.Diagnostics;
 using System.Runtime.InteropServices;
 using Avalonia.Controls;
 using Avalonia.Headless;
@@ -116,6 +117,7 @@ internal sealed class RevitLookupViewTests : IAsyncDisposable
     {
         // Arrange
         Window.ShowTab("RevitLookup");
+        var stateBefore = Window.Header.State;
         var crashButton = Window.FindButton("Crash");
         var canCrashBefore = crashButton.IsEffectivelyEnabled;
 
@@ -124,10 +126,12 @@ internal sealed class RevitLookupViewTests : IAsyncDisposable
         await Window.WaitAsync(() => ViewModel.ProcessId is not null, cancellationToken);
         var textOfRunningProcess = Window.FindVisible<SelectableTextBlock>().Single().Text;
         var processId = Session.ProcessId;
+        var state = Window.Header.State;
         var canCrash = crashButton.IsEffectivelyEnabled;
         Window.Click(crashButton);
         await Window.WaitAsync(() => ViewModel.ProcessId is null, cancellationToken);
         var textAfterCrash = Window.FindVisible<SelectableTextBlock>().Single().Text;
+        var stateAfterCrash = Window.Header.State;
         Window.Close();
 
         // Assert
@@ -135,10 +139,29 @@ internal sealed class RevitLookupViewTests : IAsyncDisposable
         {
             await Assert.That(canCrashBefore).IsFalse();
             await Assert.That(canCrash).IsTrue();
+            await Assert.That((stateBefore, state, stateAfterCrash)).IsEqualTo(("Not running", "Running", "Not running"));
             await Assert.That(textOfRunningProcess).IsEqualTo($"{processId}");
             await Assert.That(textAfterCrash).IsEqualTo("Not running");
             await Assert.That(ViewModel.HasFailed).IsFalse();
         }
+    }
+
+    [Test]
+    public async Task Show_ProcessEnds_ShowsNotRunning(CancellationToken cancellationToken)
+    {
+        // Arrange
+        Window.ShowTab("RevitLookup");
+        Window.ClickButton("Open RevitLookup");
+        await Window.WaitAsync(() => Window.Header.State is "Running", cancellationToken);
+        using var process = Process.GetProcessById(Session.ProcessId!.Value);
+
+        // Act
+        process.Kill();
+
+        // Assert
+        await Window.WaitAsync(() => Window.Header.State is "Not running", cancellationToken);
+        await Assert.That(Window.FindVisible<SelectableTextBlock>().Single().Text).IsEqualTo("Not running");
+        Window.Close();
     }
 
     [Test]
@@ -149,8 +172,9 @@ internal sealed class RevitLookupViewTests : IAsyncDisposable
     {
         // Arrange
         var requests = ObserveRequests();
-        _emulator.GetService<DocumentsViewModel>().SelectNextElementCommand.Execute(null);
-        Window.ShowTab("RevitLookup");
+        Window.ShowTab("Documents");
+        Window.Choose("Selection", "Wall");
+        Window.OpenTab("RevitLookup");
 
         // Act
         Window.Click(Window.Find<SettingsCard>(rowName));

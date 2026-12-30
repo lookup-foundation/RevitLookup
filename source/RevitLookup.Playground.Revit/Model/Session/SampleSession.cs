@@ -194,6 +194,16 @@ internal sealed class SampleSession
     public bool ShouldFailReading { get; set; }
 
     /// <summary>
+    ///     Gets or sets a value indicating whether another add-in cancels each save of a person.
+    /// </summary>
+    public bool ShouldCancelSaves { get; set; }
+
+    /// <summary>
+    ///     Gets or sets a value indicating whether Revit can't write the file of each export.
+    /// </summary>
+    public bool ShouldFailExports { get; set; }
+
+    /// <summary>
     ///     Gets or sets the elements whose opening throws an exception.
     /// </summary>
     public IReadOnlyCollection<SampleElement> UnreadableElements { get; set; } = [];

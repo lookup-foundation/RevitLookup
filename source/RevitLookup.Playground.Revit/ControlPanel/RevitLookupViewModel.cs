@@ -42,6 +42,7 @@ internal sealed partial class RevitLookupViewModel : ObservableObject, IDisposab
 
         session.Restarted += OnSessionRestarted;
         session.Failed += OnSessionFailed;
+        session.WindowDisconnected += OnSessionWindowDisconnected;
     }
 
     /// <summary>
@@ -68,12 +69,22 @@ internal sealed partial class RevitLookupViewModel : ObservableObject, IDisposab
     public partial PickOption SelectedPick { get; set; }
 
     /// <summary>
-    ///     Gets the identifier of the window process, or <see langword="null" /> if no command started it.
+    ///     Gets the identifier of the window process, or <see langword="null" /> if it doesn't run.
     /// </summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ProcessText))]
+    [NotifyPropertyChangedFor(nameof(IsRunning), nameof(StateText), nameof(ProcessText))]
     [NotifyCanExecuteChangedFor(nameof(CrashWindowCommand))]
     public partial int? ProcessId { get; private set; }
+
+    /// <summary>
+    ///     Gets a value indicating whether the window process runs.
+    /// </summary>
+    public bool IsRunning => ProcessId is not null;
+
+    /// <summary>
+    ///     Gets the text about the state of the window process.
+    /// </summary>
+    public string StateText => IsRunning ? "Running" : "Not running";
 
     /// <summary>
     ///     Gets the message about the last failure of the window process, or <see langword="null" /> if the last command succeeded.
@@ -90,15 +101,14 @@ internal sealed partial class RevitLookupViewModel : ObservableObject, IDisposab
     /// <summary>
     ///     Gets the text with the identifier of the window process.
     /// </summary>
-    public string ProcessText => ProcessId?.ToString(CultureInfo.InvariantCulture) ?? "Not running";
-
-    private bool CanCrashWindow => ProcessId is not null;
+    public string ProcessText => ProcessId?.ToString(CultureInfo.InvariantCulture) ?? StateText;
 
     /// <inheritdoc />
     public void Dispose()
     {
         _session.Restarted -= OnSessionRestarted;
         _session.Failed -= OnSessionFailed;
+        _session.WindowDisconnected -= OnSessionWindowDisconnected;
     }
 
     [RelayCommand]
@@ -153,11 +163,11 @@ internal sealed partial class RevitLookupViewModel : ObservableObject, IDisposab
         }
     }
 
-    [RelayCommand(CanExecute = nameof(CanCrashWindow))]
+    [RelayCommand(CanExecute = nameof(IsRunning))]
     private async Task CrashWindowAsync(CancellationToken cancellationToken)
     {
         await _session.CrashWindowAsync(cancellationToken);
-        ProcessId = null;
+        RefreshProcess();
     }
 
     private async Task RunAsync(Func<WindowOpener<Document>, Task> openAsync, string failureMessage = "RevitLookup didn't start. The console shows the cause.")
@@ -169,14 +179,19 @@ internal sealed partial class RevitLookupViewModel : ObservableObject, IDisposab
         // Revit can start again before the window process connects
         if (_session.Addin == addin)
         {
-            ProcessId = _session.IsWindowOpen ? _session.ProcessId : null;
+            RefreshProcess();
             FailureMessage ??= ProcessId is null ? failureMessage : null;
         }
     }
 
+    private void RefreshProcess()
+    {
+        ProcessId = _session.IsWindowOpen ? _session.ProcessId : null;
+    }
+
     private void OnSessionRestarted(object? sender, EventArgs eventArgs)
     {
-        ProcessId = null;
+        RefreshProcess();
         FailureMessage = null;
         OnPropertyChanged(nameof(Title));
     }
@@ -184,5 +199,10 @@ internal sealed partial class RevitLookupViewModel : ObservableObject, IDisposab
     private void OnSessionFailed(object? sender, DesktopFailedEventArgs eventArgs)
     {
         _synchronizationContext.Post(_ => FailureMessage = eventArgs.Exception.Message, state: null);
+    }
+
+    private void OnSessionWindowDisconnected(object? sender, EventArgs eventArgs)
+    {
+        _synchronizationContext.Post(_ => RefreshProcess(), state: null);
     }
 }
