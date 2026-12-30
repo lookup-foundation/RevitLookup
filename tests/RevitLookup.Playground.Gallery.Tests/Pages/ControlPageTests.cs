@@ -139,36 +139,45 @@ internal sealed class ControlPageTests
     }
 
     [Test]
-    public async Task Category_AnotherCategory_ShowsItsCards(CancellationToken cancellationToken)
-    {
-        // Arrange
-        using var gallery = GalleryWindow.Open();
-        var viewModel = (ChartCardPageViewModel)(await gallery.OpenAsync<ChartCardPage>()).DataContext!;
-        await GalleryWindow.WaitAsync(() => viewModel.Card is not null, cancellationToken);
-        var previousCards = viewModel.Cards;
-
-        // Act
-        viewModel.Category = "Rooms";
-        await GalleryWindow.WaitAsync(() => viewModel.Cards.Count > 0 && !viewModel.Cards.Intersect(previousCards).Any(), cancellationToken);
-
-        // Assert
-        await Assert.That(viewModel.Cards).Contains(viewModel.Card!);
-    }
-
-    [Test]
-    public async Task HeaderChart_MemberWithNewValues_ShowsNewValues(CancellationToken cancellationToken)
+    [Arguments("Bars", false, false, 4)]
+    [Arguments("Ranges of numbers", true, false, 7)]
+    [Arguments("Directions", true, true, 8)]
+    [Arguments("Long names", false, false, 4)]
+    [Arguments("One value", false, false, 1)]
+    public async Task Form_EachForm_ShowsItsChart(string formName, bool hasColumns, bool hasColumnNames, int barCount)
     {
         // Arrange
         using var gallery = GalleryWindow.Open();
         var page = await gallery.OpenAsync<ChartCardPage>();
         var viewModel = (ChartCardPageViewModel)page.DataContext!;
-        await GalleryWindow.WaitAsync(() => viewModel.Card is { Member.HeaderChart: not null } && viewModel.Cards.Any(card => card != viewModel.Card && card.Member?.HeaderChart is not null), cancellationToken);
-        var member = viewModel.Card!.Member!;
-        var otherMember = viewModel.Cards.First(card => card != viewModel.Card && card.Member?.HeaderChart is not null).Member!;
 
         // Act
-        // The comparison continues to read, and its next response would replace the values
-        member.Show(otherMember.Values);
+        viewModel.Form = ChartCardPageViewModel.Forms.Single(form => form.Name == formName);
+        GalleryWindow.Settle();
+
+        // Assert
+        var chart = page.GetVisualDescendants().OfType<DistributionChart>().First().Content!;
+        using (Assert.Multiple())
+        {
+            await Assert.That((chart.HasColumns, chart.HasColumnNames)).IsEqualTo((hasColumns, hasColumnNames));
+            await Assert.That(chart.Bars.Count).IsEqualTo(barCount);
+        }
+    }
+
+    [Test]
+    public async Task HeaderChart_MemberWithNewValues_ShowsNewValues()
+    {
+        // Arrange
+        using var gallery = GalleryWindow.Open();
+        var page = await gallery.OpenAsync<ChartCardPage>();
+        var viewModel = (ChartCardPageViewModel)page.DataContext!;
+        var member = viewModel.Card!.Member!;
+        viewModel.Form = ChartCardPageViewModel.Forms.Single(static form => form.Name is "Ranges of numbers");
+        var numbers = viewModel.Card.Member!.Values;
+        viewModel.Form = ChartCardPageViewModel.Forms[0];
+
+        // Act
+        member.Show(numbers);
 
         // Assert
         var chart = page.GetVisualDescendants().OfType<DistributionChart>().Last();

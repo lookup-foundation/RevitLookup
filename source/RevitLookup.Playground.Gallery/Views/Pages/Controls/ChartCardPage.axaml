@@ -25,26 +25,13 @@
                 <controls:ControlExample.Options>
                     <StackPanel Spacing="12">
                         <StackPanel Spacing="4">
-                            <Label Content="Category" Target="CategoryBox" />
+                            <Label Content="Form" Target="FormBox" />
                             <ComboBox
-                                x:Name="CategoryBox"
+                                x:Name="FormBox"
                                 HorizontalAlignment="Stretch"
-                                ItemsSource="{Binding Categories}"
-                                SelectedItem="{Binding Category}" />
-                        </StackPanel>
-                        <StackPanel Spacing="4">
-                            <Label Content="Card" Target="CardBox" />
-                            <ComboBox
-                                x:Name="CardBox"
-                                HorizontalAlignment="Stretch"
-                                ItemsSource="{Binding Cards}"
-                                SelectedItem="{Binding Card}">
-                                <ComboBox.ItemTemplate>
-                                    <DataTemplate x:DataType="charts:ChartCard">
-                                        <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
-                                    </DataTemplate>
-                                </ComboBox.ItemTemplate>
-                            </ComboBox>
+                                DisplayMemberBinding="{Binding Name, DataType=viewModels:ChartForm}"
+                                ItemsSource="{Binding Forms}"
+                                SelectedItem="{Binding Form}" />
                         </StackPanel>
                         <controls:OptionSlider
                             Header="Width"

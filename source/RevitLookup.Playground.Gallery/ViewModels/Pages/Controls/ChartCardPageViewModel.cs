@@ -12,12 +12,13 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using System.ComponentModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using LookupFoundation.UI.Avalonia.Playground.Markup;
+using Microsoft.Extensions.DependencyInjection;
 using RevitLookup.Desktop.Inspector.Comparison;
 using RevitLookup.Desktop.Inspector.Comparison.Charts;
+using RevitLookup.Desktop.Inspector.Members;
 using RevitLookup.Playground.Gallery.Emulators;
 
 namespace RevitLookup.Playground.Gallery.ViewModels.Pages.Controls;
@@ -25,7 +26,8 @@ namespace RevitLookup.Playground.Gallery.ViewModels.Pages.Controls;
 /// <summary>
 ///     Represents the options of <see cref="ChartCardView" /> and of <see cref="DistributionChart" />.
 /// </summary>
-internal sealed partial class ChartCardPageViewModel : ObservableObject, IDisposable
+/// <param name="desktop">The services of the window.</param>
+internal sealed partial class ChartCardPageViewModel(EmulatedDesktop desktop) : ObservableObject, IDisposable
 {
     /// <summary>
     ///     The height of the columns in the header of the table.
@@ -37,40 +39,22 @@ internal sealed partial class ChartCardPageViewModel : ObservableObject, IDispos
     /// </summary>
     public const double MaximumColumnHeight = 160;
 
-    private readonly EmulatedInspector _inspector;
-
     /// <summary>
-    ///     Initializes a new instance of the <see cref="ChartCardPageViewModel" /> class.
+    ///     Gets the forms of the charts.
     /// </summary>
-    /// <param name="inspector">The comparison of the elements.</param>
-    public ChartCardPageViewModel(EmulatedInspector inspector)
-    {
-        _inspector = inspector;
-        _inspector.PropertyChanged += OnInspectorPropertyChanged;
-    }
+    public static IReadOnlyList<ChartForm> Forms => ChartForm.All;
 
     /// <summary>
-    ///     Gets the names of the categories.
-    /// </summary>
-    public IReadOnlyList<string> Categories => _inspector.Categories;
-
-    /// <summary>
-    ///     Gets or sets the category whose elements the page compares.
+    ///     Gets or sets the form of the visible chart.
     /// </summary>
     [ObservableProperty]
-    public partial string Category { get; set; } = "Walls";
+    [NotifyPropertyChangedFor(nameof(Card))]
+    public partial ChartForm Form { get; set; } = Forms[0];
 
     /// <summary>
-    ///     Gets the cards of the comparison.
+    ///     Gets the card with the visible chart, or <see langword="null" /> until the connection to Revit.
     /// </summary>
-    [ObservableProperty]
-    public partial IReadOnlyList<ChartCard> Cards { get; private set; } = [];
-
-    /// <summary>
-    ///     Gets or sets the visible card.
-    /// </summary>
-    [ObservableProperty]
-    public partial ChartCard? Card { get; set; }
+    public ChartCard? Card => Step?.Rows.OfType<ChartCard>().Single(card => card.Name == Form.CardName);
 
     /// <summary>
     ///     Gets or sets the width of the card.
@@ -96,32 +80,26 @@ internal sealed partial class ChartCardPageViewModel : ObservableObject, IDispos
     /// </summary>
     public string ChartXaml => XamlSnippet.WriteElement("charts:DistributionChart", [("ColumnHeight", $"{ColumnHeight}"), ("Content", "{Binding HeaderChart}")]);
 
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Card))]
+    private partial ComparisonStep? Step { get; set; }
+
     /// <inheritdoc />
     public void Dispose()
     {
-        _inspector.PropertyChanged -= OnInspectorPropertyChanged;
+        Step?.Dispose();
     }
 
-    partial void OnCategoryChanged(string value)
+    [RelayCommand]
+    private async Task LoadAsync()
     {
-        LoadCommand.Execute(null);
-    }
+        await desktop.ConnectAsync();
 
-    [RelayCommand(AllowConcurrentExecutions = true)]
-    private Task LoadAsync(CancellationToken cancellationToken)
-    {
-        return _inspector.OpenCategoryAsync(Category, ComparisonLayout.Charts, cancellationToken);
-    }
+        var options = ActivatorUtilities.CreateInstance<ComparisonOptions>(desktop.Services);
+        options.Layout = ComparisonLayout.Charts;
 
-    private void OnInspectorPropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)
-    {
-        if (eventArgs.PropertyName is not nameof(EmulatedInspector.Rows))
-        {
-            return;
-        }
-
-        var name = Card?.Name;
-        Cards = [.. _inspector.Rows.OfType<ChartCard>()];
-        Card = Cards.FirstOrDefault(card => card.Name == name) ?? Cards.FirstOrDefault();
+        var step = ActivatorUtilities.CreateInstance<ComparisonStep>(desktop.Services, ChartForm.CreateTarget(), options, ActivatorUtilities.CreateInstance<MemberListOptions>(desktop.Services));
+        step.Start();
+        Step = step;
     }
 }
