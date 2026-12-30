@@ -172,7 +172,7 @@ internal sealed partial class GitHubViewModel : ObservableObject, IDisposable
     }
 
     // A separate server has the settings of the previous emulator.
-    // If the server stops during a request, the client throws an HttpRequestException, an IOException, or a SocketException. The next request awaits this task
+    // If the server stops during a request, the client throws an HttpRequestException, an IOException, a SocketException, or a TaskCanceledException. The next request awaits this task
     private async Task ReadSettingsAsync()
     {
         try

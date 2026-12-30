@@ -24,7 +24,17 @@ namespace RevitLookup.Playground.Revit.Updates;
 /// <param name="address">The address of the server.</param>
 internal sealed class GitHubSettingsClient(Uri address) : IDisposable
 {
-    private readonly HttpClient _client = new() { BaseAddress = address };
+    private readonly HttpClient _client = new() { BaseAddress = address, Timeout = TimeSpan.FromSeconds(10) };
+
+    /// <summary>
+    ///     Gets or initializes the time after which a request without a response fails.
+    /// </summary>
+    /// <remarks>The default is the <see href="https://learn.microsoft.com/dotnet/core/resilience/http-resilience#standard-resilience-handler-defaults">attempt timeout</see> of the standard resilience handler.</remarks>
+    public TimeSpan Timeout
+    {
+        get => _client.Timeout;
+        init => _client.Timeout = value;
+    }
 
     /// <summary>
     ///     Reads the settings.
@@ -37,6 +47,7 @@ internal sealed class GitHubSettingsClient(Uri address) : IDisposable
     /// <exception cref="HttpRequestException">The server isn't available.</exception>
     /// <exception cref="IOException">The server closed the connection before the end of the response.</exception>
     /// <exception cref="SocketException">The server closed the connection immediately after it accepted it.</exception>
+    /// <exception cref="TaskCanceledException">The server didn't respond within <see cref="Timeout" />.</exception>
     public async Task<GitHubSettings> ReadAsync(CancellationToken cancellationToken)
     {
         return (await _client.GetFromJsonAsync(GitHubSettingsEndpoints.Path, GitHubSettingsJsonContext.Default.GitHubSettings, cancellationToken))!;
@@ -50,6 +61,7 @@ internal sealed class GitHubSettingsClient(Uri address) : IDisposable
     /// <returns>A task that represents the asynchronous write operation.</returns>
     /// <exception cref="HttpRequestException">The server isn't available.</exception>
     /// <exception cref="SocketException">The server closed the connection immediately after it accepted it.</exception>
+    /// <exception cref="TaskCanceledException">The server didn't respond within <see cref="Timeout" />.</exception>
     public async Task WriteAsync(GitHubSettings settings, CancellationToken cancellationToken)
     {
         using var response = await _client.PutAsJsonAsync(GitHubSettingsEndpoints.Path, settings, GitHubSettingsJsonContext.Default.GitHubSettings, cancellationToken);

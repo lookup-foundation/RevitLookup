@@ -419,6 +419,21 @@ internal sealed class ControlPanelWindowTests : IAsyncDisposable
     }
 
     [Test]
+    public async Task GitHubSettings_NoResponse_ShowsMessage(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var listener = new TcpListener(IPAddress.Loopback, port: 0);
+        listener.Start();
+        using var client = new GitHubSettingsClient(new Uri($"http://{listener.LocalEndpoint}")) { Timeout = TimeSpan.FromMilliseconds(1) };
+
+        // Act
+        using var settings = new GitHubViewModel(Session, client);
+
+        // Assert
+        await WaitAsync(() => settings.IsDisconnected, cancellationToken);
+    }
+
+    [Test]
     public async Task GitHubSettings_ServerStopsDuringResponse_ShowsMessageUntilNextResponse(CancellationToken cancellationToken)
     {
         // Arrange
