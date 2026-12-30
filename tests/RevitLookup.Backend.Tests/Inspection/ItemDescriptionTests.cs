@@ -141,6 +141,22 @@ internal sealed class ItemDescriptionTests
     }
 
     [Test]
+    [Arguments("Sunday", "Monday")]
+    [Arguments("Monday", "Tuesday")]
+    [Arguments("Tuesday", "Wednesday")]
+    public async Task Open_NameOfVariantWithTextOfOtherValue_ReturnsNamedVariant(string name, string expectedText, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var client = CreateClient(Variants.Values<string>(3).Add("Monday", "Sunday").Add("Tuesday", "Monday").Add("Wednesday", "Tuesday"));
+
+        // Act
+        var variant = await client.OpenAsync($"{CollectionName}[\"{name}\"]", cancellationToken);
+
+        // Assert
+        await Assert.That(variant.Name).IsEqualTo(expectedText);
+    }
+
+    [Test]
     public async Task Describe_VariantsWithElements_HaveNamesAsKeysAndIdsInDescriptions(CancellationToken cancellationToken)
     {
         // Arrange
