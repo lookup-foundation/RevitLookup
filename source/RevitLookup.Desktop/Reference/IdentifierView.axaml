@@ -5,6 +5,7 @@
     xmlns:details="using:RevitLookup.Desktop.Inspector.Details"
     xmlns:elements="using:RevitLookup.Desktop.Reference.Elements"
     xmlns:reference="using:RevitLookup.Desktop.Reference"
+    xmlns:ui="https://github.com/lookup-foundation"
     x:DataType="reference:ReferenceViewModel">
 
     <ScrollViewer IsVisible="{Binding DescribedIdentifier, Converter={x:Static ObjectConverters.IsNotNull}}">
@@ -19,7 +20,7 @@
                     Text="{Binding DescribedIdentifier?.ClassName}"
                     TextWrapping="Wrap" />
             </StackPanel>
-            <details:FactsView Facts="{Binding Facts}" />
+            <ui:KeyValueList Theme="{StaticResource NamedValueListTheme}" ItemsSource="{Binding Values}" />
             <StackPanel Spacing="8">
                 <Button
                     HorizontalAlignment="Stretch"

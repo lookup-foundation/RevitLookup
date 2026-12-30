@@ -74,7 +74,7 @@ internal sealed class ObjectQuantityTests
         var metricAreas = FormatAreas(desktop, UnitSystem.Metric);
         var imperialAreas = FormatAreas(desktop, UnitSystem.Imperial);
         desktop.Addin.Revit.Delay = TimeSpan.FromMilliseconds(responseMilliseconds);
-        var recorder = new FrameRecorder<(string List, string Details)>(_timeProvider, () => (ReadList(window), window.Facts.GetValueOrDefault("Value", string.Empty)));
+        var recorder = new FrameRecorder<(string List, string Details)>(_timeProvider, () => (ReadList(window), window.DetailsValues.GetValueOrDefault("Value", string.Empty)));
 
         // Act
         recorder.Record(TimeSpan.FromSeconds(1), () => SelectSettings(desktop, UnitSystem.Imperial));
@@ -125,7 +125,7 @@ internal sealed class ObjectQuantityTests
         ((ItemRow)window.Inspector.CurrentStep!.Rows[0]).OpenCommand.Execute(null);
         await window.WaitForMembersAsync(cancellationToken);
         await window.WaitForDetailsAsync(cancellationToken);
-        var areaBefore = window.Facts["Value"];
+        var areaBefore = window.DetailsValues["Value"];
 
         // Act
         SelectSettings(desktop, UnitSystem.Imperial);
@@ -135,7 +135,7 @@ internal sealed class ObjectQuantityTests
         // Assert
         var metricAreas = FormatAreas(desktop, UnitSystem.Metric);
         var imperialAreas = FormatAreas(desktop, UnitSystem.Imperial);
-        await Assert.That((areaBefore, window.Facts["Value"])).IsEqualTo((metricAreas[0], imperialAreas[0]));
+        await Assert.That((areaBefore, window.DetailsValues["Value"])).IsEqualTo((metricAreas[0], imperialAreas[0]));
     }
 
     [Test]
@@ -146,7 +146,7 @@ internal sealed class ObjectQuantityTests
         var window = await OpenSolidAsync(desktop, cancellationToken);
         window.GetMember("Faces").Find();
         await window.WaitForDetailsAsync(cancellationToken);
-        var itemsBefore = window.Facts["Contains"];
+        var itemsBefore = window.DetailsValues["Contains"];
 
         // Act
         SelectSettings(desktop, UnitSystem.Imperial);
@@ -159,7 +159,7 @@ internal sealed class ObjectQuantityTests
         using (Assert.Multiple())
         {
             await Assert.That(itemsBefore).StartsWith($"PlanarFace, {metricAreas[0]}, PlanarFace, {metricAreas[1]}");
-            await Assert.That(window.Facts["Contains"]).StartsWith($"PlanarFace, {imperialAreas[0]}, PlanarFace, {imperialAreas[1]}");
+            await Assert.That(window.DetailsValues["Contains"]).StartsWith($"PlanarFace, {imperialAreas[0]}, PlanarFace, {imperialAreas[1]}");
         }
     }
 

@@ -216,23 +216,24 @@
                 Content="{Binding #View.Action}"
                 ContentTemplate="{Binding #View.ActionTemplate}"
                 IsVisible="{Binding #View.Action, Converter={x:Static ObjectConverters.IsNotNull}}" />
-            <details:FactsView
+            <ui:KeyValueList
                 Classes="inset"
-                IsVisible="{Binding Content?.Facts.Count, TargetNullValue=False}"
-                Facts="{Binding Content?.Facts}" />
+                Theme="{StaticResource NamedValueListTheme}"
+                IsVisible="{Binding Content?.Values.Count, TargetNullValue=False}"
+                ItemsSource="{Binding Content?.Values}" />
             <StackPanel
                 Classes="inset"
                 IsVisible="{Binding Content?.Conversions.Count, TargetNullValue=False}"
                 Spacing="4">
                 <TextBlock Theme="{StaticResource BodyStrongTextBlockStyle}" Text="Converter" />
-                <details:FactsView Facts="{Binding Content?.Conversions}" />
+                <ui:KeyValueList Theme="{StaticResource NamedValueListTheme}" ItemsSource="{Binding Content?.Conversions}" />
             </StackPanel>
             <StackPanel
                 Classes="inset"
                 IsVisible="{Binding Content?.Performance.Count, TargetNullValue=False}"
                 Spacing="4">
                 <TextBlock Theme="{StaticResource BodyStrongTextBlockStyle}" Text="Performance" />
-                <details:FactsView Facts="{Binding Content?.Performance}" />
+                <ui:KeyValueList Theme="{StaticResource NamedValueListTheme}" ItemsSource="{Binding Content?.Performance}" />
             </StackPanel>
             <StackPanel IsVisible="{Binding Failures.Count}" Spacing="4">
                 <TextBlock

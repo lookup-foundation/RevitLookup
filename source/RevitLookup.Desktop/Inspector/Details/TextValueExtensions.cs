@@ -39,7 +39,7 @@ internal static class TextValueExtensions
         public bool IsCut => value.FullLength > value.Text.Length;
 
         /// <summary>
-        ///     Gets a value indicating whether the text is longer than a line of facts.
+        ///     Gets a value indicating whether the text is longer than a line of the details.
         /// </summary>
         public bool IsLong => value.FullLength > Picture.MaxLineLength || value.Text.Contains('\n');
     }

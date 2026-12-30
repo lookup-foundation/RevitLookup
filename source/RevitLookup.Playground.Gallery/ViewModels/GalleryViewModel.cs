@@ -59,12 +59,6 @@ internal sealed class GalleryViewModel(INavigationService navigationService) : P
                 },
                 new NavigationItem
                 {
-                    Header = "FactsView",
-                    Description = "The names and the values that describe an object in the details.",
-                    PageType = typeof(FactsPage)
-                },
-                new NavigationItem
-                {
                     Header = "Values of a row",
                     Description = "The values of the members with a template of RevitLookup.",
                     PageType = typeof(ValuesPage)

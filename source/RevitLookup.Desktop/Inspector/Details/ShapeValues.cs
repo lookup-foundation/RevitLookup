@@ -22,9 +22,9 @@ using RevitLookup.Desktop.Inspector.Details.Pictures;
 namespace RevitLookup.Desktop.Inspector.Details;
 
 /// <summary>
-///     Creates the facts about the geometry of an element.
+///     Creates the named values that describe the geometry of an element.
 /// </summary>
-internal static class ShapeFacts
+internal static class ShapeValues
 {
     private const string Separator = " × ";
 
@@ -35,8 +35,8 @@ internal static class ShapeFacts
     /// <param name="supplement">The data that the list doesn't contain, or <see langword="null" /> if Revit hasn't returned it.</param>
     /// <param name="decimalDigitCount">The number of digits after the point, or <see langword="null" /> for all digits.</param>
     /// <returns>The sizes, or an empty list for an object without them.</returns>
-    /// <remarks>While Revit reads the geometry, the facts have no text.</remarks>
-    public static IEnumerable<Fact> Create(InspectedObject inspectedObject, DetailsSupplement? supplement, int? decimalDigitCount)
+    /// <remarks>While Revit reads the geometry, the named values have no text.</remarks>
+    public static IEnumerable<NamedValue> Create(InspectedObject inspectedObject, DetailsSupplement? supplement, int? decimalDigitCount)
     {
         return (inspectedObject.PreviewKind, supplement) switch
         {
@@ -45,24 +45,24 @@ internal static class ShapeFacts
             (PreviewKind.RoomBoundary, null) => CreatePending("Area", "Segments"),
             (PreviewKind.Sheet, null) => CreatePending("Size", "Views"),
             (_, { Preview: ShapePreview { Size: { Count: > 0 } size } }) => [CreateSize("Bounding box", size, decimalDigitCount)],
-            (_, { Preview: RoomBoundaryPreview preview }) when BoundaryPicture.Create(preview) is { } boundary => [MemberFacts.CreateQuantity("Area", preview.Area, decimalDigitCount), CreateCount("Segments", boundary.Loops.Sum(static loop => loop.Segments.Count))],
+            (_, { Preview: RoomBoundaryPreview preview }) when BoundaryPicture.Create(preview) is { } boundary => [MemberValues.CreateQuantity("Area", preview.Area, decimalDigitCount), CreateCount("Segments", boundary.Loops.Sum(static loop => loop.Segments.Count))],
             (_, { Preview: SheetPreview sheet }) => [CreateSize("Size", [sheet.Width, sheet.Height], decimalDigitCount), CreateCount("Views", sheet.Viewports.Count)],
             _ => []
         };
     }
 
-    private static IEnumerable<Fact> CreatePending(params string[] names)
+    private static IEnumerable<NamedValue> CreatePending(params string[] names)
     {
-        return names.Select(static name => new Fact { Name = name, Text = null });
+        return names.Select(static name => new NamedValue { Name = name, Text = null });
     }
 
-    private static Fact CreateCount(string name, int count)
+    private static NamedValue CreateCount(string name, int count)
     {
-        return new Fact { Name = name, Text = count.ToString("N0", CultureInfo.InvariantCulture) };
+        return new NamedValue { Name = name, Text = count.ToString("N0", CultureInfo.InvariantCulture) };
     }
 
-    private static Fact CreateSize(string name, IReadOnlyList<QuantityValue> sizes, int? decimalDigitCount)
+    private static NamedValue CreateSize(string name, IReadOnlyList<QuantityValue> sizes, int? decimalDigitCount)
     {
-        return MemberFacts.CreateQuantities(name, sizes, Separator, decimalDigitCount);
+        return MemberValues.CreateQuantities(name, sizes, Separator, decimalDigitCount);
     }
 }

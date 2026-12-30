@@ -184,7 +184,7 @@ internal sealed class ChartsViewTests
         ConnectedDesktop.Settle();
 
         // Assert
-        await Assert.That(window.Facts.Keys).Contains("Minimum").And.Contains("Maximum").And.Contains("Average").And.Contains("Sum");
+        await Assert.That(window.DetailsValues.Keys).Contains("Minimum").And.Contains("Maximum").And.Contains("Average").And.Contains("Sum");
     }
 
     [Test]

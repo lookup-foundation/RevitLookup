@@ -49,14 +49,14 @@ internal sealed class DecimalDigitsTests
             await openWindow.ShowMemberAsync("Width", cancellationToken);
         }
 
-        var textsBefore = desktop.Windows.Select(static openWindow => (ReadRow(openWindow, "Width"), openWindow.Facts["Value"])).ToArray();
+        var textsBefore = desktop.Windows.Select(static openWindow => (ReadRow(openWindow, "Width"), openWindow.DetailsValues["Value"])).ToArray();
 
         // Act
         SetDigitCount(desktop, 2);
 
         // Assert
         await Assert.That(textsBefore).All(static texts => texts is (CompleteWidth, CompleteWidth));
-        await Assert.That(desktop.Windows.Select(static openWindow => (ReadRow(openWindow, "Width"), openWindow.Facts["Value"]))).All(static texts => texts is ("0.41", "0.41"));
+        await Assert.That(desktop.Windows.Select(static openWindow => (ReadRow(openWindow, "Width"), openWindow.DetailsValues["Value"]))).All(static texts => texts is ("0.41", "0.41"));
     }
 
     [Test]
@@ -83,7 +83,7 @@ internal sealed class DecimalDigitsTests
 
         string[] ReadPerformance()
         {
-            return [window.Facts["Time"], window.Facts["Allocated size"], slowestMember.TimeText, slowestMember.MemoryText!, window.Inspector.CurrentStep!.Status];
+            return [window.DetailsValues["Time"], window.DetailsValues["Allocated size"], slowestMember.TimeText, slowestMember.MemoryText!, window.Inspector.CurrentStep!.Status];
         }
     }
 
@@ -102,8 +102,8 @@ internal sealed class DecimalDigitsTests
         // Assert
         var volume = ProjectUnits.Metric.Convert((SampleQuantity)desktop.Walls[0].GetParameter("HOST_VOLUME_COMPUTED").Value!);
 
-        await Assert.That(window.Facts["Value"]).IsEqualTo(string.Create(CultureInfo.InvariantCulture, $"{volume.Value:0.#} m³"));
-        await Assert.That(window.Facts["Internal units"]).IsEqualTo(string.Create(CultureInfo.InvariantCulture, $"{volume.InternalValue:0.#}"));
+        await Assert.That(window.DetailsValues["Value"]).IsEqualTo(string.Create(CultureInfo.InvariantCulture, $"{volume.Value:0.#} m³"));
+        await Assert.That(window.DetailsValues["Internal units"]).IsEqualTo(string.Create(CultureInfo.InvariantCulture, $"{volume.InternalValue:0.#}"));
     }
 
     [Test]
@@ -114,15 +114,15 @@ internal sealed class DecimalDigitsTests
         SetDigitCount(desktop, 2);
         var window = await OpenWallAsync(desktop, cancellationToken);
         await window.ShowMemberAsync("Width", cancellationToken);
-        var fact = window.Details.FindVisible<SelectableTextBlock>().Single(static text => text.DataContext is Fact { Name: "Value" });
+        var valueText = window.Details.FindVisible<SelectableTextBlock>().Single(static text => text.DataContext is NamedValue { Name: "Value" });
 
         // Act
-        fact.SelectAll();
-        fact.Copy();
+        valueText.SelectAll();
+        valueText.Copy();
         ConnectedDesktop.Settle();
         var wholeText = await window.Clipboard!.TryGetTextAsync();
-        fact.SelectionStart = 2;
-        fact.Copy();
+        valueText.SelectionStart = 2;
+        valueText.Copy();
         ConnectedDesktop.Settle();
         var selectedText = await window.Clipboard!.TryGetTextAsync();
 
@@ -139,12 +139,12 @@ internal sealed class DecimalDigitsTests
         SetDigitCount(desktop, 2);
         var window = await OpenWallAsync(desktop, cancellationToken);
         await window.ShowMemberAsync("Width", cancellationToken);
-        var fact = window.Details.FindVisible<SelectableTextBlock>().Single(static text => text.DataContext is Fact { Name: "Area" });
-        var visibleText = window.Facts["Area"];
+        var valueText = window.Details.FindVisible<SelectableTextBlock>().Single(static text => text.DataContext is NamedValue { Name: "Area" });
+        var visibleText = window.DetailsValues["Area"];
 
         // Act
-        fact.SelectAll();
-        fact.Copy();
+        valueText.SelectAll();
+        valueText.Copy();
         ConnectedDesktop.Settle();
 
         // Assert
@@ -169,8 +169,8 @@ internal sealed class DecimalDigitsTests
         using (Assert.Multiple())
         {
             await Assert.That(ReadRow(window, "VertexTolerance")).IsEqualTo("0.00052");
-            await Assert.That(window.Facts["Value"]).IsEqualTo("0.00052");
-            await Assert.That(window.Facts["Area"]).IsEqualTo("4.9E-05 m²");
+            await Assert.That(window.DetailsValues["Value"]).IsEqualTo("0.00052");
+            await Assert.That(window.DetailsValues["Area"]).IsEqualTo("4.9E-05 m²");
         }
     }
 
@@ -208,11 +208,11 @@ internal sealed class DecimalDigitsTests
 
         // Act
         window.Press(PhysicalKey.F5);
-        await window.WaitAsync(() => window.GetMember("Width").PreviousText is not null && window.Facts.ContainsKey("Previous value"), cancellationToken);
+        await window.WaitAsync(() => window.GetMember("Width").PreviousText is not null && window.DetailsValues.ContainsKey("Previous value"), cancellationToken);
 
         // Assert
         await Assert.That(window.GetMember("Width").RoundedPreviousText).IsEqualTo(expectedText);
-        await Assert.That(window.Facts["Previous value"]).IsEqualTo(expectedText);
+        await Assert.That(window.DetailsValues["Previous value"]).IsEqualTo(expectedText);
     }
 
     private static async Task<MainWindow> OpenWallAsync(ConnectedDesktop desktop, CancellationToken cancellationToken)

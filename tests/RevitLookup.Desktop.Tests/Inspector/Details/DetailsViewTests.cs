@@ -70,7 +70,7 @@ internal sealed class DetailsViewTests
         using (Assert.Multiple())
         {
             await Assert.That(window.DetailsTexts.Take(2)).IsEquivalentTo([GetWall(desktop).Name, "Autodesk.Revit.DB.Wall"], CollectionOrdering.Matching);
-            await Assert.That(window.Facts).IsEquivalentTo(new Dictionary<string, string> { ["Base types"] = "HostObject, Element" });
+            await Assert.That(window.DetailsValues).IsEquivalentTo(new Dictionary<string, string> { ["Base types"] = "HostObject, Element" });
         }
     }
 
@@ -90,11 +90,11 @@ internal sealed class DetailsViewTests
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(window.Facts["Value"]).IsEqualTo(quantity.Text).And.EndsWith(" mm");
-            await Assert.That(double.Parse(window.Facts["Internal units"], System.Globalization.CultureInfo.InvariantCulture)).IsEqualTo(quantity.InternalValue);
+            await Assert.That(window.DetailsValues["Value"]).IsEqualTo(quantity.Text).And.EndsWith(" mm");
+            await Assert.That(double.Parse(window.DetailsValues["Internal units"], System.Globalization.CultureInfo.InvariantCulture)).IsEqualTo(quantity.InternalValue);
             await Assert.That(quantity.InternalValue * 304.8).IsEqualTo(quantity.Value).Within(1e-9);
-            await Assert.That(window.Facts["Access"]).IsEqualTo("Read-only");
-            await Assert.That(window.Details.FindVisible<SelectableTextBlock>().Where(static text => text.DataContext is Fact).Select(text => window.GetPlace(text).Left).Distinct()).HasSingleItem().Because("the values of all facts start at one line");
+            await Assert.That(window.DetailsValues["Access"]).IsEqualTo("Read-only");
+            await Assert.That(window.Details.FindVisible<SelectableTextBlock>().Where(static text => text.DataContext is NamedValue).Select(text => window.GetPlace(text).Left).Distinct()).HasSingleItem().Because("the values of all rows start at one line");
         }
     }
 
@@ -191,10 +191,10 @@ internal sealed class DetailsViewTests
         using (Assert.Multiple())
         {
             await Assert.That(window.DetailsTexts.Take(2)).IsEquivalentTo(["Width", "double Wall.Width"], CollectionOrdering.Matching);
-            await Assert.That(window.Facts["Declared in"]).IsEqualTo("Autodesk.Revit.DB.Wall");
-            await Assert.That(window.Facts["Time"]).Matches(@"^\d+(\.\d{1,2})? (μs|ms)$");
-            await Assert.That(window.Facts["Allocated size"]).Matches(@"^[\d.]+ (B|KB|MB)$");
-            await Assert.That(window.Facts["Length"]).EndsWith(" mm");
+            await Assert.That(window.DetailsValues["Declared in"]).IsEqualTo("Autodesk.Revit.DB.Wall");
+            await Assert.That(window.DetailsValues["Time"]).Matches(@"^\d+(\.\d{1,2})? (μs|ms)$");
+            await Assert.That(window.DetailsValues["Allocated size"]).Matches(@"^[\d.]+ (B|KB|MB)$");
+            await Assert.That(window.DetailsValues["Length"]).EndsWith(" mm");
             await Assert.That(window.DetailsTexts.Where(text => text is "Declared in" or "Converter" or "Length" or "Performance" or "Time")).IsEquivalentTo(["Declared in", "Converter", "Length", "Performance", "Time"], CollectionOrdering.Matching);
             await Assert.That(window.DetailsTexts).DoesNotContain("Exceptions");
         }
@@ -213,9 +213,9 @@ internal sealed class DetailsViewTests
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(window.Facts["Exception"]).IsEqualTo("Autodesk.Revit.Exceptions.ArgumentException");
-            await Assert.That(window.Facts["Message"]).IsEqualTo("The host object is not a roof, a floor, or a ceiling.");
-            await Assert.That(window.Facts.Keys).DoesNotContain("Value");
+            await Assert.That(window.DetailsValues["Exception"]).IsEqualTo("Autodesk.Revit.Exceptions.ArgumentException");
+            await Assert.That(window.DetailsValues["Message"]).IsEqualTo("The host object is not a roof, a floor, or a ceiling.");
+            await Assert.That(window.DetailsValues.Keys).DoesNotContain("Value");
         }
     }
 
@@ -233,7 +233,7 @@ internal sealed class DetailsViewTests
         using (Assert.Multiple())
         {
             await Assert.That(window.DetailsTexts).Contains("The call can change the model or take a long time. Revit rejects a change outside a transaction.");
-            await Assert.That(window.Facts.Keys).IsEquivalentTo(["Declared in"]);
+            await Assert.That(window.DetailsValues.Keys).IsEquivalentTo(["Declared in"]);
         }
     }
 
@@ -255,7 +255,7 @@ internal sealed class DetailsViewTests
         {
             await Assert.That(window.GetMember("Address").Text!.Length).IsLessThan(text.Length);
             await Assert.That(window.DetailsTexts).Contains(text);
-            await Assert.That(window.Facts["Length"]).IsEqualTo($"{text.Length:N0} characters");
+            await Assert.That(window.DetailsValues["Length"]).IsEqualTo($"{text.Length:N0} characters");
         }
     }
 
@@ -272,7 +272,7 @@ internal sealed class DetailsViewTests
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(window.Facts["Class"]).IsEqualTo("Autodesk.Revit.DB.WallType");
+            await Assert.That(window.DetailsValues["Class"]).IsEqualTo("Autodesk.Revit.DB.WallType");
             await Assert.That(window.Details.FindVisible<MaterialLayersView>()).HasSingleItem();
         }
     }
@@ -307,9 +307,9 @@ internal sealed class DetailsViewTests
         using (Assert.Multiple())
         {
             await Assert.That(window.Details.FindVisible<ColorSwatch>().Single().Color).IsEqualTo(Avalonia.Media.Color.FromRgb(0x33, 0x66, 0x99));
-            await Assert.That(window.Facts["HEX"]).IsEqualTo("#336699");
-            await Assert.That(window.Facts["RGB"]).IsEqualTo("51, 102, 153");
-            await Assert.That(window.Facts["HSL"]).IsEqualTo("210°, 50 %, 40 %");
+            await Assert.That(window.DetailsValues["HEX"]).IsEqualTo("#336699");
+            await Assert.That(window.DetailsValues["RGB"]).IsEqualTo("51, 102, 153");
+            await Assert.That(window.DetailsValues["HSL"]).IsEqualTo("210°, 50 %, 40 %");
         }
     }
 
@@ -328,7 +328,7 @@ internal sealed class DetailsViewTests
 
         using (Assert.Multiple())
         {
-            await Assert.That(((OptionItem)currentValue!).Name).IsEqualTo(window.Facts["Value"]);
+            await Assert.That(((OptionItem)currentValue!).Name).IsEqualTo(window.DetailsValues["Value"]);
             await Assert.That(window.DetailsTexts).Contains("Possible values").And.Contains("Shear");
         }
     }
@@ -367,8 +367,8 @@ internal sealed class DetailsViewTests
         using (Assert.Multiple())
         {
             await Assert.That(window.Details.FindVisible<OutlineView>().Single().Loops!.Select(static loop => loop.Segments.Count)).IsEquivalentTo(preview.Loops.Select(static loop => loop.Segments.Count));
-            await Assert.That(window.Facts["Area"]).IsEqualTo(preview.Area.Text);
-            await Assert.That(window.Facts["Segments"]).IsEqualTo($"{preview.Loops[0].Segments.Count}");
+            await Assert.That(window.DetailsValues["Area"]).IsEqualTo(preview.Area.Text);
+            await Assert.That(window.DetailsValues["Segments"]).IsEqualTo($"{preview.Loops[0].Segments.Count}");
         }
     }
 
@@ -404,8 +404,8 @@ internal sealed class DetailsViewTests
         using (Assert.Multiple())
         {
             await Assert.That(window.Details.FindVisible<SheetView>().Single().Viewports!).Count().IsEqualTo(preview.Viewports.Count);
-            await Assert.That(window.Facts["Size"]).IsEqualTo(string.Create(CultureInfo.InvariantCulture, $"{preview.WidthMillimeters} × {preview.HeightMillimeters} mm"));
-            await Assert.That(window.Facts["Views"]).IsEqualTo($"{preview.Viewports.Count}");
+            await Assert.That(window.DetailsValues["Size"]).IsEqualTo(string.Create(CultureInfo.InvariantCulture, $"{preview.WidthMillimeters} × {preview.HeightMillimeters} mm"));
+            await Assert.That(window.DetailsValues["Views"]).IsEqualTo($"{preview.Viewports.Count}");
         }
     }
 
@@ -440,7 +440,7 @@ internal sealed class DetailsViewTests
 
         using (Assert.Multiple())
         {
-            await Assert.That(window.Facts["Size"]).IsEqualTo("4000 × 3000 px");
+            await Assert.That(window.DetailsValues["Size"]).IsEqualTo("4000 × 3000 px");
             await Assert.That(((Bitmap)image.Source!).PixelSize).IsEqualTo(new PixelSize(421, 316)).Because("the height of the place is 158, and a screen has at most two pixels for each unit");
             await Assert.That(place.Bounds.Deflate(place.BorderThickness).Size).IsEqualTo(new Size(276, 158));
         }
@@ -499,7 +499,7 @@ internal sealed class DetailsViewTests
         await window.WaitForDetailsAsync(cancellationToken);
 
         // Assert
-        await Assert.That(window.Facts.GetValueOrDefault("Count")).IsEqualTo("1").Because("the geometry of a wall has one solid");
+        await Assert.That(window.DetailsValues.GetValueOrDefault("Count")).IsEqualTo("1").Because("the geometry of a wall has one solid");
     }
 
     [Test]
@@ -517,7 +517,7 @@ internal sealed class DetailsViewTests
         using (Assert.Multiple())
         {
             await Assert.That(window.DetailsTexts[1]).IsEqualTo("double parameter CURVE_ELEM_LENGTH");
-            await Assert.That(window.Facts["Group"]).IsEqualTo("Dimensions");
+            await Assert.That(window.DetailsValues["Group"]).IsEqualTo("Dimensions");
         }
     }
 
@@ -604,8 +604,8 @@ internal sealed class DetailsViewTests
         var lengths = window.Comparison.Comparison.Members.Single(member => member.Declaration.Name == "Length").Shares.Select(share => share.Number!.Value).ToArray();
         using (Assert.Multiple())
         {
-            await Assert.That(window.Facts["Minimum"]).IsEqualTo($"{lengths.Min()} mm");
-            await Assert.That(window.Facts["Maximum"]).IsEqualTo($"{lengths.Max()} mm");
+            await Assert.That(window.DetailsValues["Minimum"]).IsEqualTo($"{lengths.Min()} mm");
+            await Assert.That(window.DetailsValues["Maximum"]).IsEqualTo($"{lengths.Max()} mm");
         }
     }
 
@@ -658,7 +658,7 @@ internal sealed class DetailsViewTests
             await Assert.That(countDuringMovement).IsEqualTo(countBefore);
             await Assert.That(desktop.Requests.Count("inspection/describe")).IsEqualTo(countBefore + 1);
             await Assert.That(window.Inspector.CurrentStep!.SelectedRow!.Name).IsEqualTo(nameof(ObjectWithElements.Element4));
-            await Assert.That(window.Facts["Class"]).IsEqualTo("Autodesk.Revit.DB.Wall");
+            await Assert.That(window.DetailsValues["Class"]).IsEqualTo("Autodesk.Revit.DB.Wall");
         }
     }
 
@@ -802,7 +802,7 @@ internal sealed class DetailsViewTests
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(window.Facts.Keys).Contains("Value").And.DoesNotContain("Class");
+            await Assert.That(window.DetailsValues.Keys).Contains("Value").And.DoesNotContain("Class");
             await Assert.That(window.Details.FindVisible<Skeleton>()).IsEmpty();
         }
     }
@@ -846,11 +846,11 @@ internal sealed class DetailsViewTests
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var window = await OpenAsync(desktop, GetWall(desktop), cancellationToken);
         await window.ShowMemberAsync("Width", cancellationToken);
-        var fact = window.Details.FindVisible<SelectableTextBlock>().Single(text => text.DataContext is Fact { Name: "Declared in" });
+        var valueText = window.Details.FindVisible<SelectableTextBlock>().Single(text => text.DataContext is NamedValue { Name: "Declared in" });
 
         // Act
-        fact.SelectAll();
-        fact.Copy();
+        valueText.SelectAll();
+        valueText.Copy();
         ConnectedDesktop.Settle();
 
         // Assert

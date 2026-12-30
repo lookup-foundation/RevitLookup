@@ -139,7 +139,7 @@ internal sealed class IdentifierTableTests
         ConnectedDesktop.Settle();
 
         // Assert
-        await Assert.That(window.Reference.Facts.Select(static fact => (fact.Name, fact.Text))).IsEquivalentTo(new (string, string?)[] { ("Label", "No label"), ("Value", "-1"), ("Code", "BuiltInParameter.INVALID") }, CollectionOrdering.Matching);
+        await Assert.That(window.Reference.Values.Select(static namedValue => (namedValue.Name, namedValue.Text))).IsEquivalentTo(new (string, string?)[] { ("Label", "No label"), ("Value", "-1"), ("Code", "BuiltInParameter.INVALID") }, CollectionOrdering.Matching);
         await Assert.That(window.GetIdentifier("BuiltInParameter.ALL_MODEL_MARK").Label).IsEqualTo("Mark");
         await Assert.That(window.Reference.ErrorMessage).IsNull();
     }

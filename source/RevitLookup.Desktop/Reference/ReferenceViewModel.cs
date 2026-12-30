@@ -106,7 +106,7 @@ internal sealed partial class ReferenceViewModel : SectionViewModel, IDisposable
     ///     Gets or sets the selected identifier of the table.
     /// </summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(DescribedIdentifier), nameof(Facts))]
+    [NotifyPropertyChangedFor(nameof(DescribedIdentifier), nameof(Values))]
     public partial IdentifierRow? SelectedRow { get; set; }
 
     /// <summary>
@@ -119,7 +119,7 @@ internal sealed partial class ReferenceViewModel : SectionViewModel, IDisposable
     ///     Gets the identifier whose object replaces the table, or <see langword="null" /> while the table is visible.
     /// </summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsInspecting), nameof(HasMembers), nameof(ElementsOfObject), nameof(DescribedIdentifier), nameof(Facts))]
+    [NotifyPropertyChangedFor(nameof(IsInspecting), nameof(HasMembers), nameof(ElementsOfObject), nameof(DescribedIdentifier), nameof(Values))]
     public partial IdentifierRow? OpenIdentifier { get; private set; }
 
     /// <summary>
@@ -162,13 +162,13 @@ internal sealed partial class ReferenceViewModel : SectionViewModel, IDisposable
     /// <summary>
     ///     Gets the description of <see cref="DescribedIdentifier" />.
     /// </summary>
-    public IReadOnlyList<Fact> Facts => DescribedIdentifier is not { } row
+    public IReadOnlyList<NamedValue> Values => DescribedIdentifier is not { } row
         ? []
         :
         [
-            new Fact { Name = "Label", Text = row.IsRead ? row.Label ?? "No label" : null },
-            new Fact { Name = row.IsParameter || row.IsCategory ? "Value" : "TypeId", Text = row.IsValuePending ? null : row.Value ?? "No value" },
-            new Fact { Name = "Code", Text = row.Code }
+            new NamedValue { Name = "Label", Text = row.IsRead ? row.Label ?? "No label" : null },
+            new NamedValue { Name = row.IsParameter || row.IsCategory ? "Value" : "TypeId", Text = row.IsValuePending ? null : row.Value ?? "No value" },
+            new NamedValue { Name = "Code", Text = row.Code }
         ];
 
     /// <summary>
@@ -411,7 +411,7 @@ internal sealed partial class ReferenceViewModel : SectionViewModel, IDisposable
         }
 
         LabelsRead?.Invoke(this, EventArgs.Empty);
-        OnPropertyChanged(nameof(Facts));
+        OnPropertyChanged(nameof(Values));
         OnPropertyChanged(nameof(ErrorMessage));
     }
 

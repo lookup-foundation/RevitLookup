@@ -25,7 +25,7 @@
                     Margin="4,16"
                     Spacing="16">
                     <SelectableTextBlock Classes="title" Text="{Binding SelectedRow?.Module.Name}" TextWrapping="Wrap" />
-                    <details:FactsView Facts="{Binding Facts}" />
+                    <ui:KeyValueList Theme="{StaticResource NamedValueListTheme}" ItemsSource="{Binding Values}" />
                     <StackPanel
                         Margin="0"
                         IsVisible="{Binding Copies.Count}"

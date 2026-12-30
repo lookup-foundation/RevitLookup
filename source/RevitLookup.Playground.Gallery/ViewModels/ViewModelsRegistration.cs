@@ -36,7 +36,6 @@ internal static class ViewModelsRegistration
         public IServiceCollection AddGalleryViewModels()
         {
             services.AddScoped<SectionLayoutPageViewModel>();
-            services.AddScoped<FactsPageViewModel>();
             services.AddScoped<ValuesPageViewModel>();
             services.AddScoped<ValueEditorPageViewModel>();
             services.AddScoped<ChangelogPageViewModel>();

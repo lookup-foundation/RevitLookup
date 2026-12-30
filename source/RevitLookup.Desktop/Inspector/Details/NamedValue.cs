@@ -12,28 +12,25 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using Avalonia;
-using Avalonia.Controls;
-
 namespace RevitLookup.Desktop.Inspector.Details;
 
 /// <summary>
-///     Represents the view of names and texts below each other.
+///     Represents a value that the details show beside its name.
 /// </summary>
-/// <remarks>The pane with the view copies the texts through <see cref="SelectedTextCopy" />.</remarks>
-internal sealed partial class FactsView : UserControl
+internal sealed record NamedValue
 {
     /// <summary>
-    ///     Initializes a new instance of the <see cref="FactsView" /> class.
+    ///     Gets the name.
     /// </summary>
-    public FactsView()
-    {
-        InitializeComponent();
-    }
+    public required string Name { get; init; }
 
     /// <summary>
-    ///     Gets or sets the names and the texts.
+    ///     Gets the text of the value, or <see langword="null" /> if Revit hasn't returned it.
     /// </summary>
-    [GeneratedStyledProperty]
-    public partial IReadOnlyList<Fact>? Facts { get; set; }
+    public required string? Text { get; init; }
+
+    /// <summary>
+    ///     Gets the text with all digits, or <see langword="null" /> if <see cref="Text" /> contains no rounded number.
+    /// </summary>
+    public string? CompleteText { get; init; }
 }

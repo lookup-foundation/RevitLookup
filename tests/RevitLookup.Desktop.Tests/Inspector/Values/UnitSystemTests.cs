@@ -235,9 +235,9 @@ internal sealed class UnitSystemTests
         var window = await OpenParametersAsync(desktop, cancellationToken);
 
         // Act
-        var height = window.Facts["Value"];
+        var height = window.DetailsValues["Value"];
         await window.ShowMemberAsync("Area", cancellationToken);
-        var area = window.Facts["Value"];
+        var area = window.DetailsValues["Value"];
         window.Inspector.GoBackCommand.Execute(null);
         await window.WaitForMembersAsync(cancellationToken);
         await window.ShowMemberAsync("Width", cancellationToken);
@@ -249,9 +249,9 @@ internal sealed class UnitSystemTests
         {
             await Assert.That(height).IsEqualTo(FormatHeight(desktop, UnitSystem.Imperial).Row);
             await Assert.That(area).Matches(@"^\d+\.\d{2} SF$");
-            await Assert.That(window.Facts["Length"]).IsEqualTo(ProjectUnits.Imperial.Convert(new SampleQuantity(width, QuantityKind.Length)).Text);
-            await Assert.That(window.Facts["Area"]).IsEqualTo(string.Create(CultureInfo.InvariantCulture, $"{width:0.##} SF"));
-            await Assert.That(window.Facts["Angle"]).IsEqualTo(string.Create(CultureInfo.InvariantCulture, $"{double.RadiansToDegrees(width):0.##}°"));
+            await Assert.That(window.DetailsValues["Length"]).IsEqualTo(ProjectUnits.Imperial.Convert(new SampleQuantity(width, QuantityKind.Length)).Text);
+            await Assert.That(window.DetailsValues["Area"]).IsEqualTo(string.Create(CultureInfo.InvariantCulture, $"{width:0.##} SF"));
+            await Assert.That(window.DetailsValues["Angle"]).IsEqualTo(string.Create(CultureInfo.InvariantCulture, $"{double.RadiansToDegrees(width):0.##}°"));
         }
     }
 
@@ -328,7 +328,7 @@ internal sealed class UnitSystemTests
     {
         ConnectedDesktop.Settle();
 
-        return (window.GetMember(Height).Text!, window.Facts["Value"], window.Facts["Internal units"]);
+        return (window.GetMember(Height).Text!, window.DetailsValues["Value"], window.DetailsValues["Internal units"]);
     }
 
     private static (string Texts, Type? Picture, Rect? PictureBounds) ReadDetails(MainWindow window)

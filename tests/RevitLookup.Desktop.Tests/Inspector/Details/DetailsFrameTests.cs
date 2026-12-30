@@ -131,7 +131,7 @@ internal sealed class DetailsFrameTests
             await Assert.That(frames.Select(frame => frame.Content.Title)).IsEquivalentTo(["Location", "WallType"], CollectionOrdering.Matching);
             await Assert.That(frames[^1].Time).IsLessThanOrEqualTo(InspectorViewModel.ReplacementDelay);
             await Assert.That(frames[^1].Content.Picture).IsEqualTo(typeof(LayersPicture));
-            await Assert.That(window.Facts["Class"]).IsEqualTo("Autodesk.Revit.DB.WallType");
+            await Assert.That(window.DetailsValues["Class"]).IsEqualTo("Autodesk.Revit.DB.WallType");
         }
     }
 
@@ -152,7 +152,7 @@ internal sealed class DetailsFrameTests
         {
             await Assert.That(frames.Select(frame => frame.Content.Title)).IsEquivalentTo(["Location", "WallType"], CollectionOrdering.Matching);
             await Assert.That(frames[^1].Time).IsEqualTo(InspectorViewModel.ReplacementDelay);
-            await Assert.That(window.Inspector.Details.Content!.Facts.Single(fact => fact.Name is "Class").Text).IsNull();
+            await Assert.That(window.Inspector.Details.Content!.Values.Single(namedValue => namedValue.Name is "Class").Text).IsNull();
         }
     }
 
