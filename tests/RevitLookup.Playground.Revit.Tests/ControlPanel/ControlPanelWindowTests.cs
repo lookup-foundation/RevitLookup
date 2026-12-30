@@ -272,6 +272,33 @@ internal sealed class ControlPanelWindowTests : IAsyncDisposable
     }
 
     [Test]
+    [Arguments("Revit", "Reset", "Version")]
+    [Arguments("Updates", "Reset", "Restart Revit")]
+    [Arguments("Updates", "Restart Revit", "Latest version")]
+    public async Task Press_EnterKeyOnDisappearingButton_FocusesNextControl(string tabName, string buttonName, string expectedName)
+    {
+        // Arrange
+        ViewModel.Updates.InstalledVersion = ViewModel.Updates.Versions[1];
+        SwitchOnEverything();
+        Window.ShowTab(tabName);
+        var button = Window.FindButton(buttonName);
+        button.Focus(NavigationMethod.Tab);
+
+        // Act
+        Window.Press(PhysicalKey.Enter);
+        var isButtonVisible = button.IsEffectivelyVisible;
+        var focus = GetFocus();
+        Window.Close();
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(isButtonVisible).IsFalse();
+            await Assert.That(focus).IsEqualTo((expectedName, true));
+        }
+    }
+
+    [Test]
     public async Task Show_ThemeOfRevitChanges_ChangesThemeOfPanel()
     {
         // Arrange
@@ -337,6 +364,7 @@ internal sealed class ControlPanelWindowTests : IAsyncDisposable
         Window.Click(Window.FindVisible<InfoBar>().Single().GetVisualDescendants().OfType<Button>().Single(static button => button.IsEffectivelyVisible));
         var boundsAfterClosing = GetGroupBounds();
         var messagesAfterClosing = Window.FindVisible<InfoBar>().ToArray();
+        var focus = GetFocus();
         Window.Close();
 
         // Assert
@@ -347,6 +375,7 @@ internal sealed class ControlPanelWindowTests : IAsyncDisposable
             await Assert.That(boundsWithMessage).IsEquivalentTo(boundsBefore, CollectionOrdering.Matching);
             await Assert.That(boundsAfterClosing).IsEquivalentTo(boundsBefore, CollectionOrdering.Matching);
             await Assert.That(messagesAfterClosing).IsEmpty();
+            await Assert.That(focus).IsEqualTo(("Documents", false));
         }
 
         Rect[] GetGroupBounds()
@@ -377,6 +406,7 @@ internal sealed class ControlPanelWindowTests : IAsyncDisposable
         var result = await pick;
         Dispatcher.UIThread.RunJobs();
         var isMessageVisible = message.IsEffectivelyVisible;
+        var focus = GetFocus();
         Window.Close();
 
         // Assert
@@ -386,7 +416,13 @@ internal sealed class ControlPanelWindowTests : IAsyncDisposable
             await Assert.That(title).IsNotNull();
             await Assert.That(result.ObjectId is not null).IsEqualTo(answer == "Pick");
             await Assert.That(isMessageVisible).IsFalse();
+            await Assert.That(focus).IsEqualTo((tabName, false));
         }
+    }
+
+    private (string? Name, bool IsVisible)? GetFocus()
+    {
+        return Window.FocusManager!.GetFocusedElement() is Control control ? (ControlPanelExtensions.GetName(control), control.Classes.Contains(":focus-visible")) : null;
     }
 
     private void SwitchOnEverything()

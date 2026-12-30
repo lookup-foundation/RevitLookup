@@ -14,7 +14,11 @@
 
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.Input;
 using Avalonia.Styling;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
 using RevitLookup.Contracts.Sessions;
 
 namespace RevitLookup.Playground.Revit.ControlPanel;
@@ -31,6 +35,7 @@ internal sealed partial class ControlPanelWindow : Window
     public ControlPanelWindow()
     {
         InitializeComponent();
+        AddHandler(LosingFocusEvent, OnLosingFocus);
     }
 
     /// <summary>
@@ -50,5 +55,29 @@ internal sealed partial class ControlPanelWindow : Window
         void OnApplicationThemeChanged(object? sender, EventArgs eventArgs) => UpdateSystemTheme();
 
         void UpdateSystemTheme() => viewModel.Revit.SystemTheme = application.ActualThemeVariant == ThemeVariant.Dark ? RevitTheme.Dark : RevitTheme.Light;
+    }
+
+    // Avalonia clears the focus of a control that disappears, and WinUI moves it to the next control
+    private void OnLosingFocus(object? sender, FocusChangingEventArgs eventArgs)
+    {
+        if (eventArgs is not { NewFocusedElement: null, OldFocusedElement: Control { IsEffectivelyVisible: false } control })
+        {
+            return;
+        }
+
+        var navigationMethod = control.Classes.Contains(":focus-visible") ? NavigationMethod.Tab : NavigationMethod.Pointer;
+
+        Dispatcher.UIThread.Post(() =>
+        {
+            if (FocusManager!.GetFocusedElement() is not null || !control.IsAttachedToVisualTree())
+            {
+                return;
+            }
+
+            // As with the Tab key, the selected item of a list gets the focus
+            var nextControl = FocusManager.FindNextElement(NavigationDirection.Next, new FindNextElementOptions { FocusedElement = control }) as Control;
+            var list = nextControl?.FindAncestorOfType<SelectingItemsControl>();
+            (list?.ContainerFromIndex(list.SelectedIndex) ?? nextControl)?.Focus(navigationMethod);
+        });
     }
 }
