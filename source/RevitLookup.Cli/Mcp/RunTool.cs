@@ -107,7 +107,7 @@ internal sealed class RunTool(OpenModel model) : ModelTool(Definition)
             Path = path,
             Arguments = arguments.GetTexts("arguments") ?? [],
             ShouldCommit = arguments.IsSet(CommitArgument)
-        }, output, output, cancellationToken);
+        }, output, output, TextWriter.Null, cancellationToken);
 
         return new ModelResponse(output.ToString(), [..result.Messages, ..result.ExitCode == CommandLine.Success ? [] : new[] { $"The exit code of the script is {result.ExitCode}." }])
         {

@@ -59,15 +59,16 @@ internal static class CommandLine
     /// <param name="connector">The connector to the open Revit processes.</param>
     /// <param name="output">The writer of the data.</param>
     /// <param name="error">The writer of the messages.</param>
+    /// <param name="progress">The writer of the progress of a long operation.</param>
     /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
     /// <returns>
     ///     A task that represents the asynchronous command.
     ///     The task result is the exit code of the program.
     /// </returns>
-    public static async Task<int> RunAsync(string[] args, RevitConnector connector, TextWriter output, TextWriter error, CancellationToken cancellationToken)
+    public static async Task<int> RunAsync(string[] args, RevitConnector connector, TextWriter output, TextWriter error, TextWriter progress, CancellationToken cancellationToken)
     {
         // A value can begin with the character @, which starts the name of a response file by default
-        var parseResult = CreateRootCommand(connector).Parse(args, new ParserConfiguration { ResponseFileTokenReplacer = null });
+        var parseResult = CreateRootCommand(connector, progress).Parse(args, new ParserConfiguration { ResponseFileTokenReplacer = null });
 
         if (parseResult.Action is not HelpAction && GetErrors(parseResult) is { Length: > 0 } parseErrors)
         {
@@ -122,8 +123,9 @@ internal static class CommandLine
     ///     Creates the program with its commands.
     /// </summary>
     /// <param name="connector">The connection to the open Revit sessions.</param>
+    /// <param name="progress">The writer of the progress of a long operation.</param>
     /// <returns>The root command.</returns>
-    public static RootCommand CreateRootCommand(RevitConnector connector)
+    public static RootCommand CreateRootCommand(RevitConnector connector, TextWriter progress)
     {
         var model = new OpenModel(connector, Style);
         var help = new HelpAction([ModelOptions.CreateSessionOption(), ModelOptions.CreateDocumentOption()]);
@@ -135,7 +137,7 @@ internal static class CommandLine
             new FindCommand(model),
             new GetCommand(model),
             new SetCommand(model),
-            new RunCommand(model),
+            new RunCommand(model, progress),
             session,
             new McpCommand(connector),
             new BackgroundCommand()

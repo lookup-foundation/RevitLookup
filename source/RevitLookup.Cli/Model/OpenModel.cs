@@ -159,13 +159,14 @@ internal sealed class OpenModel(RevitConnector connector, ResponseStyle style)
     /// <param name="call">The script and its arguments.</param>
     /// <param name="output">The writer of the standard output and the printed objects.</param>
     /// <param name="error">The writer of the standard error, the messages of Revit, and the messages about the printed objects.</param>
+    /// <param name="progress">The writer of the line about the compilation.</param>
     /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to end the script.</param>
     /// <returns>
     ///     A task that represents the asynchronous run.
     ///     The task result contains the exit code of the script.
     /// </returns>
     /// <exception cref="CommandException">The file doesn't exist or isn't a C# file, the call selects no Revit or no document, Revit can't run scripts, or the script has compilation errors.</exception>
-    public async Task<ScriptResult> RunAsync(ScriptCall call, TextWriter output, TextWriter error, CancellationToken cancellationToken)
+    public async Task<ScriptResult> RunAsync(ScriptCall call, TextWriter output, TextWriter error, TextWriter progress, CancellationToken cancellationToken)
     {
         var script = new FileInfo(call.Path);
         if (!script.Exists)
@@ -185,6 +186,7 @@ internal sealed class OpenModel(RevitConnector connector, ResponseStyle style)
         }
 
         var references = await revit.Client.Scripts.GetReferencesAsync(cancellationToken);
+        await progress.WriteLineAsync($"Compiling {script.Name}…");
         using var build = await ScriptBuild.CreateAsync(script, references, cancellationToken);
         var runner = new ScriptRunner(revit.Client.Scripts, style, output, error);
 
