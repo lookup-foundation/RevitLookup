@@ -69,7 +69,7 @@ internal sealed partial class ReleaseNotesTests
         // Assert
         foreach (var (release, previousRelease) in releases.Zip(releases.Skip(1)))
         {
-            await Assert.That(release.Body!).EndsWith($"**Full changelog**: https://github.com/lookup-foundation/RevitLookup/compare/{previousRelease.TagName}...{release.TagName}");
+            await Assert.That(release.Body!).EndsWith($"**Full changelog**: https://github.com/octocat/Hello-World/compare/{previousRelease.TagName}...{release.TagName}");
         }
     }
 
@@ -83,6 +83,6 @@ internal sealed partial class ReleaseNotesTests
         return [.. notes.Split('\n').Where(line => line.StartsWith(start, StringComparison.Ordinal))];
     }
 
-    [GeneratedRegex(@"^- (Added|Changed|Disabled|Fixed|Improved|Updated|\*\*.+?\*\*\.) ")]
+    [GeneratedRegex(@"^- (Added|Changed|Fixed|Improved|Updated|\*\*.+?\*\*\.) ")]
     private static partial Regex Verb { get; }
 }

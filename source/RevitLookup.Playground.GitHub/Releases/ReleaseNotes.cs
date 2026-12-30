@@ -22,34 +22,36 @@ namespace RevitLookup.Playground.GitHub.Releases;
 /// <remarks>The sections and the lines have the form of the published notes of RevitLookup.</remarks>
 internal static class ReleaseNotes
 {
-    private const string RepositoryUrl = "https://github.com/lookup-foundation/RevitLookup";
+    /// <summary>
+    ///     The address of the example repository of GitHub.
+    /// </summary>
+    public const string RepositoryUrl = "https://github.com/octocat/Hello-World";
 
     /// <summary>
     ///     Creates the notes of a large release: an introduction with a picture, new features, improvements, and bugs.
     /// </summary>
-    /// <param name="changes">The generator of the changes.</param>
+    /// <param name="changes">The generator of the texts.</param>
     /// <param name="version">The version of the release.</param>
     /// <param name="previousVersion">The version of the release before it.</param>
     /// <returns>The notes in Markdown.</returns>
     public static string CreateLarge(ReleaseChanges changes, ReleaseVersion version, ReleaseVersion previousVersion)
     {
         return $"""
-                RevitLookup evaluates a method that can change the model only on your request.
-                Open the context menu of the member and select **Evaluate**, or press `F8`.
+                {changes.CreateIntroduction()}
 
-                ![The command Evaluate in the context menu of a member](https://github.com/user-attachments/assets/43afb300-12fb-400e-bf88-2c2eccbe4a08)
+                {changes.CreatePicture()}
 
                 ## General
 
-                {changes.CreateList((changes.Introduce, 3, 4))}
+                {changes.CreateFeatures(minimum: 3, maximum: 4)}
 
                 ## Improvements
 
-                {changes.CreateList((changes.Add, 3, 5), (changes.Improve, 3, 4), (changes.Change, 1, 2), (changes.Update, 1, 2), (changes.Disable, 1, 1))}
+                {changes.CreateChanges(("Added", 3, 5), ("Improved", 3, 4), ("Changed", 1, 2), ("Updated", 1, 2))}
 
                 ## Bugs
 
-                {changes.CreateList((changes.Fix, 5, 7))}
+                {changes.CreateChanges(("Fixed", 5, 7))}
 
                 {CreateComparisonLink(version, previousVersion)}
                 """;
@@ -58,7 +60,7 @@ internal static class ReleaseNotes
     /// <summary>
     ///     Creates the notes of a middle length: an introduction, improvements, and bugs.
     /// </summary>
-    /// <param name="changes">The generator of the changes.</param>
+    /// <param name="changes">The generator of the texts.</param>
     /// <param name="version">The version of the release.</param>
     /// <param name="previousVersion">The version of the release before it.</param>
     /// <returns>The notes in Markdown.</returns>
@@ -69,11 +71,12 @@ internal static class ReleaseNotes
 
                 ## Improvements
 
-                {changes.CreateList((changes.Introduce, 1, 1), (changes.Add, 1, 2), (changes.Improve, 1, 3), (changes.Change, 0, 1), (changes.Update, 1, 1))}
+                {changes.CreateFeatures(minimum: 1, maximum: 1)}
+                {changes.CreateChanges(("Added", 1, 2), ("Improved", 1, 3), ("Changed", 0, 1), ("Updated", 1, 1))}
 
                 ## Bugs
 
-                {changes.CreateList((changes.Fix, 2, 4))}
+                {changes.CreateChanges(("Fixed", 2, 4))}
 
                 {CreateComparisonLink(version, previousVersion)}
                 """;
@@ -82,14 +85,14 @@ internal static class ReleaseNotes
     /// <summary>
     ///     Creates the notes of a small release: only a list of changes.
     /// </summary>
-    /// <param name="changes">The generator of the changes.</param>
+    /// <param name="changes">The generator of the texts.</param>
     /// <param name="version">The version of the release.</param>
     /// <param name="previousVersion">The version of the release before it.</param>
     /// <returns>The notes in Markdown.</returns>
     public static string CreateList(ReleaseChanges changes, ReleaseVersion version, ReleaseVersion previousVersion)
     {
         return $"""
-                {changes.CreateList((changes.Add, 1, 2), (changes.Improve, 0, 1), (changes.Fix, 1, 3))}
+                {changes.CreateChanges(("Added", 1, 2), ("Improved", 0, 1), ("Fixed", 1, 3))}
 
                 {CreateComparisonLink(version, previousVersion)}
                 """;
