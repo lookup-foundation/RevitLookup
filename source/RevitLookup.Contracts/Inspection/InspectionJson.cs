@@ -155,7 +155,6 @@ public static class InspectionJson
     {
         var text = number.ToString("R", CultureInfo.InvariantCulture);
 
-        // JSON has no numbers for these values, and the contracts also use their names as a text
         return double.IsNaN(number) || double.IsInfinity(number) ? FormatText(text) : text;
     }
 }

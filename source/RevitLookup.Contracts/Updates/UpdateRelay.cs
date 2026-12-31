@@ -138,7 +138,7 @@ internal sealed class UpdateRelay(TimeSpan timeout, TimeProvider timeProvider) :
         }
         catch (Exception exception) when (exception is RemoteRpcException or ObjectDisposedException or IOException)
         {
-            // The registration logs the closed connection. A background process without updates rejects the call
+            // A background process without updates rejects the call
         }
     }
 

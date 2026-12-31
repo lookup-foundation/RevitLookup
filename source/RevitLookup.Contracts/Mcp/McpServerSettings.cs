@@ -50,7 +50,6 @@ public sealed record McpServerSettings
     {
         try
         {
-            // The window can replace the file during the read
             using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
 
             return JsonSerializer.Deserialize(stream, McpServerSettingsJsonContext.Default.McpServerSettings) ?? throw new JsonException("The content must be a JSON object.");

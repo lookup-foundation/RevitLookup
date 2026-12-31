@@ -154,7 +154,6 @@ internal sealed partial class UpdateStore(string folder, ILogger logger)
         }
         catch (DirectoryNotFoundException)
         {
-            // The first write creates the folder
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {

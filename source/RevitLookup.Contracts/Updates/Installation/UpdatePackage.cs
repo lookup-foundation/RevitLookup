@@ -125,7 +125,6 @@ internal static class UpdatePackage
         }
     }
 
-    // A failed write is an IOException, too
     private static async Task<int> ReadAsync(Stream source, byte[] buffer, CancellationToken cancellationToken)
     {
         try

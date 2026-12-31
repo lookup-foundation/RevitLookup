@@ -6,11 +6,10 @@
         <EnableStreamJsonRpcInterceptors>true</EnableStreamJsonRpcInterceptors>
         <EnableConfigurationBindingGenerator>true</EnableConfigurationBindingGenerator>
         <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
-        <!-- The build of the add-in passes its own configuration, for example Release.R27. The .NET SDK optimizes only Release. -->
+        <!-- The .NET SDK optimizes only the configuration Release, not Release.R27 -->
         <Optimize Condition="$(Configuration.StartsWith('Release'))">true</Optimize>
     </PropertyGroup>
 
-    <!-- The configuration of a release contains no environment variables. Only the release pipeline sets the property to Production. -->
     <PropertyGroup>
         <Environment Condition="'$(Environment)' == ''">Development</Environment>
         <DefineConstants>$(DefineConstants);ENVIRONMENT_$(Environment.ToUpperInvariant())</DefineConstants>
@@ -26,28 +25,24 @@
         <Reference Include="System.ComponentModel.DataAnnotations" Condition="!$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net8.0'))"/>
     </ItemGroup>
 
-    <!-- Only a development build sends its log to the dashboard of the playground -->
     <ItemGroup Condition="'$(Environment)' != 'Production'">
         <PackageReference Include="OpenTelemetry.Exporter.OpenTelemetryProtocol"/>
     </ItemGroup>
 
-    <!-- The programs with a host bind the options. The generated validator calls a constructor that .NET 8 and .NET Framework don't have. -->
+    <!-- The generated validator calls a constructor that .NET 8 and .NET Framework don't have -->
     <ItemGroup>
         <PackageReference Include="Microsoft.Extensions.Options.ConfigurationExtensions" Condition="$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net10.0'))"/>
         <Compile Remove="Folders\ProductFolderOptionsValidator.cs;Folders\ProductFolderRegistration.cs" Condition="!$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net10.0'))"/>
     </ItemGroup>
 
-    <!-- The background process, the updater, and the emulator find and install the updates. The add-in only passes the calls. -->
     <ItemGroup>
         <Compile Remove="Updates\UpdateService.cs;Updates\Installation\**;Updates\Releases\**" Condition="!$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net10.0'))"/>
     </ItemGroup>
 
-    <!-- The window and the MCP server share these settings -->
     <ItemGroup>
         <Compile Remove="Mcp\**" Condition="!$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net10.0'))"/>
     </ItemGroup>
 
-    <!-- .NET Framework can't unload a script -->
     <ItemGroup>
         <Compile Remove="Scripts\Execution\Dump.cs"/>
         <Compile Remove="Scripts\Execution\**" Condition="!$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net8.0'))"/>

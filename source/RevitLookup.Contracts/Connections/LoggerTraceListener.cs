@@ -65,9 +65,7 @@ internal sealed partial class LoggerTraceListener(ILogger logger) : TraceListene
     {
         return ((JsonRpc.TraceEvents)id, eventType) switch
         {
-            // The response contains the type, the message, and the call stack of every exception
             (JsonRpc.TraceEvents.ExceptionNotSerializable, _) => LogLevel.Trace,
-            // A process that crashes breaks the connection, and this process continues its work
             (JsonRpc.TraceEvents.Closed, _) => LogLevel.Warning,
             (_, TraceEventType.Critical) => LogLevel.Critical,
             (_, TraceEventType.Error) => LogLevel.Error,

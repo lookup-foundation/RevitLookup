@@ -43,7 +43,7 @@ internal static class IsolatedProcess
             return StartWithoutInheritance(executablePath, arguments);
         }
 
-        // The disposal closes the redirected streams. The terminal of this process receives no output
+        // The terminal of this process receives no output from redirected streams
         using var process = Process.Start(new ProcessStartInfo(executablePath, arguments)
         {
             WorkingDirectory = Path.GetDirectoryName(executablePath),

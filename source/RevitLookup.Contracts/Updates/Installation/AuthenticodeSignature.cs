@@ -121,7 +121,6 @@ internal sealed partial class AuthenticodeSignature(string installedPath, ILogge
             }
             finally
             {
-                // The close action releases the state of the verification
                 trust.dwStateAction = WINTRUST_DATA_STATE_ACTION.WTD_STATEACTION_CLOSE;
                 PInvoke.WinVerifyTrust(NoWindow, &action, &trust);
             }

@@ -54,7 +54,6 @@ internal sealed class GitHubReleases : IReleaseSource
         return new GitHubReleases(address, new SocketsHttpHandler
         {
             AutomaticDecompression = DecompressionMethods.All,
-            // The proxy of a company can require the account of the user
             DefaultProxyCredentials = CredentialCache.DefaultCredentials
         });
     }

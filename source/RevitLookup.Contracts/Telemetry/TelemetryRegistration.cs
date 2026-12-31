@@ -51,7 +51,6 @@ public static class TelemetryRegistration
                 return builder;
             }
 
-            // The process inherits the name of the resource from the add-in. The dashboard separates the logs only by this name.
             var serviceName = processName is null ? resourceName : $"{resourceName}-{processName}";
 
             builder.AddOpenTelemetry(options =>

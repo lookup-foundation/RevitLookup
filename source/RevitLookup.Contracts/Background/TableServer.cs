@@ -27,7 +27,6 @@ public sealed class TableServer : IDisposable
     private readonly IClientConnector _connector;
     private readonly JsonRpc _rpc;
 
-    // The generator of StreamJsonRpc replaces Attach only if the type of the receiver is JsonRpc
     private TableServer(JsonRpc rpc, Task completion)
     {
         _rpc = rpc;

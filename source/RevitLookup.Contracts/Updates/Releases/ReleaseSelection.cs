@@ -105,7 +105,6 @@ internal static class ReleaseSelection
         return [.. releases.Where(release => !(FindYear(release) < firstYear))];
     }
 
-    // A name without a year belongs to the year of its neighbors, as in the changelog
     private static int? FindYear(UpdateRelease release)
     {
         return release.Name.IndexOf('.') is YearLength && int.TryParse(release.Name.AsSpan(0, YearLength), NumberStyles.None, CultureInfo.InvariantCulture, out var year) ? year : null;
