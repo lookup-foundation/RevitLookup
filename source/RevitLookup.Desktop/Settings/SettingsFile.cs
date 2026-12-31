@@ -17,6 +17,7 @@ using System.Text.Json.Nodes;
 using System.Text.Json.Serialization.Metadata;
 using Microsoft.Extensions.Logging;
 using RevitLookup.Desktop.Sessions;
+using RevitLookup.ServiceDefaults.Folders;
 
 namespace RevitLookup.Desktop.Settings;
 

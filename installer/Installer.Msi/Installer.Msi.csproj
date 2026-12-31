@@ -17,7 +17,7 @@
     </ItemGroup>
 
     <ItemGroup>
-        <ProjectReference Include="..\..\source\RevitLookup.Contracts\RevitLookup.Contracts.csproj"/>
+        <ProjectReference Include="..\..\source\RevitLookup.ServiceDefaults\RevitLookup.ServiceDefaults.csproj"/>
         <ProjectReference Include="..\Installer.Msi.Abstractions\Installer.Msi.Abstractions.csproj"/>
     </ItemGroup>
 

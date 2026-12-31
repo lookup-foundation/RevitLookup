@@ -16,6 +16,8 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using RevitLookup.Playground.Revit.Desktop;
+using RevitLookup.ServiceDefaults;
+using RevitLookup.ServiceDefaults.Folders;
 
 namespace RevitLookup.Playground.Revit.Background;
 
@@ -39,7 +41,7 @@ internal static class BackgroundRegistration
             var fileName = OperatingSystem.IsWindows() ? "RevitLookup.Cli.exe" : "RevitLookup.Cli";
             var executablePath = Path.Combine(AppContext.BaseDirectory, "Cli", fileName);
 
-            return services.AddSingleton<IHostedService>(provider => new EmulatedRegistration(executablePath, provider.GetRequiredService<DesktopSession>(), TimeProvider.System, provider.GetRequiredService<ILogger<EmulatedRegistration>>()));
+            return services.AddSingleton<IHostedService>(provider => new EmulatedRegistration(executablePath, ProductFolderOptions.FromEnvironment(BuildEnvironment.Name).Name, provider.GetRequiredService<DesktopSession>(), TimeProvider.System, provider.GetRequiredService<ILogger<EmulatedRegistration>>()));
         }
     }
 }

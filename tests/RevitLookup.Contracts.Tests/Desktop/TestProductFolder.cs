@@ -13,7 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using System.Diagnostics;
-using RevitLookup.Contracts.Folders;
+using RevitLookup.ServiceDefaults.Folders;
 
 namespace RevitLookup.Contracts.Tests.Desktop;
 

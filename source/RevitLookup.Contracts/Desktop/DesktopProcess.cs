@@ -18,7 +18,6 @@ using System.IO.Pipes;
 using Microsoft.Extensions.Logging;
 using RevitLookup.Contracts.Connections;
 using RevitLookup.Contracts.Errors;
-using RevitLookup.Contracts.Folders;
 using RevitLookup.Contracts.Pipes;
 
 namespace RevitLookup.Contracts.Desktop;
@@ -33,7 +32,7 @@ internal sealed class DesktopProcess : IDisposable
     private readonly Process _process;
     private AddinServer? _server;
 
-    private DesktopProcess(string executablePath, string pipeName, string? productFolderName)
+    private DesktopProcess(string executablePath, string pipeName, IReadOnlyDictionary<string, string> environmentVariables)
     {
         _pipe = PipeServer.Create(pipeName);
         _process = new Process
@@ -45,9 +44,9 @@ internal sealed class DesktopProcess : IDisposable
             EnableRaisingEvents = true
         };
 
-        if (productFolderName is not null)
+        foreach (var variable in environmentVariables)
         {
-            _process.StartInfo.Environment[ProductFolderOptions.NameVariable] = productFolderName;
+            _process.StartInfo.Environment[variable.Key] = variable.Value;
         }
 
         _process.Exited += (_, _) => _exit.Cancel();
@@ -67,11 +66,11 @@ internal sealed class DesktopProcess : IDisposable
     ///     Starts a window process.
     /// </summary>
     /// <param name="executablePath">The path of <c>RevitLookup.Desktop</c>.</param>
-    /// <param name="productFolderName">The name of the folder of the settings and the logs, or <see langword="null" /> if the process inherits the environment variable.</param>
+    /// <param name="environmentVariables">The variables that the process receives in addition to the inherited ones.</param>
     /// <returns>The process, which connects to a pipe with a random name.</returns>
-    public static DesktopProcess Start(string executablePath, string? productFolderName)
+    public static DesktopProcess Start(string executablePath, IReadOnlyDictionary<string, string> environmentVariables)
     {
-        var process = new DesktopProcess(executablePath, $"RevitLookup.{Guid.NewGuid():N}", productFolderName);
+        var process = new DesktopProcess(executablePath, $"RevitLookup.{Guid.NewGuid():N}", environmentVariables);
 
         try
         {

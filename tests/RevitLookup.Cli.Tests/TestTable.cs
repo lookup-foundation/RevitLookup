@@ -78,7 +78,7 @@ internal sealed class TestTable : IDisposable
     /// </returns>
     public async Task<TestRevit> OpenRevitAsync(int processId, CancellationToken cancellationToken, int? year = null, TimeProvider? revitClock = null)
     {
-        await WaitAsync(() => BackgroundInstance.Exists(BackgroundPipe.CreateName(RevitVersion)), cancellationToken);
+        await WaitAsync(() => BackgroundInstance.Exists(BackgroundPipeName.Create(RevitVersion)), cancellationToken);
 
         var revit = new TestRevit(RevitVersion, processId, CliExecutable.Path, TimeProvider, NullLogger.Instance, year, revitClock);
         _openRevits.Add(revit);

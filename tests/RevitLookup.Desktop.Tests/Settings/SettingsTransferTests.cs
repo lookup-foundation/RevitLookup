@@ -19,6 +19,7 @@ using RevitLookup.Desktop.Geometry.Options;
 using RevitLookup.Desktop.Inspector.Members;
 using RevitLookup.Desktop.Settings;
 using RevitLookup.Desktop.Settings.General;
+using RevitLookup.ServiceDefaults.Folders;
 using TUnit.Core.Executors;
 
 namespace RevitLookup.Desktop.Tests.Settings;

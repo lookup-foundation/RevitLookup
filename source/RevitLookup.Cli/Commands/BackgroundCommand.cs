@@ -16,7 +16,7 @@ using System.CommandLine;
 using Microsoft.Extensions.Logging;
 using RevitLookup.Cli.Background;
 using RevitLookup.Cli.Updates;
-using RevitLookup.Contracts.Telemetry;
+using RevitLookup.ServiceDefaults.Telemetry;
 
 namespace RevitLookup.Cli.Commands;
 

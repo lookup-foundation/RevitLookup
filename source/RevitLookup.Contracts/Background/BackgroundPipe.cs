@@ -14,7 +14,6 @@
 
 using System.Diagnostics;
 using System.Security.Principal;
-using RevitLookup.Contracts.Folders;
 
 namespace RevitLookup.Contracts.Background;
 
@@ -23,20 +22,7 @@ namespace RevitLookup.Contracts.Background;
 /// </summary>
 public static class BackgroundPipe
 {
-    /// <summary>
-    ///     Creates the name of the pipe for the current user and the current Windows session.
-    /// </summary>
-    /// <param name="revitVersion">The year in the name of the Revit version.</param>
-    /// <returns>The name of the pipe.</returns>
-    /// <exception cref="ArgumentException"><paramref name="revitVersion" /> is <see langword="null" /> or empty.</exception>
-    /// <remarks>
-    ///     The name also contains the name of the product folder if it differs from <see cref="ProductFolderOptions.DefaultName" />.
-    ///     On Linux and macOS, the name doesn't contain the session, because each terminal has a separate one.
-    /// </remarks>
-    public static string CreateName(string revitVersion)
-    {
-        return CreateName(revitVersion, ProductFolderOptions.FromEnvironment(BuildEnvironment.Name).Name);
-    }
+    private const string ProductName = "RevitLookup";
 
     /// <summary>
     ///     Creates the name of the pipe for the current user, the current Windows session, and a product folder.
@@ -45,13 +31,17 @@ public static class BackgroundPipe
     /// <param name="productFolderName">The name of the folder with the settings and the logs.</param>
     /// <returns>The name of the pipe.</returns>
     /// <exception cref="ArgumentException"><paramref name="revitVersion" /> is <see langword="null" /> or empty.</exception>
-    internal static string CreateName(string revitVersion, string productFolderName)
+    /// <remarks>
+    ///     The name contains <paramref name="productFolderName" /> only if it differs from <c>RevitLookup</c>, the folder of an installed RevitLookup.
+    ///     On Linux and macOS, the name doesn't contain the session, because each terminal has a separate one.
+    /// </remarks>
+    public static string CreateName(string revitVersion, string productFolderName)
     {
         ArgumentException.ThrowIfNullOrEmpty(revitVersion);
 
-        var name = $"RevitLookup.{revitVersion}.{GetSessionName()}";
+        var name = $"{ProductName}.{revitVersion}.{GetSessionName()}";
 
-        return productFolderName == ProductFolderOptions.DefaultName ? name : $"{name}.{productFolderName}";
+        return productFolderName == ProductName ? name : $"{name}.{productFolderName}";
     }
 
     private static string GetSessionName()

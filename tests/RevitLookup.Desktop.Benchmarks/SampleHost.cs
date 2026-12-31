@@ -16,10 +16,10 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging.Abstractions;
-using RevitLookup.Contracts.Folders;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Playground.Revit;
 using RevitLookup.Playground.Revit.Model.Elements;
+using RevitLookup.ServiceDefaults.Folders;
 
 namespace RevitLookup.Desktop.Benchmarks;
 

@@ -1,5 +1,5 @@
 using System.Xml.Linq;
-using RevitLookup.Contracts.Folders;
+using RevitLookup.ServiceDefaults.Folders;
 using WixSharp;
 
 namespace Installer.Msi.Layouts;

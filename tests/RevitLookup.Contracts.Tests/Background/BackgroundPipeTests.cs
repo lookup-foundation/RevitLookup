@@ -13,7 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using RevitLookup.Contracts.Background;
-using RevitLookup.Contracts.Folders;
+using RevitLookup.ServiceDefaults.Folders;
 
 namespace RevitLookup.Contracts.Tests.Background;
 
@@ -32,12 +32,5 @@ internal sealed class BackgroundPipeTests
             await Assert.That(installedName).StartsWith("RevitLookup.2027.").And.DoesNotContain("Playground");
             await Assert.That(playgroundName).IsEqualTo($"{installedName}.RevitLookup.Playground");
         }
-    }
-
-    [Test]
-    [NotInParallel(ProductFolderOptions.NameVariable)]
-    public async Task CreateName_WithoutVariable_ReturnsNameOfDevelopmentBuild()
-    {
-        await Assert.That(BackgroundPipe.CreateName("2027")).IsEqualTo(BackgroundPipe.CreateName("2027", "RevitLookup.Playground"));
     }
 }

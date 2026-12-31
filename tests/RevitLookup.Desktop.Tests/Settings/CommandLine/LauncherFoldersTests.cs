@@ -12,8 +12,8 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using RevitLookup.Contracts.Folders;
 using RevitLookup.Desktop.Settings.CommandLine;
+using RevitLookup.ServiceDefaults.Folders;
 using TUnit.Assertions.Enums;
 using TUnit.Core.Enums;
 

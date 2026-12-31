@@ -14,6 +14,7 @@
 
 using System.IO.Pipes;
 using Microsoft.Extensions.Logging.Abstractions;
+using RevitLookup.Cli.Background;
 using RevitLookup.Contracts.Background;
 using RevitLookup.Contracts.Pipes;
 
@@ -36,7 +37,7 @@ internal sealed class TestBackground : IAsyncDisposable
     /// <param name="table">The table of each connection.</param>
     public TestBackground(string revitVersion, ISessionTable table)
     {
-        var pipeName = BackgroundPipe.CreateName(revitVersion);
+        var pipeName = BackgroundPipeName.Create(revitVersion);
         _instance = BackgroundInstance.Acquire(pipeName, TimeSpan.Zero)!;
         _connections = AcceptAsync(pipeName, table);
     }

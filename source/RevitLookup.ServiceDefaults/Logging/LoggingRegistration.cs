@@ -16,13 +16,14 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using RevitLookup.ServiceDefaults.Folders;
 
-namespace RevitLookup.Desktop.Logging;
+namespace RevitLookup.ServiceDefaults.Logging;
 
 /// <summary>
 ///     Contains extension members for <see cref="IHostApplicationBuilder" /> to add the log of the process.
 /// </summary>
-internal static class LoggingRegistration
+public static class LoggingRegistration
 {
     /// <summary>
     ///     Defines extensions for <see cref="IHostApplicationBuilder" />.
@@ -34,11 +35,12 @@ internal static class LoggingRegistration
         /// <summary>
         ///     Adds the log files with the records from the level Information to the specified <see cref="IHostApplicationBuilder" />.
         /// </summary>
+        /// <param name="fileNamePrefix">The start of the name of each file, for example <c>Desktop</c>.</param>
         /// <returns>The <see cref="IHostApplicationBuilder" /> for chaining.</returns>
-        public TBuilder AddFileLogging()
+        public TBuilder AddFileLogging(string fileNamePrefix)
         {
             builder.Services.TryAddSingleton(TimeProvider.System);
-            builder.Services.AddSingleton<ILoggerProvider, FileLoggerProvider>();
+            builder.Services.AddSingleton<ILoggerProvider>(provider => new FileLoggerProvider(fileNamePrefix, provider.GetRequiredService<ProductFolders>(), provider.GetRequiredService<TimeProvider>()));
             builder.Services.AddHostedService<UnhandledExceptionLogger>();
 
             builder.Logging.SetMinimumLevel(LogLevel.Information);

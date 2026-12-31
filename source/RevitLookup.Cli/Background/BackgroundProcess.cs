@@ -41,7 +41,7 @@ internal static partial class BackgroundProcess
     /// <remarks>If another process already does this work, the method ends without a connection. The method blocks its thread, because the thread owns the mutex of the process.</remarks>
     public static void Run(string revitVersion, SessionTable table, UpdateService? updates, TimeProvider timeProvider, ILogger logger, CancellationToken cancellationToken)
     {
-        var pipeName = BackgroundPipe.CreateName(revitVersion);
+        var pipeName = BackgroundPipeName.Create(revitVersion);
         using var instance = BackgroundInstance.Acquire(pipeName, PreviousProcessTimeout);
 
         if (instance is null)

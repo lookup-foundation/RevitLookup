@@ -14,11 +14,11 @@
 
 using System.Diagnostics;
 using Microsoft.Extensions.Logging;
-using RevitLookup.Contracts;
-using RevitLookup.Contracts.Folders;
 using RevitLookup.Contracts.Updates;
 using RevitLookup.Contracts.Updates.Installation;
 using RevitLookup.Contracts.Updates.Releases;
+using RevitLookup.ServiceDefaults;
+using RevitLookup.ServiceDefaults.Folders;
 
 namespace RevitLookup.Cli.Updates;
 
@@ -53,7 +53,7 @@ internal static class BackgroundUpdates
             product,
             store,
             GitHubReleases.Create(GitHubOptions.FromEnvironment(BuildEnvironment.Name).Address),
-            new AuthenticodeSignature(Environment.ProcessPath!, logger),
+            new AuthenticodeSignature(Environment.ProcessPath!, BuildEnvironment.IsProduction, logger),
             new RevitProcesses(revitVersion, getConnectedProcessIds),
             new UpdaterLauncher(revitVersion, installedUpdaterFolder, Path.Combine(store.Folder, UpdaterFolderName), Process.Start),
             TimeProvider.System,

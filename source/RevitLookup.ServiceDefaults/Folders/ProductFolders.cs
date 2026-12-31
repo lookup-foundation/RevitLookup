@@ -12,14 +12,12 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using RevitLookup.Contracts.Folders;
-
-namespace RevitLookup.Desktop;
+namespace RevitLookup.ServiceDefaults.Folders;
 
 /// <summary>
-///     Represents the folders with the files that the window process writes.
+///     Represents the folders with the files that the programs write.
 /// </summary>
-internal sealed record ProductFolders
+public sealed record ProductFolders
 {
     /// <summary>
     ///     Gets or initializes the folder of the settings, which move with the user to another computer.
@@ -41,7 +39,7 @@ internal sealed record ProductFolders
     /// </summary>
     /// <param name="options">The options with the name of the folder.</param>
     /// <returns>The <see cref="ProductFolders" />.</returns>
-    public static ProductFolders Create(ProductFolderOptions options)
+    internal static ProductFolders Create(ProductFolderOptions options)
     {
         return new ProductFolders
         {

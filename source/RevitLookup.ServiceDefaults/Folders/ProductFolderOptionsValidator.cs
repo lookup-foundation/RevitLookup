@@ -14,7 +14,7 @@
 
 using Microsoft.Extensions.Options;
 
-namespace RevitLookup.Contracts.Folders;
+namespace RevitLookup.ServiceDefaults.Folders;
 
 /// <summary>
 ///     Validates the <see cref="ProductFolderOptions" />.

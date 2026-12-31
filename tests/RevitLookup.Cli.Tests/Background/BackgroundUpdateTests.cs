@@ -14,6 +14,7 @@
 
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
+using RevitLookup.Cli.Background;
 using RevitLookup.Contracts.Background;
 using RevitLookup.Contracts.Updates;
 using RevitLookup.Contracts.Updates.Installation;
@@ -104,7 +105,7 @@ internal sealed class BackgroundUpdateTests : ISignatureVerifier, IRevitProcesse
         // Assert
         await Assert.That(state.Failure).IsNull();
         await Assert.That(revit.Registration.BackgroundProcessId).IsNull();
-        await Assert.That(BackgroundInstance.Exists(BackgroundPipe.CreateName(revitVersion))).IsFalse();
+        await Assert.That(BackgroundInstance.Exists(BackgroundPipeName.Create(revitVersion))).IsFalse();
     }
 
     /// <inheritdoc />

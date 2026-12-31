@@ -14,8 +14,9 @@
 
 using System.Globalization;
 using Microsoft.Extensions.Logging;
+using RevitLookup.ServiceDefaults.Folders;
 
-namespace RevitLookup.Desktop.Logging;
+namespace RevitLookup.ServiceDefaults.Logging;
 
 /// <summary>
 ///     Represents the logger provider that writes the log of the process to files.
@@ -27,12 +28,12 @@ namespace RevitLookup.Desktop.Logging;
 [ProviderAlias("File")]
 internal sealed class FileLoggerProvider : ILoggerProvider
 {
-    private const string FileNamePrefix = "Desktop";
     private const long MaxFileLength = 10 * 1024 * 1024;
     private const int MaxFileCount = 5;
 
     private static readonly TimeSpan RetentionPeriod = TimeSpan.FromDays(7);
 
+    private readonly string _fileNamePrefix;
     private readonly string _folder;
     private readonly Lock _lock = new();
     private readonly string _processName;
@@ -44,13 +45,15 @@ internal sealed class FileLoggerProvider : ILoggerProvider
     /// <summary>
     ///     Initializes a new instance of the <see cref="FileLoggerProvider" /> class.
     /// </summary>
+    /// <param name="fileNamePrefix">The start of the name of each file.</param>
     /// <param name="folders">The folders of the user.</param>
     /// <param name="timeProvider">The clock of the records and the file names.</param>
-    public FileLoggerProvider(ProductFolders folders, TimeProvider timeProvider)
+    public FileLoggerProvider(string fileNamePrefix, ProductFolders folders, TimeProvider timeProvider)
     {
+        _fileNamePrefix = fileNamePrefix;
         _folder = folders.LogPath;
         _timeProvider = timeProvider;
-        _processName = string.Create(CultureInfo.InvariantCulture, $"{FileNamePrefix}-{timeProvider.GetUtcNow():yyyyMMdd-HHmmss}-{Environment.ProcessId}");
+        _processName = string.Create(CultureInfo.InvariantCulture, $"{fileNamePrefix}-{timeProvider.GetUtcNow():yyyyMMdd-HHmmss}-{Environment.ProcessId}");
     }
 
     /// <inheritdoc />
@@ -128,7 +131,7 @@ internal sealed class FileLoggerProvider : ILoggerProvider
     {
         var expirationTime = _timeProvider.GetUtcNow().UtcDateTime - RetentionPeriod;
 
-        foreach (var file in new DirectoryInfo(_folder).EnumerateFiles($"{FileNamePrefix}-*.log"))
+        foreach (var file in new DirectoryInfo(_folder).EnumerateFiles($"{_fileNamePrefix}-*.log"))
         {
             if (file.LastWriteTimeUtc < expirationTime)
             {

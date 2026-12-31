@@ -23,10 +23,11 @@ namespace RevitLookup.Playground.Revit.Background;
 ///     Registers the emulated Revit for the command line, as the add-in does.
 /// </summary>
 /// <param name="executablePath">The path of <c>RevitLookup.Cli</c>.</param>
+/// <param name="productFolderName">The name of the product folder that the background process reads from its environment.</param>
 /// <param name="session">The session that replaces the emulated Revit.</param>
 /// <param name="timeProvider">The clock of the attempts and the failures.</param>
 /// <param name="logger">The logger of the connections.</param>
-internal sealed class EmulatedRegistration(string executablePath, DesktopSession session, TimeProvider timeProvider, ILogger<EmulatedRegistration> logger) : IHostedService
+internal sealed class EmulatedRegistration(string executablePath, string productFolderName, DesktopSession session, TimeProvider timeProvider, ILogger<EmulatedRegistration> logger) : IHostedService
 {
     private SessionRegistration? _registration;
 
@@ -57,7 +58,7 @@ internal sealed class EmulatedRegistration(string executablePath, DesktopSession
     {
         _registration?.Dispose();
 
-        var registration = new SessionRegistration(executablePath, session.Addin.Session, session.Addin.CreateCommandContracts, timeProvider, logger);
+        var registration = new SessionRegistration(executablePath, productFolderName, session.Addin.Session, session.Addin.CreateCommandContracts, timeProvider, logger);
         _ = Task.Run(() => registration.RunAsync(CancellationToken.None));
         _registration = registration;
     }

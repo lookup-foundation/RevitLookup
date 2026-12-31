@@ -12,7 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-namespace RevitLookup.Contracts;
+namespace RevitLookup.ServiceDefaults;
 
 /// <summary>
 ///     Contains the environment that the build compiles into the add-in and the programs.

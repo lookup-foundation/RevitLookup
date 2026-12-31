@@ -14,9 +14,10 @@
 
 using System.Runtime.CompilerServices;
 using Microsoft.Extensions.Logging;
-using RevitLookup.Desktop.Logging;
+using RevitLookup.ServiceDefaults.Folders;
+using RevitLookup.ServiceDefaults.Logging;
 
-namespace RevitLookup.Desktop.Tests.Logging;
+namespace RevitLookup.ServiceDefaults.Tests.Logging;
 
 internal sealed class UnhandledExceptionLoggerTests
 {
@@ -24,9 +25,9 @@ internal sealed class UnhandledExceptionLoggerTests
     public async Task Start_FailedTaskWithoutObserver_WritesException(CancellationToken cancellationToken)
     {
         // Arrange
-        var folders = new ProductFolders { RoamingPath = Path.GetTempPath(), LocalPath = Path.Combine(Path.GetTempPath(), "RevitLookup.Desktop.Tests", Guid.NewGuid().ToString("N")) };
+        var folders = new ProductFolders { RoamingPath = Path.GetTempPath(), LocalPath = Path.Combine(Path.GetTempPath(), "RevitLookup.ServiceDefaults.Tests", Guid.NewGuid().ToString("N")) };
         var message = $"The comparison {Guid.NewGuid():N} has no members.";
-        using var provider = new FileLoggerProvider(folders, TimeProvider.System);
+        using var provider = new FileLoggerProvider("Desktop", folders, TimeProvider.System);
         using var factory = LoggerFactory.Create(builder => builder.AddProvider(provider));
         var logger = new UnhandledExceptionLogger(factory.CreateLogger<UnhandledExceptionLogger>());
 
@@ -40,7 +41,7 @@ internal sealed class UnhandledExceptionLoggerTests
 
         // Assert
         var file = Directory.EnumerateFiles(folders.LocalPath, "*", SearchOption.AllDirectories).Single();
-        await Assert.That(await File.ReadAllTextAsync(file, cancellationToken)).Contains("[Error] RevitLookup.Desktop.Logging.UnhandledExceptionLogger: Task failed with an unobserved exception").And.Contains(message);
+        await Assert.That(await File.ReadAllTextAsync(file, cancellationToken)).Contains("[Error] RevitLookup.ServiceDefaults.Logging.UnhandledExceptionLogger: Task failed with an unobserved exception").And.Contains(message);
         Directory.Delete(folders.LocalPath, recursive: true);
     }
 

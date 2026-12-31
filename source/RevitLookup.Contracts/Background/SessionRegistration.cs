@@ -28,12 +28,13 @@ namespace RevitLookup.Contracts.Background;
 ///     Registers this Revit in the table of the background process and connects the clients of the command line to the add-in.
 /// </summary>
 /// <param name="executablePath">The path of <c>RevitLookup.Cli</c>, which contains the background process.</param>
+/// <param name="productFolderName">The name of the folder with the settings and the logs, which is a part of the name of the pipe.</param>
 /// <param name="session">The session with the version and the open documents of Revit.</param>
 /// <param name="createContracts">The function that creates the implementations of the contracts for one client. The thread pool calls it.</param>
 /// <param name="timeProvider">The clock of the attempts and the failures.</param>
 /// <param name="logger">The logger of the connections.</param>
 /// <remarks>If the background process ends, the registration starts it again and repeats the request. After the third failure within five minutes, it only connects to a running process.</remarks>
-public sealed partial class SessionRegistration(string executablePath, ISession session, Func<AddinContracts> createContracts, TimeProvider timeProvider, ILogger logger) : IDisposable
+public sealed partial class SessionRegistration(string executablePath, string productFolderName, ISession session, Func<AddinContracts> createContracts, TimeProvider timeProvider, ILogger logger) : IDisposable
 {
     private static readonly TimeSpan ProbeTimeout = TimeSpan.FromSeconds(1);
     private static readonly TimeSpan StartTimeout = TimeSpan.FromSeconds(15);
@@ -135,7 +136,7 @@ public sealed partial class SessionRegistration(string executablePath, ISession 
 
     private async Task<Stream?> ConnectOrStartAsync(string revitVersion, CancellationToken cancellationToken)
     {
-        var pipeName = BackgroundPipe.CreateName(revitVersion);
+        var pipeName = BackgroundPipe.CreateName(revitVersion, productFolderName);
 
         if (BackgroundInstance.Exists(pipeName))
         {

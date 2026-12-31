@@ -19,6 +19,7 @@ using RevitLookup.Desktop.Geometry.Options;
 using RevitLookup.Desktop.Inspector.Members;
 using RevitLookup.Desktop.Sessions;
 using RevitLookup.Desktop.Settings.General;
+using RevitLookup.ServiceDefaults.Folders;
 
 namespace RevitLookup.Desktop.Settings;
 

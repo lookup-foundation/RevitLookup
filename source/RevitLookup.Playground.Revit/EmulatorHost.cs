@@ -16,12 +16,12 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
-using RevitLookup.Contracts.Folders;
-using RevitLookup.Contracts.Telemetry;
 using RevitLookup.Playground.Revit.Background;
 using RevitLookup.Playground.Revit.ControlPanel;
 using RevitLookup.Playground.Revit.Desktop;
 using RevitLookup.Playground.Revit.Updates;
+using RevitLookup.ServiceDefaults.Folders;
+using RevitLookup.ServiceDefaults.Telemetry;
 
 namespace RevitLookup.Playground.Revit;
 

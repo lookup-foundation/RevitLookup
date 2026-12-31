@@ -20,11 +20,11 @@ using Microsoft.Extensions.Logging;
 using Nice3point.Revit.Logging;
 using RevitLookup.Backend;
 using RevitLookup.Background;
-using RevitLookup.Contracts;
-using RevitLookup.Contracts.Folders;
-using RevitLookup.Contracts.Telemetry;
 using RevitLookup.Desktop;
 using RevitLookup.Ribbon;
+using RevitLookup.ServiceDefaults;
+using RevitLookup.ServiceDefaults.Folders;
+using RevitLookup.ServiceDefaults.Telemetry;
 
 namespace RevitLookup;
 

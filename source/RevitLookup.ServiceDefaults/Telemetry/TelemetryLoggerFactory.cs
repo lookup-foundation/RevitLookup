@@ -17,12 +17,12 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 #endif
 
-namespace RevitLookup.Contracts.Telemetry;
+namespace RevitLookup.ServiceDefaults.Telemetry;
 
 /// <summary>
 ///     Contains the factory of the loggers for a process without a host.
 /// </summary>
-internal static class TelemetryLoggerFactory
+public static class TelemetryLoggerFactory
 {
     /// <summary>
     ///     Creates the factory whose loggers write only to the dashboard of the playground.

@@ -22,6 +22,7 @@ using RevitLookup.Desktop.About.Releases;
 using RevitLookup.Desktop.About.Updates;
 using RevitLookup.Desktop.Sections;
 using RevitLookup.Desktop.Sessions;
+using RevitLookup.ServiceDefaults.Folders;
 
 namespace RevitLookup.Desktop.About;
 

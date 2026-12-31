@@ -17,7 +17,7 @@ using Autodesk.Revit.ApplicationServices;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
-using RevitLookup.Contracts.Folders;
+using RevitLookup.ServiceDefaults.Folders;
 
 namespace RevitLookup.Ribbon;
 

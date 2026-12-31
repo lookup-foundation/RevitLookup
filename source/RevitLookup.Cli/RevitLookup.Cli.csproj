@@ -20,6 +20,7 @@
 
     <ItemGroup>
         <ProjectReference Include="..\RevitLookup.Contracts\RevitLookup.Contracts.csproj"/>
+        <ProjectReference Include="..\RevitLookup.ServiceDefaults\RevitLookup.ServiceDefaults.csproj"/>
     </ItemGroup>
 
     <ItemGroup>

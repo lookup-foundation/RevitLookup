@@ -12,7 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using RevitLookup.Contracts.Background;
+using RevitLookup.Cli.Background;
 
 namespace RevitLookup.Cli.Sessions;
 
@@ -42,6 +42,6 @@ internal static class RevitVersions
 
     private static string? FindVersion(string pipeName)
     {
-        return pipeName.Split('.') is [_, { Length: > 0 } version, ..] && pipeName == BackgroundPipe.CreateName(version) ? version : null;
+        return pipeName.Split('.') is [_, { Length: > 0 } version, ..] && pipeName == BackgroundPipeName.Create(version) ? version : null;
     }
 }

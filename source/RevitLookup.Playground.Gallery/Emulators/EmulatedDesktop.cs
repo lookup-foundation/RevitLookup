@@ -26,6 +26,7 @@ using RevitLookup.Playground.Revit;
 using RevitLookup.Playground.Revit.Model.Elements;
 using RevitLookup.Playground.Revit.Model.Session;
 using RevitLookup.Playground.Revit.Updates;
+using RevitLookup.ServiceDefaults.Folders;
 
 namespace RevitLookup.Playground.Gallery.Emulators;
 

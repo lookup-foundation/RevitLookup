@@ -20,6 +20,7 @@ using RevitLookup.Backend.Connections;
 using RevitLookup.Contracts.Background;
 using RevitLookup.Contracts.Sessions;
 using RevitLookup.Contracts.Updates;
+using RevitLookup.ServiceDefaults.Folders;
 
 namespace RevitLookup.Background;
 
@@ -42,9 +43,11 @@ internal static class BackgroundRegistration
         {
             services.AddSingleton(static provider =>
             {
-                var executablePath = Path.Combine(provider.GetRequiredService<IHostEnvironment>().ContentRootPath, "Cli", "RevitLookup.Cli.exe");
+                var environment = provider.GetRequiredService<IHostEnvironment>();
+                var executablePath = Path.Combine(environment.ContentRootPath, "Cli", "RevitLookup.Cli.exe");
+                var productFolder = ProductFolderOptions.FromEnvironment(environment.EnvironmentName);
 
-                return new SessionRegistration(executablePath, provider.GetRequiredService<ISession>(), provider.GetRequiredService<AddinContractsFactory<Document>>().CreateCommandContracts, provider.GetRequiredService<TimeProvider>(), provider.GetRequiredService<ILogger<SessionRegistration>>());
+                return new SessionRegistration(executablePath, productFolder.Name, provider.GetRequiredService<ISession>(), provider.GetRequiredService<AddinContractsFactory<Document>>().CreateCommandContracts, provider.GetRequiredService<TimeProvider>(), provider.GetRequiredService<ILogger<SessionRegistration>>());
             });
             services.AddSingleton<IUpdates>(static provider => provider.GetRequiredService<SessionRegistration>().Updates);
 

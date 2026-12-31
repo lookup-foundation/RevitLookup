@@ -20,6 +20,7 @@ using RevitLookup.Cli.Background;
 using RevitLookup.Contracts.Background;
 using RevitLookup.Playground.Revit;
 using RevitLookup.Playground.Revit.Model.Elements;
+using RevitLookup.ServiceDefaults.Folders;
 using TUnit.Assertions.Enums;
 
 namespace RevitLookup.Cli.Tests.Background;
@@ -106,7 +107,7 @@ internal sealed class SessionRegistrationTests
         // Arrange
         var logger = new RecordingLogger();
         using var addin = new EmulatedAddin(EmulatedAddin.RevitVersions[^1], ModelSize.Medium, TimeProvider.System, NullLoggerFactory.Instance);
-        using var registration = new SessionRegistration("RevitLookup.Missing", new TestSession(addin.Session, TestTable.CreateVersion()), addin.CreateCommandContracts, _timeProvider, logger);
+        using var registration = new SessionRegistration("RevitLookup.Missing", ProductFolderOptions.DefaultName, new TestSession(addin.Session, TestTable.CreateVersion()), addin.CreateCommandContracts, _timeProvider, logger);
         using var stop = new CancellationTokenSource();
         var completion = registration.RunAsync(stop.Token);
         await TestTable.WaitAsync(() => logger.Levels.Contains(LogLevel.Warning), cancellationToken);

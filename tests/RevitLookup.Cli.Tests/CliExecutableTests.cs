@@ -15,9 +15,9 @@
 using System.Diagnostics;
 using System.Text.Json;
 using RevitLookup.Cli.Tests.Mcp;
-using RevitLookup.Contracts.Folders;
 using RevitLookup.Contracts.Tests.Desktop;
 using RevitLookup.Contracts.Tests.Telemetry;
+using RevitLookup.ServiceDefaults.Folders;
 
 namespace RevitLookup.Cli.Tests;
 

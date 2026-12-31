@@ -14,14 +14,15 @@
 
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Time.Testing;
-using RevitLookup.Desktop.Logging;
+using RevitLookup.ServiceDefaults.Folders;
+using RevitLookup.ServiceDefaults.Logging;
 
-namespace RevitLookup.Desktop.Tests.Logging;
+namespace RevitLookup.ServiceDefaults.Tests.Logging;
 
 internal sealed class FileLoggerProviderTests : IDisposable
 {
     private readonly ProductFolders _folders;
-    private readonly string _path = Path.Combine(Path.GetTempPath(), "RevitLookup.Desktop.Tests", Guid.NewGuid().ToString("N"));
+    private readonly string _path = Path.Combine(Path.GetTempPath(), "RevitLookup.ServiceDefaults.Tests", Guid.NewGuid().ToString("N"));
     private readonly FakeTimeProvider _timeProvider = new(new DateTimeOffset(2026, 12, 28, 9, 30, 0, TimeSpan.Zero));
 
     public FileLoggerProviderTests()
@@ -33,7 +34,7 @@ internal sealed class FileLoggerProviderTests : IDisposable
     public async Task Log_Exception_WritesRecordBeforeReturn(CancellationToken cancellationToken)
     {
         // Arrange
-        using var provider = new FileLoggerProvider(_folders, _timeProvider);
+        using var provider = new FileLoggerProvider("Desktop", _folders, _timeProvider);
         var logger = provider.CreateLogger("Windows");
 
         // Act
@@ -50,7 +51,7 @@ internal sealed class FileLoggerProviderTests : IDisposable
     public async Task Log_ManyRecords_LimitsFiles(CancellationToken cancellationToken)
     {
         // Arrange
-        using var provider = new FileLoggerProvider(_folders, _timeProvider);
+        using var provider = new FileLoggerProvider("Desktop", _folders, _timeProvider);
         var logger = provider.CreateLogger("Windows");
         var message = new string('a', 1024 * 1024);
 
@@ -80,7 +81,7 @@ internal sealed class FileLoggerProviderTests : IDisposable
         await File.WriteAllTextAsync(recentFile, "");
         File.SetLastWriteTimeUtc(expiredFile, _timeProvider.GetUtcNow().UtcDateTime.AddDays(-7).AddSeconds(-1));
         File.SetLastWriteTimeUtc(recentFile, _timeProvider.GetUtcNow().UtcDateTime.AddDays(-7).AddSeconds(1));
-        using var provider = new FileLoggerProvider(_folders, _timeProvider);
+        using var provider = new FileLoggerProvider("Desktop", _folders, _timeProvider);
 
         // Act
         provider.CreateLogger("Windows").LogInformation("Connected");
@@ -94,7 +95,7 @@ internal sealed class FileLoggerProviderTests : IDisposable
     public async Task Log_DisposedProvider_CreatesNoFile()
     {
         // Arrange
-        var provider = new FileLoggerProvider(_folders, _timeProvider);
+        var provider = new FileLoggerProvider("Desktop", _folders, _timeProvider);
         var logger = provider.CreateLogger("Windows");
         provider.Dispose();
 
@@ -111,7 +112,7 @@ internal sealed class FileLoggerProviderTests : IDisposable
         // Arrange
         Directory.CreateDirectory(_path);
         await File.WriteAllTextAsync(Path.Combine(_path, "Logs"), "");
-        using var provider = new FileLoggerProvider(_folders, _timeProvider);
+        using var provider = new FileLoggerProvider("Desktop", _folders, _timeProvider);
         var logger = provider.CreateLogger("Windows");
 
         // Act & Assert

@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Xml.Linq;
 using Installer.Msi.Abstractions.Manifest;
-using RevitLookup.Contracts.Folders;
+using RevitLookup.ServiceDefaults.Folders;
 using WixSharp;
 
 namespace Installer.Msi.Layouts;

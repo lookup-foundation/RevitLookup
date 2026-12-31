@@ -18,7 +18,7 @@ using OpenTelemetry.Logs;
 using OpenTelemetry.Resources;
 #endif
 
-namespace RevitLookup.Contracts.Telemetry;
+namespace RevitLookup.ServiceDefaults.Telemetry;
 
 /// <summary>
 ///     Contains extension members for <see cref="ILoggingBuilder" /> to send the log to the dashboard of the playground.

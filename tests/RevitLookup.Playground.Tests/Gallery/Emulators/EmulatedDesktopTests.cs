@@ -21,6 +21,7 @@ using RevitLookup.Desktop.Settings.Mcp.Clients;
 using RevitLookup.Desktop.Tests;
 using RevitLookup.Playground.Gallery.Emulators;
 using RevitLookup.Playground.Revit.Model.Elements;
+using RevitLookup.ServiceDefaults.Folders;
 using TUnit.Core.Executors;
 
 namespace RevitLookup.Playground.Tests.Gallery.Emulators;

@@ -39,6 +39,7 @@ using RevitLookup.Playground.Revit;
 using RevitLookup.Playground.Revit.Model.Elements;
 using RevitLookup.Playground.Revit.Model.Session;
 using RevitLookup.Playground.Revit.Model.Units;
+using RevitLookup.ServiceDefaults.Folders;
 
 namespace RevitLookup.Desktop.Tests;
 
