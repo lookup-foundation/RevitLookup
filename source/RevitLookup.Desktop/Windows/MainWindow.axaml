@@ -196,7 +196,7 @@
                         <bottomPanel:BottomPanelView />
                     </Border>
                 </Grid>
-                <windows:StatusBarView Grid.Row="1" Height="{StaticResource WindowBarSize}" IsVisible="{Binding IsAvailable}" />
+                <windows:StatusBarView Grid.Row="1" Height="{StaticResource StatusBarHeight}" IsVisible="{Binding IsAvailable}" />
             </Grid>
         </DrawerPage>
 
