@@ -34,6 +34,12 @@
         <Style Selector="ListBoxItem:selected Border.tile">
             <Setter Property="BorderBrush" Value="{DynamicResource AccentFillColorDefaultBrush}" />
         </Style>
+        <Style Selector="TextBlock.number">
+            <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.number:disabled">
+            <Setter Property="Foreground" Value="{DynamicResource TextFillColorDisabledBrush}" />
+        </Style>
     </UserControl.Styles>
 
     <StackPanel Spacing="24">
@@ -132,6 +138,31 @@
                     <ui:SymbolIcon Symbol="WindowLocationTarget" />
                 </ui:SettingsCard.HeaderIcon>
                 <ToggleSwitch AutomationProperties.Name="Remember the window size and position" IsChecked="{Binding IsWindowSizeRemembered}" />
+            </ui:SettingsCard>
+        </ui:SettingsGroup>
+
+        <ui:SettingsGroup Header="Sticky Lines">
+            <ui:SettingsCard Header="Show sticky lines while scrolling" Description="Parent rows and group names remain at the top">
+                <ToggleSwitch AutomationProperties.Name="Show sticky lines while scrolling" IsChecked="{Binding HasStickyLines}" />
+            </ui:SettingsCard>
+            <ui:SettingsCard
+                Header="Maximum number of lines"
+                Description="A tree with more levels shows the outermost parents"
+                IsEnabled="{Binding HasStickyLines}">
+                <StackPanel Orientation="Horizontal" Spacing="12">
+                    <TextBlock Classes="number" VerticalAlignment="Center" Text="{Binding MaxStickyLineCount}" />
+                    <Slider
+                        Width="224"
+                        VerticalAlignment="Center"
+                        AutomationProperties.Name="Maximum number of lines"
+                        IsSnapToTickEnabled="True"
+                        LargeChange="1"
+                        SmallChange="1"
+                        TickFrequency="1"
+                        Minimum="1"
+                        Maximum="20"
+                        Value="{Binding MaxStickyLineCount}" />
+                </StackPanel>
             </ui:SettingsCard>
         </ui:SettingsGroup>
 

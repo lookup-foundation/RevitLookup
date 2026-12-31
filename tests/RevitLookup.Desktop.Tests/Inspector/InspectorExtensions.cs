@@ -15,6 +15,7 @@
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Input;
+using Avalonia.VisualTree;
 using Microsoft.Extensions.Time.Testing;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Desktop.Inspector;
@@ -92,6 +93,33 @@ internal static class InspectorExtensions
             }
 
             return window.RowList.FindVisible<ListBoxItem>().First(item => item.Content is InspectorRow row && row.Name == name);
+        }
+
+        /// <summary>
+        ///     Finds the header of the group that covers the rows at the top of the list.
+        /// </summary>
+        /// <returns>The container of the header, or <see langword="null" /> if each visible header is in its own place.</returns>
+        public ListBoxItem? FindStickyHeader()
+        {
+            return window.RowList.FindVisible<ListBoxItem>().SingleOrDefault(row => row.GetVisualParent() != window.RowList.ItemsPanelRoot);
+        }
+
+        /// <summary>
+        ///     Finds the rows whose text a person can read.
+        /// </summary>
+        /// <returns>The rows from the top to the bottom. The list excludes the rows under the header at the top.</returns>
+        public IReadOnlyList<InspectorRow> FindReadableRows()
+        {
+            var list = window.GetPlace(window.RowList);
+            var top = window.FindStickyHeader() is { } header ? window.GetPlace(header).Bottom : list.Top;
+
+            return window.RowList.FindVisible<ListBoxItem>()
+                .Where(row => row.GetVisualParent() == window.RowList.ItemsPanelRoot)
+                .Select(row => (Row: (InspectorRow)row.Content!, window.GetPlace(row).Center.Y))
+                .Where(row => row.Y >= top && row.Y < list.Bottom)
+                .OrderBy(static row => row.Y)
+                .Select(static row => row.Row)
+                .ToArray();
         }
 
         /// <summary>

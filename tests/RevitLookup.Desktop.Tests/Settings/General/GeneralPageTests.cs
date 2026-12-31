@@ -46,6 +46,7 @@ internal sealed class GeneralPageTests
         FindSegmented(window, "Accent color").SelectedIndex = 0;
         FindSegmented(window, "Unit system").SelectedIndex = 2;
         FindSegmented(window, "Rounding").SelectedIndex = 2;
+        window.FindVisible<Slider>().Single().Value = 3;
         foreach (var toggle in window.FindVisible<ToggleSwitch>())
         {
             toggle.IsChecked = !toggle.IsChecked;
@@ -59,6 +60,8 @@ internal sealed class GeneralPageTests
             HasWindowsAccentColor = false,
             IsAboveRevit = false,
             IsWindowSizeRemembered = true,
+            HasStickyLines = false,
+            MaxStickyLineCount = 3,
             HasModifyTabButton = true,
             UnitSystem = UnitSystem.Imperial,
             DecimalDigitCount = 3

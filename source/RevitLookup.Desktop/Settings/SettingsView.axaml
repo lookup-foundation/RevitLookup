@@ -15,6 +15,9 @@
     <UserControl.Resources>
         <x:Double x:Key="SettingsCardActionIconFontSize">16</x:Double>
         <x:Double x:Key="SettingsCardActionIconMaxSize">16</x:Double>
+
+        <GridLength x:Key="SliderPreContentMargin">6</GridLength>
+        <GridLength x:Key="SliderPostContentMargin">6</GridLength>
     </UserControl.Resources>
 
     <UserControl.DataTemplates>

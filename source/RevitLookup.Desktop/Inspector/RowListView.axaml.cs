@@ -386,8 +386,23 @@ internal sealed partial class RowListView : UserControl
             (KeyModifiers.None, Key.F6) => Execute(Inspector?.SelectInRevitCommand),
             (KeyModifiers.None, Key.F7) => Execute(Inspector?.ShowInRevitCommand),
             (KeyModifiers.None, Key.Delete) => Execute(Inspector?.DeleteCommand),
+            (KeyModifiers.None, Key.PageUp) => ScrollPage(direction: -1),
+            (KeyModifiers.None, Key.PageDown) => ScrollPage(direction: 1),
             _ => false
         };
+    }
+
+    private bool ScrollPage(int direction)
+    {
+        if (List is not { Scroll: ScrollViewer scrollViewer, ItemsPanelRoot: StickyGroupPanel { HasStickyHeader: true } })
+        {
+            return false;
+        }
+
+        var pageHeight = scrollViewer.Viewport.Height - RowHeight;
+        scrollViewer.Offset += new Vector(0, direction * pageHeight);
+
+        return true;
     }
 
     private bool CopySelection()

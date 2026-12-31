@@ -27,6 +27,8 @@ internal sealed record GeneralSettings
     /// </summary>
     public const string FileName = "General.json";
 
+    private const int DefaultStickyLineCount = 5;
+
     /// <summary>
     ///     Gets or initializes the theme of the windows.
     /// </summary>
@@ -51,6 +53,17 @@ internal sealed record GeneralSettings
     ///     Gets or initializes a value indicating whether the window opens with the place and the size of its last use.
     /// </summary>
     public bool IsWindowSizeRemembered { get; init; }
+
+    /// <summary>
+    ///     Gets or initializes a value indicating whether the parents and the groups of the first visible row remain at the top of the trees and the lists.
+    /// </summary>
+    public bool HasStickyLines { get; init; } = true;
+
+    /// <summary>
+    ///     Gets or initializes the maximum number of parents at the top of a tree.
+    /// </summary>
+    /// <remarks>The range from 1 to 20 and the default value 5 are the ones of the <see href="https://github.com/JetBrains/intellij-community/blob/master/platform/ide-core-impl/src/com/intellij/openapi/editor/ex/EditorSettingsExternalizable.java">sticky lines of JetBrains</see>. The property returns 5 for a number outside the range.</remarks>
+    public int MaxStickyLineCount { get; init => field = value is >= 1 and <= 20 ? value : DefaultStickyLineCount; } = DefaultStickyLineCount;
 
     /// <summary>
     ///     Gets or initializes a value indicating whether the tab Modify of Revit has the button Inspect Selection.
