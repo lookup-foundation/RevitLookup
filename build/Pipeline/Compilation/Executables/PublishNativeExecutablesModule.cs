@@ -54,7 +54,7 @@ public sealed class PublishNativeExecutablesModule : Module<PublishNativeExecuta
     /// <summary>
     ///     Creates the options of the command that publishes an executable of a release.
     /// </summary>
-    internal static DotNetPublishOptions CreateOptions(FilePath project, FolderPath outputDirectory, ResolveVersioningResult versioning)
+    private static DotNetPublishOptions CreateOptions(FilePath project, FolderPath outputDirectory, ResolveVersioningResult versioning)
     {
         return new DotNetPublishOptions
         {

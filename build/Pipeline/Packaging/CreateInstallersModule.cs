@@ -70,7 +70,7 @@ public sealed class CreateInstallersModule(IOptions<BuildOptions> buildOptions, 
     /// <param name="contentPath">The path to the published add-in relative to the directory of the manifest.</param>
     /// <param name="executables">The output directories of the launcher and of the custom actions.</param>
     /// <param name="outputDirectory">The absolute path to the output directory of the packages.</param>
-    internal static InstallerManifest CreateManifest(AddinVersion addin, Guid upgradeCode, string contentPath, PublishNativeExecutablesResult executables, string outputDirectory)
+    private static InstallerManifest CreateManifest(AddinVersion addin, Guid upgradeCode, string contentPath, PublishNativeExecutablesResult executables, string outputDirectory)
     {
         return new InstallerManifest
         {

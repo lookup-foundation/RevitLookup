@@ -66,7 +66,7 @@ They follow the guidelines of JetBrains for a [short text](https://plugins.jetbr
 
 ## Tests
 
-* A project with logic has the test project `tests/<Project>.Tests`. The commit that adds the first logic to a project adds its test project.
+* A project with logic has the test project `tests/<Project>.Tests`. The commit that adds the first logic to a project adds its test project. The build pipeline has no tests.
 * A test that doesn't require Revit runs on Linux and Windows.
 * The solution and the workflow never start a test that requires Revit.
 
@@ -141,7 +141,6 @@ Never change the following identifiers:
 * `tests/RevitLookup.Playground.Revit.Tests` — the sample classes, the generated model, the contracts of the emulator, and the control panel.
 * `tests/RevitLookup.Contracts.Benchmarks` — the speed of the contracts.
 * `tests/RevitLookup.Desktop.Benchmarks` — the time to draw a mesh in the details and the preview of a shape in the settings, the time between a response of Revit and the next frame of the profiler, the time to open the large model of the emulator, the time to scroll the tree of this model, and the time and the memory of a set of 300,000 objects.
-* `tests/Build.Tests` — the versions, the manifests, and the release notes of the build pipeline, and the conditions that stop a release.
 * `tests/Installer.Msi.Tests` — the identity, the folders, and the features of the MSI packages, and the tables and the installation of real packages on Windows.
 * `tests/Installer.Msi.Abstractions.Tests` — the manifest, the names of the packages, and the product version.
 * `tests/Installer.Updater.Tests` — the verification of the package and the result of the installation.

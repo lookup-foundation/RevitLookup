@@ -100,7 +100,7 @@ public sealed partial class PublishWinGetModule(IOptions<PublishOptions> publish
     /// <param name="addin">The version of the add-in.</param>
     /// <param name="fileNames">The file names of the installers.</param>
     /// <param name="releaseUrl">The address of the assets of the GitHub release.</param>
-    internal static KomacUpdateOptions CreateUpdateOptions(AddinVersion addin, IEnumerable<string> fileNames, string releaseUrl)
+    private static KomacUpdateOptions CreateUpdateOptions(AddinVersion addin, IEnumerable<string> fileNames, string releaseUrl)
     {
         return new KomacUpdateOptions($"{PackageIdentifierPrefix}.{addin.RevitVersion.ToString(CultureInfo.InvariantCulture)}")
         {

@@ -58,7 +58,7 @@ public sealed class PackNuGetPackageModule(IOptions<BuildOptions> buildOptions, 
     ///     The property <c>NoBuild</c> selects the compiled library.
     ///     The option <c>--no-build</c> also skips the restore, and the assets file on the disk belongs to the last compiled configuration.
     /// </remarks>
-    internal static DotNetPackOptions CreateOptions(FilePath project, AddinVersion addin, string version, FolderPath packageFolder)
+    private static DotNetPackOptions CreateOptions(FilePath project, AddinVersion addin, string version, FolderPath packageFolder)
     {
         return new DotNetPackOptions
         {

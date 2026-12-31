@@ -20,10 +20,6 @@
     </ItemGroup>
 
     <ItemGroup>
-        <InternalsVisibleTo Include="Build.Tests"/>
-    </ItemGroup>
-
-    <ItemGroup>
         <None Update="appsettings.json" CopyToOutputDirectory="PreserveNewest"/>
     </ItemGroup>
 
