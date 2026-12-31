@@ -205,6 +205,49 @@ internal sealed class RevitQueueTests
     }
 
     [Test]
+    public async Task RunAsync_CanceledBetweenPortions_EndsItsStepsOnRevitThread(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var queue = new RevitQueue(_revitThread, _timeProvider);
+        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        var isEnded = false;
+
+        // Act
+        var request = queue.RunAsync(RunUntilCancellation(), cancellation.Token);
+        _revitThread.RunIdle();
+        await cancellation.CancelAsync();
+        var isEndedByClient = isEnded;
+        _revitThread.RunAll();
+
+        // Assert
+        await Assert.That(async () => await request).Throws<OperationCanceledException>();
+
+        using (Assert.Multiple())
+        {
+            await Assert.That(isEndedByClient).IsFalse();
+            await Assert.That(isEnded).IsTrue();
+        }
+
+        return;
+
+        IEnumerable<string?> RunUntilCancellation()
+        {
+            try
+            {
+                while (true)
+                {
+                    _timeProvider.Advance(TimeSpan.FromSeconds(1));
+                    yield return null;
+                }
+            }
+            finally
+            {
+                isEnded = true;
+            }
+        }
+    }
+
+    [Test]
     public async Task RunAsync_CanceledRequest_DoesNotBlockTheNextRequest(CancellationToken cancellationToken)
     {
         // Arrange
@@ -328,6 +371,83 @@ internal sealed class RevitQueueTests
             _timeProvider.Advance(TimeSpan.FromSeconds(29));
 
             yield return "Script";
+        }
+    }
+
+    [Test]
+    public async Task RunAsync_DialogDuringStep_FailsWaitingRequestWithReason(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var queue = new RevitQueue(_revitThread, _timeProvider);
+        WaitReason? reasonOfDialog = null;
+        WaitReason? reasonAfterDialog = null;
+        Task<string>? expiredRequest = null;
+        Task<string>? laterRequest = null;
+
+        // Act
+        var request = queue.RunAsync(ShowDialog(), cancellationToken);
+        _revitThread.RunAll();
+
+        // Assert
+        var exception = await Assert.That(async () => await expiredRequest!).Throws<ContractException>();
+
+        using (Assert.Multiple())
+        {
+            await Assert.That(exception!.Error).IsEqualTo(new RequestTimeoutError { WaitReason = WaitReason.DialogOpen });
+            await Assert.That(await request).IsEqualTo("Deleted");
+            await Assert.That(await laterRequest!).IsEqualTo("Later");
+            await Assert.That(reasonOfDialog).IsEqualTo(WaitReason.DialogOpen);
+            await Assert.That(reasonAfterDialog).IsNull();
+        }
+
+        return;
+
+        IEnumerable<string> ShowDialog()
+        {
+            _revitThread.WaitReason = WaitReason.DialogOpen;
+            expiredRequest = queue.RunAsync(static () => "Expired", cancellationToken);
+            _timeProvider.Advance(TimeSpan.FromSeconds(1));
+            reasonOfDialog = queue.WaitReason;
+            laterRequest = queue.RunAsync(static () => "Later", cancellationToken);
+            _timeProvider.Advance(TimeSpan.FromSeconds(29));
+
+            _revitThread.WaitReason = WaitReason.CommandActive;
+            _timeProvider.Advance(TimeSpan.FromSeconds(1));
+            reasonAfterDialog = queue.WaitReason;
+
+            yield return "Deleted";
+        }
+    }
+
+    [Test]
+    public async Task RunAsync_LongStepWithoutDialog_DelaysWaitingRequestWithoutReason(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var queue = new RevitQueue(_revitThread, _timeProvider);
+        var reasons = new List<WaitReason?>();
+        queue.WaitReasonChanged += (_, _) => reasons.Add(queue.WaitReason);
+        Task<string>? waitingRequest = null;
+
+        // Act
+        var request = queue.RunAsync(ReadSlowMember(), cancellationToken);
+        _revitThread.RunAll();
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(await request).IsEqualTo("Volume");
+            await Assert.That(await waitingRequest!).IsEqualTo("Waiting");
+            await Assert.That(reasons).IsEmpty();
+        }
+
+        return;
+
+        IEnumerable<string> ReadSlowMember()
+        {
+            waitingRequest = queue.RunAsync(static () => "Waiting", cancellationToken);
+            _timeProvider.Advance(TimeSpan.FromSeconds(31));
+
+            yield return "Volume";
         }
     }
 

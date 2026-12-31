@@ -18,6 +18,7 @@ using Microsoft.Extensions.Time.Testing;
 using RevitLookup.Contracts.Events;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Desktop.Events;
+using RevitLookup.Desktop.Inspector;
 using RevitLookup.Desktop.Inspector.Items;
 using RevitLookup.Desktop.Inspector.Members;
 using RevitLookup.Desktop.Tests.Events;
@@ -136,6 +137,27 @@ internal sealed class UnknownObjectTests
     }
 
     [Test]
+    public async Task RunAction_CommandThatObjectLost_NamesCommand(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0]);
+        await window.WaitForMembersAsync(cancellationToken);
+        var command = new ObjectCommand(window.Inspector.ObjectIds.Single(), new ObjectAction { Id = "unknown", Name = "Open View", CanExecute = true, ChangesModel = false });
+
+        // Act
+        await window.Inspector.RunActionCommand.ExecuteAsync(command);
+        await window.Explorer.RunActionCommand.ExecuteAsync(command);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(window.Inspector.ErrorMessage).IsEqualTo("\"Open View\" is not available. Select the object again.");
+            await Assert.That(window.Explorer.ErrorMessage).IsEqualTo(window.Inspector.ErrorMessage);
+        }
+    }
+
+    [Test]
     public async Task RunAction_ObjectOfDetails_ShowsNoIdentifier(CancellationToken cancellationToken)
     {
         // Arrange
@@ -156,6 +178,25 @@ internal sealed class UnknownObjectTests
 
         // Assert
         await Assert.That(details.ActionFailure).IsEqualTo("Select the object again.");
+    }
+
+    [Test]
+    public async Task Delete_ElementOfTree_ShowsNoTextAboutViews(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0]);
+        await window.WaitForMembersAsync(cancellationToken);
+
+        // Act
+        await ForgetAsync(desktop, [..(await window.Explorer.DescribeSelectionAsync()).Select(static rowObject => rowObject.ObjectId)], cancellationToken);
+        window.Explorer.DeleteCommand.Execute(null);
+        await window.WaitAsync(() => window.FindVisible<ContentDialog>().Any(), cancellationToken);
+        window.Click(window.FindVisible<ContentDialog>().Single().FindVisible<Button>().Single(static button => button.Content is "Delete"));
+        await window.WaitAsync(() => window.Explorer.ErrorMessage is not null, cancellationToken);
+
+        // Assert
+        await Assert.That(window.Explorer.ErrorMessage).IsEqualTo("Select the object again.");
     }
 
     [Test]

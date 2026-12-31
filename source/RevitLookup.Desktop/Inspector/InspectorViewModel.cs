@@ -645,7 +645,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
             var objectIds = await _objectReader.RunActionAsync(command.ObjectId, command.Action.Id, CancellationToken.None);
 
             step?.OpenResult(command.Action, objectIds);
-        });
+        }, exception => exception.GetPartMessage(command.Action.Name));
     }
 
     /// <summary>
@@ -663,7 +663,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     [RelayCommand]
     private Task RestoreValueAsync(DeclaredRow member)
     {
-        return RunAsync(member.RestoreAsync);
+        return RunAsync(member.RestoreAsync, exception => exception.GetPartMessage(member.Name));
     }
 
     [RelayCommand]
@@ -708,7 +708,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
                 SelectionSending?.Invoke(this, objects);
                 await send(Array.ConvertAll(objects, static inspectedObject => inspectedObject.ObjectId), CancellationToken.None);
             }
-        });
+        }, static exception => exception.SelectionMessage);
     }
 
     private async Task<IReadOnlyList<InspectedObject>> DescribeRowsAsync()
@@ -716,7 +716,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
         return RequestedPath is [.., var step] ? await step.DescribeSelectionAsync(includesUnread: true, CancellationToken.None) : [];
     }
 
-    private async Task RunAsync(Func<Task> operation)
+    private async Task RunAsync(Func<Task> operation, Func<RemoteRpcException, string>? describeFailure = null)
     {
         ErrorMessage = null;
 
@@ -730,7 +730,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
         catch (RemoteRpcException exception)
         {
             LogRequestFailed(_logger, exception);
-            ErrorMessage = exception.UserMessage;
+            ErrorMessage = describeFailure?.Invoke(exception) ?? exception.UserMessage;
         }
     }
 

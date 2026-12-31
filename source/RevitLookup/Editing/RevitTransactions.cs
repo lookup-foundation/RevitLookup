@@ -47,7 +47,7 @@ internal sealed class RevitTransactions : IRevitTransactions<Document>
 
         if (transaction.Commit() is not TransactionStatus.Committed)
         {
-            throw new ContractException(new RevitRejectedError { Messages = failures.Errors });
+            throw RejectedChange.CreateRollbackException(failures.Errors);
         }
 
         return failures.Warnings;

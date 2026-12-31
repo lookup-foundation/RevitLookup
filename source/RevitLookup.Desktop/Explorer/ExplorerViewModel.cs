@@ -1482,7 +1482,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
             {
                 OpenCommand.Execute(objectIds);
             }
-        }, cancellationToken);
+        }, cancellationToken, exception => exception.GetPartMessage(command.Action.Name));
     }
 
     /// <summary>
@@ -1534,7 +1534,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
                 IgnoreSelection(objects);
                 await send(GetObjectIds(objects), token);
             }
-        }, cancellationToken);
+        }, cancellationToken, static exception => exception.SelectionMessage);
     }
 
     /// <summary>
@@ -1789,7 +1789,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     ///     Runs requests and shows the message of a failure.
     /// </summary>
     /// <returns><see langword="false" /> if a request failed; otherwise, <see langword="true" />.</returns>
-    private async Task<bool> RunAsync(Func<CancellationToken, Task> operation, CancellationToken cancellationToken)
+    private async Task<bool> RunAsync(Func<CancellationToken, Task> operation, CancellationToken cancellationToken, Func<RemoteRpcException, string>? describeFailure = null)
     {
         try
         {
@@ -1806,7 +1806,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
         {
             LogRequestFailed(_logger, exception);
             CanReload = false;
-            ErrorMessage = exception.UserMessage;
+            ErrorMessage = describeFailure?.Invoke(exception) ?? exception.UserMessage;
 
             return false;
         }

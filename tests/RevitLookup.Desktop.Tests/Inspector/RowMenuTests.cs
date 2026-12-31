@@ -109,6 +109,23 @@ internal sealed class RowMenuTests
     }
 
     [Test]
+    public async Task ShowInRevit_ElementType_NamesTheLimitOfViews(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0]);
+        await window.WaitForMembersAsync(cancellationToken);
+        window.Select("WallType");
+
+        // Act
+        window.Press(PhysicalKey.F7);
+        await window.WaitAsync(() => window.Inspector.ErrorMessage is not null, cancellationToken);
+
+        // Assert
+        await Assert.That(window.Inspector.ErrorMessage).IsEqualTo("Revit selects and shows only the objects that a view contains.");
+    }
+
+    [Test]
     public async Task Open_MemberWithoutCode_HasNoExpression(CancellationToken cancellationToken)
     {
         // Arrange
