@@ -10,12 +10,13 @@ namespace Installer.Updater;
 ///     Installs the downloaded update after the end of the background process.
 /// </summary>
 /// <param name="commandLine">The arguments of the background process.</param>
+/// <param name="store">The folder with the package and the result.</param>
 /// <param name="signatures">The verifier of the publisher.</param>
 /// <param name="windowsInstaller">The program that installs the package.</param>
-/// <param name="isRevitOpen">The function that finds an open Revit of the same version.</param>
+/// <param name="processes">The open Revit processes of the same version.</param>
 /// <param name="logger">The logger of the installation.</param>
 /// <remarks>The updater runs outside the folders that Windows Installer replaces. The next background process reads its result.</remarks>
-internal sealed partial class UpdateInstaller(UpdaterCommandLine commandLine, ISignatureVerifier signatures, IWindowsInstaller windowsInstaller, Func<bool> isRevitOpen, ILogger logger)
+internal sealed partial class UpdateInstaller(UpdaterCommandLine commandLine, UpdateStore store, ISignatureVerifier signatures, IWindowsInstaller windowsInstaller, RevitProcesses processes, ILogger<UpdateInstaller> logger)
 {
     /// <summary>
     ///     The exit code of the updater if it didn't start Windows Installer.
@@ -41,9 +42,8 @@ internal sealed partial class UpdateInstaller(UpdaterCommandLine commandLine, IS
             return Failure;
         }
 
-        var folder = Path.GetDirectoryName(commandLine.PackagePath)!;
-        var result = Install(Path.Combine(folder, LogFileName));
-        new UpdateStore(folder, logger).WriteResult(result);
+        var result = Install(Path.Combine(store.Folder, LogFileName));
+        store.WriteResult(result);
         LogCompleted(result.ExitCode, result.IsPostponed);
 
         return result.ExitCode ?? Failure;
@@ -51,7 +51,7 @@ internal sealed partial class UpdateInstaller(UpdaterCommandLine commandLine, IS
 
     private InstallationResult Install(string logPath)
     {
-        if (!WaitForBackgroundProcess() || isRevitOpen())
+        if (!WaitForBackgroundProcess() || processes.IsAnyOpen())
         {
             return new InstallationResult { IsPostponed = true };
         }
@@ -77,7 +77,7 @@ internal sealed partial class UpdateInstaller(UpdaterCommandLine commandLine, IS
                 {
                     WindowsInstaller.InstallationAlreadyRunning or WindowsInstaller.SuccessRestartRequired => true,
                     // A person can open Revit while Windows Installer asks for the administrator rights
-                    WindowsInstaller.InstallationFailure => isRevitOpen(),
+                    WindowsInstaller.InstallationFailure => processes.IsAnyOpen(),
                     _ => false
                 }
             };
