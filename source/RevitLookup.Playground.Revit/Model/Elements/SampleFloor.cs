@@ -12,7 +12,6 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using Bogus;
 using RevitLookup.Playground.Revit.Model.Building;
 using RevitLookup.Playground.Revit.Model.Geometry;
 
@@ -36,19 +35,6 @@ internal sealed class SampleFloor(SampleDocument document, SampleCategory catego
     ///     Gets the thickness of the floor.
     /// </summary>
     public double ThicknessMillimeters => FloorLayout.GetThickness(Name) * 1000;
-
-    /// <summary>
-    ///     Gets the direction of the span in the plan in radians.
-    /// </summary>
-    public double SpanDirection
-    {
-        get
-        {
-            var random = CreateRandom("SpanDirectionAngle");
-
-            return SampleGeometry.Round(random.ArrayElement([PlanMotion.QuarterTurn, BuildingPart.Wing.Motion.Angle]).OrDefault(random.Faker, 0.5f));
-        }
-    }
 
     /// <inheritdoc />
     protected override Element CreateObject()

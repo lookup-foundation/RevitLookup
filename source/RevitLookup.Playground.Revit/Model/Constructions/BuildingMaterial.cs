@@ -18,17 +18,5 @@ namespace RevitLookup.Playground.Revit.Model.Constructions;
 ///     Represents a material of the building.
 /// </summary>
 /// <param name="Name">The name of the material.</param>
-/// <param name="Class">The class in the material browser of Revit.</param>
 /// <param name="Color">The color in the form <c>#RRGGBB</c>.</param>
-internal sealed record BuildingMaterial(string Name, string Class, string Color)
-{
-    /// <summary>
-    ///     Gets or initializes the transparency in percent.
-    /// </summary>
-    public int Transparency { get; init; }
-
-    /// <summary>
-    ///     Gets a value indicating whether the material has a polished surface.
-    /// </summary>
-    public bool IsGlossy => Class is "Glass" or "Metal" or "Ceramic" or "Liquid";
-}
+internal sealed record BuildingMaterial(string Name, string Color);

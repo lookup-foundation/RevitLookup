@@ -14,7 +14,6 @@
 
 using System.Collections.ObjectModel;
 using Autodesk.Windows;
-using Bogus;
 
 namespace RevitLookup.Playground.Revit.Model.Session;
 
@@ -56,40 +55,6 @@ internal static class SampleRibbon
     public static string CreateIdentifier(string title)
     {
         return $"ID_{title.ToUpperInvariant().Replace(' ', '_')}";
-    }
-
-    /// <summary>
-    ///     Creates the letters that select a component after the key Alt.
-    /// </summary>
-    /// <param name="title">The title of the component.</param>
-    /// <returns>The letters.</returns>
-    public static string CreateKeyTip(string title)
-    {
-        return string.Concat(title.Where(char.IsAsciiLetter).Take(2)).ToUpperInvariant();
-    }
-
-    /// <summary>
-    ///     Finds the keys of a button.
-    /// </summary>
-    /// <param name="title">The title of the button.</param>
-    /// <returns>The keys, or <see langword="null" /> if the button has none.</returns>
-    public static string? FindShortcut(string title)
-    {
-        var random = SampleRandom.Create($"Ribbon/{title}/Shortcut");
-
-        return CreateKeyTip(title).OrNull(random.Faker, 0.6f);
-    }
-
-    /// <summary>
-    ///     Selects the parts of a panel that ignore the width of the window.
-    /// </summary>
-    /// <param name="title">The title of the panel.</param>
-    /// <returns>The parts. Most of the panels have none.</returns>
-    public static RibbonResizeStyles GetResizeStyle(string title)
-    {
-        var random = SampleRandom.Create($"Ribbon/{title}/ResizeStyle");
-
-        return random.Enum<RibbonResizeStyles>().OrDefault(random.Faker, 0.6f);
     }
 
     private static RibbonItem[] CreateItems(IReadOnlyList<string> buttons)

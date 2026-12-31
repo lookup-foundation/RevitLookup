@@ -26,7 +26,7 @@ namespace RevitLookup.Desktop.Tests.Events;
 [TestExecutor<HeadlessTestExecutor>]
 internal sealed class EventTableTests
 {
-    private static readonly string[] Names = ["DocumentSynchronizedWithCentral", "DocumentSaved", "FileExported", "DocumentClosing"];
+    private static readonly string[] Names = ["DocumentOpened", "DocumentSaved", "FileExported", "DocumentClosing"];
     private static readonly string?[] Callers = ["DoorTools.RenumberCommand.Execute", null, "WallTools.JoinCommand.Execute"];
 
     [Test]

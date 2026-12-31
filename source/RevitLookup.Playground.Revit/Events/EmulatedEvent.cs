@@ -34,10 +34,7 @@ internal sealed class EmulatedEvent(string name)
     ///     The events that a handler can cancel, according to the documentation of the Revit API.
     /// </summary>
     private static readonly FrozenSet<string> CancellableEvents =
-    [
-        "DocumentClosing", "DocumentCreating", "DocumentOpening", "DocumentPrinting", "DocumentReloadingLatest", "DocumentSaving", "DocumentSavingAs", "DocumentSynchronizingWithCentral",
-        "ElementTypeDuplicating", "FamilyLoadingIntoDocument", "FileExporting", "FileImporting", "ViewsExportingByContext"
-    ];
+    ["DocumentClosing", "DocumentSaving", "FileExporting"];
 
     /// <summary>
     ///     Gets the full name of the event.

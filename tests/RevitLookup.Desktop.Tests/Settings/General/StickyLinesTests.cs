@@ -84,6 +84,7 @@ internal sealed class StickyLinesTests
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Addin.Revit.Session.ActiveDocument!.GetElements("Materials")[^1]);
+        window.Resize(WindowPlacement.MinimumWidth, WindowPlacement.MinimumHeight);
         await window.WaitForObjectAsync(cancellationToken);
         ((ScrollViewer)window.RowList.Scroll!).ScrollToEnd();
         ConnectedDesktop.Settle();

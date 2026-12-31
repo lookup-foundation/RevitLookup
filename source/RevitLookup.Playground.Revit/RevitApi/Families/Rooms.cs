@@ -27,22 +27,12 @@ namespace Autodesk.Revit.DB
             m_proxy = record;
         }
 
-        public string Number { get => m_proxy.Read(SampleCategory.GetRoomNumber(m_proxy.Index)); set => m_proxy.Set(value); }
         public double Area => SampleGeometry.ToSquareFeet(m_proxy.Solid.Section.Area);
-        public double Perimeter => SampleGeometry.ToFeet(m_proxy.Solid.Section.Perimeter);
-        public Level? Level => m_proxy.FindLevel()?.Object as Level;
-        public SpatialElementType SpatialElementType => SpatialElementType.Room;
-        public XYZ GetDefaultLocation() => SampleGeometry.CreatePoint(m_proxy.Geometry!.Position!.Value);
         public IList<IList<BoundarySegment>> GetBoundarySegments(SpatialElementBoundaryOptions options) => [.. m_proxy.Solid.Section.Loops.Select(loop => (IList<BoundarySegment>)[.. loop.Select(curve => new BoundarySegment(m_proxy.Solid.Frame.Place(curve)))])];
     }
 
     /// <summary>The line of the walls that bounds a room.</summary>
-    public class SpatialElementBoundaryOptions
-    {
-        internal (SpatialElementBoundaryLocation Location, bool StoreFreeBoundaryFaces) m_proxy;
-        public SpatialElementBoundaryLocation SpatialElementBoundaryLocation { get => m_proxy.Location; set => m_proxy.Location = value; }
-        public bool StoreFreeBoundaryFaces { get => m_proxy.StoreFreeBoundaryFaces; set => m_proxy.StoreFreeBoundaryFaces = value; }
-    }
+    public class SpatialElementBoundaryOptions;
 
     /// <summary>A part of the boundary of a room.</summary>
     public class BoundarySegment : IDisposable
@@ -55,7 +45,6 @@ namespace Autodesk.Revit.DB
         }
 
         public ElementId ElementId => ElementId.InvalidElementId;
-        public ElementId LinkElementId => ElementId.InvalidElementId;
         public Curve GetCurve() => Curve.Create(m_proxy, element: null);
         public void Dispose() { }
     }
@@ -70,11 +59,6 @@ namespace Autodesk.Revit.DB.Architecture
         {
         }
 
-        public double Volume => SampleGeometry.ToCubicFeet(m_proxy.Solid.Volume);
-        public double UnboundedHeight => SampleGeometry.ToFeet(m_proxy.Solid.Length);
-        public double BaseOffset { get => m_proxy.Read(0d); set => m_proxy.Set(value); }
-        public Level? UpperLimit => Level;
         public GeometryElement ClosedShell => new(m_proxy, m_proxy.Solid);
-        public bool IsPointInRoom(XYZ point) => m_proxy.Solid.Section.Contains(SampleGeometry.ToPlanPoint(point));
     }
 }

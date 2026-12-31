@@ -140,7 +140,6 @@ internal sealed class UnitSystemTests
 
     [Test]
     [Arguments("Parameters")]
-    [Arguments("ParametersMap")]
     [Arguments("GetOrderedParameters()")]
     public async Task UnitSystem_Change_AppliesToEachListOfParameters(string memberName, CancellationToken cancellationToken)
     {

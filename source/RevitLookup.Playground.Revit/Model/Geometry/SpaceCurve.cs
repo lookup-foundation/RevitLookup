@@ -49,19 +49,6 @@ internal sealed record SpaceCurve(IReadOnlyList<SpacePoint> Points, double Lengt
     }
 
     /// <summary>
-    ///     Computes the distance from the start of a line to the projection of a point.
-    /// </summary>
-    /// <param name="point">The point.</param>
-    /// <returns>The distance in meters.</returns>
-    public double GetDistance(SpacePoint point)
-    {
-        var direction = (End - Start).Normalize();
-        var difference = point - Start;
-
-        return difference.X * direction.X + difference.Y * direction.Y + difference.Z * direction.Z;
-    }
-
-    /// <summary>
     ///     Creates the same curve in the opposite direction.
     /// </summary>
     /// <returns>The curve.</returns>

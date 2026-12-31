@@ -12,8 +12,6 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using RevitLookup.Playground.Revit.Model.Elements;
-using RevitLookup.Playground.Revit.Model.Elements.Members;
 
 namespace Autodesk.Revit.DB;
 
@@ -21,16 +19,4 @@ namespace Autodesk.Revit.DB;
 public static class DocumentValidation
 {
     public static bool CanDeleteElement(Document document, ElementId elementId) => document.m_proxy.FindElement(elementId.Value) is { CanBeDeleted: true };
-}
-
-/// <summary>The joints of the geometry.</summary>
-public static class JoinGeometryUtils
-{
-    public static ICollection<ElementId> GetJoinedElements(Document document, Element element) => ElementValues.FindJoinedElements(element.m_proxy).Select(static joinedElement => joinedElement.ObjectId).ToList();
-}
-
-/// <summary>The work of several people in one model.</summary>
-public static class WorksharingUtils
-{
-    public static CheckoutStatus GetCheckoutStatus(Document document, ElementId elementId) => CheckoutStatus.NotOwned;
 }

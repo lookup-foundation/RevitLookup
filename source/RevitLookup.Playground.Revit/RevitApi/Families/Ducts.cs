@@ -22,24 +22,12 @@ public class Duct : MEPCurve
     internal Duct(SampleDuct record) : base(record)
     {
     }
-
-    public DuctType? DuctType => m_proxy.ElementType?.Object as DuctType;
 }
 
 /// <summary>A type of a duct.</summary>
-public class DuctType : MEPCurveType
+public class DuctType : ElementType
 {
     internal DuctType(SampleElement record) : base(record)
     {
     }
-}
-
-/// <summary>A system of ducts.</summary>
-public class MechanicalSystem : MEPSystem
-{
-    internal MechanicalSystem(SampleElement record) : base(record)
-    {
-    }
-
-    public bool IsWellConnected => m_proxy.CreateRandom("IsWellConnected").Bool(0.8f);
 }

@@ -32,9 +32,8 @@ namespace RevitLookup.Desktop.Tests.Inspector.Members;
 internal sealed class OpenedParametersTests
 {
     [Test]
-    [Arguments("Parameters", 29)]
-    [Arguments("ParametersMap", 29)]
-    [Arguments("GetOrderedParameters()", 26)]
+    [Arguments("Parameters", 28)]
+    [Arguments("GetOrderedParameters()", 25)]
     public async Task Open_MemberWithParameters_ShowsTheirValues(string member, int expectedCount, CancellationToken cancellationToken)
     {
         // Arrange
@@ -82,8 +81,8 @@ internal sealed class OpenedParametersTests
         await window.WaitAsync(() => step is { Failure: null, IsLoading: false }, cancellationToken);
 
         // Assert
-        await Assert.That(countTexts.Distinct()).IsEquivalentTo(["", "26 parameters"], CollectionOrdering.Matching);
-        await Assert.That(step.CountText).IsEqualTo("26 parameters");
+        await Assert.That(countTexts.Distinct()).IsEquivalentTo(["", "25 parameters"], CollectionOrdering.Matching);
+        await Assert.That(step.CountText).IsEqualTo("25 parameters");
     }
 
     [Test]
@@ -107,7 +106,7 @@ internal sealed class OpenedParametersTests
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(window.Inspector.Path.Select(static step => step.Target.Name)).IsEquivalentTo([$"Wall {desktop.Walls[0].Id}", "Parameters (29)", "Base Constraint"], CollectionOrdering.Matching);
+            await Assert.That(window.Inspector.Path.Select(static step => step.Target.Name)).IsEquivalentTo([$"Wall {desktop.Walls[0].Id}", "Parameters (28)", "Base Constraint"], CollectionOrdering.Matching);
             await Assert.That(window.Members.Select(static member => member.Name)).Contains("Elevation");
         }
 
@@ -148,7 +147,7 @@ internal sealed class OpenedParametersTests
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(window.Inspector.Path.Select(static step => step.Target.Name)).IsEquivalentTo([$"Wall {desktop.Walls[0].Id}", "Parameters (29)"], CollectionOrdering.Matching);
+            await Assert.That(window.Inspector.Path.Select(static step => step.Target.Name)).IsEquivalentTo([$"Wall {desktop.Walls[0].Id}", "Parameters (28)"], CollectionOrdering.Matching);
             await Assert.That((window.Inspector.CurrentStep!.SelectedRow as MemberRow)?.Path).IsEqualTo("Parameters[\"ALL_MODEL_MARK\"]");
         }
     }
@@ -244,7 +243,7 @@ internal sealed class OpenedParametersTests
         await window.WaitAsync(() => window.GetMember("Mark").Text == "W-1", cancellationToken);
 
         // Assert
-        await Assert.That(window.Members).Count().IsEqualTo(29);
+        await Assert.That(window.Members).Count().IsEqualTo(28);
         await Assert.That(window.Inspector.CurrentStep!.SelectedRow?.Name).IsEqualTo("Mark");
     }
 

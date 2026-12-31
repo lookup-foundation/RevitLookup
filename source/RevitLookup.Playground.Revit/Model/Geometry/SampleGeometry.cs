@@ -80,16 +80,6 @@ internal static class SampleGeometry
     }
 
     /// <summary>
-    ///     Converts a point of the Revit API to a point of the plan.
-    /// </summary>
-    /// <param name="point">The point in feet.</param>
-    /// <returns>The point in meters.</returns>
-    public static PlanPoint ToPlanPoint(XYZ point)
-    {
-        return new PlanPoint(SampleUnit.Millimeters.FromInternal(point.X) / MillimetersInMeter, SampleUnit.Millimeters.FromInternal(point.Y) / MillimetersInMeter);
-    }
-
-    /// <summary>
     ///     Removes the errors of the calculations from a number.
     /// </summary>
     /// <param name="value">The number.</param>

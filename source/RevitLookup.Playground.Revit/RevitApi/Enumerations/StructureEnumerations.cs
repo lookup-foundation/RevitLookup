@@ -14,11 +14,5 @@
 
 namespace Autodesk.Revit.DB.Structure;
 
-/// <summary>The structural material of a family.</summary>
-public enum StructuralMaterialType { Undefined, Steel, Concrete, Wood, Other, PrecastConcrete, Generic, Aluminum }
-
-/// <summary>The structural role of an instance.</summary>
-public enum StructuralType { NonStructural, Beam, Brace, Column, Footing, UnknownFraming }
-
 /// <summary>The structural usage of a wall.</summary>
 public enum StructuralWallUsage { NonBearing, Bearing, Shear, Combined }

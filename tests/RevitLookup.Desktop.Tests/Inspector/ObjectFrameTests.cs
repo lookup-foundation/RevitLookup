@@ -282,7 +282,7 @@ internal sealed class ObjectFrameTests
         var window = await OpenWallAsync(desktop, cancellationToken);
         var profiler = window.OpenProfiler();
         var rows = profiler.Members.ToArray();
-        window.BottomTable.ScrollIntoView(rows[40], column: null);
+        window.BottomTable.ScrollIntoView(rows[^1], column: null);
         ConnectedDesktop.Settle();
         var firstRow = FindFirstVisibleRow(window);
         profiler.SelectedMember = profiler.Members.Single(member => member.Name is "Width");

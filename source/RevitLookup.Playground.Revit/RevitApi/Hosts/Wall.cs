@@ -63,7 +63,6 @@ public class WallType : HostObjAttributes
     }
 
     public WallKind Kind => Enum.Parse<WallKind>($"{WallConstructions.Find(m_proxy.Name)!.Kind}");
-    public WallFunction Function { get => m_proxy.Read(ElementTypeValues.GetWallFunction(m_proxy.Name)); set => m_proxy.Set(value); }
     public double Width => SampleGeometry.ToFeet(WallStructure.GetWidth(m_proxy.Name) / 1000);
 }
 
@@ -72,13 +71,6 @@ public static class WallUtils
 {
     public static bool IsWallJoinAllowedAtEnd(Wall wall, int end) => wall.m_proxy.Read(wall.m_proxy.CreateRandom($"JoinAllowed/{end}").Bool(0.93f), $"JoinAllowed/{end}");
     public static void AllowWallJoinAtEnd(Wall wall, int end) => wall.m_proxy.Set(true, $"JoinAllowed/{end}");
-    public static void DisallowWallJoinAtEnd(Wall wall, int end) => wall.m_proxy.Set(false, $"JoinAllowed/{end}");
-}
-
-/// <summary>A wall on the face of a mass.</summary>
-public static class FaceWall
-{
-    public static bool IsWallTypeValidForFaceWall(Document document, ElementId wallType) => document.GetElement(wallType) is WallType { Kind: not WallKind.Stacked };
 }
 
 /// <summary>The lines and the panels of a curtain wall.</summary>
@@ -94,8 +86,4 @@ public class CurtainGrid : APIObject
     public int NumPanels => m_proxy.Document.GetPanels(m_proxy).Count();
     public int NumULines => CurtainPanelLayout.GetGrid(m_proxy).Rows - 1;
     public int NumVLines => CurtainPanelLayout.GetGrid(m_proxy).Columns - 1;
-    public CurtainGridAlignType Grid1Justification { get => m_proxy.Read(m_proxy.CreateRandom("Grid1Justification").Enum<CurtainGridAlignType>()); set => m_proxy.Set(value); }
-    public ICollection<ElementId> GetPanelIds() => [.. m_proxy.Document.GetPanels(m_proxy).Select(static panel => panel.ObjectId)];
-    public ICollection<ElementId> GetUGridLineIds() => [.. Enumerable.Range(0, NumULines).Select(number => ProjectElement.GetGridLine(m_proxy, number).ObjectId)];
-    public ICollection<ElementId> GetMullionIds() => [];
 }

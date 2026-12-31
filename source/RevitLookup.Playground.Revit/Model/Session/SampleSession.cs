@@ -27,11 +27,6 @@ namespace RevitLookup.Playground.Revit.Model.Session;
 internal sealed class SampleSession
 {
     /// <summary>
-    ///     The handle of the window of the emulated Revit, which no window of the computer has.
-    /// </summary>
-    public const int MainWindowHandle = 1_312_466;
-
-    /// <summary>
     ///     The shortest time that a timer measures. The default resolution of a timer in Windows is 15.6 ms.
     /// </summary>
     private static readonly TimeSpan TimerResolution = TimeSpan.FromMilliseconds(16);

@@ -13,8 +13,6 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using System.Collections.ObjectModel;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
 using Bogus;
 using RevitLookup.Playground.Revit.Model;
 using RevitLookup.Playground.Revit.Model.Session;
@@ -25,7 +23,6 @@ namespace Autodesk.Windows
     public static class ComponentManager
     {
         public static RibbonControl Ribbon { get; } = new();
-        public static IntPtr ApplicationWindow => SampleSession.MainWindowHandle;
     }
 
     /// <summary>The ribbon of the main window.</summary>
@@ -33,7 +30,6 @@ namespace Autodesk.Windows
     {
         internal readonly ReadOnlyCollection<RibbonTab> m_proxy = SampleRibbon.CreateTabs();
         public IList<RibbonTab> Tabs => m_proxy;
-        public RibbonTab ActiveTab => m_proxy[0];
     }
 
     /// <summary>A tab of the ribbon.</summary>
@@ -48,10 +44,6 @@ namespace Autodesk.Windows
 
         public string Title => m_proxy.Title;
         public string Id => SampleRibbon.CreateIdentifier(Title);
-        public string KeyTip => SampleRibbon.CreateKeyTip(Title);
-        public string? Description => null;
-        public bool IsVisible => true;
-        public bool IsContextualTab => Title == "Modify";
         public IList<RibbonPanel> Panels => m_proxy.Panels;
     }
 
@@ -67,9 +59,6 @@ namespace Autodesk.Windows
 
         public string? UID => SampleRibbon.CreateIdentifier(m_proxy.Title).OrNull(SampleRandom.Create($"Ribbon/{m_proxy.Title}/{nameof(UID)}").Faker, 0.75f);
         public RibbonPanelSource Source => m_proxy;
-        public RibbonResizeStyles ResizeStyle => SampleRibbon.GetResizeStyle(m_proxy.Title);
-        public bool IsEnabled => true;
-        public bool IsFloating => false;
     }
 
     /// <summary>The content of a panel.</summary>
@@ -101,17 +90,6 @@ namespace Autodesk.Windows
         public string Text => m_proxy.Title;
         public string TextOverride => m_proxy.Title;
         public string Id => SampleRibbon.CreateIdentifier(Text);
-        public string? Description => null;
-        public string KeyTip => SampleRibbon.CreateKeyTip(Text);
-        public RibbonItemSize Size => m_proxy.IsLarge ? RibbonItemSize.Large : RibbonItemSize.Standard;
-        public bool ShowText => m_proxy.IsLarge;
-        public bool IsVisible => true;
-        public double Width => m_proxy.IsLarge ? 32 : 16;
-        public double MaxHeight => double.PositiveInfinity;
-        public double MinHeight => double.NaN;
-        public ImageSource Image => new BitmapImage(new SampleImage(16, 16));
-        public ImageSource LargeImage => new BitmapImage(new SampleImage(32, 32));
-        public object ToolTip => new RibbonToolTip(this);
     }
 
     /// <summary>A button that starts a command.</summary>
@@ -127,7 +105,7 @@ namespace Autodesk.Windows
     {
         internal new readonly RibbonItem[] m_proxy;
 
-        internal RibbonRowPanel(RibbonItem[] items) : base("", isLarge: false)
+        internal RibbonRowPanel(RibbonItem[] items) : base(string.Empty, isLarge: false)
         {
             m_proxy = items;
         }
@@ -136,54 +114,13 @@ namespace Autodesk.Windows
     }
 
     /// <summary>A line between two buttons.</summary>
-    public class RibbonSeparator() : RibbonItem("", isLarge: false);
+    public class RibbonSeparator() : RibbonItem(string.Empty, isLarge: false);
 
     /// <summary>The start of the next row of buttons.</summary>
-    public class RibbonRowBreak() : RibbonItem("", isLarge: false);
+    public class RibbonRowBreak() : RibbonItem(string.Empty, isLarge: false);
 
     /// <summary>The start of the hidden part of a panel.</summary>
-    public class RibbonPanelBreak() : RibbonItem("", isLarge: false);
-
-    /// <summary>The text of a hint.</summary>
-    public abstract class RibbonToolTipBase
-    {
-        internal readonly RibbonItem m_proxy;
-
-        private protected RibbonToolTipBase(RibbonItem item)
-        {
-            m_proxy = item;
-        }
-
-        public string Title => m_proxy.Text;
-        public object Content => $"Starts the command {m_proxy.Text}.";
-    }
-
-    /// <summary>The hint of a button.</summary>
-    public class RibbonToolTip : RibbonToolTipBase
-    {
-        internal RibbonToolTip(RibbonItem item) : base(item)
-        {
-        }
-
-        public string Command => m_proxy.Id;
-        public string? Shortcut => SampleRibbon.FindShortcut(m_proxy.Text);
-        public bool IsProgressive => false;
-    }
-
-    /// <summary>The size of a button.</summary>
-    public enum RibbonItemSize { Standard, Large }
-
-    /// <summary>The parts of a panel that ignore the width of the window.</summary>
-    public enum RibbonResizeStyles
-    {
-        None = 0,
-        NeverResizeItemWidth = 2,
-        NeverHideText = 4,
-        NeverChangeImageSize = 8,
-        NeverCollapsePanel = 16,
-        NeverTrimTitle = 32,
-        NeverCollapseItem = 64
-    }
+    public class RibbonPanelBreak() : RibbonItem(string.Empty, isLarge: false);
 }
 
 namespace Autodesk.Revit.UI
@@ -210,17 +147,6 @@ namespace Autodesk.Revit.UI
         {
             m_proxy = text;
         }
-
-        public string ItemText => m_proxy;
-    }
-}
-
-namespace UIFrameworkServices
-{
-    /// <summary>The keyboard shortcuts of the commands.</summary>
-    public static class KeyboardShortcutService
-    {
-        public static string? getShortcutRep(string commandId) => SampleCommands.FindShortcut(commandId);
     }
 }
 
@@ -244,8 +170,7 @@ namespace System.Windows.Media
     public abstract class Brush
     {
         public double Opacity { get; set; } = 1;
-        public bool IsFrozen { get; private set; }
-        public void Freeze() => IsFrozen = true;
+        public void Freeze() { }
         public bool CheckAccess() => true;
     }
 

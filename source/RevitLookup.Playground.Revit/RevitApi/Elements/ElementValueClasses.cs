@@ -19,21 +19,7 @@ namespace Autodesk.Revit.DB;
 /// <summary>An object of the Revit API that Revit owns.</summary>
 public abstract class APIObject : IDisposable
 {
-    public virtual bool IsReadOnly => false;
     public void Dispose() { }
-}
-
-/// <summary>The type of a change of an element that starts an updater.</summary>
-public sealed class ChangeType
-{
-    internal readonly ElementId m_proxy;
-
-    internal ChangeType(ElementId parameterId)
-    {
-        m_proxy = parameterId;
-    }
-
-    public override string ToString() => $"Parameter {m_proxy}";
 }
 
 /// <summary>The identifier of a workset.</summary>

@@ -141,7 +141,7 @@ internal sealed class InspectorViewTests
 
         using (Assert.Multiple())
         {
-            await Assert.That(visibleMembers.Select(member => member.Name)).Contains("AssemblyInstanceId");
+            await Assert.That(visibleMembers.Select(member => member.Name)).Contains("GroupId");
             await Assert.That(visibleMembers.Select(member => member.Name)).DoesNotContain("Width");
             await Assert.That(window.GetMember("Width").IsUnread).IsTrue();
         }
@@ -152,20 +152,20 @@ internal sealed class InspectorViewTests
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-        var duct = GetRoundDuct(desktop);
+        var wall = GetWalls(desktop)[0];
 
         // Act
-        var window = await desktop.RequestWindowAsync(cancellationToken, duct);
+        var window = await desktop.RequestWindowAsync(cancellationToken, wall);
         await window.WaitForMembersAsync(cancellationToken);
 
         // Assert
-        var badge = window.FindListRow("Width").FindVisible<Badge>().Single();
+        var badge = window.FindListRow("GetExternalFileReference()").FindVisible<Badge>().Single();
 
         using (Assert.Multiple())
         {
             await Assert.That(badge.Content).IsEqualTo("InvalidOperationException");
-            await Assert.That(ToolTip.GetTip(badge)).IsEqualTo("The MEP curve's shape is not rectangular.");
-            await Assert.That(window.FindListRow("DuctType").FindVisible<TextBlock>().Select(text => text.Text)).Contains($"{duct.ElementType!.Name}, ID{duct.ElementType.Id}");
+            await Assert.That(ToolTip.GetTip(badge)).IsEqualTo("This Element does not represent an external file.");
+            await Assert.That(window.FindListRow("WallType").FindVisible<TextBlock>().Select(text => text.Text)).Contains($"{wall.ElementType!.Name}, ID{wall.ElementType.Id}");
         }
     }
 
@@ -269,7 +269,7 @@ internal sealed class InspectorViewTests
         // Arrange
         var timeProvider = new DelayTimeProvider();
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: timeProvider);
-        desktop.Addin.Revit.Session.MemberDelay = new SlowMembers(SlowMemberDuration, "AssemblyInstanceId", "GetMaterialArea");
+        desktop.Addin.Revit.Session.MemberDelay = new SlowMembers(SlowMemberDuration, "GroupId", "GetMaterialArea");
         var window = await desktop.RequestWindowAsync(cancellationToken, GetWalls(desktop)[0]);
         window.Resize(width: 1200, height: 700);
         await window.WaitAsync(() => timeProvider.HasStarted(SlowMemberDuration), cancellationToken);
@@ -282,7 +282,7 @@ internal sealed class InspectorViewTests
 
         // Assert
         await Assert.That(window.VisibleRows[^1]).IsEqualTo(window.Inspector.CurrentStep!.Rows[^1]);
-        await Assert.That(window.GetMember("AssemblyInstanceId").IsUnread).IsTrue();
+        await Assert.That(window.GetMember("GroupId").IsUnread).IsTrue();
     }
 
     [Test]
@@ -292,7 +292,7 @@ internal sealed class InspectorViewTests
         var timeProvider = new DelayTimeProvider();
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: timeProvider);
         var document = await desktop.GetService<ObjectReader>().OpenAsync("Document", documentId: null, cancellationToken);
-        SlowDown(desktop, "AssemblyInstanceId");
+        SlowDown(desktop, "GroupId");
         var window = await desktop.RequestWindowAsync(cancellationToken, GetWalls(desktop)[0]);
         await window.WaitAsync(() => timeProvider.HasStarted(SlowMemberDuration), cancellationToken);
         var previousMembers = window.Members;
@@ -307,7 +307,7 @@ internal sealed class InspectorViewTests
         using (Assert.Multiple())
         {
             await Assert.That(window.Members.Select(member => member.Name)).Contains("Title");
-            await Assert.That(previousMembers.Single(member => member.Name == "AssemblyInstanceId").IsUnread).IsTrue().Because("the canceled request can't change a row");
+            await Assert.That(previousMembers.Single(member => member.Name == "GroupId").IsUnread).IsTrue().Because("the canceled request can't change a row");
             await Assert.That(previousMembers.Single(member => member.Name == "Width").IsUnread).IsTrue();
         }
     }
@@ -527,7 +527,7 @@ internal sealed class InspectorViewTests
         {
             await Assert.That(namesOfCollapsed).IsEquivalentTo(["Element", "HostObject"], CollectionOrdering.Matching);
             await Assert.That(selectedName).IsEqualTo("Element");
-            await Assert.That(window.Inspector.CurrentStep!.Rows[1].Name).IsEqualTo("AssemblyInstanceId");
+            await Assert.That(window.Inspector.CurrentStep!.Rows[1].Name).IsEqualTo("Category");
         }
     }
 
@@ -710,7 +710,7 @@ internal sealed class InspectorViewTests
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(window.GetMember("CrossSection").Text).IsEqualTo("Vertical");
+            await Assert.That(window.GetMember("UniqueId").Text).IsEqualTo(GetWalls(desktop)[0].UniqueId);
             await Assert.That(window.GetMember("GetHostWallId()").CanEvaluate).IsTrue();
             await Assert.That(window.Members).All(member => !member.IsPending);
         }
@@ -976,11 +976,6 @@ internal sealed class InspectorViewTests
     private static IEnumerable<string> CreateTexts(int count)
     {
         return Enumerable.Range(1, count).Select(static number => $"Element {number}");
-    }
-
-    private static SampleElement GetRoundDuct(ConnectedDesktop desktop)
-    {
-        return GetDocument(desktop).GetElements("Ducts").First(static duct => duct is SampleDuct { IsRound: true });
     }
 
     private static MemberRow[] GetFireCompartments(MainWindow window)

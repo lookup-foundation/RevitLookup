@@ -12,7 +12,6 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using Autodesk.Revit.DB.Architecture;
 
 namespace RevitLookup.Playground.Revit.Descriptors;
 
@@ -28,7 +27,7 @@ internal static class ElementDescriptors
         .Add<Element>(static element => Describe(element, members =>
         {
             members.Member(nameof(Element.GetDependentElements)).Resolve(() => element.GetDependentElements(null));
-            members.Member(nameof(Element.GetMaterialArea)).Resolve(() => SampleVariants.Create([.. element.GetMaterialIds(returnPaintMaterials: false)], materialId => element.Document.GetElement(materialId)!.Name, materialId => element.GetMaterialArea(materialId, usePaintMaterial: false)));
+            members.Member(nameof(Element.GetMaterialArea)).Resolve(() => SampleVariants.Create([.. element.GetMaterialIds(returnPaintMaterials: false)], materialId => element.Document.GetElement(materialId).Name, materialId => element.GetMaterialArea(materialId, usePaintMaterial: false)));
             members.Member("Geometry").Resolve(() => Variants.Values<GeometryElement>(2)
                 .Add(() => element[new Options()], "Active view")
                 .Add(() => element[new Options { DetailLevel = ViewDetailLevel.Fine }], "Model, Fine detail level"));

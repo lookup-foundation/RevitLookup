@@ -79,17 +79,6 @@ internal static partial class ApiIdentifiers
     }
 
     /// <summary>
-    ///     Returns the label of a parameter.
-    /// </summary>
-    /// <param name="parameter">The parameter.</param>
-    /// <returns>The label.</returns>
-    /// <exception cref="Autodesk.Revit.Exceptions.ArgumentException">Revit has no label for the parameter.</exception>
-    public static string GetLabel(BuiltInParameter parameter)
-    {
-        return Array.Find(Classes[ParameterClass], identifier => identifier.Value == (long)parameter)?.Label ?? throw new Autodesk.Revit.Exceptions.ArgumentException("The parameter has no label.");
-    }
-
-    /// <summary>
     ///     Finds the label of a category.
     /// </summary>
     /// <param name="category">The category.</param>

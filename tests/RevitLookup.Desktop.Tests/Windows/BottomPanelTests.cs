@@ -229,7 +229,7 @@ internal sealed class BottomPanelTests
         await window.WaitForMembersAsync(cancellationToken);
         var profiler = window.OpenProfiler();
         profiler.Sort(ProfilerColumn.Member);
-        window.BottomTable.ScrollIntoView(profiler.Members[40], column: null);
+        window.BottomTable.ScrollIntoView(profiler.Members[^1], column: null);
         ConnectedDesktop.Settle();
         var visibleRows = window.VisibleTableRows;
 
@@ -247,7 +247,7 @@ internal sealed class BottomPanelTests
             await Assert.That(revitProfiler).IsNotEqualTo(profiler);
             await Assert.That(window.FindVisible<ProfilerView>().Single().DataContext).IsEqualTo(profiler);
             await Assert.That(profiler.SortColumn).IsEqualTo(ProfilerColumn.Member);
-            await Assert.That(visibleRows).Contains(profiler.Members[40]);
+            await Assert.That(visibleRows).Contains(profiler.Members[^1]);
             await Assert.That(window.VisibleTableRows).IsEquivalentTo(visibleRows, CollectionOrdering.Matching);
         }
     }

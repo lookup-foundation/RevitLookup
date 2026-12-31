@@ -36,14 +36,12 @@ public class Parameter : APIObject
     public Guid GUID => m_proxy.Guid ?? throw new InvalidOperationException("This parameter is not a shared parameter.");
     public bool HasValue => m_proxy.ValueText is not null;
     public bool IsShared => m_proxy.Guid is not null;
-    public bool UserModifiable => m_proxy.Element is not null;
     public StorageType StorageType => m_proxy.StorageType;
-    public override bool IsReadOnly => m_proxy.IsReadOnly;
+    public bool IsReadOnly => m_proxy.IsReadOnly;
     public double AsDouble() => m_proxy.Value is SampleQuantity quantity ? quantity.InternalValue : 0;
     public int AsInteger() => m_proxy.Value is int number ? number : 0;
     public string? AsString() => m_proxy.Value as string;
     public string? AsValueString() => m_proxy.ValueText;
-    public ForgeTypeId GetUnitTypeId() => m_proxy.Value is SampleQuantity { Kind: var kind } ? m_proxy.Element!.Document.Units.GetUnit(kind).UnitTypeId : throw new InvalidOperationException("The parameter does not have a value with units.");
     public bool Set(string value) => m_proxy.Write(StorageType.String, value);
     public bool Set(int value) => m_proxy.Write(StorageType.Integer, value);
     public bool Set(double value) => m_proxy.Write(StorageType.Double, m_proxy.Value is SampleQuantity quantity ? quantity with { InternalValue = value } : value);
@@ -56,8 +54,6 @@ public class Parameter : APIObject
         _ => ElementId.InvalidElementId
     };
 
-    public bool ClearValue() => false;
-
     public bool SetValueString(string valueString)
     {
         if (m_proxy.Options is { } options)
@@ -69,24 +65,6 @@ public class Parameter : APIObject
                && m_proxy.Element!.Document.Units.TryParse(valueString, ProjectUnits.GetSpec(kind), out var value)
                && Set(value);
     }
-}
-
-/// <summary>The value of a parameter without its element.</summary>
-public class EvaluatedParameter : IDisposable
-{
-    internal readonly SampleParameter m_proxy;
-
-    internal EvaluatedParameter(SampleParameter record)
-    {
-        m_proxy = record;
-    }
-
-    public InternalDefinition Definition => new(m_proxy);
-    public StorageType StorageType => m_proxy.StorageType;
-    public bool HasValue => m_proxy.ValueText is not null;
-    public string? AsValueString(Document doc) => m_proxy.ValueText;
-    public string? AsValueString(Document doc, FormatOptions options) => m_proxy.ValueText;
-    public void Dispose() { }
 }
 
 /// <summary>The name and the type of a parameter.</summary>
@@ -111,9 +89,7 @@ public class InternalDefinition : Definition
     {
     }
 
-    public ElementId Id => m_proxy.Id;
     public BuiltInParameter BuiltInParameter => m_proxy.Identifier ?? BuiltInParameter.INVALID;
-    public bool Visible => m_proxy.IsVisible;
 }
 
 /// <summary>The parameters of an element.</summary>
@@ -127,22 +103,11 @@ public class ParameterSet : APIObject, IEnumerable
     }
 
     public int Size => m_proxy.Count;
-    public bool IsEmpty => Size == 0;
     public IEnumerator GetEnumerator() => m_proxy.Select(static parameter => parameter.Object).GetEnumerator();
 }
 
 /// <summary>The parameters of an element with their names.</summary>
-public class ParameterMap : APIObject, IEnumerable
+public abstract class ParameterMap : IEnumerable
 {
-    internal readonly IReadOnlyList<SampleParameter> m_proxy;
-
-    internal ParameterMap(IReadOnlyList<SampleParameter> parameters)
-    {
-        m_proxy = parameters;
-    }
-
-    public int Size => m_proxy.Count;
-    public bool IsEmpty => Size == 0;
-    public bool Contains(string key) => m_proxy.Any(parameter => parameter.Name == key);
-    public IEnumerator GetEnumerator() => m_proxy.Select(static parameter => parameter.Object).GetEnumerator();
+    public abstract IEnumerator GetEnumerator();
 }

@@ -12,7 +12,6 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using System.Runtime.CompilerServices;
 using RevitLookup.Playground.Revit.Model.Geometry;
 
 namespace Autodesk.Revit.DB;
@@ -32,19 +31,6 @@ public class Transform
     public XYZ BasisX => m_proxy.BasisX;
     public XYZ BasisY => m_proxy.BasisY;
     public XYZ BasisZ => XYZ.BasisZ;
-    public double Determinant => SampleGeometry.Round(BasisX.CrossProduct(BasisY).Z);
-    public bool HasReflection => Determinant < 0;
-    public bool IsIdentity => IsTranslation && Origin.IsZeroLength();
-    public bool IsTranslation => BasisX.IsAlmostEqualTo(XYZ.BasisX) && BasisY.IsAlmostEqualTo(XYZ.BasisY);
-
-    public Transform Inverse
-    {
-        get
-        {
-            var (inverseX, inverseY) = (new XYZ(BasisX.X, BasisY.X, 0), new XYZ(BasisX.Y, BasisY.Y, 0));
-            return new Transform((inverseX * Origin.X + inverseY * Origin.Y + XYZ.BasisZ * Origin.Z).Negate(), inverseX, inverseY);
-        }
-    }
 
     public XYZ OfPoint(XYZ point) => Origin + OfVector(point);
     public XYZ OfVector(XYZ vec) => BasisX * vec.X + BasisY * vec.Y + BasisZ * vec.Z;
@@ -63,11 +49,6 @@ public class BoundingBoxXYZ : APIObject
     public XYZ Min => m_proxy.Min;
     public XYZ Max => m_proxy.Max;
     public Transform Transform => Transform.Identity;
-    public bool Enabled => true;
-    [SpecialName] public XYZ get_Bounds(int bound) => bound == 0 ? Min : Max;
-    [SpecialName] public bool get_BoundEnabled(int bound, int dim) => true;
-    [SpecialName] public bool get_MinEnabled(int dim) => true;
-    [SpecialName] public bool get_MaxEnabled(int dim) => true;
 }
 
 /// <summary>A rectangle in the parameters of a surface or in the plane of a sheet.</summary>

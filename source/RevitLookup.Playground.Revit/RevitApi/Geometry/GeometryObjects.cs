@@ -16,7 +16,6 @@ using System.Collections;
 using System.Runtime.CompilerServices;
 using RevitLookup.Playground.Revit.Model;
 using RevitLookup.Playground.Revit.Model.Elements;
-using RevitLookup.Playground.Revit.Model.Elements.Members;
 using RevitLookup.Playground.Revit.Model.Geometry;
 
 namespace Autodesk.Revit.DB;
@@ -30,10 +29,6 @@ public abstract class GeometryObject : APIObject
     {
         m_proxy = element;
     }
-
-    public ElementId GraphicsStyleId => ElementId.InvalidElementId;
-    public bool IsElementGeometry => m_proxy is not null;
-    public Visibility Visibility => Visibility.Visible;
 }
 
 /// <summary>The geometry of an element in one view.</summary>
@@ -46,8 +41,6 @@ public class GeometryElement : GeometryObject, IEnumerable<GeometryObject>
         m_proxy = (element, solid);
     }
 
-    public Material? MaterialElement => null;
-    public BoundingBoxXYZ GetBoundingBox() => new(m_proxy.Solid.Box);
     public IEnumerator<GeometryObject> GetEnumerator() => new GeometryObject[] { new Solid(m_proxy.Element, m_proxy.Solid) }.AsEnumerable().GetEnumerator();
     IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
 }
@@ -63,11 +56,9 @@ public class Solid : GeometryObject
     }
 
     public double Volume => SampleGeometry.ToCubicFeet(m_proxy.Solid.Volume);
-    public double SurfaceArea => SampleGeometry.ToSquareFeet(m_proxy.Solid.SurfaceArea);
     public FaceArray Faces => new([.. m_proxy.Solid.Faces.Select(face => Face.Create(m_proxy.Element, face))]);
     public EdgeArray Edges => new([.. m_proxy.Solid.Edges.Select(edge => new Edge(m_proxy.Element, edge))]);
     public BoundingBoxXYZ GetBoundingBox() => new(m_proxy.Solid.Box);
-    public XYZ ComputeCentroid() => SampleGeometry.CreatePoint(m_proxy.Solid.Centroid);
 }
 
 /// <summary>The faces of a body.</summary>
@@ -75,7 +66,6 @@ public class FaceArray(Face[] faces) : APIObject, IEnumerable
 {
     internal readonly Face[] m_proxy = faces;
     public int Size => m_proxy.Length;
-    public bool IsEmpty => Size == 0;
     public IEnumerator GetEnumerator() => m_proxy.GetEnumerator();
 }
 
@@ -84,7 +74,6 @@ public class EdgeArray(Edge[] edges) : APIObject, IEnumerable
 {
     internal readonly Edge[] m_proxy = edges;
     public int Size => m_proxy.Length;
-    public bool IsEmpty => Size == 0;
     public IEnumerator GetEnumerator() => m_proxy.GetEnumerator();
 }
 
@@ -115,16 +104,12 @@ public abstract class Face : GeometryObject
     }
 
     public double Area => SampleGeometry.ToSquareFeet(m_proxy.Face.Area);
-    public bool IsTwoSided => true;
-    public bool HasRegions => false;
-    public ElementId MaterialElementId => MaterialSelection.FindMaterial(m_proxy.Element, m_proxy.Face.Name).ObjectId;
     public Reference Reference => new(m_proxy.Element, this);
     public IList<CurveLoop> GetEdgesAsCurveLoops() => [.. m_proxy.Face.Loops.Select(static loop => new CurveLoop(loop))];
     public BoundingBoxUV GetBoundingBox() => new(SampleGeometry.ToFeet(m_proxy.Face.Loops[0][0].Length), SampleGeometry.ToFeet(m_proxy.Face.Loops[0][1].Length));
     public Mesh Triangulate() => new(m_proxy.Face);
     public XYZ Evaluate(UV @params) => SampleGeometry.CreatePoint(m_proxy.Face.Loops[0][0].Start) + SampleGeometry.CreateDirection(m_proxy.Face.XVector) * @params.U + SampleGeometry.CreateDirection(m_proxy.Face.YVector) * @params.V;
     public XYZ ComputeNormal(UV point) => SampleGeometry.CreateDirection(m_proxy.Face.Normal);
-    public IList<Face> GetRegions() => [];
 
     internal static Face Create(SampleElement element, SolidFace face)
     {
@@ -142,7 +127,6 @@ public class PlanarFace : Face
     public XYZ Origin => SampleGeometry.CreatePoint(m_proxy.Face.Loops[0][0].Start);
     public XYZ FaceNormal => SampleGeometry.CreateDirection(m_proxy.Face.Normal);
     public XYZ XVector => SampleGeometry.CreateDirection(m_proxy.Face.XVector);
-    public XYZ YVector => SampleGeometry.CreateDirection(m_proxy.Face.YVector);
 }
 
 /// <summary>A face of a cylinder.</summary>
@@ -151,10 +135,6 @@ public class CylindricalFace : Face
     internal CylindricalFace(SampleElement element, SolidFace face) : base(element, face)
     {
     }
-
-    public XYZ Origin => SampleGeometry.CreatePoint(m_proxy.Face.Circle!.Center);
-    public XYZ Axis => SampleGeometry.CreateDirection(m_proxy.Face.YVector);
-    [SpecialName] public XYZ get_Radius(int index) => SampleGeometry.CreatePoint((index == 0 ? m_proxy.Face.Normal : m_proxy.Face.XVector) * m_proxy.Face.Circle!.Radius);
 }
 
 /// <summary>The triangles of a face.</summary>
@@ -169,7 +149,6 @@ public class Mesh : GeometryObject
     }
 
     public int NumTriangles => m_proxy.Triangles.Length / 3;
-    public bool IsClosed => false;
     public IList<XYZ> Vertices => m_proxy.Vertices;
     public DistributionOfNormals DistributionOfNormals => DistributionOfNormals.OnePerFace;
     public XYZ GetNormal(int idx) => (GetVertex(1) - GetVertex(0)).CrossProduct(GetVertex(2) - GetVertex(0)).Normalize();
@@ -188,7 +167,6 @@ public class MeshTriangle
     }
 
     [SpecialName] public uint get_Index(int idx) => (uint)m_proxy.Mesh.m_proxy.Triangles[m_proxy.Index * 3 + idx];
-    [SpecialName] public XYZ get_Vertex(int idx) => m_proxy.Mesh.Vertices[(int)get_Index(idx)];
 }
 
 /// <summary>A reference to an element or to a part of its geometry.</summary>
@@ -207,14 +185,17 @@ public class Reference : APIObject
 
     public ElementId ElementId => (m_proxy.Link ?? m_proxy.Element).ObjectId;
     public ElementId LinkedElementId => m_proxy.Link is null ? ElementId.InvalidElementId : m_proxy.Element.ObjectId;
+
     public ElementReferenceType ElementReferenceType => m_proxy.Geometry switch
     {
         null => ElementReferenceType.REFERENCE_TYPE_NONE,
         Face => ElementReferenceType.REFERENCE_TYPE_SURFACE,
         _ => ElementReferenceType.REFERENCE_TYPE_LINEAR
     };
+
     public XYZ? GlobalPoint => m_proxy.Point;
     public Reference CreateLinkReference(RevitLinkInstance revitLinkInstance) => new(m_proxy.Element, m_proxy.Geometry, revitLinkInstance.m_proxy);
+
     public string ConvertToStableRepresentation(Document document) => m_proxy.Geometry switch
     {
         Face { m_proxy.Face.Name: var name } => $"{m_proxy.Element.UniqueId}:{StableHash.Compute(name) % 10_000}:SURFACE",
@@ -222,12 +203,4 @@ public class Reference : APIObject
         Curve { m_proxy.Curve: var curve } => $"{m_proxy.Element.UniqueId}:{StableHash.Compute($"{curve.Start}{curve.End}") % 10_000}:LINEAR",
         _ => m_proxy.Element.UniqueId
     };
-}
-
-/// <summary>The checks of the geometry with external tags.</summary>
-public static class ExternallyTaggedGeometryValidation
-{
-    public static bool IsSolid(GeometryObject geometry) => geometry is Solid;
-    public static bool IsNonSolid(GeometryObject geometry) => geometry is Curve or Mesh;
-    public static bool LacksSubnodes(GeometryObject geometry) => geometry is not GeometryElement;
 }

@@ -28,34 +28,9 @@ internal sealed record SampleSolid(PlanRegion Section, SolidFrame Frame, double 
     public double Volume => Section.Area * Length;
 
     /// <summary>
-    ///     Gets the area of all faces in square meters.
-    /// </summary>
-    public double SurfaceArea => 2 * Section.Area + Section.Perimeter * Length;
-
-    /// <summary>
     ///     Gets the box around the solid.
     /// </summary>
     public ElementBox Box => ElementBox.Create([.. Section.Outline.SelectMany(static curve => curve.Points).SelectMany(point => new[] { Frame.Place(point), Frame.Place(point, Length) })]);
-
-    /// <summary>
-    ///     Gets the center of the mass.
-    /// </summary>
-    public SpacePoint Centroid
-    {
-        get
-        {
-            var (x, y, area) = (0d, 0d, 0d);
-            foreach (var triangle in Section.Triangulate().Chunk(3))
-            {
-                var triangleArea = ((triangle[1].X - triangle[0].X) * (triangle[2].Y - triangle[0].Y) - (triangle[2].X - triangle[0].X) * (triangle[1].Y - triangle[0].Y)) / 2;
-                x += triangle.Average(static point => point.X) * triangleArea;
-                y += triangle.Average(static point => point.Y) * triangleArea;
-                area += triangleArea;
-            }
-
-            return Frame.Place(new PlanPoint(x / area, y / area), Length / 2);
-        }
-    }
 
     /// <summary>
     ///     Gets or initializes the names of the first sides, or an empty list if the sides have only numbers.

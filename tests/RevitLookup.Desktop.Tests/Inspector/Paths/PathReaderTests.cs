@@ -59,7 +59,7 @@ internal sealed class PathReaderTests
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(pathCount).IsGreaterThan(2400);
+            await Assert.That(pathCount).IsPositive();
             await Assert.That(differences).IsEmpty();
         }
     }

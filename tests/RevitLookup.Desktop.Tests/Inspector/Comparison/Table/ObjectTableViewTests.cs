@@ -332,7 +332,7 @@ internal sealed class ObjectTableViewTests
         window.ObjectTable.ScrollIntoView(window.Comparison.Rows[^1], column: null);
         ConnectedDesktop.Settle();
         var offset = window.ObjectTable.VerticalOffset;
-        var member = window.Comparison.Table.Columns.First(column => column.Shares[0].Values.ObjectCount > 1);
+        var member = window.Comparison.Table.Columns.First(static column => column.Shares is [{ Values.ObjectCount: > 1 }, ..]);
 
         // Act
         member.Filter(member.Shares[0].Values);

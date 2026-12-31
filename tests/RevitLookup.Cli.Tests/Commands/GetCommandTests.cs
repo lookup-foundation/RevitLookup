@@ -280,7 +280,7 @@ internal sealed class GetCommandTests
         using (Assert.Multiple())
         {
             await Assert.That(result.Output).IsEqualTo(string.Join(Environment.NewLine, "Base Constraint", "Base Extension Distance", "Base is Attached", ""));
-            await Assert.That(result.Error).IsEqualTo($"875267.Parameters: Showing 3 of 29 items. Set '--limit' to see more.{Environment.NewLine}");
+            await Assert.That(result.Error).IsEqualTo($"875267.Parameters: Showing 3 of 28 items. Set '--limit' to see more.{Environment.NewLine}");
             await Assert.That(jsonResult.Output).Contains("""{ "$path": "875267.Parameters[0]", "Definition.Name": "Base Constraint" },""");
             await Assert.That(jsonResult.Error).IsEqualTo(result.Error);
         }

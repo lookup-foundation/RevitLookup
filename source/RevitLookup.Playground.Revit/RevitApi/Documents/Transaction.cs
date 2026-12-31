@@ -13,7 +13,6 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using RevitLookup.Playground.Revit.Model.Elements;
-using InvalidOperationException = Autodesk.Revit.Exceptions.InvalidOperationException;
 
 namespace Autodesk.Revit.DB;
 
@@ -27,8 +26,6 @@ public class Transaction : IDisposable
         m_proxy = new SampleTransaction(document.m_proxy, name);
     }
 
-    public string GetName() => m_proxy.Name;
-    public TransactionStatus GetStatus() => m_proxy.Status;
     public FailureHandlingOptions GetFailureHandlingOptions() => m_proxy.FailureOptions;
     public void SetFailureHandlingOptions(FailureHandlingOptions options) => m_proxy.FailureOptions = options;
     public TransactionStatus Start() => m_proxy.Start();
@@ -48,8 +45,6 @@ public class TransactionGroup : IDisposable
     }
 
     public bool IsFailureHandlingForcedModal { get => true; set { } }
-    public string GetName() => m_proxy.Name;
-    public TransactionStatus GetStatus() => m_proxy.Status;
     public TransactionStatus Start() => m_proxy.Start();
     public TransactionStatus Assimilate() => m_proxy.Assimilate();
     public TransactionStatus RollBack() => m_proxy.RollBack();
@@ -91,7 +86,6 @@ public class FailuresAccessor
     }
 
     public IList<FailureMessageAccessor> GetFailureMessages() => [.. m_proxy.Messages.Select(static failure => new FailureMessageAccessor(failure))];
-    public FailureSeverity GetSeverity() => m_proxy.Messages.Select(static failure => failure.GetSeverity()).DefaultIfEmpty().Max();
     public void DeleteAllWarnings() => m_proxy.Messages.RemoveAll(static failure => failure.GetSeverity() is FailureSeverity.Warning);
     public FailureHandlingOptions GetFailureHandlingOptions() => m_proxy.Transaction.FailureOptions;
     public void SetFailureHandlingOptions(FailureHandlingOptions options) => m_proxy.Transaction.FailureOptions = options;
@@ -124,8 +118,5 @@ public class FailureMessage : IDisposable
     public string GetDescriptionText() => m_proxy.Text;
     public FailureSeverity GetSeverity() => m_proxy.Severity;
     public ICollection<ElementId> GetFailingElements() => [.. m_proxy.Elements.Select(static element => element.ObjectId)];
-    public ICollection<ElementId> GetAdditionalElements() => [];
-    public bool HasResolutions() => false;
-    public string GetDefaultResolutionCaption() => throw new InvalidOperationException("The failure has no resolutions.");
     public void Dispose() { }
 }
