@@ -26,7 +26,25 @@
                 <ResourceInclude Source="/ControlPanel/PageHeader.axaml" />
             </ResourceDictionary.MergedDictionaries>
 
+            <ResourceDictionary.ThemeDictionaries>
+                <ResourceDictionary x:Key="Default">
+                    <StaticResource x:Key="WindowFillBrush" ResourceKey="SolidBackgroundFillColorSecondaryBrush" />
+                    <StaticResource x:Key="IslandFillBrush" ResourceKey="SolidBackgroundFillColorQuarternaryBrush" />
+                    <StaticResource x:Key="IslandStrokeBrush" ResourceKey="CardStrokeColorDefaultBrush" />
+                    <StaticResource x:Key="SettingsGroupFillBrush" ResourceKey="ControlAltFillColorSecondaryBrush" />
+                </ResourceDictionary>
+                <ResourceDictionary x:Key="Dark">
+                    <StaticResource x:Key="WindowFillBrush" ResourceKey="SolidBackgroundFillColorQuarternaryBrush" />
+                    <StaticResource x:Key="IslandFillBrush" ResourceKey="SolidBackgroundFillColorSecondaryBrush" />
+                    <StaticResource x:Key="IslandStrokeBrush" ResourceKey="SubtleFillColorTransparentBrush" />
+                    <StaticResource x:Key="SettingsGroupFillBrush" ResourceKey="CardBackgroundFillColorDefaultBrush" />
+                </ResourceDictionary>
+            </ResourceDictionary.ThemeDictionaries>
+
             <x:Double x:Key="ControlPanelContentMaxWidth">708</x:Double>
+
+            <SolidColorBrush x:Key="SettingsCardBackground" Color="Transparent" />
+            <SolidColorBrush x:Key="SettingsGroupBorderBrush" Color="Transparent" />
         </ResourceDictionary>
     </Styles.Resources>
 
@@ -53,6 +71,17 @@
         <Setter Property="Margin" Value="20,8,20,16" />
     </Style>
 
+    <Style Selector="ui|Segmented">
+        <Setter Property="ItemsPanel">
+            <ItemsPanelTemplate>
+                <ui:EqualPanel HorizontalAlignment="{Binding $parent[ui:Segmented].HorizontalAlignment}" Spacing="{DynamicResource SegmentedItemSpacing}" />
+            </ItemsPanelTemplate>
+        </Setter>
+    </Style>
+
+    <Style Selector="ui|SettingsGroup">
+        <Setter Property="Background" Value="{DynamicResource SettingsGroupFillBrush}" />
+    </Style>
     <Style Selector="ui|SettingsGroup.tiles">
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="BorderThickness" Value="0" />

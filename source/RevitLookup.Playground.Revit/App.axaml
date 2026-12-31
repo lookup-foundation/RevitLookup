@@ -7,10 +7,6 @@
 
     <Application.Resources>
         <ResourceDictionary>
-            <ResourceDictionary.MergedDictionaries>
-                <ResourceInclude Source="/Appearance/Palette.axaml" />
-            </ResourceDictionary.MergedDictionaries>
-
             <FontFamily x:Key="ContentControlThemeFontFamily">fonts:Inter#Inter, $Default</FontFamily>
 
             <x:Double x:Key="SettingsCardMinHeight">56</x:Double>
@@ -20,7 +16,6 @@
 
     <Application.Styles>
         <StyleInclude Source="avares://LookupFoundation.UI.Avalonia/Styles/Styles.axaml" />
-        <StyleInclude Source="/Appearance/Controls.axaml" />
         <StyleInclude Source="/ControlPanel/ControlPanelStyles.axaml" />
     </Application.Styles>
 
