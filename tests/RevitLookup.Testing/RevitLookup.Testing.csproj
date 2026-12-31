@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <TargetFrameworks>net11.0</TargetFrameworks>
+        <TargetFrameworks Condition="$([MSBuild]::IsOSPlatform('Windows'))">$(TargetFrameworks);net48</TargetFrameworks>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <Compile Remove="Contracts\ScriptTransactionsContract.cs;Scripts\**" Condition="'$(TargetFramework)' == 'net48'"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Condition="'$(TargetFramework)' != 'net48'"/>
+        <PackageReference Include="Microsoft.Extensions.DependencyInjection"/>
+        <PackageReference Include="TUnit.Assertions"/>
+        <PackageReference Include="TUnit.Core"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\..\source\RevitLookup.Backend\RevitLookup.Backend.csproj"/>
+        <ProjectReference Include="..\..\source\RevitLookup.Contracts\RevitLookup.Contracts.csproj"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <InternalsVisibleTo Include="RevitLookup.Backend.Tests"/>
+        <InternalsVisibleTo Include="RevitLookup.Cli.Tests"/>
+        <InternalsVisibleTo Include="RevitLookup.Contracts.Tests"/>
+        <InternalsVisibleTo Include="RevitLookup.Desktop.Testing"/>
+        <InternalsVisibleTo Include="RevitLookup.Desktop.Tests"/>
+        <InternalsVisibleTo Include="RevitLookup.Playground.Tests"/>
+    </ItemGroup>
+
+</Project>

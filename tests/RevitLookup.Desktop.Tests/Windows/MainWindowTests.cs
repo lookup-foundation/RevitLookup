@@ -27,6 +27,7 @@ using RevitLookup.Desktop.Settings.General;
 using RevitLookup.Desktop.Tests.Explorer;
 using RevitLookup.Desktop.Tests.Inspector;
 using RevitLookup.Playground.Revit.Model.Elements;
+using RevitLookup.Testing.Timing;
 using TUnit.Assertions.Enums;
 using TUnit.Core.Executors;
 
@@ -284,7 +285,7 @@ internal sealed class MainWindowTests
 
         // Act
         desktop.Addin.Revit.CloseDocument(desktop.Addin.Revit.Session.ActiveDocument!);
-        await ConnectedDesktop.WaitAsync(() => window.Title != title, cancellationToken);
+        await Polling.WaitUntilAsync(() => window.Title != title, cancellationToken);
 
         // Assert
         await Assert.That(title).IsEqualTo($"{documentName} - RevitLookup");

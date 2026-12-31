@@ -17,6 +17,7 @@ using RevitLookup.Cli.Commands;
 using RevitLookup.Cli.Sessions;
 using RevitLookup.Cli.Tests.Mcp;
 using RevitLookup.Cli.Tests.Scripts;
+using RevitLookup.Testing.Timing;
 using TUnit.Assertions.Enums;
 
 namespace RevitLookup.Cli.Tests.Commands;
@@ -88,12 +89,12 @@ internal sealed class RunCommandTests
         var startedPath = script.GetPath("started");
         var endPath = script.GetPath("end");
         var run = table.RunAsync(["run", script.Path, "--", startedPath, endPath], cancellationToken);
-        await TestTable.WaitAsync(() => File.Exists(startedPath) || run.IsCompleted, cancellationToken);
+        await Polling.WaitUntilAsync(() => File.Exists(startedPath) || run.IsCompleted, cancellationToken);
 
         // Act
         var command = table.RunAsync(["get", "875267.Width"], cancellationToken);
         var call = agent.CallForTextsAsync("get", """{ "paths": ["875267.Width"] }""", cancellationToken);
-        await TestTable.WaitAsync(() =>
+        await Polling.WaitUntilAsync(() =>
         {
             clock.Advance(TimeSpan.FromSeconds(1));
 

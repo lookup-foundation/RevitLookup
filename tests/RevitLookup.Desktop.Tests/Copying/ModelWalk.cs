@@ -27,6 +27,7 @@ using RevitLookup.Desktop.Sessions;
 using RevitLookup.Desktop.Windows;
 using RevitLookup.Playground.Revit;
 using RevitLookup.Playground.Revit.Model.Elements;
+using RevitLookup.Testing.Timing;
 
 namespace RevitLookup.Desktop.Tests.Copying;
 
@@ -141,7 +142,7 @@ internal sealed class ModelWalk : IDisposable
 
     private async Task VisitStepAsync(Func<IReadOnlyList<InspectorRow>, Task> visit, CancellationToken cancellationToken)
     {
-        await ConnectedDesktop.WaitAsync(() => Inspector.RequestedPath[^1] is { IsLoading: false } loadedStep && (loadedStep.Rows.Count > 0 || loadedStep.IsEmpty || loadedStep.Failure is not null), cancellationToken);
+        await Polling.WaitUntilAsync(() => Inspector.RequestedPath[^1] is { IsLoading: false } loadedStep && (loadedStep.Rows.Count > 0 || loadedStep.IsEmpty || loadedStep.Failure is not null), cancellationToken);
         var step = Inspector.RequestedPath[^1];
 
         if (!_visitedTypes.Add($"{(step as MembersStep)?.InspectedObject?.Type} {step.Target.Code?.Type}"))
@@ -149,11 +150,11 @@ internal sealed class ModelWalk : IDisposable
             return;
         }
 
-        await ConnectedDesktop.WaitAsync(() => Inspector.CurrentStep == step, cancellationToken);
+        await Polling.WaitUntilAsync(() => Inspector.CurrentStep == step, cancellationToken);
         step.SetVisibleRange(..step.Rows.Count);
         var items = step.Rows.OfType<ItemRow>().Take(2).ToArray();
         var members = step.Rows.OfType<MemberRow>().ToArray();
-        await ConnectedDesktop.WaitAsync(() => items.All(item => !item.IsUnread) && members.All(member => !member.IsUnread), cancellationToken);
+        await Polling.WaitUntilAsync(() => items.All(item => !item.IsUnread) && members.All(member => !member.IsUnread), cancellationToken);
 
         foreach (var rows in new IReadOnlyList<InspectorRow>[] { items, members }.Where(rows => rows.Count > 0))
         {
@@ -163,7 +164,7 @@ internal sealed class ModelWalk : IDisposable
         foreach (var open in items.Select(item => item.OpenCommand).Concat(members.Where(member => member.CanOpen).Select(member => member.OpenCommand)))
         {
             open.Execute(null);
-            await ConnectedDesktop.WaitAsync(() => Inspector.RequestedPath[^1] != step, cancellationToken);
+            await Polling.WaitUntilAsync(() => Inspector.RequestedPath[^1] != step, cancellationToken);
             await VisitStepAsync(visit, cancellationToken);
             Inspector.GoTo(step);
         }

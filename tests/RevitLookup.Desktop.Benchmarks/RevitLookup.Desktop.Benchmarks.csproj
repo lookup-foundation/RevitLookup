@@ -14,11 +14,7 @@
     <ItemGroup>
         <ProjectReference Include="..\..\source\RevitLookup.Desktop\RevitLookup.Desktop.csproj"/>
         <ProjectReference Include="..\..\source\RevitLookup.Playground.Revit\RevitLookup.Playground.Revit.csproj"/>
-    </ItemGroup>
-
-    <ItemGroup>
-        <Compile Include="..\RevitLookup.Desktop.Tests\HeadlessApplication.cs" LinkBase="Headless"/>
-        <Compile Include="..\RevitLookup.Desktop.Tests\UnlimitedDoubleClick.cs" LinkBase="Headless"/>
+        <ProjectReference Include="..\RevitLookup.Desktop.Testing\RevitLookup.Desktop.Testing.csproj"/>
     </ItemGroup>
 
 </Project>

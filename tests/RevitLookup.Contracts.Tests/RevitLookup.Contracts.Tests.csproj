@@ -12,7 +12,7 @@
 
     <ItemGroup>
         <PackageReference Include="Bogus"/>
-        <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Condition="'$(TargetFramework)' != 'net48'"/>
+        <PackageReference Include="Microsoft.Extensions.Diagnostics.Testing"/>
         <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing"/>
         <PackageReference Include="Sourcy.DotNet"/>
         <PackageReference Include="TUnit"/>
@@ -21,6 +21,7 @@
     <ItemGroup>
         <ProjectReference Include="..\..\source\RevitLookup.Contracts\RevitLookup.Contracts.csproj"/>
         <ProjectReference Include="..\..\source\RevitLookup.Desktop\RevitLookup.Desktop.csproj" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true" UndefineProperties="TargetFramework"/>
+        <ProjectReference Include="..\RevitLookup.Testing\RevitLookup.Testing.csproj"/>
     </ItemGroup>
 
 </Project>

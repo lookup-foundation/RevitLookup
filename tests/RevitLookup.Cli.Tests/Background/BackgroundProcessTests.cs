@@ -15,6 +15,7 @@
 using Microsoft.Extensions.Logging.Abstractions;
 using RevitLookup.Cli.Background;
 using RevitLookup.Cli.Commands;
+using RevitLookup.Testing.Timing;
 
 namespace RevitLookup.Cli.Tests.Background;
 
@@ -33,7 +34,7 @@ internal sealed class BackgroundProcessTests
         var result = await table.RunAsync(["session", "list"], cancellationToken);
         revit.Dispose();
 
-        await TestTable.WaitAsync(() =>
+        await Polling.WaitUntilAsync(() =>
         {
             table.TimeProvider.Advance(TimeSpan.FromMinutes(5));
 

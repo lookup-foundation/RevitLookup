@@ -20,6 +20,7 @@ using RevitLookup.Backend.Tests.Inspection;
 using RevitLookup.Backend.Tests.Inspection.Model;
 using RevitLookup.Contracts.Errors;
 using RevitLookup.Contracts.Geometry;
+using RevitLookup.Testing.Timing;
 
 namespace RevitLookup.Backend.Tests.Geometry;
 
@@ -344,11 +345,12 @@ internal sealed class RevitGeometryTests : IDisposable
         _client.TimeProvider.Advance(TimeSpan.FromMinutes(1));
 
         // Assert
-        while (_views.Shapes.Count > 0)
+        await Polling.WaitUntilAsync(() =>
         {
             _client.RevitThread.RunAll();
-            await Task.Delay(TimeSpan.FromMilliseconds(1), cancellationToken);
-        }
+
+            return _views.Shapes.Count == 0;
+        }, cancellationToken);
     }
 
     private async Task<string> OpenAsync(string path, CancellationToken cancellationToken)

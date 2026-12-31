@@ -25,6 +25,8 @@ using RevitLookup.Backend.Tools;
 using RevitLookup.Contracts.Connections;
 using RevitLookup.Contracts.Errors;
 using RevitLookup.Contracts.Tools;
+using RevitLookup.Testing.Sessions;
+using RevitLookup.Testing.Timing;
 using StreamJsonRpc;
 using TUnit.Assertions.Enums;
 
@@ -340,11 +342,12 @@ internal sealed class RevitToolsTests : IDisposable
     {
         var portionCount = 0;
 
-        while (!response.IsCompleted)
+        await Polling.WaitUntilAsync(() =>
         {
             portionCount += _addin.RevitThread.RunIdle() ? 1 : 0;
-            await Task.Delay(TimeSpan.FromMilliseconds(1), cancellationToken);
-        }
+
+            return response.IsCompleted;
+        }, cancellationToken);
 
         return portionCount;
     }

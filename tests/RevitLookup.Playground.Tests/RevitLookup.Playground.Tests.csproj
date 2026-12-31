@@ -12,16 +12,11 @@
     </ItemGroup>
 
     <ItemGroup>
-        <Compile Include="..\RevitLookup.Backend.Tests\**\*Contract.cs" LinkBase="Revit\Contracts"/>
-        <Compile Include="..\RevitLookup.Desktop.Tests\BindingErrorSink.cs" Link="Gallery\BindingErrorSink.cs"/>
-        <Compile Include="..\RevitLookup.Desktop.Tests\HeadlessTestExecutor.cs" Link="Gallery\HeadlessTestExecutor.cs"/>
-        <Using Include="RevitLookup.Playground.Tests.Gallery"/>
-    </ItemGroup>
-
-    <ItemGroup>
         <ProjectReference Include="..\..\source\RevitLookup.Playground.Gallery\RevitLookup.Playground.Gallery.csproj"/>
         <ProjectReference Include="..\..\source\RevitLookup.Playground.GitHub\RevitLookup.Playground.GitHub.csproj"/>
         <ProjectReference Include="..\..\source\RevitLookup.Playground.Revit\RevitLookup.Playground.Revit.csproj"/>
+        <ProjectReference Include="..\RevitLookup.Desktop.Testing\RevitLookup.Desktop.Testing.csproj"/>
+        <ProjectReference Include="..\RevitLookup.Testing\RevitLookup.Testing.csproj"/>
     </ItemGroup>
 
 </Project>

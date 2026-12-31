@@ -26,14 +26,17 @@
     </ItemGroup>
 
     <ItemGroup>
-        <Compile Include="..\RevitLookup.Cli.Tests\TestSession.cs" Link="Sessions\TestSession.cs"/>
-        <Compile Include="..\RevitLookup.Contracts.Tests\UnobservedExceptions.cs" Link="UnobservedExceptions.cs"/>
+        <Using Include="RevitLookup.Desktop.Testing.Headless"/>
+        <Using Include="RevitLookup.Desktop.Testing.Requests"/>
+        <Using Include="RevitLookup.Desktop.Testing.Windows"/>
     </ItemGroup>
 
     <ItemGroup>
         <ProjectReference Include="..\..\source\RevitLookup.Cli\RevitLookup.Cli.csproj"/>
         <ProjectReference Include="..\..\source\RevitLookup.Desktop\RevitLookup.Desktop.csproj"/>
         <ProjectReference Include="..\..\source\RevitLookup.Playground.Revit\RevitLookup.Playground.Revit.csproj"/>
+        <ProjectReference Include="..\RevitLookup.Desktop.Testing\RevitLookup.Desktop.Testing.csproj"/>
+        <ProjectReference Include="..\RevitLookup.Testing\RevitLookup.Testing.csproj"/>
     </ItemGroup>
 
 </Project>

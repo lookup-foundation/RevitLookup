@@ -17,9 +17,9 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using RevitLookup.Backend.Inspection.Objects;
 using RevitLookup.Backend.Selection;
-using RevitLookup.Backend.Tests.Selection;
 using RevitLookup.Playground.Revit;
 using RevitLookup.Playground.Revit.Model.Elements;
+using RevitLookup.Testing.Contracts;
 
 namespace RevitLookup.Playground.Tests.Revit.Selection;
 

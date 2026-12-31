@@ -36,6 +36,7 @@ using RevitLookup.Playground.GitHub.Settings;
 using RevitLookup.Playground.Revit;
 using RevitLookup.Playground.Revit.Model.Elements;
 using RevitLookup.Playground.Revit.Updates;
+using RevitLookup.Testing.Timing;
 using TUnit.Assertions.Enums;
 using TUnit.Core.Executors;
 
@@ -401,7 +402,7 @@ internal sealed class AboutViewTests : IDisposable
 
         // Act
         await OfferUpdateAsync(cancellationToken);
-        await ConnectedDesktop.WaitAsync(() => desktop.Windows.All(static window => window.FindVisible<InfoBadge>().Any()), cancellationToken);
+        await Polling.WaitUntilAsync(() => desktop.Windows.All(static window => window.FindVisible<InfoBadge>().Any()), cancellationToken);
 
         // Assert
         var items = desktop.Windows.Select(static window => window.FindVisible<InfoBadge>().Single().FindAncestorOfType<ListBoxItem>()!).ToArray();
@@ -476,12 +477,9 @@ internal sealed class AboutViewTests : IDisposable
         await WaitForServiceAsync(UpdateStage.Available, cancellationToken);
     }
 
-    private async Task WaitForServiceAsync(UpdateStage stage, CancellationToken cancellationToken)
+    private Task WaitForServiceAsync(UpdateStage stage, CancellationToken cancellationToken)
     {
-        while ((await _updates.Contract.GetStateAsync(cancellationToken)).Stage != stage)
-        {
-            await Task.Delay(TimeSpan.FromMilliseconds(5), cancellationToken);
-        }
+        return Polling.WaitUntilAsync(async () => (await _updates.Contract.GetStateAsync(cancellationToken)).Stage == stage, cancellationToken);
     }
 
     private static async Task<MainWindow> OpenSectionAsync(ConnectedDesktop desktop, CancellationToken cancellationToken)

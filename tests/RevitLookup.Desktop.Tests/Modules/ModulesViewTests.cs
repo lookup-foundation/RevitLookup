@@ -25,6 +25,7 @@ using RevitLookup.Desktop.Modules;
 using RevitLookup.Desktop.Sections;
 using RevitLookup.Desktop.Tests.Inspector;
 using RevitLookup.Desktop.Windows;
+using RevitLookup.Testing.Timing;
 using TUnit.Assertions.Enums;
 using TUnit.Core.Executors;
 
@@ -170,7 +171,7 @@ internal sealed class ModulesViewTests
 
         // Act
         window.Press(PhysicalKey.Enter, RawInputModifiers.Shift);
-        await ConnectedDesktop.WaitAsync(() => desktop.Windows is [_, { IsVisible: true }], cancellationToken);
+        await Polling.WaitUntilAsync(() => desktop.Windows is [_, { IsVisible: true }], cancellationToken);
         ConnectedDesktop.Settle();
         var secondViewModel = GetViewModel(desktop.Windows[1]);
 
@@ -223,7 +224,7 @@ internal sealed class ModulesViewTests
         var lifetime = desktop.GetService<IHostApplicationLifetime>();
         var viewModel = desktop.GetService<ModulesViewModel>();
         desktop.CloseRevit();
-        await ConnectedDesktop.WaitAsync(() => lifetime.ApplicationStopping.IsCancellationRequested, cancellationToken);
+        await Polling.WaitUntilAsync(() => lifetime.ApplicationStopping.IsCancellationRequested, cancellationToken);
 
         // Act
         await viewModel.RefreshCommand.ExecuteAsync(null);
@@ -237,7 +238,7 @@ internal sealed class ModulesViewTests
         var window = await desktop.RequestWindowAsync(cancellationToken);
         window.Resize(1200, 800);
         window.Open(Section.Modules);
-        await ConnectedDesktop.WaitAsync(() => window.FindVisible<DataGridRow>().Any(), cancellationToken);
+        await Polling.WaitUntilAsync(() => window.FindVisible<DataGridRow>().Any(), cancellationToken);
 
         return window;
     }

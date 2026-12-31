@@ -12,8 +12,8 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Logging.Testing;
 using RevitLookup.Contracts.Updates;
 using RevitLookup.Contracts.Updates.Installation;
 
@@ -78,7 +78,7 @@ internal sealed class UpdateStoreTests : IDisposable
     public async Task TakeResult_MissingFolder_LogsNoWarning()
     {
         // Arrange
-        var logger = new RecordingLogger();
+        var logger = new FakeLogger();
         var store = new UpdateStore(Path.Combine(_folder, "2027"), logger);
 
         // Act
@@ -86,7 +86,7 @@ internal sealed class UpdateStoreTests : IDisposable
 
         // Assert
         await Assert.That(result).IsNull();
-        await Assert.That(logger.Messages).IsEmpty().Because("the folder is absent until the first write");
+        await Assert.That(logger.Collector.GetSnapshot()).IsEmpty().Because("the folder is absent until the first write");
     }
 
     /// <inheritdoc />

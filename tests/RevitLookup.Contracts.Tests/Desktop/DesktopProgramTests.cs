@@ -18,8 +18,9 @@ using RevitLookup.Contracts.Connections;
 using RevitLookup.Contracts.Errors;
 using RevitLookup.Contracts.Folders;
 using RevitLookup.Contracts.Pipes;
-using RevitLookup.Contracts.Tests.Connections;
-using RevitLookup.Contracts.Tests.Telemetry;
+using RevitLookup.Testing.Folders;
+using RevitLookup.Testing.Sessions;
+using RevitLookup.Testing.Telemetry;
 
 namespace RevitLookup.Contracts.Tests.Desktop;
 

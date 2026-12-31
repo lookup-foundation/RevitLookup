@@ -19,6 +19,7 @@ using RevitLookup.Cli.Commands;
 using RevitLookup.Cli.Sessions;
 using RevitLookup.Contracts.Background;
 using RevitLookup.Contracts.Updates;
+using RevitLookup.Testing.Timing;
 
 namespace RevitLookup.Cli.Tests;
 
@@ -78,7 +79,7 @@ internal sealed class TestTable : IDisposable
     /// </returns>
     public async Task<TestRevit> OpenRevitAsync(int processId, CancellationToken cancellationToken, int? year = null, TimeProvider? revitClock = null)
     {
-        await WaitAsync(() => BackgroundInstance.Exists(BackgroundPipe.CreateName(RevitVersion)), cancellationToken);
+        await Polling.WaitUntilAsync(() => BackgroundInstance.Exists(BackgroundPipe.CreateName(RevitVersion)), cancellationToken);
 
         var revit = new TestRevit(RevitVersion, processId, CliExecutable.Path, TimeProvider, NullLogger.Instance, year, revitClock);
         _openRevits.Add(revit);
@@ -131,18 +132,7 @@ internal sealed class TestTable : IDisposable
     {
         var connector = new RevitConnector(() => [revitVersion], System.TimeProvider.System);
 
-        return WaitAsync(async () => isExpected((await connector.GetSessionsAsync(selectedVersion: null, cancellationToken))[0].Sessions), cancellationToken);
-    }
-
-    /// <summary>
-    ///     Waits until a condition is met.
-    /// </summary>
-    /// <param name="isMet">The function that checks the condition.</param>
-    /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
-    /// <returns>A task that represents the asynchronous wait.</returns>
-    public static Task WaitAsync(Func<bool> isMet, CancellationToken cancellationToken)
-    {
-        return WaitAsync(() => Task.FromResult(isMet()), cancellationToken);
+        return Polling.WaitUntilAsync(async () => isExpected((await connector.GetSessionsAsync(selectedVersion: null, cancellationToken))[0].Sessions), cancellationToken);
     }
 
     /// <inheritdoc />
@@ -155,13 +145,5 @@ internal sealed class TestTable : IDisposable
 
         _stop.Cancel();
         _thread.Join();
-    }
-
-    private static async Task WaitAsync(Func<Task<bool>> isMet, CancellationToken cancellationToken)
-    {
-        while (!await isMet())
-        {
-            await Task.Delay(TimeSpan.FromMilliseconds(1), cancellationToken);
-        }
     }
 }

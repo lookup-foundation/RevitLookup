@@ -22,6 +22,8 @@ using RevitLookup.Contracts.Errors;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Contracts.Sessions;
+using RevitLookup.Testing.Sessions;
+using RevitLookup.Testing.Timing;
 
 namespace RevitLookup.Backend.Tests.Inspection;
 
@@ -55,7 +57,7 @@ internal sealed class InspectionConnectionTests : IDisposable
     {
         // Act
         var request = _client.Inspection.OpenAsync(new OpenObjectRequest { Path = "42" }, cancellationToken);
-        await WaitForPostAsync(cancellationToken);
+        await _addin.RevitThread.WaitForPostAsync(cancellationToken);
         _addin.RevitThread.RunAll();
 
         // Assert
@@ -67,17 +69,17 @@ internal sealed class InspectionConnectionTests : IDisposable
     {
         // Arrange
         var opened = _client.Inspection.OpenAsync(new OpenObjectRequest { Path = "42" }, cancellationToken);
-        await WaitForPostAsync(cancellationToken);
+        await _addin.RevitThread.WaitForPostAsync(cancellationToken);
         _addin.RevitThread.RunAll();
         var wall = await opened;
 
         var request = _client.Inspection.EvaluateAsync(new EvaluateMemberRequest { ObjectId = wall.ObjectId, MemberName = nameof(SampleWall.Demolish), Arguments = [], IsInTransaction = false, MaxItemCount = 3, MaxTextLength = 1000 }, cancellationToken);
-        await WaitForPostAsync(cancellationToken);
+        await _addin.RevitThread.WaitForPostAsync(cancellationToken);
 
         // Act
         _client.Dispose();
         await Assert.That(async () => await request).Throws<StreamJsonRpc.ConnectionLostException>();
-        await WaitForReleaseAsync(cancellationToken);
+        await Polling.WaitUntilAsync(() => _objects.Count == 0, cancellationToken);
         _addin.RevitThread.RunAll();
 
         // Assert
@@ -93,27 +95,11 @@ internal sealed class InspectionConnectionTests : IDisposable
 
         // Act
         var request = _client.Inspection.OpenAsync(new OpenObjectRequest { Path = "42" }, cancellationToken);
-        await WaitForPostAsync(cancellationToken);
+        await _addin.RevitThread.WaitForPostAsync(cancellationToken);
         _addin.TimeProvider.Advance(TimeSpan.FromSeconds(30));
 
         // Assert
         var exception = await Assert.That(async () => await request).Throws<StreamJsonRpc.RemoteInvocationException>();
         await Assert.That(exception!.DeserializedErrorData).IsEqualTo(new RequestTimeoutError { WaitReason = WaitReason.DialogOpen });
-    }
-
-    private async Task WaitForPostAsync(CancellationToken cancellationToken)
-    {
-        while (!_addin.RevitThread.HasPostedAction)
-        {
-            await Task.Delay(TimeSpan.FromMilliseconds(1), cancellationToken);
-        }
-    }
-
-    private async Task WaitForReleaseAsync(CancellationToken cancellationToken)
-    {
-        while (_objects.Count > 0)
-        {
-            await Task.Delay(TimeSpan.FromMilliseconds(1), cancellationToken);
-        }
     }
 }

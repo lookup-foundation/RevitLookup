@@ -20,6 +20,7 @@ using RevitLookup.Desktop.Sections;
 using RevitLookup.Desktop.Settings;
 using RevitLookup.Desktop.Settings.General;
 using RevitLookup.Playground.Revit.Sessions;
+using RevitLookup.Testing.Timing;
 using TUnit.Core.Executors;
 
 namespace RevitLookup.Desktop.Tests.Appearance;
@@ -38,7 +39,7 @@ internal sealed class ApplicationAppearanceTests
 
         // Act
         desktop.Addin.Revit.ThemeOption = ThemeOption.Dark;
-        await ConnectedDesktop.WaitAsync(() => window.ActualThemeVariant != lightTheme, cancellationToken);
+        await Polling.WaitUntilAsync(() => window.ActualThemeVariant != lightTheme, cancellationToken);
         ConnectedDesktop.Settle();
 
         // Assert

@@ -15,11 +15,11 @@
 using Autodesk.Revit.DB;
 using Microsoft.Extensions.Logging.Abstractions;
 using RevitLookup.Backend.Geometry;
-using RevitLookup.Backend.Tests.Geometry;
 using RevitLookup.Geometry.Rendering;
 using RevitLookup.Playground.Revit;
 using RevitLookup.Playground.Revit.Model.Elements;
 using RevitLookup.Sessions;
+using RevitLookup.Testing.Contracts;
 
 namespace RevitLookup.Playground.Tests.Revit.Geometry;
 

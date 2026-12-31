@@ -22,6 +22,7 @@ using RevitLookup.Desktop.Tests.Inspector;
 using RevitLookup.Desktop.Tests.Inspector.Details;
 using RevitLookup.Desktop.Windows;
 using RevitLookup.Playground.Revit.Model.Elements;
+using RevitLookup.Testing.Timing;
 
 namespace RevitLookup.Desktop.Tests.Geometry;
 
@@ -61,7 +62,7 @@ internal static class ShapeExtensions
         {
             var shapes = desktop.GetService<DrawnShapes>();
 
-            await ConnectedDesktop.WaitAsync(() => desktop.VisibleShapes.Count == count && shapes.Shapes.Count(static shape => shape.ErrorMessage is null) == count && desktop.Windows.All(static window => window.Inspector.Details.Picture is not GeometryPreviewViewModel { ApplyCommand.IsRunning: true }), cancellationToken);
+            await Polling.WaitUntilAsync(() => desktop.VisibleShapes.Count == count && shapes.Shapes.Count(static shape => shape.ErrorMessage is null) == count && desktop.Windows.All(static window => window.Inspector.Details.Picture is not GeometryPreviewViewModel { ApplyCommand.IsRunning: true }), cancellationToken);
             ConnectedDesktop.Settle();
         }
     }

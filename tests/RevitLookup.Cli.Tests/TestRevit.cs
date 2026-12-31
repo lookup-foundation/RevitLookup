@@ -19,6 +19,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using RevitLookup.Contracts.Background;
 using RevitLookup.Playground.Revit;
 using RevitLookup.Playground.Revit.Model.Elements;
+using RevitLookup.Testing.Sessions;
 
 namespace RevitLookup.Cli.Tests;
 

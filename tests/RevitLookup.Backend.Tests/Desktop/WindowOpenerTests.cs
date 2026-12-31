@@ -27,6 +27,8 @@ using RevitLookup.Backend.Threading;
 using RevitLookup.Contracts.Errors;
 using RevitLookup.Contracts.Selection;
 using RevitLookup.Contracts.Sessions;
+using RevitLookup.Testing.Sessions;
+using RevitLookup.Testing.Timing;
 using TUnit.Assertions.Enums;
 
 namespace RevitLookup.Backend.Tests.Desktop;
@@ -256,7 +258,7 @@ internal sealed class WindowOpenerTests : IDisposable
         // Arrange
         OpenDocument();
         var request = _opener.OpenActiveViewAsync();
-        await WaitForPostAsync(cancellationToken);
+        await _revitThread.WaitForPostAsync(cancellationToken);
 
         // Act
         _process.Crash();
@@ -290,7 +292,7 @@ internal sealed class WindowOpenerTests : IDisposable
         // Arrange
         var document = OpenDocument();
         var request = _opener.OpenActiveViewAsync();
-        await WaitForPostAsync(cancellationToken);
+        await _revitThread.WaitForPostAsync(cancellationToken);
 
         // Act
         _model.CloseDocument(document);
@@ -330,21 +332,14 @@ internal sealed class WindowOpenerTests : IDisposable
 
     private async Task RunAsync(Task command, CancellationToken cancellationToken)
     {
-        while (!command.IsCompleted)
+        await Polling.WaitUntilAsync(() =>
         {
             _revitThread.RunAll();
-            await Task.Delay(TimeSpan.FromMilliseconds(1), cancellationToken);
-        }
+
+            return command.IsCompleted;
+        }, cancellationToken);
 
         await command;
-    }
-
-    private async Task WaitForPostAsync(CancellationToken cancellationToken)
-    {
-        while (!_revitThread.HasPostedAction)
-        {
-            await Task.Delay(TimeSpan.FromMilliseconds(1), cancellationToken);
-        }
     }
 
     private async Task AssertRequestAsync(string? documentId, params object[] values)

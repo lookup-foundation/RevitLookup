@@ -25,6 +25,7 @@ using RevitLookup.Desktop.Settings.General;
 using RevitLookup.Desktop.Tests.Inspector;
 using RevitLookup.Desktop.Tests.Settings;
 using RevitLookup.Playground.Revit.Sessions;
+using RevitLookup.Testing.Timing;
 using TUnit.Core.Executors;
 
 namespace RevitLookup.Desktop.Tests.Geometry.Options;
@@ -127,7 +128,7 @@ internal sealed class ShapeOptionsViewTests
         async Task ChangeThemeAsync(ThemeOption theme, ColorSet expectedSet)
         {
             desktop.Addin.Revit.ThemeOption = theme;
-            await ConnectedDesktop.WaitAsync(() => shapes.ColorSet == expectedSet, cancellationToken);
+            await Polling.WaitUntilAsync(() => shapes.ColorSet == expectedSet, cancellationToken);
             ConnectedDesktop.Settle();
         }
     }

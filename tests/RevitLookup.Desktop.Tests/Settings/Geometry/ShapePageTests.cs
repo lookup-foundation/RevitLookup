@@ -26,6 +26,7 @@ using RevitLookup.Desktop.Tests.Geometry;
 using RevitLookup.Desktop.Tests.Inspector;
 using RevitLookup.Desktop.Windows;
 using RevitLookup.Playground.Revit.Sessions;
+using RevitLookup.Testing.Timing;
 using TUnit.Core.Executors;
 
 namespace RevitLookup.Desktop.Tests.Settings.Geometry;
@@ -134,9 +135,9 @@ internal sealed class ShapePageTests
 
         // Act
         desktop.Addin.Revit.ThemeOption = ThemeOption.Light;
-        await ConnectedDesktop.WaitAsync(() => window.ActualThemeVariant == ThemeVariant.Light, cancellationToken);
+        await Polling.WaitUntilAsync(() => window.ActualThemeVariant == ThemeVariant.Light, cancellationToken);
         desktop.Addin.Revit.ThemeOption = ThemeOption.Dark;
-        await ConnectedDesktop.WaitAsync(() => window.ActualThemeVariant == ThemeVariant.Dark, cancellationToken);
+        await Polling.WaitUntilAsync(() => window.ActualThemeVariant == ThemeVariant.Dark, cancellationToken);
         window.Open(Section.Settings);
         ConnectedDesktop.Settle();
 

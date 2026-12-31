@@ -14,6 +14,7 @@
 
 using RevitLookup.Backend.Events;
 using RevitLookup.Backend.Tests.Inspection.Model;
+using RevitLookup.Testing.Contracts;
 
 namespace RevitLookup.Backend.Tests.Events;
 

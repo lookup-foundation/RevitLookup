@@ -19,6 +19,7 @@ using Microsoft.Extensions.Hosting;
 using RevitLookup.Desktop.Sections;
 using RevitLookup.Desktop.Settings;
 using RevitLookup.Desktop.Settings.General;
+using RevitLookup.Testing.Timing;
 using TUnit.Core.Executors;
 
 namespace RevitLookup.Desktop.Tests.Windows;
@@ -50,7 +51,7 @@ internal sealed class WindowServiceTests
 
         // Act
         await desktop.Addin.OpenWindowAsync([]);
-        await ConnectedDesktop.WaitAsync(() => window.WindowState is WindowState.Normal, cancellationToken);
+        await Polling.WaitUntilAsync(() => window.WindowState is WindowState.Normal, cancellationToken);
         ConnectedDesktop.Settle();
 
         // Assert
@@ -91,7 +92,7 @@ internal sealed class WindowServiceTests
 
         // Act
         await desktop.Addin.OpenWindowAsync([document.Object]);
-        await ConnectedDesktop.WaitAsync(() => window.ViewModel.Section is not Section.Settings, cancellationToken);
+        await Polling.WaitUntilAsync(() => window.ViewModel.Section is not Section.Settings, cancellationToken);
 
         // Assert
         await Assert.That(window.ViewModel.Section).IsEqualTo(Section.Model);
@@ -107,7 +108,7 @@ internal sealed class WindowServiceTests
 
         // Act
         desktop.CloseRevit();
-        await ConnectedDesktop.WaitAsync(() => lifetime.ApplicationStopping.IsCancellationRequested, cancellationToken);
+        await Polling.WaitUntilAsync(() => lifetime.ApplicationStopping.IsCancellationRequested, cancellationToken);
 
         // Assert
         await Assert.That(lifetime.ApplicationStopping.IsCancellationRequested).IsTrue();

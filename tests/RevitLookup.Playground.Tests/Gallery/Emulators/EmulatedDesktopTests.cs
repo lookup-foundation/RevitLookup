@@ -18,7 +18,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using RevitLookup.Desktop;
 using RevitLookup.Desktop.Settings.CommandLine;
 using RevitLookup.Desktop.Settings.Mcp.Clients;
-using RevitLookup.Desktop.Tests;
+using RevitLookup.Desktop.Testing.Headless;
 using RevitLookup.Playground.Gallery.Emulators;
 using RevitLookup.Playground.Revit.Model.Elements;
 using TUnit.Core.Executors;

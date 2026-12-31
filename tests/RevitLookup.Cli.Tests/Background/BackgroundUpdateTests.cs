@@ -21,6 +21,7 @@ using RevitLookup.Contracts.Updates.Releases;
 using RevitLookup.Playground.GitHub;
 using RevitLookup.Playground.GitHub.Releases;
 using RevitLookup.Playground.GitHub.Settings;
+using RevitLookup.Testing.Timing;
 
 namespace RevitLookup.Cli.Tests.Background;
 
@@ -78,7 +79,7 @@ internal sealed class BackgroundUpdateTests : ISignatureVerifier, IRevitProcesse
         var isRunningDuringWait = table.IsRunning;
         var startCountDuringWait = _startCount;
         _exit.SetResult();
-        await TestTable.WaitAsync(() => !table.IsRunning, cancellationToken);
+        await Polling.WaitUntilAsync(() => !table.IsRunning, cancellationToken);
 
         // Assert
         using (Assert.Multiple())

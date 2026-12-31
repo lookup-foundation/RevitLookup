@@ -18,6 +18,7 @@ using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Desktop.Inspector.Comparison;
 using RevitLookup.Desktop.Inspector.Comparison.Shares;
 using RevitLookup.Desktop.Windows;
+using RevitLookup.Testing.Timing;
 using TUnit.Assertions.Enums;
 using TUnit.Core.Executors;
 
@@ -59,7 +60,7 @@ internal sealed class ValueSummaryViewTests
 
         // Act
         window.Click(window.FindListRow("Orientation").FindVisible<ValueSummaryView>().Single().FindVisible<Button>().First(), RawInputModifiers.Control);
-        await ConnectedDesktop.WaitAsync(() => desktop.Windows.Count == 2, cancellationToken);
+        await Polling.WaitUntilAsync(() => desktop.Windows.Count == 2, cancellationToken);
         await desktop.Windows[1].WaitForSetAsync(share.Values.ObjectCount, cancellationToken);
 
         // Assert

@@ -14,6 +14,7 @@
 
 using RevitLookup.Backend.Threading;
 using RevitLookup.Contracts.Sessions;
+using RevitLookup.Testing.Timing;
 
 namespace RevitLookup.Backend.Tests.Threading;
 
@@ -98,5 +99,15 @@ internal sealed class FakeRevitThread : IRevitThread
         while (RunIdle())
         {
         }
+    }
+
+    /// <summary>
+    ///     Waits until an action waits for an idle moment.
+    /// </summary>
+    /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    public Task WaitForPostAsync(CancellationToken cancellationToken)
+    {
+        return Polling.WaitUntilAsync(() => HasPostedAction, cancellationToken);
     }
 }

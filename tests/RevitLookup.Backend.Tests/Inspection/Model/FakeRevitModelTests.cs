@@ -12,6 +12,8 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using RevitLookup.Testing.Contracts;
+
 namespace RevitLookup.Backend.Tests.Inspection.Model;
 
 [InheritsTests]

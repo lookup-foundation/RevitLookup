@@ -27,6 +27,7 @@ using RevitLookup.Desktop.Tests.Inspector.Comparison;
 using RevitLookup.Desktop.Windows;
 using RevitLookup.Playground.Revit.Editing;
 using RevitLookup.Playground.Revit.Model.Elements;
+using RevitLookup.Testing.Timing;
 using TUnit.Assertions.Enums;
 using TUnit.Core.Executors;
 
@@ -391,7 +392,7 @@ internal sealed class RowFinderTests
         desktop.Addin.Revit.Delay = RequestDelay;
         var opening = desktop.RequestWindowAsync(cancellationToken, wall);
 
-        await ConnectedDesktop.WaitAsync(() =>
+        await Polling.WaitUntilAsync(() =>
         {
             _timeProvider.Advance(RequestDelay);
             ConnectedDesktop.Settle();

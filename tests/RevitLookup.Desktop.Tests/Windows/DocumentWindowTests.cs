@@ -27,6 +27,7 @@ using RevitLookup.Desktop.Tests.Inspector;
 using RevitLookup.Desktop.Tests.Inspector.Details;
 using RevitLookup.Desktop.Tests.Reference;
 using RevitLookup.Playground.Revit.Model.Elements;
+using RevitLookup.Testing.Timing;
 using TUnit.Assertions.Enums;
 using TUnit.Core.Executors;
 
@@ -103,7 +104,7 @@ internal sealed class DocumentWindowTests
         // Act
         desktop.RequestWindow(project.Id);
         desktop.RequestWindow(project.Id);
-        await ConnectedDesktop.WaitAsync(() => desktop.CountCompletedRequests() == 3, cancellationToken);
+        await Polling.WaitUntilAsync(() => desktop.CountCompletedRequests() == 3, cancellationToken);
 
         // Assert
         await Assert.That(desktop.Windows.Select(static window => window.ViewModel.Document.Id!)).IsEquivalentTo([desktop.Addin.Revit.Session.Documents[0].Id, project.Id]);
