@@ -21,6 +21,7 @@ using Avalonia.VisualTree;
 using LookupFoundation.UI.Avalonia.Controls;
 using LookupFoundation.UI.Avalonia.Markdown;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Time.Testing;
 using RevitLookup.Contracts.Sessions;
 using RevitLookup.Contracts.Updates;
@@ -175,7 +176,7 @@ internal sealed class ReleaseListTests
 
             _updates = updates;
             _update = new UpdateViewModel(monitor, session, _timeProvider);
-            About = new AboutViewModel(session, _update, new ProductFolders { RoamingPath = "Roaming", LocalPath = "Local" });
+            About = new AboutViewModel(session, _update, Options.Create(new ProductFolderOptions { RoamingDataPath = "Roaming", LocalDataPath = "Local" }));
             Window = new Window { FontFamily = new FontFamily("fonts:Inter#Inter"), Content = new AboutView(About, new ContentDialogService()), Width = 1000, Height = 900 };
         }
 

@@ -23,7 +23,7 @@ internal sealed class TestProductFolder
 
     public string Name => _options.Name;
 
-    public string LogPath => Path.Combine(_options.LocalDataPath, "Logs");
+    public string LogPath => _options.LogPath;
 
     public static Process? FindProcess(int? processId)
     {

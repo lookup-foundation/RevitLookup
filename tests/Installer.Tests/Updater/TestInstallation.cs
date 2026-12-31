@@ -18,6 +18,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
 using RevitLookup.ServiceDefaults;
 using RevitLookup.ServiceDefaults.Folders;
 using RevitLookup.Updates.Installation;
@@ -37,7 +38,7 @@ internal sealed class TestInstallation : ISignatureVerifier, IWindowsInstaller, 
         byte[] content = [1, 2, 3];
         PackagePath = Path.Combine(_folder.FullName, "package.msi");
         CommandLine = new UpdaterCommandLine(int.MaxValue, RevitVersion, PackagePath, Convert.ToHexStringLower(SHA256.HashData(content)));
-        Folders = new ProductFolders { RoamingPath = _folder.FullName, LocalPath = _folder.FullName };
+        Folders = new ProductFolderOptions { RoamingDataPath = _folder.FullName, LocalDataPath = _folder.FullName };
         File.WriteAllBytes(PackagePath, content);
     }
 
@@ -47,7 +48,7 @@ internal sealed class TestInstallation : ISignatureVerifier, IWindowsInstaller, 
 
     public UpdaterCommandLine CommandLine { get; }
 
-    public ProductFolders Folders { get; }
+    public ProductFolderOptions Folders { get; }
 
     public IReadOnlyList<string> InstalledPackages => _installedPackages;
 
@@ -67,7 +68,7 @@ internal sealed class TestInstallation : ISignatureVerifier, IWindowsInstaller, 
     public IHost CreateHost()
     {
         var builder = Host.CreateBuilder(CommandLine, BuildEnvironment.Name);
-        builder.Services.Replace(ServiceDescriptor.Singleton(Folders));
+        builder.Services.AddSingleton(Options.Create(Folders));
         builder.Services.Replace(ServiceDescriptor.Singleton<ISignatureVerifier>(this));
         builder.Services.Replace(ServiceDescriptor.Singleton<IWindowsInstaller>(this));
 

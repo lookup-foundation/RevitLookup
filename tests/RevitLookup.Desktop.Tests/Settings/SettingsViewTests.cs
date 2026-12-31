@@ -113,7 +113,7 @@ internal sealed class SettingsViewTests
 
         // Assert
         await Assert.That(desktop.GetService<SettingsFile<GeometrySettings>>().Current).IsEqualTo(new GeometrySettings());
-        await Assert.That(File.Exists(Path.Combine(desktop.Folders.RoamingPath, "2027", "Settings", "Geometry.json"))).IsFalse();
+        await Assert.That(File.Exists(Path.Combine(desktop.Folders.RoamingDataPath, "2027", "Settings", "Geometry.json"))).IsFalse();
     }
 
     [Test]

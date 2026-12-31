@@ -146,8 +146,8 @@ internal sealed class McpPageTests
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-        var settingsPath = Path.Combine(desktop.Folders.RoamingPath, McpServerSettings.FileName);
-        Directory.CreateDirectory(desktop.Folders.RoamingPath);
+        var settingsPath = Path.Combine(desktop.Folders.RoamingDataPath, McpServerSettings.FileName);
+        Directory.CreateDirectory(desktop.Folders.RoamingDataPath);
         await File.WriteAllTextAsync(settingsPath, """{ "disabledTools": ["run", "future"], "futureField": 1 }""", cancellationToken);
         var window = await OpenPageAsync(desktop, cancellationToken);
         var initialTools = ReadEnabledTools(window);
@@ -170,8 +170,8 @@ internal sealed class McpPageTests
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-        var settingsPath = Path.Combine(desktop.Folders.RoamingPath, McpServerSettings.FileName);
-        Directory.CreateDirectory(desktop.Folders.RoamingPath);
+        var settingsPath = Path.Combine(desktop.Folders.RoamingDataPath, McpServerSettings.FileName);
+        Directory.CreateDirectory(desktop.Folders.RoamingDataPath);
         await File.WriteAllTextAsync(settingsPath, """{ "disabledTools": [""", cancellationToken);
         var window = await OpenPageAsync(desktop, cancellationToken);
         var initialTools = ReadEnabledTools(window);
@@ -190,7 +190,7 @@ internal sealed class McpPageTests
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-        var settingsPath = Path.Combine(desktop.Folders.RoamingPath, McpServerSettings.FileName);
+        var settingsPath = Path.Combine(desktop.Folders.RoamingDataPath, McpServerSettings.FileName);
         Directory.CreateDirectory(settingsPath);
         var window = await OpenPageAsync(desktop, cancellationToken);
 
@@ -217,8 +217,8 @@ internal sealed class McpPageTests
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-        var settingsPath = Path.Combine(desktop.Folders.RoamingPath, McpServerSettings.FileName);
-        Directory.CreateDirectory(desktop.Folders.RoamingPath);
+        var settingsPath = Path.Combine(desktop.Folders.RoamingDataPath, McpServerSettings.FileName);
+        Directory.CreateDirectory(desktop.Folders.RoamingDataPath);
         await File.WriteAllTextAsync(settingsPath, """{ "disabledTools": ["find"] }""", cancellationToken);
         var window = await OpenPageAsync(desktop, cancellationToken);
         File.SetUnixFileMode(settingsPath, UnixFileMode.None);
@@ -246,7 +246,7 @@ internal sealed class McpPageTests
         var initialTools = ReadEnabledTools(window);
 
         // Act
-        await File.WriteAllTextAsync(Path.Combine(desktop.Folders.RoamingPath, McpServerSettings.FileName), """{ "disabledTools": ["run"] }""", cancellationToken);
+        await File.WriteAllTextAsync(Path.Combine(desktop.Folders.RoamingDataPath, McpServerSettings.FileName), """{ "disabledTools": ["run"] }""", cancellationToken);
         window.Press(PhysicalKey.Enter, RawInputModifiers.Shift);
         window.Activate();
         ConnectedDesktop.Settle();

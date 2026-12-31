@@ -37,7 +37,7 @@ internal sealed class DesktopHostTests
         // Arrange
         using var addin = new EmulatedAddin(revitVersion: 2027, ModelSize.Empty, TimeProvider.System, NullLoggerFactory.Instance);
         var builder = DesktopHost.CreateBuilder(_ => Task.FromResult(addin.Connect()), Environments.Production);
-        builder.Services.Replace(ServiceDescriptor.Singleton(new ProductFolders { RoamingPath = "Roaming", LocalPath = "Local" }));
+        builder.Services.AddSingleton(Options.Create(new ProductFolderOptions { RoamingDataPath = "Roaming", LocalDataPath = "Local" }));
         await using var services = builder.Services.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true });
         await services.GetRequiredService<AddinConnection>().StartAsync(cancellationToken);
 
@@ -64,13 +64,13 @@ internal sealed class DesktopHostTests
 
         // Act
         await using var services = builder.Services.BuildServiceProvider();
-        var folders = services.GetRequiredService<ProductFolders>();
+        var productFolder = services.GetRequiredService<IOptions<ProductFolderOptions>>().Value;
 
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(folders.RoamingPath).IsEqualTo(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "LookupFoundation", expectedName));
-            await Assert.That(folders.LocalPath).IsEqualTo(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LookupFoundation", expectedName));
+            await Assert.That(productFolder.RoamingDataPath).IsEqualTo(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "LookupFoundation", expectedName));
+            await Assert.That(productFolder.LocalDataPath).IsEqualTo(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LookupFoundation", expectedName));
         }
     }
 
@@ -101,6 +101,6 @@ internal sealed class DesktopHostTests
         await using var services = builder.Services.BuildServiceProvider();
 
         // Act & Assert
-        await Assert.That(() => services.GetRequiredService<ProductFolders>()).Throws<OptionsValidationException>();
+        await Assert.That(() => services.GetRequiredService<IOptions<ProductFolderOptions>>().Value).Throws<OptionsValidationException>();
     }
 }

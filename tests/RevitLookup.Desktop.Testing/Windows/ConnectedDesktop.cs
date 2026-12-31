@@ -61,9 +61,9 @@ internal sealed class ConnectedDesktop : IDisposable
     private Action? _objectsAction;
     private Task _services = Task.CompletedTask;
 
-    private ConnectedDesktop(EmulatedAddin addin, TimeProvider timeProvider, ProductFolders? folders, bool isDirect)
+    private ConnectedDesktop(EmulatedAddin addin, TimeProvider timeProvider, ProductFolderOptions? folders, bool isDirect)
     {
-        Folders = folders ?? new ProductFolders { RoamingPath = Path.Combine(_path, "Roaming"), LocalPath = Path.Combine(_path, "Local") };
+        Folders = folders ?? new ProductFolderOptions { RoamingDataPath = Path.Combine(_path, "Roaming"), LocalDataPath = Path.Combine(_path, "Local") };
         ClientFolders = AiClientFolders.Create(Path.Combine(_path, "Profile"), Path.Combine(_path, "Roaming"), Path.Combine(_path, "Local"));
         Addin = addin;
         _timeProvider = timeProvider;
@@ -72,7 +72,7 @@ internal sealed class ConnectedDesktop : IDisposable
         Contracts.Session.WindowRequested += (_, _) => Interlocked.Exchange(ref _objectsAction, null)?.Invoke();
         Contracts.Selection!.Changed += (_, _) => Interlocked.Exchange(ref _objectsAction, null)?.Invoke();
         var builder = DesktopHost.CreateBuilder(_ => Task.FromResult<Stream>(Requests = new RequestRecorder(Addin.Connect(Contracts))), Environments.Production);
-        builder.Services.Replace(ServiceDescriptor.Singleton(Folders));
+        builder.Services.AddSingleton(Microsoft.Extensions.Options.Options.Create(Folders));
         builder.Services.Replace(ServiceDescriptor.Singleton<IRevitWindow>(RevitWindow));
         builder.Services.Replace(ServiceDescriptor.Singleton(timeProvider));
         builder.Services.Replace(ServiceDescriptor.Singleton(ClientFolders));
@@ -104,7 +104,7 @@ internal sealed class ConnectedDesktop : IDisposable
     /// <summary>
     ///     Gets the folders with the settings and the logs of the test.
     /// </summary>
-    public ProductFolders Folders { get; }
+    public ProductFolderOptions Folders { get; }
 
     /// <summary>
     ///     Gets the folders with the settings of the AI clients of the test.
@@ -156,7 +156,7 @@ internal sealed class ConnectedDesktop : IDisposable
     ///     A task that represents the asynchronous operation.
     ///     The task result contains the window process.
     /// </returns>
-    public static async Task<ConnectedDesktop> StartAsync(CancellationToken cancellationToken, int revitVersion = 2027, Action<ConnectedDesktop>? prepare = null, ModelSize modelSize = ModelSize.Medium, TimeProvider? timeProvider = null, EmulatedAddin? addin = null, ProductFolders? folders = null, bool isDirect = false)
+    public static async Task<ConnectedDesktop> StartAsync(CancellationToken cancellationToken, int revitVersion = 2027, Action<ConnectedDesktop>? prepare = null, ModelSize modelSize = ModelSize.Medium, TimeProvider? timeProvider = null, EmulatedAddin? addin = null, ProductFolderOptions? folders = null, bool isDirect = false)
     {
         timeProvider ??= TimeProvider.System;
         var desktop = new ConnectedDesktop(addin ?? new EmulatedAddin(revitVersion, modelSize, timeProvider, NullLoggerFactory.Instance), timeProvider, folders, isDirect);
@@ -401,7 +401,7 @@ internal sealed class ConnectedDesktop : IDisposable
     /// <returns>The text, or an empty text if the log has no records.</returns>
     public string ReadLog()
     {
-        var folder = new DirectoryInfo(Path.Combine(Folders.LocalPath, "Logs"));
+        var folder = new DirectoryInfo(Folders.LogPath);
         if (folder.Exists && folder.GetFiles() is [var file])
         {
             using var stream = file.Open(FileMode.Open, FileAccess.Read, FileShare.ReadWrite);

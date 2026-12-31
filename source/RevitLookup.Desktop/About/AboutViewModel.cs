@@ -17,6 +17,7 @@ using System.ComponentModel;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using LookupFoundation.UI.Avalonia.Icons;
+using Microsoft.Extensions.Options;
 using RevitLookup.Contracts.Updates;
 using RevitLookup.Desktop.About.Releases;
 using RevitLookup.Desktop.About.Updates;
@@ -43,11 +44,11 @@ internal sealed partial class AboutViewModel : SectionViewModel, IDisposable
     /// </summary>
     /// <param name="session">The session with the versions of Revit and RevitLookup.</param>
     /// <param name="update">The state of the update.</param>
-    /// <param name="folders">The folders of the product.</param>
-    public AboutViewModel(RevitSession session, UpdateViewModel update, ProductFolders folders) : base(Section.About)
+    /// <param name="productFolder">The folder of the product.</param>
+    public AboutViewModel(RevitSession session, UpdateViewModel update, IOptions<ProductFolderOptions> productFolder) : base(Section.About)
     {
         _session = session;
-        LogPath = folders.LogPath;
+        LogPath = productFolder.Value.LogPath;
         Update = update;
 
         UpdateReleases();

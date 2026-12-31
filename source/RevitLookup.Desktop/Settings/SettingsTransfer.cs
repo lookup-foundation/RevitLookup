@@ -15,6 +15,7 @@
 using System.Text.Json.Nodes;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using RevitLookup.Desktop.Geometry.Options;
 using RevitLookup.Desktop.Inspector.Members;
 using RevitLookup.Desktop.Sessions;
@@ -27,7 +28,7 @@ namespace RevitLookup.Desktop.Settings;
 /// <summary>
 ///     Creates the settings of a version of Revit at its first start.
 /// </summary>
-/// <param name="folders">The folders of the user.</param>
+/// <param name="productFolder">The folder of the product.</param>
 /// <param name="session">The session with the version of Revit.</param>
 /// <param name="logger">The logger of the source and the failures.</param>
 /// <remarks>
@@ -35,7 +36,7 @@ namespace RevitLookup.Desktop.Settings;
 ///     The time of a change is the latest write time of the files with the general settings, the settings of the shapes, and the filter of the members.
 ///     A version with the file <see cref="GeneralSettings.FileName" /> has its settings. The transfer creates this file last, also for the defaults.
 /// </remarks>
-internal sealed partial class SettingsTransfer(ProductFolders folders, RevitSession session, ILogger<SettingsTransfer> logger) : IHostedService
+internal sealed partial class SettingsTransfer(IOptions<ProductFolderOptions> productFolder, RevitSession session, ILogger<SettingsTransfer> logger) : IHostedService
 {
     private static readonly string[] ComparedFileNames = [GeneralSettings.FileName, GeometrySettings.FileName, MemberListSettings.FileName];
 
@@ -63,7 +64,7 @@ internal sealed partial class SettingsTransfer(ProductFolders folders, RevitSess
 
     private void Transfer()
     {
-        var targetPath = folders.GetSettingsPath(session.RevitVersion);
+        var targetPath = productFolder.Value.GetSettingsPath(session.RevitVersion);
         if (HasSettings(targetPath))
         {
             return;
@@ -88,8 +89,8 @@ internal sealed partial class SettingsTransfer(ProductFolders folders, RevitSess
 
     private string? FindLatestSettings()
     {
-        return Directory.EnumerateDirectories(folders.RoamingPath)
-            .Select(versionPath => folders.GetSettingsPath(Path.GetFileName(versionPath)))
+        return Directory.EnumerateDirectories(productFolder.Value.RoamingDataPath)
+            .Select(versionPath => productFolder.Value.GetSettingsPath(Path.GetFileName(versionPath)))
             .Where(HasSettings)
             .OrderByDescending(GetChangeTime)
             .ThenByDescending(static folderPath => folderPath, StringComparer.Ordinal)

@@ -32,7 +32,7 @@ internal sealed class HostTests
         // Arrange
         using var installation = new TestInstallation();
         var builder = Host.CreateBuilder(installation.CommandLine, Environments.Production);
-        builder.Services.Replace(ServiceDescriptor.Singleton(installation.Folders));
+        builder.Services.AddSingleton(Options.Create(installation.Folders));
 
         // Act
         await using var services = builder.Services.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true });

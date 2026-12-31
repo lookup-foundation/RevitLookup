@@ -14,6 +14,7 @@
 
 using System.Text.Json;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using RevitLookup.Ipc.Mcp;
 using RevitLookup.ServiceDefaults.Folders;
 
@@ -22,11 +23,11 @@ namespace RevitLookup.Desktop.Settings.Mcp;
 /// <summary>
 ///     Represents the settings file of the MCP server for all versions of Revit.
 /// </summary>
-/// <param name="folders">The folders of the product.</param>
+/// <param name="productFolder">The folder of the product.</param>
 /// <param name="logger">The logger of the failed changes.</param>
-internal sealed partial class McpServerSettingsFile(ProductFolders folders, ILogger<McpServerSettingsFile> logger)
+internal sealed partial class McpServerSettingsFile(IOptions<ProductFolderOptions> productFolder, ILogger<McpServerSettingsFile> logger)
 {
-    private readonly string _path = Path.Combine(folders.RoamingPath, McpServerSettings.FileName);
+    private readonly string _path = Path.Combine(productFolder.Value.RoamingDataPath, McpServerSettings.FileName);
 
     /// <summary>
     ///     Reads the names of the tools that an AI client can't use.

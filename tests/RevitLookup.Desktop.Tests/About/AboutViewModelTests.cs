@@ -13,6 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Time.Testing;
 using RevitLookup.Contracts.Sessions;
 using RevitLookup.Contracts.Updates;
@@ -241,7 +242,7 @@ internal sealed class AboutViewModelTests : IDisposable
     {
         _session.Initialize(new InitializeResult { ProtocolVersion = "1.0", ProductVersion = productVersion, RevitVersion = "2026", Language = "en-US", Capabilities = [], Documents = [], BackgroundColor = "#FFFFFF" }, processId: null);
 
-        return new AboutViewModel(_session, _update, new ProductFolders { RoamingPath = "Roaming", LocalPath = "Local" });
+        return new AboutViewModel(_session, _update, Options.Create(new ProductFolderOptions { RoamingDataPath = "Roaming", LocalDataPath = "Local" }));
     }
 
     private void Report(UpdateStage stage, IReadOnlyList<UpdateRelease>? releases)

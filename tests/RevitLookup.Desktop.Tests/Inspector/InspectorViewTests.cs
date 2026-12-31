@@ -417,7 +417,7 @@ internal sealed class InspectorViewTests
             await Assert.That(firstRows).IsEquivalentTo(["Pinned", "UniqueId"], CollectionOrdering.Matching);
             await Assert.That(window.Inspector.CurrentStep!.Rows.Take(2).Select(row => row.Name)).IsEquivalentTo(["Pinned", "UniqueId"], CollectionOrdering.Matching);
             await Assert.That(window.Members.Count(member => member.Name == "UniqueId")).IsEqualTo(1);
-            await Assert.That(await File.ReadAllTextAsync(Path.Combine(desktop.Folders.RoamingPath, "2027", "Settings", "PinnedMembers.json"), cancellationToken)).Contains("UniqueId");
+            await Assert.That(await File.ReadAllTextAsync(Path.Combine(desktop.Folders.RoamingDataPath, "2027", "Settings", "PinnedMembers.json"), cancellationToken)).Contains("UniqueId");
         }
     }
 
@@ -987,7 +987,7 @@ internal sealed class InspectorViewTests
     private static void WritePinnedParameters(ConnectedDesktop desktop, params string[] titles)
     {
         var members = titles.Select(static title => new JsonObject { ["kind"] = "parameter", ["declaringType"] = "Autodesk.Revit.DB.Wall", ["title"] = title });
-        var folder = Directory.CreateDirectory(Path.Combine(desktop.Folders.RoamingPath, "2027", "Settings"));
+        var folder = Directory.CreateDirectory(Path.Combine(desktop.Folders.RoamingDataPath, "2027", "Settings"));
         File.WriteAllText(Path.Combine(folder.FullName, "PinnedMembers.json"), new JsonObject { ["members"] = new JsonArray([.. members]) }.ToJsonString());
     }
 }

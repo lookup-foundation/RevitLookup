@@ -21,13 +21,13 @@ namespace RevitLookup.ServiceDefaults.Tests.Logging;
 
 internal sealed class FileLoggerProviderTests : IDisposable
 {
-    private readonly ProductFolders _folders;
+    private readonly ProductFolderOptions _folders;
     private readonly string _path = Path.Combine(Path.GetTempPath(), "RevitLookup.ServiceDefaults.Tests", Guid.NewGuid().ToString("N"));
     private readonly FakeTimeProvider _timeProvider = new(new DateTimeOffset(2026, 12, 28, 9, 30, 0, TimeSpan.Zero));
 
     public FileLoggerProviderTests()
     {
-        _folders = new ProductFolders { RoamingPath = _path, LocalPath = _path };
+        _folders = new ProductFolderOptions { RoamingDataPath = _path, LocalDataPath = _path };
     }
 
     [Test]

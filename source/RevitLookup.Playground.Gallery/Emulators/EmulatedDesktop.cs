@@ -16,6 +16,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Desktop;
 using RevitLookup.Desktop.Inspector;
@@ -53,7 +54,7 @@ internal sealed class EmulatedDesktop : IDisposable
 
         var (roamingPath, localPath) = (GetPath("Roaming"), GetPath("Local"));
         var builder = DesktopHost.CreateBuilder(_ => Task.FromResult(Addin.Connect()), Environments.Production);
-        builder.Services.Replace(ServiceDescriptor.Singleton(new ProductFolders { RoamingPath = roamingPath, LocalPath = localPath }));
+        builder.Services.AddSingleton(Options.Create(new ProductFolderOptions { RoamingDataPath = roamingPath, LocalDataPath = localPath }));
         builder.Services.Replace(ServiceDescriptor.Singleton(AiClientFolders.Create(GetPath("Profile"), roamingPath, localPath)));
         builder.Services.Replace(ServiceDescriptor.Singleton(new LauncherFolders([GetPath("Launcher")])));
         builder.Services.Replace(ServiceDescriptor.Singleton(new TerminalFolders(() => [GetPath("Terminal")])));
