@@ -269,9 +269,14 @@ internal sealed class ConnectedDesktop : IDisposable
     /// </returns>
     public async Task<SampleDocument> OpenDocumentAsync(CancellationToken cancellationToken)
     {
-        var activeDocument = Addin.Revit.Session.ActiveDocument!;
+        var activeDocument = Addin.Revit.Session.ActiveDocument;
         var document = Addin.Revit.OpenDocument(ModelSize.Empty);
-        Addin.Revit.ActivateDocument(activeDocument);
+
+        if (activeDocument is not null)
+        {
+            Addin.Revit.ActivateDocument(activeDocument);
+        }
+
         await WaitForStateAsync(state => state.Documents.Any(openDocument => openDocument.Id == document.Id), cancellationToken);
 
         return document;

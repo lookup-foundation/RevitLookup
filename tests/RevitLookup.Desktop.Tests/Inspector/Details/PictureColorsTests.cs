@@ -55,7 +55,7 @@ internal sealed class PictureColorsTests
         // Act
         foreach (var (key, _) in AccentColors.Default)
         {
-            Application.Current!.Resources[key] = Color.Parse("#E81123");
+            Avalonia.Application.Current!.Resources[key] = Color.Parse("#E81123");
         }
 
         ConnectedDesktop.Settle();

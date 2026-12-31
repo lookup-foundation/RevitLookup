@@ -12,7 +12,6 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using Avalonia;
 using Avalonia.Styling;
 using Microsoft.Extensions.Logging.Abstractions;
 using RevitLookup.Contracts.Sessions;
@@ -195,7 +194,7 @@ internal sealed class ControlPanelThemeTests : IDisposable
         using (Assert.Multiple())
         {
             await Assert.That(panel.Window.RequestedThemeVariant).IsEqualTo(ThemeVariant.Default);
-            await Assert.That(Application.Current!.RequestedThemeVariant).IsEqualTo(ThemeVariant.Default);
+            await Assert.That(Avalonia.Application.Current!.RequestedThemeVariant).IsEqualTo(ThemeVariant.Default);
             await Assert.That(window.ActualThemeVariant).IsEqualTo(panel.Window.ActualThemeVariant);
         }
     }

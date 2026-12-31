@@ -67,7 +67,7 @@ internal sealed partial class MainViewModel : ObservableObject, IDisposable
         WaitTime = waitTime;
         GetWorkspace(Section.Model).Explorer.PropertyChanged += OnModelExplorerPropertyChanged;
         GetWorkspace(Section.Model).Explorer.SectionFound += OnSectionFound;
-        GetWorkspace(Section.Revit).Explorer.SectionFound += OnSectionFound;
+        GetWorkspace(Section.Application).Explorer.SectionFound += OnSectionFound;
         bottomPanel.Events.Opened += OnEventsOpened;
         elements.Found += OnElementsFound;
 
@@ -239,7 +239,7 @@ internal sealed partial class MainViewModel : ObservableObject, IDisposable
     private void OnEventsOpened(object? sender, IReadOnlyList<InspectorTarget> path)
     {
         // The section Model has no list of members without a document
-        Section = Section is Section.Revit || !GetWorkspace(Section.Model).Explorer.HasDocument ? Section.Revit : Section.Model;
+        Section = Section is Section.Application || !GetWorkspace(Section.Model).Explorer.HasDocument ? Section.Application : Section.Model;
         GetWorkspace(Section).Inspector.OpenPath(path);
     }
 

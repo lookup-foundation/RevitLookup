@@ -54,7 +54,7 @@ internal sealed class BottomPanelTests
             // Assert
             using (Assert.Multiple())
             {
-                if (section is Section.Model or Section.Revit or Section.Reference)
+                if (section is Section.Model or Section.Application or Section.Reference)
                 {
                     await Assert.That(place.Height).IsEqualTo(288);
                     await Assert.That(window.FindIslands()[^1]).IsEqualTo(place).Because($"the section is {section}");
@@ -71,7 +71,7 @@ internal sealed class BottomPanelTests
 
     [Test]
     [Arguments(Section.Model)]
-    [Arguments(Section.Revit)]
+    [Arguments(Section.Application)]
     [Arguments(Section.Reference)]
     public async Task Toggle_OpenPanel_ClosesIt(Section section, CancellationToken cancellationToken)
     {
@@ -114,7 +114,7 @@ internal sealed class BottomPanelTests
 
         // Act
         window.Open(section);
-        window.Open(Section.Revit);
+        window.Open(Section.Application);
 
         // Assert
         await Assert.That(window.GetPlace(window.FindTableRow(events.Rows[25]))).IsEqualTo(place);
@@ -170,7 +170,7 @@ internal sealed class BottomPanelTests
         }
 
         // Assert
-        await Assert.That(sections).IsEquivalentTo([Section.Model, Section.Revit]);
+        await Assert.That(sections).IsEquivalentTo([Section.Model, Section.Application]);
     }
 
     [Test]
@@ -250,7 +250,7 @@ internal sealed class BottomPanelTests
         // Act
         window.Open(Section.Settings);
         var islandCount = window.FindIslands().Count;
-        window.Open(Section.Revit);
+        window.Open(Section.Application);
         var revitProfiler = window.FindVisible<ProfilerView>().Single().DataContext;
         window.Open(Section.Model);
 
@@ -267,7 +267,7 @@ internal sealed class BottomPanelTests
 
     [Test]
     [Arguments(true, Section.Model)]
-    [Arguments(false, Section.Revit)]
+    [Arguments(false, Section.Application)]
     public async Task Open_EventInReference_ShowsItsMembers(bool hasDocument, Section section, CancellationToken cancellationToken)
     {
         // Arrange
@@ -312,7 +312,7 @@ internal sealed class BottomPanelTests
         window.MouseMove(place - new Point(0, 60), RawInputModifiers.LeftMouseButton);
         window.MouseUp(place - new Point(0, 60), MouseButton.Left);
         ConnectedDesktop.Settle();
-        window.Open(Section.Revit);
+        window.Open(Section.Application);
 
         // Assert
         using (Assert.Multiple())

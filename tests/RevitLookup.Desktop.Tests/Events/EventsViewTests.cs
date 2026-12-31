@@ -201,7 +201,7 @@ internal sealed class EventsViewTests
     }
 
     [Test]
-    public async Task Open_EventInModelWithoutDocument_OpensSectionRevit(CancellationToken cancellationToken)
+    public async Task Open_EventInModelWithoutDocument_OpensSectionApplication(CancellationToken cancellationToken)
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
@@ -215,7 +215,7 @@ internal sealed class EventsViewTests
         window.ClickTableRow(events.Rows[0], count: 2);
 
         // Assert
-        await Assert.That(window.ViewModel.Section).IsEqualTo(Section.Revit);
+        await Assert.That(window.ViewModel.Section).IsEqualTo(Section.Application);
         await window.WaitAsync(() => window.Members.Count > 0 && window.Members.All(member => !member.IsUnread), cancellationToken);
         await Assert.That(window.Inspector.Path.Single().Target.Name).IsEqualTo("DocumentClosed");
     }
@@ -358,7 +358,7 @@ internal sealed class EventsViewTests
 
         // Act
         desktop.Addin.Revit.CloseDocument(desktop.Addin.Revit.Session.ActiveDocument!);
-        window.Open(Section.Revit);
+        window.Open(Section.Application);
         window.BottomPanel.OpenTab = BottomPanelTab.Events;
         await window.WaitForEventsAsync(count: 3, cancellationToken);
 

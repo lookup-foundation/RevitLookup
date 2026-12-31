@@ -432,7 +432,7 @@ internal sealed class WorkspaceViewTests
     }
 
     [Test]
-    public async Task ShowSection_Revit_ShowsMembersOfItsOwnObject(CancellationToken cancellationToken)
+    public async Task ShowSection_Application_ShowsMembersOfItsOwnObject(CancellationToken cancellationToken)
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
@@ -440,7 +440,7 @@ internal sealed class WorkspaceViewTests
         await window.WaitForMembersAsync(cancellationToken);
 
         // Act
-        window.Open(Section.Revit);
+        window.Open(Section.Application);
         await window.WaitForRowsAsync(cancellationToken);
         window.Click(window.FindRows()[0]);
         await window.WaitForMembersAsync(cancellationToken);

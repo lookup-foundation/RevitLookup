@@ -17,7 +17,7 @@
         </Style>
     </UserControl.Styles>
 
-    <sections:SectionLayout Header="Modules" SearchBox="{Binding #SearchBox}">
+    <sections:SectionLayout Header="{x:Static sections:SectionNames.Modules}" SearchBox="{Binding #SearchBox}">
         <sections:SectionLayout.RightPane>
             <ScrollViewer IsVisible="{Binding SelectedRow, Converter={x:Static ObjectConverters.IsNotNull}}">
                 <StackPanel

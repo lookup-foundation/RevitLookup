@@ -22,6 +22,7 @@ using RevitLookup.Contracts.Telemetry;
 using RevitLookup.Desktop.About;
 using RevitLookup.Desktop.About.Updates;
 using RevitLookup.Desktop.Appearance;
+using RevitLookup.Desktop.Application;
 using RevitLookup.Desktop.Events;
 using RevitLookup.Desktop.Explorer;
 using RevitLookup.Desktop.Geometry;
@@ -30,7 +31,6 @@ using RevitLookup.Desktop.Logging;
 using RevitLookup.Desktop.Model;
 using RevitLookup.Desktop.Modules;
 using RevitLookup.Desktop.Reference;
-using RevitLookup.Desktop.Revit;
 using RevitLookup.Desktop.RevitIni;
 using RevitLookup.Desktop.Sections;
 using RevitLookup.Desktop.Sessions;
@@ -118,7 +118,7 @@ internal static class DesktopHost
         builder.Services.AddUpdates();
 
         builder.Services.AddSection<ModelView, ModelViewModel>();
-        builder.Services.AddSection<RevitView, RevitViewModel>();
+        builder.Services.AddSection<ApplicationView, ApplicationViewModel>();
         builder.Services.AddSection<ReferenceView, ReferenceViewModel>();
         builder.Services.AddSection<ModulesView, ModulesViewModel>();
         builder.Services.AddSection<RevitIniView, RevitIniViewModel>();

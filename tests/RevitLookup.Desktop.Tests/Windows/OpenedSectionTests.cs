@@ -34,7 +34,7 @@ internal sealed class OpenedSectionTests
     private const string SamplePath = "Samples[\"Sample 1\"]";
 
     [Test]
-    public async Task Open_SampleAfterWall_ShowsItsRowInSectionRevitAndPreservesSectionModel(CancellationToken cancellationToken)
+    public async Task Open_SampleAfterWall_ShowsItsRowInSectionApplicationAndPreservesSectionModel(CancellationToken cancellationToken)
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
@@ -59,7 +59,7 @@ internal sealed class OpenedSectionTests
     }
 
     [Test]
-    public async Task Open_SampleWithoutDocument_ShowsItsRowInSectionRevit(CancellationToken cancellationToken)
+    public async Task Open_SampleWithoutDocument_ShowsItsRowInSectionApplication(CancellationToken cancellationToken)
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, prepare: static desktop => desktop.Addin.Revit.CloseDocument(desktop.Addin.Revit.Session.ActiveDocument!));
@@ -112,12 +112,12 @@ internal sealed class OpenedSectionTests
     }
 
     [Test]
-    [Arguments(Section.Model, $"{SamplePath}.Palette", Section.Revit)]
-    [Arguments(Section.Model, "Ribbon[\"Architecture\"][\"Build\"][\"Wall\"]", Section.Revit)]
-    [Arguments(Section.Revit, SamplePath, Section.Revit)]
-    [Arguments(Section.Model, SamplePath, Section.Revit)]
-    [Arguments(Section.Revit, "875211.WallType", Section.Model)]
-    [Arguments(Section.Revit, "Document.ProjectInformation", Section.Model)]
+    [Arguments(Section.Model, $"{SamplePath}.Palette", Section.Application)]
+    [Arguments(Section.Model, "Ribbon[\"Architecture\"][\"Build\"][\"Wall\"]", Section.Application)]
+    [Arguments(Section.Application, SamplePath, Section.Application)]
+    [Arguments(Section.Model, SamplePath, Section.Application)]
+    [Arguments(Section.Application, "875211.WallType", Section.Model)]
+    [Arguments(Section.Application, "Document.ProjectInformation", Section.Model)]
     public async Task OpenPath_ObjectOfAnySection_ShowsSectionWithItsStart(Section section, string path, Section expectedSection, CancellationToken cancellationToken)
     {
         // Arrange
@@ -163,7 +163,7 @@ internal sealed class OpenedSectionTests
         using (Assert.Multiple())
         {
             await Assert.That(frames.TakeWhile(static frame => frame.Section is Section.Model)).IsEquivalentTo([(Section.Model, (string?)wallName)]);
-            await Assert.That(frames.SkipWhile(static frame => frame.Section is Section.Model)).All(static frame => frame.Section is Section.Revit);
+            await Assert.That(frames.SkipWhile(static frame => frame.Section is Section.Model)).All(static frame => frame.Section is Section.Application);
             await Assert.That(frames[^1].Name).IsEqualTo("Sample 1");
         }
     }
@@ -171,7 +171,7 @@ internal sealed class OpenedSectionTests
     private static async Task InspectSampleAsync(ConnectedDesktop desktop, MainWindow window, CancellationToken cancellationToken)
     {
         await desktop.OpenSampleAsync();
-        await window.WaitAsync(() => window.ViewModel.Section is Section.Revit, cancellationToken);
+        await window.WaitAsync(() => window.ViewModel.Section is Section.Application, cancellationToken);
         await window.WaitForObjectAsync(cancellationToken);
     }
 }

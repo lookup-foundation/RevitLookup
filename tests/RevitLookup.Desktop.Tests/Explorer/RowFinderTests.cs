@@ -294,7 +294,7 @@ internal sealed class RowFinderTests
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider);
-        desktop.Addin.Revit.OpenDocument(ModelSize.Empty);
+        await desktop.OpenDocumentAsync(cancellationToken);
         var document = desktop.Addin.Revit.Session.Documents[index];
 
         // Act
@@ -312,7 +312,7 @@ internal sealed class RowFinderTests
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider);
-        desktop.Addin.Revit.OpenDocument(ModelSize.Empty);
+        await desktop.OpenDocumentAsync(cancellationToken);
         var documents = desktop.Addin.Revit.Session.Documents;
         var window = await desktop.RequestWindowAsync(cancellationToken);
         var roots = new List<ExplorerRow>();
@@ -759,7 +759,9 @@ internal sealed class RowFinderTests
         await window.WaitForObjectAsync(cancellationToken);
 
         // Act
+        var activeDocument = desktop.Addin.Revit.Session.ActiveDocument!;
         var level = desktop.Addin.Revit.OpenDocument(ModelSize.Empty).GetElements("Levels")[0];
+        desktop.Addin.Revit.ActivateDocument(activeDocument);
         await desktop.RequestWindowAsync(cancellationToken, level);
         await window.WaitAsync(() => window.Explorer.Tree.SelectedRows is [{ Object.Element.ElementId: var elementId }] && elementId == level.Id, cancellationToken);
 

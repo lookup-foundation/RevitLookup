@@ -177,7 +177,7 @@ internal sealed class WindowResizeTests
 
     [Test]
     [Arguments(Section.Model)]
-    [Arguments(Section.Revit)]
+    [Arguments(Section.Application)]
     [Arguments(Section.Reference)]
     [Arguments(Section.Modules)]
     [Arguments(Section.RevitIni)]
@@ -239,7 +239,7 @@ internal sealed class WindowResizeTests
                 await WaitForContentAsync(window, cancellationToken);
                 break;
             case WindowContent.Revit:
-                window.Open(Section.Revit);
+                window.Open(Section.Application);
                 await window.WaitForRowsAsync(cancellationToken);
                 window.Click(window.FindRows()[0]);
                 await WaitForContentAsync(window, cancellationToken);

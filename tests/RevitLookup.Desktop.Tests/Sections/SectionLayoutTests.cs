@@ -81,7 +81,7 @@ internal sealed class SectionLayoutTests
         restartedWindow.Resize(width: 1200, height: 800);
         restartedWindow.Open(Section.Model);
         var isVisibleInModel = restartedWindow.Layout.IsRightPaneVisible;
-        restartedWindow.Open(Section.Revit);
+        restartedWindow.Open(Section.Application);
 
         // Assert
         using (Assert.Multiple())
@@ -229,6 +229,7 @@ internal sealed class SectionLayoutTests
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var window = await desktop.RequestWindowAsync(cancellationToken);
+        window.Layout.Header = "Header of the section";
         window.Resize(width: 800, height: 560);
         var header = FindLeftPaneHeader(window);
 
@@ -249,7 +250,7 @@ internal sealed class SectionLayoutTests
 
     [Test]
     [Arguments(Section.Model)]
-    [Arguments(Section.Revit)]
+    [Arguments(Section.Application)]
     [Arguments(Section.Reference)]
     [Arguments(Section.Settings)]
     [Arguments(Section.About)]
@@ -267,6 +268,36 @@ internal sealed class SectionLayoutTests
         var header = FindLeftPaneHeader(window);
         await Assert.That(header.Bounds.Width).IsGreaterThan(0);
         await Assert.That(window.GetPlace(header.FindAncestorOfType<ContentPresenter>()!).Width).IsEqualTo(header.DesiredSize.Width);
+    }
+
+    [Test]
+    [Arguments(true)]
+    [Arguments(false)]
+    public async Task Header_EachSection_IsNameInMenu(bool isDocumentOpen, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+
+        if (!isDocumentOpen)
+        {
+            desktop.Addin.Revit.CloseDocument(desktop.Addin.Revit.Session.ActiveDocument!);
+        }
+
+        var window = await desktop.RequestWindowAsync(cancellationToken);
+        var headers = new List<string>();
+        var names = new List<string>();
+
+        // Act
+        foreach (var section in Enum.GetValues<Section>())
+        {
+            window.Open(section);
+            headers.Add(window.Layout.FindVisible<TextBlock>().Single(static text => text.TemplatedParent is SectionLayout).Text!);
+            names.Add(window.SectionMenu.SelectedItem!.Header);
+        }
+
+        // Assert
+        await Assert.That(names).IsEquivalentTo(["Model", "Application", "Reference", "Modules", "Revit.ini", "Settings", "About"], CollectionOrdering.Matching);
+        await Assert.That(headers).IsEquivalentTo(names, CollectionOrdering.Matching);
     }
 
     [Test]

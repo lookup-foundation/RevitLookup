@@ -449,7 +449,7 @@ internal sealed class DocumentWindowTests
 
         // Act
         window.Press(PhysicalKey.F6);
-        await window.WaitAsync(() => desktop.Addin.Selection.SelectedElements is [var element] && element != wall && window.Explorer.FollowCommand.ExecutionTask is { IsCompleted: true }, cancellationToken);
+        await window.WaitAsync(() => wall.Document.Selection is [{ m_proxy.Element: var element }] && element != wall && window.Explorer.FollowCommand.ExecutionTask is { IsCompleted: true }, cancellationToken);
         ConnectedDesktop.Settle();
 
         // Assert

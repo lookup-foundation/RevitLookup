@@ -130,7 +130,7 @@ internal sealed class MainWindowTests
         revit.ActivateDocument(firstProject);
         await WaitForProjectsAsync(firstProject.Name, firstProject, secondProject, emptyProject);
         revit.CloseDocument(firstProject);
-        await WaitForProjectsAsync(emptyProject.Name, secondProject, emptyProject);
+        await WaitForProjectsAsync(emptyProject.Name, emptyProject, secondProject);
         revit.CloseDocument(emptyProject);
         await WaitForProjectsAsync(secondProject.Name, secondProject);
         revit.CloseDocument(secondProject);
@@ -246,7 +246,7 @@ internal sealed class MainWindowTests
 
     [Test]
     [Arguments(PhysicalKey.Digit1, Section.Model)]
-    [Arguments(PhysicalKey.Digit2, Section.Revit)]
+    [Arguments(PhysicalKey.Digit2, Section.Application)]
     [Arguments(PhysicalKey.Digit3, Section.Reference)]
     [Arguments(PhysicalKey.Digit4, Section.Modules)]
     [Arguments(PhysicalKey.Digit5, Section.RevitIni)]
@@ -314,7 +314,7 @@ internal sealed class MainWindowTests
         window.Press(PhysicalKey.Enter);
 
         // Assert
-        await Assert.That(window.ViewModel.Section).IsEqualTo(Section.Revit);
+        await Assert.That(window.ViewModel.Section).IsEqualTo(Section.Application);
     }
 
     [Test]

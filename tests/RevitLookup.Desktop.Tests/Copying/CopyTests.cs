@@ -497,7 +497,7 @@ internal sealed class CopyTests
 
     [Test]
     [Arguments(Section.Model)]
-    [Arguments(Section.Revit)]
+    [Arguments(Section.Application)]
     public async Task Paste_PathOfApplication_OpensValue(Section section, CancellationToken cancellationToken)
     {
         // Arrange

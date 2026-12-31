@@ -41,7 +41,7 @@ internal sealed class AdditionalMembersTests
         var window = await desktop.RequestWindowAsync(cancellationToken);
         window.Resize(width: 1400, height: 1000);
         await desktop.OpenSampleAsync();
-        await window.WaitAsync(() => window.ViewModel.Section is Section.Revit, cancellationToken);
+        await window.WaitAsync(() => window.ViewModel.Section is Section.Application, cancellationToken);
         await window.WaitForObjectAsync(cancellationToken);
         var options = window.Inspector.Options;
 

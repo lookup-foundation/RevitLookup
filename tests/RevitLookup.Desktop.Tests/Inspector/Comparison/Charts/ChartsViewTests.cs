@@ -235,7 +235,7 @@ internal sealed class ChartsViewTests
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var window = await desktop.RequestWindowAsync(cancellationToken);
-        window.Open(Section.Revit);
+        window.Open(Section.Application);
         await window.WaitForRowsAsync(cancellationToken);
         await window.ExpandAsync(window.FindRow("UI components"), cancellationToken);
         await window.ExpandAsync(window.FindRow("Architecture"), cancellationToken);
