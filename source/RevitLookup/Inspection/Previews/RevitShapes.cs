@@ -16,7 +16,7 @@ using RevitLookup.Backend.Geometry.Shapes;
 using RevitLookup.Contracts.Geometry;
 using RevitLookup.Descriptors.Previews;
 
-namespace RevitLookup.Inspection.Values;
+namespace RevitLookup.Inspection.Previews;
 
 /// <summary>
 ///     Copies the geometry of Revit.

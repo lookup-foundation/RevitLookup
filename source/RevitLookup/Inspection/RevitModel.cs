@@ -37,6 +37,7 @@ using RevitLookup.Inspection.Identifiers;
 using RevitLookup.Inspection.Members;
 using RevitLookup.Inspection.Objects;
 using RevitLookup.Inspection.Paths;
+using RevitLookup.Inspection.Previews;
 using RevitLookup.Inspection.Values;
 using RevitLookup.Sessions;
 using UnitSystem = RevitLookup.Contracts.Inspection.UnitSystem;

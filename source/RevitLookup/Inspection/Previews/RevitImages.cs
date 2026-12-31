@@ -22,7 +22,7 @@ using PixelFormat = System.Drawing.Imaging.PixelFormat;
 using Point = System.Drawing.Point;
 using Rectangle = System.Drawing.Rectangle;
 
-namespace RevitLookup.Inspection.Values;
+namespace RevitLookup.Inspection.Previews;
 
 /// <summary>
 ///     Reads the pixels of the images that Revit returns.

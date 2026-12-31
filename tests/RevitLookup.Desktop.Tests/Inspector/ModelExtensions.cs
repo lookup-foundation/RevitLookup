@@ -17,7 +17,7 @@ using RevitLookup.Contracts.Inspection.Previews;
 using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Descriptors;
 using RevitLookup.Descriptors.Previews;
-using RevitLookup.Inspection;
+using RevitLookup.Inspection.Previews;
 using RevitLookup.Inspection.Values;
 using RevitLookup.Playground.Revit.Model.Elements;
 using RevitLookup.Playground.Revit.Model.Units;

@@ -55,13 +55,13 @@
         <Compile Include="..\RevitLookup\Descriptors\Wpf\MediaColorDescriptor.cs" LinkBase="Addin"/>
         <Compile Include="..\RevitLookup\Inspection\RevitModel.cs" LinkBase="Addin"/>
         <Compile Include="..\RevitLookup\Inspection\DescriptorActionExtensions.cs" LinkBase="Addin"/>
-        <Compile Include="..\RevitLookup\Inspection\PreviewSourceExtensions.cs" LinkBase="Addin"/>
         <Compile Include="..\RevitLookup\Inspection\Elements\*.cs" LinkBase="Addin"/>
         <Compile Include="..\RevitLookup\Inspection\EntryPoints\*.cs" LinkBase="Addin"/>
         <Compile Include="..\RevitLookup\Inspection\Members\*.cs" LinkBase="Addin"/>
         <Compile Include="..\RevitLookup\Inspection\Objects\*.cs" LinkBase="Addin"/>
         <Compile Include="..\RevitLookup\Inspection\Paths\*.cs" LinkBase="Addin"/>
-        <Compile Include="..\RevitLookup\Inspection\Values\*.cs" Exclude="..\RevitLookup\Inspection\Values\RevitImages.cs" LinkBase="Addin"/>
+        <Compile Include="..\RevitLookup\Inspection\Previews\*.cs" Exclude="..\RevitLookup\Inspection\Previews\RevitImages.cs" LinkBase="Addin"/>
+        <Compile Include="..\RevitLookup\Inspection\Values\*.cs" LinkBase="Addin"/>
         <Compile Include="..\RevitLookup\Geometry\Rendering\RevitViews.cs" LinkBase="Addin"/>
         <Compile Include="..\RevitLookup\Scripts\ScriptTransactions.cs" LinkBase="Addin"/>
         <Compile Include="..\RevitLookup\Selection\*.cs" LinkBase="Addin"/>

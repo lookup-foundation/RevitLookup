@@ -15,8 +15,8 @@
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Previews;
 using RevitLookup.Descriptors.Previews;
-using RevitLookup.Inspection;
 using RevitLookup.Inspection.Objects;
+using RevitLookup.Inspection.Previews;
 using RevitLookup.Inspection.Values;
 using TUnit.Assertions.Enums;
 using UnitSystem = RevitLookup.Contracts.Inspection.UnitSystem;

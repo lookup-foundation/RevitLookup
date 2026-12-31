@@ -17,7 +17,7 @@ using Autodesk.Revit.DB.Architecture;
 using Autodesk.Revit.DB.Mechanical;
 using RevitLookup.Contracts.Inspection.Previews;
 using RevitLookup.Descriptors.Previews;
-using RevitLookup.Inspection;
+using RevitLookup.Inspection.Previews;
 using RevitLookup.Inspection.Values;
 using RevitLookup.Playground.Revit.Model.Building;
 using RevitLookup.Playground.Revit.Model.Elements;

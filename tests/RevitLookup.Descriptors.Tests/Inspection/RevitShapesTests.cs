@@ -15,7 +15,7 @@
 using RevitLookup.Backend.Geometry.Shapes;
 using RevitLookup.Contracts.Geometry;
 using RevitLookup.Descriptors.Previews;
-using RevitLookup.Inspection.Values;
+using RevitLookup.Inspection.Previews;
 
 namespace RevitLookup.Descriptors.Tests.Inspection;
 
