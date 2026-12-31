@@ -37,7 +37,6 @@ internal sealed partial class MainViewModel : ObservableObject, IDisposable
 {
     private readonly IReadOnlyDictionary<Section, SectionViewModel> _sections;
     private readonly SettingsFile<GeneralSettings> _settings;
-    private readonly SynchronizationContext _synchronizationContext = SynchronizationContext.Current ?? new SynchronizationContext();
     private readonly UpdateMonitor _updateMonitor;
     private readonly IWindowService _windowService;
 
@@ -289,10 +288,7 @@ internal sealed partial class MainViewModel : ObservableObject, IDisposable
 
     private void OnUpdateStateChanged(object? sender, EventArgs eventArgs)
     {
-        _synchronizationContext.Post(_ =>
-        {
-            OnPropertyChanged(nameof(HasUpdate));
-            OnPropertyChanged(nameof(UpdateTip));
-        }, null);
+        OnPropertyChanged(nameof(HasUpdate));
+        OnPropertyChanged(nameof(UpdateTip));
     }
 }

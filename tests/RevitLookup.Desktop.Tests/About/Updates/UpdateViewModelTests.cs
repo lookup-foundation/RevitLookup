@@ -48,12 +48,12 @@ internal sealed class UpdateViewModelTests : IDisposable
     /// </summary>
     public UpdateViewModelTests()
     {
-        var session = new RevitSession();
+        var synchronizationContext = new ImmediateSynchronizationContext();
+        var session = new RevitSession(synchronizationContext);
         session.Initialize(new InitializeResult { ProtocolVersion = "1.0", ProductVersion = "2027.0.4", RevitVersion = "2027", Language = "en-US", Capabilities = [], Documents = [], BackgroundColor = "#FFFFFF" }, processId: null);
 
-        SynchronizationContext.SetSynchronizationContext(new ImmediateSynchronizationContext());
-        _monitor = new UpdateMonitor(_updates, NullLogger<UpdateMonitor>.Instance);
-        _viewModel = new UpdateViewModel(_monitor, session, _timeProvider);
+        _monitor = new UpdateMonitor(_updates, synchronizationContext, NullLogger<UpdateMonitor>.Instance);
+        _viewModel = new UpdateViewModel(_monitor, session, synchronizationContext, _timeProvider);
     }
 
     [Test]

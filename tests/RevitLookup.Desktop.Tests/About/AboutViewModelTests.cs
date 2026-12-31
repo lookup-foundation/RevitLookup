@@ -34,7 +34,7 @@ internal sealed class AboutViewModelTests : IDisposable
     private static readonly IReadOnlyList<UpdateRelease> InstalledReleases = [CreateRelease("2027.0.4", "2026.1.4"), CreateRelease("2027.0.3", "2026.1.3")];
 
     private readonly UpdateMonitor _monitor;
-    private readonly RevitSession _session = new();
+    private readonly RevitSession _session;
     private readonly FakeTimeProvider _timeProvider = new();
     private readonly UpdateViewModel _update;
     private readonly FakeUpdates _updates = new();
@@ -44,9 +44,10 @@ internal sealed class AboutViewModelTests : IDisposable
     /// </summary>
     public AboutViewModelTests()
     {
-        SynchronizationContext.SetSynchronizationContext(new ImmediateSynchronizationContext());
-        _monitor = new UpdateMonitor(_updates, NullLogger<UpdateMonitor>.Instance);
-        _update = new UpdateViewModel(_monitor, _session, _timeProvider);
+        var synchronizationContext = new ImmediateSynchronizationContext();
+        _session = new RevitSession(synchronizationContext);
+        _monitor = new UpdateMonitor(_updates, synchronizationContext, NullLogger<UpdateMonitor>.Instance);
+        _update = new UpdateViewModel(_monitor, _session, synchronizationContext, _timeProvider);
     }
 
     [Test]

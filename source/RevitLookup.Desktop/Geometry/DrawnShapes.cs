@@ -44,7 +44,7 @@ internal sealed partial class DrawnShapes : ObservableObject, IDisposable
     private readonly RevitSession _session;
     private readonly CancellationTokenSource _stopping = new();
     private readonly CancellationToken _stoppingToken;
-    private readonly SynchronizationContext _synchronizationContext = SynchronizationContext.Current ?? new SynchronizationContext();
+    private readonly SynchronizationContext _synchronizationContext;
     private int _stateCount;
 
     /// <summary>
@@ -54,13 +54,15 @@ internal sealed partial class DrawnShapes : ObservableObject, IDisposable
     /// <param name="requests">The requests that wait for the end of a dialog or a command in Revit.</param>
     /// <param name="options">The styles of the shapes.</param>
     /// <param name="session">The session with the background of the views.</param>
+    /// <param name="synchronizationContext">The user interface thread, which receives the list from the thread of the connection.</param>
     /// <param name="logger">The logger of the failures.</param>
-    public DrawnShapes(IGeometry geometry, RevitRequests requests, GeometryOptions options, RevitSession session, ILogger<DrawnShapes> logger)
+    public DrawnShapes(IGeometry geometry, RevitRequests requests, GeometryOptions options, RevitSession session, SynchronizationContext synchronizationContext, ILogger<DrawnShapes> logger)
     {
         _geometry = geometry;
         _requests = requests;
         _options = options;
         _session = session;
+        _synchronizationContext = synchronizationContext;
         _logger = logger;
         _stoppingToken = _stopping.Token;
         ColorSet = SelectColorSet(session.State);
@@ -296,7 +298,7 @@ internal sealed partial class DrawnShapes : ObservableObject, IDisposable
 
     private void OnSessionStateChanged(object? sender, EventArgs eventArgs)
     {
-        _synchronizationContext.Post(_ => ColorSet = SelectColorSet(_session.State), null);
+        ColorSet = SelectColorSet(_session.State);
     }
 
     private void OnOptionsChanged(object? sender, EventArgs eventArgs)

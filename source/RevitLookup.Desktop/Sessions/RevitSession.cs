@@ -12,8 +12,6 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using System.Collections.Concurrent;
-using System.Collections.Immutable;
 using System.Threading.Channels;
 using RevitLookup.Contracts.Selection;
 using RevitLookup.Contracts.Sessions;
@@ -23,16 +21,20 @@ namespace RevitLookup.Desktop.Sessions;
 /// <summary>
 ///     Represents the connected Revit: its version, its capabilities, its current state, and the selection of each document.
 /// </summary>
-/// <remarks>The connection fills the session before the application starts.</remarks>
-internal sealed class RevitSession
+/// <param name="synchronizationContext">The user interface thread, which receives the changes from the thread of the connection in their order.</param>
+/// <remarks>
+///     <para>The connection fills the session before the host starts its services.</para>
+///     <para>The state changes on the user interface thread together with its event.</para>
+/// </remarks>
+internal sealed class RevitSession(SynchronizationContext synchronizationContext)
 {
-    private readonly ConcurrentDictionary<string, IReadOnlyList<string>> _selections = [];
-    private readonly Channel<WindowRequest> _windowRequests = Channel.CreateUnbounded<WindowRequest>();
-
     /// <summary>
     ///     The identifiers of the documents that a state contained, including the closed ones.
     /// </summary>
-    private ImmutableHashSet<string> _knownDocumentIds = [];
+    private readonly HashSet<string> _knownDocumentIds = [];
+
+    private readonly Dictionary<string, IReadOnlyList<string>> _selections = [];
+    private readonly Channel<WindowRequest> _windowRequests = Channel.CreateUnbounded<WindowRequest>();
 
     private InitializeResult? _revit;
     private SessionState? _state;
@@ -40,25 +42,22 @@ internal sealed class RevitSession
     /// <summary>
     ///     An event that is raised when a document opens or closes, when Revit starts or stops processing the requests, and when the theme of Revit or the background of the views changes.
     /// </summary>
-    /// <remarks>The thread of the connection raises the event.</remarks>
     public event EventHandler? StateChanged;
 
     /// <summary>
     ///     An event that is raised when the selection in a document changes.
     /// </summary>
-    /// <remarks>The thread of the connection raises the event. The argument is the identifier of the document.</remarks>
+    /// <remarks>The argument is the identifier of the document.</remarks>
     public event EventHandler<string>? SelectionChanged;
 
     /// <summary>
     ///     An event that is raised after a transaction, an undo, or a redo changes a document.
     /// </summary>
-    /// <remarks>The thread of the connection raises the event.</remarks>
     public event EventHandler? ModelChanged;
 
     /// <summary>
     ///     An event that is raised when the units of an open document change.
     /// </summary>
-    /// <remarks>The thread of the connection raises the event.</remarks>
     public event EventHandler? UnitsChanged;
 
     /// <summary>
@@ -129,6 +128,7 @@ internal sealed class RevitSession
     /// </summary>
     /// <param name="revit">The version, the capabilities, and the first state of Revit.</param>
     /// <param name="processId">The identifier of the process of the add-in, or <see langword="null" />.</param>
+    /// <remarks>The user interface thread calls the method, because it starts the host.</remarks>
     public void Initialize(InitializeResult revit, int? processId)
     {
         _revit = revit;
@@ -151,15 +151,7 @@ internal sealed class RevitSession
     /// <param name="state">The new state.</param>
     public void Update(SessionState state)
     {
-        _state = state;
-        AddDocuments(state.Documents);
-
-        foreach (var documentId in _selections.Keys.Where(IsClosed))
-        {
-            _selections.TryRemove(documentId, out _);
-        }
-
-        StateChanged?.Invoke(this, EventArgs.Empty);
+        synchronizationContext.Post(_ => SetState(state), null);
     }
 
     /// <summary>
@@ -168,8 +160,11 @@ internal sealed class RevitSession
     /// <param name="selection">The new selection.</param>
     public void Update(SelectionState selection)
     {
-        _selections[selection.DocumentId] = selection.ObjectIds;
-        SelectionChanged?.Invoke(this, selection.DocumentId);
+        synchronizationContext.Post(_ =>
+        {
+            _selections[selection.DocumentId] = selection.ObjectIds;
+            SelectionChanged?.Invoke(this, selection.DocumentId);
+        }, null);
     }
 
     /// <summary>
@@ -177,7 +172,7 @@ internal sealed class RevitSession
     /// </summary>
     public void ReportModelChange()
     {
-        ModelChanged?.Invoke(this, EventArgs.Empty);
+        synchronizationContext.Post(_ => ModelChanged?.Invoke(this, EventArgs.Empty), null);
     }
 
     /// <summary>
@@ -185,7 +180,7 @@ internal sealed class RevitSession
     /// </summary>
     public void ReportUnitsChange()
     {
-        UnitsChanged?.Invoke(this, EventArgs.Empty);
+        synchronizationContext.Post(_ => UnitsChanged?.Invoke(this, EventArgs.Empty), null);
     }
 
     /// <summary>
@@ -194,12 +189,25 @@ internal sealed class RevitSession
     /// <param name="request">The request.</param>
     public void RequestWindow(WindowRequest request)
     {
-        _windowRequests.Writer.TryWrite(request);
+        synchronizationContext.Post(_ => _windowRequests.Writer.TryWrite(request), null);
+    }
+
+    private void SetState(SessionState state)
+    {
+        _state = state;
+        AddDocuments(state.Documents);
+
+        foreach (var documentId in _selections.Keys.Where(IsClosed).ToArray())
+        {
+            _selections.Remove(documentId);
+        }
+
+        StateChanged?.Invoke(this, EventArgs.Empty);
     }
 
     private void AddDocuments(IReadOnlyList<OpenDocument> documents)
     {
-        ImmutableInterlocked.Update(ref _knownDocumentIds, static (documentIds, addedDocuments) => documentIds.Union(addedDocuments.Select(static document => document.Id)), documents);
+        _knownDocumentIds.UnionWith(documents.Select(static document => document.Id));
     }
 
     private static InvalidOperationException CreateNotConnectedException()

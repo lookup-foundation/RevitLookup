@@ -33,7 +33,6 @@ internal sealed partial class UpdateViewModel : ObservableObject, IDisposable
 {
     private readonly UpdateMonitor _monitor;
     private readonly RevitSession _session;
-    private readonly SynchronizationContext _synchronizationContext = SynchronizationContext.Current ?? new SynchronizationContext();
     private readonly TimeProvider _timeProvider;
     private readonly ITimer _timer;
     private string? _descriptionBeforeCheck;
@@ -46,13 +45,14 @@ internal sealed partial class UpdateViewModel : ObservableObject, IDisposable
     /// </summary>
     /// <param name="monitor">The update of RevitLookup.</param>
     /// <param name="session">The session with the versions of Revit and RevitLookup.</param>
+    /// <param name="synchronizationContext">The user interface thread, which receives the end of a delay from the thread of the timer.</param>
     /// <param name="timeProvider">The clock of the delays.</param>
-    public UpdateViewModel(UpdateMonitor monitor, RevitSession session, TimeProvider timeProvider)
+    public UpdateViewModel(UpdateMonitor monitor, RevitSession session, SynchronizationContext synchronizationContext, TimeProvider timeProvider)
     {
         _monitor = monitor;
         _session = session;
         _timeProvider = timeProvider;
-        _timer = timeProvider.CreateTimer(_ => PostState(), null, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
+        _timer = timeProvider.CreateTimer(_ => synchronizationContext.Post(_ => ShowState(), null), null, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
 
         State = monitor.State;
         _nextStage = State.Stage;
@@ -238,12 +238,7 @@ internal sealed partial class UpdateViewModel : ObservableObject, IDisposable
 
     private void OnMonitorStateChanged(object? sender, EventArgs eventArgs)
     {
-        PostState();
-    }
-
-    private void PostState()
-    {
-        _synchronizationContext.Post(_ => ShowState(), null);
+        ShowState();
     }
 
     private void ShowState()
