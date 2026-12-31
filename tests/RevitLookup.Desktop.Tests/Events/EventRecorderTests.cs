@@ -140,13 +140,15 @@ internal sealed class EventRecorderTests
     }
 
     [Test]
-    public async Task Record_ClosedPanelAndOtherSection_ContinuesRecording(CancellationToken cancellationToken)
+    [Arguments(BottomPanelTab.Events)]
+    [Arguments(null)]
+    public async Task Record_SectionWithoutPanel_ContinuesRecording(BottomPanelTab? openTab, CancellationToken cancellationToken)
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var window = await desktop.RequestWindowAsync(cancellationToken);
         await window.RecordEventsAsync(desktop, cancellationToken);
-        window.BottomPanel.OpenTab = null;
+        window.BottomPanel.OpenTab = openTab;
         window.Open(Section.About);
 
         // Act

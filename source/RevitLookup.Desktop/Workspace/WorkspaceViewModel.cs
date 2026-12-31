@@ -69,6 +69,9 @@ internal abstract partial class WorkspaceViewModel : SectionViewModel
     public InspectorViewModel Inspector { get; }
 
     /// <inheritdoc />
+    public override bool HasInspector => true;
+
+    /// <inheritdoc />
     public override InspectorViewModel? VisibleInspector => Explorer.HasDocument ? Inspector : null;
 
     /// <summary>

@@ -29,6 +29,11 @@ internal abstract class SectionViewModel(Section section) : ObservableObject
     public Section Section { get; } = section;
 
     /// <summary>
+    ///     Gets a value indicating whether the section can show the members of an object.
+    /// </summary>
+    public virtual bool HasInspector => false;
+
+    /// <summary>
     ///     Gets the open objects whose members the section shows, or <see langword="null" /> if it shows no members.
     /// </summary>
     public virtual InspectorViewModel? VisibleInspector => null;

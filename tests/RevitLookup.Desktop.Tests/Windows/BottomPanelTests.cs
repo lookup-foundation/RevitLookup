@@ -24,6 +24,7 @@ using RevitLookup.Desktop.Tests.Events;
 using RevitLookup.Desktop.Tests.Inspector;
 using RevitLookup.Desktop.Tests.Inspector.Comparison;
 using RevitLookup.Desktop.Tests.Reference;
+using RevitLookup.Desktop.Windows;
 using RevitLookup.Desktop.Windows.BottomPanel;
 using RevitLookup.Desktop.Workspace;
 using TUnit.Assertions.Enums;
@@ -36,7 +37,7 @@ namespace RevitLookup.Desktop.Tests.Windows;
 internal sealed class BottomPanelTests
 {
     [Test]
-    public async Task Toggle_EventsButton_ShowsPanelInEachSection(CancellationToken cancellationToken)
+    public async Task Toggle_EventsButton_ShowsPanelInEachSectionWithMembers(CancellationToken cancellationToken)
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
@@ -53,17 +54,25 @@ internal sealed class BottomPanelTests
             // Assert
             using (Assert.Multiple())
             {
-                await Assert.That(place.Height).IsEqualTo(288);
-                await Assert.That(window.FindIslands()[^1]).IsEqualTo(place).Because($"the section is {section}");
-                await Assert.That(window.FindVisible<EventsView>().Single()).IsEqualTo(view).Because($"the section is {section}");
+                if (section is Section.Model or Section.Revit or Section.Reference)
+                {
+                    await Assert.That(place.Height).IsEqualTo(288);
+                    await Assert.That(window.FindIslands()[^1]).IsEqualTo(place).Because($"the section is {section}");
+                    await Assert.That(window.FindVisible<EventsView>().Single()).IsEqualTo(view).Because($"the section is {section}");
+                }
+                else
+                {
+                    await Assert.That(window.FindVisible<StatusBarView>()).IsEmpty().Because($"the section is {section}");
+                    await Assert.That(window.FindVisible<EventsView>()).IsEmpty().Because($"the section is {section}");
+                }
             }
         }
     }
 
     [Test]
     [Arguments(Section.Model)]
+    [Arguments(Section.Revit)]
     [Arguments(Section.Reference)]
-    [Arguments(Section.About)]
     public async Task Toggle_OpenPanel_ClosesIt(Section section, CancellationToken cancellationToken)
     {
         // Arrange
@@ -83,7 +92,9 @@ internal sealed class BottomPanelTests
     }
 
     [Test]
-    public async Task ShowSection_ScrolledEvents_PreservesPositionAndSelection(CancellationToken cancellationToken)
+    [Arguments(Section.Reference)]
+    [Arguments(Section.Settings)]
+    public async Task ShowSection_ScrolledEvents_PreservesPositionAndSelection(Section section, CancellationToken cancellationToken)
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
@@ -102,11 +113,41 @@ internal sealed class BottomPanelTests
         var place = window.GetPlace(window.FindTableRow(events.Rows[25]));
 
         // Act
-        window.Open(Section.Reference);
+        window.Open(section);
+        window.Open(Section.Revit);
 
         // Assert
         await Assert.That(window.GetPlace(window.FindTableRow(events.Rows[25]))).IsEqualTo(place);
         await Assert.That(events.SelectedRow).IsEqualTo(events.Rows[25]);
+    }
+
+    [Test]
+    public async Task OnKeyDown_HiddenPanelHadFocus_ChangesSection(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken);
+        var events = await window.RecordEventsAsync(desktop, cancellationToken);
+        desktop.Addin.Events.SaveDocument(isCanceled: false);
+        await window.WaitForEventsAsync(count: 2, cancellationToken);
+        window.ClickTableRow(events.Rows[0]);
+        var hasFocus = window.PanelIsland.IsKeyboardFocusWithin;
+
+        // Act
+        window.Press(PhysicalKey.Digit7, RawInputModifiers.Control);
+        ConnectedDesktop.Settle();
+        var section = window.ViewModel.Section;
+        var hasFocusInAbout = window.PanelIsland.IsKeyboardFocusWithin;
+        window.Press(PhysicalKey.Digit1, RawInputModifiers.Control);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(hasFocus).IsTrue();
+            await Assert.That(section).IsEqualTo(Section.About);
+            await Assert.That(hasFocusInAbout).IsFalse();
+            await Assert.That(window.ViewModel.Section).IsEqualTo(Section.Model);
+        }
     }
 
     [Test]
@@ -227,12 +268,12 @@ internal sealed class BottomPanelTests
     [Test]
     [Arguments(true, Section.Model)]
     [Arguments(false, Section.Revit)]
-    public async Task Open_EventInSettings_ShowsItsMembers(bool hasDocument, Section section, CancellationToken cancellationToken)
+    public async Task Open_EventInReference_ShowsItsMembers(bool hasDocument, Section section, CancellationToken cancellationToken)
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var window = await desktop.RequestWindowAsync(cancellationToken);
-        window.Open(Section.Settings);
+        window.Open(Section.Reference);
         var events = await window.RecordEventsAsync(desktop, cancellationToken);
         desktop.Addin.Events.SaveDocument(isCanceled: false);
         await window.WaitForEventsAsync(count: 2, cancellationToken);
