@@ -12,7 +12,9 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using Microsoft.Extensions.Logging;
 using RevitLookup.Backend.Inspection.Objects;
+using RevitLookup.Backend.Threading;
 using RevitLookup.Contracts.Errors;
 using RevitLookup.Contracts.Events;
 
@@ -26,7 +28,9 @@ internal sealed class RevitEvents<TDocument> : IEvents, IDisposable where TDocum
 {
     private readonly IEventCallerFinder _callerFinder;
     private readonly Dictionary<string, RevitEvent> _events;
+    private readonly ILogger _logger;
     private readonly OpenObjects<TDocument> _objects;
+    private readonly RevitQueue _queue;
     private readonly IRevitObjects<TDocument> _revitObjects;
     private readonly IRevitEventSenders _senders;
     private readonly List<EventSubscription> _subscriptions = [];
@@ -39,18 +43,22 @@ internal sealed class RevitEvents<TDocument> : IEvents, IDisposable where TDocum
     /// <summary>
     ///     Initializes a new instance of the <see cref="RevitEvents{TDocument}" /> class.
     /// </summary>
+    /// <param name="queue">The queue of the Revit thread.</param>
     /// <param name="objects">The open objects of the client.</param>
     /// <param name="revitObjects">The finder of the objects of Revit.</param>
     /// <param name="senders">The objects that raise the events.</param>
     /// <param name="callerFinder">The finder of the method that causes an event.</param>
     /// <param name="timeProvider">The clock of the events.</param>
-    public RevitEvents(OpenObjects<TDocument> objects, IRevitObjects<TDocument> revitObjects, IRevitEventSenders senders, IEventCallerFinder callerFinder, TimeProvider timeProvider)
+    /// <param name="logger">The logger of the failures.</param>
+    public RevitEvents(RevitQueue queue, OpenObjects<TDocument> objects, IRevitObjects<TDocument> revitObjects, IRevitEventSenders senders, IEventCallerFinder callerFinder, TimeProvider timeProvider, ILogger<RevitEvents<TDocument>> logger)
     {
+        _queue = queue;
         _objects = objects;
         _revitObjects = revitObjects;
         _senders = senders;
         _callerFinder = callerFinder;
         _timeProvider = timeProvider;
+        _logger = logger;
         _events = senders.Events.ToDictionary(static revitEvent => revitEvent.Name);
     }
 
@@ -82,35 +90,13 @@ internal sealed class RevitEvents<TDocument> : IEvents, IDisposable where TDocum
 
         if (_hasSubscribed)
         {
-            _ = UnsubscribeAsync();
+            _ = _queue.RunWhenReadyAsync(() => Subscribe([]), _logger);
         }
     }
 
     private RevitEvent FindEvent(string name)
     {
         return _events.TryGetValue(name, out var revitEvent) ? revitEvent : throw new ContractException(new NotFoundError { MissingPart = name });
-    }
-
-    private async Task UnsubscribeAsync()
-    {
-        while (true)
-        {
-            try
-            {
-                await _objects.RunAsync(_ => Subscribe([]), CancellationToken.None).ConfigureAwait(false);
-
-                return;
-            }
-            catch (ContractException)
-            {
-                // A dialog of Revit or an active command prevents the start of the request until its time limit
-            }
-            catch (Exception exception) when (exception is OperationCanceledException or ObjectDisposedException)
-            {
-                // At the end of the session, the change of the senders removes the handlers
-                return;
-            }
-        }
     }
 
     private IEnumerable<IReadOnlyList<RevitEvent>> Subscribe(IReadOnlyList<RevitEvent> selectedEvents)

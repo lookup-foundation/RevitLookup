@@ -42,7 +42,7 @@ internal sealed class RevitEventsTests : IDisposable
     public RevitEventsTests()
     {
         _senders = new FakeEventSenders(_client.Model);
-        _events = ActivatorUtilities.CreateInstance<RevitEvents<SampleDocument>>(_client.Services, _senders, new AddinCallFinder(typeof(RecordedEvent).Assembly));
+        _events = ActivatorUtilities.CreateInstance<RevitEvents<SampleDocument>>(_client.Services, _senders, new AddinCallFinder(typeof(RecordedEvent).Assembly), NullLogger<RevitEvents<SampleDocument>>.Instance);
         _events.Raised += (_, recordedEvent) => _recordedEvents.Writer.TryWrite(recordedEvent);
     }
 
