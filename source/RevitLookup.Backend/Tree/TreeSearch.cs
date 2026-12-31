@@ -100,7 +100,6 @@ internal sealed class TreeSearch<TDocument>(OpenObjects<TDocument> objects, Tree
                 result = foundResult;
             }
 
-            // A document can change between two portions of the search
             _lastResult = changeCount == _changeCount ? result : null;
         }
 

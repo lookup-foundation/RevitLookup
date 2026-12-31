@@ -2,11 +2,9 @@
 
     <PropertyGroup>
         <TargetFrameworks>net48;net8.0;net10.0</TargetFrameworks>
-        <!-- The build of the add-in passes its own configuration, for example Release.R27. The .NET SDK optimizes only Release. -->
         <Optimize Condition="$(Configuration.StartsWith('Release'))">true</Optimize>
     </PropertyGroup>
 
-    <!-- .NET Framework can't unload a script -->
     <ItemGroup>
         <Compile Remove="Scripts\**" Condition="!$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net8.0'))"/>
     </ItemGroup>

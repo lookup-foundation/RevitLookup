@@ -138,14 +138,13 @@ internal sealed partial class WindowOpener<TDocument>(IWindowProcess process, IR
             {
                 var objectIds = sources is null ? [] : await OpenObjectsAsync(session, sources).ConfigureAwait(false);
 
-                // The permission ends with the next input of the person, for example when the person releases the key of the shortcut
+                // The permission ends with the next input of the person
                 process.AllowForeground();
                 session.RequestWindow(documentId, objectIds);
             }
         }
         catch (Exception exception) when (exception is OperationCanceledException or ObjectDisposedException)
         {
-            // Revit or the window process closed during the request
         }
         catch (Exception exception)
         {

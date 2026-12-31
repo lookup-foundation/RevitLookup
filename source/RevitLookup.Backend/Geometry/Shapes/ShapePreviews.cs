@@ -104,7 +104,7 @@ internal static class ShapePreviews
     {
         return new ShapePoint { XMillimeters = Convert(point.X), YMillimeters = Convert(point.Y), ZMillimeters = Convert(point.Z) };
 
-        // The third decimal place is far below a pixel, and shorter numbers make the message smaller
+        // The third decimal place is far below a pixel
         static double Convert(double feet) => Math.Round(feet * MillimetersInFoot, 3);
     }
 }

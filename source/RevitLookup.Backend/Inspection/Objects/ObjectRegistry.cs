@@ -253,7 +253,6 @@ internal sealed class ObjectRegistry<TDocument>(IRevitModel<TDocument> model, Ob
             Path = model.GetPathStart(source.Value) ?? source.Path
         };
 
-        // The element itself isn't stored
         return elementId is not null && placedSource.Document is { } document
             ? new OpenObject(source.Type, elementId, placedSource with { Value = document, IsRedirectable = false })
             : new OpenObject(source.Type, ElementId: null, placedSource);

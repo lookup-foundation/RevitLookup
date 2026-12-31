@@ -104,7 +104,6 @@ internal sealed class RevitEvents<TDocument> : IEvents, IDisposable where TDocum
             }
             catch (Exception exception) when (exception is OperationCanceledException or ObjectDisposedException)
             {
-                // At the end of the session, the change of the senders removes the handlers
                 return;
             }
         }
@@ -141,7 +140,6 @@ internal sealed class RevitEvents<TDocument> : IEvents, IDisposable where TDocum
         {
             _subscriptions.Remove(subscription);
 
-            // A closed document has no events
             if (_objects.Model.IsValid(subscription.Sender))
             {
                 subscription.Remove();

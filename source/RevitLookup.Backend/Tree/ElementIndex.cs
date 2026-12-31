@@ -56,7 +56,6 @@ internal sealed class ElementIndex<TDocument>(TDocument document, IRevitModel<TD
     /// <param name="elementIds">The IDs of the added, the modified, and the deleted elements.</param>
     public void Invalidate(IEnumerable<long> elementIds)
     {
-        // Before the first request, the index contains no element
         if (_remainingElements is not null)
         {
             _changedElements.UnionWith(elementIds);
@@ -249,7 +248,6 @@ internal sealed class ElementIndex<TDocument>(TDocument document, IRevitModel<TD
 
     private static bool IsGrouped(ElementEntry entry, GroupScope scope)
     {
-        // An element type belongs to no level, and its category contains the elements of the type
         return !entry.Properties.IsType || scope.Grouping is TreeGrouping.Class;
     }
 

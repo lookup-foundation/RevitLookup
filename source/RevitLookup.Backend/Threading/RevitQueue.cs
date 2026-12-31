@@ -384,7 +384,6 @@ internal sealed class RevitQueue : IDisposable
 
         var waitReason = _revitThread.GetWaitReason();
 
-        // A script can open a dialog, and a person must close it before the script ends
         if (runningScript is not null && waitReason is not Contracts.Sessions.WaitReason.DialogOpen)
         {
             waitReason = Contracts.Sessions.WaitReason.ScriptActive;

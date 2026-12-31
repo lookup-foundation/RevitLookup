@@ -168,7 +168,6 @@ internal sealed class OpenObjects<TDocument> : IDisposable where TDocument : cla
             ? Model.ActiveDocument
             : Model.FindDocument(documentId) ?? throw new ContractException(new DocumentClosedError());
 
-        // The path of an element in a linked document starts in the document with the link
         if (document is not null && Model.GetPathStart(document) is { } documentPath && path.StartsWith($"{documentPath}.", StringComparison.Ordinal))
         {
             document = Model.GetHostDocument(document);

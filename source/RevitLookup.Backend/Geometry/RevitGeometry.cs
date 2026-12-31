@@ -76,7 +76,6 @@ internal sealed partial class RevitGeometry<TDocument> : IGeometry, IDisposable 
 
     private IEnumerable<DrawShapeResult?> Draw(DrawShapeRequest request)
     {
-        // The identifier of a shape is valid after the release of the object
         var openShape = _shapes.Find(shape => shape.ObjectId == request.ObjectId);
         var shape = openShape ?? OpenShape(request.ObjectId);
 
@@ -136,7 +135,6 @@ internal sealed partial class RevitGeometry<TDocument> : IGeometry, IDisposable 
             return new ObjectShape($"s:{++_lastShapeNumber}", _objects.Describe(objectId, source), document, viewDocument, _objects.Model.GetDocumentId(document), model);
         }
 
-        // The model can change between two requests
         openShape.SetGeometry(model);
 
         return openShape;
@@ -215,11 +213,9 @@ internal sealed partial class RevitGeometry<TDocument> : IGeometry, IDisposable 
             }
             catch (ContractException exception) when (exception.Error is RequestTimeoutError)
             {
-                // A dialog or a command of Revit is open, and the shape requires the next idle moment
             }
             catch (Exception exception) when (exception is OperationCanceledException or ObjectDisposedException)
             {
-                // The shapes disappear together with Revit
                 return;
             }
             catch (Exception exception)

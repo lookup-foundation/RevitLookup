@@ -129,7 +129,6 @@ internal sealed class RevitInspection<TDocument> : IInspection, IDisposable wher
     {
         foreach (var foundSource in _objects.Find(request.Path, request.DocumentId))
         {
-            // The first request of the items returns the ones that the description counts
             var source = foundSource is null ? null : _objects.Converter.StoreItems(foundSource);
             yield return source is null ? null : DescribeSelectedObject(batch.Add(source), source, request.Units);
         }
@@ -143,7 +142,6 @@ internal sealed class RevitInspection<TDocument> : IInspection, IDisposable wher
         {
             var source = _objects.Registry.Resolve(objectId);
 
-            // A person selects one object, and a list describes several ones
             objects.Add(request.ObjectIds.Count == 1 ? DescribeSelectedObject(objectId, source, request.Units) : _objects.DescribeValue(objectId, source, request.Units));
             yield return null;
         }

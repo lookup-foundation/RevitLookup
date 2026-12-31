@@ -74,7 +74,6 @@ internal sealed class PathReader<TDocument>(IRevitModel<TDocument> model, Object
 
         var step = steps[_position];
 
-        // The key of a single result selects the result itself
         if (step is ItemStep key && key.IsKey(Member?.Value.Description))
         {
             _position++;
@@ -118,7 +117,6 @@ internal sealed class PathReader<TDocument>(IRevitModel<TDocument> model, Object
             return composer.ReadItem(model.GetItemSource(Source.Value), Source.Document, MemberPath.Parse(step.ToString()));
         }
 
-        // The path of an element in a linked document contains the document
         if (Source.Value is TDocument document && long.TryParse(step.ToString(), NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var elementId))
         {
             return model.FindElement(document, elementId) is not { } element ? null : new DecomposedMember

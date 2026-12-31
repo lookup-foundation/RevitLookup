@@ -232,7 +232,6 @@ internal sealed class ShapeDrawing(IReadOnlyList<ShapeLayer> layers, ModelVector
             offset = ModelVector.BasisY.Cross(direction).Normalize() * arrowOffset;
         }
 
-        // The arrows are above the tube
         if (offset.Z < 0)
         {
             offset = -offset;
@@ -339,7 +338,6 @@ internal sealed class ShapeDrawing(IReadOnlyList<ShapeLayer> layers, ModelVector
             return new LayerGeometry(mesh.Vertices, sides);
         }
 
-        // The grid of an extrusion contains the sides at the surface, the sides at the distance, and the lines between them
         var indices = new int[sides.Length * 2 + vertexCount * 2];
         var index = sides.Length * 2;
         sides.CopyTo(indices, 0);

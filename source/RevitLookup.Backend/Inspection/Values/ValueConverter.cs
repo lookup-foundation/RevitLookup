@@ -240,7 +240,7 @@ internal sealed class ValueConverter<TDocument>(IRevitModel<TDocument> model, Ob
         source = StoreItems(source, enumerator);
         var itemCount = source.Items?.Count ?? ((ICollection)source.Value).Count;
 
-        // The name of an item can change the collection, so its enumeration ends before them
+        // The name of an item can change the collection during its enumeration
         foreach (var item in (source.Items ?? EnumerateItems(enumerator)).Take(format.MaxItemCount).ToList())
         {
             var (text, quantity) = ReadItem(item, source.Document, format);

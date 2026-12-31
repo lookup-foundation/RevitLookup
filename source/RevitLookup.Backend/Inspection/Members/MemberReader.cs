@@ -78,7 +78,6 @@ internal sealed class MemberReader<TDocument>(IRevitModel<TDocument> model, Obje
             var source = registry.Resolve(objectId);
             if (source.Exception is { } exception)
             {
-                // The object doesn't exist, therefore each of its members fails for the same reason
                 members.AddRange(paths?.Select(path => CreateUnknownMember(typeof(object), path[^1].ToString()) with { State = MemberState.Failed, Exception = exception.ToMemberException() }) ?? []);
                 yield return null;
                 continue;
@@ -163,7 +162,6 @@ internal sealed class MemberReader<TDocument>(IRevitModel<TDocument> model, Obje
                         continue;
                     }
 
-                    // The object has no parameters, or the collection has no such item
                     reader = new PathReader<TDocument>(model, composer, members, path);
 
                     while (reader.ReadNext())
@@ -234,7 +232,6 @@ internal sealed class MemberReader<TDocument>(IRevitModel<TDocument> model, Obje
     {
         var declaration = catalog.Describe(member, type);
 
-        // The value of a disabled member is the exception of its descriptor
         if (member is { State: EngineState.Failed or EngineState.Disabled, Value.RawValue: Exception exception })
         {
             return model.IsTransactionRequired(exception)
@@ -242,7 +239,6 @@ internal sealed class MemberReader<TDocument>(IRevitModel<TDocument> model, Obje
                 : declaration with { State = MemberState.Failed, Exception = exception.ToMemberException() };
         }
 
-        // An evaluation in a transaction also reads the arguments that Revit rejects outside of it
         if (member.Value.RawValue is IEnumerable<IVariant> variants && variants.Any(variant => variant.Exception is { } variantException && model.IsTransactionRequired(variantException)))
         {
             return declaration with { State = MemberState.Deferred };

@@ -74,7 +74,6 @@ internal sealed class RevitSearch<TDocument>(OpenObjects<TDocument> objects, IRe
         {
             objects.Model.EnsureOpen(document);
 
-            // Between two portions, the person can delete the element
             if (objects.Model.FindElement(document, elementId) is { } element)
             {
                 var source = objects.CreateSource(element, document);
