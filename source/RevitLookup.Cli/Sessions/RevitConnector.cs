@@ -52,7 +52,6 @@ internal sealed class RevitConnector(Func<IReadOnlyList<string>> findVersions, T
     {
         var versions = findVersions();
 
-        // A version that doesn't respond delays only the commands that require its list
         if (selectedVersion is not null && versions.Contains(selectedVersion))
         {
             var result = await ReadSessionsAsync(selectedVersion, cancellationToken);
@@ -132,7 +131,6 @@ internal sealed class RevitConnector(Func<IReadOnlyList<string>> findVersions, T
         }
         catch (TimeoutException)
         {
-            // The background process starts or stops. Its table is empty
             return null;
         }
     }

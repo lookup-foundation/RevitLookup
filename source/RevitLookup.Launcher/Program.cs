@@ -44,7 +44,6 @@ static void WriteError(string text)
         return;
     }
 
-    // The next program inherits the encoding of the console
     var encoding = Console.OutputEncoding;
     Console.OutputEncoding = Encoding.UTF8;
 

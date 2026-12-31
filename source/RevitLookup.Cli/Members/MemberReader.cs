@@ -45,7 +45,6 @@ internal sealed class MemberReader(AddinClient client, int maxItemCount, Respons
     /// <exception cref="CommandException">The add-in can't read the member.</exception>
     public async Task<PathValue> ReadPathAsync(string path, string? documentId, CancellationToken cancellationToken)
     {
-        // Only an object opens by its path. Its owner returns a number or a text
         if (PathText.TrySplit(path, out var ownerPath, out var memberPath) && await FindObjectAsync(ownerPath, documentId, cancellationToken) is { } owner)
         {
             var result = await ReadAsync([owner.ObjectId], [memberPath], int.MaxValue, cancellationToken);
@@ -79,7 +78,6 @@ internal sealed class MemberReader(AddinClient client, int maxItemCount, Respons
     {
         if (value.ObjectId is null)
         {
-            // The add-in opens every path, and the class of a number also has members
             var target = value.Value is ImageValue || value.Value?.OpensByPath is true ? await FindObjectAsync(value.Path, documentId, cancellationToken) : null;
 
             return [target ?? throw new CommandException($"'{value.Path}' is a value without members. Remove {style.Fields} to read it.")];
