@@ -58,7 +58,6 @@ if (args.Contains("pack") || args.Contains("publish"))
     builder.AddRequirement(Require.Windows("Cannot create the installers on this operating system. The WiX Toolset and the Native AOT compilation for win-x64 require Windows. Run the stage on Windows."));
 }
 
-// A module adds the modules that it depends on: a release compiles, tests, packs, and signs
 if (args.Contains("publish"))
 {
     builder.Services.AddOptionsWithValidateOnStart<PublishOptions>();
