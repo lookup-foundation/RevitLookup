@@ -79,6 +79,9 @@ internal sealed class ConnectedDesktop : IDisposable
         builder.Services.Replace(ServiceDescriptor.Singleton(new LauncherFolders([LauncherPath])));
         builder.Services.Replace(ServiceDescriptor.Singleton(new TerminalFolders(() => [TerminalPath])));
 
+        // The product starts the host in a job with the default priority, and a test runs with a higher one
+        builder.Services.Replace(ServiceDescriptor.Singleton<SynchronizationContext>(new AvaloniaSynchronizationContext(DispatcherPriority.Default)));
+
         DirectRequests.Current = isDirect ? new DirectRequests(Addin, timeProvider) : null;
         if (DirectRequests.Current is { } requests)
         {
