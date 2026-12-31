@@ -105,9 +105,9 @@ internal sealed class MainWindowTests
 
         async Task RecordStateAsync(bool isDocumentOpen)
         {
-            await window.WaitAsync(() => window.ViewModel.Title.Contains("Snowdon", StringComparison.Ordinal) == isDocumentOpen, cancellationToken);
+            await window.WaitAsync(() => window.ViewModel.Title.Text.Contains("Snowdon", StringComparison.Ordinal) == isDocumentOpen, cancellationToken);
             ConnectedDesktop.Settle();
-            states.Add((window.ViewModel.Title, window.FindVisible<InfoBar>().Count(), window.FindVisible<EmptyState>().Any(static state => state.Header is "No open document")));
+            states.Add((window.ViewModel.Title.Text, window.FindVisible<InfoBar>().Count(), window.FindVisible<EmptyState>().Any(static state => state.Header is "No open document")));
         }
     }
 
@@ -397,8 +397,24 @@ internal sealed class MainWindowTests
         await ConnectedDesktop.WaitAsync(() => window.Title != title, cancellationToken);
 
         // Assert
-        await Assert.That(title).IsEqualTo($"RevitLookup - Revit 2027 - {documentName}");
-        await Assert.That(window.Title).IsEqualTo("RevitLookup - Revit 2027");
+        await Assert.That(title).IsEqualTo($"{documentName} - RevitLookup");
+        await Assert.That(window.Title).IsEqualTo("Revit 2027 - RevitLookup");
+    }
+
+    [Test]
+    public async Task Title_DocumentIsSavedUnderOtherName_ChangesName(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken);
+        var session = desktop.GetService<RevitSession>();
+
+        // Act
+        session.Update(session.State with { Documents = [session.State.Documents[0] with { Name = "Tower.rvt" }] });
+        ConnectedDesktop.Settle();
+
+        // Assert
+        await Assert.That(window.Title).IsEqualTo("Tower.rvt - RevitLookup");
     }
 
     public static IEnumerable<Section> GetSections()

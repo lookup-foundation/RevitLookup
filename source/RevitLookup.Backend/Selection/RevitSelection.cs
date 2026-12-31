@@ -12,6 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using System.Collections.Concurrent;
 using RevitLookup.Backend.Inspection;
 using RevitLookup.Backend.Inspection.Objects;
 using RevitLookup.Contracts.Errors;
@@ -25,10 +26,17 @@ namespace RevitLookup.Backend.Selection;
 /// <typeparam name="TDocument">The type of a document.</typeparam>
 internal sealed class RevitSelection<TDocument> : ISelection, IDisposable where TDocument : class
 {
+    /// <summary>
+    ///     The cancellation of the last read selection of each document.
+    /// </summary>
+    private readonly ConcurrentDictionary<string, CancellationTokenSource> _lastChanges = [];
+
     private readonly OpenObjects<TDocument> _objects;
     private readonly IRevitSelection<TDocument> _selection;
 
-    private CancellationTokenSource _lastChange = new();
+    /// <summary>
+    ///     The objects that the current request selects in one document.
+    /// </summary>
     private IReadOnlyList<InspectedSource<TDocument>> _sentSources = [];
 
     /// <summary>
@@ -45,8 +53,8 @@ internal sealed class RevitSelection<TDocument> : ISelection, IDisposable where 
 
     /// <inheritdoc />
     /// <remarks>
-    ///     <para>The thread pool raises the event. If the selection changes again before Revit reads the selected objects, the event contains only the last selection.</para>
-    ///     <para>After a request of this client, the event contains the objects of the request with their paths. The path of a face, an edge, or a curve that a reference returns differs from the path in the request.</para>
+    ///     <para>The thread pool raises the event. If the selection of a document changes again before Revit reads the selected objects, the event contains only the last selection of this document.</para>
+    ///     <para>After a request of this client, the event of each document contains the objects that the request selected in it, with their paths. The path of a face, an edge, or a curve that a reference returns differs from the path in the request.</para>
     /// </remarks>
     public event EventHandler<SelectionState>? Changed;
 
@@ -84,21 +92,32 @@ internal sealed class RevitSelection<TDocument> : ISelection, IDisposable where 
     public void Dispose()
     {
         _selection.Changed -= OnSelectionChanged;
-        _lastChange.Cancel();
+
+        foreach (var change in _lastChanges.Values)
+        {
+            change.Cancel();
+        }
     }
 
     private void OnSelectionChanged(object? sender, SelectedReferences<TDocument> selection)
     {
-        _lastChange.Cancel();
-        _lastChange = new CancellationTokenSource();
-        _ = RaiseChangedAsync(selection, _sentSources, _lastChange.Token);
+        var documentId = _objects.Model.GetDocumentId(selection.Document);
+        var change = new CancellationTokenSource();
+
+        if (_lastChanges.TryGetValue(documentId, out var previousChange))
+        {
+            previousChange.Cancel();
+        }
+
+        _lastChanges[documentId] = change;
+        _ = RaiseChangedAsync(documentId, selection, _sentSources, change.Token);
     }
 
-    private async Task RaiseChangedAsync(SelectedReferences<TDocument> selection, IReadOnlyList<InspectedSource<TDocument>> sentSources, CancellationToken cancellationToken)
+    private async Task RaiseChangedAsync(string documentId, SelectedReferences<TDocument> selection, IReadOnlyList<InspectedSource<TDocument>> sentSources, CancellationToken cancellationToken)
     {
         try
         {
-            var state = await _objects.RunFirstAsync(batch => sentSources.Count > 0 ? Open(sentSources, batch) : Read(selection, batch), cancellationToken).ConfigureAwait(false);
+            var state = await _objects.RunFirstAsync(batch => sentSources.Count > 0 ? Open(documentId, sentSources, batch) : Read(documentId, selection, batch), cancellationToken).ConfigureAwait(false);
             Changed?.Invoke(this, state);
         }
         catch (Exception exception) when (exception is OperationCanceledException or ObjectDisposedException or ContractException)
@@ -114,17 +133,17 @@ internal sealed class RevitSelection<TDocument> : ISelection, IDisposable where 
         yield return new PickObjectResult { ObjectId = batch.Add(source) };
     }
 
-    private IEnumerable<SelectionState?> Open(IReadOnlyList<InspectedSource<TDocument>> sources, ObjectBatch<TDocument> batch)
+    private IEnumerable<SelectionState?> Open(string documentId, IReadOnlyList<InspectedSource<TDocument>> sources, ObjectBatch<TDocument> batch)
     {
         foreach (var source in sources)
         {
             _objects.Model.EnsureExists(source);
         }
 
-        yield return new SelectionState { ObjectIds = [..sources.Select(batch.Add)] };
+        yield return new SelectionState { DocumentId = documentId, ObjectIds = [..sources.Select(batch.Add)] };
     }
 
-    private IEnumerable<SelectionState?> Read(SelectedReferences<TDocument> selection, ObjectBatch<TDocument> batch)
+    private IEnumerable<SelectionState?> Read(string documentId, SelectedReferences<TDocument> selection, ObjectBatch<TDocument> batch)
     {
         var objectIds = new List<string>(selection.References.Count);
 
@@ -140,7 +159,7 @@ internal sealed class RevitSelection<TDocument> : ISelection, IDisposable where 
             yield return null;
         }
 
-        yield return new SelectionState { ObjectIds = objectIds };
+        yield return new SelectionState { DocumentId = documentId, ObjectIds = objectIds };
     }
 
     /// <summary>
@@ -150,31 +169,28 @@ internal sealed class RevitSelection<TDocument> : ISelection, IDisposable where 
     /// <exception cref="ContractException">Revit can't select or show one of the objects. The selection doesn't change.</exception>
     private IEnumerable<IReadOnlyList<string>?> Apply(IReadOnlyList<string> objectIds, Func<InspectedSource<TDocument>, bool> canApply, Action<SelectedReferences<TDocument>> apply)
     {
-        var sources = new List<InspectedSource<TDocument>>();
-        var selections = new List<SelectedReferences<TDocument>>();
+        var selections = new List<(InspectedSource<TDocument> Source, SelectedReferences<TDocument> References)>();
 
         foreach (var objectId in objectIds)
         {
             var source = _objects.Registry.Resolve(objectId);
-            var selection = canApply.Invoke(source) ? _selection.FindReferences(source) : null;
-            selections.Add(selection ?? throw new ContractException(new NotFoundError { MissingPart = objectId }));
-            sources.Add(source);
+            var references = canApply.Invoke(source) ? _selection.FindReferences(source) : null;
+            selections.Add((source, references ?? throw new ContractException(new NotFoundError { MissingPart = objectId })));
             yield return null;
         }
 
         if (objectIds.Count == 0 && _objects.Model.ActiveDocument is { } activeDocument)
         {
-            selections.Add(new SelectedReferences<TDocument>(activeDocument, []));
+            apply.Invoke(new SelectedReferences<TDocument>(activeDocument, []));
         }
-
-        _sentSources = sources;
 
         try
         {
-            foreach (var documentSelections in selections.GroupBy(static selection => selection.Document))
+            foreach (var documentSelections in selections.GroupBy(static selection => selection.References.Document))
             {
                 _objects.Model.EnsureOpen(documentSelections.Key);
-                apply.Invoke(new SelectedReferences<TDocument>(documentSelections.Key, [..documentSelections.SelectMany(static selection => selection.References)]));
+                _sentSources = [..documentSelections.Select(static selection => selection.Source)];
+                apply.Invoke(new SelectedReferences<TDocument>(documentSelections.Key, [..documentSelections.SelectMany(static selection => selection.References.References)]));
             }
         }
         finally

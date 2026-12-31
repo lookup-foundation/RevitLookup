@@ -170,7 +170,7 @@ internal sealed class OpenedSectionTests
 
     private static async Task InspectSampleAsync(ConnectedDesktop desktop, MainWindow window, CancellationToken cancellationToken)
     {
-        await desktop.Addin.Window.OpenAsync([desktop.Addin.EntryPoints.GetFirstSample()]);
+        await desktop.OpenSampleAsync();
         await window.WaitAsync(() => window.ViewModel.Section is Section.Revit, cancellationToken);
         await window.WaitForObjectAsync(cancellationToken);
     }

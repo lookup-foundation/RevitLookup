@@ -164,7 +164,7 @@ internal sealed class EmulatedAddin : IDisposable
     /// <returns>A task that represents the asynchronous open operation.</returns>
     public Task OpenWindowAsync(params IEnumerable<object> values)
     {
-        return Window.OpenAsync(Revit.Run(() => values.Select(value => new InspectedSource<Document>(value, Model.GetDocument(value), Model.GetPathStart(value) ?? string.Empty)).ToArray()));
+        return Revit.Run(() => Window.OpenAsync([..values.Select(value => new InspectedSource<Document>(value, Model.GetDocument(value), Model.GetPathStart(value) ?? string.Empty))]));
     }
 
     /// <summary>

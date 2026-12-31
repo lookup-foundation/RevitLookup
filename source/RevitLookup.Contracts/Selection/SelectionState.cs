@@ -15,10 +15,16 @@
 namespace RevitLookup.Contracts.Selection;
 
 /// <summary>
-///     Represents the selection in Revit.
+///     Represents the selection in an open document of Revit.
 /// </summary>
 public sealed record SelectionState
 {
+    /// <summary>
+    ///     Gets or initializes the identifier of the document whose window contains the selection.
+    /// </summary>
+    /// <remarks>An element of a linked document is selected in the document with the link.</remarks>
+    public required string DocumentId { get; init; }
+
     /// <summary>
     ///     Gets or initializes the identifiers of the selected objects.
     /// </summary>

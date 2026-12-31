@@ -102,10 +102,19 @@ internal sealed class ExplorerTree : IDisposable
     public double? SuspendedOffset { get; set; }
 
     /// <summary>
-    ///     Gets the state of each row in the first level.
+    ///     Gets or sets the identifier of the document whose row is expanded until a person collapses it, or <see langword="null" />.
     /// </summary>
-    /// <value><see langword="true" /> for an expanded row.</value>
-    public IReadOnlyList<bool> RootExpansions => HasFirstLevel ? [..Root.Children.Select(IsExpanded)] : [];
+    public string? ExpandedDocumentId { get; set; }
+
+    /// <summary>
+    ///     Gets the state of the rows of the documents that the tree or a person expanded or collapsed.
+    /// </summary>
+    /// <value>The identifiers of the documents, with <see langword="true" /> for an expanded row.</value>
+    public IReadOnlyDictionary<string, bool> DocumentExpansions => Root.Children
+        .Select(row => row.Content)
+        .OfType<TreeRow>()
+        .Where(row => row.DocumentId is not null && _expansions.ContainsKey(row.RowId))
+        .ToDictionary(row => row.DocumentId!, row => _expansions[row.RowId]);
 
     /// <summary>
     ///     Gets the loaded rows of the expanded and the collapsed branches.
@@ -352,7 +361,7 @@ internal sealed class ExplorerTree : IDisposable
     {
         var loadedIds = Root.Children.Where(row => row is { IsLoaded: true, TotalCount: not null }).Select(row => row.Content!.RowId).ToHashSet();
 
-        return [..roots.Where(root => root.ChildCount > 0 && _expansions.GetValueOrDefault(root.RowId, roots.Count == 1) && !loadedIds.Contains(root.RowId))];
+        return [..roots.Where(root => root.ChildCount > 0 && IsExpanded(root, roots.Count) && !loadedIds.Contains(root.RowId))];
     }
 
     /// <summary>
@@ -466,20 +475,30 @@ internal sealed class ExplorerTree : IDisposable
     }
 
     /// <summary>
-    ///     Expands or collapses the rows of a new first level.
+    ///     Expands the rows of a new first level.
     /// </summary>
     /// <param name="roots">The rows of the first level.</param>
-    /// <param name="expansions">The state of each row. The method ignores another number of rows.</param>
-    public void SetExpansions(IReadOnlyList<TreeRow> roots, IReadOnlyList<bool> expansions)
+    public void Expand(IEnumerable<TreeRow> roots)
     {
-        if (roots.Count != expansions.Count)
+        foreach (var root in roots)
         {
-            return;
+            _expansions[root.RowId] = true;
         }
+    }
 
-        foreach (var (root, isExpanded) in roots.Zip(expansions))
+    /// <summary>
+    ///     Expands or collapses the rows of the documents in a new first level.
+    /// </summary>
+    /// <param name="roots">The rows of the first level.</param>
+    /// <param name="documentExpansions">The states from <see cref="DocumentExpansions" />. The other rows are unchanged.</param>
+    public void SetExpansions(IEnumerable<TreeRow> roots, IReadOnlyDictionary<string, bool> documentExpansions)
+    {
+        foreach (var root in roots)
         {
-            _expansions[root.RowId] = isExpanded;
+            if (root.DocumentId is { } documentId && documentExpansions.TryGetValue(documentId, out var isExpanded))
+            {
+                _expansions[root.RowId] = isExpanded;
+            }
         }
     }
 
@@ -672,12 +691,17 @@ internal sealed class ExplorerTree : IDisposable
         return true;
     }
 
-    /// <summary>
-    ///     Determines whether a branch is expanded. A single branch of the first level is expanded until a person collapses it.
-    /// </summary>
     private bool IsExpanded(ExplorerRow row)
     {
-        return row.Content is { } content && _expansions.GetValueOrDefault(content.RowId, row.Parent == Root && Root.Children.Length == 1);
+        return row.Content is { } content && (row.Parent == Root ? IsExpanded(content, Root.Children.Length) : _expansions.GetValueOrDefault(content.RowId));
+    }
+
+    /// <summary>
+    ///     Determines whether a row of the first level is expanded. A single row and the row of the document of the window are expanded until a person collapses them.
+    /// </summary>
+    private bool IsExpanded(TreeRow root, int rootCount)
+    {
+        return _expansions.GetValueOrDefault(root.RowId, rootCount == 1 || (root.DocumentId is not null && root.DocumentId == ExpandedDocumentId));
     }
 
     private static IndexPath GetPath(ExplorerRow row)

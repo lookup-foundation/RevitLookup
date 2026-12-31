@@ -237,7 +237,7 @@ internal sealed class WorkspaceViewTests
         await window.ShowMemberAsync("LevelId", cancellationToken);
         window.Explorer.IsFollowing = false;
         window.Press(PhysicalKey.F6);
-        await window.WaitAsync(() => desktop.Addin.Selection.SelectedElements.Count == 1 && desktop.GetService<RevitSession>().SelectedObjectIds.Count == 1, cancellationToken);
+        await window.WaitAsync(() => desktop.Addin.Selection.SelectedElements.Count == 1 && desktop.GetService<RevitSession>().GetSelection(window.ViewModel.Document.Id!).Count == 1, cancellationToken);
 
         // Act
         window.Explorer.IsFollowing = true;

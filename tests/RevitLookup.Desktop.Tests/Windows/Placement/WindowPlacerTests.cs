@@ -12,6 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using System.Runtime.CompilerServices;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
@@ -145,4 +146,38 @@ internal sealed class WindowPlacerTests
         await Assert.That(placement.IsMaximized).IsTrue();
         await Assert.That(new Size(placement.Width, placement.Height)).IsEqualTo(new Size(1000, 700));
     }
+
+    [Test]
+    public async Task Save_ApplicationShuts_WritesPlaceOfWindowThatWasActiveLast(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        desktop.GetService<SettingsFile<GeneralSettings>>().Update(static settings => settings with { IsWindowSizeRemembered = true });
+        var (window, projectWindow) = await desktop.OpenTwoWindowsAsync(cancellationToken);
+        window.Press(PhysicalKey.Enter, RawInputModifiers.Shift);
+        var pinnedWindow = desktop.Windows[2];
+        window.Resize(width: 1000, height: 700);
+        projectWindow.Resize(width: 950, height: 650);
+        pinnedWindow.Resize(width: 900, height: 600);
+        projectWindow.Activate();
+        window.Activate();
+        pinnedWindow.Activate();
+        ConnectedDesktop.Settle();
+
+        // Act
+        foreach (var openWindow in new[] { pinnedWindow, window, projectWindow })
+        {
+            CloseCore(openWindow, WindowCloseReason.ApplicationShutdown, isProgrammatic: true, ignoreCancel: false);
+        }
+
+        // Assert
+        var placement = desktop.GetService<SettingsFile<WindowPlacement>>().Current;
+
+        await Assert.That(desktop.Windows).All(static openWindow => !openWindow.IsVisible);
+        await Assert.That(new Size(placement.Width, placement.Height)).IsEqualTo(new Size(1000, 700));
+    }
+
+    // Only the lifetime of the application closes a window with this reason
+    [UnsafeAccessor(UnsafeAccessorKind.Method)]
+    private static extern void CloseCore(Window window, WindowCloseReason reason, bool isProgrammatic, bool ignoreCancel);
 }

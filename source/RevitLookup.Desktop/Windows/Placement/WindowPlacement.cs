@@ -25,12 +25,12 @@ internal sealed record WindowPlacement
     public const string FileName = "Window.json";
 
     /// <summary>
-    ///     The smallest width of the main window in device-independent pixels.
+    ///     The smallest width of a window in device-independent pixels.
     /// </summary>
     public const double MinimumWidth = 800;
 
     /// <summary>
-    ///     The smallest height of the main window in device-independent pixels.
+    ///     The smallest height of a window in device-independent pixels.
     /// </summary>
     public const double MinimumHeight = 560;
 

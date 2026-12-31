@@ -19,6 +19,7 @@ using LookupFoundation.UI.Avalonia.Controls;
 using LookupFoundation.UI.Avalonia.Markdown;
 using LookupFoundation.UI.Avalonia.Playground.Appearance;
 using Microsoft.Extensions.DependencyInjection;
+using RevitLookup.Desktop.About;
 using RevitLookup.Desktop.About.Software;
 using RevitLookup.Desktop.Sections;
 using RevitLookup.Desktop.Tests;
@@ -110,7 +111,7 @@ internal sealed class WindowPageTests
         using (Assert.Multiple())
         {
             await Assert.That(previousWindow.IsVisible).IsFalse();
-            await Assert.That(window.Title).StartsWith("RevitLookup - Revit 2021");
+            await Assert.That(((AboutViewModel)window.GetSection(Section.About)).RevitVersion).StartsWith("2021");
             await Assert.That(window.Section).IsEqualTo(Section.Model);
         }
     }

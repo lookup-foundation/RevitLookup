@@ -86,7 +86,7 @@ internal static class ContractSamples
         yield return (new InitializeResult { ProtocolVersion = "1.0", ProductVersion = "2027.1.0", RevitVersion = "2027", Language = "en-US", Capabilities = [RevitCapability.UserInterface, RevitCapability.Theme, RevitCapability.GeometrySelection, RevitCapability.Scripts], Documents = [Tower], Theme = RevitTheme.Dark, BackgroundColor = "#000000" }, """{"protocolVersion":"1.0","productVersion":"2027.1.0","revitVersion":"2027","language":"en-US","capabilities":["userInterface","theme","geometrySelection","scripts"],"documents":[{"id":"d:1","name":"Tower.rvt","isActive":true}],"theme":"dark","backgroundColor":"#000000"}""");
         yield return (new SessionState { Documents = [Tower], WaitReason = WaitReason.DialogOpen, Theme = RevitTheme.Light, BackgroundColor = "#FFFFFF" }, """{"documents":[{"id":"d:1","name":"Tower.rvt","isActive":true}],"waitReason":"dialogOpen","theme":"light","backgroundColor":"#FFFFFF"}""");
         yield return (Tower, """{"id":"d:1","name":"Tower.rvt","isActive":true}""");
-        yield return (new WindowRequest { ObjectIds = ["o:41"] }, """{"objectIds":["o:41"]}""");
+        yield return (new WindowRequest { DocumentId = "d:1", ObjectIds = ["o:41"] }, """{"documentId":"d:1","objectIds":["o:41"]}""");
 
         yield return (new GetRootsRequest { Grouping = TreeGrouping.Category }, """{"grouping":"category"}""");
         yield return (new GetChildrenRequest { RowId = "r:7", Skip = 100, Take = 50 }, """{"rowId":"r:7","skip":100,"take":50}""");
@@ -95,7 +95,7 @@ internal static class ContractSamples
         yield return (new GetBranchesRequest { ObjectIds = ["o:57", "o:58"], Grouping = TreeGrouping.Level }, """{"objectIds":["o:57","o:58"],"grouping":"level"}""");
         yield return (new GetBranchesResult { Branches = [new ObjectBranch { Rows = [new BranchRow { Index = 0, RowId = "r:1" }, new BranchRow { Index = 214, RowId = "r:8" }] }, new ObjectBranch { Rows = [] }] }, """{"branches":[{"rows":[{"index":0,"rowId":"r:1"},{"index":214,"rowId":"r:8"}]},{"rows":[]}]}""");
         yield return (new FindRowsRequest { Text = "wall", Skip = 0, Take = 50 }, """{"text":"wall","skip":0,"take":50}""");
-        yield return (new TreeRows { Rows = [new TreeRow { RowId = "r:8", Name = "Interior - Partition", Description = "850211", ObjectId = "o:41", ChildCount = 0 }], Skip = 100, TotalCount = 101 }, """{"rows":[{"rowId":"r:8","name":"Interior - Partition","description":"850211","objectId":"o:41","childCount":0}],"skip":100,"totalCount":101}""");
+        yield return (new TreeRows { Rows = [new TreeRow { RowId = "r:1", Name = "Tower.rvt", ObjectId = "o:1", DocumentId = "d:1", ChildCount = 12 }, new TreeRow { RowId = "r:8", Name = "Interior - Partition", Description = "850211", ObjectId = "o:41", ChildCount = 0 }], Skip = 100, TotalCount = 102 }, """{"rows":[{"rowId":"r:1","name":"Tower.rvt","objectId":"o:1","documentId":"d:1","childCount":12},{"rowId":"r:8","name":"Interior - Partition","description":"850211","objectId":"o:41","childCount":0}],"skip":100,"totalCount":102}""");
 
         yield return (new OpenObjectRequest { Path = "850211.WallType", DocumentId = "d:1", Units = UnitSystem.Metric }, """{"path":"850211.WallType","documentId":"d:1","units":"metric"}""");
         yield return (Wall, WallJson);
@@ -129,7 +129,7 @@ internal static class ContractSamples
         yield return (new DeleteElementsRequest { ObjectIds = ["o:41"] }, """{"objectIds":["o:41"]}""");
         yield return (new DeleteElementsResult { DeletedCount = 3, Warnings = [] }, """{"deletedCount":3,"warnings":[]}""");
 
-        yield return (new SelectionState { ObjectIds = ["o:41"] }, """{"objectIds":["o:41"]}""");
+        yield return (new SelectionState { DocumentId = "d:1", ObjectIds = ["o:41"] }, """{"documentId":"d:1","objectIds":["o:41"]}""");
         yield return (new SelectObjectsRequest { ObjectIds = ["o:41"] }, """{"objectIds":["o:41"]}""");
         yield return (new ShowObjectsRequest { ObjectIds = ["o:41"] }, """{"objectIds":["o:41"]}""");
         yield return (new PickObjectRequest { PickKind = PickKind.SubElement }, """{"pickKind":"subElement"}""");

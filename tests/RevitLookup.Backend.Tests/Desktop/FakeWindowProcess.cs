@@ -46,9 +46,9 @@ internal sealed class FakeWindowProcess(RevitQueue queue, FakeRevitModel model) 
     public int StartCount { get; private set; }
 
     /// <summary>
-    ///     Gets the values that the window opened for each request, with a value indicating whether the window can take the focus.
+    ///     Gets the document and the values of each request, with a value indicating whether the window can take the focus.
     /// </summary>
-    public List<(IReadOnlyList<object> Values, bool IsInFront)> Requests { get; } = [];
+    public List<(string? DocumentId, IReadOnlyList<object> Values, bool IsInFront)> Requests { get; } = [];
 
     /// <inheritdoc />
     public Task<bool> StartAsync(CancellationToken cancellationToken)
@@ -68,7 +68,7 @@ internal sealed class FakeWindowProcess(RevitQueue queue, FakeRevitModel model) 
         var objects = new OpenObjects<SampleDocument>(queue, model);
         CreateSession.Invoke(new FakeSession(), objects).WindowRequested += (_, request) =>
         {
-            Requests.Add(([..request.ObjectIds.Select(objectId => objects.Registry.Resolve(objectId).Value)], _isForegroundAllowed));
+            Requests.Add((request.DocumentId, [..request.ObjectIds.Select(objectId => objects.Registry.Resolve(objectId).Value)], _isForegroundAllowed));
             _isForegroundAllowed = false;
         };
         _objects = objects;

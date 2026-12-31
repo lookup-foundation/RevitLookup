@@ -74,6 +74,6 @@ internal sealed partial class App : Application
     [LoggerMessage(LogLevel.Critical, "The user interface thread raised an unhandled exception")]
     private static partial void LogUnhandledException(ILogger logger, Exception exception);
 
-    [LoggerMessage(LogLevel.Critical, "Main window could not be opened")]
+    [LoggerMessage(LogLevel.Critical, "The window could not be opened")]
     private static partial void LogWindowsFailed(ILogger logger, Exception exception);
 }

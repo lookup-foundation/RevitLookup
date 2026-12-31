@@ -291,10 +291,11 @@ internal sealed class AddinConnectionTests
         connection.Client.Session.WindowRequested += (_, request) => received.TrySetResult(request);
 
         // Act
-        session.RequestWindow(new WindowRequest { ObjectIds = ["o:41"] });
+        session.RequestWindow(new WindowRequest { DocumentId = "d:1", ObjectIds = ["o:41"] });
 
         // Assert
         var request = await received.Task.WaitAsync(cancellationToken);
+        await Assert.That(request.DocumentId).IsEqualTo("d:1");
         await Assert.That(request.ObjectIds).IsEquivalentTo(["o:41"]);
     }
 

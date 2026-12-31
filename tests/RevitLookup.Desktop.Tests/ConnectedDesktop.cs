@@ -25,6 +25,7 @@ using RevitLookup.Backend.Sessions;
 using RevitLookup.Backend.Threading;
 using RevitLookup.Contracts.Connections;
 using RevitLookup.Contracts.Inspection;
+using RevitLookup.Contracts.Sessions;
 using RevitLookup.Contracts.Tree;
 using RevitLookup.Desktop.About.Updates;
 using RevitLookup.Desktop.Events;
@@ -173,17 +174,17 @@ internal sealed class ConnectedDesktop : IDisposable
     }
 
     /// <summary>
-    ///     Runs a command of Revit that opens objects and waits until the visible window receives them.
+    ///     Runs a command of Revit that opens objects and waits until the window of the active document receives them.
     /// </summary>
     /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
     /// <param name="items">The objects or their sample elements.</param>
     /// <returns>
     ///     A task that represents the asynchronous operation.
-    ///     The task result contains the main window.
+    ///     The task result contains the window of the active document.
     /// </returns>
     public async Task<MainWindow> RequestWindowAsync(CancellationToken cancellationToken, params object[] items)
     {
-        var previousObjectIds = _windows.FirstOrDefault()?.ViewModel.Explorer?.ObjectIds;
+        var previousObjectIds = FindActiveWindow()?.ViewModel.Explorer?.ObjectIds;
 
         if (items.Length > 0)
         {
@@ -192,13 +193,112 @@ internal sealed class ConnectedDesktop : IDisposable
         else
         {
             // The add-in of a control panel starts the window process of the product
-            ((WindowSession<Document>)_contracts.Session).RequestWindow([]);
+            RequestWindow(Addin.Revit.Session.ActiveDocument?.Id);
         }
 
-        await WaitAsync(() => _windows is [{ IsVisible: true } window, ..] && (items.Length == 0 || window.ViewModel.Explorer?.ObjectIds != previousObjectIds), cancellationToken);
+        await WaitAsync(() => FindActiveWindow() is { IsVisible: true } window && (items.Length == 0 || window.ViewModel.Explorer?.ObjectIds != previousObjectIds), cancellationToken);
         Settle();
 
-        return _windows[0];
+        return FindActiveWindow()!;
+    }
+
+    /// <summary>
+    ///     Runs a command of Revit that opens the first sample.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous operation, which completes after the request to the window.</returns>
+    public Task OpenSampleAsync()
+    {
+        return Addin.Revit.Run(() => Addin.Window.OpenAsync([Addin.EntryPoints.GetFirstSample()]));
+    }
+
+    /// <summary>
+    ///     Requests the window of a document with its last content and waits until the window process completes the request.
+    /// </summary>
+    /// <param name="documentId">The identifier of the document, or <see langword="null" /> for a command without an open document.</param>
+    /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    public async Task ShowWindowAsync(string? documentId, CancellationToken cancellationToken)
+    {
+        var completedCount = CountCompletedRequests();
+        RequestWindow(documentId);
+        await WaitAsync(() => CountCompletedRequests() > completedCount, cancellationToken);
+        Settle();
+    }
+
+    /// <summary>
+    ///     Requests the window of a document with its last content.
+    /// </summary>
+    /// <param name="documentId">The identifier of the document, or <see langword="null" /> for a command without an open document.</param>
+    public void RequestWindow(string? documentId)
+    {
+        ((WindowSession<Document>)_contracts.Session).RequestWindow(documentId, []);
+    }
+
+    /// <summary>
+    ///     Counts the requests after which the window process showed a window.
+    /// </summary>
+    /// <returns>The number of the requests since the start.</returns>
+    public int CountCompletedRequests()
+    {
+        return ReadLog().Split("The window is open for").Length - 1;
+    }
+
+    /// <summary>
+    ///     Opens windows of two documents and waits until both are visible.
+    /// </summary>
+    /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
+    /// <returns>
+    ///     A task that represents the asynchronous operation.
+    ///     The task result contains the window of the first document and the window of the second one, which is active.
+    /// </returns>
+    public async Task<(MainWindow First, MainWindow Second)> OpenTwoWindowsAsync(CancellationToken cancellationToken)
+    {
+        var firstWindow = await RequestWindowAsync(cancellationToken);
+        await ActivateDocumentAsync(await OpenDocumentAsync(cancellationToken), cancellationToken);
+
+        return (firstWindow, await RequestWindowAsync(cancellationToken));
+    }
+
+    /// <summary>
+    ///     Opens a second document and waits until the windows receive it. The active document remains active.
+    /// </summary>
+    /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
+    /// <returns>
+    ///     A task that represents the asynchronous operation.
+    ///     The task result contains the document.
+    /// </returns>
+    public async Task<SampleDocument> OpenDocumentAsync(CancellationToken cancellationToken)
+    {
+        var activeDocument = Addin.Revit.Session.ActiveDocument!;
+        var document = Addin.Revit.OpenDocument(ModelSize.Empty);
+        Addin.Revit.ActivateDocument(activeDocument);
+        await WaitForStateAsync(state => state.Documents.Any(openDocument => openDocument.Id == document.Id), cancellationToken);
+
+        return document;
+    }
+
+    /// <summary>
+    ///     Activates a document and waits until the windows receive the change.
+    /// </summary>
+    /// <param name="document">The open document.</param>
+    /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    public async Task ActivateDocumentAsync(SampleDocument document, CancellationToken cancellationToken)
+    {
+        Addin.Revit.ActivateDocument(document);
+        await WaitForStateAsync(state => state.Documents.Any(openDocument => openDocument.Id == document.Id && openDocument.IsActive), cancellationToken);
+    }
+
+    /// <summary>
+    ///     Closes a document and waits until the windows receive the change.
+    /// </summary>
+    /// <param name="document">The open document.</param>
+    /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    public async Task CloseDocumentAsync(SampleDocument document, CancellationToken cancellationToken)
+    {
+        Addin.Revit.CloseDocument(document);
+        await WaitForStateAsync(state => state.Documents.All(openDocument => openDocument.Id != document.Id), cancellationToken);
     }
 
     /// <summary>
@@ -254,14 +354,19 @@ internal sealed class ConnectedDesktop : IDisposable
     /// <summary>
     ///     Selects elements in Revit.
     /// </summary>
-    /// <param name="elements">The elements.</param>
+    /// <param name="elements">The elements of one document, or no elements to clear the selection of the active document.</param>
     /// <remarks>The delay of Revit applies to the requests of the window and not to the notification, so the window receives the notification without the clock of the test.</remarks>
     public void Select(params SampleElement[] elements)
     {
         var delay = Addin.Revit.Delay;
         Addin.Revit.Delay = TimeSpan.Zero;
         AfterNextObjects(() => Addin.Revit.Delay = delay);
-        Addin.Selection.Select(elements);
+        Addin.Revit.Run(() =>
+        {
+            Addin.Revit.Session.Select(elements.FirstOrDefault()?.Document ?? Addin.Revit.Session.ActiveDocument!, [..elements.Select(static element => new Autodesk.Revit.DB.Reference(element.Object))]);
+
+            return elements;
+        });
     }
 
     /// <summary>
@@ -344,7 +449,7 @@ internal sealed class ConnectedDesktop : IDisposable
         _host.Dispose();
         Addin.Dispose();
 
-        // The main window cancels its closing, and Avalonia references each open window
+        // The window of a document cancels its closing, and Avalonia references each open window
         foreach (var window in _windows.ToArray())
         {
             window.PlatformImpl?.Dispose();
@@ -354,6 +459,19 @@ internal sealed class ConnectedDesktop : IDisposable
         {
             Directory.Delete(_path, recursive: true);
         }
+    }
+
+    private async Task WaitForStateAsync(Func<SessionState, bool> condition, CancellationToken cancellationToken)
+    {
+        await WaitAsync(() => condition.Invoke(GetService<RevitSession>().State), cancellationToken);
+        Settle();
+    }
+
+    private MainWindow? FindActiveWindow()
+    {
+        var documentId = Addin.Revit.Session.ActiveDocument?.Id;
+
+        return _windows.LastOrDefault(window => !window.ViewModel.IsPinned && window.ViewModel.Document.Id == documentId);
     }
 
     private void AddWindow(MainWindow window)

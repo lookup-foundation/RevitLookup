@@ -19,6 +19,7 @@ using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Desktop.Copying;
 using RevitLookup.Desktop.Inspector.Members;
 using RevitLookup.Desktop.Sessions;
+using RevitLookup.Desktop.Windows;
 using StreamJsonRpc;
 
 namespace RevitLookup.Desktop.Inspector.Paths;
@@ -29,8 +30,9 @@ namespace RevitLookup.Desktop.Inspector.Paths;
 /// <param name="objectReader">The requests to Revit.</param>
 /// <param name="openObjects">The objects that the windows opened.</param>
 /// <param name="session">The session with the version of Revit.</param>
-/// <remarks>The path starts in the active document.</remarks>
-internal sealed class PathReader(ObjectReader objectReader, OpenObjects openObjects, RevitSession session)
+/// <param name="document">The document of the window.</param>
+/// <remarks>The path starts in the document of the window, or in the active document if the window has none.</remarks>
+internal sealed class PathReader(ObjectReader objectReader, OpenObjects openObjects, RevitSession session, WindowDocument document)
 {
     /// <summary>
     ///     Determines whether Revit finds the first object of a path.
@@ -45,7 +47,7 @@ internal sealed class PathReader(ObjectReader objectReader, OpenObjects openObje
     {
         try
         {
-            var start = await objectReader.OpenAsync(path.Start, documentId: null, cancellationToken);
+            var start = await objectReader.OpenAsync(path.Start, document.Id, cancellationToken);
             openObjects.Release([start.ObjectId]);
 
             return true;
@@ -72,7 +74,7 @@ internal sealed class PathReader(ObjectReader objectReader, OpenObjects openObje
 
         try
         {
-            openedPath = new OpenedPath(await objectReader.OpenAsync(path.Start, documentId: null, cancellationToken), openObjects);
+            openedPath = new OpenedPath(await objectReader.OpenAsync(path.Start, document.Id, cancellationToken), openObjects);
 
             if (await ReadAsync(path, openedPath, cancellationToken))
             {

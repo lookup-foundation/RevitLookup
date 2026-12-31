@@ -68,7 +68,7 @@ internal static class ShapeExtensions
         /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
         /// <returns>
         ///     A task that represents the asynchronous operation.
-        ///     The task result contains the main window.
+        ///     The task result contains the window.
         /// </returns>
         public async Task<MainWindow> OpenPictureAsync(object item, CancellationToken cancellationToken)
         {
@@ -86,7 +86,7 @@ internal static class ShapeExtensions
         /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
         /// <returns>
         ///     A task that represents the asynchronous operation.
-        ///     The task result contains the main window.
+        ///     The task result contains the window.
         /// </returns>
         public async Task<MainWindow> ShowDoorAsync(CancellationToken cancellationToken)
         {

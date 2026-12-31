@@ -20,8 +20,14 @@ namespace RevitLookup.Contracts.Sessions;
 public sealed record WindowRequest
 {
     /// <summary>
+    ///     Gets or initializes the identifier of the document that was active when the person started the command, or <see langword="null" /> if no document was active.
+    /// </summary>
+    /// <remarks>An object of the request can belong to another document, for example to a linked one.</remarks>
+    public string? DocumentId { get; init; }
+
+    /// <summary>
     ///     Gets or initializes the identifiers of the objects that the window opens.
     /// </summary>
-    /// <value>An empty list requests the window with its last content.</value>
+    /// <value>An empty list requests the window of the document with its last content.</value>
     public required IReadOnlyList<string> ObjectIds { get; init; }
 }

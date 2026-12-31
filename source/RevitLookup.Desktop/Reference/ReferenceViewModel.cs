@@ -34,6 +34,7 @@ namespace RevitLookup.Desktop.Reference;
 internal sealed partial class ReferenceViewModel : SectionViewModel, IDisposable
 {
     private readonly IdentifierCatalog _catalog;
+    private readonly WindowDocument _document;
     private readonly ObjectReader _objectReader;
     private readonly OpenObjects _openObjects;
     private readonly RevitSession _session;
@@ -48,13 +49,15 @@ internal sealed partial class ReferenceViewModel : SectionViewModel, IDisposable
     /// <param name="elements">The elements with the parameter or of the category.</param>
     /// <param name="objectReader">The requests that open the objects.</param>
     /// <param name="openObjects">The objects that the windows opened.</param>
+    /// <param name="document">The document of the window.</param>
     /// <param name="session">The session with the version of Revit.</param>
     /// <param name="windowService">The service that opens a value in a new window.</param>
-    public ReferenceViewModel(IdentifierCatalog catalog, InspectorViewModel inspector, ElementsViewModel elements, ObjectReader objectReader, OpenObjects openObjects, RevitSession session, IWindowService windowService) : base(Section.Reference)
+    public ReferenceViewModel(IdentifierCatalog catalog, InspectorViewModel inspector, ElementsViewModel elements, ObjectReader objectReader, OpenObjects openObjects, WindowDocument document, RevitSession session, IWindowService windowService) : base(Section.Reference)
     {
         _catalog = catalog;
         _objectReader = objectReader;
         _openObjects = openObjects;
+        _document = document;
         _session = session;
         _windowService = windowService;
         Tree = new IdentifierTreeViewModel(session);
@@ -319,7 +322,7 @@ internal sealed partial class ReferenceViewModel : SectionViewModel, IDisposable
 
         try
         {
-            objectIds = [(await _objectReader.OpenAsync(identifier.Code, documentId: null, cancellationToken)).ObjectId];
+            objectIds = [(await _objectReader.OpenAsync(identifier.Code, _document.Id, cancellationToken)).ObjectId];
         }
         catch (Exception) when (cancellationToken.IsCancellationRequested)
         {

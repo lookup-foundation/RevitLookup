@@ -29,7 +29,7 @@ internal static class Program
     [STAThread]
     public static void Main(string[] args)
     {
-        // The main window of RevitLookup hides instead of closing, and it would block the exit
+        // The window of a document hides instead of closing, and it would block the exit
         BuildAvaloniaApp().StartWithClassicDesktopLifetime(args, ShutdownMode.OnMainWindowClose);
     }
 

@@ -377,7 +377,7 @@ internal sealed class MemberCallTests
 
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var window = await desktop.RequestWindowAsync(cancellationToken);
-        await desktop.Addin.Window.OpenAsync([desktop.Addin.EntryPoints.GetFirstSample()]);
+        await desktop.OpenSampleAsync();
         await window.WaitForMembersAsync(cancellationToken);
         window.Inspector.Options.HasMethodsWithParameters = true;
         ConnectedDesktop.Settle();

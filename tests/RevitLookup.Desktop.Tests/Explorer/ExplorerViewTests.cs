@@ -94,7 +94,7 @@ internal sealed class ExplorerViewTests
         // Act
         window.Close();
         desktop.Addin.Selection.Select([walls[1]]);
-        await window.WaitAsync(() => session.SelectedObjectIds.Count > 0, cancellationToken);
+        await window.WaitAsync(() => session.GetSelection(window.ViewModel.Document.Id!).Count > 0, cancellationToken);
         var elementIdsWhileHidden = window.SelectedElementIds.ToArray();
         await desktop.RequestWindowAsync(cancellationToken);
         await window.Explorer.FollowCommand.ExecutionTask!.WaitAsync(cancellationToken);
@@ -114,7 +114,7 @@ internal sealed class ExplorerViewTests
         var session = desktop.GetService<RevitSession>();
         window.Close();
         desktop.Addin.Selection.Select([walls[0]]);
-        await window.WaitAsync(() => session.SelectedObjectIds.Count > 0, cancellationToken);
+        await window.WaitAsync(() => session.GetSelection(window.ViewModel.Document.Id!).Count > 0, cancellationToken);
 
         // Act
         await desktop.RequestWindowAsync(cancellationToken, walls[1]);
@@ -452,7 +452,7 @@ internal sealed class ExplorerViewTests
         // Act
         followButton.IsChecked = false;
         desktop.Addin.Selection.Select([walls[1]]);
-        await window.WaitAsync(() => session.SelectedObjectIds.Count > 0, cancellationToken);
+        await window.WaitAsync(() => session.GetSelection(window.ViewModel.Document.Id!).Count > 0, cancellationToken);
         var elementIdsWithoutFollowing = window.SelectedElementIds.ToArray();
         followButton.IsChecked = true;
         await window.Explorer.FollowCommand.ExecutionTask!.WaitAsync(cancellationToken);
