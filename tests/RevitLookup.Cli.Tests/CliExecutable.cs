@@ -52,7 +52,6 @@ internal static class CliExecutable
 
         if (searchPath is not null)
         {
-            // Without PATH, the executable finds the runtime through this variable
             startInfo.Environment["DOTNET_ROOT"] = System.IO.Path.GetFullPath(System.IO.Path.Combine(RuntimeEnvironment.GetRuntimeDirectory(), "..", "..", ".."));
             startInfo.Environment["PATH"] = searchPath;
         }

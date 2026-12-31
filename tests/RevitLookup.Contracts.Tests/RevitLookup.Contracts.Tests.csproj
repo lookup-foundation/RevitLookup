@@ -3,11 +3,9 @@
     <PropertyGroup>
         <OutputType>Exe</OutputType>
         <TargetFrameworks>net11.0</TargetFrameworks>
-        <!-- Revit 2021-2024 load the contracts on .NET Framework -->
         <TargetFrameworks Condition="$([MSBuild]::IsOSPlatform('Windows'))">$(TargetFrameworks);net48</TargetFrameworks>
     </PropertyGroup>
 
-    <!-- The contracts for .NET Framework contain no service of the update -->
     <ItemGroup>
         <Compile Remove="Mcp\**;Updates\**" Condition="'$(TargetFramework)' == 'net48'"/>
     </ItemGroup>
@@ -22,7 +20,6 @@
 
     <ItemGroup>
         <ProjectReference Include="..\..\source\RevitLookup.Contracts\RevitLookup.Contracts.csproj"/>
-        <!-- The tests start the executable -->
         <ProjectReference Include="..\..\source\RevitLookup.Desktop\RevitLookup.Desktop.csproj" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true" UndefineProperties="TargetFramework"/>
     </ItemGroup>
 

@@ -42,7 +42,6 @@ internal sealed class TestProductFolder
         }
         catch (ArgumentException)
         {
-            // The process already ended
             return null;
         }
     }

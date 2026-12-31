@@ -33,7 +33,6 @@ internal sealed class BackgroundProcessTests
         var result = await table.RunAsync(["session", "list"], cancellationToken);
         revit.Dispose();
 
-        // The background process receives the end of the connection after a delay
         await TestTable.WaitAsync(() =>
         {
             table.TimeProvider.Advance(TimeSpan.FromMinutes(5));

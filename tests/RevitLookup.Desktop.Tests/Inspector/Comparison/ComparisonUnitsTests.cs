@@ -315,7 +315,6 @@ internal sealed partial class ComparisonUnitsTests
         return window;
     }
 
-    // The pinned members are first in the list and in the table
     private static void PinQuantities(MainWindow window)
     {
         foreach (var member in window.Comparison.Rows.OfType<ComparedRow>().Where(static member => member.Name is "Length" or "Area" or "Volume").ToArray())

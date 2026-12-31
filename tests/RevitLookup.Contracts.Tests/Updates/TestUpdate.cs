@@ -204,7 +204,6 @@ internal sealed class TestUpdate : ISignatureVerifier, IRevitProcesses, IUpdater
     /// <inheritdoc />
     public async ValueTask DisposeAsync()
     {
-        // Windows doesn't delete a file that the service reads
         await Service.StopAsync();
 
         if (Directory.Exists(_folder))

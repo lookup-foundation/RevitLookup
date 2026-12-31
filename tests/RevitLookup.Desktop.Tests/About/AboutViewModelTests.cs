@@ -41,7 +41,6 @@ internal sealed class AboutViewModelTests : IDisposable
     /// </summary>
     public AboutViewModelTests()
     {
-        // The posted calls run immediately
         SynchronizationContext.SetSynchronizationContext(new ImmediateSynchronizationContext());
         _monitor = new UpdateMonitor(_updates, NullLogger<UpdateMonitor>.Instance);
         _update = new UpdateViewModel(_monitor, _session, _timeProvider);

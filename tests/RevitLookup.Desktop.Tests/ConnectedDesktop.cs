@@ -192,7 +192,6 @@ internal sealed class ConnectedDesktop : IDisposable
         }
         else
         {
-            // The add-in of a control panel starts the window process of the product
             RequestWindow(Addin.Revit.Session.ActiveDocument?.Id);
         }
 
@@ -446,7 +445,6 @@ internal sealed class ConnectedDesktop : IDisposable
     /// <inheritdoc />
     public void Dispose()
     {
-        // A slow member blocks the emulated Revit until the end of its time
         Addin.Revit.Session.MemberDelay = new MemberDelay();
         (_timeProvider as FakeTimeProvider)?.Advance(TimeSpan.FromHours(1));
 

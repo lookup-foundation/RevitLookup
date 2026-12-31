@@ -46,7 +46,6 @@ internal sealed class RevitApiReference(int revitVersion)
 
     private CSharpCompilation References => field ??= CSharpCompilation.Create("Expressions", references: AssemblyPaths.Select(path => MetadataReference.CreateFromFile(path)), options: new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
 
-    // Revit 2021-2024 run on .NET Framework 4.8, Revit 2025 and 2026 on .NET 8, and Revit 2027 on .NET 10
     private IEnumerable<string> AssemblyPaths => (revitVersion switch
     {
         <= 2024 => FindFiles("microsoft.netframework.referenceassemblies.net48", "*.dll").Where(path => !Path.GetFileName(path).StartsWith("System.EnterpriseServices.", StringComparison.Ordinal)),

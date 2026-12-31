@@ -50,7 +50,6 @@ internal static class SettingsExtensions
 
             if (window.FindPageItem(name) is null)
             {
-                // The list shows the pages of the geometry after the page Geometry opens
                 window.OpenPage("Geometry");
             }
 

@@ -203,7 +203,6 @@ internal sealed class EmulatedSessionTests
         // Act
         var project = await UseLargeProjectAsync(connection, cancellationToken);
 
-        // The add-in references the document of the last quantity and of the last selection until the next ones
         var wall = await connection.OpenAsync($"{walls[0].Id}", cancellationToken);
         await connection.ReadAsync(wall.ObjectId, cancellationToken, "Orientation");
         connection.Addin.Selection.Select([walls[1]]);

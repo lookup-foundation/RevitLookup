@@ -90,7 +90,6 @@ internal sealed class RevitLookupViewTests : IAsyncDisposable
         var symbols = Window.FindVisible<SettingsCard>().Where(static card => card.IsClickEnabled).Select(static card => ((SymbolIcon)card.HeaderIcon!).Symbol).ToArray();
         Window.Close();
 
-        // The ribbon has no command for the sample object
         var ribbonSymbols = symbols.SkipLast(1).Concat(ViewModel.Picks.Select(static pick => pick.Icon));
         var mostSimilarNames = ribbonSymbols.Select(symbol => Draw(new SymbolIcon { FontSize = RibbonIconSize, Symbol = symbol })).Select(picture => ribbonIcons.MinBy(ribbonIcon => GetDifference(ribbonIcon.Value, picture)).Key);
 

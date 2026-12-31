@@ -43,7 +43,6 @@ internal static class HeadlessApplication
 
             .AfterSetup(static _ => UnlimitedDoubleClick.Use())
 
-            // The changelog contains pictures from the network, and no test depends on it
             .AfterSetup(static builder => builder.Instance!.Styles.Add(new Style(static selector => selector.OfType<MarkdownTextBlock>())
             {
                 Setters = { new Setter(MarkdownTextBlock.ImageOptionsProperty, MarkdownImageOptions.BlockRemote) }

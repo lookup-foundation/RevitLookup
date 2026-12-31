@@ -246,7 +246,6 @@ internal sealed class UpdatesViewTests : IAsyncDisposable
             await stream.WriteAsync(Encoding.ASCII.GetBytes(response), cancellationToken);
             connection.Client.Shutdown(SocketShutdown.Send);
 
-            // The client closes the connection when it receives the end of the response
             await stream.CopyToAsync(Stream.Null, cancellationToken);
         }
     }

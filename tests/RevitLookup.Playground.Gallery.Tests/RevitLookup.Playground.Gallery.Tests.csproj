@@ -10,7 +10,6 @@
         <PackageReference Include="TUnit"/>
     </ItemGroup>
 
-    <!-- The linked executor starts the application of this project -->
     <ItemGroup>
         <Compile Include="..\RevitLookup.Desktop.Tests\BindingErrorSink.cs" Link="BindingErrorSink.cs"/>
         <Compile Include="..\RevitLookup.Desktop.Tests\HeadlessTestExecutor.cs" Link="HeadlessTestExecutor.cs"/>

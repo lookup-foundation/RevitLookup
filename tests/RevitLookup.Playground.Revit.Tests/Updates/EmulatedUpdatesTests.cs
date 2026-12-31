@@ -283,7 +283,6 @@ internal sealed class EmulatedUpdatesTests : IDisposable
 
     private async Task OfferUpdateAsync(CancellationToken cancellationToken)
     {
-        // A running check ignores the next one
         await WaitForStageAsync(UpdateStage.Latest, cancellationToken);
         _server.Settings = new GitHubSettings { HasNewVersion = true };
         await _updates.Contract.CheckAsync(cancellationToken);
@@ -300,7 +299,6 @@ internal sealed class EmulatedUpdatesTests : IDisposable
 
     private async Task WaitForDelayAsync(TimeSpan delay, CancellationToken cancellationToken)
     {
-        // The check starts the delay on another thread, and its timeout uses the same clock
         while (!_timeProvider.HasStarted(delay))
         {
             await Task.Delay(TimeSpan.FromMilliseconds(5), cancellationToken);

@@ -28,7 +28,6 @@ internal sealed class ScriptBuildTests
     public async Task Create_PackagesWithoutVersion_UsesVersionOfRevit(string revitVersion, string targetFramework, CancellationToken cancellationToken)
     {
         // Arrange
-        // The package of the Revit API replaces the assemblies of an installed Revit, and the property permits a Windows framework on Linux
         using var script = new ScriptFile("""
                                           #:package Nice3point.Revit.Toolkit
                                           #:package Nice3point.Revit.Api.RevitAPI

@@ -271,7 +271,6 @@ internal sealed class EmulatedScriptsTests : IDisposable
         {
         }
 
-        // The clock of the test can also exceed the time limit of the request
         await ((Task)request).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
 
         // Assert

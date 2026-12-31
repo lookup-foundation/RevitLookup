@@ -51,7 +51,6 @@ internal sealed record TextContrast(string Text, bool IsIcon, double Ratio, Colo
             .SelectMany(text => FindParts(text).Select(part => Measure(text, part.Text, part.Foreground, GetColor(frame, window.GetPlace(text).TopLeft))))
             .ToArray();
 
-        // A table and a tree create the row after the last visible one
         bool IsBelowWindow(TextBlock text)
         {
             return text.GetVisualAncestors().Any(static visual => visual is DataGridRow or TreeDataGridRow) && window.GetPlace(text).Top >= window.ClientSize.Height;

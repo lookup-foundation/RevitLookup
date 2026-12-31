@@ -64,7 +64,6 @@ internal sealed class SampleValuesTests
         // Assert
         using (Assert.Multiple())
         {
-            // Only an element has parameters
             await Assert.That(GetMissing(members.Select(static member => member.Kind), MemberKind.Parameter)).IsEmpty();
             await Assert.That(GetMissing(members.Select(static member => member.State))).IsEmpty();
             await Assert.That(GetMissing(members.SelectMany(static member => member.Attributes ?? []))).IsEmpty();
@@ -87,7 +86,6 @@ internal sealed class SampleValuesTests
         }
 
         // Assert
-        // The other previews show a wall type, a room, a sheet, and a material
         await Assert.That(GetMissing(kinds, PreviewKind.CompoundStructure, PreviewKind.RoomBoundary, PreviewKind.Sheet, PreviewKind.Color)).IsEmpty();
     }
 

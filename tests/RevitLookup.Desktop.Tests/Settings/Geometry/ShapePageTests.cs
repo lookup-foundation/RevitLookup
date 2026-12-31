@@ -101,7 +101,6 @@ internal sealed class ShapePageTests
 
         foreach (var shape in desktop.GetService<GeometryOptions>().Shapes)
         {
-            // The page Geometry removes the view of the previous shape
             window.OpenPage("Geometry");
 
             // Act

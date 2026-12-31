@@ -153,7 +153,6 @@ internal sealed class ReleaseEndpointsTests : IDisposable
         using var response = await _client.GetAsync(InstallerPath, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
         await using var content = await response.Content.ReadAsStreamAsync(cancellationToken);
 
-        // The file has 100 parts
         await WaitForDelayAsync(TimeSpan.FromMilliseconds(50), cancellationToken);
 
         // Act
@@ -189,7 +188,6 @@ internal sealed class ReleaseEndpointsTests : IDisposable
 
     private async Task WaitForDelayAsync(TimeSpan delay, CancellationToken cancellationToken)
     {
-        // The server starts the delay on another thread
         while (!_timeProvider.HasStarted(delay))
         {
             await Task.Delay(TimeSpan.FromMilliseconds(5), cancellationToken);

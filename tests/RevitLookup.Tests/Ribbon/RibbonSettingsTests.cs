@@ -110,7 +110,6 @@ internal sealed class RibbonSettingsTests : IDisposable
         }
     }
 
-    // The window replaces the file in the same way
     private void Write(string json)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(_filePath)!);

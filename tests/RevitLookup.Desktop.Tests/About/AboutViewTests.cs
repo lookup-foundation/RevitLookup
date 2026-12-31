@@ -390,7 +390,6 @@ internal sealed class AboutViewTests : IDisposable
         await WaitForServiceAsync(UpdateStage.Latest, cancellationToken);
         _server.Settings = _server.Settings with { Delay = TimeSpan.FromHours(1) };
 
-        // Another version of Revit has no stored releases
         _updates.Restart(revitVersion: 2026);
         using var desktop = await StartAsync(cancellationToken);
 
@@ -742,7 +741,6 @@ internal sealed class AboutViewTests : IDisposable
         using var desktop = await StartAsync(cancellationToken);
         var window = await OpenSectionAsync(desktop, cancellationToken);
 
-        // The result of the check moves the button
         await WaitForStageAsync(window, UpdateStage.Latest, cancellationToken);
 
         // Act
@@ -775,7 +773,6 @@ internal sealed class AboutViewTests : IDisposable
 
     private async Task OfferUpdateAsync(CancellationToken cancellationToken)
     {
-        // A running check ignores the next one
         await WaitForServiceAsync(UpdateStage.Latest, cancellationToken);
         _server.Settings = new GitHubSettings { HasNewVersion = true };
         await _updates.Contract.CheckAsync(cancellationToken);

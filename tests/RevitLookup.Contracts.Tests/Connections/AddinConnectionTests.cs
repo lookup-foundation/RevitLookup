@@ -300,7 +300,6 @@ internal sealed class AddinConnectionTests
     }
 
 #if NET
-    // Only the versions of Revit on .NET run a script
     [Test]
     public async Task RunScript_SeveralOutputs_ArriveInOrder(CancellationToken cancellationToken)
     {

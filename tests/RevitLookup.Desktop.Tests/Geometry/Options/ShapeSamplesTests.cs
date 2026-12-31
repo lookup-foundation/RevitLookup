@@ -79,7 +79,6 @@ internal sealed class ShapeSamplesTests
         var corners = ShapeSamples.Mesh.Points.Select(static point => new Vector3((float)point.XMillimeters, (float)point.YMillimeters, (float)point.ZMillimeters)).ToArray();
         var normals = triangles.Select(triangle => GetNormal(corners, triangle)).ToArray();
 
-        // The picture moves a corner along the sum of the normals of its triangles
         var directions = corners.Index().Select(corner => Vector3.Normalize(triangles.Zip(normals).Where(pair => pair.First.Contains(corner.Index)).Aggregate(Vector3.Zero, static (sum, pair) => sum + pair.Second))).ToArray();
         var extrusions = Enumerable.Range(0, (int)((SizeDefinition.Extrusion.Maximum - SizeDefinition.Extrusion.Minimum) / SizeDefinition.Extrusion.Step) + 1).Select(static step => SizeDefinition.Extrusion.Minimum + step * SizeDefinition.Extrusion.Step);
 
