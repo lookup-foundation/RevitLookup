@@ -53,6 +53,10 @@
     </ItemGroup>
 
     <ItemGroup>
+        <Content Include="..\..\LICENSE.md;..\..\THIRD-PARTY-NOTICES.md" CopyToPublishDirectory="PreserveNewest" Visible="false"/>
+    </ItemGroup>
+
+    <ItemGroup>
         <ProjectReference Include="..\RevitLookup.Backend\RevitLookup.Backend.csproj"/>
         <ProjectReference Include="..\RevitLookup.Contracts\RevitLookup.Contracts.csproj"/>
         <ProjectReference Include="..\RevitLookup.Descriptors\RevitLookup.Descriptors.csproj"/>
