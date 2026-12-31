@@ -62,31 +62,26 @@ internal static class BackendRegistration
         /// </remarks>
         public IServiceCollection AddBackend<TDocument>() where TDocument : class
         {
-            // Revit
             services.TryAddSingleton(TimeProvider.System);
             services.AddSingleton<RevitQueue>();
             services.AddSingleton<WindowOpener<TDocument>>();
             services.AddSingleton<AddinContractsFactory<TDocument>>();
 
-            // Values
             services.AddSingleton(static provider => new ObjectComposer<TDocument>(provider.GetRequiredService<IRevitModel<TDocument>>().Descriptors));
             services.AddSingleton<ValueConverter<TDocument>>();
             services.AddSingleton<ArgumentParser<TDocument>>();
 
-            // Open objects
             services.AddScoped<ObjectRegistry<TDocument>>();
             services.AddScoped(static provider => new MemberCatalog(provider.GetRequiredService<ArgumentParser<TDocument>>().GetKind));
             services.AddScoped<OpenObjects<TDocument>>();
             services.AddScoped<MemberReader<TDocument>>();
             services.AddScoped<MemberWriter<TDocument>>();
 
-            // Tree
             services.AddScoped<RowFactory<TDocument>>();
             services.AddScoped<BranchFinder<TDocument>>();
             services.AddScoped<TreeFinder<TDocument>>();
             services.AddScoped<TreeSearch<TDocument>>();
 
-            // Contracts
             services.AddScoped<WindowSession<TDocument>>();
             services.AddScoped<ITree, RevitTree<TDocument>>();
             services.AddScoped<IInspection, RevitInspection<TDocument>>();

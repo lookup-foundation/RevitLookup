@@ -60,7 +60,6 @@ internal static class RevitRegistration
         /// <remarks>Only the Revit thread calls the method and creates <see cref="RevitSession" />, <see cref="RevitElements" />, <see cref="WindowSelection" />, and <see cref="RevitEventSenders" />.</remarks>
         public IServiceCollection AddRevit(UIControlledApplication application)
         {
-            // Application
             services.AddSingleton(application);
             services.AddSingleton(application.ControlledApplication);
             services.AddSingleton(application.ControlledApplication.FindConfiguration());
@@ -69,7 +68,6 @@ internal static class RevitRegistration
             services.AddSingleton<RevitSession>();
             services.AddSingleton<ISession>(static provider => provider.GetRequiredService<RevitSession>());
 
-            // Model
             services.AddSingleton<RevitUnits>();
             services.AddSingleton<RevitIdentifiers>();
             services.AddSingleton<IRevitIdentifiers>(static provider => provider.GetRequiredService<RevitIdentifiers>());
@@ -80,16 +78,13 @@ internal static class RevitRegistration
             services.AddSingleton<IRevitActions<Document>>(static provider => provider.GetRequiredService<RevitModel>());
             services.AddSingleton<IRevitElements<Document>, RevitElements>();
 
-            // Window of Revit
             services.AddSingleton<IRevitSelection<Document>, WindowSelection>();
             services.AddSingleton<IRevitViews<Document>, RevitViews>();
 
-            // Events
             services.AddSingleton<IRevitEventSenders, RevitEventSenders>();
             services.AddSingleton<IEventCallerFinder>(new AddinCallFinder(typeof(Document).Assembly));
 
 #if REVIT2025_OR_GREATER
-            // Scripts
             services.AddSingleton<IRevitTransactions<Document>, RevitTransactions>();
             services.AddScripts<Document>(new ScriptReferences(application.ControlledApplication.VersionNumber, typeof(Document).Assembly, typeof(UIApplication).Assembly));
 

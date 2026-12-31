@@ -65,7 +65,6 @@ internal sealed class EmulatedAddin : IDisposable
         services.AddSingleton(updates?.Contract ?? new UpdateRelay(EmulatedUpdates.ConnectionTimeout, timeProvider));
         _services = services.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true });
 
-        // The services subscribe to the events of Revit in this order
         Revit = _services.GetRequiredService<EmulatedRevit>();
         Selection = _services.GetRequiredService<EmulatedSelection>();
         Events = _services.GetRequiredService<EmulatedEvents>();

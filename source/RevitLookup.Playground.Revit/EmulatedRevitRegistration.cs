@@ -67,7 +67,6 @@ internal static class EmulatedRevitRegistration
         /// <remarks>The method replaces two services of <see cref="Backend.BackendRegistration" />: the tools with the modules of the emulated version, and the reader of the objects with the delay of the members.</remarks>
         public IServiceCollection AddEmulatedRevit(int revitVersion, string productVersion)
         {
-            // Emulator
             services.AddSingleton(provider => new EmulatedRevit(revitVersion, provider.GetRequiredService<TimeProvider>()));
             services.AddSingleton<SampleSession>(static provider => provider.GetRequiredService<EmulatedRevit>().Session);
             services.AddSingleton<EmulatedSelection>();
@@ -75,7 +74,6 @@ internal static class EmulatedRevitRegistration
             services.AddSingleton<IRevitEventSenders>(static provider => provider.GetRequiredService<EmulatedEvents>());
             services.AddSingleton<IEventCallerFinder>(static provider => provider.GetRequiredService<EmulatedEvents>());
 
-            // Application
             services.AddSingleton(static provider => new UIControlledApplication(provider.GetRequiredService<SampleSession>()));
             services.AddSingleton(static provider => provider.GetRequiredService<UIControlledApplication>().ControlledApplication);
             services.AddSingleton<RevitThread>();
@@ -84,7 +82,6 @@ internal static class EmulatedRevitRegistration
             services.AddSingleton(provider => ActivatorUtilities.CreateInstance<EmulatedSession>(provider, productVersion));
             services.AddSingleton<ISession>(static provider => provider.GetRequiredService<EmulatedSession>());
 
-            // Model
             services.AddSingleton<RevitUnits>();
             services.AddSingleton(new RevitIdentifiers(revitVersion));
             services.AddSingleton<IRevitIdentifiers>(static provider => provider.GetRequiredService<RevitIdentifiers>());
@@ -100,11 +97,9 @@ internal static class EmulatedRevitRegistration
             services.AddSingleton<IRevitViews<Document>, RevitViews>();
             services.Replace(ServiceDescriptor.Singleton(static provider => new ObjectComposer<Document>(provider.GetRequiredService<RevitModel>().Descriptors, provider.GetRequiredService<SampleSession>().WaitForMember)));
 
-            // Tools
             services.AddSingleton(_ => new RevitFolders(revitVersion));
             services.Replace(ServiceDescriptor.Scoped<ITools>(provider => ActivatorUtilities.CreateInstance<EmulatedTools>(provider, productVersion)));
 
-            // Scripts
             if (EmulatedSession.GetCapabilities(revitVersion).Contains(RevitCapability.Scripts))
             {
                 services.AddSingleton<IRevitTransactions<Document>, RevitTransactions>();
