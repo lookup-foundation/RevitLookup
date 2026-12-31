@@ -18,6 +18,11 @@ namespace Build.Pipeline.Compilation.Revit;
 [DependsOn<ResolveVersioningModule>]
 public sealed class PublishAddinModule : Module<PublishedAddin[]>
 {
+    /// <summary>
+    ///     The target of the add-in in the solution, the solution folder and the name of the project.
+    /// </summary>
+    private const string AddinTarget = @"Revit\RevitLookup";
+
     /// <inheritdoc />
     protected override async Task<PublishedAddin[]> ExecuteAsync(IModuleContext context, CancellationToken cancellationToken)
     {
@@ -37,7 +42,7 @@ public sealed class PublishAddinModule : Module<PublishedAddin[]>
                 publishDirectory.Clean();
             }
 
-            await context.RunSubModuleAsync(addin.Configuration, token => context.Tools.DotNet.BuildAsync(CreateOptions(project, addin), cancellationToken: token), cancellationToken);
+            await context.RunSubModuleAsync(addin.Configuration, token => context.Tools.DotNet.BuildAsync(CreateOptions(addin), cancellationToken: token), cancellationToken);
 
             publishedAddins.Add(new PublishedAddin(addin, publishDirectory));
         }
@@ -52,13 +57,13 @@ public sealed class PublishAddinModule : Module<PublishedAddin[]>
     ///     <para>The command builds the target of the add-in in the solution. The solution selects the <c>Release</c> configuration for the contracts.</para>
     ///     <para>A continuous integration build replaces the local paths of the sources in the symbols. The NuGet package of the descriptors contains these symbols.</para>
     /// </remarks>
-    private static DotNetBuildOptions CreateOptions(FilePath project, AddinVersion addin)
+    private static DotNetBuildOptions CreateOptions(AddinVersion addin)
     {
         return new DotNetBuildOptions
         {
             ProjectSolution = Solutions.RevitLookup.FullName,
             Configuration = addin.Configuration,
-            Arguments = [$"-t:{project.NameWithoutExtension}"],
+            Arguments = [$"-t:{AddinTarget}"],
             Properties =
             [
                 ("Environment", "Production"),
