@@ -12,7 +12,7 @@ namespace Build.Pipeline.Compilation.Executables;
 /// </summary>
 /// <remarks>The step publishes the projects one after another, because the window, the command line, and the updater compile the contracts.</remarks>
 [DependsOn<CompileProjectsModule>]
-[DependsOn<TestProjectsModule>]
+[DependsOn<TestProjectsModule>(Optional = true)]
 [DependsOn<ResolveVersioningModule>]
 public sealed class PublishNativeExecutablesModule : Module<PublishNativeExecutablesResult>
 {

@@ -100,12 +100,12 @@ The compiler treats a warning as an error.
 The [build pipeline](build/Program.cs) is the console project that the workflow runs.
 Each argument adds a stage:
 
-| Argument  | Runs                                                                                                                                                         |
-|-----------|--------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `compile` | The compilation of the solution for every version of Revit. A run without arguments runs this stage.                                                         |
-| `test`    | The tests of the solution.                                                                                                                                   |
-| `pack`    | The compilation, the tests, and the [packages](#installers-and-the-autodesk-bundle) with their tests. This stage requires Windows.                           |
-| `publish` | The stage `pack`, the signatures, and the publication on GitHub, WinGet, and GitHub Packages. Only the [workflow of the release](#releases) runs this stage. |
+| Argument  | Runs                                                                                                                                                                     |
+|-----------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `compile` | The compilation of the solution for every version of Revit. A run without arguments runs this stage.                                                                     |
+| `test`    | The tests of the solution.                                                                                                                                               |
+| `pack`    | The compilation and the [packages](#installers-and-the-autodesk-bundle) with their tests. This stage requires Windows.                                                   |
+| `publish` | The stages `test` and `pack`, the signatures, and the publication on GitHub, WinGet, and GitHub Packages. Only the [workflow of the release](#releases) runs this stage. |
 
 Before you request a review, run the checks of the [Compile solution](.github/workflows/Compile.yml) workflow:
 
@@ -119,7 +119,7 @@ On Windows, it also runs the stage `pack` and uploads the packages to the page o
 ### Installers and the Autodesk bundle
 
 You need Windows and the [tools of Native AOT](#prerequisites).
-The following command compiles the solution, runs the tests, and creates the packages:
+The following command compiles the solution, creates the packages, and tests them:
 
 ```shell
 dotnet run --project build -c Release -- pack
