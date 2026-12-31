@@ -16,6 +16,7 @@ using System.Reflection;
 using System.Runtime.CompilerServices;
 using Autodesk.Revit.DB.Events;
 using Autodesk.Revit.UI;
+using LookupEngine.Abstractions.Decomposition;
 using RevitLookup.Backend.Inspection.Objects;
 using RevitLookup.Backend.Inspection.Values;
 using RevitLookup.Descriptors;
