@@ -8,19 +8,18 @@
     x:DataType="bottomPanel:BottomPanelViewModel">
 
     <UserControl.Resources>
-        <!-- The buttons of the compact density -->
+        <!-- The height of the compact density -->
         <x:Double x:Key="ButtonMinHeight">28</x:Double>
-        <Thickness x:Key="ButtonPadding">9,3</Thickness>
+        <!-- The icon of Events starts 16 from the border of the first island: the margin is 4, the border 1, and the padding 11 -->
+        <Thickness x:Key="ButtonPadding">11,3</Thickness>
     </UserControl.Resources>
 
     <Grid
         Margin="4,0,0,0"
         ColumnDefinitions="Auto,Auto,*"
         ColumnSpacing="4">
-        <!-- The icon is 24 from the edge of the window, the same as the icons of the section bar: the margin is 4, the border 1, the padding 11, and the half of the icon 8 -->
         <ToggleButton
             Classes="subtle"
-            Padding="11,3"
             VerticalAlignment="Center"
             IsChecked="{Binding IsEventsOpen}">
             <StackPanel Orientation="Horizontal" Spacing="8">
@@ -31,7 +30,6 @@
         <ToggleButton
             Classes="subtle"
             Grid.Column="1"
-            Padding="11,3"
             VerticalAlignment="Center"
             IsChecked="{Binding IsProfilerOpen}"
             IsVisible="{Binding HasMembers}">
