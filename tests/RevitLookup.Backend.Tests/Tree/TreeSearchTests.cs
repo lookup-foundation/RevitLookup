@@ -139,9 +139,6 @@ internal sealed class TreeSearchTests : IDisposable
     [Arguments("Ribbon[\"Structure\"]", "Structure")]
     public async Task Find_Path_ReturnsItsValue(string path, string expectedText, CancellationToken cancellationToken)
     {
-        // Arrange
-        _client.Connection.Model.PathStarts.Add("Ribbon", new SampleRibbon());
-
         // Act
         var result = await _client.FindAsync(path, cancellationToken);
 

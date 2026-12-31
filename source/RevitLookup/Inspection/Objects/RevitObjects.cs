@@ -16,8 +16,6 @@ using System.Reflection;
 using System.Runtime.CompilerServices;
 using Autodesk.Revit.DB.Events;
 using Autodesk.Revit.UI;
-using LookupEngine.Abstractions.Decomposition;
-using RevitLookup.Backend.Inspection.EntryPoints;
 using RevitLookup.Backend.Inspection.Objects;
 using RevitLookup.Backend.Inspection.Values;
 using RevitLookup.Descriptors;
@@ -34,9 +32,8 @@ namespace RevitLookup.Inspection.Objects;
 /// </summary>
 /// <param name="session">The session with the identifiers of the documents.</param>
 /// <param name="links">The finder of the elements that show the linked documents.</param>
-/// <param name="entryPoints">The objects that the API starts from.</param>
 /// <param name="identifiers">The identifiers of the API.</param>
-internal sealed class RevitObjects(RevitSession session, DocumentLinks links, IRevitEntryPoints entryPoints, RevitIdentifiers identifiers) : IRevitObjects<Document>
+internal sealed class RevitObjects(RevitSession session, DocumentLinks links, RevitIdentifiers identifiers) : IRevitObjects<Document>
 {
     private const string DocumentStart = "Document";
     private const string ApplicationStart = "Application";
@@ -56,7 +53,7 @@ internal sealed class RevitObjects(RevitSession session, DocumentLinks links, IR
             return identifiers.GetObject(name, document);
         }
 
-        return entryPoints.Find(name) ?? (document is null ? null : RevitArguments.FindElement(name, document));
+        return document is null ? null : RevitArguments.FindElement(name, document);
     }
 
     /// <inheritdoc />

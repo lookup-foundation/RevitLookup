@@ -17,7 +17,7 @@ using Autodesk.Revit.DB.Events;
 using Autodesk.Revit.DB.ExtensibleStorage;
 using Autodesk.Revit.DB.ExternalService;
 using Autodesk.Revit.UI;
-using RevitLookup.Inspection.EntryPoints;
+using RevitLookup.Backend.Inspection.EntryPoints;
 using RevitLookup.Playground.Revit.Model.Session;
 using MediaColor = System.Windows.Media.Color;
 using RibbonItem = Autodesk.Windows.RibbonItem;
@@ -45,7 +45,7 @@ internal static class ApplicationDescriptors
         .Add<UpdaterInfo>(static updater => new SampleDescriptor(updater.UpdaterName) { RowText = updater.ApplicationName, ReadSummary = () => updater.AdditionalInformation })
         .Add<Schema>(static schema => new SampleDescriptor(schema.SchemaName, $"{schema.GUID}") { RowText = schema.VendorId, ReadSummary = () => schema.Documentation })
         .Add<ExternalService>(static service => new SampleDescriptor(service.Name) { RowText = $"{service.NumberOfServers} servers", ReadSummary = () => service.Description })
-        .Add<RevitCommandId>(static commandId => new SampleDescriptor(PostableCommands.SeparateWords($"{commandId.m_proxy}"), $"{commandId.m_proxy}") { RowText = SampleCommands.FindShortcut(commandId.Name) })
+        .Add<RevitCommandId>(static commandId => new SampleDescriptor($"{commandId.m_proxy}".SeparateWords(), $"{commandId.m_proxy}") { RowText = SampleCommands.FindShortcut(commandId.Name) })
         .Add<RibbonTab>(static tab => new SampleDescriptor(tab.Title, tab.Id))
         .Add<RibbonPanel>(static panel => new SampleDescriptor(panel.Source.Title, panel.Source.Id))
         .Add<RibbonItem>(static item => new SampleDescriptor(item.Text, item.Id))

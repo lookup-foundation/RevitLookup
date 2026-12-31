@@ -13,7 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using Autodesk.Revit.UI;
-using RevitLookup.Inspection.EntryPoints;
+using RevitLookup.Backend.Inspection.EntryPoints;
 
 namespace RevitLookup.Playground.Revit.Model.Session;
 
@@ -77,7 +77,7 @@ internal static class SampleCommands
     /// <returns>The identifier, which starts with <c>ID_</c>.</returns>
     public static string GetIdentifier(PostableCommand command)
     {
-        return $"ID_{PostableCommands.SeparateWords($"{command}").Replace(' ', '_').ToUpperInvariant()}";
+        return $"ID_{$"{command}".SeparateWords().Replace(' ', '_').ToUpperInvariant()}";
     }
 
     /// <summary>

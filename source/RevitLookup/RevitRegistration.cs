@@ -85,7 +85,7 @@ internal static class RevitRegistration
             services.AddSingleton<RevitIdentifiers>();
             services.AddSingleton<IRevitIdentifiers>(static provider => provider.GetRequiredService<RevitIdentifiers>());
             services.AddSingleton<RunningRevit>();
-            services.AddSingleton<IRevitEntryPoints, RevitEntryPoints>();
+            services.AddSingleton<IRevitRegistries, RevitRegistries>();
             services.AddSingleton<DocumentLinks>();
             services.AddSingleton<IRevitDocuments<Document>, RevitDocuments>();
             services.AddSingleton<RevitElements>();

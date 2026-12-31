@@ -12,7 +12,6 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using System.Text;
 using Autodesk.Revit.UI;
 
 namespace RevitLookup.Inspection.EntryPoints;
@@ -38,31 +37,6 @@ internal static class PostableCommands
     public static string? FindName(RevitCommandId commandId)
     {
         return Commands.TryGetValue(commandId.Id, out var command) ? command.Name : null;
-    }
-
-    /// <summary>
-    ///     Separates the words of a name.
-    /// </summary>
-    /// <param name="name">The name in <see cref="PostableCommand" />, for example <c>ArchitecturalWall</c>.</param>
-    /// <returns>The words, for example <c>Architectural Wall</c>.</returns>
-    public static string SeparateWords(string name)
-    {
-        var words = new StringBuilder(name.Length);
-
-        for (var i = 0; i < name.Length; i++)
-        {
-            var isAfterWord = i > 0 && !char.IsUpper(name[i - 1]);
-            var isBeforeWord = i > 0 && i + 1 < name.Length && char.IsLower(name[i + 1]);
-
-            if (char.IsUpper(name[i]) && (isAfterWord || isBeforeWord))
-            {
-                words.Append(' ');
-            }
-
-            words.Append(name[i]);
-        }
-
-        return words.ToString();
     }
 
     private static Dictionary<uint, (RevitCommandId CommandId, string Name)> ReadCommands()

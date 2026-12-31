@@ -76,7 +76,7 @@ internal static class EmulatedRevitRegistration
         /// <param name="revitVersion">The year in the name of the version.</param>
         /// <param name="productVersion">The version of the installed RevitLookup.</param>
         /// <returns>The <see cref="IServiceCollection" /> for chaining.</returns>
-        /// <remarks>The method replaces two services of <see cref="Backend.BackendRegistration" />: the tools with the modules of the emulated version, and the reader of the objects with the delay of the members.</remarks>
+        /// <remarks>The method replaces three services of <see cref="Backend.BackendRegistration" />: the tools with the modules of the emulated version, the reader of the objects with the delay of the members, and the entry points with the samples.</remarks>
         public IServiceCollection AddEmulatedRevit(int revitVersion, string productVersion)
         {
             services.AddSingleton(provider => new EmulatedRevit(revitVersion, provider.GetRequiredService<TimeProvider>()));
@@ -98,9 +98,10 @@ internal static class EmulatedRevitRegistration
             services.AddSingleton(new RevitIdentifiers(revitVersion));
             services.AddSingleton<IRevitIdentifiers>(static provider => provider.GetRequiredService<RevitIdentifiers>());
             services.AddSingleton<RunningRevit>();
-            services.AddSingleton<RevitEntryPoints>();
+            services.AddSingleton<IRevitRegistries, RevitRegistries>();
+            services.AddSingleton<RevitEntryPoints<Document>>();
             services.AddSingleton<SampleEntryPoints>();
-            services.AddSingleton<IRevitEntryPoints>(static provider => provider.GetRequiredService<SampleEntryPoints>());
+            services.Replace(ServiceDescriptor.Singleton<IRevitEntryPoints>(static provider => provider.GetRequiredService<SampleEntryPoints>()));
             services.AddSingleton<DocumentLinks>();
             services.AddSingleton<IRevitDocuments<Document>, RevitDocuments>();
             services.AddSingleton<RevitElements>();

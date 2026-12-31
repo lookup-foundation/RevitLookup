@@ -15,7 +15,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using RevitLookup.Contracts.Tools;
-using RevitLookup.Inspection.EntryPoints;
+using RevitLookup.Backend.Inspection.EntryPoints;
 using RevitLookup.Playground.Revit.Model.Elements;
 
 namespace RevitLookup.Playground.Revit.Model.Session;
@@ -95,7 +95,7 @@ internal static partial class ApiIdentifiers
                && name.StartsWith(CategoryPrefix, StringComparison.Ordinal)
                && !name.Contains("Obsolete", StringComparison.OrdinalIgnoreCase)
                && !name.Contains("Deprecated", StringComparison.OrdinalIgnoreCase)
-            ? PostableCommands.SeparateWords(name[CategoryPrefix.Length..].Replace('_', ' '))
+            ? name[CategoryPrefix.Length..].Replace('_', ' ').SeparateWords()
             : null;
     }
 

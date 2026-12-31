@@ -26,7 +26,7 @@ internal interface IRevitObjects<TDocument> where TDocument : class
     /// <summary>
     ///     Finds the object that the first name of a path selects.
     /// </summary>
-    /// <param name="name">The ID or the unique ID of an element, the name of an object of the session, or an identifier of the API, for example <c>BuiltInCategory.OST_Walls</c>.</param>
+    /// <param name="name">The ID or the unique ID of an element, the name of the document, or an identifier of the API, for example <c>BuiltInCategory.OST_Walls</c>.</param>
     /// <param name="document">The document of the path.</param>
     /// <returns>The object, or <see langword="null" /> if the name selects none.</returns>
     /// <exception cref="Contracts.Errors.ContractException">The document has no object for the identifier.</exception>

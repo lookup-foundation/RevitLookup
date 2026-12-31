@@ -15,6 +15,7 @@
 using Autodesk.Revit.UI;
 using LookupEngine.Abstractions.Configuration;
 using LookupEngine.Abstractions.Decomposition;
+using RevitLookup.Backend.Inspection.EntryPoints;
 using RevitLookup.Inspection.EntryPoints;
 using UIFrameworkServices;
 
@@ -29,7 +30,7 @@ internal sealed class RevitCommandIdDescriptor : Descriptor, IDescriptorConfigur
     {
         _commandId = commandId;
         _postableName = PostableCommands.FindName(commandId);
-        Name = _postableName is null ? commandId.Name : PostableCommands.SeparateWords(_postableName);
+        Name = _postableName is null ? commandId.Name : _postableName.SeparateWords();
     }
 
     /// <inheritdoc />

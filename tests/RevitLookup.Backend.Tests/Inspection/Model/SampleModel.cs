@@ -565,23 +565,72 @@ internal sealed class SampleWall : SampleElement
 internal sealed class SampleRibbon
 {
     /// <summary>
-    ///     Gets the names of the tabs.
+    ///     Gets the tabs. Each one has a panel with two buttons.
     /// </summary>
-    public IReadOnlyList<string> Tabs { get; } = ["Architecture", "Structure"];
+    public IReadOnlyList<SampleRibbonPart> Tabs { get; } = [CreateTab("Architecture"), CreateTab("Structure")];
+
+    private static SampleRibbonPart CreateTab(string name)
+    {
+        return new SampleRibbonPart(name, [new SampleRibbonPart("Build", [new SampleRibbonPart("Wall", []), new SampleRibbonPart(null, [])])]);
+    }
+}
+
+/// <summary>
+///     Represents a tab, a panel, or a button.
+/// </summary>
+/// <param name="name">The name, or <see langword="null" /> for a button without a text.</param>
+/// <param name="items">The panels of a tab or the buttons of a panel.</param>
+internal sealed class SampleRibbonPart(string? name, IReadOnlyList<SampleRibbonPart> items)
+{
+    /// <summary>
+    ///     Gets the name.
+    /// </summary>
+    internal string? Name { get; } = name;
+
+    /// <summary>
+    ///     Gets the panels of a tab or the buttons of a panel.
+    /// </summary>
+    internal IReadOnlyList<SampleRibbonPart> Items { get; } = items;
 }
 
 /// <summary>
 ///     Represents a command of the ribbon.
 /// </summary>
-internal sealed class SampleCommand;
+/// <param name="name">The name in the API.</param>
+internal sealed class SampleCommand(string name)
+{
+    /// <summary>
+    ///     Gets the name in the API.
+    /// </summary>
+    internal string Name { get; } = name;
+}
+
+/// <summary>
+///     Represents a schema of the extensible storage.
+/// </summary>
+/// <param name="Name">The name.</param>
+/// <param name="Guid">The GUID.</param>
+internal sealed record SampleSchema(string Name, Guid Guid);
+
+/// <summary>
+///     Represents an external service.
+/// </summary>
+/// <param name="Name">The name.</param>
+internal sealed record SampleService(string Name);
 
 /// <summary>
 ///     Represents a rule that checks a model.
 /// </summary>
 /// <param name="isEnabled"><see langword="true" /> if Revit runs the rule; otherwise, <see langword="false" />.</param>
 /// <param name="summary">The explanation of the rule, or <see langword="null" />.</param>
-internal sealed class SampleRule(bool isEnabled, string? summary = null)
+/// <param name="name">The name of the rule, or <see langword="null" />.</param>
+internal sealed class SampleRule(bool isEnabled, string? summary = null, string? name = null)
 {
+    /// <summary>
+    ///     Gets the name of the rule.
+    /// </summary>
+    internal string? Name { get; } = name;
+
     /// <summary>
     ///     Gets the explanation of the rule.
     /// </summary>

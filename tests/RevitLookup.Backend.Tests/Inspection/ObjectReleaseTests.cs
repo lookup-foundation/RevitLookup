@@ -122,7 +122,6 @@ internal sealed class ObjectReleaseTests : IDisposable
     {
         // Arrange
         var nextDocument = _client.Model.OpenDocument("d:2");
-        _client.Model.PathStarts["Ribbon"] = new SampleRibbon();
         var ribbon = await _client.OpenAsync("Ribbon", cancellationToken);
         var firstDocumentName = await ReadDocumentNameAsync(ribbon, cancellationToken);
 
@@ -147,7 +146,6 @@ internal sealed class ObjectReleaseTests : IDisposable
     public async Task Read_MemberOfApplicationObjectAfterItsDocumentClosed_FailsWithDocumentClosed(CancellationToken cancellationToken)
     {
         // Arrange
-        _client.Model.PathStarts["Ribbon"] = new SampleRibbon();
         var tabs = await _client.OpenAsync("Ribbon.Tabs", cancellationToken);
 
         // Act

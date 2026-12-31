@@ -14,6 +14,7 @@
 
 using LookupEngine.Abstractions.Decomposition;
 using RevitLookup.Backend.Inspection.Elements;
+using RevitLookup.Backend.Inspection.EntryPoints;
 using RevitLookup.Backend.Inspection.Members;
 using RevitLookup.Backend.Inspection.Objects;
 using RevitLookup.Backend.Selection;
@@ -29,9 +30,10 @@ namespace RevitLookup.Backend.Inspection.Paths;
 /// <param name="documents">The documents of Revit.</param>
 /// <param name="revitObjects">The finder of the objects of Revit.</param>
 /// <param name="elements">The elements of the documents.</param>
+/// <param name="entryPoints">The objects that the API starts from.</param>
 /// <param name="selection">The selection in the window of Revit.</param>
 /// <remarks>Only the Revit thread runs the steps.</remarks>
-internal sealed class ObjectFinder<TDocument>(OpenObjects<TDocument> objects, IRevitDocuments<TDocument> documents, IRevitObjects<TDocument> revitObjects, IRevitElements<TDocument> elements, IRevitSelection<TDocument> selection) where TDocument : class
+internal sealed class ObjectFinder<TDocument>(OpenObjects<TDocument> objects, IRevitDocuments<TDocument> documents, IRevitObjects<TDocument> revitObjects, IRevitElements<TDocument> elements, IRevitEntryPoints entryPoints, IRevitSelection<TDocument> selection) where TDocument : class
 {
     private const string SelectionStart = "Selection";
 
@@ -94,7 +96,7 @@ internal sealed class ObjectFinder<TDocument>(OpenObjects<TDocument> objects, IR
         {
             name = index == 0 ? step.ToString() : $"{name}.{step}";
 
-            if ((name == SelectionStart ? FindSelection(document) : revitObjects.FindPathStart(name, document)) is { } start)
+            if ((name == SelectionStart ? FindSelection(document) : entryPoints.Find(name) ?? revitObjects.FindPathStart(name, document)) is { } start)
             {
                 return (start, name, index + 1);
             }

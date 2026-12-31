@@ -101,7 +101,7 @@ internal sealed class ObjectActionsTests : IDisposable
     public async Task GetActions_ObjectsOfRevit_ReturnTheirCommand()
     {
         // Act
-        var command = _actions.GetActions(CreateSource(new SampleCommand()));
+        var command = _actions.GetActions(CreateSource(new SampleCommand("Door")));
         var disabledRule = _actions.GetActions(CreateSource(new SampleRule(isEnabled: false)));
         var length = _actions.GetActions(CreateSource(new SampleLength(10)));
 

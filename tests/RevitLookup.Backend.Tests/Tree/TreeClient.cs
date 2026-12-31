@@ -27,7 +27,7 @@ internal sealed class TreeClient : IDisposable
     /// <summary>
     ///     Gets the connection with the other contracts.
     /// </summary>
-    public InspectionClient Connection { get; } = new(SampleDescriptors.Rules);
+    public InspectionClient Connection { get; } = new(SampleDescriptors.Revit);
 
     /// <summary>
     ///     Gets the active document.

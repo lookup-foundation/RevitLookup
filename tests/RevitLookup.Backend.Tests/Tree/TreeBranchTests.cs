@@ -85,8 +85,8 @@ internal sealed class TreeBranchTests : IDisposable
 
     [Test]
     [Arguments("Revit", "Autodesk Revit 2027")]
-    [Arguments("Application.Documents", "Autodesk Revit 2027", "SampleColor")]
-    [Arguments("Ribbon[\"Structure\"][\"Wall\"].Text", "Autodesk Revit 2027", "UI components", "Structure", "Wall")]
+    [Arguments("Application.Documents", "Autodesk Revit 2027", "Application")]
+    [Arguments("Ribbon[\"Structure\"][\"Build\"][\"Wall\"].Text", "Autodesk Revit 2027", "UI components", "Structure", "Build", "Wall")]
     [Arguments("Rules[\"Unused materials\"]", "Autodesk Revit 2027", "Performance adviser", "Unused materials")]
     public async Task GetBranches_ObjectOfRevit_ReturnsPlacesAfterDocuments(string path, params string[] expectedNames)
     {

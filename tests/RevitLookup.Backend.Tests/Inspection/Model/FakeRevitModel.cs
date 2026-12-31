@@ -202,7 +202,12 @@ internal sealed class FakeRevitModel : IRevitDocuments<SampleDocument>, IRevitOb
     /// <inheritdoc />
     public object GetItemSource(object value)
     {
-        return value is SampleRibbon ribbon ? ribbon.Tabs : value;
+        return value switch
+        {
+            SampleRibbon ribbon => ribbon.Tabs,
+            SampleRibbonPart part => part.Items,
+            _ => value
+        };
     }
 
     /// <inheritdoc />
@@ -507,6 +512,21 @@ internal sealed class SampleEdgeDescriptor(SampleEdge edge) : Descriptor
     ///     Gets the length in the internal unit.
     /// </summary>
     public double Feet => edge.Feet;
+}
+
+/// <summary>
+///     Describes a tab, a panel, or a button by its name.
+/// </summary>
+internal sealed class SampleRibbonPartDescriptor : Descriptor
+{
+    /// <summary>
+    ///     Initializes a new instance of the <see cref="SampleRibbonPartDescriptor" /> class.
+    /// </summary>
+    /// <param name="part">The part of the ribbon.</param>
+    public SampleRibbonPartDescriptor(SampleRibbonPart part)
+    {
+        Name = part.Name;
+    }
 }
 
 /// <summary>

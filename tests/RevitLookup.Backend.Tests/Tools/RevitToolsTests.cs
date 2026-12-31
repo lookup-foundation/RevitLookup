@@ -238,7 +238,7 @@ internal sealed class RevitToolsTests : IDisposable
     public async Task RunAction_Command_CompletesTheRequestInTheSamePortion(CancellationToken cancellationToken)
     {
         // Arrange
-        var response = RunActionAsync(Open(new SampleCommand()), "runInRevit", cancellationToken);
+        var response = RunActionAsync(Open(new SampleCommand("Door")), "runInRevit", cancellationToken);
 
         // Act
         while (_addin.Actions.Runs.Count == 0)
