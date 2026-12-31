@@ -147,7 +147,7 @@ internal sealed class CliExecutableTests
 
         // Act
         using var process = Process.Start(startInfo)!;
-        var records = await telemetry.ReceiveAsync(cancellationToken);
+        var records = await telemetry.ReceiveAsync($"The background process of Revit {revitVersion} is started", cancellationToken);
         process.Kill();
 
         // Assert
@@ -155,7 +155,6 @@ internal sealed class CliExecutableTests
         {
             await Assert.That(records.Path).IsEqualTo("/v1/logs");
             await Assert.That(records.Body).Contains("revit-addin-2027-cli");
-            await Assert.That(records.Body).Contains($"The background process of Revit {revitVersion} is started");
         }
     }
 }
