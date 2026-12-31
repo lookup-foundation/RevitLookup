@@ -54,7 +54,7 @@ internal sealed class UnknownObjectTests
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(message).IsEqualTo(("The reading of the object failed", "Select the object again."));
+            await Assert.That(message).IsEqualTo(("Reading the object failed", "Select the object again."));
             await Assert.That(window.Inspector.ObjectIds.Single()).IsNotEqualTo(previousId);
             await Assert.That(window.SelectedElementIds).IsEquivalentTo(new long?[] { desktop.Walls[0].Id });
             await Assert.That(window.FindVisible<EmptyState>()).IsEmpty();
@@ -85,7 +85,7 @@ internal sealed class UnknownObjectTests
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(message).IsEqualTo(("The reading of the object failed", "Select the object again."));
+            await Assert.That(message).IsEqualTo(("Reading the object failed", "Select the object again."));
             await Assert.That(((MembersStep)window.Inspector.CurrentStep!).InspectedObject!.Path).IsEqualTo(item.Item!.Path);
             await Assert.That(window.Inspector.Path.Select(static step => step.Target.Name)).IsEquivalentTo(names, CollectionOrdering.Matching);
             await Assert.That(names).Count().IsEqualTo(2);
@@ -131,7 +131,7 @@ internal sealed class UnknownObjectTests
         await window.WaitAsync(() => !lastItem.IsUnread, cancellationToken);
 
         // Assert
-        await Assert.That(lastItem.Failure!.Title).IsEqualTo("The reading of the object failed");
+        await Assert.That(lastItem.Failure!.Title).IsEqualTo("Reading the object failed");
         await Assert.That(lastItem.Failure.Reason).IsEqualTo("Select the object again.");
     }
 
@@ -182,7 +182,7 @@ internal sealed class UnknownObjectTests
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(message).IsEqualTo(("The reading of the object failed", "Select the object again."));
+            await Assert.That(message).IsEqualTo(("Reading the object failed", "Select the object again."));
             await Assert.That(nextMessage).IsEqualTo(message);
         }
     }

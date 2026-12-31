@@ -109,7 +109,7 @@ internal sealed class ComparisonFailureTests
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(message).IsEqualTo(("The reading of the object failed", "Try Again"));
+            await Assert.That(message).IsEqualTo(("Reading the object failed", "Try Again"));
             await Assert.That(status).IsEmpty();
             await Assert.That(isReading).IsFalse();
             await Assert.That(window.FindVisible<EmptyState>()).IsEmpty();

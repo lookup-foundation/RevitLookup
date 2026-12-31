@@ -367,6 +367,22 @@ internal sealed class DetailsViewTests
     }
 
     [Test]
+    public async Task Show_MemberAfterImage_ReleasesPicture(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await OpenAsync(desktop, new ItemWithLargeImage(), cancellationToken);
+        await window.ShowMemberAsync("LargeImage", cancellationToken);
+        var image = (Bitmap)window.Details.FindVisible<Image>().Single().Source!;
+
+        // Act
+        await window.ShowMemberAsync("Title", cancellationToken);
+
+        // Assert
+        await Assert.That(() => image.PixelSize).Throws<ObjectDisposedException>();
+    }
+
+    [Test]
     public async Task Click_Layer_OpensMaterial(CancellationToken cancellationToken)
     {
         // Arrange
@@ -790,5 +806,7 @@ internal sealed class DetailsViewTests
     private sealed class ItemWithLargeImage
     {
         public BitmapImage LargeImage => new(new SampleImage(4000, 3000));
+
+        public string Title => "RevitLookup";
     }
 }

@@ -258,6 +258,7 @@ internal sealed partial class MembersStep : InspectorStep
     public override void CancelCommands()
     {
         _commands.Cancel();
+        _commands.Dispose();
         _commands = new CancellationTokenSource();
     }
 

@@ -868,7 +868,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
         try
         {
             await nextStep.PrepareAsync(VisibleRowCount, waiting.Token);
-            await Task.WhenAll(Details.PrepareAsync(nextStep, replacement.Token), PrepareHiddenRowsAsync()).WaitAsync(waiting.Token);
+            await Task.WhenAll(Details.PrepareAsync(nextStep, replacement.Token), PrepareHiddenRowsAsync(waiting.Token)).WaitAsync(waiting.Token);
         }
         catch (OperationCanceledException) when (waiting.IsCancellationRequested)
         {
@@ -889,16 +889,16 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
 
         ShowRequestedPath(delay.IsCancellationRequested);
 
-        async Task PrepareHiddenRowsAsync()
+        async Task PrepareHiddenRowsAsync(CancellationToken cancellationToken)
         {
-            await pause.WaitAsync(waiting.Token);
+            await pause.WaitAsync(cancellationToken);
 
             while (_rowSearch is { } rowSearch)
             {
-                await rowSearch.Task.WaitAsync(waiting.Token);
+                await rowSearch.Task.WaitAsync(cancellationToken);
             }
 
-            await nextStep.PrepareHiddenRowsAsync(waiting.Token);
+            await nextStep.PrepareHiddenRowsAsync(cancellationToken);
         }
     }
 

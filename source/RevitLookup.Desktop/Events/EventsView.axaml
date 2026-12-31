@@ -15,7 +15,7 @@
         </Style>
     </UserControl.Styles>
 
-    <Grid RowDefinitions="Auto,*">
+    <Grid RowDefinitions="Auto,Auto,*">
         <Grid
             Margin="12,8,8,8"
             ColumnDefinitions="Auto,Auto,*,Auto,Auto"
@@ -80,9 +80,23 @@
             </Button>
         </Grid>
 
+        <ui:InfoBar
+            Grid.Row="1"
+            Margin="12,0,12,8"
+            IsClosable="False"
+            IsOpen="{Binding ErrorMessage, Mode=OneWay, Converter={x:Static ObjectConverters.IsNotNull}}"
+            IsVisible="{Binding ErrorMessage, Converter={x:Static ObjectConverters.IsNotNull}}"
+            Message="{Binding ErrorMessage}"
+            Severity="Error"
+            Title="Recording the events failed">
+            <ui:InfoBar.ActionButton>
+                <Button Command="{Binding RecordCommand}" Content="Try Again" />
+            </ui:InfoBar.ActionButton>
+        </ui:InfoBar>
+
         <Grid
             x:Name="Halves"
-            Grid.Row="1"
+            Grid.Row="2"
             IsVisible="{Binding Rows.Count}">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
@@ -191,7 +205,7 @@
         </Grid>
 
         <ui:EmptyState
-            Grid.Row="1"
+            Grid.Row="2"
             Header="No events"
             Description="Select Record to show the events of Revit."
             IsVisible="{Binding IsEmpty}">
@@ -200,7 +214,7 @@
             </ui:EmptyState.Icon>
         </ui:EmptyState>
         <ui:EmptyState
-            Grid.Row="1"
+            Grid.Row="2"
             Header="No events found"
             IsVisible="{Binding HasNoMatches}">
             <ui:EmptyState.Icon>

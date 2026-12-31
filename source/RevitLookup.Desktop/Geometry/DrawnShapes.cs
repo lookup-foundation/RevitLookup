@@ -43,6 +43,7 @@ internal sealed partial class DrawnShapes : ObservableObject, IDisposable
     private readonly Dictionary<string, ShapeStyle> _sentStyles = [];
     private readonly RevitSession _session;
     private readonly CancellationTokenSource _stopping = new();
+    private readonly CancellationToken _stoppingToken;
     private readonly SynchronizationContext _synchronizationContext = SynchronizationContext.Current ?? new SynchronizationContext();
     private int _stateCount;
 
@@ -61,6 +62,7 @@ internal sealed partial class DrawnShapes : ObservableObject, IDisposable
         _options = options;
         _session = session;
         _logger = logger;
+        _stoppingToken = _stopping.Token;
         ColorSet = SelectColorSet(session.State);
 
         geometry.Changed += OnGeometryChanged;
@@ -149,6 +151,7 @@ internal sealed partial class DrawnShapes : ObservableObject, IDisposable
     public void Dispose()
     {
         _stopping.Cancel();
+        _stopping.Dispose();
         _geometry.Changed -= OnGeometryChanged;
         _requests.IsWaitingChanged -= OnRequestsIsWaitingChanged;
         _options.Changed -= OnOptionsChanged;
@@ -178,7 +181,7 @@ internal sealed partial class DrawnShapes : ObservableObject, IDisposable
 
         return RunInOrderAsync(async () =>
         {
-            await _requests.SendAsync(token => _geometry.HideAsync(new HideShapesRequest { ShapeIds = shapeIds }, token), _stopping.Token);
+            await _requests.SendAsync(token => _geometry.HideAsync(new HideShapesRequest { ShapeIds = shapeIds }, token), _stoppingToken);
 
             Shapes = Shapes.Where(shape => !shapeIds.Contains(shape.ShapeId)).ToArray();
         });
@@ -246,7 +249,7 @@ internal sealed partial class DrawnShapes : ObservableObject, IDisposable
             style = GetStyle(options);
 
             return _geometry.DrawAsync(new DrawShapeRequest { ObjectId = objectId, Style = style }, token);
-        }, _stopping.Token);
+        }, _stoppingToken);
 
         _sentStyles[result.ShapeId] = style;
 
@@ -265,7 +268,7 @@ internal sealed partial class DrawnShapes : ObservableObject, IDisposable
 
     private async Task RunInOrderAsync(Func<Task> run)
     {
-        await _order.WaitAsync(_stopping.Token);
+        await _order.WaitAsync(_stoppingToken);
 
         try
         {

@@ -112,6 +112,11 @@ internal sealed partial class EventsViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>
+    ///     Gets the message of the failure that ended the recording, or <see langword="null" /> if no recording failed.
+    /// </summary>
+    public string? ErrorMessage => _recorder.ErrorMessage;
+
+    /// <summary>
     ///     Gets a value indicating whether the list has no events.
     /// </summary>
     public bool IsEmpty => Rows.Count == 0 && SearchText.Length == 0;
@@ -156,6 +161,12 @@ internal sealed partial class EventsViewModel : ObservableObject, IDisposable
         _recorder.RowsChanged -= OnRecorderRowsChanged;
         _recorder.PropertyChanged -= OnRecorderPropertyChanged;
         _reader.Stop();
+    }
+
+    [RelayCommand]
+    private void Record()
+    {
+        IsRecording = true;
     }
 
     [RelayCommand]
@@ -283,9 +294,9 @@ internal sealed partial class EventsViewModel : ObservableObject, IDisposable
 
     private void OnRecorderPropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)
     {
-        if (eventArgs.PropertyName is nameof(EventRecorder.IsRecording))
+        if (eventArgs.PropertyName is nameof(EventRecorder.IsRecording) or nameof(EventRecorder.ErrorMessage))
         {
-            OnPropertyChanged(nameof(IsRecording));
+            OnPropertyChanged(eventArgs.PropertyName);
         }
     }
 

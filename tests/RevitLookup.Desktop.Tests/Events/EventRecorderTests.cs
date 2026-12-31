@@ -12,11 +12,16 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using LookupFoundation.UI.Avalonia.Controls;
 using Microsoft.Extensions.Time.Testing;
 using RevitLookup.Contracts.Events;
 using RevitLookup.Desktop.Events;
 using RevitLookup.Desktop.Sections;
 using RevitLookup.Desktop.Sessions;
+using RevitLookup.Desktop.Tests.Explorer;
+using RevitLookup.Desktop.Tests.Inspector;
 using RevitLookup.Desktop.Windows.BottomPanel;
 using RevitLookup.Playground.Revit.Editing;
 using RevitLookup.Playground.Revit.Events;
@@ -51,6 +56,37 @@ internal sealed class EventRecorderTests
         {
             await Assert.That(events.Rows.Select(row => row.Name)).IsEquivalentTo(["DocumentSaved", "DocumentSaving"], CollectionOrdering.Matching);
             await Assert.That(desktop.Addin.Events.SubscribedNames.Select(name => name[(name.LastIndexOf('.') + 1)..])).DoesNotContain(name => name is "Idling" or "ProgressChanged");
+        }
+    }
+
+    [Test]
+    public async Task Record_ErrorOfAddin_ShowsReasonUntilNextAttempt(CancellationToken cancellationToken)
+    {
+        // Arrange
+        FailingEvents? events = null;
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, prepare: desktop => desktop.Contracts = desktop.Contracts with { Events = events = new FailingEvents(desktop.Contracts.Events!) });
+        var window = await desktop.RequestWindowAsync(cancellationToken);
+        window.BottomPanel.OpenTab = BottomPanelTab.Events;
+        ConnectedDesktop.Settle();
+        var view = window.FindVisible<EventsView>().Single();
+
+        // Act
+        window.Click(view.FindVisible<ToggleButton>().Single());
+        await window.WaitAsync(() => view.FindVisible<InfoBar>().Any(), cancellationToken);
+        var message = view.FindVisible<InfoBar>().Single();
+        var texts = (message.Title, message.Message);
+        var isRecordingAfterFailure = window.BottomPanel.Events.IsRecording;
+        events!.IsFailing = false;
+        window.Click(message.FindVisible<Button>().Single());
+        await window.WaitAsync(() => desktop.Addin.Events.SubscribedNames.Count > 1, cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(texts).IsEqualTo(("Recording the events failed", FailingEvents.Message));
+            await Assert.That(isRecordingAfterFailure).IsFalse();
+            await Assert.That(window.BottomPanel.Events.IsRecording).IsTrue();
+            await Assert.That(view.FindVisible<InfoBar>()).IsEmpty();
         }
     }
 
@@ -129,6 +165,7 @@ internal sealed class EventRecorderTests
         await window.WaitAsync(() => events.Filter.Groups.Count > 0, cancellationToken);
         events.Filter.SelectAllCommand.Execute(null);
         await window.WaitAsync(() => desktop.Addin.Events.SubscribedNames.Contains(Idling), cancellationToken);
+        await window.WaitForRowsAsync(cancellationToken);
         var openObjects = desktop.GetService<OpenObjects>();
         var openObjectCount = openObjects.Count;
 
@@ -208,6 +245,7 @@ internal sealed class EventRecorderTests
         await window.RecordEventsAsync(desktop, cancellationToken);
         window.BottomPanel.OpenTab = null;
         var recorder = desktop.GetService<EventRecorder>();
+        await window.WaitForRowsAsync(cancellationToken);
         var openObjects = desktop.GetService<OpenObjects>();
         var openObjectCount = openObjects.Count;
         var receivedCount = 0;
@@ -237,11 +275,13 @@ internal sealed class EventRecorderTests
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var window = await desktop.RequestWindowAsync(cancellationToken);
         var events = await window.RecordEventsAsync(desktop, cancellationToken);
+        await window.WaitForRowsAsync(cancellationToken);
         var openObjects = desktop.GetService<OpenObjects>();
         var openObjectCount = openObjects.Count;
         ModelCommands.RenumberDoors(desktop.Addin.Revit);
         await window.WaitForEventsAsync(count: 2, cancellationToken);
         await window.WaitAsync(() => events.Arguments.Content?.Members.Any(member => member.Items.Any(item => !item.IsPending)) is true, cancellationToken);
+        await window.WaitAsync(() => !window.Explorer.LoadCommand.IsRunning, cancellationToken);
         var recordedObjectCount = openObjects.Count;
 
         // Act
