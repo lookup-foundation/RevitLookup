@@ -20,11 +20,9 @@ using RevitLookup.Backend.Inspection.Elements;
 using RevitLookup.Backend.Inspection.Objects;
 using RevitLookup.Backend.Inspection.Paths;
 using RevitLookup.Backend.Selection;
-using RevitLookup.Backend.Threading;
 using RevitLookup.Contracts.Errors;
 using RevitLookup.Contracts.Selection;
 using RevitLookup.Inspection.Objects;
-using RevitLookup.Threading;
 using ObjectType = Autodesk.Revit.UI.Selection.ObjectType;
 
 namespace RevitLookup.Selection;
@@ -33,7 +31,6 @@ namespace RevitLookup.Selection;
 ///     Represents the selection in the window of this Revit.
 /// </summary>
 /// <param name="application">The application with the window.</param>
-/// <param name="revitThread">The thread that runs the picks.</param>
 /// <param name="documents">The documents of Revit.</param>
 /// <param name="elements">The elements of the documents.</param>
 /// <param name="paths">The paths of the objects.</param>
@@ -44,7 +41,7 @@ namespace RevitLookup.Selection;
 ///     </para>
 ///     <para>Before Revit 2023, the API has no event for the selection. The class compares the selection when Revit is idle.</para>
 /// </remarks>
-internal sealed class WindowSelection(UIControlledApplication application, RevitThread revitThread, IRevitDocuments<Document> documents, IRevitElements<Document> elements, ObjectPaths<Document> paths) : IRevitSelection<Document>, IHostedService
+internal sealed class WindowSelection(UIControlledApplication application, IRevitDocuments<Document> documents, IRevitElements<Document> elements, ObjectPaths<Document> paths) : IRevitSelection<Document>, IHostedService
 {
     /// <summary>
     ///     The last selection of each open document.
@@ -166,50 +163,34 @@ internal sealed class WindowSelection(UIControlledApplication application, Revit
     }
 
     /// <inheritdoc />
-    /// <remarks>
-    ///     The pick runs outside <see cref="RevitQueue" />, which reports the pick as an active command to the other requests.
-    ///     The cancellation completes the task immediately. Revit ends the pick when it processes the message of the Esc key.
-    /// </remarks>
-    public async Task<InspectedSource<Document>?> PickAsync(PickKind kind, CancellationToken cancellationToken)
+    public InspectedSource<Document>? Pick(PickKind kind)
     {
-        cancellationToken.ThrowIfCancellationRequested();
-
-        var completion = new TaskCompletionSource<InspectedSource<Document>?>(TaskCreationOptions.RunContinuationsAsynchronously);
-
-        if (!revitThread.TryPostInteraction(RunPick))
+        var uiDocument = RevitContext.ActiveUiDocument ?? throw new ContractException(new DocumentClosedError());
+        var (objectType, prompt) = kind switch
         {
-            throw new InvalidOperationException("Revit rejected the external event of the pick.");
+            PickKind.Face => (ObjectType.Face, "Select a face"),
+            PickKind.Edge => (ObjectType.Edge, "Select an edge"),
+            PickKind.Point => (ObjectType.PointOnElement, "Select a point on an element"),
+            PickKind.SubElement => (ObjectType.Subelement, "Select a subelement"),
+            PickKind.LinkedElement => (ObjectType.LinkedElement, "Select a linked element"),
+            _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, message: null)
+        };
+
+        try
+        {
+            var document = uiDocument.Document;
+            var reference = uiDocument.Selection.PickObject(objectType, prompt);
+
+            return kind switch
+            {
+                PickKind.Point => reference.GlobalPoint is { } point ? new InspectedSource<Document>(point, document, $"{paths.GetStart(document.GetElement(reference))}.{nameof(Reference.GlobalPoint)}") : null,
+                PickKind.SubElement => CreateSubelementSource(document, reference),
+                _ => FindObject(document, reference)
+            };
         }
-
-        using (cancellationToken.Register(() => completion.TrySetCanceled(cancellationToken)))
+        catch (Autodesk.Revit.Exceptions.OperationCanceledException)
         {
-            return await completion.Task.ConfigureAwait(false);
-        }
-
-        void RunPick()
-        {
-            if (cancellationToken.IsCancellationRequested)
-            {
-                return;
-            }
-
-            try
-            {
-                using (cancellationToken.Register(revitThread.CancelInteraction))
-                {
-                    var picked = Pick(kind);
-
-                    // The Esc key can end the pick before the cancellation of the task
-                    if (!cancellationToken.IsCancellationRequested)
-                    {
-                        completion.TrySetResult(picked);
-                    }
-                }
-            }
-            catch (Exception exception)
-            {
-                completion.TrySetException(exception);
-            }
+            return null;
         }
     }
 
@@ -273,41 +254,6 @@ internal sealed class WindowSelection(UIControlledApplication application, Revit
 
         uiDocument.Selection.SetElementIds([..references.Cast<ElementId>()]);
         RaiseChanged(uiDocument.Document, ReadReferences(uiDocument));
-    }
-
-    /// <summary>
-    ///     Runs the command of Revit that asks for an object.
-    /// </summary>
-    /// <returns>The object, or <see langword="null" /> if the person pressed Esc.</returns>
-    private InspectedSource<Document>? Pick(PickKind kind)
-    {
-        var uiDocument = RevitContext.ActiveUiDocument ?? throw new ContractException(new DocumentClosedError());
-        var (objectType, prompt) = kind switch
-        {
-            PickKind.Face => (ObjectType.Face, "Select a face"),
-            PickKind.Edge => (ObjectType.Edge, "Select an edge"),
-            PickKind.Point => (ObjectType.PointOnElement, "Select a point on an element"),
-            PickKind.SubElement => (ObjectType.Subelement, "Select a subelement"),
-            PickKind.LinkedElement => (ObjectType.LinkedElement, "Select a linked element"),
-            _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, message: null)
-        };
-
-        try
-        {
-            var document = uiDocument.Document;
-            var reference = uiDocument.Selection.PickObject(objectType, prompt);
-
-            return kind switch
-            {
-                PickKind.Point => reference.GlobalPoint is { } point ? new InspectedSource<Document>(point, document, $"{paths.GetStart(document.GetElement(reference))}.{nameof(Reference.GlobalPoint)}") : null,
-                PickKind.SubElement => CreateSubelementSource(document, reference),
-                _ => FindObject(document, reference)
-            };
-        }
-        catch (Autodesk.Revit.Exceptions.OperationCanceledException)
-        {
-            return null;
-        }
     }
 
     private InspectedSource<Document>? FindObject(Document document, Reference reference)

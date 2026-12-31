@@ -40,19 +40,13 @@ internal sealed class RevitThread(EmulatedRevit revit, TimeProvider timeProvider
         return true;
     }
 
-    /// <summary>
-    ///     Requests one call of an action that waits for a person.
-    /// </summary>
-    /// <param name="action">The action.</param>
-    /// <returns>The value is always <see langword="true" />.</returns>
+    /// <inheritdoc />
     public bool TryPostInteraction(Action action)
     {
         return TryPost(action);
     }
 
-    /// <summary>
-    ///     Ends the active command as the Esc key does.
-    /// </summary>
+    /// <inheritdoc />
     public void CancelInteraction()
     {
         revit.IsCommandActive = false;

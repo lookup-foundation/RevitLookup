@@ -177,7 +177,7 @@ internal sealed class WindowOpenerTests : IDisposable
     {
         // Arrange
         var document = OpenDocument();
-        _selection.Pick.SetResult(new InspectedSource<SampleDocument>(document.Elements[201], document, "201"));
+        _selection.PickObject = () => new InspectedSource<SampleDocument>(document.Elements[201], document, "201");
 
         // Act
         await RunAsync(_opener.PickAsync(kind), cancellationToken);
@@ -192,7 +192,6 @@ internal sealed class WindowOpenerTests : IDisposable
     {
         // Arrange
         OpenDocument();
-        _selection.Pick.SetResult(null);
 
         // Act
         await RunAsync(_opener.PickAsync(PickKind.Face), cancellationToken);
@@ -205,7 +204,7 @@ internal sealed class WindowOpenerTests : IDisposable
     public async Task Pick_FailedPick_RequestsNoWindow(CancellationToken cancellationToken)
     {
         // Arrange
-        _selection.Pick.SetException(new ContractException(new DocumentClosedError()));
+        _selection.PickObject = static () => throw new ContractException(new DocumentClosedError());
 
         // Act
         await RunAsync(_opener.PickAsync(PickKind.Face), cancellationToken);
@@ -308,11 +307,11 @@ internal sealed class WindowOpenerTests : IDisposable
         // Arrange
         var document = OpenDocument();
         var otherDocument = _model.OpenDocument("d:2");
+        _selection.PickObject = () => new InspectedSource<SampleDocument>(document, document, "Document");
         var request = isPick ? _opener.PickAsync(PickKind.Face) : _opener.OpenDocumentAsync();
 
         // Act
         _model.Activate(otherDocument);
-        _selection.Pick.SetResult(new InspectedSource<SampleDocument>(document, document, "Document"));
         await RunAsync(request, cancellationToken);
 
         // Assert

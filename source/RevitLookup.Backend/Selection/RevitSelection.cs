@@ -34,6 +34,7 @@ internal sealed class RevitSelection<TDocument> : ISelection, IDisposable where 
     private readonly ConcurrentDictionary<string, CancellationTokenSource> _lastChanges = [];
 
     private readonly OpenObjects<TDocument> _objects;
+    private readonly ObjectPicker<TDocument> _picker;
     private readonly IRevitSelection<TDocument> _selection;
 
     /// <summary>
@@ -47,11 +48,13 @@ internal sealed class RevitSelection<TDocument> : ISelection, IDisposable where 
     /// <param name="objects">The open objects of the client.</param>
     /// <param name="documents">The documents of Revit.</param>
     /// <param name="selection">The selection in the window of Revit.</param>
-    public RevitSelection(OpenObjects<TDocument> objects, IRevitDocuments<TDocument> documents, IRevitSelection<TDocument> selection)
+    /// <param name="picker">The picks in the active view.</param>
+    public RevitSelection(OpenObjects<TDocument> objects, IRevitDocuments<TDocument> documents, IRevitSelection<TDocument> selection, ObjectPicker<TDocument> picker)
     {
         _objects = objects;
         _documents = documents;
         _selection = selection;
+        _picker = picker;
         _selection.Changed += OnSelectionChanged;
     }
 
@@ -84,7 +87,7 @@ internal sealed class RevitSelection<TDocument> : ISelection, IDisposable where 
             throw new ContractException(new NotFoundError { MissingPart = nameof(PickObjectRequest.PickKind) });
         }
 
-        if (await _selection.PickAsync(request.PickKind, cancellationToken).ConfigureAwait(false) is not { } picked)
+        if (await _picker.PickAsync(request.PickKind, cancellationToken).ConfigureAwait(false) is not { } picked)
         {
             return new PickObjectResult();
         }

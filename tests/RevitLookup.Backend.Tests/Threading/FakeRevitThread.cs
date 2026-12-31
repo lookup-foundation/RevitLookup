@@ -23,7 +23,7 @@ namespace RevitLookup.Backend.Tests.Threading;
 internal sealed class FakeRevitThread : IRevitThread
 {
     private readonly Lock _lock = new();
-    private Action? _postedAction;
+    private readonly Queue<Action> _postedActions = [];
 
     /// <summary>
     ///     Gets or sets a value indicating whether Revit refuses the external events.
@@ -36,6 +36,11 @@ internal sealed class FakeRevitThread : IRevitThread
     public WaitReason WaitReason { get; set; } = WaitReason.CommandActive;
 
     /// <summary>
+    ///     Gets a value indicating whether a client ended the pick.
+    /// </summary>
+    public bool IsInteractionCanceled { get; private set; }
+
+    /// <summary>
     ///     Gets a value indicating whether an action waits for an idle moment.
     /// </summary>
     public bool HasPostedAction
@@ -44,7 +49,7 @@ internal sealed class FakeRevitThread : IRevitThread
         {
             lock (_lock)
             {
-                return _postedAction is not null;
+                return _postedActions.Count > 0;
             }
         }
     }
@@ -59,10 +64,22 @@ internal sealed class FakeRevitThread : IRevitThread
                 return false;
             }
 
-            _postedAction = action;
+            _postedActions.Enqueue(action);
 
             return true;
         }
+    }
+
+    /// <inheritdoc />
+    public bool TryPostInteraction(Action action)
+    {
+        return TryPost(action);
+    }
+
+    /// <inheritdoc />
+    public void CancelInteraction()
+    {
+        IsInteractionCanceled = true;
     }
 
     /// <inheritdoc />
@@ -81,8 +98,7 @@ internal sealed class FakeRevitThread : IRevitThread
 
         lock (_lock)
         {
-            action = _postedAction;
-            _postedAction = null;
+            _postedActions.TryDequeue(out action);
         }
 
         action?.Invoke();

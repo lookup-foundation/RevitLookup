@@ -39,9 +39,9 @@ internal sealed class FakeRevitSelection : IRevitSelection<SampleDocument>
     public List<(string DocumentId, string ElementIds, bool IsShown)> Selections { get; } = [];
 
     /// <summary>
-    ///     Gets the pick that waits for the person.
+    ///     Gets or sets the function that returns the object that the person picks, or <see langword="null" /> if the person cancels the pick.
     /// </summary>
-    public TaskCompletionSource<InspectedSource<SampleDocument>?> Pick { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    public Func<InspectedSource<SampleDocument>?> PickObject { get; set; } = static () => null;
 
     /// <summary>
     ///     Gets the kind of the last pick.
@@ -118,11 +118,11 @@ internal sealed class FakeRevitSelection : IRevitSelection<SampleDocument>
     }
 
     /// <inheritdoc />
-    public Task<InspectedSource<SampleDocument>?> PickAsync(PickKind kind, CancellationToken cancellationToken)
+    public InspectedSource<SampleDocument>? Pick(PickKind kind)
     {
         PickKind = kind;
 
-        return Pick.Task.WaitAsync(cancellationToken);
+        return PickObject();
     }
 
     private void Raise(SelectedReferences<SampleDocument> selection)

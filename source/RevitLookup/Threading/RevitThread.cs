@@ -52,15 +52,8 @@ internal sealed partial class RevitThread(nint mainWindowHandle) : IRevitThread
         return true;
     }
 
-    /// <summary>
-    ///     Requests one call of an action that waits for the person, for example for a pick in a view.
-    /// </summary>
-    /// <param name="action">The action to call on the Revit thread.</param>
-    /// <returns><see langword="true" /> if Revit accepted the request; otherwise, <see langword="false" />.</returns>
-    /// <remarks>
-    ///     Any thread can call the method. The method returns before the action starts.
-    ///     The action of <see cref="TryPost" /> has a separate external event, which waits until this action ends.
-    /// </remarks>
+    /// <inheritdoc />
+    /// <remarks>The action of <see cref="TryPost" /> has a separate external event, which waits until this action ends.</remarks>
     public bool TryPostInteraction(Action action)
     {
         if (RunInteractionEvent.Raise(action) is ExternalEventRequest.Denied or ExternalEventRequest.TimedOut)
@@ -73,13 +66,8 @@ internal sealed partial class RevitThread(nint mainWindowHandle) : IRevitThread
         return true;
     }
 
-    /// <summary>
-    ///     Ends the action of <see cref="TryPostInteraction" /> as the Esc key does.
-    /// </summary>
-    /// <remarks>
-    ///     Any thread can call the method.
-    ///     The Revit API has no method that ends a pick. A <see href="https://github.com/jeremytammik/the_building_coder_samples/blob/master/BuildingCoder/CmdPlaceFamilyInstance.cs">sample of The Building Coder</see> posts the same message to the main window.
-    /// </remarks>
+    /// <inheritdoc />
+    /// <remarks>The Revit API has no method that ends a pick. A <see href="https://github.com/jeremytammik/the_building_coder_samples/blob/master/BuildingCoder/CmdPlaceFamilyInstance.cs">sample of The Building Coder</see> posts the same message to the main window.</remarks>
     public void CancelInteraction()
     {
         PostMessage(mainWindowHandle, KeyDownMessage, EscapeKey, 0);

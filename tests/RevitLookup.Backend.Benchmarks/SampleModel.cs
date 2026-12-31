@@ -101,6 +101,17 @@ internal sealed class ImmediateRevitThread : IRevitThread
     }
 
     /// <inheritdoc />
+    public bool TryPostInteraction(Action action)
+    {
+        return TryPost(action);
+    }
+
+    /// <inheritdoc />
+    public void CancelInteraction()
+    {
+    }
+
+    /// <inheritdoc />
     public WaitReason GetWaitReason()
     {
         return WaitReason.CommandActive;

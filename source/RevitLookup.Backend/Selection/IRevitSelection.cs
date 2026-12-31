@@ -13,6 +13,8 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using RevitLookup.Backend.Inspection.Objects;
+using RevitLookup.Backend.Threading;
+using RevitLookup.Contracts.Errors;
 using RevitLookup.Contracts.Selection;
 
 namespace RevitLookup.Backend.Selection;
@@ -81,14 +83,10 @@ internal interface IRevitSelection<TDocument> where TDocument : class
     void Show(SelectedReferences<TDocument> selection);
 
     /// <summary>
-    ///     Waits until the person picks an object in the active view.
+    ///     Runs the command of Revit that asks the person for an object of the active view.
     /// </summary>
     /// <param name="kind">The kind of the object.</param>
-    /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to end the pick.</param>
-    /// <returns>
-    ///     A task that represents the asynchronous pick.
-    ///     The task result contains the picked object with its path, or <see langword="null" /> if the person canceled the pick.
-    /// </returns>
-    /// <remarks>Any thread can call the method.</remarks>
-    Task<InspectedSource<TDocument>?> PickAsync(PickKind kind, CancellationToken cancellationToken);
+    /// <returns>The picked object with its path, or <see langword="null" /> if the person or <see cref="IRevitThread.CancelInteraction" /> ended the command.</returns>
+    /// <exception cref="ContractException">No document is open.</exception>
+    InspectedSource<TDocument>? Pick(PickKind kind);
 }

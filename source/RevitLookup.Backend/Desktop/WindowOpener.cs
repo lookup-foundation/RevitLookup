@@ -33,13 +33,14 @@ namespace RevitLookup.Backend.Desktop;
 /// <param name="paths">The paths of the objects.</param>
 /// <param name="elements">The elements with the active view.</param>
 /// <param name="selection">The selection in the window of Revit.</param>
+/// <param name="picker">The picks in the active view.</param>
 /// <param name="logger">The logger of the failures.</param>
 /// <remarks>
 ///     <para>Only the Revit thread calls a method that doesn't state another thread in its remarks. The task of a method runs on the thread pool and completes after the request to the window.</para>
 ///     <para>Each request contains the document that is active during the call of the method.</para>
 ///     <para>If an object is deleted before the window process is ready, the window opens with its last content.</para>
 /// </remarks>
-internal sealed partial class WindowOpener<TDocument>(IWindowProcess process, IRevitDocuments<TDocument> documents, ObjectPaths<TDocument> paths, IRevitElements<TDocument> elements, IRevitSelection<TDocument> selection, ILogger<WindowOpener<TDocument>> logger) where TDocument : class
+internal sealed partial class WindowOpener<TDocument>(IWindowProcess process, IRevitDocuments<TDocument> documents, ObjectPaths<TDocument> paths, IRevitElements<TDocument> elements, IRevitSelection<TDocument> selection, ObjectPicker<TDocument> picker, ILogger<WindowOpener<TDocument>> logger) where TDocument : class
 {
     private volatile WindowSession<TDocument>? _session;
 
@@ -102,7 +103,7 @@ internal sealed partial class WindowOpener<TDocument>(IWindowProcess process, IR
         {
             try
             {
-                if (await selection.PickAsync(kind, CancellationToken.None).ConfigureAwait(false) is { } picked)
+                if (await picker.PickAsync(kind, CancellationToken.None).ConfigureAwait(false) is { } picked)
                 {
                     await RequestWindowAsync(documentId, [picked]).ConfigureAwait(false);
                 }
