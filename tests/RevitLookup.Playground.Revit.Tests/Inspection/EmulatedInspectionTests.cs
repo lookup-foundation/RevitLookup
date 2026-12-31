@@ -87,7 +87,7 @@ internal sealed class EmulatedInspectionTests
         {
             await Assert.That((openWall.Type, openWall.Name)).IsEqualTo(("Autodesk.Revit.DB.Wall", wall.Name));
             await Assert.That((wallType.Type, wallType.Name)).IsEqualTo(("Autodesk.Revit.DB.WallType", wall.Name));
-            await Assert.That((orientation.Type, orientation.Name)).IsEqualTo(("Autodesk.Revit.DB.XYZ", RevitValues.Convert(GetOrientation(wall))!.Text));
+            await Assert.That((orientation.Type, orientation.Name)).IsEqualTo(("Autodesk.Revit.DB.XYZ", new RevitValues(new RevitUnits()).ConvertValue(GetOrientation(wall))!.Text));
         }
     }
 

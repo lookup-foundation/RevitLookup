@@ -79,7 +79,7 @@ internal sealed class ModelWalk : IDisposable
     /// </returns>
     public static async Task<ModelWalk> StartAsync(CancellationToken cancellationToken, int revitVersion = 2027)
     {
-        var addin = new EmulatedAddin(revitVersion, ModelSize.Medium, TimeProvider.System, NullLogger.Instance);
+        var addin = new EmulatedAddin(revitVersion, ModelSize.Medium, TimeProvider.System, NullLoggerFactory.Instance);
         var foldersPath = Path.Combine(Path.GetTempPath(), "RevitLookup.Desktop.Tests", Guid.NewGuid().ToString("N"));
 
         var builder = DesktopHost.CreateBuilder(_ => Task.FromResult(addin.Connect()), Environments.Production);

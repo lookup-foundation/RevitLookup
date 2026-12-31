@@ -35,7 +35,7 @@ internal sealed class EmulatedDesktopTests
     public async Task Services_Folders_AreInTemporaryFolder()
     {
         // Arrange
-        using var desktop = new EmulatedDesktop(revitVersion: 2027, ModelSize.Empty, NullLogger.Instance);
+        using var desktop = new EmulatedDesktop(revitVersion: 2027, ModelSize.Empty, NullLoggerFactory.Instance);
 
         // Act
         string[] paths =
@@ -60,7 +60,7 @@ internal sealed class EmulatedDesktopTests
     public async Task Dispose_ChangedSettings_DeletesTemporaryFolder()
     {
         // Arrange
-        var desktop = new EmulatedDesktop(revitVersion: 2027, ModelSize.Empty, NullLogger.Instance);
+        var desktop = new EmulatedDesktop(revitVersion: 2027, ModelSize.Empty, NullLoggerFactory.Instance);
         await desktop.ConnectAsync();
         var folder = Directory.GetParent(desktop.Services.GetRequiredService<ProductFolders>().RoamingPath)!;
         desktop.Services.GetRequiredService<SettingsFile<GeneralSettings>>().Update(static settings => settings with { DecimalDigitCount = 2 });

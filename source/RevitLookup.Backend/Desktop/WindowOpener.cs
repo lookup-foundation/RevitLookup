@@ -20,7 +20,6 @@ using RevitLookup.Backend.Selection;
 using RevitLookup.Backend.Sessions;
 using RevitLookup.Contracts.Errors;
 using RevitLookup.Contracts.Selection;
-using RevitLookup.Contracts.Sessions;
 
 namespace RevitLookup.Backend.Desktop;
 
@@ -29,7 +28,8 @@ namespace RevitLookup.Backend.Desktop;
 /// </summary>
 /// <typeparam name="TDocument">The type of a document.</typeparam>
 /// <param name="process">The window process.</param>
-/// <param name="model">The model with the active document.</param>
+/// <param name="documents">The documents with the active one.</param>
+/// <param name="revitObjects">The finder of the objects of Revit.</param>
 /// <param name="elements">The elements with the active view.</param>
 /// <param name="selection">The selection in the window of Revit.</param>
 /// <param name="logger">The logger of the failures.</param>
@@ -38,23 +38,18 @@ namespace RevitLookup.Backend.Desktop;
 ///     <para>Each request contains the document that is active during the call of the method.</para>
 ///     <para>If an object is deleted before the window process is ready, the window opens with its last content.</para>
 /// </remarks>
-internal sealed partial class WindowOpener<TDocument>(IWindowProcess process, IRevitModel<TDocument> model, IRevitElements<TDocument> elements, IRevitSelection<TDocument> selection, ILogger logger) where TDocument : class
+internal sealed partial class WindowOpener<TDocument>(IWindowProcess process, IRevitDocuments<TDocument> documents, IRevitObjects<TDocument> revitObjects, IRevitElements<TDocument> elements, IRevitSelection<TDocument> selection, ILogger<WindowOpener<TDocument>> logger) where TDocument : class
 {
     private volatile WindowSession<TDocument>? _session;
 
     /// <summary>
-    ///     Creates the session of a new connection to the window process.
+    ///     Connects the commands to a window process.
     /// </summary>
-    /// <param name="session">The state of this Revit.</param>
-    /// <param name="objects">The open objects of the connection.</param>
-    /// <returns>The session that receives the next requests.</returns>
+    /// <param name="session">The session of the connection, which receives the next requests.</param>
     /// <remarks>Any thread can call the method.</remarks>
-    public ISession CreateSession(ISession session, OpenObjects<TDocument> objects)
+    public void Connect(WindowSession<TDocument> session)
     {
-        var windowSession = new WindowSession<TDocument>(session, objects);
-        _session = windowSession;
-
-        return windowSession;
+        _session = session;
     }
 
     /// <summary>
@@ -72,7 +67,7 @@ internal sealed partial class WindowOpener<TDocument>(IWindowProcess process, IR
     /// <returns>A task that represents the asynchronous open operation.</returns>
     public Task OpenSelectionAsync()
     {
-        return OpenAsync(model.ActiveDocument is { } document && selection.GetSelection(document) is { } selectedReferences ? FindObjects(selectedReferences, FindActiveView()) : null);
+        return OpenAsync(documents.ActiveDocument is { } document && selection.GetSelection(document) is { } selectedReferences ? FindObjects(selectedReferences, FindActiveView()) : null);
     }
 
     /// <summary>
@@ -90,7 +85,7 @@ internal sealed partial class WindowOpener<TDocument>(IWindowProcess process, IR
     /// <returns>A task that represents the asynchronous open operation.</returns>
     public Task OpenDocumentAsync()
     {
-        return OpenAsync(model.ActiveDocument is { } document ? [CreateSource(document, document)] : null);
+        return OpenAsync(documents.ActiveDocument is { } document ? [CreateSource(document, document)] : null);
     }
 
     /// <summary>
@@ -173,7 +168,7 @@ internal sealed partial class WindowOpener<TDocument>(IWindowProcess process, IR
 
         foreach (var reference in selectedReferences.References)
         {
-            model.EnsureOpen(selectedReferences.Document);
+            documents.EnsureOpen(selectedReferences.Document);
 
             if (selection.FindObject(selectedReferences.Document, reference) is { } source)
             {
@@ -191,17 +186,17 @@ internal sealed partial class WindowOpener<TDocument>(IWindowProcess process, IR
 
     private string? FindActiveDocumentId()
     {
-        return model.ActiveDocument is { } document ? model.GetDocumentId(document) : null;
+        return documents.ActiveDocument is { } document ? documents.GetDocumentId(document) : null;
     }
 
     private InspectedSource<TDocument>? FindActiveView()
     {
-        return model.ActiveDocument is { } document && elements.GetActiveView(document) is { } activeView ? CreateSource(activeView, document) : null;
+        return documents.ActiveDocument is { } document && elements.GetActiveView(document) is { } activeView ? CreateSource(activeView, document) : null;
     }
 
     private InspectedSource<TDocument> CreateSource(object value, TDocument document)
     {
-        return new InspectedSource<TDocument>(value, document, model.GetPathStart(value)!);
+        return new InspectedSource<TDocument>(value, document, revitObjects.GetPathStart(value)!);
     }
 
     [LoggerMessage(LogLevel.Error, "The pick of the kind {Kind} failed")]

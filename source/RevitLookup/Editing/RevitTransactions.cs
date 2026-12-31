@@ -12,26 +12,25 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using RevitLookup.Backend.Editing;
 using RevitLookup.Contracts.Errors;
 
-namespace RevitLookup.Inspection.Members;
+namespace RevitLookup.Editing;
 
 /// <summary>
-///     Runs a change of a document in a transaction.
+///     Represents the transactions of this Revit.
 /// </summary>
-/// <remarks>Only the Revit thread calls the methods.</remarks>
-internal static class MemberTransaction
+internal sealed class RevitTransactions : IRevitTransactions<Document>
 {
-    /// <summary>
-    ///     Runs a call and commits its changes.
-    /// </summary>
-    /// <param name="document">The document that the call changes.</param>
-    /// <param name="name">The name of the transaction in the undo list.</param>
-    /// <param name="call">The call, which returns <see langword="true" /> to commit the transaction.</param>
-    /// <returns>The warnings of Revit, or an empty list if the call rolled back the transaction.</returns>
-    /// <exception cref="ContractException">The document accepts no transaction, or Revit rolled back the changes.</exception>
-    /// <remarks>An exception of the call rolls back the transaction. Revit shows its warnings to the person, as after each other change.</remarks>
-    public static IReadOnlyList<string> Run(Document document, string name, Func<bool> call)
+    /// <inheritdoc />
+    public bool IsTransactionRequired(Exception exception)
+    {
+        return exception is Autodesk.Revit.Exceptions.ModificationOutsideTransactionException;
+    }
+
+    /// <inheritdoc />
+    /// <remarks>Revit shows its warnings to the person, as after each other change.</remarks>
+    public IReadOnlyList<string> RunInTransaction(Document document, string name, Func<bool> call)
     {
         var failures = new FailureCollector();
         using var transaction = Start(document, name);

@@ -13,6 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using Autodesk.Revit.DB;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using RevitLookup.Backend.Inspection.Members;
 using RevitLookup.Contracts.Inspection.Members;
@@ -26,12 +27,12 @@ internal sealed class ArgumentParserTests : IDisposable
     private const string ElementIdError = "Enter the ID of an element.";
     private const string PointError = "Enter three numbers with commas between them, for example 0, 0, 1.";
 
-    private readonly EmulatedAddin _addin = new(EmulatedAddin.RevitVersions[^1], ModelSize.Medium, TimeProvider.System, NullLogger.Instance);
+    private readonly EmulatedAddin _addin = new(EmulatedAddin.RevitVersions[^1], ModelSize.Medium, TimeProvider.System, NullLoggerFactory.Instance);
     private readonly ArgumentParser<Document> _parser;
 
     public ArgumentParserTests()
     {
-        _parser = new ArgumentParser<Document>(_addin.Model);
+        _parser = _addin.Services.GetRequiredService<ArgumentParser<Document>>();
     }
 
     public void Dispose()

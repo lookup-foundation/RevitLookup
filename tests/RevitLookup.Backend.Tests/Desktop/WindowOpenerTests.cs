@@ -13,6 +13,8 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using LookupEngine.Descriptors;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
 using RevitLookup.Backend.Desktop;
@@ -24,31 +26,43 @@ using RevitLookup.Backend.Tests.Threading;
 using RevitLookup.Backend.Threading;
 using RevitLookup.Contracts.Errors;
 using RevitLookup.Contracts.Selection;
+using RevitLookup.Contracts.Sessions;
 using TUnit.Assertions.Enums;
 
 namespace RevitLookup.Backend.Tests.Desktop;
 
 internal sealed class WindowOpenerTests : IDisposable
 {
-    private readonly FakeRevitModel _model = new(SystemDescriptors.Default);
+    private readonly FakeRevitModel _model = new();
     private readonly WindowOpener<SampleDocument> _opener;
     private readonly FakeWindowProcess _process;
-    private readonly RevitQueue _queue;
     private readonly FakeRevitThread _revitThread = new();
     private readonly FakeRevitSelection _selection = new();
-    private readonly FakeTimeProvider _timeProvider = new();
+    private readonly ServiceProvider _services;
 
     public WindowOpenerTests()
     {
-        _queue = new RevitQueue(_revitThread, _timeProvider);
-        _process = new FakeWindowProcess(_queue, _model) { CreateSession = (session, objects) => _opener!.CreateSession(session, objects) };
-        _opener = new WindowOpener<SampleDocument>(_process, _model, new FakeRevitElements(_model, _timeProvider), _selection, NullLogger.Instance);
+        var timeProvider = new FakeTimeProvider();
+
+        _services = new ServiceCollection()
+            .AddSingleton(typeof(ILogger<>), typeof(NullLogger<>))
+            .AddSingleton<TimeProvider>(timeProvider)
+            .AddSingleton<ISession, FakeSession>()
+            .AddSingleton<IRevitThread>(_revitThread)
+            .AddFakeRevit(_model, new FakeRevitElements(timeProvider), SystemDescriptors.Default)
+            .AddSingleton<IRevitSelection<SampleDocument>>(_selection)
+            .AddSingleton<FakeWindowProcess>()
+            .AddSingleton<IWindowProcess>(static provider => provider.GetRequiredService<FakeWindowProcess>())
+            .AddBackend<SampleDocument>()
+            .BuildServiceProvider();
+
+        _process = _services.GetRequiredService<FakeWindowProcess>();
+        _opener = _services.GetRequiredService<WindowOpener<SampleDocument>>();
     }
 
     public void Dispose()
     {
-        _process.Dispose();
-        _queue.Dispose();
+        _services.Dispose();
     }
 
     [Test]

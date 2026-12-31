@@ -14,13 +14,14 @@
 
 using Autodesk.Revit.UI;
 using Autodesk.Revit.UI.Events;
+using RevitLookup.Backend.Inspection;
+using RevitLookup.Backend.Inspection.Elements;
 using RevitLookup.Backend.Inspection.Objects;
 using RevitLookup.Backend.Selection;
 using RevitLookup.Backend.Threading;
 using RevitLookup.Contracts.Errors;
 using RevitLookup.Contracts.Selection;
 using RevitLookup.Descriptors.Elements;
-using RevitLookup.Inspection;
 using RevitLookup.Inspection.Objects;
 using RevitLookup.Threading;
 using ObjectType = Autodesk.Revit.UI.Selection.ObjectType;
@@ -39,12 +40,15 @@ namespace RevitLookup.Selection;
 /// </remarks>
 internal sealed class WindowSelection : IRevitSelection<Document>
 {
+    private readonly IRevitDocuments<Document> _documents;
+    private readonly IRevitElements<Document> _elements;
+
     /// <summary>
     ///     The last selection of each open document.
     /// </summary>
     private readonly Dictionary<string, HashSet<ReferenceKey>> _lastSelections = [];
 
-    private readonly RevitModel _model;
+    private readonly IRevitObjects<Document> _revitObjects;
     private readonly RevitThread _revitThread;
 
     /// <summary>
@@ -52,13 +56,17 @@ internal sealed class WindowSelection : IRevitSelection<Document>
     /// </summary>
     /// <param name="application">The application with the window.</param>
     /// <param name="revitThread">The thread that runs the picks.</param>
-    /// <param name="model">The model that returns the paths of the objects.</param>
+    /// <param name="documents">The documents of Revit.</param>
+    /// <param name="elements">The elements of the documents.</param>
+    /// <param name="revitObjects">The finder of the objects of Revit.</param>
     /// <remarks>Before Revit 2023, the API has no event for the selection. The class compares the selection when Revit is idle.</remarks>
-    public WindowSelection(UIControlledApplication application, RevitThread revitThread, RevitModel model)
+    public WindowSelection(UIControlledApplication application, RevitThread revitThread, IRevitDocuments<Document> documents, IRevitElements<Document> elements, IRevitObjects<Document> revitObjects)
     {
         _revitThread = revitThread;
-        _model = model;
-        model.DocumentClosed += OnModelDocumentClosed;
+        _documents = documents;
+        _elements = elements;
+        _revitObjects = revitObjects;
+        documents.DocumentClosed += OnDocumentsDocumentClosed;
 #if REVIT2023_OR_GREATER
         application.SelectionChanged += OnApplicationSelectionChanged;
 #else
@@ -97,7 +105,7 @@ internal sealed class WindowSelection : IRevitSelection<Document>
             return null;
         }
 
-        if (!document.IsLinked && _model.GetElementId(source.Value)?.ToElementId() is { } elementId)
+        if (!document.IsLinked && _elements.GetElementId(source.Value)?.ToElementId() is { } elementId)
         {
             return new SelectedReferences<Document>(document, [elementId]);
         }
@@ -204,9 +212,9 @@ internal sealed class WindowSelection : IRevitSelection<Document>
     }
 #endif
 
-    private void OnModelDocumentClosed(object? sender, EventArgs eventArgs)
+    private void OnDocumentsDocumentClosed(object? sender, EventArgs eventArgs)
     {
-        foreach (var documentId in _lastSelections.Keys.Where(documentId => _model.FindDocument(documentId) is null).ToArray())
+        foreach (var documentId in _lastSelections.Keys.Where(documentId => _documents.FindDocument(documentId) is null).ToArray())
         {
             _lastSelections.Remove(documentId);
         }
@@ -223,7 +231,7 @@ internal sealed class WindowSelection : IRevitSelection<Document>
 
     private void RaiseChanged(Document document, IReadOnlyList<object> references)
     {
-        var documentId = _model.GetDocumentId(document);
+        var documentId = _documents.GetDocumentId(document);
         var selection = references.Select(reference => ReferenceKey.Create(reference, document)).ToHashSet();
 
         if (_lastSelections.TryGetValue(documentId, out var lastSelection) ? selection.SetEquals(lastSelection) : selection.Count == 0)
@@ -275,7 +283,7 @@ internal sealed class WindowSelection : IRevitSelection<Document>
 
             return kind switch
             {
-                PickKind.Point => reference.GlobalPoint is { } point ? new InspectedSource<Document>(point, document, $"{_model.GetPathStart(document.GetElement(reference))}.{nameof(Reference.GlobalPoint)}") : null,
+                PickKind.Point => reference.GlobalPoint is { } point ? new InspectedSource<Document>(point, document, $"{_revitObjects.GetPathStart(document.GetElement(reference))}.{nameof(Reference.GlobalPoint)}") : null,
                 PickKind.SubElement => CreateSubelementSource(document, reference),
                 _ => FindObject(document, reference)
             };
@@ -307,7 +315,7 @@ internal sealed class WindowSelection : IRevitSelection<Document>
             return CreateSource(element, document);
         }
 
-        return new InspectedSource<Document>(geometry, document, $"{_model.GetPathStart(element)}.{nameof(Element.GetGeometryObjectFromReference)}()");
+        return new InspectedSource<Document>(geometry, document, $"{_revitObjects.GetPathStart(element)}.{nameof(Element.GetGeometryObjectFromReference)}()");
     }
 
     /// <summary>
@@ -321,7 +329,7 @@ internal sealed class WindowSelection : IRevitSelection<Document>
             return null;
         }
 
-        var elementPath = _model.GetPathStart(subelement.Element)!;
+        var elementPath = _revitObjects.GetPathStart(subelement.Element)!;
         var index = subelement.Element.GetSubelements().ToList().FindIndex(sibling => sibling.UniqueId == subelement.UniqueId);
 
         return new InspectedSource<Document>(subelement, document, index < 0 ? elementPath : $"{elementPath}.{nameof(Element.GetSubelements)}()[{index}]");
@@ -329,18 +337,18 @@ internal sealed class WindowSelection : IRevitSelection<Document>
 
     private InspectedSource<Document>? CreateSource(Element? element, Document document)
     {
-        return element is null ? null : new InspectedSource<Document>(element, document, _model.GetPathStart(element)!);
+        return element is null ? null : new InspectedSource<Document>(element, document, _revitObjects.GetPathStart(element)!);
     }
 #if REVIT2023_OR_GREATER
 
     private (Document Document, IReadOnlyList<Reference> References) FindLinkReferences(IReadOnlyList<Reference> references, Document linkedDocument)
     {
-        if (_model.ActiveDocument is { } activeDocument && CreateLinkReferences(references, linkedDocument, activeDocument) is { Count: > 0 } activeReferences)
+        if (_documents.ActiveDocument is { } activeDocument && CreateLinkReferences(references, linkedDocument, activeDocument) is { Count: > 0 } activeReferences)
         {
             return (activeDocument, activeReferences);
         }
 
-        var hostDocument = _model.GetHostDocument(linkedDocument);
+        var hostDocument = _documents.GetHostDocument(linkedDocument);
 
         return (hostDocument, CreateLinkReferences(references, linkedDocument, hostDocument));
     }

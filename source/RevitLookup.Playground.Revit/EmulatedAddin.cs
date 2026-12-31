@@ -12,42 +12,23 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using Autodesk.Revit.UI;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Nerdbank.Streams;
+using RevitLookup.Backend;
+using RevitLookup.Backend.Connections;
 using RevitLookup.Backend.Desktop;
-using RevitLookup.Backend.Editing;
-using RevitLookup.Backend.Events;
-using RevitLookup.Backend.Geometry;
-using RevitLookup.Backend.Inspection;
 using RevitLookup.Backend.Inspection.Objects;
-using RevitLookup.Backend.Scripts;
-using RevitLookup.Backend.Search;
-using RevitLookup.Backend.Selection;
 using RevitLookup.Backend.Threading;
-using RevitLookup.Backend.Tree;
 using RevitLookup.Contracts.Connections;
-using RevitLookup.Contracts.Geometry;
-using RevitLookup.Contracts.Sessions;
 using RevitLookup.Contracts.Updates;
-using RevitLookup.Geometry.Rendering;
-using RevitLookup.Inspection;
-using RevitLookup.Inspection.Elements;
-using RevitLookup.Inspection.EntryPoints;
-using RevitLookup.Inspection.Identifiers;
-using RevitLookup.Inspection.Values;
 using RevitLookup.Playground.GitHub.Releases;
 using RevitLookup.Playground.Revit.Events;
 using RevitLookup.Playground.Revit.Model.Elements;
 using RevitLookup.Playground.Revit.Samples;
-using RevitLookup.Playground.Revit.Scripts;
 using RevitLookup.Playground.Revit.Selection;
 using RevitLookup.Playground.Revit.Sessions;
-using RevitLookup.Playground.Revit.Tools;
 using RevitLookup.Playground.Revit.Updates;
-using RevitLookup.Scripts;
-using RevitLookup.Selection;
-using RevitLookup.Sessions;
 using RevitLookup.Threading;
 
 namespace RevitLookup.Playground.Revit;
@@ -58,18 +39,9 @@ namespace RevitLookup.Playground.Revit;
 /// <remarks>The emulator gives the contracts to the window process. A test of the window connects in the same process.</remarks>
 internal sealed class EmulatedAddin : IDisposable
 {
-    private readonly RevitElements _elements;
-    private readonly RevitFolders _folders;
-    private readonly RevitIdentifiers _identifiers;
-    private readonly ILogger _logger;
-    private readonly string _productVersion;
     private readonly RevitQueue _queue;
-    private readonly WindowSelection _selection;
+    private readonly ServiceProvider _services;
     private readonly RevitThread _thread;
-    private readonly TimeProvider _timeProvider;
-    private readonly RevitTransactions _transactions;
-    private readonly IUpdates _updates;
-    private readonly RevitViews _views;
 
     /// <summary>
     ///     Initializes a new instance of the <see cref="EmulatedAddin" /> class.
@@ -77,34 +49,29 @@ internal sealed class EmulatedAddin : IDisposable
     /// <param name="revitVersion">One of <see cref="RevitVersions" />.</param>
     /// <param name="modelSize">The size of the open project, or <see langword="null" /> for a Revit without a document.</param>
     /// <param name="timeProvider">The clock of the delays, the time limits, and the events.</param>
-    /// <param name="logger">The logger of the connections.</param>
+    /// <param name="loggerFactory">The factory of the loggers.</param>
     /// <param name="updates">The installed RevitLookup, or <see langword="null" /> for the first version without a background process.</param>
     /// <param name="process">The window process, or <see langword="null" /> for a window in the same process.</param>
-    public EmulatedAddin(int revitVersion, ModelSize? modelSize, TimeProvider timeProvider, ILogger logger, EmulatedUpdates? updates = null, IWindowProcess? process = null)
+    public EmulatedAddin(int revitVersion, ModelSize? modelSize, TimeProvider timeProvider, ILoggerFactory loggerFactory, EmulatedUpdates? updates = null, IWindowProcess? process = null)
     {
-        _logger = logger;
-        _timeProvider = timeProvider;
-        _productVersion = $"{updates?.LoadedVersion ?? ReleaseCatalog.FirstVersion}";
-        _updates = updates?.Contract ?? new UpdateRelay(EmulatedUpdates.ConnectionTimeout, timeProvider);
-        _folders = new RevitFolders(revitVersion);
-        _identifiers = new RevitIdentifiers(revitVersion);
+        var services = new ServiceCollection();
+        services.AddSingleton(timeProvider);
+        services.AddSingleton(loggerFactory);
+        services.AddLogging();
+        services.AddBackend<Document>();
+        services.AddEmulatedRevit(revitVersion, $"{updates?.LoadedVersion ?? ReleaseCatalog.FirstVersion}");
+        services.AddSingleton(process ?? new ConnectedWindow());
+        services.AddSingleton(updates?.Contract ?? new UpdateRelay(EmulatedUpdates.ConnectionTimeout, timeProvider));
+        _services = services.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true });
 
-        Revit = new EmulatedRevit(revitVersion, timeProvider);
-        Selection = new EmulatedSelection(Revit);
-        Events = new EmulatedEvents(Revit);
-
-        var application = new UIControlledApplication(Revit.Session);
-        var session = new RevitSession(Revit.Session);
-        _thread = new RevitThread(Revit, timeProvider);
-        _queue = new RevitQueue(_thread, timeProvider);
-        Session = new EmulatedSession(Revit, _queue, _productVersion);
-        EntryPoints = new SampleEntryPoints(new RevitEntryPoints(new RunningRevit(application)), Revit.Session);
-        Model = new RevitModel(session, EntryPoints, _identifiers, new RevitUnits());
-        _elements = new RevitElements(application.ControlledApplication, session);
-        _selection = new WindowSelection(application, _thread, Model);
-        _views = new RevitViews(session);
-        _transactions = new RevitTransactions(session);
-        Window = new WindowOpener<Document>(process ?? new ConnectedWindow(), Model, _elements, _selection, logger);
+        Revit = _services.GetRequiredService<EmulatedRevit>();
+        Selection = _services.GetRequiredService<EmulatedSelection>();
+        Events = _services.GetRequiredService<EmulatedEvents>();
+        _thread = _services.GetRequiredService<RevitThread>();
+        _queue = _services.GetRequiredService<RevitQueue>();
+        Session = _services.GetRequiredService<EmulatedSession>();
+        EntryPoints = _services.GetRequiredService<SampleEntryPoints>();
+        Window = _services.GetRequiredService<WindowOpener<Document>>();
 
         if (modelSize is { } size)
         {
@@ -133,9 +100,9 @@ internal sealed class EmulatedAddin : IDisposable
     public SampleEntryPoints EntryPoints { get; }
 
     /// <summary>
-    ///     Gets the documents with their objects.
+    ///     Gets the services of the add-in and of the emulated Revit.
     /// </summary>
-    public RevitModel Model { get; }
+    public IServiceProvider Services => _services;
 
     /// <summary>
     ///     Gets the versions, the capabilities, and the state of Revit.
@@ -164,7 +131,9 @@ internal sealed class EmulatedAddin : IDisposable
     /// <returns>A task that represents the asynchronous open operation.</returns>
     public Task OpenWindowAsync(params IEnumerable<object> values)
     {
-        return Revit.Run(() => Window.OpenAsync([..values.Select(value => new InspectedSource<Document>(value, Model.GetDocument(value), Model.GetPathStart(value) ?? string.Empty))]));
+        var revitObjects = _services.GetRequiredService<IRevitObjects<Document>>();
+
+        return Revit.Run(() => Window.OpenAsync([..values.Select(value => new InspectedSource<Document>(value, revitObjects.GetDocument(value), revitObjects.GetPathStart(value) ?? string.Empty))]));
     }
 
     /// <summary>
@@ -173,8 +142,7 @@ internal sealed class EmulatedAddin : IDisposable
     /// <returns>The implementations with separate identifiers of the objects.</returns>
     public AddinContracts CreateWindowContracts()
     {
-        var objects = CreateObjects();
-        var contracts = CreateContracts(objects, Window.CreateSession(Session, objects), new RevitGeometry<Document>(objects, _views, _logger), _updates);
+        var contracts = _services.GetRequiredService<AddinContractsFactory<Document>>().CreateWindowContracts();
         WindowConnected?.Invoke(this, contracts);
 
         return contracts;
@@ -186,7 +154,7 @@ internal sealed class EmulatedAddin : IDisposable
     /// <returns>The implementations with separate identifiers of the objects.</returns>
     public AddinContracts CreateCommandContracts()
     {
-        return CreateContracts(CreateObjects(), Session, geometry: null, updates: null);
+        return _services.GetRequiredService<AddinContractsFactory<Document>>().CreateCommandContracts();
     }
 
     /// <summary>
@@ -210,7 +178,7 @@ internal sealed class EmulatedAddin : IDisposable
     public Stream Connect(AddinContracts? contracts = null)
     {
         var (addinStream, clientStream) = FullDuplexStream.CreatePair();
-        AddinServer.Open(addinStream, contracts ?? CreateWindowContracts(), _logger);
+        AddinServer.Open(addinStream, contracts ?? CreateWindowContracts(), _services.GetRequiredService<ILogger<AddinServer>>());
 
         return clientStream;
     }
@@ -220,33 +188,7 @@ internal sealed class EmulatedAddin : IDisposable
     public void Dispose()
     {
         Selection.CompletePick(isCanceled: true);
-        _queue.Dispose();
-        _folders.Dispose();
-    }
-
-    private OpenObjects<Document> CreateObjects()
-    {
-        return new OpenObjects<Document>(_queue, Model, _selection, Revit.Session.WaitForMember);
-    }
-
-    private AddinContracts CreateContracts(OpenObjects<Document> objects, ISession session, IGeometry? geometry, IUpdates? updates)
-    {
-        var revitVersion = Revit.Session.RevitVersion;
-
-        return new AddinContracts
-        {
-            Session = session,
-            Tree = new RevitTree<Document>(objects, _elements, EntryPoints),
-            Inspection = new RevitInspection<Document>(objects, _timeProvider),
-            Search = new RevitSearch<Document>(objects, _elements),
-            Selection = new RevitSelection<Document>(objects, _selection),
-            Geometry = geometry,
-            Editing = new RevitEditing<Document>(objects, _timeProvider),
-            Events = new RevitEvents<Document>(objects, Events, Events.FindCaller, _timeProvider),
-            Tools = new EmulatedTools(Revit, objects, Model, _identifiers, _folders, _productVersion),
-            Updates = updates,
-            Scripts = EmulatedSession.GetCapabilities(revitVersion).Contains(RevitCapability.Scripts) ? new RevitScripts<Document>(objects, _transactions, $"{revitVersion}", typeof(EmulatedModel).Assembly) : null
-        };
+        _services.Dispose();
     }
 
     /// <summary>

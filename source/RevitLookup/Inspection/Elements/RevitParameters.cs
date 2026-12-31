@@ -20,101 +20,75 @@ using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Inspection.Objects;
 using RevitLookup.Inspection.Values;
+using UnitSystem = RevitLookup.Contracts.Inspection.UnitSystem;
 
 namespace RevitLookup.Inspection.Elements;
 
 /// <summary>
-///     Finds the parameters of elements, converts them to the contract, and assigns their values.
+///     Represents the parameters of the elements in this Revit.
 /// </summary>
-/// <remarks>Only the Revit thread calls the methods.</remarks>
-internal static class RevitParameters
+/// <param name="units">The units of the quantities.</param>
+internal sealed class RevitParameters(RevitUnits units) : IRevitParameters
 {
     private static YesNoWords Words => field ??= YesNoWords.Parse(GetYesNoLabel());
 
-    /// <summary>
-    ///     Returns the parameters of an element.
-    /// </summary>
-    /// <param name="element">The element.</param>
-    /// <returns>The parameters in the order of the Properties palette and then the ones that the palette doesn't show. The list is empty if Revit rejects the request.</returns>
-    public static IReadOnlyList<Parameter> GetAll(Element element)
+    /// <inheritdoc />
+    /// <remarks>The list is also empty if Revit rejects the request.</remarks>
+    public IReadOnlyList<object> GetParameters(object value)
     {
-        try
+        return value switch
         {
-            var visibleParameters = element.GetOrderedParameters();
-            var visibleIds = new HashSet<ElementId>(visibleParameters.Select(static parameter => parameter.Id));
-
-            return [..visibleParameters, ..element.Parameters.Cast<Parameter>().Where(parameter => !visibleIds.Contains(parameter.Id))];
-        }
-        catch (Autodesk.Revit.Exceptions.ApplicationException)
-        {
-            // The property with the parameters shows the exception among the members of the element
-            return [];
-        }
+            Element element => element.FindId() is null ? [] : GetAll(element),
+            _ => GetAllInCollection(value)
+        };
     }
 
-    /// <summary>
-    ///     Returns the parameters that a collection contains.
-    /// </summary>
-    /// <param name="collection">The value of a member, for example of <see cref="Element.ParametersMap" />.</param>
-    /// <returns>The parameters in the same order as for their element. The list is empty if the object isn't a collection of parameters, if the element doesn't have all of them, or if Revit rejects the request.</returns>
-    public static IReadOnlyList<Parameter> GetAllInCollection(object collection)
-    {
-        try
-        {
-            var parameters = GetItems(collection).ToArray();
-            if (parameters is not [{ Element: { } element }, ..] || parameters.Any(parameter => !IsSame(parameter.Element, element)))
-            {
-                return [];
-            }
-
-            var parameterIds = new HashSet<ElementId>(parameters.Select(static parameter => parameter.Id));
-
-            var orderedParameters = GetAll(element).Where(parameter => parameterIds.Contains(parameter.Id)).ToArray();
-
-            return orderedParameters.Length == parameterIds.Count ? orderedParameters : [];
-        }
-        catch (Autodesk.Revit.Exceptions.ApplicationException)
-        {
-            // The request of the items returns the exception
-            return [];
-        }
-    }
-
-    /// <summary>
-    ///     Finds the parameter that a path selects in a collection.
-    /// </summary>
-    /// <param name="collection">The value of a member, for example of <see cref="Element.ParametersMap" />.</param>
-    /// <param name="key">The name of the <see cref="BuiltInParameter" />, the GUID, or the name of the parameter.</param>
-    /// <returns>The parameter, or <see langword="null" /> if the object isn't a collection of parameters or has no such parameter.</returns>
-    public static Parameter? FindInCollection(object collection, string key)
-    {
-        // The element finds a parameter by its identifier without a comparison of the names
-        return GetItems(collection).FirstOrDefault()?.Element is { } element && Find(element, key) is { } parameter && GetItems(collection).Any(item => item.Id == parameter.Id && IsSame(item.Element, element)) ? parameter : null;
-    }
-
-    /// <summary>
-    ///     Finds the parameter that a path selects.
-    /// </summary>
-    /// <param name="element">The element.</param>
-    /// <param name="key">The name of the <see cref="BuiltInParameter" />, the GUID, or the name of the parameter.</param>
-    /// <returns>The parameter, or <see langword="null" /> if the element has no such parameter.</returns>
+    /// <inheritdoc />
     /// <remarks>
     ///     A path contains the identifier of a built-in parameter and the name of another one.
     ///     If several parameters have the same name, the path of a shared parameter contains its GUID, therefore the name selects the parameter that has neither an identifier nor a GUID.
     ///     Without such a parameter, the name selects a shared one.
     /// </remarks>
-    public static Parameter? Find(Element element, string key)
+    public object? FindParameter(object value, string key)
     {
-        var parameter = CreateSearch(key).Invoke(element);
-        if (parameter?.Definition.Name != key)
-        {
-            return parameter;
-        }
+        return value is Element element ? Find(element, key) : FindInCollection(value, key);
+    }
 
-        return element.GetParameters(key)
-            .Where(static namedParameter => GetIdentifier(namedParameter.Definition) is null)
-            .OrderBy(static namedParameter => namedParameter.IsShared)
-            .FirstOrDefault() ?? parameter;
+    /// <inheritdoc />
+    public InspectedMember DescribeParameter(object parameter, object owner)
+    {
+        var elementParameter = (Parameter)parameter;
+        var element = owner as Element ?? elementParameter.Element;
+        var definition = elementParameter.Definition;
+
+        return new InspectedMember
+        {
+            Kind = MemberKind.Parameter,
+            Name = definition.Name,
+            Group = GetGroupName(definition),
+            BuiltInParameter = GetIdentifier(definition),
+            Guid = GetGuid(elementParameter, element),
+            DeclaringType = element.GetType().ToString(),
+            ReturnType = GetValueType(elementParameter.StorageType).ToString(),
+            CanWrite = !elementParameter.IsReadOnly,
+            Options = IsYesNo(definition) ? [Words.Yes, Words.No] : null,
+            State = MemberState.Pending
+        };
+    }
+
+    /// <inheritdoc />
+    public object ReadParameter(object parameter, UnitSystem unitSystem)
+    {
+        var elementParameter = (Parameter)parameter;
+
+        return Read(elementParameter, units.CreateConverter(unitSystem, elementParameter.Element.Document));
+    }
+
+    /// <inheritdoc />
+    /// <remarks>The text is a number in the units of the project, <c>Yes</c> or <c>No</c> in English or in the language of Revit, the ID of an element, or the text itself.</remarks>
+    public bool TryWriteParameter(object parameter, string text, out string? reason)
+    {
+        return TryWrite((Parameter)parameter, text, out reason);
     }
 
     /// <summary>
@@ -122,6 +96,7 @@ internal static class RevitParameters
     /// </summary>
     /// <param name="key">The name of the <see cref="BuiltInParameter" />, the GUID, or the name of the parameter.</param>
     /// <returns>The function, which returns <see langword="null" /> if the element has no such parameter.</returns>
+    /// <remarks>Only the Revit thread calls the method and the function.</remarks>
     public static Func<Element, Parameter?> CreateSearch(string key)
     {
         var isBuiltInParameter = Enum.IsDefined(typeof(BuiltInParameter), key);
@@ -159,38 +134,65 @@ internal static class RevitParameters
         }
     }
 
-    /// <summary>
-    ///     Describes the declaration of a parameter.
-    /// </summary>
-    /// <param name="parameter">The parameter.</param>
-    /// <param name="element">The element with the parameter.</param>
-    /// <returns>The pending member without its value.</returns>
-    public static InspectedMember Describe(Parameter parameter, Element element)
+    private static IReadOnlyList<Parameter> GetAll(Element element)
     {
-        var definition = parameter.Definition;
-
-        return new InspectedMember
+        try
         {
-            Kind = MemberKind.Parameter,
-            Name = definition.Name,
-            Group = GetGroupName(definition),
-            BuiltInParameter = GetIdentifier(definition),
-            Guid = GetGuid(parameter, element),
-            DeclaringType = element.GetType().ToString(),
-            ReturnType = GetValueType(parameter.StorageType).ToString(),
-            CanWrite = !parameter.IsReadOnly,
-            Options = IsYesNo(definition) ? [Words.Yes, Words.No] : null,
-            State = MemberState.Pending
-        };
+            var visibleParameters = element.GetOrderedParameters();
+            var visibleIds = new HashSet<ElementId>(visibleParameters.Select(static parameter => parameter.Id));
+
+            return [..visibleParameters, ..element.Parameters.Cast<Parameter>().Where(parameter => !visibleIds.Contains(parameter.Id))];
+        }
+        catch (Autodesk.Revit.Exceptions.ApplicationException)
+        {
+            // The property with the parameters shows the exception among the members of the element
+            return [];
+        }
     }
 
-    /// <summary>
-    ///     Reads the value of a parameter.
-    /// </summary>
-    /// <param name="parameter">The parameter of an element.</param>
-    /// <param name="converter">The converter to the units of the response.</param>
-    /// <returns>The value as an <see cref="InspectedValue" />, or the text, the number, or the ID that Revit stores.</returns>
-    public static object Read(Parameter parameter, QuantityConverter converter)
+    private static IReadOnlyList<Parameter> GetAllInCollection(object collection)
+    {
+        try
+        {
+            var parameters = GetItems(collection).ToArray();
+            if (parameters is not [{ Element: { } element }, ..] || parameters.Any(parameter => !IsSame(parameter.Element, element)))
+            {
+                return [];
+            }
+
+            var parameterIds = new HashSet<ElementId>(parameters.Select(static parameter => parameter.Id));
+
+            var orderedParameters = GetAll(element).Where(parameter => parameterIds.Contains(parameter.Id)).ToArray();
+
+            return orderedParameters.Length == parameterIds.Count ? orderedParameters : [];
+        }
+        catch (Autodesk.Revit.Exceptions.ApplicationException)
+        {
+            // The request of the items returns the exception
+            return [];
+        }
+    }
+
+    private static Parameter? FindInCollection(object collection, string key)
+    {
+        return GetItems(collection).FirstOrDefault()?.Element is { } element && Find(element, key) is { } parameter && GetItems(collection).Any(item => item.Id == parameter.Id && IsSame(item.Element, element)) ? parameter : null;
+    }
+
+    private static Parameter? Find(Element element, string key)
+    {
+        var parameter = CreateSearch(key).Invoke(element);
+        if (parameter?.Definition.Name != key)
+        {
+            return parameter;
+        }
+
+        return element.GetParameters(key)
+            .Where(static namedParameter => GetIdentifier(namedParameter.Definition) is null)
+            .OrderBy(static namedParameter => namedParameter.IsShared)
+            .FirstOrDefault() ?? parameter;
+    }
+
+    private static object Read(Parameter parameter, QuantityConverter converter)
     {
         if (!parameter.HasValue)
         {
@@ -210,14 +212,7 @@ internal static class RevitParameters
         };
     }
 
-    /// <summary>
-    ///     Assigns a new value to a parameter in the open transaction.
-    /// </summary>
-    /// <param name="parameter">The parameter of an element.</param>
-    /// <param name="text">The text of the value: a number in the units of the project, <c>Yes</c> or <c>No</c> in English or in the language of Revit, the ID of an element, or the text itself.</param>
-    /// <param name="reason">When this method returns, contains the message of Revit if the text isn't a number with a unit.</param>
-    /// <returns><see langword="true" /> if the parameter has the new value; otherwise, <see langword="false" />.</returns>
-    public static bool TryWrite(Parameter parameter, string text, out string? reason)
+    private static bool TryWrite(Parameter parameter, string text, out string? reason)
     {
         reason = null;
 

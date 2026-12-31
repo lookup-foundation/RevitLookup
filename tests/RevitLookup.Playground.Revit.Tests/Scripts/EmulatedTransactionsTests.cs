@@ -24,16 +24,16 @@ using RevitLookup.Sessions;
 namespace RevitLookup.Playground.Revit.Tests.Scripts;
 
 [InheritsTests]
-internal sealed class EmulatedTransactionsTests : RevitTransactionsContract<Document>, IDisposable
+internal sealed class EmulatedTransactionsTests : ScriptTransactionsContract<Document>, IDisposable
 {
-    private readonly EmulatedAddin _addin = new(EmulatedAddin.RevitVersions[^1], ModelSize.Medium, TimeProvider.System, NullLogger.Instance);
+    private readonly EmulatedAddin _addin = new(EmulatedAddin.RevitVersions[^1], ModelSize.Medium, TimeProvider.System, NullLoggerFactory.Instance);
 
     public EmulatedTransactionsTests()
     {
-        Transactions = new RevitTransactions(new RevitSession(_addin.Revit.Session));
+        Transactions = new ScriptTransactions(new RevitSession(_addin.Revit.Session));
     }
 
-    protected override IRevitTransactions<Document> Transactions { get; }
+    protected override IScriptTransactions<Document> Transactions { get; }
 
     public void Dispose()
     {

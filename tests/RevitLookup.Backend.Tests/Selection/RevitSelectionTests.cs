@@ -13,6 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using System.Collections.Concurrent;
+using Microsoft.Extensions.DependencyInjection;
 using RevitLookup.Backend.Inspection.Objects;
 using RevitLookup.Backend.Selection;
 using RevitLookup.Backend.Tests.Inspection;
@@ -32,7 +33,7 @@ internal sealed class RevitSelectionTests : IDisposable
 
     public RevitSelectionTests()
     {
-        _selection = new RevitSelection<SampleDocument>(_client.Objects, _window);
+        _selection = ActivatorUtilities.CreateInstance<RevitSelection<SampleDocument>>(_client.Services, _window);
     }
 
     [Before(Test)]

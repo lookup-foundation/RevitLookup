@@ -13,7 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using System.Reflection;
-using RevitLookup.Backend.Inspection;
+using RevitLookup.Backend.Inspection.Elements;
 using RevitLookup.Backend.Inspection.Members;
 using RevitLookup.Backend.Inspection.Objects;
 using RevitLookup.Backend.Inspection.Paths;
@@ -27,11 +27,13 @@ namespace RevitLookup.Backend.Editing;
 /// </summary>
 /// <typeparam name="TDocument">The type of a document.</typeparam>
 /// <param name="objects">The open objects of the client.</param>
+/// <param name="revitObjects">The finder of the objects of Revit.</param>
+/// <param name="elements">The elements of the documents.</param>
+/// <param name="parameters">The parameters of the elements.</param>
+/// <param name="argumentParser">The parser of the new values.</param>
 /// <remarks>Only the Revit thread runs the steps.</remarks>
-internal sealed class MemberWriter<TDocument>(OpenObjects<TDocument> objects) where TDocument : class
+internal sealed class MemberWriter<TDocument>(OpenObjects<TDocument> objects, IRevitObjects<TDocument> revitObjects, IRevitElements<TDocument> elements, IRevitParameters parameters, ArgumentParser<TDocument> argumentParser) where TDocument : class
 {
-    private readonly ArgumentParser<TDocument> _argumentParser = new(objects.Model);
-
     /// <summary>
     ///     Finds the member of a change.
     /// </summary>
@@ -44,12 +46,12 @@ internal sealed class MemberWriter<TDocument>(OpenObjects<TDocument> objects) wh
         var path = PathStep.Parse(change.MemberPath);
         var parameterKey = PathStep.FindParameterKey(path);
         var members = new MemberList<TDocument>(objects.Composer, source);
-        var reader = new PathReader<TDocument>(objects.Model, objects.Composer, members, [..path.Take(path.Count - (parameterKey is null ? 1 : 2))]);
+        var reader = new PathReader<TDocument>(revitObjects, elements, objects.Composer, members, [..path.Take(path.Count - (parameterKey is null ? 1 : 2))]);
 
         while (reader.ReadNext())
         {
             yield return null;
-            objects.Model.EnsureExists(source);
+            objects.Registry.EnsureExists(source);
         }
 
         if (reader.MissingStep is { } missingStep)
@@ -64,8 +66,8 @@ internal sealed class MemberWriter<TDocument>(OpenObjects<TDocument> objects) wh
 
     private MemberAssignment<TDocument> CreateParameterAssignment(InspectedSource<TDocument> owner, PathStep step, string key, string text)
     {
-        var parameter = objects.Model.FindParameter(owner.Value, key) ?? throw CreateMissingException(step);
-        var declaration = objects.Model.DescribeParameter(parameter, owner.Value);
+        var parameter = parameters.FindParameter(owner.Value, key) ?? throw CreateMissingException(step);
+        var declaration = parameters.DescribeParameter(parameter, owner.Value);
 
         if (!declaration.CanWrite)
         {
@@ -74,7 +76,7 @@ internal sealed class MemberWriter<TDocument>(OpenObjects<TDocument> objects) wh
 
         return new MemberAssignment<TDocument>(owner, declaration.Name, () =>
         {
-            if (!objects.Model.TryWriteParameter(parameter, text, out var reason))
+            if (!parameters.TryWriteParameter(parameter, text, out var reason))
             {
                 throw RejectedChange.CreateException(reason ?? RejectedChange.DescribeInvalidValue(text, declaration.Name));
             }
@@ -95,7 +97,7 @@ internal sealed class MemberWriter<TDocument>(OpenObjects<TDocument> objects) wh
 
         MemberAssignment<TDocument> Create(Type type, Action<object?> write)
         {
-            return _argumentParser.TryParse(text, type, owner.Document, out var value)
+            return argumentParser.TryParse(text, type, owner.Document, out var value)
                 ? new MemberAssignment<TDocument>(owner, declaration.Name, () => write.Invoke(value))
                 : throw RejectedChange.CreateException(RejectedChange.DescribeInvalidValue(text, declaration.Name));
         }

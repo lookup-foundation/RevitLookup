@@ -56,7 +56,7 @@ public class LargeModelBenchmarks
     [GlobalSetup]
     public void OpenModel()
     {
-        _addin = new EmulatedAddin(2027, ModelSize.Large, TimeProvider.System, NullLogger.Instance);
+        _addin = new EmulatedAddin(2027, ModelSize.Large, TimeProvider.System, NullLoggerFactory.Instance);
         _session = _addin.Revit.Session;
     }
 

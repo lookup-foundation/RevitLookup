@@ -178,7 +178,7 @@ internal sealed class DesktopSession : IDisposable
         var launcher = new DesktopLauncher(_executablePath, CreateContracts, _timeProvider, _loggerFactory.CreateLogger<DesktopLauncher>()) { ProductFolderName = _productFolderName };
         launcher.Failed += (_, eventArgs) => Failed?.Invoke(this, eventArgs);
         launcher.Disconnected += (_, _) => WindowDisconnected?.Invoke(this, EventArgs.Empty);
-        addin = new EmulatedAddin(revitVersion, modelSize, _timeProvider, _loggerFactory.CreateLogger<EmulatedAddin>(), Updates, new WindowProcess(launcher));
+        addin = new EmulatedAddin(revitVersion, modelSize, _timeProvider, _loggerFactory, Updates, new WindowProcess(launcher));
 
         return (addin, launcher);
 

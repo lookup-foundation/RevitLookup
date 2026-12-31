@@ -27,7 +27,6 @@ using RevitLookup.Desktop.Settings;
 using RevitLookup.Desktop.Settings.General;
 using RevitLookup.Desktop.Windows;
 using RevitLookup.Playground.GitHub;
-using RevitLookup.Playground.Revit;
 using RevitLookup.Playground.Revit.Model.Elements;
 using RevitLookup.Playground.Revit.Model.Session;
 using RevitLookup.Playground.Revit.Updates;
@@ -40,7 +39,7 @@ namespace RevitLookup.Playground.Gallery.Emulators;
 internal sealed partial class EmulatedWindow : IDisposable
 {
     private readonly IAppearanceService _appearanceService;
-    private readonly ILogger<EmulatedAddin> _logger;
+    private readonly ILoggerFactory _loggerFactory;
     private readonly IDisposable _openHandler;
     private readonly List<MainWindow> _windows = [];
     private EmulatedDesktop? _desktop;
@@ -53,11 +52,11 @@ internal sealed partial class EmulatedWindow : IDisposable
     ///     Initializes a new instance of the <see cref="EmulatedWindow" /> class.
     /// </summary>
     /// <param name="appearanceService">The theme of the gallery, which is also the theme of the window.</param>
-    /// <param name="logger">The <see cref="ILogger{TCategoryName}" /> of the emulated add-in.</param>
-    public EmulatedWindow(IAppearanceService appearanceService, ILogger<EmulatedAddin> logger)
+    /// <param name="loggerFactory">The factory of the loggers.</param>
+    public EmulatedWindow(IAppearanceService appearanceService, ILoggerFactory loggerFactory)
     {
         _appearanceService = appearanceService;
-        _logger = logger;
+        _loggerFactory = loggerFactory;
 
         _appearanceService.ActualThemeVariantChanged += OnActualThemeVariantChanged;
         _openHandler = Window.WindowOpenedEvent.AddClassHandler<MainWindow>((window, _) => AddWindow(window));
@@ -117,8 +116,8 @@ internal sealed partial class EmulatedWindow : IDisposable
             Close();
             _model = (revitVersion, modelSize);
             _server ??= GitHubServer.Start();
-            _updates = new EmulatedUpdates(revitVersion, GitHubReleases.Create(_server.Address), TimeProvider.System, _logger);
-            _desktop = new EmulatedDesktop(revitVersion, modelSize, _logger, _updates) { MemberDelay = MemberDelay };
+            _updates = new EmulatedUpdates(revitVersion, GitHubReleases.Create(_server.Address), TimeProvider.System, _loggerFactory.CreateLogger<EmulatedUpdates>());
+            _desktop = new EmulatedDesktop(revitVersion, modelSize, _loggerFactory, _updates) { MemberDelay = MemberDelay };
             await _desktop.ConnectAsync();
 
             ShowTheme();
@@ -144,7 +143,7 @@ internal sealed partial class EmulatedWindow : IDisposable
         }
         catch (Exception exception)
         {
-            LogWindowsFailed(_logger, exception);
+            LogWindowsFailed(_loggerFactory.CreateLogger<EmulatedWindow>(), exception);
         }
     }
 

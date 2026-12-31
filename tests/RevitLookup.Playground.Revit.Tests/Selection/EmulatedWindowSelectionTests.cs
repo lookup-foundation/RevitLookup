@@ -13,25 +13,23 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using Autodesk.Revit.DB;
-using Autodesk.Revit.UI;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using RevitLookup.Backend.Inspection.Objects;
 using RevitLookup.Backend.Selection;
 using RevitLookup.Backend.Tests.Selection;
 using RevitLookup.Playground.Revit.Model.Elements;
-using RevitLookup.Selection;
-using RevitLookup.Threading;
 
 namespace RevitLookup.Playground.Revit.Tests.Selection;
 
 [InheritsTests]
 internal sealed class EmulatedWindowSelectionTests : RevitSelectionContract<Document>, IDisposable
 {
-    private readonly EmulatedAddin _addin = new(EmulatedAddin.RevitVersions[^1], ModelSize.Medium, TimeProvider.System, NullLogger.Instance);
+    private readonly EmulatedAddin _addin = new(EmulatedAddin.RevitVersions[^1], ModelSize.Medium, TimeProvider.System, NullLoggerFactory.Instance);
 
     public EmulatedWindowSelectionTests()
     {
-        Selection = new WindowSelection(new UIControlledApplication(_addin.Revit.Session), new RevitThread(_addin.Revit, TimeProvider.System), _addin.Model);
+        Selection = _addin.Services.GetRequiredService<IRevitSelection<Document>>();
         var wall = (Wall)_addin.Revit.Session.ActiveDocument!.Walls[0].Object;
         Sources = (CreateSource(wall), CreateSource(wall.WallType!));
     }

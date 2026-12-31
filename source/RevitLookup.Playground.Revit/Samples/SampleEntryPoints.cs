@@ -17,6 +17,7 @@ using Bogus;
 using RevitLookup.Backend.Inspection.EntryPoints;
 using RevitLookup.Backend.Inspection.Objects;
 using RevitLookup.Backend.Inspection.Paths;
+using RevitLookup.Inspection.EntryPoints;
 using RevitLookup.Playground.Revit.Model;
 using RevitLookup.Playground.Revit.Model.Session;
 
@@ -27,7 +28,7 @@ namespace RevitLookup.Playground.Revit.Samples;
 /// </summary>
 /// <param name="revitEntryPoints">The objects of the API.</param>
 /// <param name="session">The session that delays a slow method.</param>
-internal sealed class SampleEntryPoints(IRevitEntryPoints revitEntryPoints, SampleSession session) : IRevitEntryPoints
+internal sealed class SampleEntryPoints(RevitEntryPoints revitEntryPoints, SampleSession session) : IRevitEntryPoints
 {
     private const string SamplesStart = "Samples";
     private static readonly int[] ItemCounts = [10, 1_000, 10_000];

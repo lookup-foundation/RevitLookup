@@ -16,10 +16,14 @@ using System.Globalization;
 using System.Reflection;
 using LookupEngine.Abstractions.Configuration;
 using LookupEngine.Abstractions.Decomposition;
-using LookupEngine.Descriptors;
+using RevitLookup.Backend.Editing;
 using RevitLookup.Backend.Geometry.Shapes;
 using RevitLookup.Backend.Inspection;
+using RevitLookup.Backend.Inspection.Elements;
+using RevitLookup.Backend.Inspection.Members;
 using RevitLookup.Backend.Inspection.Objects;
+using RevitLookup.Backend.Inspection.Previews;
+using RevitLookup.Backend.Inspection.Values;
 using RevitLookup.Backend.Threading;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Members;
@@ -106,8 +110,8 @@ internal sealed class ImmediateRevitThread : IRevitThread
 /// <summary>
 ///     Represents a model with one document.
 /// </summary>
-/// <param name="document">The document.</param>
-internal sealed class SampleModel(SampleDocument document) : IRevitModel<SampleDocument>
+/// <param name="activeDocument">The active document.</param>
+internal sealed class SampleModel(SampleDocument activeDocument) : IRevitDocuments<SampleDocument>, IRevitObjects<SampleDocument>, IRevitParameters, IRevitValues<SampleDocument>, IRevitArguments<SampleDocument>, IRevitPreviews<SampleDocument>, IRevitActions<SampleDocument>, IRevitTransactions<SampleDocument>
 {
     private readonly SampleObject _object = new();
 
@@ -119,120 +123,214 @@ internal sealed class SampleModel(SampleDocument document) : IRevitModel<SampleD
     }
 
     /// <inheritdoc />
-    public DescriptorMap Descriptors { get; } = DescriptorMap.Combine(SystemDescriptors.Default, new DescriptorMapBuilder()
-        .Add<SampleObject>(static _ => new SampleObjectDescriptor())
-        .Build());
+    public SampleDocument ActiveDocument => activeDocument;
 
     /// <inheritdoc />
-    public SampleDocument ActiveDocument => document;
+    public IReadOnlyList<SampleDocument> OpenDocuments { get; } = [activeDocument];
 
     /// <inheritdoc />
-    public SampleDocument FindDocument(string documentId) => document;
+    public SampleDocument FindDocument(string documentId)
+    {
+        return activeDocument;
+    }
 
     /// <inheritdoc />
-    public string GetDocumentId(SampleDocument document) => "d:1";
+    public string GetDocumentId(SampleDocument document)
+    {
+        return "d:1";
+    }
 
     /// <inheritdoc />
-    public bool IsOpen(SampleDocument document) => true;
+    public string GetDocumentName(SampleDocument document)
+    {
+        return "Sample.rvt";
+    }
 
     /// <inheritdoc />
-    public SampleDocument GetHostDocument(SampleDocument document) => document;
+    public bool IsOpen(SampleDocument document)
+    {
+        return true;
+    }
 
     /// <inheritdoc />
-    public SampleDocument? GetDocument(object value) => null;
+    public SampleDocument GetHostDocument(SampleDocument document)
+    {
+        return document;
+    }
 
     /// <inheritdoc />
-    public bool IsApplicationObject(object value) => false;
+    public SampleDocument? GetDocument(object value)
+    {
+        return null;
+    }
 
     /// <inheritdoc />
-    public SampleDocument? FindEventDocument(EventArgs eventArgs) => null;
+    public SampleDocument? FindEventDocument(EventArgs eventArgs)
+    {
+        return null;
+    }
 
     /// <inheritdoc />
-    public object FindPathStart(string name, SampleDocument? document) => _object;
+    public object FindPathStart(string name, SampleDocument? document)
+    {
+        return _object;
+    }
 
     /// <inheritdoc />
-    public string? GetPathStart(object value) => value is SampleDocument ? "Document" : GetElementId(value)?.ToString(CultureInfo.InvariantCulture);
+    public string? GetPathStart(object value)
+    {
+        return value is SampleDocument ? "Document" : (value as SampleElement)?.Properties.ElementId.ToString(CultureInfo.InvariantCulture);
+    }
 
     /// <inheritdoc />
-    public object GetItemSource(object value) => value;
+    public object GetItemSource(object value)
+    {
+        return value;
+    }
 
     /// <inheritdoc />
-    public long? GetElementId(object value) => (value as SampleElement)?.Properties.ElementId;
+    public string? GetIdentity(object value, SampleDocument? document)
+    {
+        return GetPathStart(value);
+    }
 
     /// <inheritdoc />
-    public string? GetIdentity(object value, SampleDocument? document) => GetPathStart(value);
+    public IReadOnlyList<object> GetParameters(object value)
+    {
+        return [];
+    }
 
     /// <inheritdoc />
-    public string GetElementName(object element) => ((SampleElement)element).Name;
+    public object? FindParameter(object value, string key)
+    {
+        return null;
+    }
 
     /// <inheritdoc />
-    public object FindElement(SampleDocument elementDocument, long elementId) => elementDocument.Elements[(int)elementId];
+    public InspectedMember DescribeParameter(object parameter, object owner)
+    {
+        throw new NotSupportedException();
+    }
 
     /// <inheritdoc />
-    public IReadOnlyList<object> GetParameters(object value) => [];
+    public object ReadParameter(object parameter, UnitSystem unitSystem)
+    {
+        throw new NotSupportedException();
+    }
 
     /// <inheritdoc />
-    public object? FindParameter(object value, string key) => null;
+    public bool IsValid(object value)
+    {
+        return true;
+    }
 
     /// <inheritdoc />
-    public InspectedMember DescribeParameter(object parameter, object owner) => throw new NotSupportedException();
+    public IReadOnlyList<ObjectAction> GetActions(object value, SampleDocument? document)
+    {
+        return [];
+    }
 
     /// <inheritdoc />
-    public object ReadParameter(object parameter, UnitSystem unitSystem) => throw new NotSupportedException();
+    public IReadOnlyList<object>? RunAction(string actionId, object value, SampleDocument? document)
+    {
+        return null;
+    }
 
     /// <inheritdoc />
-    public bool IsValid(object value) => true;
+    public string? GetRowText(Descriptor? descriptor)
+    {
+        return null;
+    }
 
     /// <inheritdoc />
-    public IReadOnlyList<ObjectAction> GetActions(object value, SampleDocument? document) => [];
+    public string? GetSummary(Descriptor? descriptor)
+    {
+        return null;
+    }
 
     /// <inheritdoc />
-    public string? GetRowText(Descriptor? descriptor) => null;
+    public (int Width, int Height)? GetImageSize(object value)
+    {
+        return null;
+    }
 
     /// <inheritdoc />
-    public string? GetSummary(Descriptor? descriptor) => null;
+    public PreviewKind? GetPreviewKind(Descriptor? descriptor)
+    {
+        return null;
+    }
 
     /// <inheritdoc />
-    public (int Width, int Height)? GetImageSize(object value) => null;
+    public ObjectPreview? ReadPreview(Descriptor? descriptor, InspectedSource<SampleDocument> source, GetPreviewRequest request)
+    {
+        return null;
+    }
 
     /// <inheritdoc />
-    public PreviewKind? GetPreviewKind(Descriptor? descriptor) => null;
+    public ShapeModel? ReadShape(Descriptor? descriptor, object value)
+    {
+        return null;
+    }
 
     /// <inheritdoc />
-    public ObjectPreview? ReadPreview(Descriptor? descriptor, InspectedSource<SampleDocument> source, GetPreviewRequest request) => null;
+    public InspectedValue? ConvertValue(object value)
+    {
+        return null;
+    }
 
     /// <inheritdoc />
-    public ShapeModel? ReadShape(Descriptor? descriptor, object value) => null;
+    public QuantityValue? ConvertQuantity(double value, object owner, MemberInfo? member, SampleDocument? document, UnitSystem unitSystem)
+    {
+        return null;
+    }
 
     /// <inheritdoc />
-    public InspectedValue? ConvertValue(object value) => null;
+    public QuantityValue? ConvertQuantity(Descriptor? descriptor, SampleDocument? document, UnitSystem unitSystem)
+    {
+        return null;
+    }
 
     /// <inheritdoc />
-    public QuantityValue? ConvertQuantity(double value, object owner, MemberInfo? member, SampleDocument? document, UnitSystem unitSystem) => null;
+    public IReadOnlyList<QuantityValue>? ConvertCoordinates(object value, SampleDocument? document, UnitSystem unitSystem)
+    {
+        return null;
+    }
 
     /// <inheritdoc />
-    public QuantityValue? ConvertQuantity(Descriptor? descriptor, SampleDocument? document, UnitSystem unitSystem) => null;
+    public ConvertNumberResult ConvertNumber(double value, SampleDocument? document, UnitSystem unitSystem)
+    {
+        throw new NotSupportedException();
+    }
 
     /// <inheritdoc />
-    public IReadOnlyList<QuantityValue>? ConvertCoordinates(object value, SampleDocument? document, UnitSystem unitSystem) => null;
+    public bool IsColor(Type type)
+    {
+        return false;
+    }
 
     /// <inheritdoc />
-    public ConvertNumberResult ConvertNumber(double value, SampleDocument? document, UnitSystem unitSystem) => throw new NotSupportedException();
+    public ArgumentKind GetArgumentKind(Type type)
+    {
+        return ArgumentKind.Unsupported;
+    }
 
     /// <inheritdoc />
-    public bool IsColor(Type type) => false;
+    public bool IsDocumentObject(Type type)
+    {
+        return false;
+    }
 
     /// <inheritdoc />
-    public ArgumentKind GetArgumentKind(Type type) => ArgumentKind.Unsupported;
+    public object? ParseArgument(string text, Type type, SampleDocument? document)
+    {
+        return null;
+    }
 
     /// <inheritdoc />
-    public bool IsDocumentObject(Type type) => false;
-
-    /// <inheritdoc />
-    public object? ParseArgument(string text, Type type, SampleDocument? document) => null;
-
-    /// <inheritdoc />
-    public bool IsTransactionRequired(Exception exception) => false;
+    public bool IsTransactionRequired(Exception exception)
+    {
+        return false;
+    }
 
     /// <inheritdoc />
     public IReadOnlyList<string> RunInTransaction(SampleDocument document, string name, Func<bool> call)
@@ -243,8 +341,8 @@ internal sealed class SampleModel(SampleDocument document) : IRevitModel<SampleD
     }
 
     /// <inheritdoc />
-    public bool TryWriteParameter(object parameter, string text, out string? reason) => throw new NotSupportedException();
-
-    /// <inheritdoc />
-    public int DeleteElements(SampleDocument document, IReadOnlyCollection<long> elementIds) => throw new NotSupportedException();
+    public bool TryWriteParameter(object parameter, string text, out string? reason)
+    {
+        throw new NotSupportedException();
+    }
 }

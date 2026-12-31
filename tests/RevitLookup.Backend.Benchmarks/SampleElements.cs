@@ -42,9 +42,6 @@ internal sealed class SampleElements(SampleDocument document) : IRevitElements<S
     /// <inheritdoc />
     public event EventHandler<DocumentChange<SampleDocument>>? DocumentChanged;
 
-    /// <inheritdoc />
-    public IReadOnlyList<SampleDocument> OpenDocuments { get; } = [document];
-
     /// <summary>
     ///     Creates a document whose elements have 25 categories, 20 types in each category, and 20 levels.
     /// </summary>
@@ -65,49 +62,112 @@ internal sealed class SampleElements(SampleDocument document) : IRevitElements<S
     }
 
     /// <inheritdoc />
-    public string GetDocumentName(SampleDocument namedDocument) => "Sample.rvt";
+    public object FindElement(SampleDocument elementDocument, long elementId)
+    {
+        return elementDocument.Elements[(int)elementId];
+    }
 
     /// <inheritdoc />
-    public object? GetActiveView(SampleDocument viewDocument) => null;
+    public long? GetElementId(object value)
+    {
+        return (value as SampleElement)?.Properties.ElementId;
+    }
 
     /// <inheritdoc />
-    public bool HasVisibleElements(SampleDocument viewDocument, long viewId) => false;
+    public string GetElementName(object element)
+    {
+        return ((SampleElement)element).Name;
+    }
 
     /// <inheritdoc />
-    public IReadOnlyCollection<long> GetVisibleElementIds(SampleDocument viewDocument, long viewId) => [];
+    public object? GetActiveView(SampleDocument viewDocument)
+    {
+        return null;
+    }
 
     /// <inheritdoc />
-    public IReadOnlyCollection<long> GetElementIds(SampleDocument elementDocument) => [..elementDocument.Elements.Select(static element => element.Properties.ElementId)];
+    public bool HasVisibleElements(SampleDocument viewDocument, long viewId)
+    {
+        return false;
+    }
 
     /// <inheritdoc />
-    public IReadOnlyCollection<long> GetElementIds(SampleDocument elementDocument, string? category, string? className) => GetElementIds(elementDocument);
+    public IReadOnlyCollection<long> GetVisibleElementIds(SampleDocument viewDocument, long viewId)
+    {
+        return [];
+    }
 
     /// <inheritdoc />
-    public long? FindElementId(SampleDocument elementDocument, string uniqueId) => null;
+    public IReadOnlyCollection<long> GetElementIds(SampleDocument elementDocument)
+    {
+        return [..elementDocument.Elements.Select(static element => element.Properties.ElementId)];
+    }
 
     /// <inheritdoc />
-    public ElementProperties ReadProperties(SampleDocument elementDocument, long elementId) => elementDocument.Elements[(int)elementId].Properties;
+    public IReadOnlyCollection<long> GetElementIds(SampleDocument elementDocument, string? category, string? className)
+    {
+        return GetElementIds(elementDocument);
+    }
 
     /// <inheritdoc />
-    public string GetCategoryName(SampleDocument categoryDocument, long categoryId) => FormattableString.Invariant($"Category {categoryId}");
+    public long? FindElementId(SampleDocument elementDocument, string uniqueId)
+    {
+        return null;
+    }
 
     /// <inheritdoc />
-    public string? FindCategoryName(SampleDocument categoryDocument, string builtInCategory) => null;
+    public ElementProperties ReadProperties(SampleDocument elementDocument, long elementId)
+    {
+        return elementDocument.Elements[(int)elementId].Properties;
+    }
 
     /// <inheritdoc />
-    public double GetElevation(object level) => ((SampleElement)level).Properties.ElementId;
+    public string GetCategoryName(SampleDocument categoryDocument, long categoryId)
+    {
+        return FormattableString.Invariant($"Category {categoryId}");
+    }
 
     /// <inheritdoc />
-    public string? GetMark(object element) => null;
+    public string? FindCategoryName(SampleDocument categoryDocument, string builtInCategory)
+    {
+        return null;
+    }
 
     /// <inheritdoc />
-    public string? GetIfcGuid(object element) => null;
+    public double GetElevation(object level)
+    {
+        return ((SampleElement)level).Properties.ElementId;
+    }
 
     /// <inheritdoc />
-    public Func<object, ProjectValue?> CreateParameterReader(string name) => static _ => null;
+    public string? GetMark(object element)
+    {
+        return null;
+    }
 
     /// <inheritdoc />
-    public Func<object, bool> CreateParameterCheck(string name) => static _ => false;
+    public string? GetIfcGuid(object element)
+    {
+        return null;
+    }
+
+    /// <inheritdoc />
+    public Func<object, ProjectValue?> CreateParameterReader(string name)
+    {
+        return static _ => null;
+    }
+
+    /// <inheritdoc />
+    public Func<object, bool> CreateParameterCheck(string name)
+    {
+        return static _ => false;
+    }
+
+    /// <inheritdoc />
+    public int DeleteElements(SampleDocument elementDocument, IReadOnlyCollection<long> elementIds)
+    {
+        throw new NotSupportedException();
+    }
 
     private static SampleElement CreateElement(int id)
     {
@@ -145,8 +205,14 @@ internal sealed class SampleEntryPoints : IRevitEntryPoints
     };
 
     /// <inheritdoc />
-    public object? Find(string pathStart) => null;
+    public object? Find(string pathStart)
+    {
+        return null;
+    }
 
     /// <inheritdoc />
-    public bool IsApplicationObject(object value) => false;
+    public bool IsApplicationObject(object value)
+    {
+        return false;
+    }
 }

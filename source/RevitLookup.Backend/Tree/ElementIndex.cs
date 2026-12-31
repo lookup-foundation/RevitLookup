@@ -12,7 +12,6 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using RevitLookup.Backend.Inspection;
 using RevitLookup.Backend.Inspection.Elements;
 using RevitLookup.Contracts.Tree;
 
@@ -23,14 +22,13 @@ namespace RevitLookup.Backend.Tree;
 /// </summary>
 /// <typeparam name="TDocument">The type of a document.</typeparam>
 /// <param name="document">The document.</param>
-/// <param name="model">The model that finds the elements.</param>
-/// <param name="elements">The reader of the properties.</param>
+/// <param name="elements">The elements of the documents.</param>
 /// <remarks>
 ///     <para>The index reads the properties of an element once. After a change of the document, it reads only the changed elements.</para>
 ///     <para>If a request ends before the last step, the next request continues with the remaining elements.</para>
 ///     <para>Only the Revit thread calls the methods.</para>
 /// </remarks>
-internal sealed class ElementIndex<TDocument>(TDocument document, IRevitModel<TDocument> model, IRevitElements<TDocument> elements) where TDocument : class
+internal sealed class ElementIndex<TDocument>(TDocument document, IRevitElements<TDocument> elements) where TDocument : class
 {
     private readonly Dictionary<long, string> _categoryNames = [];
     private readonly HashSet<long> _changedElements = [];
@@ -193,7 +191,7 @@ internal sealed class ElementIndex<TDocument>(TDocument document, IRevitModel<TD
     /// <returns>The name, or an empty string if the element has none.</returns>
     public string GetName(ElementEntry entry)
     {
-        return entry.Name ??= model.FindElement(document, entry.Properties.ElementId) is { } element ? model.GetElementName(element) : string.Empty;
+        return entry.Name ??= elements.FindElement(document, entry.Properties.ElementId) is { } element ? elements.GetElementName(element) : string.Empty;
     }
 
     private IEnumerable<ElementEntry> GetEntries(GroupScope scope)
@@ -284,7 +282,7 @@ internal sealed class ElementIndex<TDocument>(TDocument document, IRevitModel<TD
         return parent.FindBranch(name) ?? parent.AddBranch(new ElementBranch(name, parent)
         {
             Name = name.Length > 0 ? name : "No level",
-            Order = level is not null && model.FindElement(document, level.Properties.ElementId) is { } element ? elements.GetElevation(element) : double.PositiveInfinity
+            Order = level is not null && elements.FindElement(document, level.Properties.ElementId) is { } element ? elements.GetElevation(element) : double.PositiveInfinity
         });
     }
 

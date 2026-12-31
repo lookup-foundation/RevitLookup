@@ -15,7 +15,7 @@
 using System.Drawing;
 using System.IO;
 using RevitLookup.Contracts.Inspection.Previews;
-using RevitLookup.Inspection.Values;
+using RevitLookup.Inspection.Previews;
 using Color = System.Drawing.Color;
 
 namespace RevitLookup.Descriptors.Tests.Inspection;

@@ -15,7 +15,7 @@
 namespace RevitLookup.Backend.Inspection.Elements;
 
 /// <summary>
-///     Defines a contract that lists the elements of the open documents and reads their properties.
+///     Defines a contract that finds the elements of the open documents and reads their properties.
 /// </summary>
 /// <typeparam name="TDocument">The type of a document.</typeparam>
 /// <remarks>Only the Revit thread calls the methods.</remarks>
@@ -28,16 +28,26 @@ internal interface IRevitElements<TDocument> where TDocument : class
     event EventHandler<DocumentChange<TDocument>>? DocumentChanged;
 
     /// <summary>
-    ///     Gets the open documents without the linked ones.
+    ///     Finds an element.
     /// </summary>
-    IReadOnlyList<TDocument> OpenDocuments { get; }
+    /// <param name="document">The document of the element.</param>
+    /// <param name="elementId">The ID of the element.</param>
+    /// <returns>The element, or <see langword="null" /> if the document doesn't contain it.</returns>
+    object? FindElement(TDocument document, long elementId);
 
     /// <summary>
-    ///     Returns the name of a document.
+    ///     Returns the ID of an element.
     /// </summary>
-    /// <param name="document">The document.</param>
-    /// <returns>The name of the file, or the title of a document without a file.</returns>
-    string GetDocumentName(TDocument document);
+    /// <param name="value">The object.</param>
+    /// <returns>The ID, or <see langword="null" /> if the object isn't an element of a document.</returns>
+    long? GetElementId(object value);
+
+    /// <summary>
+    ///     Returns the name of an element.
+    /// </summary>
+    /// <param name="element">The element.</param>
+    /// <returns>The title of a view, for example <c>Floor Plan: Level 1</c>, or the name of another element. The name can be empty.</returns>
+    string GetElementName(object element);
 
     /// <summary>
     ///     Returns the active view of a document.
@@ -144,4 +154,12 @@ internal interface IRevitElements<TDocument> where TDocument : class
     /// <param name="name">The name of the parameter, its name in <c>BuiltInParameter</c>, or the GUID of a shared parameter.</param>
     /// <returns>The function. It returns <see langword="true" /> for a parameter without a value too.</returns>
     Func<object, bool> CreateParameterCheck(string name);
+
+    /// <summary>
+    ///     Deletes elements in the open transaction.
+    /// </summary>
+    /// <param name="document">The document with the elements.</param>
+    /// <param name="elementIds">The IDs of the elements.</param>
+    /// <returns>The number of the deleted elements, which includes the elements that depend on the selected ones.</returns>
+    int DeleteElements(TDocument document, IReadOnlyCollection<long> elementIds);
 }

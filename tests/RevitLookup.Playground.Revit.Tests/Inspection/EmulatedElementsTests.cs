@@ -13,25 +13,23 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using Autodesk.Revit.DB;
-using Autodesk.Revit.UI;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using RevitLookup.Backend.Inspection.Elements;
 using RevitLookup.Backend.Tests.Inspection.Model;
-using RevitLookup.Inspection.Elements;
 using RevitLookup.Playground.Revit.Model.Elements;
-using RevitLookup.Sessions;
 
 namespace RevitLookup.Playground.Revit.Tests.Inspection;
 
 [InheritsTests]
 internal sealed class EmulatedElementsTests : RevitElementsContract<Document>, IDisposable
 {
-    private readonly EmulatedAddin _addin = new(EmulatedAddin.RevitVersions[^1], ModelSize.Medium, TimeProvider.System, NullLogger.Instance);
+    private readonly EmulatedAddin _addin = new(EmulatedAddin.RevitVersions[^1], ModelSize.Medium, TimeProvider.System, NullLoggerFactory.Instance);
 
     public EmulatedElementsTests()
     {
         var session = _addin.Revit.Session;
-        Elements = new RevitElements(new UIControlledApplication(session).ControlledApplication, new RevitSession(session));
+        Elements = _addin.Services.GetRequiredService<IRevitElements<Document>>();
         Document = session.ActiveDocument!.Object;
         var wall = session.ActiveDocument.Walls[0];
         Wall = (wall.Id, wall.UniqueId);
@@ -49,15 +47,5 @@ internal sealed class EmulatedElementsTests : RevitElementsContract<Document>, I
     protected override TResult Run<TResult>(Func<TResult> call)
     {
         return _addin.Revit.Run(call);
-    }
-
-    protected override void Close()
-    {
-        _addin.Revit.CloseDocument(_addin.Revit.Session.ActiveDocument!);
-    }
-
-    protected override long GetElementId(object element)
-    {
-        return ((Element)element).Id.Value;
     }
 }

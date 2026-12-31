@@ -16,6 +16,8 @@ using Microsoft.Extensions.Logging;
 using RevitLookup.Backend.Geometry.Shapes;
 using RevitLookup.Backend.Inspection;
 using RevitLookup.Backend.Inspection.Objects;
+using RevitLookup.Backend.Inspection.Previews;
+using RevitLookup.Backend.Threading;
 using RevitLookup.Contracts.Errors;
 using RevitLookup.Contracts.Geometry;
 using RevitLookup.Contracts.Inspection;
@@ -29,8 +31,12 @@ namespace RevitLookup.Backend.Geometry;
 /// <remarks>Only the Revit thread reads and changes the list of the shapes.</remarks>
 internal sealed partial class RevitGeometry<TDocument> : IGeometry, IDisposable where TDocument : class
 {
+    private readonly ObjectDescriber<TDocument> _describer;
+    private readonly IRevitDocuments<TDocument> _documents;
     private readonly ILogger _logger;
     private readonly OpenObjects<TDocument> _objects;
+    private readonly IRevitPreviews<TDocument> _previews;
+    private readonly RevitQueue _queue;
     private readonly List<ObjectShape> _shapes = [];
     private readonly IRevitViews<TDocument> _views;
 
@@ -39,15 +45,23 @@ internal sealed partial class RevitGeometry<TDocument> : IGeometry, IDisposable 
     /// <summary>
     ///     Initializes a new instance of the <see cref="RevitGeometry{TDocument}" /> class.
     /// </summary>
+    /// <param name="queue">The queue of the Revit thread.</param>
     /// <param name="objects">The objects that the client opened.</param>
+    /// <param name="describer">The describer of the objects with a shape.</param>
+    /// <param name="documents">The documents of Revit.</param>
+    /// <param name="previews">The geometry of the objects.</param>
     /// <param name="views">The views of Revit.</param>
     /// <param name="logger">The logger of the failures.</param>
-    public RevitGeometry(OpenObjects<TDocument> objects, IRevitViews<TDocument> views, ILogger logger)
+    public RevitGeometry(RevitQueue queue, OpenObjects<TDocument> objects, ObjectDescriber<TDocument> describer, IRevitDocuments<TDocument> documents, IRevitPreviews<TDocument> previews, IRevitViews<TDocument> views, ILogger<RevitGeometry<TDocument>> logger)
     {
+        _queue = queue;
         _objects = objects;
+        _describer = describer;
+        _documents = documents;
+        _previews = previews;
         _views = views;
         _logger = logger;
-        _objects.Model.DocumentClosed += OnModelDocumentClosed;
+        _documents.DocumentClosed += OnDocumentsDocumentClosed;
     }
 
     /// <inheritdoc />
@@ -70,8 +84,8 @@ internal sealed partial class RevitGeometry<TDocument> : IGeometry, IDisposable 
     /// <remarks>The views of Revit don't contain the shapes of a client without a connection.</remarks>
     public void Dispose()
     {
-        _objects.Model.DocumentClosed -= OnModelDocumentClosed;
-        _ = RunLaterAsync(() => Hide(static _ => true));
+        _documents.DocumentClosed -= OnDocumentsDocumentClosed;
+        _ = _queue.RunWhenReadyAsync(() => Hide(static _ => true), _logger);
     }
 
     private IEnumerable<DrawShapeResult?> Draw(DrawShapeRequest request)
@@ -80,7 +94,7 @@ internal sealed partial class RevitGeometry<TDocument> : IGeometry, IDisposable 
         var openShape = _shapes.Find(shape => shape.ObjectId == request.ObjectId);
         var shape = openShape ?? OpenShape(request.ObjectId);
 
-        _objects.Model.EnsureOpen(shape.ViewDocument);
+        _documents.EnsureOpen(shape.ViewDocument);
 
         var isChanged = openShape?.View is null;
         var sizes = ShapeSizes.FromStyle(request.Style);
@@ -125,7 +139,7 @@ internal sealed partial class RevitGeometry<TDocument> : IGeometry, IDisposable 
 
         var descriptor = source.Document is null ? null : _objects.Composer.ReadObject(source.Value, source.Document).Descriptor;
 
-        if (source.Document is not { } document || _views.FindViewDocument(document) is not { } viewDocument || _objects.Model.ReadShape(descriptor, source.Value) is not { } model)
+        if (source.Document is not { } document || _views.FindViewDocument(document) is not { } viewDocument || _previews.ReadShape(descriptor, source.Value) is not { } model)
         {
             throw new ContractException(new NotFoundError { MissingPart = objectId });
         }
@@ -133,7 +147,7 @@ internal sealed partial class RevitGeometry<TDocument> : IGeometry, IDisposable 
         var openShape = _shapes.Find(shape => shape.Path == source.Path && shape.Document.Equals(document));
         if (openShape is null)
         {
-            return new ObjectShape($"s:{++_lastShapeNumber}", _objects.Describe(objectId, source), document, viewDocument, _objects.Model.GetDocumentId(document), model);
+            return new ObjectShape($"s:{++_lastShapeNumber}", _describer.Describe(objectId, source), document, viewDocument, _documents.GetDocumentId(document), model);
         }
 
         // The model can change between two requests
@@ -164,15 +178,15 @@ internal sealed partial class RevitGeometry<TDocument> : IGeometry, IDisposable 
             shape.View = null;
         }
 
-        foreach (var viewDocument in shapes.Select(static shape => shape.ViewDocument).Distinct().Where(_objects.Model.IsOpen))
+        foreach (var viewDocument in shapes.Select(static shape => shape.ViewDocument).Distinct().Where(_documents.IsOpen))
         {
             _views.Refresh(viewDocument);
         }
     }
 
-    private void OnModelDocumentClosed(object? sender, EventArgs eventArgs)
+    private void OnDocumentsDocumentClosed(object? sender, EventArgs eventArgs)
     {
-        var closedShapes = _shapes.FindAll(shape => !_objects.Model.IsOpen(shape.Document) || !_objects.Model.IsOpen(shape.ViewDocument));
+        var closedShapes = _shapes.FindAll(shape => !_documents.IsOpen(shape.Document) || !_documents.IsOpen(shape.ViewDocument));
 
         if (closedShapes.Count > 0)
         {
@@ -187,7 +201,7 @@ internal sealed partial class RevitGeometry<TDocument> : IGeometry, IDisposable 
         LogDrawingFailed(exception, shape.Path);
 
         // Revit doesn't permit the removal of a shape during the drawing of a view
-        _ = RunLaterAsync(() => Fail(shape, view, exception.Message));
+        _ = _queue.RunWhenReadyAsync(() => Fail(shape, view, exception.Message), _logger);
     }
 
     private IEnumerable<object?> Fail(ObjectShape shape, object? view, string message)
@@ -203,34 +217,6 @@ internal sealed partial class RevitGeometry<TDocument> : IGeometry, IDisposable 
         yield return shape;
     }
 
-    private async Task RunLaterAsync(Func<IEnumerable<object?>> createSteps)
-    {
-        while (true)
-        {
-            try
-            {
-                await _objects.RunAsync(_ => createSteps.Invoke(), CancellationToken.None).ConfigureAwait(false);
-
-                return;
-            }
-            catch (ContractException exception) when (exception.Error is RequestTimeoutError)
-            {
-                // A dialog or a command of Revit is open, and the shape requires the next idle moment
-            }
-            catch (Exception exception) when (exception is OperationCanceledException or ObjectDisposedException)
-            {
-                // The shapes disappear together with Revit
-                return;
-            }
-            catch (Exception exception)
-            {
-                LogRemovalFailed(exception);
-
-                return;
-            }
-        }
-    }
-
     private void RaiseChanged()
     {
         Changed?.Invoke(this, new GeometryState { Shapes = _shapes.ConvertAll(static shape => shape.ToContract()) });
@@ -238,9 +224,6 @@ internal sealed partial class RevitGeometry<TDocument> : IGeometry, IDisposable 
 
     [LoggerMessage(LogLevel.Error, "Revit could not draw the object {Path}; the views don't contain it")]
     private partial void LogDrawingFailed(Exception exception, string path);
-
-    [LoggerMessage(LogLevel.Error, "The shapes could not be removed from the views")]
-    private partial void LogRemovalFailed(Exception exception);
 
     /// <summary>
     ///     Represents the shape of an object.

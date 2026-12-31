@@ -17,14 +17,10 @@ using System.Reflection;
 using System.Reflection.Emit;
 using System.Runtime.Loader;
 #endif
-using LookupEngine.Descriptors;
 using Microsoft.Extensions.Logging.Abstractions;
-using Microsoft.Extensions.Time.Testing;
 using Nerdbank.Streams;
-using RevitLookup.Backend.Inspection.Objects;
+using RevitLookup.Backend.Tests.Inspection;
 using RevitLookup.Backend.Tests.Inspection.Model;
-using RevitLookup.Backend.Tests.Threading;
-using RevitLookup.Backend.Threading;
 using RevitLookup.Backend.Tools;
 using RevitLookup.Contracts.Connections;
 using RevitLookup.Contracts.Errors;
@@ -37,25 +33,17 @@ namespace RevitLookup.Backend.Tests.Tools;
 internal sealed class RevitToolsTests : IDisposable
 {
     private readonly FakeRevitActions _actions = new();
+    private readonly InspectionClient _addin = new();
     private readonly AddinClient _client;
     private readonly RevitConfiguration _configuration = new() { Path = "Revit.ini", DefaultPath = "UserDataCache/Revit.ini", JournalPath = "Journals/journal.0042.txt" };
-    private readonly SampleDocument _document;
     private readonly FakeRevitIdentifiers _identifiers;
-    private readonly OpenObjects<SampleDocument> _objects;
-    private readonly RevitQueue _queue;
-    private readonly FakeRevitThread _revitThread = new();
     private readonly AddinServer _server;
-    private readonly FakeTimeProvider _timeProvider = new();
 
     public RevitToolsTests()
     {
-        _identifiers = new FakeRevitIdentifiers(_timeProvider);
-        _queue = new RevitQueue(_revitThread, _timeProvider);
-        var model = new FakeRevitModel(SystemDescriptors.Default);
-        _document = model.OpenDocument("d:1");
-        _objects = new OpenObjects<SampleDocument>(_queue, model);
+        _identifiers = new FakeRevitIdentifiers(_addin.TimeProvider);
         var (addinStream, clientStream) = FullDuplexStream.CreatePair();
-        _server = AddinServer.Open(addinStream, new AddinContracts { Session = new FakeSession(), Tools = new RevitTools<SampleDocument>(_objects, _actions, _identifiers, _configuration) }, NullLogger.Instance);
+        _server = AddinServer.Open(addinStream, new AddinContracts { Session = new FakeSession(), Tools = new RevitTools<SampleDocument>(_addin.Objects, _actions, _identifiers, _configuration) }, NullLogger.Instance);
         _client = AddinClient.Open(clientStream, NullLogger.Instance);
     }
 
@@ -64,8 +52,7 @@ internal sealed class RevitToolsTests : IDisposable
     {
         _client.Dispose();
         _server.Dispose();
-        _objects.Dispose();
-        _queue.Dispose();
+        _addin.Dispose();
     }
 
     [Test]
@@ -155,7 +142,7 @@ internal sealed class RevitToolsTests : IDisposable
                 new ApiIdentifier { Name = "ALL_MODEL_MARK", Value = "-1001203" },
                 new ApiIdentifier { Name = "DOOR_NUMBER", Value = "-1001203" }
             ], CollectionOrdering.Matching);
-            await Assert.That(_revitThread.HasPostedAction).IsFalse();
+            await Assert.That(_addin.RevitThread.HasPostedAction).IsFalse();
         }
     }
 
@@ -235,13 +222,13 @@ internal sealed class RevitToolsTests : IDisposable
         var response = RunActionAsync(objectId, "explode", cancellationToken);
         await RunRevitAsync(response, cancellationToken);
         var result = await response;
-        var sources = result.ObjectIds.Select(_objects.Registry.Resolve).ToArray();
+        var sources = result.ObjectIds.Select(_addin.Objects.Registry.Resolve).ToArray();
 
         // Assert
         using (Assert.Multiple())
         {
             await Assert.That(sources.Select(static source => source.Value)).IsEquivalentTo(new object[] { layer, length }, CollectionOrdering.Matching);
-            await Assert.That(sources).All(source => source.Document == _document && source.Path == "875211");
+            await Assert.That(sources).All(source => source.Document == _addin.Document && source.Path == "875211");
         }
     }
 
@@ -263,7 +250,7 @@ internal sealed class RevitToolsTests : IDisposable
         var result = await response;
 
         // Assert
-        await Assert.That(received).IsEqualTo((_document.Elements[875211], _document));
+        await Assert.That(received).IsEqualTo((_addin.Document.Elements[875211], _addin.Document));
         await Assert.That(result.ObjectIds).IsEmpty();
     }
 
@@ -282,12 +269,12 @@ internal sealed class RevitToolsTests : IDisposable
         // Act
         while (!isStarted)
         {
-            _revitThread.RunIdle();
+            _addin.RevitThread.RunIdle();
             await Task.Delay(TimeSpan.FromMilliseconds(1), cancellationToken);
         }
 
         // Assert
-        await Assert.That(_revitThread.HasPostedAction).IsFalse().Because("a command of Revit that starts between two portions repeats the request");
+        await Assert.That(_addin.RevitThread.HasPostedAction).IsFalse().Because("a command of Revit that starts between two portions repeats the request");
         await response;
     }
 
@@ -319,7 +306,7 @@ internal sealed class RevitToolsTests : IDisposable
     {
         // Arrange
         var objectId = OpenWall();
-        _document.Elements.Clear();
+        _addin.Document.Elements.Clear();
 
         // Act
         var error = await FailAsync(objectId, "delete", cancellationToken);
@@ -330,9 +317,9 @@ internal sealed class RevitToolsTests : IDisposable
 
     private string OpenWall()
     {
-        var wall = _document.Add(new SampleWall { Id = 875211, Name = "Exterior - Brick" });
+        var wall = _addin.Document.Add(new SampleWall { Id = 875211, Name = "Exterior - Brick" });
 
-        return _objects.Registry.Add(_objects.CreateSource(wall, _document));
+        return _addin.Objects.Registry.Add(_addin.Objects.CreateSource(wall, _addin.Document));
     }
 
     private Task<RunActionResult> RunActionAsync(string objectId, string actionId, CancellationToken cancellationToken)
@@ -355,7 +342,7 @@ internal sealed class RevitToolsTests : IDisposable
 
         while (!response.IsCompleted)
         {
-            portionCount += _revitThread.RunIdle() ? 1 : 0;
+            portionCount += _addin.RevitThread.RunIdle() ? 1 : 0;
             await Task.Delay(TimeSpan.FromMilliseconds(1), cancellationToken);
         }
 

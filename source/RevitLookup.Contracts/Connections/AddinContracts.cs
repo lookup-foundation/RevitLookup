@@ -86,4 +86,10 @@ public sealed record AddinContracts
     ///     Gets or initializes the implementation of the update.
     /// </summary>
     public IUpdates? Updates { get; init; }
+
+    /// <summary>
+    ///     Gets or initializes the owner of the implementations, or <see langword="null" /> if they exist after the end of the connection.
+    /// </summary>
+    /// <remarks>The end of the connection disposes the owner, and the owner disposes the implementations.</remarks>
+    public IDisposable? Owner { get; init; }
 }

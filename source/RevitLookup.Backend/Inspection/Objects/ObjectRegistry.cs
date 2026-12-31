@@ -12,6 +12,8 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using RevitLookup.Backend.Inspection.Elements;
+using RevitLookup.Backend.Inspection.EntryPoints;
 using RevitLookup.Contracts.Errors;
 using RevitLookup.Contracts.Inspection.Members;
 
@@ -21,13 +23,16 @@ namespace RevitLookup.Backend.Inspection.Objects;
 ///     Represents the objects that a client opened.
 /// </summary>
 /// <typeparam name="TDocument">The type of a document.</typeparam>
-/// <param name="model">The model that finds the elements and their documents.</param>
+/// <param name="documents">The documents of Revit.</param>
+/// <param name="revitObjects">The finder of the objects of Revit.</param>
+/// <param name="elements">The elements of the documents.</param>
+/// <param name="entryPoints">The objects that the Revit API starts from.</param>
 /// <param name="composer">The reader of the objects.</param>
 /// <remarks>
 ///     <para>The registry stores an element as its document and its ID, because Revit creates another object for the element after an undo.</para>
 ///     <para>Any thread can call a method that doesn't state the Revit thread in its remarks.</para>
 /// </remarks>
-internal sealed class ObjectRegistry<TDocument>(IRevitModel<TDocument> model, ObjectComposer<TDocument> composer) : IDisposable where TDocument : class
+internal sealed class ObjectRegistry<TDocument>(IRevitDocuments<TDocument> documents, IRevitObjects<TDocument> revitObjects, IRevitElements<TDocument> elements, IRevitEntryPoints entryPoints, ObjectComposer<TDocument> composer) : IDisposable where TDocument : class
 {
     private readonly Lock _lock = new();
     private readonly Dictionary<string, OpenObject?> _objects = [];
@@ -84,7 +89,7 @@ internal sealed class ObjectRegistry<TDocument>(IRevitModel<TDocument> model, Ob
         var openObject = Find(objectId);
         var source = openObject.Source;
 
-        if (source.Document is not null && !model.IsOpen(source.Document))
+        if (source.Document is not null && !documents.IsOpen(source.Document))
         {
             Replace(objectId, openObject: null);
             throw new ContractException(new DocumentClosedError());
@@ -92,14 +97,14 @@ internal sealed class ObjectRegistry<TDocument>(IRevitModel<TDocument> model, Ob
 
         if (openObject.ElementId is { } elementId)
         {
-            var element = model.FindElement(source.Document!, elementId) ?? throw new ContractException(new ObjectDeletedError { ObjectIds = [objectId] });
+            var element = elements.FindElement(source.Document!, elementId) ?? throw new ContractException(new ObjectDeletedError { ObjectIds = [objectId] });
 
             return source with { Value = element };
         }
 
-        model.EnsureExists(source);
+        EnsureExists(source);
 
-        if (source is { Document: null, Value: EventArgs eventArgs } && model.FindEventDocument(eventArgs) is { } document)
+        if (source is { Document: null, Value: EventArgs eventArgs } && revitObjects.FindEventDocument(eventArgs) is { } document)
         {
             source = source with { Document = document };
             Replace(objectId, openObject with { Source = source });
@@ -110,7 +115,26 @@ internal sealed class ObjectRegistry<TDocument>(IRevitModel<TDocument> model, Ob
             source = Redirect(objectId, source);
         }
 
-        return source.Document is null ? source with { Document = model.ActiveDocument } : source;
+        return source.Document is null ? source with { Document = documents.ActiveDocument } : source;
+    }
+
+    /// <summary>
+    ///     Checks that Revit contains the object of a request.
+    /// </summary>
+    /// <param name="source">The object.</param>
+    /// <exception cref="ContractException">The document of the object is closed, or Revit deleted the object.</exception>
+    /// <remarks>Between two portions, the person can delete the object and close its document. Only the Revit thread calls the method.</remarks>
+    public void EnsureExists(InspectedSource<TDocument> source)
+    {
+        if (source.Document is not null)
+        {
+            documents.EnsureOpen(source.Document);
+        }
+
+        if (!revitObjects.IsValid(source.Value))
+        {
+            throw new ContractException(new ObjectDeletedError { ObjectIds = [] });
+        }
     }
 
     /// <summary>
@@ -196,7 +220,7 @@ internal sealed class ObjectRegistry<TDocument>(IRevitModel<TDocument> model, Ob
         lock (_lock)
         {
             var closedObjects = _objects
-                .Where(entry => entry.Value?.Source.Document is { } document && !model.IsOpen(document))
+                .Where(entry => entry.Value?.Source.Document is { } document && !documents.IsOpen(document))
                 .Select(static entry => entry.Key)
                 .ToList();
 
@@ -222,12 +246,12 @@ internal sealed class ObjectRegistry<TDocument>(IRevitModel<TDocument> model, Ob
     {
         var source = openObject.Source;
 
-        if (source.Document is not null && !model.IsOpen(source.Document))
+        if (source.Document is not null && !documents.IsOpen(source.Document))
         {
             return false;
         }
 
-        return openObject.ElementId is { } elementId ? model.FindElement(source.Document!, elementId) is null : !model.IsValid(source.Value);
+        return openObject.ElementId is { } elementId ? elements.FindElement(source.Document!, elementId) is null : !revitObjects.IsValid(source.Value);
     }
 
     private OpenObject Find(string objectId)
@@ -245,12 +269,12 @@ internal sealed class ObjectRegistry<TDocument>(IRevitModel<TDocument> model, Ob
 
     private OpenObject Create(InspectedSource<TDocument> source)
     {
-        var elementId = model.GetElementId(source.Value);
+        var elementId = elements.GetElementId(source.Value);
 
         var placedSource = source with
         {
-            Document = model.GetDocument(source.Value) ?? (model.IsApplicationObject(source.Value) ? null : source.Document),
-            Path = model.GetPathStart(source.Value) ?? source.Path
+            Document = revitObjects.GetDocument(source.Value) ?? (entryPoints.IsApplicationObject(source.Value) ? null : source.Document),
+            Path = revitObjects.GetPathStart(source.Value) ?? source.Path
         };
 
         // The element itself isn't stored

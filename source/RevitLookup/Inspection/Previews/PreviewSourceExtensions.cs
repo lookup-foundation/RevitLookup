@@ -23,7 +23,7 @@ using RevitLookup.Inspection.Values;
 using BoundarySegment = RevitLookup.Contracts.Inspection.Previews.BoundarySegment;
 using CompoundStructureLayer = RevitLookup.Contracts.Inspection.Previews.CompoundStructureLayer;
 
-namespace RevitLookup.Inspection;
+namespace RevitLookup.Inspection.Previews;
 
 /// <summary>
 ///     Contains extension members for <see cref="PreviewSource" />.

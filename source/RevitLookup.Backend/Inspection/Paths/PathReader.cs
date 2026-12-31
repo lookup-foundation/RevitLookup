@@ -16,6 +16,7 @@ using System.Globalization;
 using LookupEngine;
 using LookupEngine.Abstractions;
 using LookupEngine.Abstractions.Enums;
+using RevitLookup.Backend.Inspection.Elements;
 using RevitLookup.Backend.Inspection.Members;
 using RevitLookup.Backend.Inspection.Objects;
 
@@ -25,11 +26,12 @@ namespace RevitLookup.Backend.Inspection.Paths;
 ///     Reads the values on a path one after another.
 /// </summary>
 /// <typeparam name="TDocument">The type of a document.</typeparam>
-/// <param name="model">The model that finds the documents of the values.</param>
+/// <param name="revitObjects">The finder of the objects of Revit.</param>
+/// <param name="elements">The elements of the documents.</param>
 /// <param name="composer">The reader of the objects.</param>
 /// <param name="members">The members of the object at the start of the path.</param>
 /// <param name="steps">The steps from the object.</param>
-internal sealed class PathReader<TDocument>(IRevitModel<TDocument> model, ObjectComposer<TDocument> composer, MemberList<TDocument> members, IReadOnlyList<PathStep> steps) where TDocument : class
+internal sealed class PathReader<TDocument>(IRevitObjects<TDocument> revitObjects, IRevitElements<TDocument> elements, ObjectComposer<TDocument> composer, MemberList<TDocument> members, IReadOnlyList<PathStep> steps) where TDocument : class
 {
     private MemberList<TDocument> _members = members;
     private int _position;
@@ -99,7 +101,7 @@ internal sealed class PathReader<TDocument>(IRevitModel<TDocument> model, Object
             return false;
         }
 
-        var source = new InspectedSource<TDocument>(value, model.GetDocument(value) ?? Owner.Document, model.GetPathStart(value) ?? $"{Owner.Path}{StepText}")
+        var source = new InspectedSource<TDocument>(value, revitObjects.GetDocument(value) ?? Owner.Document, revitObjects.GetPathStart(value) ?? $"{Owner.Path}{StepText}")
         {
             DeclaredType = Member.MemberInfo?.GetValueType(),
             Description = Member.Value.Description
@@ -115,13 +117,13 @@ internal sealed class PathReader<TDocument>(IRevitModel<TDocument> model, Object
     {
         if (step is ItemStep)
         {
-            return composer.ReadItem(model.GetItemSource(Source.Value), Source.Document, MemberPath.Parse(step.ToString()));
+            return composer.ReadItem(revitObjects.GetItemSource(Source.Value), Source.Document, MemberPath.Parse(step.ToString()));
         }
 
         // The path of an element in a linked document contains the document
         if (Source.Value is TDocument document && long.TryParse(step.ToString(), NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var elementId))
         {
-            return model.FindElement(document, elementId) is not { } element ? null : new DecomposedMember
+            return elements.FindElement(document, elementId) is not { } element ? null : new DecomposedMember
             {
                 Name = step.ToString(),
                 Depth = 0,

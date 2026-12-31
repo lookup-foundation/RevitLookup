@@ -12,6 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using RevitLookup.Backend.Geometry;
 using RevitLookup.Backend.Geometry.Shapes;
@@ -33,7 +34,7 @@ internal sealed class RevitGeometryTests : IDisposable
 
     public RevitGeometryTests()
     {
-        _geometry = new RevitGeometry<SampleDocument>(_client.Objects, _views, NullLogger<RevitGeometry<SampleDocument>>.Instance);
+        _geometry = ActivatorUtilities.CreateInstance<RevitGeometry<SampleDocument>>(_client.Services, _views, NullLogger<RevitGeometry<SampleDocument>>.Instance);
         _geometry.Changed += (_, state) => _states.Add(state);
     }
 

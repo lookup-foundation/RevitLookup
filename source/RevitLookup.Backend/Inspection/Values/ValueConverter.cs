@@ -21,6 +21,7 @@ using LookupEngine.Abstractions.Decomposition;
 using RevitLookup.Backend.Inspection.Members;
 using RevitLookup.Backend.Inspection.Objects;
 using RevitLookup.Backend.Inspection.Paths;
+using RevitLookup.Backend.Inspection.Previews;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Values;
 using UnitSystem = RevitLookup.Contracts.Inspection.UnitSystem;
@@ -31,10 +32,12 @@ namespace RevitLookup.Backend.Inspection.Values;
 ///     Converts the values of members to the values of the contract.
 /// </summary>
 /// <typeparam name="TDocument">The type of a document.</typeparam>
-/// <param name="model">The model that converts the values of the Revit types.</param>
+/// <param name="revitObjects">The finder of the objects of Revit.</param>
+/// <param name="values">The converter of the values of the Revit types.</param>
+/// <param name="previews">The drawings of the objects.</param>
 /// <param name="composer">The reader of the objects.</param>
 /// <remarks>Only the Revit thread calls the methods.</remarks>
-internal sealed class ValueConverter<TDocument>(IRevitModel<TDocument> model, ObjectComposer<TDocument> composer) where TDocument : class
+internal sealed class ValueConverter<TDocument>(IRevitObjects<TDocument> revitObjects, IRevitValues<TDocument> values, IRevitPreviews<TDocument> previews, ObjectComposer<TDocument> composer) where TDocument : class
 {
     /// <summary>
     ///     The number of the first items that a description of a collection contains.
@@ -62,7 +65,7 @@ internal sealed class ValueConverter<TDocument>(IRevitModel<TDocument> model, Ob
             return ConvertNull(member);
         }
 
-        if (rawValue is double number && model.ConvertQuantity(number, owner.Value, member, owner.Document, format.Units) is { } quantity)
+        if (rawValue is double number && values.ConvertQuantity(number, owner.Value, member, owner.Document, format.Units) is { } quantity)
         {
             return quantity;
         }
@@ -78,7 +81,7 @@ internal sealed class ValueConverter<TDocument>(IRevitModel<TDocument> model, Ob
             Description = value.Description
         };
 
-        var objectQuantity = model.ConvertQuantity(value.Descriptor, owner.Document, format.Units);
+        var objectQuantity = values.ConvertQuantity(value.Descriptor, owner.Document, format.Units);
 
         return objectQuantity is null && value.Descriptor is IDescriptorEnumerator enumerator
             ? ConvertCollection(enumerator, source, format, batch.Add)
@@ -106,7 +109,7 @@ internal sealed class ValueConverter<TDocument>(IRevitModel<TDocument> model, Ob
             return plainValue;
         }
 
-        var quantity = model.ConvertQuantity(value.Descriptor, source.Document, units);
+        var quantity = values.ConvertQuantity(value.Descriptor, source.Document, units);
 
         if (quantity is not null || value.Descriptor is not IDescriptorEnumerator enumerator)
         {
@@ -189,7 +192,7 @@ internal sealed class ValueConverter<TDocument>(IRevitModel<TDocument> model, Ob
     {
         var plainValue = ConvertPlainValue(value, format.MaxTextLength);
 
-        return plainValue is VectorValue vector ? vector with { Quantities = model.ConvertCoordinates(value, document, format.Units) } : plainValue;
+        return plainValue is VectorValue vector ? vector with { Quantities = values.ConvertCoordinates(value, document, format.Units) } : plainValue;
     }
 
     private InspectedValue? ConvertPlainValue(object value, int maxTextLength)
@@ -207,13 +210,13 @@ internal sealed class ValueConverter<TDocument>(IRevitModel<TDocument> model, Ob
             },
             char or Guid or DateTime or DateTimeOffset or TimeSpan or Version or Uri => ConvertText(ValueText.Format(value), maxTextLength),
             FileSystemInfo file => new FileValue { Path = file.FullName, Text = ValueText.Limit(file.FullName, maxTextLength) },
-            _ => model.ConvertValue(value)
+            _ => values.ConvertValue(value)
         };
     }
 
     private InspectedValue ConvertObject(DecomposedValue value, InspectedSource<TDocument> source, QuantityValue? quantity, ValueFormat format, Func<InspectedSource<TDocument>, string> open)
     {
-        if (model.GetImageSize(source.Value) is { } size)
+        if (previews.GetImageSize(source.Value) is { } size)
         {
             return new ImageValue
             {
@@ -228,7 +231,7 @@ internal sealed class ValueConverter<TDocument>(IRevitModel<TDocument> model, Ob
         {
             ObjectId = open.Invoke(source),
             Text = ValueText.Join(ValueText.Limit(source.Type.GetObjectName(value.Name, value.TypeName), format.MaxTextLength), quantity?.Text),
-            Identity = model.GetIdentity(source.Value, source.Document),
+            Identity = revitObjects.GetIdentity(source.Value, source.Document),
             Quantity = quantity
         };
     }
@@ -291,7 +294,7 @@ internal sealed class ValueConverter<TDocument>(IRevitModel<TDocument> model, Ob
         }
 
         var itemObject = composer.ReadObject(item!, document);
-        var quantity = model.ConvertQuantity(itemObject.Descriptor, document, format.Units);
+        var quantity = values.ConvertQuantity(itemObject.Descriptor, document, format.Units);
 
         return (ValueText.Join(ValueText.Limit(ObjectType.FromValue(value).GetObjectName(itemObject.Name, itemObject.TypeName), format.MaxTextLength), quantity?.Text), quantity);
     }
@@ -309,7 +312,7 @@ internal sealed class ValueConverter<TDocument>(IRevitModel<TDocument> model, Ob
         {
             null => NullShape.Object,
             _ when type == typeof(string) => NullShape.Text,
-            _ when model.IsColor(type) => NullShape.Color,
+            _ when values.IsColor(type) => NullShape.Color,
             _ => NullShape.Object
         };
 

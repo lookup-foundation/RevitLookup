@@ -12,25 +12,15 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using Nice3point.Revit.Extensions.UI;
+using Microsoft.Extensions.DependencyInjection;
 using Nice3point.TUnit.Revit;
-using RevitLookup.Backend.Inspection;
-using RevitLookup.Backend.Inspection.Objects;
-using RevitLookup.Backend.Search;
+using RevitLookup.Backend;
 using RevitLookup.Backend.Selection;
-using RevitLookup.Backend.Threading;
-using RevitLookup.Backend.Tools;
-using RevitLookup.Backend.Tree;
 using RevitLookup.Contracts.Inspection;
-using RevitLookup.Inspection;
-using RevitLookup.Inspection.Elements;
-using RevitLookup.Inspection.EntryPoints;
-using RevitLookup.Inspection.Identifiers;
-using RevitLookup.Inspection.Values;
-using RevitLookup.Selection;
-using RevitLookup.Sessions;
-using RevitLookup.Threading;
-using RevitLookup.Tools;
+using RevitLookup.Contracts.Search;
+using RevitLookup.Contracts.Selection;
+using RevitLookup.Contracts.Tools;
+using RevitLookup.Contracts.Tree;
 
 namespace RevitLookup.Descriptors.Tests;
 
@@ -41,7 +31,8 @@ internal abstract class ContractsTest : RevitApiUiTest
 {
     private readonly string _documentPath = Path.Combine(Path.GetTempPath(), $"RevitLookup.Descriptors.Tests.{Guid.NewGuid()}.rvt");
 
-    private RevitQueue _queue = null!;
+    private IServiceScope _connection = null!;
+    private ServiceProvider _services = null!;
 
     /// <summary>
     ///     Gets the active document, which contains one level and one wall with a length of 10 feet.
@@ -56,56 +47,50 @@ internal abstract class ContractsTest : RevitApiUiTest
     /// <summary>
     ///     Gets the inspection of the client.
     /// </summary>
-    protected RevitInspection<Document> Inspection { get; private set; } = null!;
+    protected IInspection Inspection { get; private set; } = null!;
 
     /// <summary>
     ///     Gets the search of the client.
     /// </summary>
-    protected RevitSearch<Document> Search { get; private set; } = null!;
+    protected ISearch Search { get; private set; } = null!;
 
     /// <summary>
     ///     Gets the selection of the client.
     /// </summary>
-    protected RevitSelection<Document> Selection { get; private set; } = null!;
+    protected ISelection Selection { get; private set; } = null!;
 
     /// <summary>
     ///     Gets the selection in the window of Revit.
     /// </summary>
-    protected WindowSelection WindowSelection { get; private set; } = null!;
+    protected IRevitSelection<Document> WindowSelection { get; private set; } = null!;
 
     /// <summary>
     ///     Gets the identifiers, the files with the settings, and the commands of the objects of the client.
     /// </summary>
-    protected RevitTools<Document> Tools { get; private set; } = null!;
+    protected ITools Tools { get; private set; } = null!;
 
     /// <summary>
     ///     Gets the tree of the client.
     /// </summary>
-    protected RevitTree<Document> Tree { get; private set; } = null!;
+    protected ITree Tree { get; private set; } = null!;
 
     [Before(Test)]
     public void OpenProject()
     {
         SaveProject();
 
-        var application = UiApplication.AsControlledApplication();
-        var revitThread = new RevitThread(UiApplication.MainWindowHandle);
-        _queue = new RevitQueue(revitThread, TimeProvider.System);
+        _services = new ServiceCollection()
+            .AddBackend<Document>()
+            .AddRevit(UiApplication.AsControlledApplication())
+            .BuildServiceProvider();
 
-        var units = new RevitUnits();
-        var session = new RevitSession(application, _queue, units);
-        var entryPoints = new RevitEntryPoints(new RunningRevit(application));
-        var identifiers = new RevitIdentifiers();
-        var model = new RevitModel(session, entryPoints, identifiers, units);
-        var elements = new RevitElements(application.ControlledApplication, session);
-        WindowSelection = new WindowSelection(application, revitThread, model);
-        var objects = new OpenObjects<Document>(_queue, model, WindowSelection);
-
-        Tree = new RevitTree<Document>(objects, elements, entryPoints);
-        Inspection = new RevitInspection<Document>(objects, TimeProvider.System);
-        Search = new RevitSearch<Document>(objects, elements);
-        Selection = new RevitSelection<Document>(objects, WindowSelection);
-        Tools = new RevitTools<Document>(objects, model, identifiers, application.ControlledApplication.FindConfiguration());
+        _connection = _services.CreateScope();
+        WindowSelection = _connection.ServiceProvider.GetRequiredService<IRevitSelection<Document>>();
+        Tree = _connection.ServiceProvider.GetRequiredService<ITree>();
+        Inspection = _connection.ServiceProvider.GetRequiredService<IInspection>();
+        Search = _connection.ServiceProvider.GetRequiredService<ISearch>();
+        Selection = _connection.ServiceProvider.GetRequiredService<ISelection>();
+        Tools = _connection.ServiceProvider.GetRequiredService<ITools>();
 
         Document = UiApplication.OpenAndActivateDocument(_documentPath).Document;
     }
@@ -113,10 +98,8 @@ internal abstract class ContractsTest : RevitApiUiTest
     [After(Test)]
     public void ReleaseContracts()
     {
-        Selection.Dispose();
-        Tree.Dispose();
-        Inspection.Dispose();
-        _queue.Dispose();
+        _connection.Dispose();
+        _services.Dispose();
     }
 
     /// <summary>

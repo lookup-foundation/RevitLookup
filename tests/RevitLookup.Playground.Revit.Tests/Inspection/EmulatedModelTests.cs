@@ -14,7 +14,6 @@
 
 using Autodesk.Revit.DB;
 using Microsoft.Extensions.Logging.Abstractions;
-using RevitLookup.Backend.Inspection;
 using RevitLookup.Backend.Tests.Inspection.Model;
 using RevitLookup.Playground.Revit.Model.Elements;
 
@@ -23,14 +22,14 @@ namespace RevitLookup.Playground.Revit.Tests.Inspection;
 [InheritsTests]
 internal sealed class EmulatedModelTests : RevitModelContract<Document>, IDisposable
 {
-    private readonly EmulatedAddin _addin = new(EmulatedAddin.RevitVersions[^1], ModelSize.Medium, TimeProvider.System, NullLogger.Instance);
+    private readonly EmulatedAddin _addin = new(EmulatedAddin.RevitVersions[^1], ModelSize.Medium, TimeProvider.System, NullLoggerFactory.Instance);
 
     public EmulatedModelTests()
     {
         Document = _addin.Revit.Session.ActiveDocument!.Object;
     }
 
-    protected override IRevitModel<Document> Model => _addin.Model;
+    protected override IServiceProvider Services => _addin.Services;
     protected override Document Document { get; }
     protected override (long First, long Second) ElementIds => (875211, _addin.Revit.Session.ActiveDocument!.GetElements("Levels")[0].Id);
 

@@ -37,7 +37,7 @@ internal static class SampleHost
     /// <returns>The host.</returns>
     public static IHost Create(string path, IInspection inspection, TimeProvider timeProvider)
     {
-        var builder = CreateBuilder(path, new EmulatedAddin(revitVersion: 2027, ModelSize.Empty, TimeProvider.System, NullLogger.Instance));
+        var builder = CreateBuilder(path, new EmulatedAddin(revitVersion: 2027, ModelSize.Empty, TimeProvider.System, NullLoggerFactory.Instance));
         builder.Services.Replace(ServiceDescriptor.Singleton(inspection));
         builder.Services.Replace(ServiceDescriptor.Singleton(timeProvider));
 

@@ -12,6 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using Microsoft.Extensions.DependencyInjection;
 using RevitLookup.Backend.Scripts;
 using RevitLookup.Backend.Tests.Inspection;
 using RevitLookup.Backend.Tests.Inspection.Model;
@@ -26,11 +27,11 @@ internal sealed class RevitScriptsTests : IDisposable
 {
     private readonly InspectionClient _client = new();
     private readonly RevitScripts<SampleDocument> _scripts;
-    private readonly FakeRevitTransactions _transactions = new();
+    private readonly FakeScriptTransactions _transactions = new();
 
     public RevitScriptsTests()
     {
-        _scripts = new RevitScripts<SampleDocument>(_client.Objects, _transactions, "2027", typeof(SampleDocument).Assembly);
+        _scripts = ActivatorUtilities.CreateInstance<RevitScripts<SampleDocument>>(_client.Services, _transactions, new ScriptReferences("2027", typeof(SampleDocument).Assembly));
     }
 
     [After(Test)]

@@ -12,6 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using RevitLookup.Backend.Inspection;
 using RevitLookup.Backend.Inspection.Members;
 using RevitLookup.Backend.Inspection.Objects;
 using RevitLookup.Backend.Inspection.Values;
@@ -28,12 +29,15 @@ namespace RevitLookup.Backend.Scripts;
 /// </summary>
 /// <typeparam name="TDocument">The type of a document.</typeparam>
 /// <param name="objects">The objects of the client that started the script.</param>
+/// <param name="memberReader">The reader of the members.</param>
+/// <param name="documents">The documents of Revit.</param>
+/// <param name="revitObjects">The finder of the objects of Revit.</param>
 /// <param name="maxItemCount">The maximum number of items of a collection.</param>
 /// <param name="maxTextLength">The maximum number of characters in a text if the script selects no members.</param>
 /// <remarks>Only the Revit thread calls the methods.</remarks>
-internal sealed class ObjectDumper<TDocument>(OpenObjects<TDocument> objects, int maxItemCount, int maxTextLength) where TDocument : class
+internal sealed class ObjectDumper<TDocument>(OpenObjects<TDocument> objects, MemberReader<TDocument> memberReader, IRevitDocuments<TDocument> documents, IRevitObjects<TDocument> revitObjects, int maxItemCount, int maxTextLength) where TDocument : class
 {
-    private readonly MemberReader<TDocument> _memberReader = new(objects.Model, objects.Composer, objects.Registry, new MemberCatalog(new ArgumentParser<TDocument>(objects.Model).GetKind), TimeProvider.System);
+    private readonly MemberReader<TDocument> _memberReader = memberReader.WithEmptyCatalog();
 
     /// <summary>
     ///     Reads an object and its members.
@@ -83,7 +87,7 @@ internal sealed class ObjectDumper<TDocument>(OpenObjects<TDocument> objects, in
 
     private InspectedSource<TDocument> CreateSource(object value)
     {
-        return new InspectedSource<TDocument>(value, objects.Model.GetDocument(value) ?? objects.Model.ActiveDocument, objects.Model.GetPathStart(value) ?? string.Empty);
+        return new InspectedSource<TDocument>(value, revitObjects.GetDocument(value) ?? documents.ActiveDocument, revitObjects.GetPathStart(value) ?? string.Empty);
     }
 
     private List<InspectedSource<TDocument>> GetItems(CollectionValue collection)
@@ -91,7 +95,7 @@ internal sealed class ObjectDumper<TDocument>(OpenObjects<TDocument> objects, in
         var source = objects.Registry.Resolve(collection.ObjectId);
         var items = source.Items ?? objects.Converter.GetItems(source);
 
-        return [..objects.CreateItems(items.Take(maxItemCount), source).Where(item => objects.Model.IsValid(item.Value))];
+        return [..objects.CreateItems(items.Take(maxItemCount), source).Where(item => revitObjects.IsValid(item.Value))];
     }
 
     private DumpedObject[] ReadMembers(List<InspectedSource<TDocument>> sources, IReadOnlyList<string>? memberPaths, ValueFormat format, ObjectBatch<TDocument> batch)
@@ -120,7 +124,7 @@ internal sealed class ObjectDumper<TDocument>(OpenObjects<TDocument> objects, in
         [
             ..sources.Zip(results, (source, result) => new DumpedObject
             {
-                Path = objects.Model.GetPathStart(source.Value),
+                Path = revitObjects.GetPathStart(source.Value),
                 Members = memberPaths is null ? [..result.Members.Take(maxItemCount)] : result.Members,
                 MemberCount = result.Members.Count
             })

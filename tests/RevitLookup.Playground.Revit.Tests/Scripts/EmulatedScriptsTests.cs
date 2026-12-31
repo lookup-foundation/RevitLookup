@@ -36,7 +36,7 @@ internal sealed class EmulatedScriptsTests : IDisposable
                                        return EmulatedModel.SetParameter(875211, "Comments", args.Length > 0 ? args[0] : "Checked") ? 0 : 3;
                                        """;
 
-    private readonly EmulatedAddin _addin = new(2027, ModelSize.Medium, TimeProvider.System, NullLogger.Instance);
+    private readonly EmulatedAddin _addin = new(2027, ModelSize.Medium, TimeProvider.System, NullLoggerFactory.Instance);
     private readonly AddinClient _client;
     private readonly AddinServer _server;
 
@@ -301,7 +301,7 @@ internal sealed class EmulatedScriptsTests : IDisposable
     public async Task CreateCommandContracts_RevitVersion_RunsScriptsFrom2025(int revitVersion, bool canRunScripts, CancellationToken cancellationToken)
     {
         // Arrange
-        var addin = new EmulatedAddin(revitVersion, ModelSize.Medium, TimeProvider.System, NullLogger.Instance);
+        var addin = new EmulatedAddin(revitVersion, ModelSize.Medium, TimeProvider.System, NullLoggerFactory.Instance);
 
         // Act
         var contracts = addin.CreateCommandContracts();

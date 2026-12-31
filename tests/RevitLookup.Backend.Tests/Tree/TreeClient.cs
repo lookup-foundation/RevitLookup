@@ -12,9 +12,9 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using Microsoft.Extensions.DependencyInjection;
 using RevitLookup.Backend.Tests.Inspection;
 using RevitLookup.Backend.Tests.Inspection.Model;
-using RevitLookup.Backend.Tree;
 using RevitLookup.Contracts.Tree;
 
 namespace RevitLookup.Backend.Tests.Tree;
@@ -24,15 +24,6 @@ namespace RevitLookup.Backend.Tests.Tree;
 /// </summary>
 internal sealed class TreeClient : IDisposable
 {
-    /// <summary>
-    ///     Initializes a new instance of the <see cref="TreeClient" /> class.
-    /// </summary>
-    public TreeClient()
-    {
-        Elements = new FakeRevitElements(Connection.Model, Connection.TimeProvider);
-        Tree = new RevitTree<SampleDocument>(Connection.Objects, Elements, new FakeEntryPoints());
-    }
-
     /// <summary>
     ///     Gets the connection with the other contracts.
     /// </summary>
@@ -46,12 +37,12 @@ internal sealed class TreeClient : IDisposable
     /// <summary>
     ///     Gets the elements of the documents.
     /// </summary>
-    public FakeRevitElements Elements { get; }
+    public FakeRevitElements Elements => Connection.Elements;
 
     /// <summary>
     ///     Gets the tested tree.
     /// </summary>
-    public RevitTree<SampleDocument> Tree { get; }
+    public ITree Tree => Connection.Services.GetRequiredService<ITree>();
 
     /// <summary>
     ///     Reads the first level.
@@ -198,7 +189,6 @@ internal sealed class TreeClient : IDisposable
     /// <inheritdoc />
     public void Dispose()
     {
-        Tree.Dispose();
         Connection.Dispose();
     }
 }

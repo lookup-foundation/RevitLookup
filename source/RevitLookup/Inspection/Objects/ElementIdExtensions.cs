@@ -40,6 +40,22 @@ internal static class ElementIdExtensions
     }
 
     /// <summary>
+    ///     Defines extensions for <see cref="Element" />.
+    /// </summary>
+    /// <param name="element">The element.</param>
+    extension(Element element)
+    {
+        /// <summary>
+        ///     Finds the ID that selects the element in its document.
+        /// </summary>
+        /// <returns>The number of the ID, or <see langword="null" /> if the element has no document or no valid ID.</returns>
+        public long? FindId()
+        {
+            return element.Document is not null && element.Id != ElementId.InvalidElementId ? element.Id.ToInt64() : null;
+        }
+    }
+
+    /// <summary>
     ///     Defines extensions for the number of an ID.
     /// </summary>
     /// <param name="value">The number.</param>

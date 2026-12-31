@@ -14,14 +14,16 @@
 
 using LookupEngine.Abstractions.Decomposition;
 using LookupEngine.Descriptors;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
-using RevitLookup.Backend.Editing;
 using RevitLookup.Backend.Inspection;
 using RevitLookup.Backend.Inspection.Objects;
+using RevitLookup.Backend.Selection;
 using RevitLookup.Backend.Tests.Inspection.Model;
 using RevitLookup.Backend.Tests.Selection;
 using RevitLookup.Backend.Tests.Threading;
 using RevitLookup.Backend.Threading;
+using RevitLookup.Contracts.Editing;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Members;
 
@@ -32,7 +34,8 @@ namespace RevitLookup.Backend.Tests.Inspection;
 /// </summary>
 internal sealed class InspectionClient : IDisposable
 {
-    private readonly RevitQueue _queue;
+    private readonly IServiceScope _connection;
+    private readonly ServiceProvider _services;
 
     /// <summary>
     ///     Initializes a new instance of the <see cref="InspectionClient" /> class.
@@ -40,11 +43,18 @@ internal sealed class InspectionClient : IDisposable
     /// <param name="descriptors">The descriptors of the sample types, or <see langword="null" /> for the descriptors of the system types.</param>
     public InspectionClient(DescriptorMap? descriptors = null)
     {
-        Model = new FakeRevitModel(descriptors is null ? SystemDescriptors.Default : DescriptorMap.Combine(SystemDescriptors.Default, descriptors));
-        _queue = new RevitQueue(RevitThread, TimeProvider);
-        Objects = new OpenObjects<SampleDocument>(_queue, Model, Selection);
-        Inspection = new RevitInspection<SampleDocument>(Objects, TimeProvider);
-        Editing = new RevitEditing<SampleDocument>(Objects, TimeProvider);
+        Elements = new FakeRevitElements(TimeProvider);
+
+        _services = new ServiceCollection()
+            .AddSingleton<TimeProvider>(TimeProvider)
+            .AddSingleton<IRevitThread>(RevitThread)
+            .AddFakeRevit(Model, Elements, descriptors is null ? SystemDescriptors.Default : DescriptorMap.Combine(SystemDescriptors.Default, descriptors))
+            .AddSingleton<IRevitActions<SampleDocument>>(Actions)
+            .AddSingleton<IRevitSelection<SampleDocument>>(Selection)
+            .AddBackend<SampleDocument>()
+            .BuildServiceProvider();
+
+        _connection = _services.CreateScope();
         Document = Model.OpenDocument("d:1");
     }
 
@@ -66,7 +76,17 @@ internal sealed class InspectionClient : IDisposable
     /// <summary>
     ///     Gets the model.
     /// </summary>
-    public FakeRevitModel Model { get; }
+    public FakeRevitModel Model { get; } = new();
+
+    /// <summary>
+    ///     Gets the elements of the documents.
+    /// </summary>
+    public FakeRevitElements Elements { get; }
+
+    /// <summary>
+    ///     Gets the commands of the objects.
+    /// </summary>
+    public FakeRevitActions Actions { get; } = new();
 
     /// <summary>
     ///     Gets the active document.
@@ -74,19 +94,41 @@ internal sealed class InspectionClient : IDisposable
     public SampleDocument Document { get; }
 
     /// <summary>
+    ///     Gets the services of the connection.
+    /// </summary>
+    public IServiceProvider Services => _connection.ServiceProvider;
+
+    /// <summary>
     ///     Gets the objects that the client opened.
     /// </summary>
-    public OpenObjects<SampleDocument> Objects { get; }
+    public OpenObjects<SampleDocument> Objects => Services.GetRequiredService<OpenObjects<SampleDocument>>();
 
     /// <summary>
     ///     Gets the tested inspection.
     /// </summary>
-    public RevitInspection<SampleDocument> Inspection { get; }
+    public IInspection Inspection => Services.GetRequiredService<IInspection>();
 
     /// <summary>
     ///     Gets the tested changes of the model.
     /// </summary>
-    public RevitEditing<SampleDocument> Editing { get; }
+    public IEditing Editing => Services.GetRequiredService<IEditing>();
+
+    /// <summary>
+    ///     Connects another client to the same Revit.
+    /// </summary>
+    /// <returns>The services of the connection.</returns>
+    public IServiceScope Connect()
+    {
+        return _services.CreateScope();
+    }
+
+    /// <summary>
+    ///     Closes the connection of the client.
+    /// </summary>
+    public void Disconnect()
+    {
+        _connection.Dispose();
+    }
 
     /// <summary>
     ///     Sends a request and runs the portions of Revit until the response.
@@ -171,7 +213,7 @@ internal sealed class InspectionClient : IDisposable
     /// <inheritdoc />
     public void Dispose()
     {
-        Inspection.Dispose();
-        _queue.Dispose();
+        Disconnect();
+        _services.Dispose();
     }
 }

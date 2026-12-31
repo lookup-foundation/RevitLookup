@@ -12,28 +12,22 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using Microsoft.Extensions.DependencyInjection;
 using RevitLookup.Backend.Desktop;
 using RevitLookup.Backend.Inspection.Objects;
+using RevitLookup.Backend.Sessions;
 using RevitLookup.Backend.Tests.Inspection.Model;
-using RevitLookup.Backend.Threading;
-using RevitLookup.Contracts.Sessions;
 
 namespace RevitLookup.Backend.Tests.Desktop;
 
 /// <summary>
 ///     Represents a window process that shows the values of the requested objects.
 /// </summary>
-/// <param name="queue">The queue of the Revit thread.</param>
-/// <param name="model">The model with the objects.</param>
-internal sealed class FakeWindowProcess(RevitQueue queue, FakeRevitModel model) : IWindowProcess, IDisposable
+/// <param name="scopeFactory">The factory of the connections.</param>
+internal sealed class FakeWindowProcess(IServiceScopeFactory scopeFactory) : IWindowProcess, IDisposable
 {
+    private IServiceScope? _connection;
     private bool _isForegroundAllowed;
-    private OpenObjects<SampleDocument>? _objects;
-
-    /// <summary>
-    ///     Gets or initializes the function that creates the session of a connection.
-    /// </summary>
-    public required Func<ISession, OpenObjects<SampleDocument>, ISession> CreateSession { get; init; }
 
     /// <summary>
     ///     Gets or sets a value indicating whether the process fails before its connection.
@@ -53,7 +47,7 @@ internal sealed class FakeWindowProcess(RevitQueue queue, FakeRevitModel model) 
     /// <inheritdoc />
     public Task<bool> StartAsync(CancellationToken cancellationToken)
     {
-        if (_objects is not null)
+        if (_connection is not null)
         {
             return Task.FromResult(true);
         }
@@ -65,13 +59,15 @@ internal sealed class FakeWindowProcess(RevitQueue queue, FakeRevitModel model) 
             return Task.FromResult(false);
         }
 
-        var objects = new OpenObjects<SampleDocument>(queue, model);
-        CreateSession.Invoke(new FakeSession(), objects).WindowRequested += (_, request) =>
+        _connection = scopeFactory.CreateScope();
+        var objects = _connection.ServiceProvider.GetRequiredService<OpenObjects<SampleDocument>>();
+        var session = _connection.ServiceProvider.GetRequiredService<WindowSession<SampleDocument>>();
+        session.WindowRequested += (_, request) =>
         {
             Requests.Add((request.DocumentId, [..request.ObjectIds.Select(objectId => objects.Registry.Resolve(objectId).Value)], _isForegroundAllowed));
             _isForegroundAllowed = false;
         };
-        _objects = objects;
+        _connection.ServiceProvider.GetRequiredService<WindowOpener<SampleDocument>>().Connect(session);
 
         return Task.FromResult(true);
     }
@@ -87,8 +83,8 @@ internal sealed class FakeWindowProcess(RevitQueue queue, FakeRevitModel model) 
     /// </summary>
     public void Crash()
     {
-        _objects?.Dispose();
-        _objects = null;
+        _connection?.Dispose();
+        _connection = null;
     }
 
     /// <inheritdoc />

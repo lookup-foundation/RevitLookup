@@ -40,7 +40,7 @@ internal sealed class EmulatedSessionTests
     public async Task Initialize_RevitVersion_ReturnsItsCapabilities(int revitVersion, RevitCapability[] expectedCapabilities, CancellationToken cancellationToken)
     {
         // Arrange
-        using var addin = new EmulatedAddin(revitVersion, ModelSize.Medium, TimeProvider.System, NullLogger.Instance);
+        using var addin = new EmulatedAddin(revitVersion, ModelSize.Medium, TimeProvider.System, NullLoggerFactory.Instance);
         using var client = AddinClient.Open(addin.Connect(), NullLogger.Instance);
 
         // Act
@@ -64,7 +64,7 @@ internal sealed class EmulatedSessionTests
     public async Task Initialize_Theme_ReturnsBackgroundOfViews(int revitVersion, ThemeOption theme, string expectedColor, CancellationToken cancellationToken)
     {
         // Arrange
-        using var addin = new EmulatedAddin(revitVersion, ModelSize.Medium, TimeProvider.System, NullLogger.Instance);
+        using var addin = new EmulatedAddin(revitVersion, ModelSize.Medium, TimeProvider.System, NullLoggerFactory.Instance);
         addin.Revit.ThemeOption = theme;
         using var client = AddinClient.Open(addin.Connect(), NullLogger.Instance);
 

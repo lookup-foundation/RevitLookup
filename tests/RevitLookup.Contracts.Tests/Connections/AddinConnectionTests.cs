@@ -223,11 +223,11 @@ internal sealed class AddinConnectionTests
     [Test]
     [Arguments(true)]
     [Arguments(false)]
-    public async Task Completion_ClosedConnection_DisposesTheContracts(bool isClosedByClient, CancellationToken cancellationToken)
+    public async Task Completion_ClosedConnection_DisposesTheOwner(bool isClosedByClient, CancellationToken cancellationToken)
     {
         // Arrange
         var search = new FakeSearch();
-        using var connection = Connect(new AddinContracts { Session = new FakeSession(), Search = search });
+        using var connection = Connect(new AddinContracts { Session = new FakeSession(), Search = search, Owner = search });
 
         // Act
         if (isClosedByClient)

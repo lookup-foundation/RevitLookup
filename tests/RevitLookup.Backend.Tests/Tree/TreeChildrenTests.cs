@@ -13,8 +13,8 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using System.Runtime.CompilerServices;
+using Microsoft.Extensions.DependencyInjection;
 using RevitLookup.Backend.Tests.Inspection.Model;
-using RevitLookup.Backend.Tree;
 using RevitLookup.Contracts.Errors;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Tree;
@@ -224,9 +224,9 @@ internal sealed class TreeChildrenTests : IDisposable
     [MethodImpl(MethodImplOptions.NoInlining)]
     private WeakReference CreateAndDispose()
     {
-        using var tree = new RevitTree<SampleDocument>(_client.Connection.Objects, _client.Elements, new FakeEntryPoints());
+        using var connection = _client.Connection.Connect();
 
-        return new WeakReference(tree);
+        return new WeakReference(connection.ServiceProvider.GetRequiredService<ITree>());
     }
 
     private async Task<TreeRow> GetWallsAsync(CancellationToken cancellationToken)

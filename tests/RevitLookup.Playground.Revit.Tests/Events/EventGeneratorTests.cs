@@ -217,7 +217,7 @@ internal sealed class EventGeneratorTests
 
     private static EmulatedAddin CreateAddin()
     {
-        return new EmulatedAddin(revitVersion: 2027, ModelSize.Medium, TimeProvider.System, NullLogger.Instance);
+        return new EmulatedAddin(revitVersion: 2027, ModelSize.Medium, TimeProvider.System, NullLoggerFactory.Instance);
     }
 
     private static EmulatedEvent CreateEvent(string name)

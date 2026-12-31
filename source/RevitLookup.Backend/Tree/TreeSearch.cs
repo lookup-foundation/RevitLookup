@@ -25,15 +25,15 @@ namespace RevitLookup.Backend.Tree;
 ///     Represents the searches of one client and the rows of their results.
 /// </summary>
 /// <typeparam name="TDocument">The type of a document.</typeparam>
-/// <param name="objects">The open objects of the client.</param>
 /// <param name="finder">The finder of the matches.</param>
 /// <param name="rows">The factory of the rows.</param>
+/// <param name="documents">The documents of Revit.</param>
 /// <param name="entryPoints">The objects that the Revit API starts from.</param>
 /// <remarks>
 ///     <para>The parts of the last result don't repeat the search. The identifier of a row repeats the search of its text.</para>
 ///     <para>Only the Revit thread calls the methods.</para>
 /// </remarks>
-internal sealed class TreeSearch<TDocument>(OpenObjects<TDocument> objects, TreeFinder<TDocument> finder, RowFactory<TDocument> rows, IRevitEntryPoints entryPoints) where TDocument : class
+internal sealed class TreeSearch<TDocument>(TreeFinder<TDocument> finder, RowFactory<TDocument> rows, IRevitDocuments<TDocument> documents, IRevitEntryPoints entryPoints) where TDocument : class
 {
     private const string ElementTypesPart = "types";
     private const string RevitPart = "revit";
@@ -192,7 +192,7 @@ internal sealed class TreeSearch<TDocument>(OpenObjects<TDocument> objects, Tree
     {
         foreach (var entry in page.Select(entries))
         {
-            objects.Model.EnsureOpen(index.Document);
+            documents.EnsureOpen(index.Document);
 
             if (rows.CreateElement(entry, index, rowId, parentName: string.Empty, page.Batch) is { } row)
             {
@@ -214,6 +214,6 @@ internal sealed class TreeSearch<TDocument>(OpenObjects<TDocument> objects, Tree
 
     private string GetDocumentId(DocumentMatches<TDocument> matches)
     {
-        return objects.Model.GetDocumentId(matches.Index.Document);
+        return documents.GetDocumentId(matches.Index.Document);
     }
 }

@@ -12,10 +12,11 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using Microsoft.Extensions.DependencyInjection;
+using RevitLookup.Backend.Inspection.Members;
 using RevitLookup.Backend.Scripts;
 using RevitLookup.Backend.Tests.Inspection;
 using RevitLookup.Backend.Tests.Inspection.Model;
-using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Contracts.Inspection.Values;
 using TUnit.Assertions.Enums;
 
@@ -31,7 +32,7 @@ internal sealed class ObjectDumperTests : IDisposable
     public ObjectDumperTests()
     {
         SampleBuilding.AddTo(_client.Document);
-        _dumper = new ObjectDumper<SampleDocument>(_client.Objects, MaxItemCount, maxTextLength: 10);
+        _dumper = new ObjectDumper<SampleDocument>(_client.Objects, _client.Services.GetRequiredService<MemberReader<SampleDocument>>(), _client.Model, _client.Model, MaxItemCount, maxTextLength: 10);
     }
 
     [After(Test)]

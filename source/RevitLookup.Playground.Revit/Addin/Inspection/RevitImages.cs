@@ -15,7 +15,7 @@
 using System.Windows.Media.Imaging;
 using RevitLookup.Contracts.Inspection.Previews;
 
-namespace RevitLookup.Inspection.Values;
+namespace RevitLookup.Inspection.Previews;
 
 /// <summary>
 ///     Reads the images.

@@ -34,7 +34,7 @@ using RevitLookup.Desktop.Settings.CommandLine;
 using RevitLookup.Desktop.Settings.Mcp.Clients;
 using RevitLookup.Desktop.Windows;
 using RevitLookup.Desktop.Windows.Placement;
-using RevitLookup.Inspection.Members;
+using RevitLookup.Editing;
 using RevitLookup.Playground.Revit;
 using RevitLookup.Playground.Revit.Model.Elements;
 using RevitLookup.Playground.Revit.Model.Session;
@@ -143,7 +143,7 @@ internal sealed class ConnectedDesktop : IDisposable
     public static async Task<ConnectedDesktop> StartAsync(CancellationToken cancellationToken, int revitVersion = 2027, Action<ConnectedDesktop>? prepare = null, ModelSize modelSize = ModelSize.Medium, TimeProvider? timeProvider = null, EmulatedAddin? addin = null, ProductFolders? folders = null, bool isDirect = false)
     {
         timeProvider ??= TimeProvider.System;
-        var desktop = new ConnectedDesktop(addin ?? new EmulatedAddin(revitVersion, modelSize, timeProvider, NullLogger.Instance), timeProvider, folders, isDirect);
+        var desktop = new ConnectedDesktop(addin ?? new EmulatedAddin(revitVersion, modelSize, timeProvider, NullLoggerFactory.Instance), timeProvider, folders, isDirect);
         prepare?.Invoke(desktop);
 
         await desktop._host.StartAsync(cancellationToken);
@@ -382,7 +382,7 @@ internal sealed class ConnectedDesktop : IDisposable
     /// <param name="value">The value.</param>
     public void Change(SampleElement element, string memberName, object value)
     {
-        Addin.Revit.Run(() => MemberTransaction.Run(element.Document.Object, "Modify element attributes", () =>
+        Addin.Revit.Run(() => new RevitTransactions().RunInTransaction(element.Document.Object, "Modify element attributes", () =>
         {
             element.Set(value, memberName);
 

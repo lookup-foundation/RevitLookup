@@ -13,9 +13,9 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using BenchmarkDotNet.Attributes;
-using RevitLookup.Backend.Inspection;
+using Microsoft.Extensions.DependencyInjection;
+using RevitLookup.Backend.Inspection.Elements;
 using RevitLookup.Backend.Inspection.Objects;
-using RevitLookup.Backend.Threading;
 using RevitLookup.Backend.Tree;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Tree;
@@ -51,13 +51,14 @@ public class ReadTreeBenchmarks
     private const int ElementCount = 300_000;
 
     private readonly SampleDocument _document = SampleElements.CreateDocument(ElementCount);
-    private readonly RevitQueue _queue = new(new ImmediateRevitThread(), TimeProvider.System);
+    private IServiceScope _connection = null!;
     private SampleElements _elements = null!;
     private string _elementId = null!;
     private IReadOnlyList<string> _elementIds = null!;
-    private RevitInspection<SampleDocument> _inspection = null!;
-    private OpenObjects<SampleDocument> _objects = null!;
+    private IInspection _inspection = null!;
+    private ObjectRegistry<SampleDocument> _registry = null!;
     private string _sequenceId = null!;
+    private ServiceProvider _services = null!;
     private RevitTree<SampleDocument> _tree = null!;
     private string _typeRowId = null!;
 
@@ -67,8 +68,10 @@ public class ReadTreeBenchmarks
     [GlobalSetup]
     public async Task ReadAsync()
     {
-        _elements = new SampleElements(_document);
-        _objects = new OpenObjects<SampleDocument>(_queue, new SampleModel(_document));
+        _services = new ServiceCollection().AddSampleRevit(_document).AddBackend<SampleDocument>().BuildServiceProvider();
+        _elements = (SampleElements)_services.GetRequiredService<IRevitElements<SampleDocument>>();
+        _connection = _services.CreateScope();
+        _registry = _connection.ServiceProvider.GetRequiredService<ObjectRegistry<SampleDocument>>();
         _tree = CreateTree();
 
         var categories = await ReadGroupsAsync(_tree, TreeGrouping.Category);
@@ -79,8 +82,8 @@ public class ReadTreeBenchmarks
         elements = await _tree.GetChildrenAsync(new GetChildrenRequest { RowId = _typeRowId, Skip = 0, Take = 1_000 }, CancellationToken.None);
         _elementIds = [..elements.Rows.Select(static row => row.ObjectId!)];
 
-        _inspection = new RevitInspection<SampleDocument>(_objects, TimeProvider.System);
-        _sequenceId = _objects.Registry.Add(new InspectedSource<SampleDocument>(_document.Elements.Select(static element => element), _document, "Elements"));
+        _inspection = _connection.ServiceProvider.GetRequiredService<IInspection>();
+        _sequenceId = _registry.Add(new InspectedSource<SampleDocument>(_document.Elements.Select(static element => element), _document, "Elements"));
         await ReadSequence();
     }
 
@@ -91,8 +94,8 @@ public class ReadTreeBenchmarks
     public void Release()
     {
         _tree.Dispose();
-        _inspection.Dispose();
-        _queue.Dispose();
+        _connection.Dispose();
+        _services.Dispose();
     }
 
     /// <summary>
@@ -173,7 +176,7 @@ public class ReadTreeBenchmarks
     public async Task<int> ReadSequence()
     {
         var items = await _inspection.GetItemsAsync(new GetItemsRequest { ObjectId = _sequenceId }, CancellationToken.None);
-        _objects.Registry.Release(items.ObjectIds);
+        _registry.Release(items.ObjectIds);
 
         return items.ObjectIds.Count;
     }
@@ -194,13 +197,13 @@ public class ReadTreeBenchmarks
     private async Task<TreeRows> ReleaseAsync(Task<TreeRows> response)
     {
         var rows = await response;
-        _objects.Registry.Release(rows.Rows.Select(static row => row.ObjectId).OfType<string>());
+        _registry.Release(rows.Rows.Select(static row => row.ObjectId).OfType<string>());
 
         return rows;
     }
 
     private RevitTree<SampleDocument> CreateTree()
     {
-        return new RevitTree<SampleDocument>(_objects, _elements, new SampleEntryPoints());
+        return ActivatorUtilities.CreateInstance<RevitTree<SampleDocument>>(_connection.ServiceProvider);
     }
 }

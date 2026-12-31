@@ -26,6 +26,8 @@ namespace RevitLookup.Backend.Selection;
 /// <typeparam name="TDocument">The type of a document.</typeparam>
 internal sealed class RevitSelection<TDocument> : ISelection, IDisposable where TDocument : class
 {
+    private readonly IRevitDocuments<TDocument> _documents;
+
     /// <summary>
     ///     The cancellation of the last read selection of each document.
     /// </summary>
@@ -43,10 +45,12 @@ internal sealed class RevitSelection<TDocument> : ISelection, IDisposable where 
     ///     Initializes a new instance of the <see cref="RevitSelection{TDocument}" /> class.
     /// </summary>
     /// <param name="objects">The open objects of the client.</param>
+    /// <param name="documents">The documents of Revit.</param>
     /// <param name="selection">The selection in the window of Revit.</param>
-    public RevitSelection(OpenObjects<TDocument> objects, IRevitSelection<TDocument> selection)
+    public RevitSelection(OpenObjects<TDocument> objects, IRevitDocuments<TDocument> documents, IRevitSelection<TDocument> selection)
     {
         _objects = objects;
+        _documents = documents;
         _selection = selection;
         _selection.Changed += OnSelectionChanged;
     }
@@ -101,7 +105,7 @@ internal sealed class RevitSelection<TDocument> : ISelection, IDisposable where 
 
     private void OnSelectionChanged(object? sender, SelectedReferences<TDocument> selection)
     {
-        var documentId = _objects.Model.GetDocumentId(selection.Document);
+        var documentId = _documents.GetDocumentId(selection.Document);
         var change = new CancellationTokenSource();
 
         if (_lastChanges.TryGetValue(documentId, out var previousChange))
@@ -128,7 +132,7 @@ internal sealed class RevitSelection<TDocument> : ISelection, IDisposable where 
 
     private IEnumerable<PickObjectResult?> Open(InspectedSource<TDocument> source, ObjectBatch<TDocument> batch)
     {
-        _objects.Model.EnsureExists(source);
+        _objects.Registry.EnsureExists(source);
 
         yield return new PickObjectResult { ObjectId = batch.Add(source) };
     }
@@ -137,7 +141,7 @@ internal sealed class RevitSelection<TDocument> : ISelection, IDisposable where 
     {
         foreach (var source in sources)
         {
-            _objects.Model.EnsureExists(source);
+            _objects.Registry.EnsureExists(source);
         }
 
         yield return new SelectionState { DocumentId = documentId, ObjectIds = [..sources.Select(batch.Add)] };
@@ -149,7 +153,7 @@ internal sealed class RevitSelection<TDocument> : ISelection, IDisposable where 
 
         foreach (var reference in selection.References)
         {
-            _objects.Model.EnsureOpen(selection.Document);
+            _documents.EnsureOpen(selection.Document);
 
             if (_selection.FindObject(selection.Document, reference) is { } source)
             {
@@ -179,7 +183,7 @@ internal sealed class RevitSelection<TDocument> : ISelection, IDisposable where 
             yield return null;
         }
 
-        if (objectIds.Count == 0 && _objects.Model.ActiveDocument is { } activeDocument)
+        if (objectIds.Count == 0 && _documents.ActiveDocument is { } activeDocument)
         {
             apply.Invoke(new SelectedReferences<TDocument>(activeDocument, []));
         }
@@ -188,7 +192,7 @@ internal sealed class RevitSelection<TDocument> : ISelection, IDisposable where 
         {
             foreach (var documentSelections in selections.GroupBy(static selection => selection.References.Document))
             {
-                _objects.Model.EnsureOpen(documentSelections.Key);
+                _documents.EnsureOpen(documentSelections.Key);
                 _sentSources = [..documentSelections.Select(static selection => selection.Source)];
                 apply.Invoke(new SelectedReferences<TDocument>(documentSelections.Key, [..documentSelections.SelectMany(static selection => selection.References.References)]));
             }

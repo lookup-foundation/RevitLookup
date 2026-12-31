@@ -12,7 +12,6 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using LookupEngine.Descriptors;
 using RevitLookup.Backend.Inspection.Members;
 using RevitLookup.Backend.Inspection.Values;
 using RevitLookup.Backend.Tests.Inspection.Model;
@@ -46,7 +45,8 @@ internal sealed class ValueTextTests
     {
         // Arrange
         var date = new DateTime(2027, 2, 8, 10, 10, 0, kind).AddTicks(ticks);
-        var parser = new ArgumentParser<SampleDocument>(new FakeRevitModel(SystemDescriptors.Default));
+        var model = new FakeRevitModel();
+        var parser = new ArgumentParser<SampleDocument>(model, model);
 
         // Act
         var text = ValueText.Format(date);
