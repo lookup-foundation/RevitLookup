@@ -12,9 +12,9 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using RevitLookup.Contracts.Tools;
+using RevitLookup.Contracts.Modules;
 
-namespace RevitLookup.Playground.Revit.Model.Tools;
+namespace RevitLookup.Playground.Revit.Model.Modules;
 
 /// <summary>
 ///     Creates the assemblies that Revit, its runtime, and the add-ins load.

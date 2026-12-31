@@ -12,27 +12,20 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-namespace RevitLookup.Contracts.Tools;
+namespace RevitLookup.Contracts.Identifiers;
 
 /// <summary>
-///     Represents the files that contain the settings of the running Revit.
+///     Represents a class of the Revit API with identifiers.
 /// </summary>
-/// <remarks>Each file can be missing.</remarks>
-public sealed record RevitConfiguration
+public sealed record IdentifierClass
 {
     /// <summary>
-    ///     Gets or initializes the path of <c>Revit.ini</c> of the user.
+    ///     Gets or initializes the name of the class, for example <c>BuiltInParameter</c> or <c>UnitTypeId</c>.
     /// </summary>
-    public required string Path { get; init; }
+    public required string Name { get; init; }
 
     /// <summary>
-    ///     Gets or initializes the path of <c>Revit.ini</c> that Revit copies for a new user.
+    ///     Gets or initializes the identifiers in the order of the class. Two names can have the same value.
     /// </summary>
-    public required string DefaultPath { get; init; }
-
-    /// <summary>
-    ///     Gets or initializes the path of the journal that the running Revit writes.
-    /// </summary>
-    /// <remarks>The folder contains the journals of the previous starts.</remarks>
-    public required string JournalPath { get; init; }
+    public required IReadOnlyList<ApiIdentifier> Identifiers { get; init; }
 }

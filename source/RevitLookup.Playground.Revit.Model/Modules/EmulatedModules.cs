@@ -16,7 +16,12 @@ using RevitLookup.Backend.Inspection.Actions;
 using RevitLookup.Backend.Inspection.Identifiers;
 using RevitLookup.Backend.Inspection.Objects;
 using RevitLookup.Backend.Tools;
+using RevitLookup.Contracts.Identifiers;
+using RevitLookup.Contracts.Inspection;
+using RevitLookup.Contracts.Modules;
+using RevitLookup.Contracts.Sessions;
 using RevitLookup.Contracts.Tools;
+using RevitLookup.Playground.Revit.Model.Modules;
 using RevitLookup.Playground.Revit.Model.Sessions;
 
 namespace RevitLookup.Playground.Revit.Model.Tools;

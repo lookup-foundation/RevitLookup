@@ -14,9 +14,9 @@
 
 using System.IO;
 using Autodesk.Revit.ApplicationServices;
-using RevitLookup.Contracts.Tools;
+using RevitLookup.Contracts.Sessions;
 
-namespace RevitLookup.Tools;
+namespace RevitLookup.Sessions;
 
 /// <summary>
 ///     Contains extension members for <see cref="ControlledApplication" />.

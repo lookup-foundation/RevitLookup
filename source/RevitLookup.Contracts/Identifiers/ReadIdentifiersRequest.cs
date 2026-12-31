@@ -12,15 +12,15 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-namespace RevitLookup.Contracts.Tools;
+namespace RevitLookup.Contracts.Identifiers;
 
 /// <summary>
-///     Represents the identifiers of the Revit API.
+///     Represents the class whose identifiers the client reads.
 /// </summary>
-public sealed record GetIdentifiersResult
+public sealed record ReadIdentifiersRequest
 {
     /// <summary>
-    ///     Gets or initializes the classes: <c>BuiltInParameter</c>, <c>BuiltInCategory</c>, and each class with the properties of the type <c>ForgeTypeId</c>.
+    ///     Gets or initializes the name of the class.
     /// </summary>
-    public required IReadOnlyList<IdentifierClass> Classes { get; init; }
+    public required string Class { get; init; }
 }

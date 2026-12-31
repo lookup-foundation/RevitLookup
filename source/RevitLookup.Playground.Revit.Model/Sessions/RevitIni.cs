@@ -14,7 +14,7 @@
 
 using System.Text;
 
-namespace RevitLookup.Playground.Revit.Model.Tools;
+namespace RevitLookup.Playground.Revit.Model.Sessions;
 
 /// <summary>
 ///     Creates the settings of the emulated Revit and the texts of the files that contain them.

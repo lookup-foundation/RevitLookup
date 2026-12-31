@@ -12,25 +12,27 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-namespace RevitLookup.Contracts.Tools;
+namespace RevitLookup.Contracts.Sessions;
 
 /// <summary>
-///     Represents a value of <c>BuiltInParameter</c> or <c>BuiltInCategory</c>, or a <c>ForgeTypeId</c> of the Revit API.
+///     Represents the files that contain the settings of the running Revit.
 /// </summary>
-public sealed record ApiIdentifier
+/// <remarks>Each file can be missing.</remarks>
+public sealed record RevitConfiguration
 {
     /// <summary>
-    ///     Gets or initializes the name in the class, for example <c>ALL_MODEL_MARK</c> or <c>Boolean.YesNo</c>.
+    ///     Gets or initializes the path of <c>Revit.ini</c> of the user.
     /// </summary>
-    public required string Name { get; init; }
+    public required string Path { get; init; }
 
     /// <summary>
-    ///     Gets or initializes the number of an enumeration value or the text of a <c>ForgeTypeId</c>, or <see langword="null" /> if Revit didn't return the text.
+    ///     Gets or initializes the path of <c>Revit.ini</c> that Revit copies for a new user.
     /// </summary>
-    public string? Value { get; init; }
+    public required string DefaultPath { get; init; }
 
     /// <summary>
-    ///     Gets or initializes the name in the language of Revit, or <see langword="null" /> if Revit didn't return a name.
+    ///     Gets or initializes the path of the journal that the running Revit writes.
     /// </summary>
-    public string? Label { get; init; }
+    /// <remarks>The folder contains the journals of the previous starts.</remarks>
+    public required string JournalPath { get; init; }
 }

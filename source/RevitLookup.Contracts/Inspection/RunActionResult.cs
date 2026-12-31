@@ -12,7 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-namespace RevitLookup.Contracts.Tools;
+namespace RevitLookup.Contracts.Inspection;
 
 /// <summary>
 ///     Represents a completed command.

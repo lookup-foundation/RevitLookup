@@ -13,7 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using Microsoft.Extensions.Logging;
-using RevitLookup.Contracts.Tools;
+using RevitLookup.Contracts.Sessions;
 using RevitLookup.Desktop.RevitIni.Format;
 
 namespace RevitLookup.Desktop.RevitIni.Defaults;

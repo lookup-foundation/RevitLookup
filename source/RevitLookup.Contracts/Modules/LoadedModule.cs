@@ -12,7 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-namespace RevitLookup.Contracts.Tools;
+namespace RevitLookup.Contracts.Modules;
 
 /// <summary>
 ///     Represents an assembly of the Revit process.

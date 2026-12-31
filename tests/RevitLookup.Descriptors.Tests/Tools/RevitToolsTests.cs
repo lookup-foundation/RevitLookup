@@ -14,7 +14,6 @@
 
 using Autodesk.Revit.UI;
 using RevitLookup.Contracts.Inspection;
-using RevitLookup.Contracts.Tools;
 using RevitLookup.Inspection.Objects;
 
 namespace RevitLookup.Descriptors.Tests.Tools;

@@ -12,6 +12,10 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using RevitLookup.Contracts.Identifiers;
+using RevitLookup.Contracts.Inspection;
+using RevitLookup.Contracts.Modules;
+using RevitLookup.Contracts.Sessions;
 using RevitLookup.Contracts.Tools;
 
 namespace RevitLookup.Desktop.Tests;

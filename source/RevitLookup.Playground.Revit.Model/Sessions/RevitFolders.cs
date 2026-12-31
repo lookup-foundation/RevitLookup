@@ -13,9 +13,9 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using System.Text;
-using RevitLookup.Contracts.Tools;
+using RevitLookup.Contracts.Sessions;
 
-namespace RevitLookup.Playground.Revit.Model.Tools;
+namespace RevitLookup.Playground.Revit.Model.Sessions;
 
 /// <summary>
 ///     Represents the folders of the emulated Revit with its settings and journals.

@@ -15,6 +15,10 @@
 using System.Text;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
+using RevitLookup.Contracts.Identifiers;
+using RevitLookup.Contracts.Inspection;
+using RevitLookup.Contracts.Modules;
+using RevitLookup.Contracts.Sessions;
 using RevitLookup.Contracts.Tools;
 using RevitLookup.Desktop.RevitIni;
 using RevitLookup.Desktop.RevitIni.Format;

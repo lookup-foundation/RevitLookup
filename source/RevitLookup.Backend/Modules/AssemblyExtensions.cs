@@ -13,12 +13,12 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using System.Reflection;
-using RevitLookup.Contracts.Tools;
+using RevitLookup.Contracts.Modules;
 #if NET
 using System.Runtime.Loader;
 #endif
 
-namespace RevitLookup.Backend.Tools;
+namespace RevitLookup.Backend.Modules;
 
 /// <summary>
 ///     Contains extension members for <see cref="Assembly" />.

@@ -12,27 +12,25 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-namespace RevitLookup.Playground.Revit.Model.Tools;
+namespace RevitLookup.Contracts.Identifiers;
 
 /// <summary>
-///     Represents an entry of the settings of the emulated Revit.
+///     Represents a value of <c>BuiltInParameter</c> or <c>BuiltInCategory</c>, or a <c>ForgeTypeId</c> of the Revit API.
 /// </summary>
-/// <param name="Section">The name of the section.</param>
-/// <param name="Name">The name of the entry.</param>
-internal sealed record SampleSetting(string Section, string Name)
+public sealed record ApiIdentifier
 {
     /// <summary>
-    ///     Gets or initializes the value in the file of the user, or <see langword="null" /> if the file doesn't contain the entry.
+    ///     Gets or initializes the name in the class, for example <c>ALL_MODEL_MARK</c> or <c>Boolean.YesNo</c>.
+    /// </summary>
+    public required string Name { get; init; }
+
+    /// <summary>
+    ///     Gets or initializes the number of an enumeration value or the text of a <c>ForgeTypeId</c>, or <see langword="null" /> if Revit didn't return the text.
     /// </summary>
     public string? Value { get; init; }
 
     /// <summary>
-    ///     Gets or initializes the value of a new installation, or <see langword="null" /> if Revit creates the entry later.
+    ///     Gets or initializes the name in the language of Revit, or <see langword="null" /> if Revit didn't return a name.
     /// </summary>
-    public string? DefaultValue { get; init; }
-
-    /// <summary>
-    ///     Gets or initializes a value indicating whether a semicolon disables the entry in the file of the user.
-    /// </summary>
-    public bool IsDisabled { get; init; }
+    public string? Label { get; init; }
 }

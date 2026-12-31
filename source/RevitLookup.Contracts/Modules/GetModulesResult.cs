@@ -12,20 +12,15 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-namespace RevitLookup.Contracts.Tools;
+namespace RevitLookup.Contracts.Modules;
 
 /// <summary>
-///     Represents a run of a command.
+///     Represents the assemblies of the Revit process.
 /// </summary>
-public sealed record RunActionRequest
+public sealed record GetModulesResult
 {
     /// <summary>
-    ///     Gets or initializes the identifier of the object.
+    ///     Gets or initializes the assemblies in the order in which the process loaded them.
     /// </summary>
-    public required string ObjectId { get; init; }
-
-    /// <summary>
-    ///     Gets or initializes the <see cref="Inspection.ObjectAction.Id" /> of the command.
-    /// </summary>
-    public required string ActionId { get; init; }
+    public required IReadOnlyList<LoadedModule> Modules { get; init; }
 }

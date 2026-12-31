@@ -44,7 +44,6 @@ using RevitLookup.Inspection.Values;
 using RevitLookup.Selection;
 using RevitLookup.Sessions;
 using RevitLookup.Threading;
-using RevitLookup.Tools;
 #if REVIT2025_OR_GREATER
 using RevitLookup.Backend.Scripts;
 using RevitLookup.Scripts;

@@ -12,15 +12,20 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-namespace RevitLookup.Contracts.Tools;
+namespace RevitLookup.Contracts.Inspection;
 
 /// <summary>
-///     Represents the class whose identifiers the client reads.
+///     Represents a run of a command.
 /// </summary>
-public sealed record ReadIdentifiersRequest
+public sealed record RunActionRequest
 {
     /// <summary>
-    ///     Gets or initializes the name of the class.
+    ///     Gets or initializes the identifier of the object.
     /// </summary>
-    public required string Class { get; init; }
+    public required string ObjectId { get; init; }
+
+    /// <summary>
+    ///     Gets or initializes the <see cref="Inspection.ObjectAction.Id" /> of the command.
+    /// </summary>
+    public required string ActionId { get; init; }
 }

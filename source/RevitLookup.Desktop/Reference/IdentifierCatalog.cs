@@ -13,6 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using Microsoft.Extensions.Logging;
+using RevitLookup.Contracts.Identifiers;
 using RevitLookup.Contracts.Tools;
 using RevitLookup.Desktop.Sessions;
 using StreamJsonRpc;

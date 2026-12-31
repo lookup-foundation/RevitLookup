@@ -13,6 +13,10 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using PolyType;
+using RevitLookup.Contracts.Identifiers;
+using RevitLookup.Contracts.Inspection;
+using RevitLookup.Contracts.Modules;
+using RevitLookup.Contracts.Sessions;
 using StreamJsonRpc;
 
 namespace RevitLookup.Contracts.Tools;
