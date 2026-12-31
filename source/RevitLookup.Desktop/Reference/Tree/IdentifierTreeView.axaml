@@ -33,6 +33,7 @@
             x:Name="Tree"
             Margin="4,4,0,0"
             AutomationProperties.Name="Tree"
+            ui:StickyRows.IsEnabled="True"
             Focusable="True"
             IsTabStop="False"
             IsVisible="{Binding !HasNoMatches}"

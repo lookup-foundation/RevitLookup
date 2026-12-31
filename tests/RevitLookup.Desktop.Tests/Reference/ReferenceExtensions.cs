@@ -104,13 +104,13 @@ internal static class ReferenceExtensions
         }
 
         /// <summary>
-        ///     Finds the visible row of the tree.
+        ///     Finds the visible row of the tree in its own place.
         /// </summary>
         /// <param name="name">The name in the row.</param>
         /// <returns>The row.</returns>
         public TreeDataGridRow FindNodeRow(string name)
         {
-            return window.FindVisible<TreeDataGridRow>().First(row => row.Model is IdentifierNode node && node.Name == name);
+            return window.FindTreeRows().First(row => row.Model is IdentifierNode node && node.Name == name);
         }
 
         /// <summary>

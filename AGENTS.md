@@ -141,7 +141,7 @@ Never change the following identifiers:
 * `tests/RevitLookup.Playground.GitHub.Tests` — the routes of the emulated GitHub, its errors, and its settings.
 * `tests/RevitLookup.Playground.Revit.Tests` — the sample classes, the generated model, the contracts of the emulator, and the control panel.
 * `tests/RevitLookup.Contracts.Benchmarks` — the speed of the contracts.
-* `tests/RevitLookup.Desktop.Benchmarks` — the time to draw a mesh in the details and the preview of a shape in the settings, the time between a response of Revit and the next frame of the profiler, the time to open the large model of the emulator, and the time and the memory of a set of 300,000 objects.
+* `tests/RevitLookup.Desktop.Benchmarks` — the time to draw a mesh in the details and the preview of a shape in the settings, the time between a response of Revit and the next frame of the profiler, the time to open the large model of the emulator, the time to scroll the tree of this model, and the time and the memory of a set of 300,000 objects.
 * `tests/Build.Tests` — the versions, the manifests, and the release notes of the build pipeline, and the conditions that stop a release.
 * `tests/Installer.Msi.Tests` — the identity, the folders, and the features of the MSI packages, and the tables and the installation of real packages on Windows.
 * `tests/Installer.Msi.Abstractions.Tests` — the manifest, the names of the packages, and the product version.

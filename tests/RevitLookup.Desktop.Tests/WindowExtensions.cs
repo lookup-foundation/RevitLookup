@@ -128,6 +128,24 @@ internal static class WindowExtensions
         }
 
         /// <summary>
+        ///     Finds the rows of the visible tree in their own places.
+        /// </summary>
+        /// <returns>The controls of the rows. The parents at the top of the tree cover the other rows.</returns>
+        public IEnumerable<TreeDataGridRow> FindTreeRows()
+        {
+            return window.FindVisible<TreeDataGridRow>().Where(static row => row.GetVisualParent() is TreeDataGridRowsPresenter rows && rows.Clip?.Bounds.Intersects(row.Bounds) != false);
+        }
+
+        /// <summary>
+        ///     Finds the parents that the visible tree shows at its top.
+        /// </summary>
+        /// <returns>The controls of the rows from the top to the bottom.</returns>
+        public IEnumerable<TreeDataGridRow> FindStickyTreeRows()
+        {
+            return window.FindVisible<TreeDataGridRow>().Where(static row => row.GetVisualParent() is not TreeDataGridRowsPresenter).OrderBy(row => window.GetPlace(row).Y);
+        }
+
+        /// <summary>
         ///     Finds the texts at the places of the visible bars.
         /// </summary>
         /// <returns>The texts that a person sees through a <see cref="Skeleton" />.</returns>
