@@ -54,21 +54,28 @@ internal sealed class TelemetryEndpoint : IDisposable
     }
 
     /// <summary>
-    ///     Waits for the next records of a log.
+    ///     Waits for the records that contain a message.
     /// </summary>
+    /// <param name="message">The text of the message.</param>
     /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
     /// <returns>
     ///     A task that represents the asynchronous wait.
     ///     The task result contains the path of the request and its body, in which the names and the messages are readable.
     /// </returns>
-    public async Task<(string Path, string Body)> ReceiveAsync(CancellationToken cancellationToken)
+    public async Task<(string Path, string Body)> ReceiveAsync(string message, CancellationToken cancellationToken)
     {
-        var context = await _listener.GetContextAsync().WaitAsync(cancellationToken);
-        using var reader = new StreamReader(context.Request.InputStream, Encoding.UTF8);
-        var body = await reader.ReadToEndAsync(cancellationToken);
-        context.Response.Close();
+        while (true)
+        {
+            var context = await _listener.GetContextAsync().WaitAsync(cancellationToken);
+            using var reader = new StreamReader(context.Request.InputStream, Encoding.UTF8);
+            var body = await reader.ReadToEndAsync(cancellationToken);
+            context.Response.Close();
 
-        return (context.Request.Url!.AbsolutePath, body);
+            if (body.Contains(message))
+            {
+                return (context.Request.Url!.AbsolutePath, body);
+            }
+        }
     }
 
     /// <inheritdoc />

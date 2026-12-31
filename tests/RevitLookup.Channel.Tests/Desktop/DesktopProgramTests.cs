@@ -86,7 +86,7 @@ internal sealed class DesktopProgramTests
         // Act
         await RunAsync(new FakeSession(), async server =>
         {
-            records = await telemetry.ReceiveAsync(cancellationToken);
+            records = await telemetry.ReceiveAsync("Connected to Revit", cancellationToken);
             server.Dispose();
         }, cancellationToken, telemetry);
 
@@ -95,7 +95,6 @@ internal sealed class DesktopProgramTests
         {
             await Assert.That(records.Path).IsEqualTo("/v1/logs");
             await Assert.That(records.Body).Contains("revit-addin-2027-desktop");
-            await Assert.That(records.Body).Contains("Connected to Revit");
         }
     }
 
