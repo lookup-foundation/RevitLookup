@@ -276,7 +276,7 @@ internal sealed class SearchPositionTests
     /// </returns>
     private static async Task<MainWindow> OpenScrolledTreeAsync(ConnectedDesktop desktop, CancellationToken cancellationToken)
     {
-        var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Addin.Revit.Session.Document!.GetElements("Materials")[0]);
+        var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Addin.Revit.Session.ActiveDocument!.GetElements("Materials")[0]);
         await window.WaitForObjectAsync(cancellationToken);
 
         var tree = window.Explorer.Tree;

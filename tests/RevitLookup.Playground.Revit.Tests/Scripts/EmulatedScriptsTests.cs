@@ -45,7 +45,7 @@ internal sealed class EmulatedScriptsTests : IDisposable
         (_server, _client) = Connect(_addin);
     }
 
-    private string? Comments => _addin.Revit.Run(() => _addin.Revit.Session.Document!.FindElement(Wall)!.Parameters.Single(static parameter => parameter.Name == ParameterName).ValueText);
+    private string? Comments => _addin.Revit.Run(() => _addin.Revit.Session.ActiveDocument!.FindElement(Wall)!.Parameters.Single(static parameter => parameter.Name == ParameterName).ValueText);
 
     [Before(Test)]
     public async Task InitializeAsync(CancellationToken cancellationToken)

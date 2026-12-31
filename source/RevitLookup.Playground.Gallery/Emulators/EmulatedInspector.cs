@@ -56,7 +56,7 @@ internal sealed partial class EmulatedInspector(EmulatedDesktop desktop) : Obser
     /// <returns>A task that represents the request.</returns>
     public Task OpenCategoryAsync(string category, ComparisonLayout layout, CancellationToken cancellationToken)
     {
-        return OpenAsync(desktop.Addin.Revit.Session.Document!.GetElements(category).Select(static element => $"{element.Id}"), layout, cancellationToken);
+        return OpenAsync(desktop.Addin.Revit.Session.ActiveDocument!.GetElements(category).Select(static element => $"{element.Id}"), layout, cancellationToken);
     }
 
     /// <summary>

@@ -116,7 +116,7 @@ internal sealed class ArgumentParserTests : IDisposable
     public async Task TryParse_Text_RequiresNotationOfType(Type type, string text, string? expectedError)
     {
         // Arrange
-        var document = _addin.Revit.Session.Document!.Object;
+        var document = _addin.Revit.Session.ActiveDocument!.Object;
 
         // Act
         var error = _addin.Revit.Run(() => _parser.TryParse(text, type, document, out _) ? null : _parser.DescribeError(text, type, document));
@@ -140,7 +140,7 @@ internal sealed class ArgumentParserTests : IDisposable
     public async Task TryParse_UniqueId_ReturnsElement()
     {
         // Arrange
-        var wall = _addin.Revit.Session.Document!.Walls[0];
+        var wall = _addin.Revit.Session.ActiveDocument!.Walls[0];
 
         // Act
         var element = _addin.Revit.Run(() => _parser.TryParse(wall.UniqueId, typeof(Element), wall.Document.Object, out var value) ? value : null);

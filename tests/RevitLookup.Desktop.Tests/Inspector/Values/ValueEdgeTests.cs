@@ -37,7 +37,7 @@ internal sealed class ValueEdgeTests
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-        var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Addin.Revit.Session.Document!.GetElements("Materials")[0]);
+        var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Addin.Revit.Session.ActiveDocument!.GetElements("Materials")[0]);
 
         // Act
         window.Resize(width: 1400, height: 2400);

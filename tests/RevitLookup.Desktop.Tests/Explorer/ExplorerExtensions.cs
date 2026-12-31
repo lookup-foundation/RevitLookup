@@ -189,7 +189,7 @@ internal static class ExplorerExtensions
         /// <returns>The element.</returns>
         public SampleElement FindElement(ExplorerRow row)
         {
-            return desktop.Addin.Revit.Session.Document!.FindElement(long.Parse(row.Description!, CultureInfo.InvariantCulture))!;
+            return desktop.Addin.Revit.Session.ActiveDocument!.FindElement(long.Parse(row.Description!, CultureInfo.InvariantCulture))!;
         }
     }
 }

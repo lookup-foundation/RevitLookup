@@ -189,7 +189,7 @@ internal sealed class DetailsFrameTests
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider, isDirect: true);
         var window = await OpenWallAsync(desktop, cancellationToken);
-        var elements = desktop.Addin.Revit.Session.Document!.GetElements(category).Where(element => element.PreviewKind == previewKind).ToArray();
+        var elements = desktop.Addin.Revit.Session.ActiveDocument!.GetElements(category).Where(element => element.PreviewKind == previewKind).ToArray();
         var objectReader = desktop.GetService<ObjectReader>();
         var previousObject = await objectReader.OpenAsync($"{elements[1].Id}", documentId: null, cancellationToken);
         var nextObject = await objectReader.OpenAsync($"{elements[0].Id}", documentId: null, cancellationToken);

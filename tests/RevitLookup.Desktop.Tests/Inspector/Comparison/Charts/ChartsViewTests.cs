@@ -192,7 +192,7 @@ internal sealed class ChartsViewTests
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-        var levels = desktop.Addin.Revit.Session.Document!.GetElements("Levels");
+        var levels = desktop.Addin.Revit.Session.ActiveDocument!.GetElements("Levels");
         var window = await desktop.RequestWindowAsync(cancellationToken, levels[0], levels[1]);
         await window.WaitForSetAsync(objectCount: 2, cancellationToken);
 
@@ -211,7 +211,7 @@ internal sealed class ChartsViewTests
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-        var door = desktop.Addin.Revit.Session.Document!.GetElements("Doors")[0];
+        var door = desktop.Addin.Revit.Session.ActiveDocument!.GetElements("Doors")[0];
 
         // Act
         var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0], door);

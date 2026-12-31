@@ -48,7 +48,7 @@ internal sealed class EmptyProjectTests
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, modelSize: ModelSize.Empty);
-        var document = desktop.Addin.Revit.Session.Document!;
+        var document = desktop.Addin.Revit.Session.ActiveDocument!;
         object item = isView ? document.ActiveView : document.Object;
 
         // Act

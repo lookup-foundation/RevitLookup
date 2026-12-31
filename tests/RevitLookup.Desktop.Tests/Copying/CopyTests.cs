@@ -71,7 +71,7 @@ internal sealed class CopyTests
         const int rowCount = 5_000;
 
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-        var window = await desktop.RequestWindowAsync(cancellationToken, [..desktop.Addin.Revit.Session.Document!.Elements.Take(rowCount)]);
+        var window = await desktop.RequestWindowAsync(cancellationToken, [..desktop.Addin.Revit.Session.ActiveDocument!.Elements.Take(rowCount)]);
         await SelectAllObjectsAsync(window, cancellationToken);
 
         // Act
@@ -150,7 +150,7 @@ internal sealed class CopyTests
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var completeText = string.Join('\n', Enumerable.Range(1, 1000).Select(number => $"Line {number}"));
-        var project = ProjectElement.GetInformation(desktop.Addin.Revit.Session.Document!);
+        var project = ProjectElement.GetInformation(desktop.Addin.Revit.Session.ActiveDocument!);
         desktop.Change(project, "Address", completeText);
         var window = await desktop.RequestWindowAsync(cancellationToken, project);
         window.Resize(1400, 2400);
@@ -290,8 +290,8 @@ internal sealed class CopyTests
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-        var link = desktop.Addin.Revit.Session.Document!.GetElements("RVT Links")[0];
-        var linkedWall = desktop.Addin.Revit.Session.Document.GetLinkedDocument(link)!.GetElements("Walls")[0];
+        var link = desktop.Addin.Revit.Session.ActiveDocument!.GetElements("RVT Links")[0];
+        var linkedWall = desktop.Addin.Revit.Session.ActiveDocument.GetLinkedDocument(link)!.GetElements("Walls")[0];
         var window = await desktop.RequestWindowAsync(cancellationToken, linkedWall);
         await window.WaitForMembersAsync(cancellationToken);
 
@@ -423,7 +423,7 @@ internal sealed class CopyTests
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-        var room = desktop.Addin.Revit.Session.Document!.GetElements("Rooms")[0];
+        var room = desktop.Addin.Revit.Session.ActiveDocument!.GetElements("Rooms")[0];
         var window = await desktop.RequestWindowAsync(cancellationToken, room);
         await window.SearchAsync($"{room.Id}.ClosedShell.GetEnumerator()", cancellationToken);
         await window.WaitAsync(() => window.Inspector.CurrentStep is ItemsStep { Rows.Count: > 0 }, cancellationToken);

@@ -28,7 +28,7 @@ internal sealed class SampleInspectionTests
     {
         // Arrange
         using var connection = await EmulatedConnection.OpenAsync(cancellationToken, revitVersion);
-        var document = connection.Addin.Revit.Session.Document!;
+        var document = connection.Addin.Revit.Session.ActiveDocument!;
         var elementPaths = SampleCategory.All.SelectMany(category => document.GetElements(category.Name).Take(1).Concat(document.GetElementTypes(category.Name).Take(1))).Select(static element => $"{element.Id}");
 
         using (Assert.Multiple())

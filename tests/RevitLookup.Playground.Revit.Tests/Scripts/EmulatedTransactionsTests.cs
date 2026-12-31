@@ -47,7 +47,7 @@ internal sealed class EmulatedTransactionsTests : RevitTransactionsContract<Docu
 
     protected override void Change()
     {
-        EmulatedModel.SetParameter(_addin.Revit.Session.Document!.Walls[0].Id, "Mark", "W-1");
+        EmulatedModel.SetParameter(_addin.Revit.Session.ActiveDocument!.Walls[0].Id, "Mark", "W-1");
     }
 
     protected override void Reject()
@@ -57,7 +57,7 @@ internal sealed class EmulatedTransactionsTests : RevitTransactionsContract<Docu
 
     protected override IDisposable OpenTransaction()
     {
-        var transaction = new Transaction(_addin.Revit.Session.Document!.Object, "Edit parameters");
+        var transaction = new Transaction(_addin.Revit.Session.ActiveDocument!.Object, "Edit parameters");
         transaction.Start();
 
         return transaction;

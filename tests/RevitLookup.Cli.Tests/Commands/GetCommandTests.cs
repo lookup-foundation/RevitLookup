@@ -274,7 +274,7 @@ internal sealed class GetCommandTests
         // Arrange
         using var table = new TestTable();
         var revit = await table.OpenRevitAsync(processId: 100, cancellationToken);
-        var link = revit.Addin.Revit.Session.Document!.GetElements("RVT Links")[0];
+        var link = revit.Addin.Revit.Session.ActiveDocument!.GetElements("RVT Links")[0];
 
         // Act
         var result = await table.RunAsync(["get", $"{link.Id}.GetLinkDocument().875267", "--json", "Id"], cancellationToken);

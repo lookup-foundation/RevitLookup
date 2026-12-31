@@ -87,7 +87,7 @@ internal sealed class WindowServiceTests
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var window = await desktop.RequestWindowAsync(cancellationToken);
         window.Open(Section.Settings);
-        var document = desktop.Addin.Revit.Session.Document!;
+        var document = desktop.Addin.Revit.Session.ActiveDocument!;
 
         // Act
         await desktop.Addin.OpenWindowAsync([document.Object]);

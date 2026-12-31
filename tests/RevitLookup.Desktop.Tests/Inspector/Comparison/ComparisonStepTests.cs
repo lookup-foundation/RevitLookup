@@ -358,7 +358,7 @@ internal sealed class ComparisonStepTests
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-        var door = desktop.Addin.Revit.Session.Document!.GetElements("Doors")[0];
+        var door = desktop.Addin.Revit.Session.ActiveDocument!.GetElements("Doors")[0];
 
         // Act
         var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0], door);

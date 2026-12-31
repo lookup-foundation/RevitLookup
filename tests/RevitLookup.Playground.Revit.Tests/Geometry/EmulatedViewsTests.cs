@@ -29,7 +29,7 @@ internal sealed class EmulatedViewsTests : RevitViewsContract<Document>, IDispos
 
     public EmulatedViewsTests()
     {
-        var document = _addin.Revit.Session.Document!;
+        var document = _addin.Revit.Session.ActiveDocument!;
         Views = new RevitViews(new RevitSession(_addin.Revit.Session));
         Documents = (document.Object, document.GetLinkedDocument(document.GetElements("RVT Links")[0]).Object);
     }

@@ -109,7 +109,7 @@ internal sealed class ProfilerViewTests
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var window = await OpenWallAsync(desktop, cancellationToken);
         var profiler = window.OpenProfiler();
-        var level = desktop.Addin.Revit.Session.Document!.GetElements("Levels")[0];
+        var level = desktop.Addin.Revit.Session.ActiveDocument!.GetElements("Levels")[0];
 
         // Act
         desktop.Addin.Selection.Select([level]);
@@ -212,7 +212,7 @@ internal sealed class ProfilerViewTests
         var window = await OpenWallAsync(desktop, cancellationToken);
         var profiler = window.OpenProfiler();
         window.ClickHeader("Member");
-        var level = desktop.Addin.Revit.Session.Document!.GetElements("Levels")[0];
+        var level = desktop.Addin.Revit.Session.ActiveDocument!.GetElements("Levels")[0];
 
         // Act
         desktop.Addin.Selection.Select([level]);
@@ -276,7 +276,7 @@ internal sealed class ProfilerViewTests
 
     private static async Task<MainWindow> OpenWallAsync(ConnectedDesktop desktop, CancellationToken cancellationToken)
     {
-        var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Addin.Revit.Session.Document!.GetElements("Walls")[0]);
+        var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Addin.Revit.Session.ActiveDocument!.GetElements("Walls")[0]);
         await window.WaitForSummaryAsync(cancellationToken);
 
         return window;

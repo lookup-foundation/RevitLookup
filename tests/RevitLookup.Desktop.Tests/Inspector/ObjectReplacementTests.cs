@@ -48,7 +48,7 @@ internal sealed class ObjectReplacementTests
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider);
         var window = await OpenWallAsync(desktop, cancellationToken);
         using var recorder = new ContentRecorder(window.Inspector, window.OpenProfiler());
-        var nextElement = desktop.Addin.Revit.Session.Document!.GetElements(category)[1];
+        var nextElement = desktop.Addin.Revit.Session.ActiveDocument!.GetElements(category)[1];
 
         // Act
         desktop.Addin.Selection.Select([nextElement]);

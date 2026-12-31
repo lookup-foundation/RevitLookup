@@ -303,7 +303,7 @@ internal sealed class ValueEditingTests
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-        var doors = desktop.Addin.Revit.Session.Document!.GetElements("Doors").Take(10).ToArray();
+        var doors = desktop.Addin.Revit.Session.ActiveDocument!.GetElements("Doors").Take(10).ToArray();
         var window = await desktop.RequestWindowAsync(cancellationToken, doors);
         await window.WaitForSetAsync(doors.Length, cancellationToken);
         var row = window.Comparison.Rows.OfType<ComparedRow>().First(static row => row.Name == "Mark");
