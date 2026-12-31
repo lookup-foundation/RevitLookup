@@ -38,7 +38,13 @@ internal sealed partial class CommandLinePageViewModel(TerminalProgram program, 
     ///     Gets a value indicating whether a new terminal finds the program by its name.
     /// </summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CommandsDescription))]
     public partial bool IsInPath { get; private set; }
+
+    /// <summary>
+    ///     Gets the text about the program name in the copied commands, or <see langword="null" /> if a new terminal finds the program by its name.
+    /// </summary>
+    public string? CommandsDescription => IsInPath ? null : "Copied commands contain the full path to the program";
 
     /// <summary>
     ///     Gets the reason why the terminal didn't open, or <see langword="null" />.

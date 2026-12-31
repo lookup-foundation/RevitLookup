@@ -17,6 +17,7 @@ using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
+using Avalonia.Media.Imaging;
 using Avalonia.VisualTree;
 using LookupFoundation.UI.Avalonia.Controls;
 using LookupFoundation.UI.Avalonia.Markdown;
@@ -105,6 +106,21 @@ internal sealed class AboutViewTests : IDisposable
     public AboutViewTests()
     {
         _updates = new EmulatedUpdates(revitVersion: 2027, GitHubReleases.Create(_server.Address), TimeProvider.System, NullLogger.Instance);
+    }
+
+    [Test]
+    public async Task Show_Icon_IsSharpWithLargestScale(CancellationToken cancellationToken)
+    {
+        // Arrange
+        const double largestScale = 2;
+        using var desktop = await StartAsync(cancellationToken);
+
+        // Act
+        var window = await OpenSectionAsync(desktop, cancellationToken);
+
+        // Assert
+        var icon = window.FindVisible<Image>().First();
+        await Assert.That(((Bitmap)icon.Source!).PixelSize.Width).IsGreaterThanOrEqualTo((int)(icon.Bounds.Width * largestScale));
     }
 
     [Test]
