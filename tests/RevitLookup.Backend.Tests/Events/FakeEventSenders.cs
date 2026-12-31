@@ -42,7 +42,7 @@ internal sealed class FakeEventSenders(FakeRevitModel model) : IRevitEventSender
     public IReadOnlyList<RevitEvent> Events { get; } = [..RevitEvent.GetEvents(typeof(SampleApplication)), ..RevitEvent.GetEvents(typeof(SampleDocument))];
 
     /// <inheritdoc />
-    public IReadOnlyList<object> Current => _isStopped ? [] : [Application, ..model.Documents];
+    public IReadOnlyList<object> Current => _isStopped ? [] : [Application, ..model.OpenDocuments];
 
     /// <summary>
     ///     Opens a document as a person does in Revit.

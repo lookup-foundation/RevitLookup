@@ -17,11 +17,20 @@ using RevitLookup.Contracts.Inspection;
 namespace RevitLookup.Backend.Inspection;
 
 /// <summary>
-///     Defines a contract that runs the commands of the objects.
+///     Defines a contract that lists the commands of the objects and runs them.
 /// </summary>
 /// <typeparam name="TDocument">The type of a document.</typeparam>
+/// <remarks>Only the Revit thread calls the methods.</remarks>
 internal interface IRevitActions<in TDocument> where TDocument : class
 {
+    /// <summary>
+    ///     Returns the commands of an object and checks their conditions.
+    /// </summary>
+    /// <param name="value">The object that a person selected.</param>
+    /// <param name="document">The document of the object.</param>
+    /// <returns>The commands, or an empty list if the object has none.</returns>
+    IReadOnlyList<ObjectAction> GetActions(object value, TDocument? document);
+
     /// <summary>
     ///     Checks the condition of a command and runs it.
     /// </summary>
@@ -30,6 +39,5 @@ internal interface IRevitActions<in TDocument> where TDocument : class
     /// <param name="document">The document of the object.</param>
     /// <returns>The objects that the command found, or <see langword="null" /> if the object has no such command or the condition isn't true.</returns>
     /// <exception cref="OperationCanceledException">A person canceled the command in Revit, or Revit rolled back its transaction.</exception>
-    /// <remarks>Only the Revit thread calls the method.</remarks>
     IReadOnlyList<object>? RunAction(string actionId, object value, TDocument? document);
 }

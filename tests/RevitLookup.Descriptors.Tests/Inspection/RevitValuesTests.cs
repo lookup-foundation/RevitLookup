@@ -20,27 +20,29 @@ namespace RevitLookup.Descriptors.Tests.Inspection;
 
 internal sealed class RevitValuesTests : DocumentTest
 {
+    private readonly RevitValues _values = new(new RevitUnits());
+
     [Test]
-    public async Task Convert_ValuesWithTheirOwnKind_HaveTheirTexts()
+    public async Task ConvertValue_ValuesWithTheirOwnKind_HaveTheirTexts()
     {
         using (Assert.Multiple())
         {
-            await Assert.That(RevitValues.Convert(new XYZ(0, -1, 0.5))).IsEqualTo(new VectorValue { X = 0, Y = -1, Z = 0.5, Text = "0, -1, 0.5" });
-            await Assert.That(RevitValues.Convert(new Color(228, 226, 220))).IsEqualTo(new ColorValue { Hex = "#E4E2DC", Text = "#E4E2DC" });
-            await Assert.That(RevitValues.Convert(DrawingColor.FromArgb(228, 226, 220))).IsEqualTo(new ColorValue { Hex = "#E4E2DC", Text = "#E4E2DC" });
-            await Assert.That(RevitValues.Convert(DrawingColor.FromArgb(128, 228, 226, 220))).IsEqualTo(new ColorValue { Hex = "#80E4E2DC", Text = "#80E4E2DC" });
-            await Assert.That(RevitValues.Convert(ElementId.InvalidElementId)).IsEqualTo(new InvalidElementIdValue { Text = "-1" });
-            await Assert.That(RevitValues.Convert(Color.InvalidColorValue)).IsNull();
-            await Assert.That(RevitValues.Convert(Document)).IsNull();
+            await Assert.That(_values.ConvertValue(new XYZ(0, -1, 0.5))).IsEqualTo(new VectorValue { X = 0, Y = -1, Z = 0.5, Text = "0, -1, 0.5" });
+            await Assert.That(_values.ConvertValue(new Color(228, 226, 220))).IsEqualTo(new ColorValue { Hex = "#E4E2DC", Text = "#E4E2DC" });
+            await Assert.That(_values.ConvertValue(DrawingColor.FromArgb(228, 226, 220))).IsEqualTo(new ColorValue { Hex = "#E4E2DC", Text = "#E4E2DC" });
+            await Assert.That(_values.ConvertValue(DrawingColor.FromArgb(128, 228, 226, 220))).IsEqualTo(new ColorValue { Hex = "#80E4E2DC", Text = "#80E4E2DC" });
+            await Assert.That(_values.ConvertValue(ElementId.InvalidElementId)).IsEqualTo(new InvalidElementIdValue { Text = "-1" });
+            await Assert.That(_values.ConvertValue(Color.InvalidColorValue)).IsNull();
+            await Assert.That(_values.ConvertValue(Document)).IsNull();
         }
     }
 
     [Test]
-    public async Task Convert_ForgeTypeId_HasTheLabelOfItsKind()
+    public async Task ConvertValue_ForgeTypeId_HasTheLabelOfItsKind()
     {
         // Act
-        var unit = (ForgeTypeIdValue)RevitValues.Convert(UnitTypeId.Millimeters)!;
-        var emptyTypeId = (ForgeTypeIdValue)RevitValues.Convert(new ForgeTypeId())!;
+        var unit = (ForgeTypeIdValue)_values.ConvertValue(UnitTypeId.Millimeters)!;
+        var emptyTypeId = (ForgeTypeIdValue)_values.ConvertValue(new ForgeTypeId())!;
 
         // Assert
         using (Assert.Multiple())

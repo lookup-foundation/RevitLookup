@@ -18,8 +18,10 @@ namespace RevitLookup.Descriptors.Tests.Inspection;
 
 internal sealed class RevitArgumentsTests : DocumentTest
 {
+    private readonly RevitArguments _arguments = new();
+
     [Test]
-    public async Task Parse_IdOfWall_ReturnsTheElementOfTheRequestedType()
+    public async Task ParseArgument_IdOfWall_ReturnsTheElementOfTheRequestedType()
     {
         // Arrange
         var wall = CreateWall();
@@ -27,25 +29,25 @@ internal sealed class RevitArgumentsTests : DocumentTest
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(RevitArguments.Parse(wall.Id.ToString(), typeof(ElementId), Document)).IsEqualTo(wall.Id);
-            await Assert.That(((Wall)RevitArguments.Parse(wall.Id.ToString(), typeof(Wall), Document)!).Id).IsEqualTo(wall.Id);
-            await Assert.That(((Element)RevitArguments.Parse(wall.UniqueId, typeof(Element), Document)!).Id).IsEqualTo(wall.Id);
-            await Assert.That(RevitArguments.Parse(wall.Id.ToString(), typeof(Level), Document)).IsNull();
+            await Assert.That(_arguments.ParseArgument(wall.Id.ToString(), typeof(ElementId), Document)).IsEqualTo(wall.Id);
+            await Assert.That(((Wall)_arguments.ParseArgument(wall.Id.ToString(), typeof(Wall), Document)!).Id).IsEqualTo(wall.Id);
+            await Assert.That(((Element)_arguments.ParseArgument(wall.UniqueId, typeof(Element), Document)!).Id).IsEqualTo(wall.Id);
+            await Assert.That(_arguments.ParseArgument(wall.Id.ToString(), typeof(Level), Document)).IsNull();
         }
     }
 
     [Test]
-    public async Task Parse_Coordinates_RequiresTheirNumber()
+    public async Task ParseArgument_Coordinates_RequiresTheirNumber()
     {
         // Act
-        var point = (XYZ)RevitArguments.Parse("1, -2.5, 3", typeof(XYZ), Document)!;
+        var point = (XYZ)_arguments.ParseArgument("1, -2.5, 3", typeof(XYZ), Document)!;
 
         // Assert
         using (Assert.Multiple())
         {
             await Assert.That(point.IsAlmostEqualTo(new XYZ(1, -2.5, 3))).IsTrue();
-            await Assert.That(RevitArguments.Parse("1, 2", typeof(XYZ), Document)).IsNull();
-            await Assert.That(RevitArguments.Parse("1, 2", typeof(UV), Document)).IsTypeOf<UV>();
+            await Assert.That(_arguments.ParseArgument("1, 2", typeof(XYZ), Document)).IsNull();
+            await Assert.That(_arguments.ParseArgument("1, 2", typeof(UV), Document)).IsTypeOf<UV>();
         }
     }
 }

@@ -17,8 +17,6 @@ using LookupEngine.Descriptors;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
 using RevitLookup.Backend.Inspection;
-using RevitLookup.Backend.Inspection.Elements;
-using RevitLookup.Backend.Inspection.EntryPoints;
 using RevitLookup.Backend.Inspection.Objects;
 using RevitLookup.Backend.Selection;
 using RevitLookup.Backend.Tests.Inspection.Model;
@@ -45,15 +43,13 @@ internal sealed class InspectionClient : IDisposable
     /// <param name="descriptors">The descriptors of the sample types, or <see langword="null" /> for the descriptors of the system types.</param>
     public InspectionClient(DescriptorMap? descriptors = null)
     {
-        Model = new FakeRevitModel(descriptors is null ? SystemDescriptors.Default : DescriptorMap.Combine(SystemDescriptors.Default, descriptors));
-        Elements = new FakeRevitElements(Model, TimeProvider);
+        Elements = new FakeRevitElements(TimeProvider);
 
         _services = new ServiceCollection()
             .AddSingleton<TimeProvider>(TimeProvider)
             .AddSingleton<IRevitThread>(RevitThread)
-            .AddSingleton<IRevitModel<SampleDocument>>(Model)
-            .AddSingleton<IRevitElements<SampleDocument>>(Elements)
-            .AddSingleton<IRevitEntryPoints, FakeEntryPoints>()
+            .AddFakeRevit(Model, Elements, descriptors is null ? SystemDescriptors.Default : DescriptorMap.Combine(SystemDescriptors.Default, descriptors))
+            .AddSingleton<IRevitActions<SampleDocument>>(Actions)
             .AddSingleton<IRevitSelection<SampleDocument>>(Selection)
             .AddBackend<SampleDocument>()
             .BuildServiceProvider();
@@ -80,12 +76,17 @@ internal sealed class InspectionClient : IDisposable
     /// <summary>
     ///     Gets the model.
     /// </summary>
-    public FakeRevitModel Model { get; }
+    public FakeRevitModel Model { get; } = new();
 
     /// <summary>
     ///     Gets the elements of the documents.
     /// </summary>
     public FakeRevitElements Elements { get; }
+
+    /// <summary>
+    ///     Gets the commands of the objects.
+    /// </summary>
+    public FakeRevitActions Actions { get; } = new();
 
     /// <summary>
     ///     Gets the active document.

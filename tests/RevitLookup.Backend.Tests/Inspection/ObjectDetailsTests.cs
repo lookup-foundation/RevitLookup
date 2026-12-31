@@ -66,7 +66,7 @@ internal sealed class ObjectDetailsTests : IDisposable
 
         // Assert
         await Assert.That(result[0].Actions).Count().IsEqualTo(1);
-        await Assert.That(_client.Model.CheckedElements).IsEquivalentTo(new SampleElement[] { _wall, _wall });
+        await Assert.That(_client.Actions.CheckedElements).IsEquivalentTo(new SampleElement[] { _wall, _wall });
     }
 
     [Test]
@@ -75,14 +75,14 @@ internal sealed class ObjectDetailsTests : IDisposable
         // Arrange
         var wall = await _client.OpenAsync("42", cancellationToken);
         var wallType = await _client.OpenAsync("7", cancellationToken);
-        _client.Model.CheckedElements.Clear();
+        _client.Actions.CheckedElements.Clear();
 
         // Act
         var result = await DescribeAsync([wall.ObjectId, wallType.ObjectId], cancellationToken);
 
         // Assert
         await Assert.That(result.Select(static description => description.Actions.Count)).IsEquivalentTo([0, 0]);
-        await Assert.That(_client.Model.CheckedElements).IsEmpty();
+        await Assert.That(_client.Actions.CheckedElements).IsEmpty();
     }
 
     [Test]

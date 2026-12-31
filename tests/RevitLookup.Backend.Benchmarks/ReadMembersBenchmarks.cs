@@ -17,7 +17,6 @@ using LookupEngine;
 using LookupEngine.Abstractions;
 using LookupEngine.Abstractions.Decomposition;
 using Microsoft.Extensions.DependencyInjection;
-using RevitLookup.Backend.Inspection;
 using RevitLookup.Backend.Threading;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Members;
@@ -60,7 +59,7 @@ public class ReadMembersBenchmarks
     public async Task OpenAsync()
     {
         _connection = _services.CreateScope();
-        _descriptors = _services.GetRequiredService<IRevitModel<SampleDocument>>().Descriptors;
+        _descriptors = _services.GetRequiredService<DescriptorMap>();
         _inspection = _connection.ServiceProvider.GetRequiredService<IInspection>();
         _queue = _services.GetRequiredService<RevitQueue>();
         var description = await _inspection.OpenAsync(new OpenObjectRequest { Path = "Object" }, CancellationToken.None);

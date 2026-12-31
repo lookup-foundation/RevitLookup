@@ -18,8 +18,6 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
 using RevitLookup.Backend.Desktop;
-using RevitLookup.Backend.Inspection;
-using RevitLookup.Backend.Inspection.Elements;
 using RevitLookup.Backend.Inspection.Objects;
 using RevitLookup.Backend.Selection;
 using RevitLookup.Backend.Tests.Inspection.Model;
@@ -35,7 +33,7 @@ namespace RevitLookup.Backend.Tests.Desktop;
 
 internal sealed class WindowOpenerTests : IDisposable
 {
-    private readonly FakeRevitModel _model = new(SystemDescriptors.Default);
+    private readonly FakeRevitModel _model = new();
     private readonly WindowOpener<SampleDocument> _opener;
     private readonly FakeWindowProcess _process;
     private readonly FakeRevitThread _revitThread = new();
@@ -51,8 +49,7 @@ internal sealed class WindowOpenerTests : IDisposable
             .AddSingleton<TimeProvider>(timeProvider)
             .AddSingleton<ISession, FakeSession>()
             .AddSingleton<IRevitThread>(_revitThread)
-            .AddSingleton<IRevitModel<SampleDocument>>(_model)
-            .AddSingleton<IRevitElements<SampleDocument>>(new FakeRevitElements(_model, timeProvider))
+            .AddFakeRevit(_model, new FakeRevitElements(timeProvider), SystemDescriptors.Default)
             .AddSingleton<IRevitSelection<SampleDocument>>(_selection)
             .AddSingleton<FakeWindowProcess>()
             .AddSingleton<IWindowProcess>(static provider => provider.GetRequiredService<FakeWindowProcess>())

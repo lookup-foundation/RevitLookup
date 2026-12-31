@@ -13,6 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using System.Globalization;
+using RevitLookup.Backend.Inspection;
 using RevitLookup.Backend.Inspection.Elements;
 using RevitLookup.Backend.Inspection.EntryPoints;
 using RevitLookup.Backend.Inspection.Objects;
@@ -27,9 +28,11 @@ namespace RevitLookup.Backend.Tree;
 /// <typeparam name="TDocument">The type of a document.</typeparam>
 /// <param name="objects">The open objects of the client.</param>
 /// <param name="describer">The describer of the objects that a path returned.</param>
+/// <param name="documents">The documents of Revit.</param>
+/// <param name="revitObjects">The finder of the objects of Revit.</param>
 /// <param name="elements">The elements of the documents.</param>
 /// <remarks>Only the Revit thread calls the methods.</remarks>
-internal sealed class RowFactory<TDocument>(OpenObjects<TDocument> objects, ObjectDescriber<TDocument> describer, IRevitElements<TDocument> elements) where TDocument : class
+internal sealed class RowFactory<TDocument>(OpenObjects<TDocument> objects, ObjectDescriber<TDocument> describer, IRevitDocuments<TDocument> documents, IRevitObjects<TDocument> revitObjects, IRevitElements<TDocument> elements) where TDocument : class
 {
     /// <summary>
     ///     The number of children of a row whose children require a pass over the elements.
@@ -49,9 +52,9 @@ internal sealed class RowFactory<TDocument>(OpenObjects<TDocument> objects, Obje
         return new TreeRow
         {
             RowId = rowId,
-            Name = elements.GetDocumentName(document),
+            Name = documents.GetDocumentName(document),
             ObjectId = batch.Add(objects.CreateSource(document, document)),
-            DocumentId = objects.Model.GetDocumentId(document),
+            DocumentId = documents.GetDocumentId(document),
             ChildCount = childCount ?? UncountedChildren
         };
     }
@@ -68,8 +71,8 @@ internal sealed class RowFactory<TDocument>(OpenObjects<TDocument> objects, Obje
     {
         return new TreeRow
         {
-            RowId = TreeRowId.Create(TreeRowId.View, objects.Model.GetDocumentId(document), ValueText.Format(viewId)),
-            Name = objects.Model.GetElementName(view),
+            RowId = TreeRowId.Create(TreeRowId.View, documents.GetDocumentId(document), ValueText.Format(viewId)),
+            Name = elements.GetElementName(view),
             Description = "Active view",
             ObjectId = batch.Add(objects.CreateSource(view, document)),
             ChildCount = elements.HasVisibleElements(document, viewId) ? UncountedChildren : 0
@@ -120,7 +123,7 @@ internal sealed class RowFactory<TDocument>(OpenObjects<TDocument> objects, Obje
     {
         var elementId = entry.Properties.ElementId;
 
-        if (objects.Model.FindElement(index.Document, elementId) is not { } element)
+        if (elements.FindElement(index.Document, elementId) is not { } element)
         {
             return null;
         }
@@ -207,7 +210,7 @@ internal sealed class RowFactory<TDocument>(OpenObjects<TDocument> objects, Obje
 
     private string Open(EntryPoint entryPoint, ObjectBatch<TDocument> batch)
     {
-        return batch.Add(new InspectedSource<TDocument>(entryPoint.Value!, objects.Model.ActiveDocument, entryPoint.Path));
+        return batch.Add(new InspectedSource<TDocument>(entryPoint.Value!, documents.ActiveDocument, entryPoint.Path));
     }
 
     /// <summary>
@@ -216,9 +219,9 @@ internal sealed class RowFactory<TDocument>(OpenObjects<TDocument> objects, Obje
     /// <remarks>The class doesn't distinguish the objects if the whole level has the same one.</remarks>
     private string? GetDescription(object value, ObjectType type, string name, IReadOnlyList<EntryPoint> level)
     {
-        var descriptor = objects.Composer.ReadObject(value, objects.Model.ActiveDocument).Descriptor;
+        var descriptor = objects.Composer.ReadObject(value, documents.ActiveDocument).Descriptor;
 
-        if (objects.Model.GetRowText(descriptor) is { Length: > 0 } text)
+        if (revitObjects.GetRowText(descriptor) is { Length: > 0 } text)
         {
             return text;
         }

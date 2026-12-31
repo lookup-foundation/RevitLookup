@@ -40,21 +40,6 @@ internal abstract class RevitElementsContract<TDocument> where TDocument : class
     protected abstract (long Id, string UniqueId) Wall { get; }
 
     [Test]
-    public async Task OpenDocuments_ClosedDocument_IsAbsent()
-    {
-        // Arrange
-        var document = Document;
-        var documentsBefore = Run(() => Elements.OpenDocuments.ToArray());
-
-        // Act
-        Close();
-
-        // Assert
-        await Assert.That(documentsBefore).Contains(document);
-        await Assert.That(Run(() => Elements.OpenDocuments)).DoesNotContain(document);
-    }
-
-    [Test]
     public async Task ReadProperties_WallAndItsType_AreInListOfElements()
     {
         // Act
@@ -99,7 +84,7 @@ internal abstract class RevitElementsContract<TDocument> where TDocument : class
         // Act
         var (isListed, visibleIds, ids) = Run(() =>
         {
-            var viewId = GetElementId(Elements.GetActiveView(Document)!);
+            var viewId = Elements.GetElementId(Elements.GetActiveView(Document)!)!.Value;
 
             return (Elements.HasVisibleElements(Document, viewId), Elements.GetVisibleElementIds(Document, viewId), Elements.GetElementIds(Document));
         });
@@ -124,18 +109,6 @@ internal abstract class RevitElementsContract<TDocument> where TDocument : class
         await Assert.That(id).IsEqualTo(Wall.Id);
         await Assert.That(unknownId).IsNull();
     }
-
-    /// <summary>
-    ///     Closes <see cref="Document" />.
-    /// </summary>
-    protected abstract void Close();
-
-    /// <summary>
-    ///     Returns the ID of an element.
-    /// </summary>
-    /// <param name="element">The element.</param>
-    /// <returns>The ID.</returns>
-    protected abstract long GetElementId(object element);
 
     /// <summary>
     ///     Calls the interface on the thread of the implementation.

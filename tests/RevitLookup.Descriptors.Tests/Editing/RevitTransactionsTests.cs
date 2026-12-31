@@ -12,25 +12,27 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using Autodesk.Revit.Exceptions;
-using RevitLookup.Inspection.Members;
+using RevitLookup.Editing;
 
-namespace RevitLookup.Descriptors.Tests.Inspection;
+namespace RevitLookup.Descriptors.Tests.Editing;
 
-internal sealed class MemberTransactionTests : DocumentTest
+internal sealed class RevitTransactionsTests : DocumentTest
 {
+    private readonly RevitTransactions _transactions = new();
+
     [Test]
     [Arguments(true)]
     [Arguments(false)]
-    public async Task Run_ResultOfCall_DecidesOnTheChange(bool isSuccessful)
+    public async Task RunInTransaction_ResultOfCall_DecidesOnTheChange(bool isSuccessful)
     {
         // Arrange
         var wall = CreateWall();
 
         // Act
-        MemberTransaction.Run(Document, "Evaluate member", () =>
+        _transactions.RunInTransaction(Document, "Evaluate member", () =>
         {
             Document.Delete(wall.Id);
+
             return isSuccessful;
         });
 
@@ -39,12 +41,15 @@ internal sealed class MemberTransactionTests : DocumentTest
     }
 
     [Test]
-    public async Task Delete_WithoutTransaction_ThrowsTheExceptionOfDeferredMembers()
+    public async Task IsTransactionRequired_DeletionWithoutTransaction_ReturnsTrue()
     {
         // Arrange
         var wall = CreateWall();
 
+        // Act
+        var exception = Assert.Throws<Autodesk.Revit.Exceptions.ApplicationException>(() => Document.Delete(wall.Id));
+
         // Assert
-        await Assert.That(() => Document.Delete(wall.Id)).Throws<ModificationOutsideTransactionException>();
+        await Assert.That(_transactions.IsTransactionRequired(exception)).IsTrue();
     }
 }

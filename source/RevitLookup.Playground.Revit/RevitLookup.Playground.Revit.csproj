@@ -53,8 +53,8 @@
         <Compile Include="..\RevitLookup\Descriptors\Geometry\*.cs" LinkBase="Addin"/>
         <Compile Include="..\RevitLookup\Descriptors\Ribbon\*.cs" LinkBase="Addin"/>
         <Compile Include="..\RevitLookup\Descriptors\Wpf\MediaColorDescriptor.cs" LinkBase="Addin"/>
-        <Compile Include="..\RevitLookup\Inspection\RevitModel.cs" LinkBase="Addin"/>
-        <Compile Include="..\RevitLookup\Inspection\DescriptorActionExtensions.cs" LinkBase="Addin"/>
+        <Compile Include="..\RevitLookup\Editing\*.cs" LinkBase="Addin"/>
+        <Compile Include="..\RevitLookup\Inspection\*.cs" LinkBase="Addin"/>
         <Compile Include="..\RevitLookup\Inspection\Elements\*.cs" LinkBase="Addin"/>
         <Compile Include="..\RevitLookup\Inspection\EntryPoints\*.cs" LinkBase="Addin"/>
         <Compile Include="..\RevitLookup\Inspection\Members\*.cs" LinkBase="Addin"/>

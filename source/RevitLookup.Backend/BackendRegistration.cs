@@ -58,7 +58,7 @@ internal static class BackendRegistration
         /// <typeparam name="TDocument">The type of a document.</typeparam>
         /// <returns>The <see cref="IServiceCollection" /> for chaining.</returns>
         /// <remarks>
-        ///     <para>The host registers the interfaces that call Revit, the session, the window process, the update, and the logging.</para>
+        ///     <para>The host registers the interfaces that call Revit, the descriptors of the types, the session, the window process, the update, and the logging.</para>
         ///     <para>All connections share a singleton, and each connection has its own scoped services. <see cref="AddinContractsFactory{TDocument}" /> creates the scope.</para>
         /// </remarks>
         public IServiceCollection AddBackend<TDocument>() where TDocument : class
@@ -68,7 +68,7 @@ internal static class BackendRegistration
             services.AddSingleton<WindowOpener<TDocument>>();
             services.AddSingleton<AddinContractsFactory<TDocument>>();
 
-            services.AddSingleton(static provider => new ObjectComposer<TDocument>(provider.GetRequiredService<IRevitModel<TDocument>>().Descriptors));
+            services.AddSingleton<ObjectComposer<TDocument>>();
             services.AddSingleton<ValueConverter<TDocument>>();
             services.AddSingleton<ArgumentParser<TDocument>>();
 

@@ -31,6 +31,8 @@ internal sealed class SampleValuesTests
 {
     private const string SamplePath = "Samples[\"Sample 1\"]";
 
+    private readonly RevitValues _values = new(new RevitUnits());
+
     [Test]
     public async Task Read_Sample_ContainsEachKindOfValue(CancellationToken cancellationToken)
     {
@@ -156,25 +158,25 @@ internal sealed class SampleValuesTests
     [Test]
     [Arguments(-1, "#00EFA7AE")]
     [Arguments(2, "#EFA7AE")]
-    public async Task Convert_BrushWithOpacityOutOfRange_HasNearestAlpha(double opacity, string expectedText)
+    public async Task ConvertValue_BrushWithOpacityOutOfRange_HasNearestAlpha(double opacity, string expectedText)
     {
         // Arrange
         var brush = new SolidColorBrush(Color.FromArgb(255, 239, 167, 174)) { Opacity = opacity };
 
         // Act
-        var value = RevitValues.Convert(brush);
+        var value = _values.ConvertValue(brush);
 
         // Assert
         await Assert.That(value).IsEqualTo(new ColorValue { Hex = expectedText, Text = expectedText });
     }
 
     [Test]
-    public async Task Convert_ColorOfDotNet_HasAlphaOnlyIfTranslucent()
+    public async Task ConvertValue_ColorOfDotNet_HasAlphaOnlyIfTranslucent()
     {
         using (Assert.Multiple())
         {
-            await Assert.That(RevitValues.Convert(System.Drawing.Color.FromArgb(239, 167, 174))).IsEqualTo(new ColorValue { Hex = "#EFA7AE", Text = "#EFA7AE" });
-            await Assert.That(RevitValues.Convert(System.Drawing.Color.FromArgb(128, 239, 167, 174))).IsEqualTo(new ColorValue { Hex = "#80EFA7AE", Text = "#80EFA7AE" });
+            await Assert.That(_values.ConvertValue(System.Drawing.Color.FromArgb(239, 167, 174))).IsEqualTo(new ColorValue { Hex = "#EFA7AE", Text = "#EFA7AE" });
+            await Assert.That(_values.ConvertValue(System.Drawing.Color.FromArgb(128, 239, 167, 174))).IsEqualTo(new ColorValue { Hex = "#80EFA7AE", Text = "#80EFA7AE" });
         }
     }
 

@@ -13,6 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using LookupEngine.Abstractions.Decomposition;
+using RevitLookup.Backend.Inspection.Elements;
 using RevitLookup.Backend.Inspection.Members;
 using RevitLookup.Backend.Inspection.Objects;
 using RevitLookup.Backend.Selection;
@@ -25,10 +26,12 @@ namespace RevitLookup.Backend.Inspection.Paths;
 /// </summary>
 /// <typeparam name="TDocument">The type of a document.</typeparam>
 /// <param name="objects">The open objects of the client.</param>
-/// <param name="model">The model that finds the objects.</param>
+/// <param name="documents">The documents of Revit.</param>
+/// <param name="revitObjects">The finder of the objects of Revit.</param>
+/// <param name="elements">The elements of the documents.</param>
 /// <param name="selection">The selection in the window of Revit.</param>
 /// <remarks>Only the Revit thread runs the steps.</remarks>
-internal sealed class ObjectFinder<TDocument>(OpenObjects<TDocument> objects, IRevitModel<TDocument> model, IRevitSelection<TDocument> selection) where TDocument : class
+internal sealed class ObjectFinder<TDocument>(OpenObjects<TDocument> objects, IRevitDocuments<TDocument> documents, IRevitObjects<TDocument> revitObjects, IRevitElements<TDocument> elements, IRevitSelection<TDocument> selection) where TDocument : class
 {
     private const string SelectionStart = "Selection";
 
@@ -42,24 +45,15 @@ internal sealed class ObjectFinder<TDocument>(OpenObjects<TDocument> objects, IR
     public IEnumerable<InspectedSource<TDocument>?> Find(string path, string? documentId)
     {
         var steps = PathStep.Parse(path);
-        var document = documentId is null
-            ? model.ActiveDocument
-            : model.FindDocument(documentId) ?? throw new ContractException(new DocumentClosedError());
-
-        // The path of an element in a linked document starts in the document with the link
-        if (document is not null && model.GetPathStart(document) is { } documentPath && path.StartsWith($"{documentPath}.", StringComparison.Ordinal))
-        {
-            document = model.GetHostDocument(document);
-        }
-
+        var document = FindStartDocument(path, documentId);
         var (start, name, nameLength) = FindStart(steps, document);
-        var source = new InspectedSource<TDocument>(start, model.GetDocument(start) ?? document, model.GetPathStart(start) ?? name);
-        var reader = new PathReader<TDocument>(model, objects.Composer, new MemberList<TDocument>(objects.Composer, source), [..steps.Skip(nameLength)]);
+        var source = new InspectedSource<TDocument>(start, revitObjects.GetDocument(start) ?? document, revitObjects.GetPathStart(start) ?? name);
+        var reader = new PathReader<TDocument>(revitObjects, elements, objects.Composer, new MemberList<TDocument>(objects.Composer, source), [..steps.Skip(nameLength)]);
 
         while (reader.ReadNext())
         {
             yield return null;
-            model.EnsureExists(source);
+            objects.Registry.EnsureExists(source);
         }
 
         if (reader.MissingStep is { } missingStep)
@@ -74,6 +68,20 @@ internal sealed class ObjectFinder<TDocument>(OpenObjects<TDocument> objects, IR
         yield return reader.Source;
     }
 
+    private TDocument? FindStartDocument(string path, string? documentId)
+    {
+        var document = documentId is null
+            ? documents.ActiveDocument
+            : documents.FindDocument(documentId) ?? throw new ContractException(new DocumentClosedError());
+
+        return document is not null && IsPathFromHostDocument(path, document) ? documents.GetHostDocument(document) : document;
+    }
+
+    private bool IsPathFromHostDocument(string path, TDocument document)
+    {
+        return revitObjects.GetPathStart(document) is { } documentPath && path.StartsWith($"{documentPath}.", StringComparison.Ordinal);
+    }
+
     /// <summary>
     ///     Finds the object at the start of a path and the number of the steps in its name.
     /// </summary>
@@ -86,7 +94,7 @@ internal sealed class ObjectFinder<TDocument>(OpenObjects<TDocument> objects, IR
         {
             name = index == 0 ? step.ToString() : $"{name}.{step}";
 
-            if ((name == SelectionStart ? FindSelection(document) : model.FindPathStart(name, document)) is { } start)
+            if ((name == SelectionStart ? FindSelection(document) : revitObjects.FindPathStart(name, document)) is { } start)
             {
                 return (start, name, index + 1);
             }

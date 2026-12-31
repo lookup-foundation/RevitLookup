@@ -32,7 +32,7 @@ internal sealed class ObjectDumperTests : IDisposable
     public ObjectDumperTests()
     {
         SampleBuilding.AddTo(_client.Document);
-        _dumper = new ObjectDumper<SampleDocument>(_client.Objects, _client.Services.GetRequiredService<MemberReader<SampleDocument>>(), MaxItemCount, maxTextLength: 10);
+        _dumper = new ObjectDumper<SampleDocument>(_client.Objects, _client.Services.GetRequiredService<MemberReader<SampleDocument>>(), _client.Model, _client.Model, MaxItemCount, maxTextLength: 10);
     }
 
     [After(Test)]

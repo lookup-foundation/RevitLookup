@@ -13,6 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using Autodesk.Revit.DB;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using RevitLookup.Backend.Inspection.Members;
 using RevitLookup.Contracts.Inspection.Members;
@@ -31,7 +32,7 @@ internal sealed class ArgumentParserTests : IDisposable
 
     public ArgumentParserTests()
     {
-        _parser = new ArgumentParser<Document>(_addin.Model);
+        _parser = _addin.Services.GetRequiredService<ArgumentParser<Document>>();
     }
 
     public void Dispose()

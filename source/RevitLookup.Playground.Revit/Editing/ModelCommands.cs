@@ -13,7 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using RevitLookup.Contracts.Errors;
-using RevitLookup.Inspection.Members;
+using RevitLookup.Editing;
 using RevitLookup.Playground.Revit.Model.Elements;
 using RevitLookup.Playground.Revit.Sessions;
 
@@ -24,6 +24,8 @@ namespace RevitLookup.Playground.Revit.Editing;
 /// </summary>
 internal static class ModelCommands
 {
+    private static readonly RevitTransactions Transactions = new();
+
     /// <summary>
     ///     Renumbers the doors of one level as an add-in does.
     /// </summary>
@@ -32,7 +34,7 @@ internal static class ModelCommands
     public static void RenumberDoors(EmulatedRevit revit)
     {
         revit.Run(() => revit.Session.ActiveDocument?.GetElements("Doors").GroupBy(static door => door.Level).FirstOrDefault() is { } doors
-            ? MemberTransaction.Run(revit.Session.ActiveDocument.Object, "Renumber doors", () =>
+            ? Transactions.RunInTransaction(revit.Session.ActiveDocument.Object, "Renumber doors", () =>
             {
                 revit.Session.ActiveDocument.OpenTransaction!.CalledFrom = "DoorTools.RenumberCommand.Execute";
 
@@ -54,7 +56,7 @@ internal static class ModelCommands
     /// <exception cref="ContractException">Revit rejected the change.</exception>
     public static void Delete(EmulatedRevit revit, IReadOnlyList<SampleElement> elements)
     {
-        revit.Run(() => MemberTransaction.Run(elements[0].Document.Object, elements is [var element] ? $"Delete {element.DisplayName}" : "Delete Selection", () =>
+        revit.Run(() => Transactions.RunInTransaction(elements[0].Document.Object, elements is [var element] ? $"Delete {element.DisplayName}" : "Delete Selection", () =>
         {
             elements[0].Document.Delete(elements);
 

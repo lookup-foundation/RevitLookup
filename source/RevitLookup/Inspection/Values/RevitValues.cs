@@ -13,28 +13,29 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using System.Globalization;
+using System.Reflection;
+using LookupEngine.Abstractions.Decomposition;
 using RevitLookup.Backend.Inspection.Elements;
 using RevitLookup.Backend.Inspection.Values;
 using RevitLookup.Contracts.Inspection.Values;
+using RevitLookup.Descriptors;
 using RevitLookup.Descriptors.Appearance;
 using DrawingColor = System.Drawing.Color;
 using MediaColor = System.Windows.Media.Color;
 using SolidColorBrush = System.Windows.Media.SolidColorBrush;
+using UnitSystem = RevitLookup.Contracts.Inspection.UnitSystem;
 
 namespace RevitLookup.Inspection.Values;
 
 /// <summary>
-///     Converts the values of the Revit API, WPF, and <c>System.Drawing</c> that have their own kind in the contract.
+///     Represents the values that the members in this Revit return.
 /// </summary>
-/// <remarks>Only the Revit thread calls the methods.</remarks>
-internal static class RevitValues
+/// <param name="units">The units of the quantities.</param>
+internal sealed class RevitValues(RevitUnits units) : IRevitValues<Document>
 {
-    /// <summary>
-    ///     Converts a value.
-    /// </summary>
-    /// <param name="value">The value.</param>
-    /// <returns>The converted value, or <see langword="null" /> if the contract has no kind for the type.</returns>
-    public static InspectedValue? Convert(object value)
+    /// <inheritdoc />
+    /// <remarks>The method also converts the values of WPF and <c>System.Drawing</c>.</remarks>
+    public InspectedValue? ConvertValue(object value)
     {
         return value switch
         {
@@ -57,11 +58,53 @@ internal static class RevitValues
         };
     }
 
+    /// <inheritdoc />
+    /// <remarks>The Revit API states a specification only for a parameter.</remarks>
+    public QuantityValue? ConvertQuantity(double value, object owner, MemberInfo? member, Document? document, UnitSystem unitSystem)
+    {
+        return owner is Parameter parameter && document is not null && member?.Name == nameof(Parameter.AsDouble)
+            ? units.CreateConverter(unitSystem, document).Convert(value, parameter.Definition)
+            : null;
+    }
+
+    /// <inheritdoc />
+    public QuantityValue? ConvertQuantity(Descriptor? descriptor, Document? document, UnitSystem unitSystem)
+    {
+        return descriptor is IDescriptorMeasurer { Quantity: var (value, specTypeId) } ? units.CreateConverter(unitSystem, document).Convert(value, specTypeId) : null;
+    }
+
+    /// <inheritdoc />
+    public IReadOnlyList<QuantityValue>? ConvertCoordinates(object value, Document? document, UnitSystem unitSystem)
+    {
+        return value is XYZ point ? units.CreateConverter(unitSystem, document).Convert(point) : null;
+    }
+
+    /// <inheritdoc />
+    public ConvertNumberResult ConvertNumber(double value, Document? document, UnitSystem unitSystem)
+    {
+        var converter = units.CreateConverter(unitSystem, document);
+
+        return new ConvertNumberResult
+        {
+            Length = converter.Convert(value, SpecTypeId.Length),
+            Area = converter.Convert(value, SpecTypeId.Area),
+            Volume = converter.Convert(value, SpecTypeId.Volume),
+            Angle = converter.Convert(value, SpecTypeId.Angle)
+        };
+    }
+
+    /// <inheritdoc />
+    public bool IsColor(Type type)
+    {
+        return type == typeof(Color);
+    }
+
     /// <summary>
     ///     Reads the value of a parameter in the units of its document.
     /// </summary>
     /// <param name="parameter">The parameter of an element.</param>
     /// <returns>The value as a person sees it in Revit.</returns>
+    /// <remarks>Only the Revit thread calls the method.</remarks>
     public static ProjectValue ReadParameter(Parameter parameter)
     {
         if (!parameter.HasValue)

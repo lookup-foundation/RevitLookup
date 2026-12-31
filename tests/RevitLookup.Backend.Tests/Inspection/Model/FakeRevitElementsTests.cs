@@ -12,7 +12,6 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using LookupEngine.Descriptors;
 using Microsoft.Extensions.Time.Testing;
 using RevitLookup.Backend.Inspection.Elements;
 
@@ -21,27 +20,13 @@ namespace RevitLookup.Backend.Tests.Inspection.Model;
 [InheritsTests]
 internal sealed class FakeRevitElementsTests : RevitElementsContract<SampleDocument>
 {
-    private readonly FakeRevitModel _model = new(SystemDescriptors.Default);
-
     public FakeRevitElementsTests()
     {
-        Elements = new FakeRevitElements(_model, new FakeTimeProvider());
-        Document = _model.OpenDocument("d:1");
         SampleBuilding.AddTo(Document);
         Document.ActiveView = Document.Add(new SampleView { Id = 501, VisibleElements = [Wall.Id] });
     }
 
-    protected override IRevitElements<SampleDocument> Elements { get; }
-    protected override SampleDocument Document { get; }
+    protected override IRevitElements<SampleDocument> Elements { get; } = new FakeRevitElements(new FakeTimeProvider());
+    protected override SampleDocument Document { get; } = new("d:1");
     protected override (long Id, string UniqueId) Wall => (203, FakeRevitElements.CreateUniqueId(203));
-
-    protected override void Close()
-    {
-        _model.CloseDocument(Document);
-    }
-
-    protected override long GetElementId(object element)
-    {
-        return ((SampleElement)element).Id;
-    }
 }

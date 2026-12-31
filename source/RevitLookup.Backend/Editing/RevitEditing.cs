@@ -13,7 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using System.Reflection;
-using RevitLookup.Backend.Inspection;
+using RevitLookup.Backend.Inspection.Elements;
 using RevitLookup.Backend.Inspection.Members;
 using RevitLookup.Backend.Inspection.Objects;
 using RevitLookup.Contracts.Editing;
@@ -29,8 +29,10 @@ namespace RevitLookup.Backend.Editing;
 /// <param name="objects">The open objects of the client.</param>
 /// <param name="memberReader">The reader of the changed members.</param>
 /// <param name="memberWriter">The finder of the changed members.</param>
+/// <param name="elements">The elements of the documents.</param>
+/// <param name="transactions">The transactions of the documents.</param>
 /// <remarks>The step with the transaction also creates the response. A client repeats a request after a timeout, and a dialog of Revit between two steps would run the transaction twice.</remarks>
-internal sealed class RevitEditing<TDocument>(OpenObjects<TDocument> objects, MemberReader<TDocument> memberReader, MemberWriter<TDocument> memberWriter) : IEditing where TDocument : class
+internal sealed class RevitEditing<TDocument>(OpenObjects<TDocument> objects, MemberReader<TDocument> memberReader, MemberWriter<TDocument> memberWriter, IRevitElements<TDocument> elements, IRevitTransactions<TDocument> transactions) : IEditing where TDocument : class
 {
     /// <inheritdoc />
     /// <exception cref="ContractException">The objects belong to several documents, or Revit rejected one value.</exception>
@@ -75,13 +77,13 @@ internal sealed class RevitEditing<TDocument>(OpenObjects<TDocument> objects, Me
         {
             var source = objects.Registry.Resolve(objectId);
             sources.Add(source);
-            elementIds.Add(objects.Model.GetElementId(source.Value) ?? throw new ContractException(new NotFoundError { MissingPart = objectId }));
+            elementIds.Add(elements.GetElementId(source.Value) ?? throw new ContractException(new NotFoundError { MissingPart = objectId }));
             yield return null;
         }
 
-        var name = sources is [var element] ? $"Delete {objects.Model.GetElementName(element.Value)}" : "Delete Selection";
+        var name = sources is [var element] ? $"Delete {elements.GetElementName(element.Value)}" : "Delete Selection";
         var deletedCount = 0;
-        var warnings = Commit(sources, name, document => deletedCount = objects.Model.DeleteElements(document, elementIds));
+        var warnings = Commit(sources, name, document => deletedCount = elements.DeleteElements(document, elementIds));
 
         yield return new DeleteElementsResult { DeletedCount = deletedCount, Warnings = warnings };
     }
@@ -90,7 +92,7 @@ internal sealed class RevitEditing<TDocument>(OpenObjects<TDocument> objects, Me
     {
         foreach (var source in sources)
         {
-            objects.Model.EnsureExists(source);
+            objects.Registry.EnsureExists(source);
         }
 
         var documents = sources.Select(static source => source.Document).Distinct().ToArray();
@@ -98,7 +100,7 @@ internal sealed class RevitEditing<TDocument>(OpenObjects<TDocument> objects, Me
         return documents switch
         {
             [] => [],
-            [{ } document] => objects.Model.RunInTransaction(document, name, () => Run(document, change)),
+            [{ } document] => transactions.RunInTransaction(document, name, () => Run(document, change)),
             [null] => throw new ContractException(new DocumentClosedError()),
             _ => throw RejectedChange.CreateException("The objects belong to different documents. Change the objects of one document at a time.")
         };

@@ -15,9 +15,9 @@
 using Autodesk.Revit.ApplicationServices;
 using Autodesk.Revit.DB.Events;
 using RevitLookup.Backend.Inspection.Elements;
+using RevitLookup.Descriptors.Elements;
 using RevitLookup.Inspection.Objects;
 using RevitLookup.Inspection.Values;
-using RevitLookup.Sessions;
 
 namespace RevitLookup.Inspection.Elements;
 
@@ -26,16 +26,12 @@ namespace RevitLookup.Inspection.Elements;
 /// </summary>
 internal sealed class RevitElements : IRevitElements<Document>
 {
-    private readonly RevitSession _session;
-
     /// <summary>
     ///     Initializes a new instance of the <see cref="RevitElements" /> class.
     /// </summary>
     /// <param name="application">The application that opens the documents.</param>
-    /// <param name="session">The session with the open documents.</param>
-    public RevitElements(ControlledApplication application, RevitSession session)
+    public RevitElements(ControlledApplication application)
     {
-        _session = session;
         application.DocumentChanged += OnApplicationDocumentChanged;
     }
 
@@ -43,12 +39,21 @@ internal sealed class RevitElements : IRevitElements<Document>
     public event EventHandler<DocumentChange<Document>>? DocumentChanged;
 
     /// <inheritdoc />
-    public IReadOnlyList<Document> OpenDocuments => _session.GetOpenDocuments();
+    public object? FindElement(Document document, long elementId)
+    {
+        return document.GetElement(elementId.ToElementId());
+    }
 
     /// <inheritdoc />
-    public string GetDocumentName(Document document)
+    public long? GetElementId(object value)
     {
-        return RevitSession.GetName(document);
+        return (value as Element)?.FindId();
+    }
+
+    /// <inheritdoc />
+    public string GetElementName(object element)
+    {
+        return ElementDescriptor.GetName((Element)element);
     }
 
     /// <inheritdoc />
@@ -179,6 +184,12 @@ internal sealed class RevitElements : IRevitElements<Document>
         var findParameter = RevitParameters.CreateSearch(name);
 
         return element => findParameter.Invoke((Element)element) is not null;
+    }
+
+    /// <inheritdoc />
+    public int DeleteElements(Document document, IReadOnlyCollection<long> elementIds)
+    {
+        return document.Delete([..elementIds.Select(static elementId => elementId.ToElementId()).OfType<ElementId>()]).Count;
     }
 
     private void OnApplicationDocumentChanged(object? sender, DocumentChangedEventArgs eventArgs)

@@ -12,10 +12,17 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using LookupEngine.Abstractions.Decomposition;
+using LookupEngine.Descriptors;
 using Microsoft.Extensions.DependencyInjection;
+using RevitLookup.Backend.Editing;
 using RevitLookup.Backend.Inspection;
 using RevitLookup.Backend.Inspection.Elements;
 using RevitLookup.Backend.Inspection.EntryPoints;
+using RevitLookup.Backend.Inspection.Members;
+using RevitLookup.Backend.Inspection.Objects;
+using RevitLookup.Backend.Inspection.Previews;
+using RevitLookup.Backend.Inspection.Values;
 using RevitLookup.Backend.Selection;
 using RevitLookup.Backend.Threading;
 
@@ -39,9 +46,19 @@ internal static class SampleRevitRegistration
         /// <returns>The <see cref="IServiceCollection" /> for chaining.</returns>
         public IServiceCollection AddSampleRevit(SampleDocument document)
         {
+            var model = new SampleModel(document);
+
             services.AddSingleton(document);
             services.AddSingleton<IRevitThread, ImmediateRevitThread>();
-            services.AddSingleton<IRevitModel<SampleDocument>, SampleModel>();
+            services.AddSingleton(DescriptorMap.Combine(SystemDescriptors.Default, new DescriptorMapBuilder().Add<SampleObject>(static _ => new SampleObjectDescriptor()).Build()));
+            services.AddSingleton<IRevitDocuments<SampleDocument>>(model);
+            services.AddSingleton<IRevitObjects<SampleDocument>>(model);
+            services.AddSingleton<IRevitParameters>(model);
+            services.AddSingleton<IRevitValues<SampleDocument>>(model);
+            services.AddSingleton<IRevitArguments<SampleDocument>>(model);
+            services.AddSingleton<IRevitPreviews<SampleDocument>>(model);
+            services.AddSingleton<IRevitActions<SampleDocument>>(model);
+            services.AddSingleton<IRevitTransactions<SampleDocument>>(model);
             services.AddSingleton<IRevitElements<SampleDocument>, SampleElements>();
             services.AddSingleton<IRevitEntryPoints, SampleEntryPoints>();
             services.AddSingleton<IRevitSelection<SampleDocument>, SampleSelection>();

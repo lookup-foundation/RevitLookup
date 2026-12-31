@@ -24,8 +24,9 @@ namespace RevitLookup.Backend.Inspection.Members;
 ///     Converts the texts of arguments to the values of parameters.
 /// </summary>
 /// <typeparam name="TDocument">The type of a document.</typeparam>
-/// <param name="model">The model that converts the values of the Revit types.</param>
-internal sealed class ArgumentParser<TDocument>(IRevitModel<TDocument> model) where TDocument : class
+/// <param name="documents">The documents of Revit.</param>
+/// <param name="arguments">The converter to the values of the Revit types.</param>
+internal sealed class ArgumentParser<TDocument>(IRevitDocuments<TDocument> documents, IRevitArguments<TDocument> arguments) where TDocument : class
 {
     /// <summary>
     ///     Returns the kind of the text that describes a value of a type.
@@ -131,7 +132,7 @@ internal sealed class ArgumentParser<TDocument>(IRevitModel<TDocument> model) wh
             ArgumentKind.Enum => $"Enter the name of a value of {typeName}.",
             ArgumentKind.Vector => "Enter three numbers with commas between them, for example 0, 0, 1.",
             ArgumentKind.Uv => "Enter two numbers with a comma between them, for example 0.5, 0.5.",
-            ArgumentKind.ElementId or ArgumentKind.CategoryId when text.Length > 0 && model.IsDocumentObject(type) => $"The document doesn't contain an object of the class {typeName} with the ID {text}.",
+            ArgumentKind.ElementId or ArgumentKind.CategoryId when text.Length > 0 && arguments.IsDocumentObject(type) => $"The document doesn't contain an object of the class {typeName} with the ID {text}.",
             ArgumentKind.ElementId => "Enter the ID of an element.",
             ArgumentKind.CategoryId => "Enter the ID of a category.",
             _ => $"Only a C# script can pass an argument of the type {typeName}."
@@ -170,12 +171,12 @@ internal sealed class ArgumentParser<TDocument>(IRevitModel<TDocument> model) wh
             return null;
         }
 
-        return model.ParseArgument(text, type, document);
+        return arguments.ParseArgument(text, type, document);
     }
 
     private TDocument? FindDocument(string text, TDocument? document)
     {
-        return text.Length == 0 ? document : model.FindDocument(text);
+        return text.Length == 0 ? document : documents.FindDocument(text);
     }
 
     private object? Parse(string text, Type type)
@@ -212,7 +213,7 @@ internal sealed class ArgumentParser<TDocument>(IRevitModel<TDocument> model) wh
             TypeCode.String or TypeCode.Char => ArgumentKind.Text,
             TypeCode.Boolean => ArgumentKind.Boolean,
             TypeCode.DateTime => ArgumentKind.Date,
-            TypeCode.Object or TypeCode.DBNull => model.GetArgumentKind(type),
+            TypeCode.Object or TypeCode.DBNull => arguments.GetArgumentKind(type),
             _ => ArgumentKind.Number
         };
     }

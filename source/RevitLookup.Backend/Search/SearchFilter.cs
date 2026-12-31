@@ -12,7 +12,6 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using RevitLookup.Backend.Inspection;
 using RevitLookup.Backend.Inspection.Elements;
 using RevitLookup.Backend.Inspection.Objects;
 using RevitLookup.Contracts.Errors;
@@ -34,7 +33,6 @@ internal sealed class SearchFilter<TDocument> where TDocument : class
     private readonly IRevitElements<TDocument> _elements;
     private readonly Func<object, bool>? _hasParameter;
     private readonly Dictionary<long, bool> _levels = [];
-    private readonly IRevitModel<TDocument> _model;
     private readonly FindElementsRequest _request;
 
     /// <summary>
@@ -42,14 +40,12 @@ internal sealed class SearchFilter<TDocument> where TDocument : class
     /// </summary>
     /// <param name="request">The conditions that a client sent.</param>
     /// <param name="document">The document of the elements.</param>
-    /// <param name="model">The model that finds the elements.</param>
-    /// <param name="elements">The reader of the properties.</param>
+    /// <param name="elements">The elements of the documents.</param>
     /// <exception cref="ContractException">A text of <see cref="FindElementsRequest.Conditions" /> isn't a comparison.</exception>
-    public SearchFilter(FindElementsRequest request, TDocument document, IRevitModel<TDocument> model, IRevitElements<TDocument> elements)
+    public SearchFilter(FindElementsRequest request, TDocument document, IRevitElements<TDocument> elements)
     {
         _request = request;
         _document = document;
-        _model = model;
         _elements = elements;
         _hasParameter = request.Parameter is { } parameter ? elements.CreateParameterCheck(parameter) : null;
 
@@ -76,7 +72,7 @@ internal sealed class SearchFilter<TDocument> where TDocument : class
             return false;
         }
 
-        return _model.FindElement(_document, elementId) is { } element && HasName(element) && (_hasParameter is null || _hasParameter.Invoke(element)) && _conditions.TrueForAll(item => IsMet(item.Condition, item.ReadParameter(element)));
+        return _elements.FindElement(_document, elementId) is { } element && HasName(element) && (_hasParameter is null || _hasParameter.Invoke(element)) && _conditions.TrueForAll(item => IsMet(item.Condition, item.ReadParameter(element)));
     }
 
     private bool HasProperties(ElementProperties properties)
@@ -106,12 +102,12 @@ internal sealed class SearchFilter<TDocument> where TDocument : class
 
     private bool HasLevel(long? levelId)
     {
-        return HasName(_request.Level, levelId, _levels, id => _model.FindElement(_document, id) is { } level ? _model.GetElementName(level) : null);
+        return HasName(_request.Level, levelId, _levels, id => _elements.FindElement(_document, id) is { } level ? _elements.GetElementName(level) : null);
     }
 
     private bool HasName(object element)
     {
-        return _request.Text is not { } text || _model.GetElementName(element).Contains(text, StringComparison.OrdinalIgnoreCase);
+        return _request.Text is not { } text || _elements.GetElementName(element).Contains(text, StringComparison.OrdinalIgnoreCase);
     }
 
     /// <summary>

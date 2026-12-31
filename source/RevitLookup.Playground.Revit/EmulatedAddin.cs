@@ -22,7 +22,6 @@ using RevitLookup.Backend.Inspection.Objects;
 using RevitLookup.Backend.Threading;
 using RevitLookup.Contracts.Connections;
 using RevitLookup.Contracts.Updates;
-using RevitLookup.Inspection;
 using RevitLookup.Playground.GitHub.Releases;
 using RevitLookup.Playground.Revit.Events;
 using RevitLookup.Playground.Revit.Model.Elements;
@@ -72,7 +71,6 @@ internal sealed class EmulatedAddin : IDisposable
         _queue = _services.GetRequiredService<RevitQueue>();
         Session = _services.GetRequiredService<EmulatedSession>();
         EntryPoints = _services.GetRequiredService<SampleEntryPoints>();
-        Model = _services.GetRequiredService<RevitModel>();
         Window = _services.GetRequiredService<WindowOpener<Document>>();
 
         if (modelSize is { } size)
@@ -102,9 +100,9 @@ internal sealed class EmulatedAddin : IDisposable
     public SampleEntryPoints EntryPoints { get; }
 
     /// <summary>
-    ///     Gets the documents with their objects.
+    ///     Gets the services of the add-in and of the emulated Revit.
     /// </summary>
-    public RevitModel Model { get; }
+    public IServiceProvider Services => _services;
 
     /// <summary>
     ///     Gets the versions, the capabilities, and the state of Revit.
@@ -133,7 +131,9 @@ internal sealed class EmulatedAddin : IDisposable
     /// <returns>A task that represents the asynchronous open operation.</returns>
     public Task OpenWindowAsync(params IEnumerable<object> values)
     {
-        return Revit.Run(() => Window.OpenAsync([..values.Select(value => new InspectedSource<Document>(value, Model.GetDocument(value), Model.GetPathStart(value) ?? string.Empty))]));
+        var revitObjects = _services.GetRequiredService<IRevitObjects<Document>>();
+
+        return Revit.Run(() => Window.OpenAsync([..values.Select(value => new InspectedSource<Document>(value, revitObjects.GetDocument(value), revitObjects.GetPathStart(value) ?? string.Empty))]));
     }
 
     /// <summary>

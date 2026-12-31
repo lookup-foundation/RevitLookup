@@ -16,7 +16,9 @@ using System.Collections;
 using LookupEngine.Abstractions;
 using LookupEngine.Abstractions.Configuration;
 using LookupEngine.Abstractions.Decomposition;
+using RevitLookup.Backend.Inspection.Elements;
 using RevitLookup.Backend.Inspection.Members;
+using RevitLookup.Backend.Inspection.Previews;
 using RevitLookup.Backend.Inspection.Values;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Values;
@@ -29,9 +31,13 @@ namespace RevitLookup.Backend.Inspection.Objects;
 /// </summary>
 /// <typeparam name="TDocument">The type of a document.</typeparam>
 /// <param name="objects">The open objects of the client.</param>
-/// <param name="model">The model that reads the elements.</param>
+/// <param name="documents">The documents of Revit.</param>
+/// <param name="revitObjects">The finder of the objects of Revit.</param>
+/// <param name="elements">The elements of the documents.</param>
+/// <param name="values">The converter of the quantities.</param>
+/// <param name="previews">The drawings of the objects.</param>
 /// <remarks>Only the Revit thread calls the methods.</remarks>
-internal sealed class ObjectDescriber<TDocument>(OpenObjects<TDocument> objects, IRevitModel<TDocument> model) where TDocument : class
+internal sealed class ObjectDescriber<TDocument>(OpenObjects<TDocument> objects, IRevitDocuments<TDocument> documents, IRevitObjects<TDocument> revitObjects, IRevitElements<TDocument> elements, IRevitValues<TDocument> values, IRevitPreviews<TDocument> previews) where TDocument : class
 {
     /// <summary>
     ///     Describes an open object without its value.
@@ -67,7 +73,7 @@ internal sealed class ObjectDescriber<TDocument>(OpenObjects<TDocument> objects,
             objects.Catalog.Add(type, objects.Composer.ListMembers(source.Value, source.Document, MemberCatalog.CompleteFilter));
         }
 
-        var quantity = model.ConvertQuantity(decomposedObject.Descriptor, source.Document, units);
+        var quantity = values.ConvertQuantity(decomposedObject.Descriptor, source.Document, units);
         var dictionaryItem = DictionaryItem.Create(source.Value);
         var value = hasValue && exception is null ? ConvertValue(objectId, source, decomposedObject, dictionaryItem, units) : null;
         var description = new InspectedObject
@@ -79,26 +85,26 @@ internal sealed class ObjectDescriber<TDocument>(OpenObjects<TDocument> objects,
             Description = ValueText.Join(decomposedObject.Description ?? source.Description, quantity?.Text),
             Value = value,
             Exception = exception,
-            Summary = model.GetSummary(decomposedObject.Descriptor),
+            Summary = revitObjects.GetSummary(decomposedObject.Descriptor),
             Type = type.VisibleType.ToString(),
             BaseTypes = [..new ObjectType(type.VisibleType, IsStatic: false).GetHierarchy().Skip(1).Select(static baseType => baseType.ToString())],
             ItemCount = dictionaryItem is null && value is CollectionValue collection ? collection.ItemCount : CountItems(source, decomposedObject.Descriptor),
-            PreviewKind = model.GetPreviewKind(decomposedObject.Descriptor),
+            PreviewKind = previews.GetPreviewKind(decomposedObject.Descriptor),
             Actions = []
         };
 
-        if (model.GetElementId(source.Value) is not { } elementId || source.Document is null)
+        if (elements.GetElementId(source.Value) is not { } elementId || source.Document is null)
         {
             return description;
         }
 
-        var elementName = model.GetElementName(source.Value);
+        var elementName = elements.GetElementName(source.Value);
 
         return description with
         {
             Name = elementName.Length > 0 ? elementName : decomposedObject.TypeName,
             Description = ValueText.Format(elementId),
-            Element = new ElementReference { DocumentId = model.GetDocumentId(source.Document), ElementId = elementId }
+            Element = new ElementReference { DocumentId = documents.GetDocumentId(source.Document), ElementId = elementId }
         };
     }
 

@@ -17,11 +17,15 @@ using System.Reflection;
 using System.Text;
 using LookupEngine.Abstractions.Configuration;
 using LookupEngine.Abstractions.Decomposition;
+using RevitLookup.Backend.Editing;
 using RevitLookup.Backend.Geometry.Shapes;
 using RevitLookup.Backend.Inspection;
+using RevitLookup.Backend.Inspection.Elements;
+using RevitLookup.Backend.Inspection.Members;
 using RevitLookup.Backend.Inspection.Objects;
+using RevitLookup.Backend.Inspection.Previews;
+using RevitLookup.Backend.Inspection.Values;
 using RevitLookup.Contracts.Errors;
-using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Contracts.Inspection.Previews;
 using RevitLookup.Contracts.Inspection.Values;
@@ -33,8 +37,7 @@ namespace RevitLookup.Backend.Tests.Inspection.Model;
 /// <summary>
 ///     Represents a model whose elements are objects of .NET.
 /// </summary>
-/// <param name="descriptors">The descriptors of the types.</param>
-internal sealed class FakeRevitModel(DescriptorMap descriptors) : IRevitModel<SampleDocument>
+internal sealed class FakeRevitModel : IRevitDocuments<SampleDocument>, IRevitObjects<SampleDocument>, IRevitParameters, IRevitValues<SampleDocument>, IRevitArguments<SampleDocument>, IRevitPreviews<SampleDocument>, IRevitTransactions<SampleDocument>
 {
     private const double MillimetersInFoot = 304.8;
 
@@ -66,18 +69,8 @@ internal sealed class FakeRevitModel(DescriptorMap descriptors) : IRevitModel<Sa
     /// </summary>
     public IReadOnlyList<string> Warnings { get; set; } = [];
 
-    /// <summary>
-    ///     Gets the elements whose commands were checked.
-    /// </summary>
-    public List<SampleElement> CheckedElements { get; } = [];
-
     /// <inheritdoc />
-    public DescriptorMap Descriptors { get; } = descriptors;
-
-    /// <summary>
-    ///     Gets the open documents.
-    /// </summary>
-    public IReadOnlyList<SampleDocument> Documents => _documents;
+    public IReadOnlyList<SampleDocument> OpenDocuments => _documents;
 
     /// <summary>
     ///     Gets the objects of the session by their names in a path.
@@ -149,6 +142,12 @@ internal sealed class FakeRevitModel(DescriptorMap descriptors) : IRevitModel<Sa
     }
 
     /// <inheritdoc />
+    public string GetDocumentName(SampleDocument document)
+    {
+        return $"{document.Id}.rvt";
+    }
+
+    /// <inheritdoc />
     public bool IsOpen(SampleDocument document)
     {
         return document.IsOpen;
@@ -164,12 +163,6 @@ internal sealed class FakeRevitModel(DescriptorMap descriptors) : IRevitModel<Sa
     public SampleDocument? GetDocument(object value)
     {
         return value as SampleDocument ?? (value as SampleElement)?.Document;
-    }
-
-    /// <inheritdoc />
-    public bool IsApplicationObject(object value)
-    {
-        return value is SampleRibbon;
     }
 
     /// <inheritdoc />
@@ -191,7 +184,7 @@ internal sealed class FakeRevitModel(DescriptorMap descriptors) : IRevitModel<Sa
             return pathStart;
         }
 
-        return document is not null && long.TryParse(name, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var elementId) ? FindElement(document, elementId) : null;
+        return document is not null && long.TryParse(name, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var elementId) ? document.Elements.GetValueOrDefault(elementId) : null;
     }
 
     /// <inheritdoc />
@@ -213,12 +206,6 @@ internal sealed class FakeRevitModel(DescriptorMap descriptors) : IRevitModel<Sa
     }
 
     /// <inheritdoc />
-    public long? GetElementId(object value)
-    {
-        return (value as SampleElement)?.Id;
-    }
-
-    /// <inheritdoc />
     public string? GetIdentity(object value, SampleDocument? document)
     {
         return value switch
@@ -227,18 +214,6 @@ internal sealed class FakeRevitModel(DescriptorMap descriptors) : IRevitModel<Sa
             SampleElement element => $"{GetDocumentId(element.Document)}/{element.Id.ToString(CultureInfo.InvariantCulture)}",
             _ => null
         };
-    }
-
-    /// <inheritdoc />
-    public string GetElementName(object element)
-    {
-        return element is SampleView view ? $"Floor Plan: {view.Name}" : ((SampleElement)element).Name;
-    }
-
-    /// <inheritdoc />
-    public object? FindElement(SampleDocument document, long elementId)
-    {
-        return document.Elements.GetValueOrDefault(elementId);
     }
 
     /// <inheritdoc />
@@ -288,19 +263,6 @@ internal sealed class FakeRevitModel(DescriptorMap descriptors) : IRevitModel<Sa
     public bool IsValid(object value)
     {
         return value is not (SampleLayer { IsValid: false } or SampleEventArgs { IsValid: false } or SampleDocument { IsOpen: false });
-    }
-
-    /// <inheritdoc />
-    public IReadOnlyList<ObjectAction> GetActions(object value, SampleDocument? document)
-    {
-        if (value is not SampleElement element)
-        {
-            return [];
-        }
-
-        CheckedElements.Add(element);
-
-        return [new ObjectAction { Id = "delete", Name = "Delete", CanExecute = document is { IsOpen: true }, ChangesModel = true }];
     }
 
     /// <inheritdoc />
@@ -463,19 +425,6 @@ internal sealed class FakeRevitModel(DescriptorMap descriptors) : IRevitModel<Sa
         }
 
         return isValid;
-    }
-
-    /// <inheritdoc />
-    public int DeleteElements(SampleDocument document, IReadOnlyCollection<long> elementIds)
-    {
-        var elements = elementIds.Select(elementId => document.Elements[elementId]).SelectMany(static element => element.Dependents.Append(element)).Distinct().ToArray();
-
-        if (elements.Contains(document.ActiveView))
-        {
-            throw new InvalidOperationException("ElementId cannot be deleted.");
-        }
-
-        return elements.Count(element => document.Elements.Remove(element.Id));
     }
 
     private bool Run(SampleDocument document, Func<bool> call)

@@ -30,10 +30,10 @@ namespace RevitLookup.Backend.Tree;
 internal sealed class RevitTree<TDocument> : ITree, IDisposable where TDocument : class
 {
     private readonly BranchFinder<TDocument> _branches;
+    private readonly IRevitDocuments<TDocument> _documents;
     private readonly IRevitElements<TDocument> _elements;
     private readonly IRevitEntryPoints _entryPoints;
     private readonly Dictionary<string, ElementIndex<TDocument>> _indexes = [];
-    private readonly IRevitModel<TDocument> _model;
     private readonly OpenObjects<TDocument> _objects;
     private readonly RowFactory<TDocument> _rows;
     private readonly TreeSearch<TDocument> _search;
@@ -42,15 +42,16 @@ internal sealed class RevitTree<TDocument> : ITree, IDisposable where TDocument 
     ///     Initializes a new instance of the <see cref="RevitTree{TDocument}" /> class.
     /// </summary>
     /// <param name="objects">The open objects of the client.</param>
+    /// <param name="documents">The documents of Revit.</param>
     /// <param name="elements">The elements of the documents.</param>
     /// <param name="entryPoints">The objects that the Revit API starts from.</param>
     /// <param name="rows">The factory of the rows.</param>
     /// <param name="branches">The finder of the rows above an object.</param>
     /// <param name="search">The searches of the client.</param>
-    public RevitTree(OpenObjects<TDocument> objects, IRevitElements<TDocument> elements, IRevitEntryPoints entryPoints, RowFactory<TDocument> rows, BranchFinder<TDocument> branches, TreeSearch<TDocument> search)
+    public RevitTree(OpenObjects<TDocument> objects, IRevitDocuments<TDocument> documents, IRevitElements<TDocument> elements, IRevitEntryPoints entryPoints, RowFactory<TDocument> rows, BranchFinder<TDocument> branches, TreeSearch<TDocument> search)
     {
         _objects = objects;
-        _model = objects.Model;
+        _documents = documents;
         _elements = elements;
         _entryPoints = entryPoints;
         _rows = rows;
@@ -58,7 +59,7 @@ internal sealed class RevitTree<TDocument> : ITree, IDisposable where TDocument 
         _search = search;
 
         _elements.DocumentChanged += OnElementsDocumentChanged;
-        _model.DocumentClosed += OnModelDocumentClosed;
+        _documents.DocumentClosed += OnDocumentsDocumentClosed;
     }
 
     /// <inheritdoc />
@@ -98,7 +99,7 @@ internal sealed class RevitTree<TDocument> : ITree, IDisposable where TDocument 
     public void Dispose()
     {
         _elements.DocumentChanged -= OnElementsDocumentChanged;
-        _model.DocumentClosed -= OnModelDocumentClosed;
+        _documents.DocumentClosed -= OnDocumentsDocumentClosed;
     }
 
     private void OnElementsDocumentChanged(object? sender, DocumentChange<TDocument> change)
@@ -114,10 +115,10 @@ internal sealed class RevitTree<TDocument> : ITree, IDisposable where TDocument 
         }
     }
 
-    private void OnModelDocumentClosed(object? sender, EventArgs eventArgs)
+    private void OnDocumentsDocumentClosed(object? sender, EventArgs eventArgs)
     {
         _search.Invalidate();
-        var closedDocuments = _indexes.Where(entry => !_model.IsOpen(entry.Value.Document)).Select(static entry => entry.Key).ToList();
+        var closedDocuments = _indexes.Where(entry => !_documents.IsOpen(entry.Value.Document)).Select(static entry => entry.Key).ToList();
 
         foreach (var documentId in closedDocuments)
         {
@@ -160,9 +161,9 @@ internal sealed class RevitTree<TDocument> : ITree, IDisposable where TDocument 
 
     private IEnumerable<object?> AddRoots(TreeGrouping grouping, RowPage<TDocument> page)
     {
-        foreach (var document in page.Select(_elements.OpenDocuments))
+        foreach (var document in page.Select(_documents.OpenDocuments))
         {
-            page.Add(_rows.CreateDocument(document, TreeRowId.Create(TreeRowId.Document, _model.GetDocumentId(document), grouping.ToString()), childCount: null, page.Batch));
+            page.Add(_rows.CreateDocument(document, TreeRowId.Create(TreeRowId.Document, _documents.GetDocumentId(document), grouping.ToString()), childCount: null, page.Batch));
             yield return null;
         }
 
@@ -192,7 +193,7 @@ internal sealed class RevitTree<TDocument> : ITree, IDisposable where TDocument 
     /// </summary>
     private IEnumerable<object?> AddDocument(TDocument document, TreeGrouping grouping, RowPage<TDocument> page)
     {
-        if (_elements.GetActiveView(document) is { } activeView && _model.GetElementId(activeView) is { } viewId)
+        if (_elements.GetActiveView(document) is { } activeView && _elements.GetElementId(activeView) is { } viewId)
         {
             foreach (var view in page.Select([activeView]))
             {
@@ -202,7 +203,7 @@ internal sealed class RevitTree<TDocument> : ITree, IDisposable where TDocument 
 
         yield return null;
 
-        foreach (var step in AddGroup(TreeRowId.Create(TreeRowId.Group, _model.GetDocumentId(document), grouping.ToString()), document, new GroupScope(grouping), keys: [], page))
+        foreach (var step in AddGroup(TreeRowId.Create(TreeRowId.Group, _documents.GetDocumentId(document), grouping.ToString()), document, new GroupScope(grouping), keys: [], page))
         {
             yield return step;
         }
@@ -213,7 +214,7 @@ internal sealed class RevitTree<TDocument> : ITree, IDisposable where TDocument 
     /// </summary>
     private IEnumerable<object?> AddGroup(string rowId, TDocument document, GroupScope scope, IEnumerable<string> keys, RowPage<TDocument> page)
     {
-        return _model.WhileOpen(document, AddRows());
+        return _documents.WhileOpen(document, AddRows());
 
         IEnumerable<object?> AddRows()
         {
@@ -276,7 +277,7 @@ internal sealed class RevitTree<TDocument> : ITree, IDisposable where TDocument 
     /// </summary>
     private IEnumerable<GetObjectsResult?> GetGroupObjects(string rowId, TDocument document, GroupScope scope, IEnumerable<string> keys, ObjectBatch<TDocument> batch)
     {
-        return _model.WhileOpen(document, Read());
+        return _documents.WhileOpen(document, Read());
 
         IEnumerable<GetObjectsResult?> Read()
         {
@@ -325,7 +326,7 @@ internal sealed class RevitTree<TDocument> : ITree, IDisposable where TDocument 
 
                 foreach (var entry in parent.Elements)
                 {
-                    if (_model.FindElement(document, entry.Properties.ElementId) is { } element)
+                    if (_elements.FindElement(document, entry.Properties.ElementId) is { } element)
                     {
                         objectIds.Add(batch.Add(_objects.CreateSource(element, document)));
                     }
@@ -367,21 +368,21 @@ internal sealed class RevitTree<TDocument> : ITree, IDisposable where TDocument 
 
     private TDocument FindDocument(string documentId)
     {
-        return _model.FindDocument(documentId) ?? throw new ContractException(new DocumentClosedError());
+        return _documents.FindDocument(documentId) ?? throw new ContractException(new DocumentClosedError());
     }
 
     private IReadOnlyList<ElementIndex<TDocument>> GetIndexes()
     {
-        return [.._elements.OpenDocuments.Select(GetIndex)];
+        return [.._documents.OpenDocuments.Select(GetIndex)];
     }
 
     private ElementIndex<TDocument> GetIndex(TDocument document)
     {
-        var documentId = _model.GetDocumentId(document);
+        var documentId = _documents.GetDocumentId(document);
 
         if (!_indexes.TryGetValue(documentId, out var index))
         {
-            _indexes[documentId] = index = new ElementIndex<TDocument>(document, _model, _elements);
+            _indexes[documentId] = index = new ElementIndex<TDocument>(document, _elements);
         }
 
         return index;

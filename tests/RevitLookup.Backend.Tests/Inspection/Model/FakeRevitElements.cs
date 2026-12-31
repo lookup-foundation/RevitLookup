@@ -20,9 +20,8 @@ namespace RevitLookup.Backend.Tests.Inspection.Model;
 /// <summary>
 ///     Represents the elements of the documents of <see cref="FakeRevitModel" />.
 /// </summary>
-/// <param name="model">The model with the documents.</param>
 /// <param name="timeProvider">The clock that a read of properties advances.</param>
-internal sealed class FakeRevitElements(FakeRevitModel model, FakeTimeProvider timeProvider) : IRevitElements<SampleDocument>
+internal sealed class FakeRevitElements(FakeTimeProvider timeProvider) : IRevitElements<SampleDocument>
 {
     private readonly List<string> _categories = [];
 
@@ -39,9 +38,6 @@ internal sealed class FakeRevitElements(FakeRevitModel model, FakeTimeProvider t
     /// </summary>
     public TimeSpan ReadTime { get; set; }
 
-    /// <inheritdoc />
-    public IReadOnlyList<SampleDocument> OpenDocuments => model.Documents;
-
     /// <summary>
     ///     Reports a change of a document.
     /// </summary>
@@ -53,9 +49,21 @@ internal sealed class FakeRevitElements(FakeRevitModel model, FakeTimeProvider t
     }
 
     /// <inheritdoc />
-    public string GetDocumentName(SampleDocument document)
+    public object? FindElement(SampleDocument document, long elementId)
     {
-        return $"{document.Id}.rvt";
+        return document.Elements.GetValueOrDefault(elementId);
+    }
+
+    /// <inheritdoc />
+    public long? GetElementId(object value)
+    {
+        return (value as SampleElement)?.Id;
+    }
+
+    /// <inheritdoc />
+    public string GetElementName(object element)
+    {
+        return element is SampleView view ? $"Floor Plan: {view.Name}" : ((SampleElement)element).Name;
     }
 
     /// <inheritdoc />
@@ -153,6 +161,19 @@ internal sealed class FakeRevitElements(FakeRevitModel model, FakeTimeProvider t
     public Func<object, bool> CreateParameterCheck(string name)
     {
         return element => ((SampleElement)element).Parameters.ContainsKey(name);
+    }
+
+    /// <inheritdoc />
+    public int DeleteElements(SampleDocument document, IReadOnlyCollection<long> elementIds)
+    {
+        var elements = elementIds.Select(elementId => document.Elements[elementId]).SelectMany(static element => element.Dependents.Append(element)).Distinct().ToArray();
+
+        if (elements.Contains(document.ActiveView))
+        {
+            throw new InvalidOperationException("ElementId cannot be deleted.");
+        }
+
+        return elements.Count(element => document.Elements.Remove(element.Id));
     }
 
     /// <summary>

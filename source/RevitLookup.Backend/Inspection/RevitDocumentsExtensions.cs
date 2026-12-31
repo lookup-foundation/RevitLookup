@@ -12,42 +12,22 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using RevitLookup.Backend.Inspection.Objects;
 using RevitLookup.Contracts.Errors;
 
 namespace RevitLookup.Backend.Inspection;
 
 /// <summary>
-///     Provides extension methods for <see cref="IRevitModel{TDocument}" />.
+///     Contains extension members for <see cref="IRevitDocuments{TDocument}" />.
 /// </summary>
-internal static class RevitModelExtensions
+internal static class RevitDocumentsExtensions
 {
     /// <summary>
-    ///     Defines extensions for <see cref="IRevitModel{TDocument}" />.
+    ///     Defines extensions for <see cref="IRevitDocuments{TDocument}" />.
     /// </summary>
     /// <typeparam name="TDocument">The type of a document.</typeparam>
-    /// <param name="model">The model.</param>
-    extension<TDocument>(IRevitModel<TDocument> model) where TDocument : class
+    /// <param name="documents">The documents of Revit.</param>
+    extension<TDocument>(IRevitDocuments<TDocument> documents) where TDocument : class
     {
-        /// <summary>
-        ///     Checks that Revit contains the object of a request.
-        /// </summary>
-        /// <param name="source">The object.</param>
-        /// <exception cref="ContractException">The document of the object is closed, or Revit deleted the object.</exception>
-        /// <remarks>Between two portions, the person can delete the object and close its document.</remarks>
-        public void EnsureExists(InspectedSource<TDocument> source)
-        {
-            if (source.Document is not null)
-            {
-                model.EnsureOpen(source.Document);
-            }
-
-            if (!model.IsValid(source.Value))
-            {
-                throw new ContractException(new ObjectDeletedError { ObjectIds = [] });
-            }
-        }
-
         /// <summary>
         ///     Checks that the document of a request is open.
         /// </summary>
@@ -56,7 +36,7 @@ internal static class RevitModelExtensions
         /// <remarks>Between two portions, the person can close the document.</remarks>
         public void EnsureOpen(TDocument document)
         {
-            if (!model.IsOpen(document))
+            if (!documents.IsOpen(document))
             {
                 throw new ContractException(new DocumentClosedError());
             }
@@ -75,7 +55,7 @@ internal static class RevitModelExtensions
             foreach (var step in steps)
             {
                 yield return step;
-                model.EnsureOpen(document);
+                documents.EnsureOpen(document);
             }
         }
     }

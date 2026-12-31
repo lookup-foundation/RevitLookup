@@ -13,9 +13,12 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using LookupEngine.Abstractions.Decomposition;
+using RevitLookup.Backend.Inspection.Elements;
 using RevitLookup.Backend.Inspection.Members;
 using RevitLookup.Backend.Inspection.Objects;
 using RevitLookup.Backend.Inspection.Paths;
+using RevitLookup.Backend.Inspection.Previews;
+using RevitLookup.Backend.Inspection.Values;
 using RevitLookup.Contracts.Errors;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Members;
@@ -33,7 +36,12 @@ namespace RevitLookup.Backend.Inspection;
 /// <param name="finder">The finder of the objects.</param>
 /// <param name="describer">The describer of the objects.</param>
 /// <param name="memberReader">The reader of the members.</param>
-internal sealed class RevitInspection<TDocument>(OpenObjects<TDocument> objects, ObjectFinder<TDocument> finder, ObjectDescriber<TDocument> describer, MemberReader<TDocument> memberReader) : IInspection where TDocument : class
+/// <param name="revitObjects">The finder of the objects of Revit.</param>
+/// <param name="parameters">The parameters of the objects.</param>
+/// <param name="values">The converter of the numbers.</param>
+/// <param name="previews">The drawings of the objects.</param>
+/// <param name="actions">The commands of the objects.</param>
+internal sealed class RevitInspection<TDocument>(OpenObjects<TDocument> objects, ObjectFinder<TDocument> finder, ObjectDescriber<TDocument> describer, MemberReader<TDocument> memberReader, IRevitObjects<TDocument> revitObjects, IRevitParameters parameters, IRevitValues<TDocument> values, IRevitPreviews<TDocument> previews, IRevitActions<TDocument> actions) : IInspection where TDocument : class
 {
     /// <inheritdoc />
     public Task<InspectedObject> OpenAsync(OpenObjectRequest request, CancellationToken cancellationToken)
@@ -111,7 +119,6 @@ internal sealed class RevitInspection<TDocument>(OpenObjects<TDocument> objects,
     {
         foreach (var foundSource in finder.Find(request.Path, request.DocumentId))
         {
-            // The first request of the items returns the ones that the description counts
             var source = foundSource is null ? null : objects.Converter.StoreItems(foundSource);
             yield return source is null ? null : DescribeSelectedObject(batch.Add(source), source, request.Units);
         }
@@ -125,7 +132,6 @@ internal sealed class RevitInspection<TDocument>(OpenObjects<TDocument> objects,
         {
             var source = objects.Registry.Resolve(objectId);
 
-            // A person selects one object, and a list describes several ones
             descriptions.Add(request.ObjectIds.Count == 1 ? DescribeSelectedObject(objectId, source, request.Units) : describer.DescribeValue(objectId, source, request.Units));
             yield return null;
         }
@@ -144,9 +150,9 @@ internal sealed class RevitInspection<TDocument>(OpenObjects<TDocument> objects,
 
         foreach (var item in objects.CreateItems(items, source))
         {
-            objects.Model.EnsureExists(source);
+            objects.Registry.EnsureExists(source);
 
-            if (objects.Model.IsValid(item.Value))
+            if (revitObjects.IsValid(item.Value))
             {
                 objectIds.Add(batch.Add(item));
             }
@@ -169,23 +175,23 @@ internal sealed class RevitInspection<TDocument>(OpenObjects<TDocument> objects,
         var source = objects.Registry.Resolve(request.ObjectId);
         var descriptor = objects.Composer.ReadObject(source.Value, source.Document).Descriptor;
 
-        yield return objects.Model.ReadPreview(descriptor, source, request) ?? throw new ContractException(new NotFoundError { MissingPart = request.ObjectId });
+        yield return previews.ReadPreview(descriptor, source, request) ?? throw new ContractException(new NotFoundError { MissingPart = request.ObjectId });
     }
 
     private IEnumerable<ConvertNumberResult?> Convert(ConvertNumberRequest request)
     {
-        yield return objects.Model.ConvertNumber(request.Value, objects.Registry.Resolve(request.ObjectId).Document, request.Units);
+        yield return values.ConvertNumber(request.Value, objects.Registry.Resolve(request.ObjectId).Document, request.Units);
     }
 
     private InspectedObject DescribeSelectedObject(string objectId, InspectedSource<TDocument> source, UnitSystem units)
     {
         FindParameters(objectId, source);
 
-        return describer.DescribeValue(objectId, source, units) with { Actions = objects.Model.GetActions(source.Value, source.Document) };
+        return describer.DescribeValue(objectId, source, units) with { Actions = actions.GetActions(source.Value, source.Document) };
     }
 
     private void FindParameters(string objectId, InspectedSource<TDocument> source)
     {
-        objects.Registry.SetParameters(objectId, objects.Model.GetParameters(source.Value).Select(parameter => objects.Model.DescribeParameter(parameter, source.Value)).ToArray());
+        objects.Registry.SetParameters(objectId, parameters.GetParameters(source.Value).Select(parameter => parameters.DescribeParameter(parameter, source.Value)).ToArray());
     }
 }

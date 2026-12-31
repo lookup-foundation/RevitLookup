@@ -26,12 +26,12 @@ namespace RevitLookup.Backend.Tree;
 ///     Finds the rows that match a text.
 /// </summary>
 /// <typeparam name="TDocument">The type of a document.</typeparam>
-/// <param name="objects">The open objects of the client.</param>
 /// <param name="finder">The finder of the object at a path.</param>
+/// <param name="documents">The documents of Revit.</param>
 /// <param name="elements">The elements of the documents.</param>
 /// <param name="entryPoints">The objects that the Revit API starts from.</param>
 /// <remarks>Only the Revit thread calls the methods.</remarks>
-internal sealed class TreeFinder<TDocument>(OpenObjects<TDocument> objects, ObjectFinder<TDocument> finder, IRevitElements<TDocument> elements, IRevitEntryPoints entryPoints) where TDocument : class
+internal sealed class TreeFinder<TDocument>(ObjectFinder<TDocument> finder, IRevitDocuments<TDocument> documents, IRevitElements<TDocument> elements, IRevitEntryPoints entryPoints) where TDocument : class
 {
     /// <summary>
     ///     Finds a text in the whole tree.
@@ -43,17 +43,17 @@ internal sealed class TreeFinder<TDocument>(OpenObjects<TDocument> objects, Obje
     public IEnumerable<SearchResult<TDocument>?> Find(string text, IReadOnlyList<ElementIndex<TDocument>> indexes)
     {
         var search = SearchText.Parse(text);
-        var documents = new List<DocumentMatches<TDocument>>(indexes.Count);
+        var foundDocuments = new List<DocumentMatches<TDocument>>(indexes.Count);
 
         foreach (var index in indexes)
         {
-            foreach (var matches in objects.Model.WhileOpen(index.Document, FindElements(search, index)))
+            foreach (var matches in documents.WhileOpen(index.Document, FindElements(search, index)))
             {
                 yield return null;
 
                 if (matches is not null)
                 {
-                    documents.Add(matches);
+                    foundDocuments.Add(matches);
                 }
             }
         }
@@ -71,11 +71,11 @@ internal sealed class TreeFinder<TDocument>(OpenObjects<TDocument> objects, Obje
         var result = new SearchResult<TDocument>
         {
             Text = text,
-            Documents = documents,
+            Documents = foundDocuments,
             EntryPoints = foundEntryPoints
         };
 
-        if (foundEntryPoints.Count == 0 && documents.TrueForAll(static matches => matches.IsEmpty))
+        if (foundEntryPoints.Count == 0 && foundDocuments.TrueForAll(static matches => matches.IsEmpty))
         {
             foreach (var value in FindValue(text))
             {
@@ -124,7 +124,7 @@ internal sealed class TreeFinder<TDocument>(OpenObjects<TDocument> objects, Obje
         return search.HasId(elementId)
                || uniqueIds.Contains(elementId)
                || (search.HasNames && search.MatchesName(index.GetName(entry)))
-               || (search.HasIfcGuids && objects.Model.FindElement(index.Document, elementId) is { } element && elements.GetIfcGuid(element) is { } ifcGuid && search.HasIfcGuid(ifcGuid));
+               || (search.HasIfcGuids && elements.FindElement(index.Document, elementId) is { } element && elements.GetIfcGuid(element) is { } ifcGuid && search.HasIfcGuid(ifcGuid));
     }
 
     private static IEnumerable<object?> FindEntryPoints(SearchText search, EntryPoint parent, List<(EntryPoint EntryPoint, IReadOnlyList<EntryPoint> Level)> foundEntryPoints)

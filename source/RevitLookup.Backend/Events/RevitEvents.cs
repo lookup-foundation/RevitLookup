@@ -27,6 +27,7 @@ internal sealed class RevitEvents<TDocument> : IEvents, IDisposable where TDocum
     private readonly IEventCallerFinder _callerFinder;
     private readonly Dictionary<string, RevitEvent> _events;
     private readonly OpenObjects<TDocument> _objects;
+    private readonly IRevitObjects<TDocument> _revitObjects;
     private readonly IRevitEventSenders _senders;
     private readonly List<EventSubscription> _subscriptions = [];
     private readonly TimeProvider _timeProvider;
@@ -39,12 +40,14 @@ internal sealed class RevitEvents<TDocument> : IEvents, IDisposable where TDocum
     ///     Initializes a new instance of the <see cref="RevitEvents{TDocument}" /> class.
     /// </summary>
     /// <param name="objects">The open objects of the client.</param>
+    /// <param name="revitObjects">The finder of the objects of Revit.</param>
     /// <param name="senders">The objects that raise the events.</param>
     /// <param name="callerFinder">The finder of the method that causes an event.</param>
     /// <param name="timeProvider">The clock of the events.</param>
-    public RevitEvents(OpenObjects<TDocument> objects, IRevitEventSenders senders, IEventCallerFinder callerFinder, TimeProvider timeProvider)
+    public RevitEvents(OpenObjects<TDocument> objects, IRevitObjects<TDocument> revitObjects, IRevitEventSenders senders, IEventCallerFinder callerFinder, TimeProvider timeProvider)
     {
         _objects = objects;
+        _revitObjects = revitObjects;
         _senders = senders;
         _callerFinder = callerFinder;
         _timeProvider = timeProvider;
@@ -141,8 +144,7 @@ internal sealed class RevitEvents<TDocument> : IEvents, IDisposable where TDocum
         {
             _subscriptions.Remove(subscription);
 
-            // A closed document has no events
-            if (_objects.Model.IsValid(subscription.Sender))
+            if (_revitObjects.IsValid(subscription.Sender))
             {
                 subscription.Remove();
             }

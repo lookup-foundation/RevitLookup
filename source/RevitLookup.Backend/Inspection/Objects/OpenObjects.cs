@@ -27,37 +27,36 @@ namespace RevitLookup.Backend.Inspection.Objects;
 /// <typeparam name="TDocument">The type of a document.</typeparam>
 internal sealed class OpenObjects<TDocument> : IDisposable where TDocument : class
 {
+    private readonly IRevitDocuments<TDocument> _documents;
     private readonly RevitQueue _queue;
+    private readonly IRevitObjects<TDocument> _revitObjects;
 
     /// <summary>
     ///     Initializes a new instance of the <see cref="OpenObjects{TDocument}" /> class.
     /// </summary>
     /// <param name="queue">The queue of the Revit thread.</param>
-    /// <param name="model">The model that finds the objects.</param>
+    /// <param name="documents">The documents of Revit.</param>
+    /// <param name="revitObjects">The finder of the objects of Revit.</param>
     /// <param name="composer">The reader of the objects.</param>
     /// <param name="converter">The converter of the values.</param>
     /// <param name="registry">The objects with the identifiers that the client received.</param>
     /// <param name="catalog">The members of the types that the client opened.</param>
-    public OpenObjects(RevitQueue queue, IRevitModel<TDocument> model, ObjectComposer<TDocument> composer, ValueConverter<TDocument> converter, ObjectRegistry<TDocument> registry, MemberCatalog catalog)
+    public OpenObjects(RevitQueue queue, IRevitDocuments<TDocument> documents, IRevitObjects<TDocument> revitObjects, ObjectComposer<TDocument> composer, ValueConverter<TDocument> converter, ObjectRegistry<TDocument> registry, MemberCatalog catalog)
     {
         _queue = queue;
-        Model = model;
+        _documents = documents;
+        _revitObjects = revitObjects;
         Composer = composer;
         Converter = converter;
         Registry = registry;
         Catalog = catalog;
-        Model.DocumentClosed += OnModelDocumentClosed;
+        _documents.DocumentClosed += OnDocumentsDocumentClosed;
     }
 
     /// <summary>
     ///     Gets the object that replaces <see langword="null" /> in a collection.
     /// </summary>
     public object NullItem { get; } = new();
-
-    /// <summary>
-    ///     Gets the model that finds the objects.
-    /// </summary>
-    public IRevitModel<TDocument> Model { get; }
 
     /// <summary>
     ///     Gets the reader of the objects.
@@ -154,7 +153,7 @@ internal sealed class OpenObjects<TDocument> : IDisposable where TDocument : cla
     /// <remarks>Only the Revit thread calls the method.</remarks>
     public InspectedSource<TDocument> CreateSource(object element, TDocument document)
     {
-        return new InspectedSource<TDocument>(element, document, Model.GetPathStart(element)!);
+        return new InspectedSource<TDocument>(element, document, _revitObjects.GetPathStart(element)!);
     }
 
     /// <summary>
@@ -225,10 +224,10 @@ internal sealed class OpenObjects<TDocument> : IDisposable where TDocument : cla
     /// <inheritdoc />
     public void Dispose()
     {
-        Model.DocumentClosed -= OnModelDocumentClosed;
+        _documents.DocumentClosed -= OnDocumentsDocumentClosed;
     }
 
-    private void OnModelDocumentClosed(object? sender, EventArgs eventArgs)
+    private void OnDocumentsDocumentClosed(object? sender, EventArgs eventArgs)
     {
         Registry.ReleaseClosedDocuments();
     }

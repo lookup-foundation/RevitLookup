@@ -24,6 +24,7 @@ namespace RevitLookup.Descriptors.Tests.Inspection;
 internal sealed class RevitParametersTests : DocumentTest
 {
     private readonly string _definitionFilePath = Path.Combine(Path.GetTempPath(), $"RevitLookup.Descriptors.Tests.{Guid.NewGuid()}.txt");
+    private readonly RevitParameters _parameters = new(new RevitUnits());
 
     [After(Test)]
     public void DeleteDefinitionFile()
@@ -32,14 +33,14 @@ internal sealed class RevitParametersTests : DocumentTest
     }
 
     [Test]
-    public async Task Describe_Length_HasItsGroupAndIdentifier()
+    public async Task DescribeParameter_Length_HasItsGroupAndIdentifier()
     {
         // Arrange
         var wall = CreateWall();
         var length = wall.get_Parameter(BuiltInParameter.CURVE_ELEM_LENGTH);
 
         // Act
-        var declaration = RevitParameters.Describe(length, wall);
+        var declaration = _parameters.DescribeParameter(length, wall);
 
         // Assert
 #if REVIT2022_OR_GREATER
@@ -61,13 +62,13 @@ internal sealed class RevitParametersTests : DocumentTest
     }
 
     [Test]
-    public async Task GetAll_Wall_StartsWithThePropertiesPalette()
+    public async Task GetParameters_Wall_StartsWithThePropertiesPalette()
     {
         // Arrange
         var wall = CreateWall();
 
         // Act
-        var parameters = RevitParameters.GetAll(wall);
+        var parameters = _parameters.GetParameters(wall).Cast<Parameter>().ToArray();
 
         // Assert
         var visibleIds = wall.GetOrderedParameters().Select(static parameter => parameter.Id).ToArray();
@@ -80,16 +81,16 @@ internal sealed class RevitParametersTests : DocumentTest
     }
 
     [Test]
-    public async Task GetAllInCollection_CollectionsOfWall_HaveTheOrderOfTheWall()
+    public async Task GetParameters_CollectionsOfWall_HaveTheOrderOfTheWall()
     {
         // Arrange
         var wall = CreateWall();
 
         // Act
-        var parameterIds = GetIds(RevitParameters.GetAll(wall));
-        var idsOfSet = GetIds(RevitParameters.GetAllInCollection(wall.Parameters));
-        var idsOfMap = GetIds(RevitParameters.GetAllInCollection(wall.ParametersMap));
-        var idsOfList = GetIds(RevitParameters.GetAllInCollection(wall.GetOrderedParameters()));
+        var parameterIds = GetIds(_parameters.GetParameters(wall));
+        var idsOfSet = GetIds(_parameters.GetParameters(wall.Parameters));
+        var idsOfMap = GetIds(_parameters.GetParameters(wall.ParametersMap));
+        var idsOfList = GetIds(_parameters.GetParameters(wall.GetOrderedParameters()));
 
         // Assert
         using (Assert.Multiple())
@@ -101,11 +102,14 @@ internal sealed class RevitParametersTests : DocumentTest
             await Assert.That(idsOfList.SequenceEqual(parameterIds.Intersect(idsOfList))).IsTrue();
         }
 
-        static ElementId[] GetIds(IReadOnlyList<Parameter> parameters) => [.. parameters.Select(static parameter => parameter.Id)];
+        static ElementId[] GetIds(IReadOnlyList<object> parameters)
+        {
+            return [.. parameters.Cast<Parameter>().Select(static parameter => parameter.Id)];
+        }
     }
 
     [Test]
-    public async Task GetAllInCollection_OtherCollections_ReturnsNoParameters()
+    public async Task GetParameters_OtherCollections_ReturnsNoParameters()
     {
         // Arrange
         var wall = CreateWall();
@@ -113,8 +117,8 @@ internal sealed class RevitParametersTests : DocumentTest
         List<Parameter> parametersOfTwoWalls = [wall.get_Parameter(BuiltInParameter.CURVE_ELEM_LENGTH), otherWall.get_Parameter(BuiltInParameter.CURVE_ELEM_LENGTH)];
 
         // Act
-        var parameters = RevitParameters.GetAllInCollection(parametersOfTwoWalls);
-        var parametersOfIds = RevitParameters.GetAllInCollection(wall.GetMaterialIds(returnPaintMaterials: false));
+        var parameters = _parameters.GetParameters(parametersOfTwoWalls);
+        var parametersOfIds = _parameters.GetParameters(wall.GetMaterialIds(returnPaintMaterials: false));
 
         // Assert
         await Assert.That(parameters).IsEmpty();
@@ -122,14 +126,14 @@ internal sealed class RevitParametersTests : DocumentTest
     }
 
     [Test]
-    public async Task FindInCollection_Identifier_ReturnsParameterOfTheWall()
+    public async Task FindParameter_CollectionAndIdentifier_ReturnsParameterOfTheWall()
     {
         // Arrange
         var wall = CreateWall();
 
         // Act
-        var parameter = RevitParameters.FindInCollection(wall.ParametersMap, nameof(BuiltInParameter.CURVE_ELEM_LENGTH));
-        var missingParameter = RevitParameters.FindInCollection(wall.ParametersMap, "No such parameter");
+        var parameter = (Parameter?)_parameters.FindParameter(wall.ParametersMap, nameof(BuiltInParameter.CURVE_ELEM_LENGTH));
+        var missingParameter = _parameters.FindParameter(wall.ParametersMap, "No such parameter");
 
         // Assert
         await Assert.That(parameter!.Id).IsEqualTo(new ElementId(BuiltInParameter.CURVE_ELEM_LENGTH));
@@ -137,15 +141,15 @@ internal sealed class RevitParametersTests : DocumentTest
     }
 
     [Test]
-    public async Task Find_IdentifierAndName_ReturnTheSameParameter()
+    public async Task FindParameter_IdentifierAndName_ReturnTheSameParameter()
     {
         // Arrange
         var wall = CreateWall();
 
         // Act
-        var parameter = RevitParameters.Find(wall, nameof(BuiltInParameter.CURVE_ELEM_LENGTH));
-        var namedParameter = RevitParameters.Find(wall, LabelUtils.GetLabelFor(BuiltInParameter.CURVE_ELEM_LENGTH));
-        var missingParameter = RevitParameters.Find(wall, "No such parameter");
+        var parameter = (Parameter?)_parameters.FindParameter(wall, nameof(BuiltInParameter.CURVE_ELEM_LENGTH));
+        var namedParameter = (Parameter?)_parameters.FindParameter(wall, LabelUtils.GetLabelFor(BuiltInParameter.CURVE_ELEM_LENGTH));
+        var missingParameter = _parameters.FindParameter(wall, "No such parameter");
 
         // Assert
         using (Assert.Multiple())
@@ -157,14 +161,14 @@ internal sealed class RevitParametersTests : DocumentTest
     }
 
     [Test]
-    public async Task Find_SharedParametersWithSameName_SelectsEachByGuid()
+    public async Task FindParameter_SharedParametersWithSameName_SelectsEachByGuid()
     {
         // Arrange
         var wall = CreateWall();
         Guid[] guids = [BindSharedParameter(wall, "Fire compartment"), BindSharedParameter(wall, "Fire compartment")];
 
         // Act
-        var declarations = guids.Select(guid => RevitParameters.Describe(RevitParameters.Find(wall, guid.ToString())!, wall)).ToArray();
+        var declarations = guids.Select(guid => _parameters.DescribeParameter(_parameters.FindParameter(wall, guid.ToString())!, wall)).ToArray();
 
         // Assert
         using (Assert.Multiple())
@@ -175,17 +179,16 @@ internal sealed class RevitParametersTests : DocumentTest
     }
 
     [Test]
-    public async Task Read_ParametersOfWall_HaveTheValuesOfTheProject()
+    public async Task ReadParameter_ParametersOfWall_HaveTheValuesOfTheProject()
     {
         // Arrange
         var wall = CreateWall();
-        var converter = new RevitUnits().CreateConverter(UnitSystem.Project, Document);
 
         // Act
-        var length = RevitParameters.Read(wall.get_Parameter(BuiltInParameter.CURVE_ELEM_LENGTH), converter);
-        var roomBounding = RevitParameters.Read(wall.get_Parameter(BuiltInParameter.WALL_ATTR_ROOM_BOUNDING), converter);
-        var level = RevitParameters.Read(wall.get_Parameter(BuiltInParameter.WALL_BASE_CONSTRAINT), converter);
-        var comments = RevitParameters.Read(wall.get_Parameter(BuiltInParameter.ALL_MODEL_INSTANCE_COMMENTS), converter);
+        var length = _parameters.ReadParameter(wall.get_Parameter(BuiltInParameter.CURVE_ELEM_LENGTH), UnitSystem.Project);
+        var roomBounding = _parameters.ReadParameter(wall.get_Parameter(BuiltInParameter.WALL_ATTR_ROOM_BOUNDING), UnitSystem.Project);
+        var level = _parameters.ReadParameter(wall.get_Parameter(BuiltInParameter.WALL_BASE_CONSTRAINT), UnitSystem.Project);
+        var comments = _parameters.ReadParameter(wall.get_Parameter(BuiltInParameter.ALL_MODEL_INSTANCE_COMMENTS), UnitSystem.Project);
 
         // Assert
         using (Assert.Multiple())

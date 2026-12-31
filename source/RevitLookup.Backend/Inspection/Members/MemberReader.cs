@@ -16,6 +16,8 @@ using System.Collections;
 using System.Reflection;
 using LookupEngine.Abstractions;
 using LookupEngine.Abstractions.Decomposition;
+using RevitLookup.Backend.Editing;
+using RevitLookup.Backend.Inspection.Elements;
 using RevitLookup.Backend.Inspection.Objects;
 using RevitLookup.Backend.Inspection.Paths;
 using RevitLookup.Backend.Inspection.Values;
@@ -32,7 +34,10 @@ namespace RevitLookup.Backend.Inspection.Members;
 ///     Reads the values of members and calls members with arguments.
 /// </summary>
 /// <typeparam name="TDocument">The type of a document.</typeparam>
-/// <param name="model">The model that recognizes the exceptions of Revit.</param>
+/// <param name="revitObjects">The finder of the objects of Revit.</param>
+/// <param name="elements">The elements of the documents.</param>
+/// <param name="parameters">The parameters of the objects.</param>
+/// <param name="transactions">The transactions of the documents.</param>
 /// <param name="composer">The reader of the objects.</param>
 /// <param name="converter">The converter of the values.</param>
 /// <param name="argumentParser">The parser of the arguments.</param>
@@ -40,7 +45,7 @@ namespace RevitLookup.Backend.Inspection.Members;
 /// <param name="catalog">The declared members of the types.</param>
 /// <param name="timeProvider">The clock of the time limit.</param>
 /// <remarks>Only the Revit thread runs the steps.</remarks>
-internal sealed class MemberReader<TDocument>(IRevitModel<TDocument> model, ObjectComposer<TDocument> composer, ValueConverter<TDocument> converter, ArgumentParser<TDocument> argumentParser, ObjectRegistry<TDocument> registry, MemberCatalog catalog, TimeProvider timeProvider) where TDocument : class
+internal sealed class MemberReader<TDocument>(IRevitObjects<TDocument> revitObjects, IRevitElements<TDocument> elements, IRevitParameters parameters, IRevitTransactions<TDocument> transactions, ObjectComposer<TDocument> composer, ValueConverter<TDocument> converter, ArgumentParser<TDocument> argumentParser, ObjectRegistry<TDocument> registry, MemberCatalog catalog, TimeProvider timeProvider) where TDocument : class
 {
     private const string TransactionName = "Evaluate member";
 
@@ -51,7 +56,7 @@ internal sealed class MemberReader<TDocument>(IRevitModel<TDocument> model, Obje
     /// <remarks>A catalog prevents the unload of its types, for example of the types that a script declares.</remarks>
     public MemberReader<TDocument> WithEmptyCatalog()
     {
-        return new MemberReader<TDocument>(model, composer, converter, argumentParser, registry, new MemberCatalog(argumentParser.GetKind), timeProvider);
+        return new MemberReader<TDocument>(revitObjects, elements, parameters, transactions, composer, converter, argumentParser, registry, new MemberCatalog(argumentParser.GetKind), timeProvider);
     }
 
     /// <summary>
@@ -117,7 +122,7 @@ internal sealed class MemberReader<TDocument>(IRevitModel<TDocument> model, Obje
             {
                 if (member.State is EngineState.Pending && !IsTimeOver())
                 {
-                    model.EnsureExists(source);
+                    registry.EnsureExists(source);
                     composer.Evaluate(member);
                     isMemberRead = true;
                 }
@@ -125,15 +130,15 @@ internal sealed class MemberReader<TDocument>(IRevitModel<TDocument> model, Obje
                 yield return Convert(member, member.PathStep, type, source, format, batch);
             }
 
-            foreach (var parameter in model.GetParameters(source.Value))
+            foreach (var parameter in parameters.GetParameters(source.Value))
             {
                 if (IsTimeOver())
                 {
-                    yield return model.DescribeParameter(parameter, source.Value);
+                    yield return parameters.DescribeParameter(parameter, source.Value);
                     continue;
                 }
 
-                model.EnsureExists(source);
+                registry.EnsureExists(source);
                 isMemberRead = true;
                 yield return ReadParameter(parameter, source, format, batch);
             }
@@ -152,33 +157,32 @@ internal sealed class MemberReader<TDocument>(IRevitModel<TDocument> model, Obje
                     continue;
                 }
 
-                model.EnsureExists(source);
+                registry.EnsureExists(source);
                 var parameterKey = PathStep.FindParameterKey(path);
-                var reader = new PathReader<TDocument>(model, composer, members, parameterKey is null ? path : [..path.Take(path.Count - 2)]);
+                var reader = new PathReader<TDocument>(revitObjects, elements, composer, members, parameterKey is null ? path : [..path.Take(path.Count - 2)]);
 
                 while (reader.ReadNext())
                 {
                     yield return null;
-                    model.EnsureExists(source);
+                    registry.EnsureExists(source);
                 }
 
                 isMemberRead = true;
 
                 if (parameterKey is not null && reader.MissingStep is null)
                 {
-                    if (model.FindParameter(reader.Source.Value, parameterKey) is { } parameter)
+                    if (parameters.FindParameter(reader.Source.Value, parameterKey) is { } parameter)
                     {
                         yield return ReadParameter(parameter, reader.Source, format, batch);
                         continue;
                     }
 
-                    // The object has no parameters, or the collection has no such item
-                    reader = new PathReader<TDocument>(model, composer, members, path);
+                    reader = new PathReader<TDocument>(revitObjects, elements, composer, members, path);
 
                     while (reader.ReadNext())
                     {
                         yield return null;
-                        model.EnsureExists(source);
+                        registry.EnsureExists(source);
                     }
                 }
 
@@ -219,7 +223,7 @@ internal sealed class MemberReader<TDocument>(IRevitModel<TDocument> model, Obje
 
         if (request.IsInTransaction)
         {
-            model.RunInTransaction(source.Document ?? throw new ContractException(new DocumentClosedError()), TransactionName, () =>
+            transactions.RunInTransaction(source.Document ?? throw new ContractException(new DocumentClosedError()), TransactionName, () =>
             {
                 member = call.Invoke();
 
@@ -246,13 +250,12 @@ internal sealed class MemberReader<TDocument>(IRevitModel<TDocument> model, Obje
         // The value of a disabled member is the exception of its descriptor
         if (member is { State: EngineState.Failed or EngineState.Disabled, Value.RawValue: Exception exception })
         {
-            return model.IsTransactionRequired(exception)
+            return transactions.IsTransactionRequired(exception)
                 ? declaration with { State = MemberState.Deferred }
                 : declaration with { State = MemberState.Failed, Exception = exception.ToMemberException() };
         }
 
-        // An evaluation in a transaction also reads the arguments that Revit rejects outside of it
-        if (member.Value.RawValue is IEnumerable<IVariant> variants && variants.Any(variant => variant.Exception is { } variantException && model.IsTransactionRequired(variantException)))
+        if (member.Value.RawValue is IEnumerable<IVariant> variants && variants.Any(variant => variant.Exception is { } variantException && transactions.IsTransactionRequired(variantException)))
         {
             return declaration with { State = MemberState.Deferred };
         }
@@ -283,14 +286,14 @@ internal sealed class MemberReader<TDocument>(IRevitModel<TDocument> model, Obje
 
     private InspectedMember ReadParameter(object parameter, InspectedSource<TDocument> owner, ValueFormat format, ObjectBatch<TDocument> batch)
     {
-        var declaration = model.DescribeParameter(parameter, owner.Value);
+        var declaration = parameters.DescribeParameter(parameter, owner.Value);
 
         try
         {
             var allocatedBytes = GC.GetAllocatedBytesForCurrentThread();
             var start = timeProvider.GetTimestamp();
             composer.Wait(declaration.Name);
-            var value = model.ReadParameter(parameter, format.Units);
+            var value = parameters.ReadParameter(parameter, format.Units);
             var computationTime = timeProvider.GetElapsedTime(start).TotalMilliseconds;
             allocatedBytes = GC.GetAllocatedBytesForCurrentThread() - allocatedBytes;
 
@@ -316,7 +319,7 @@ internal sealed class MemberReader<TDocument>(IRevitModel<TDocument> model, Obje
     {
         var path = InspectionPath.CreateMemberPath(parameter);
 
-        return owner is IEnumerable && model.GetElementId(owner) is null ? path[path.IndexOf('[')..] : $".{path}";
+        return owner is IEnumerable && elements.GetElementId(owner) is null ? path[path.IndexOf('[')..] : $".{path}";
     }
 
     private InspectedMember CreatePendingMember(ObjectType type, IReadOnlyList<InspectedMember> parameters, IReadOnlyList<PathStep> path)

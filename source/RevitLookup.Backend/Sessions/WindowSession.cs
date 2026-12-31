@@ -12,7 +12,6 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using RevitLookup.Backend.Inspection;
 using RevitLookup.Backend.Inspection.Objects;
 using RevitLookup.Contracts.Sessions;
 
@@ -81,7 +80,7 @@ internal sealed class WindowSession<TDocument>(ISession session, OpenObjects<TDo
 
         foreach (var source in sources)
         {
-            objects.Model.EnsureExists(source);
+            objects.Registry.EnsureExists(source);
             objectIds.Add(batch.Add(source));
 
             yield return null;
