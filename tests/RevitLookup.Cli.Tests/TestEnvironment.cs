@@ -34,6 +34,16 @@ internal static class TestEnvironment
     }
 
     /// <summary>
+    ///     Turns off the cleanup of old scripts, which the .NET SDK starts in the background.
+    /// </summary>
+    /// <remarks>On Windows, the cleanup locks the folder of the script that started it, and a test can't delete this folder.</remarks>
+    [Before(Assembly)]
+    public static void DisableCleanupOfScripts()
+    {
+        Environment.SetEnvironmentVariable("DOTNET_CLI_DISABLE_FILE_BASED_APP_ARTIFACTS_AUTOMATIC_CLEANUP", "true");
+    }
+
+    /// <summary>
     ///     Deletes the settings and the logs of the tests.
     /// </summary>
     [After(Assembly)]

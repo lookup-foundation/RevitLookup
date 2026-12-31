@@ -12,6 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using System.Diagnostics;
 using System.Reflection.Metadata;
 using System.Reflection.PortableExecutable;
 using RevitLookup.Cli.Scripts;
@@ -93,6 +94,41 @@ internal sealed class ScriptBuildTests
             await Assert.That(File.Exists(build.AssemblyPath)).IsFalse();
             await Assert.That(Directory.GetFileSystemEntries(Path.GetDirectoryName(script.Path)!)).IsEquivalentTo([script.Path]);
         }
+    }
+
+    [Test]
+    [ParallelLimiter<ScriptBuildLimit>]
+    public async Task Create_BuildStartsLongProcess_DoesNotWaitForItsEnd(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var script = new ScriptFile("""Console.WriteLine("Started");""");
+        var processIdPath = script.GetPath("process.txt");
+        var command = OperatingSystem.IsWindows() ? """ "ping", "-n 60 localhost" """ : """ "sleep", "60" """;
+        await File.WriteAllTextAsync(script.GetPath("Directory.Build.targets"), $$"""
+            <Project>
+                <UsingTask TaskName="StartProcess" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)/Microsoft.Build.Tasks.Core.dll">
+                    <Task>
+                        <Code Type="Fragment" Language="cs">
+                            var startInfo = new System.Diagnostics.ProcessStartInfo({{command}}) { UseShellExecute = false };
+                            System.IO.File.WriteAllText(@"{{processIdPath}}", System.Diagnostics.Process.Start(startInfo).Id.ToString());
+                        </Code>
+                    </Task>
+                </UsingTask>
+                <Target Name="StartLongProcess" AfterTargets="Build">
+                    <StartProcess/>
+                </Target>
+            </Project>
+            """, cancellationToken);
+
+        // Act
+        using var build = await ScriptBuild.CreateAsync(new FileInfo(script.Path), CreateReferences("2027", "net11.0"), cancellationToken);
+
+        // Assert
+        using var process = Process.GetProcessById(int.Parse(await File.ReadAllTextAsync(processIdPath, cancellationToken)));
+        await Assert.That(process.HasExited).IsFalse();
+
+        process.Kill();
+        await process.WaitForExitAsync(cancellationToken);
     }
 
     private static GetReferencesResult CreateReferences(string revitVersion, string targetFramework)
