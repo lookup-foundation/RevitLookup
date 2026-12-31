@@ -214,6 +214,25 @@ internal sealed class RevitIniEditorTests : IDisposable
     }
 
     [Test]
+    public async Task Set_CharacterOutsideEncoding_ChangesNothing()
+    {
+        // Arrange
+        await File.WriteAllTextAsync(_configuration.Path, Text, Encoding.Latin1);
+
+        // Act
+        var exception = Assert.Throws<IniFileException>(() => _editor.Set(new IniEntry(AntiAliasing, "\U0001F600", IsEnabled: true)));
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(exception.Message).IsEqualTo($"Encoding '{SystemEncoding.Create().WebName}' does not support some characters from the text");
+            await Assert.That(await File.ReadAllTextAsync(_configuration.Path, Encoding.Latin1)).IsEqualTo(Text);
+            await Assert.That(_folder.GetFiles().Length).IsEqualTo(1);
+            await Assert.That(_editor.ChangeCount).IsEqualTo(0);
+        }
+    }
+
+    [Test]
     public async Task Refresh_MissingFile_NamesTheProblem()
     {
         // Arrange

@@ -131,7 +131,7 @@ internal sealed partial class AboutViewModel : SectionViewModel, IDisposable
     /// <summary>
     ///     Gets the cause of the empty list.
     /// </summary>
-    public string EmptyText => Update.State.Stage is UpdateStage.Failed ? $"{Update.Description}" : $"GitHub has no release for Revit {_session.RevitVersion}.";
+    public string EmptyText => Update.State.Stage is UpdateStage.Failed ? $"{Update.Description}" : $"No releases for Revit {_session.RevitVersion}";
 
     /// <summary>
     ///     Gets the page with all releases in the browser.

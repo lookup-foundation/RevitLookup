@@ -207,7 +207,7 @@
         <ui:EmptyState
             Grid.Row="2"
             Header="No events"
-            Description="Select Record to show the events of Revit."
+            Description="Select Record to show the events of Revit"
             IsVisible="{Binding IsEmpty}">
             <ui:EmptyState.Icon>
                 <ui:SymbolIcon Symbol="Flash" />

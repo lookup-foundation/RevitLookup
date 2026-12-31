@@ -67,7 +67,7 @@ internal sealed class AboutViewModelTests : IDisposable
 
     [Test]
     [Arguments(UpdateStage.Failed, "The connection to GitHub failed. Check your network and try again.")]
-    [Arguments(UpdateStage.Latest, "GitHub has no release for Revit 2026.")]
+    [Arguments(UpdateStage.Latest, "No releases for Revit 2026")]
     public async Task Releases_SearchWithoutResult_AreEmptyWithCause(UpdateStage stage, string expectedText, CancellationToken cancellationToken)
     {
         // Arrange

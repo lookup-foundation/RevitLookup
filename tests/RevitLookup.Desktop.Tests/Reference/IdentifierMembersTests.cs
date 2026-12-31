@@ -113,9 +113,9 @@ internal sealed class IdentifierMembersTests
     }
 
     [Test]
-    [Arguments("BuiltInParameter.INVALID", "No such parameter in the document")]
-    [Arguments("BuiltInCategory.INVALID", "No such category in the document")]
-    public async Task OpenMembers_IdentifierWithoutObject_StatesReason(string code, string expectedTitle, CancellationToken cancellationToken)
+    [Arguments("BuiltInParameter.INVALID", "Parameter not found", "Open a document with this parameter")]
+    [Arguments("BuiltInCategory.INVALID", "Category not found", "Open a document with this category")]
+    public async Task OpenMembers_IdentifierWithoutObject_StatesReason(string code, string expectedTitle, string expectedReason, CancellationToken cancellationToken)
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
@@ -134,7 +134,7 @@ internal sealed class IdentifierMembersTests
         await Assert.That(window.FindVisible<Button>().Single(static button => button.Content is "Try Again").IsFocused).IsTrue();
         await Assert.That(window.FindVisible<InspectorToolsView>()).IsEmpty();
         await Assert.That(copiedCode).IsEqualTo(code).Because("the pane describes the identifier");
-        await Assert.That(emptyState.Description).IsEqualTo($"The document doesn't contain the {(code.Contains("Parameter") ? "parameter" : "category")} INVALID.");
+        await Assert.That(emptyState.Description).IsEqualTo(expectedReason);
     }
 
     [Test]
@@ -177,7 +177,7 @@ internal sealed class IdentifierMembersTests
 
         // Assert
         await Assert.That(titles).IsEquivalentTo(new string?[] { "Waiting for Revit" });
-        await Assert.That(window.Reference.Failure!.Title).IsEqualTo("No such category in the document");
+        await Assert.That(window.Reference.Failure!.Title).IsEqualTo("Category not found");
     }
 
     [Test]

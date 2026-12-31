@@ -84,7 +84,7 @@
         <ui:EmptyState
             Grid.Row="2"
             Margin="24"
-            Description="Select an object in the tree, and its members appear here."
+            Description="Select an object in the tree, and its members appear here"
             Header="Select an object"
             IsVisible="{Binding HasNoObject}">
             <ui:EmptyState.Icon>

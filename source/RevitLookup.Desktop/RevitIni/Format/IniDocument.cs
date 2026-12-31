@@ -43,6 +43,11 @@ internal sealed class IniDocument
     public static IniDocument Empty { get; } = new([], Encoding.Unicode);
 
     /// <summary>
+    ///     Gets the name of the encoding.
+    /// </summary>
+    public string EncodingName => _encoding.WebName;
+
+    /// <summary>
     ///     Gets the entries by their section and name.
     /// </summary>
     /// <remarks>If several lines have the same section and name, the entry has the value of the line that Windows reads: the first enabled one.</remarks>
@@ -66,7 +71,7 @@ internal sealed class IniDocument
     ///     Writes the document as the bytes of a file.
     /// </summary>
     /// <returns>The bytes in the encoding of the source file.</returns>
-    /// <exception cref="EncoderFallbackException">The encoding has no code for a character.</exception>
+    /// <exception cref="EncoderFallbackException">The encoding doesn't support a character.</exception>
     public byte[] Encode()
     {
         return [.._encoding.Preamble, .._encoding.GetBytes(ToString())];
