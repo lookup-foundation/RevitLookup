@@ -331,8 +331,19 @@ internal sealed class ConnectedDesktop : IDisposable
     /// <remarks>The test must start the window process with a <see cref="FakeTimeProvider" />.</remarks>
     public async Task ReportWaitAsync(CancellationToken cancellationToken)
     {
-        await Polling.WaitUntilAsync(() => Addin.IsWaiting(requestCount: 1), cancellationToken);
-        ((FakeTimeProvider)_timeProvider).Advance(RevitQueue.WaitNoticeTime);
+        var queue = Addin.Services.GetRequiredService<RevitQueue>();
+
+        await Polling.WaitUntilAsync(() =>
+        {
+            // The window can cancel the waiting request during the advance. The time of the next request starts after it
+            if (queue.WaitReason is null && Addin.IsWaiting(requestCount: 1))
+            {
+                ((FakeTimeProvider)_timeProvider).Advance(RevitQueue.WaitNoticeTime);
+            }
+
+            return queue.WaitReason is not null;
+        }, cancellationToken);
+
         await Polling.WaitUntilAsync(() => GetService<RevitSession>().State.WaitReason is not null, cancellationToken);
         Settle();
     }
