@@ -13,7 +13,9 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using System.IO.Pipes;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using RevitLookup.Contracts.Background;
 using RevitLookup.Contracts.Pipes;
 using RevitLookup.Contracts.Updates;
@@ -23,31 +25,35 @@ namespace RevitLookup.Cli.Background;
 /// <summary>
 ///     Accepts the add-ins and the commands on the pipe of the background process.
 /// </summary>
-/// <param name="pipeName">The name of the pipe.</param>
-/// <param name="table">The table of the connections.</param>
-/// <param name="updates">The update of RevitLookup, or <see langword="null" /> if the program is outside an installation.</param>
-/// <param name="timeProvider">The clock of the timeouts.</param>
+/// <param name="options">The options with the Revit version.</param>
+/// <param name="createTable">The function that creates the table for a connection.</param>
+/// <param name="timeProvider">The clock of the attempts.</param>
 /// <param name="logger">The logger of the connections.</param>
-internal sealed partial class BackgroundServer(string pipeName, SessionTable table, UpdateService? updates, TimeProvider timeProvider, ILogger logger)
+/// <param name="updates">The update of RevitLookup, or <see langword="null" /> if the program is outside an installation.</param>
+internal sealed partial class BackgroundServer(IOptions<BackgroundOptions> options, Func<IClientConnector, ISessionTable> createTable, TimeProvider timeProvider, ILogger<BackgroundServer> logger, UpdateService? updates = null) : BackgroundService
 {
     private static readonly TimeSpan AcceptRetryDelay = TimeSpan.FromSeconds(1);
 
+    private readonly string _pipeName = BackgroundPipeName.Create(options.Value.RevitVersion);
+    private int _connectionCount;
     private NamedPipeServerStream? _nextPipe;
 
     /// <summary>
-    ///     Accepts connections until five minutes after the last one or until the start of the updater.
+    ///     An event that is raised when <see cref="ConnectionCount" /> changes.
     /// </summary>
-    /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to close all connections and to stop the server.</param>
-    /// <returns>A task that represents the asynchronous work of the server.</returns>
-    /// <remarks>A download and the wait for the end of Revit count as a connection.</remarks>
-    public async Task RunAsync(CancellationToken cancellationToken)
-    {
-        using var idleTimer = new IdleTimer(timeProvider);
-        using var stop = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, idleTimer.Elapsed, updates?.InstallationStarted ?? CancellationToken.None);
+    public event EventHandler? ConnectionCountChanged;
 
-        var isUpdateActive = false;
-        updates?.StateChanged += OnUpdatesStateChanged;
-        updates?.Start();
+    /// <summary>
+    ///     Gets the number of the open connections.
+    /// </summary>
+    public int ConnectionCount => Volatile.Read(ref _connectionCount);
+
+    /// <inheritdoc />
+    /// <remarks>The method returns after the end of the last connection.</remarks>
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    {
+        LogStarted(logger, options.Value.RevitVersion);
+        var connections = new List<Task>();
 
         try
         {
@@ -55,49 +61,21 @@ internal sealed partial class BackgroundServer(string pipeName, SessionTable tab
             {
                 try
                 {
-                    var pipe = await AcceptAsync(stop.Token);
-                    _ = RunConnectionAsync(pipe, idleTimer, stop.Token);
+                    var pipe = await AcceptAsync(stoppingToken);
+                    connections.RemoveAll(static connection => connection.IsCompleted);
+                    connections.Add(RunConnectionAsync(pipe, stoppingToken));
                 }
-                catch (Exception exception) when (!stop.IsCancellationRequested)
+                catch (Exception exception) when (!stoppingToken.IsCancellationRequested)
                 {
-                    LogAcceptFailed(exception);
-                    await Task.Delay(AcceptRetryDelay, timeProvider, stop.Token);
+                    LogAcceptFailed(logger, exception);
+                    await Task.Delay(AcceptRetryDelay, timeProvider, stoppingToken);
                 }
             }
-        }
-        catch (OperationCanceledException) when (stop.IsCancellationRequested)
-        {
         }
         finally
         {
-            updates?.StateChanged -= OnUpdatesStateChanged;
             _nextPipe?.Dispose();
-
-            if (updates is not null)
-            {
-                await updates.StopAsync();
-            }
-        }
-
-        return;
-
-        void OnUpdatesStateChanged(object? sender, UpdateState eventArgs)
-        {
-            var isActive = eventArgs.Stage is UpdateStage.Downloading or UpdateStage.Waiting or UpdateStage.Installing;
-            if (isActive == isUpdateActive)
-            {
-                return;
-            }
-
-            isUpdateActive = isActive;
-            if (isActive)
-            {
-                idleTimer.AddConnection();
-            }
-            else
-            {
-                idleTimer.RemoveConnection();
-            }
+            await Task.WhenAll(connections);
         }
     }
 
@@ -121,27 +99,42 @@ internal sealed partial class BackgroundServer(string pipeName, SessionTable tab
         }
     }
 
-    private async Task RunConnectionAsync(NamedPipeServerStream pipe, IdleTimer idleTimer, CancellationToken stoppingToken)
+    private async Task RunConnectionAsync(NamedPipeServerStream pipe, CancellationToken stoppingToken)
     {
-        idleTimer.AddConnection();
+        Interlocked.Increment(ref _connectionCount);
+        ConnectionCountChanged?.Invoke(this, EventArgs.Empty);
 
         try
         {
-            using var connection = TableServer.Open(pipe, connector => new TableConnection(table, updates, connector), updates, logger);
-            await using var stop = stoppingToken.Register(connection.Dispose);
-            await connection.Completion;
+            await using (pipe)
+            {
+                using var connection = TableServer.Open(pipe, createTable, updates, logger);
+                await using var stop = stoppingToken.Register(connection.Dispose);
+                await connection.Completion;
+            }
+        }
+        catch (Exception exception)
+        {
+            LogConnectionFailed(logger, exception);
         }
         finally
         {
-            idleTimer.RemoveConnection();
+            Interlocked.Decrement(ref _connectionCount);
+            ConnectionCountChanged?.Invoke(this, EventArgs.Empty);
         }
     }
 
     private NamedPipeServerStream CreatePipe()
     {
-        return PipeServer.Create(pipeName, NamedPipeServerStream.MaxAllowedServerInstances);
+        return PipeServer.Create(_pipeName, NamedPipeServerStream.MaxAllowedServerInstances);
     }
 
+    [LoggerMessage(LogLevel.Information, "The background process of Revit {RevitVersion} is started")]
+    private static partial void LogStarted(ILogger logger, string revitVersion);
+
     [LoggerMessage(LogLevel.Error, "The pipe rejected a connection")]
-    private partial void LogAcceptFailed(Exception exception);
+    private static partial void LogAcceptFailed(ILogger logger, Exception exception);
+
+    [LoggerMessage(LogLevel.Error, "Connection to an add-in or a command failed")]
+    private static partial void LogConnectionFailed(ILogger logger, Exception exception);
 }

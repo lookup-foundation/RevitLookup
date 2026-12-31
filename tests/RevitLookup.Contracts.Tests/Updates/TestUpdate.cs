@@ -214,6 +214,6 @@ internal sealed class TestUpdate : ISignatureVerifier, IRevitProcesses, IUpdater
 
     private UpdateService CreateService()
     {
-        return new UpdateService(new InstalledProduct(InstalledVersion, InstallationKind.SingleUser), Store, Releases, this, this, this, TimeProvider, NullLogger.Instance);
+        return new UpdateService(new InstalledProduct(InstalledVersion, InstallationKind.SingleUser), Store, Releases, this, this, this, TimeProvider, NullLogger<UpdateService>.Instance);
     }
 }

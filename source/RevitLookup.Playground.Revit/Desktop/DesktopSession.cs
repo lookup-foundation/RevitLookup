@@ -55,7 +55,7 @@ internal sealed class DesktopSession : IDisposable
         _windowSettings = windowSettings;
         _loggerFactory = loggerFactory;
 
-        Updates = new EmulatedUpdates(EmulatedAddin.RevitVersions[^1], releases, timeProvider, loggerFactory.CreateLogger<EmulatedUpdates>());
+        Updates = new EmulatedUpdates(EmulatedAddin.RevitVersions[^1], releases, timeProvider, loggerFactory);
         (Addin, _launcher) = StartRevit(EmulatedAddin.RevitVersions[^1], ModelSize.Medium);
     }
 

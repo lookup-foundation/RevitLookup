@@ -12,12 +12,14 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
 using RevitLookup.Cli.Background;
 using RevitLookup.Cli.Tests;
 using RevitLookup.Contracts.Background;
-using RevitLookup.Contracts.Pipes;
 using RevitLookup.Desktop.Inspector.Items;
 using RevitLookup.Desktop.Tests.Explorer;
 using RevitLookup.Desktop.Tests.Inspector;
@@ -37,8 +39,11 @@ internal sealed class RegisteredSessionTests
     {
         // Arrange
         var revitVersion = $"{Guid.NewGuid():N}";
-        using var stop = new CancellationTokenSource();
-        var background = new Thread(() => BackgroundProcess.Run(revitVersion, new SessionTable(), updates: null, TimeProvider.System, NullLogger.Instance, stop.Token)) { IsBackground = true };
+        var builder = BackgroundHost.CreateBuilder(revitVersion, product: null, BuildEnvironment.Name);
+        builder.Logging.ClearProviders();
+        using var host = builder.Build();
+        var lifetime = host.Services.GetRequiredService<IHostApplicationLifetime>();
+        var background = new Thread(() => BackgroundHost.Run(revitVersion, host)) { IsBackground = true };
         background.Start();
         await ConnectedDesktop.WaitAsync(() => BackgroundInstance.Exists(BackgroundPipeName.Create(revitVersion)), cancellationToken);
 
@@ -63,7 +68,7 @@ internal sealed class RegisteredSessionTests
         await window.WaitAsync(() => session.InitializationCount >= 3, cancellationToken);
         desktop.Addin.Revit.IsCommandActive = false;
         await window.WaitAsync(() => session.InitializationCount >= 4 && step is { IsLoading: false }, cancellationToken);
-        await stop.CancelAsync();
+        lifetime.StopApplication();
         background.Join();
 
         // Assert

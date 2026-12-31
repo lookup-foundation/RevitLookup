@@ -135,7 +135,7 @@ internal sealed class BackgroundUpdateTests : ISignatureVerifier, IRevitProcesse
 
     private UpdateService CreateService()
     {
-        return new UpdateService(new InstalledProduct(ReleaseCatalog.FirstVersion, InstallationKind.SingleUser), new UpdateStore(_folder.FullName, NullLogger.Instance), GitHubReleases.Create(_server.Address), this, this, this, TimeProvider.System, NullLogger.Instance);
+        return new UpdateService(new InstalledProduct(ReleaseCatalog.FirstVersion, InstallationKind.SingleUser), new UpdateStore(_folder.FullName, NullLogger.Instance), GitHubReleases.Create(_server.Address), this, this, this, TimeProvider.System, NullLogger<UpdateService>.Instance);
     }
 
     private static async Task<UpdateState> WaitForStageAsync(IUpdates updates, UpdateStage stage, CancellationToken cancellationToken, DateTimeOffset? checkedAfter = null)
