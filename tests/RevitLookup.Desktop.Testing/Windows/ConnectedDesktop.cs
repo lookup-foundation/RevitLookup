@@ -416,9 +416,10 @@ internal sealed class ConnectedDesktop : IDisposable
     /// <summary>
     ///     Closes the connection as Revit does at its end.
     /// </summary>
+    /// <remarks>The window sends no request until the connection ends.</remarks>
     public void CloseRevit()
     {
-        Requests!.Dispose();
+        Task.Run(CloseStreamAsync).GetAwaiter().GetResult();
     }
 
     /// <summary>
@@ -471,8 +472,27 @@ internal sealed class ConnectedDesktop : IDisposable
         }
 
         // StreamJsonRpc ends the pending requests during its disposal only on a thread without a synchronization context
-        Task.Run(() => _host.StopAsync()).GetAwaiter().GetResult();
+        Task.Run(StopConnectionAsync).GetAwaiter().GetResult();
         Dispatcher.UIThread.RunJobs();
+    }
+
+    private async Task CloseStreamAsync()
+    {
+        await SendLastRequestAsync();
+        await Requests!.DisposeAsync();
+        await GetService<AddinConnection>().Client.Completion;
+    }
+
+    private async Task StopConnectionAsync()
+    {
+        await SendLastRequestAsync().ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+        await _host.StopAsync();
+    }
+
+    private async Task SendLastRequestAsync()
+    {
+        // StreamJsonRpc forgets the failed task of a request that waits for its transmission at the end of the connection: https://github.com/microsoft/vs-streamjsonrpc/issues/1613. After the response to the last request none of them waits
+        await GetService<AddinConnection>().Client.Inspection.ReleaseAsync(new ReleaseObjectsRequest { ObjectIds = [] }, CancellationToken.None);
     }
 
     private async Task WaitForStateAsync(Func<SessionState, bool> condition, CancellationToken cancellationToken)
