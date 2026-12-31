@@ -16,6 +16,7 @@ using RevitLookup.Backend.Inspection;
 using RevitLookup.Backend.Inspection.Elements;
 using RevitLookup.Backend.Inspection.EntryPoints;
 using RevitLookup.Backend.Inspection.Objects;
+using RevitLookup.Backend.Inspection.Paths;
 using RevitLookup.Contracts.Errors;
 using RevitLookup.Contracts.Search;
 
@@ -26,10 +27,11 @@ namespace RevitLookup.Backend.Tree;
 /// </summary>
 /// <typeparam name="TDocument">The type of a document.</typeparam>
 /// <param name="objects">The open objects of the client.</param>
+/// <param name="finder">The finder of the object at a path.</param>
 /// <param name="elements">The elements of the documents.</param>
 /// <param name="entryPoints">The objects that the Revit API starts from.</param>
 /// <remarks>Only the Revit thread calls the methods.</remarks>
-internal sealed class TreeFinder<TDocument>(OpenObjects<TDocument> objects, IRevitElements<TDocument> elements, IRevitEntryPoints entryPoints) where TDocument : class
+internal sealed class TreeFinder<TDocument>(OpenObjects<TDocument> objects, ObjectFinder<TDocument> finder, IRevitElements<TDocument> elements, IRevitEntryPoints entryPoints) where TDocument : class
 {
     /// <summary>
     ///     Finds a text in the whole tree.
@@ -154,7 +156,7 @@ internal sealed class TreeFinder<TDocument>(OpenObjects<TDocument> objects, IRev
 
     private IEnumerable<InspectedSource<TDocument>?> FindValue(string path)
     {
-        using var steps = objects.Find(path, documentId: null).GetEnumerator();
+        using var steps = finder.Find(path, documentId: null).GetEnumerator();
 
         while (MoveNext(steps))
         {

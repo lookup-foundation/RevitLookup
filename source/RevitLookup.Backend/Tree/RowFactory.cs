@@ -26,9 +26,10 @@ namespace RevitLookup.Backend.Tree;
 /// </summary>
 /// <typeparam name="TDocument">The type of a document.</typeparam>
 /// <param name="objects">The open objects of the client.</param>
+/// <param name="describer">The describer of the objects that a path returned.</param>
 /// <param name="elements">The elements of the documents.</param>
 /// <remarks>Only the Revit thread calls the methods.</remarks>
-internal sealed class RowFactory<TDocument>(OpenObjects<TDocument> objects, IRevitElements<TDocument> elements) where TDocument : class
+internal sealed class RowFactory<TDocument>(OpenObjects<TDocument> objects, ObjectDescriber<TDocument> describer, IRevitElements<TDocument> elements) where TDocument : class
 {
     /// <summary>
     ///     The number of children of a row whose children require a pass over the elements.
@@ -192,7 +193,7 @@ internal sealed class RowFactory<TDocument>(OpenObjects<TDocument> objects, IRev
     /// <returns>The row.</returns>
     public TreeRow CreateValue(InspectedSource<TDocument> source, string rowId, ObjectBatch<TDocument> batch)
     {
-        var description = objects.Describe(batch.Add(source), source);
+        var description = describer.Describe(batch.Add(source), source);
 
         return new TreeRow
         {

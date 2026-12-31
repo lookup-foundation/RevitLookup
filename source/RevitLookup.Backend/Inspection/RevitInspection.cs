@@ -15,6 +15,7 @@
 using LookupEngine.Abstractions.Decomposition;
 using RevitLookup.Backend.Inspection.Members;
 using RevitLookup.Backend.Inspection.Objects;
+using RevitLookup.Backend.Inspection.Paths;
 using RevitLookup.Contracts.Errors;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Members;
@@ -29,8 +30,10 @@ namespace RevitLookup.Backend.Inspection;
 /// </summary>
 /// <typeparam name="TDocument">The type of a document.</typeparam>
 /// <param name="objects">The open objects of the client.</param>
+/// <param name="finder">The finder of the objects.</param>
+/// <param name="describer">The describer of the objects.</param>
 /// <param name="memberReader">The reader of the members.</param>
-internal sealed class RevitInspection<TDocument>(OpenObjects<TDocument> objects, MemberReader<TDocument> memberReader) : IInspection where TDocument : class
+internal sealed class RevitInspection<TDocument>(OpenObjects<TDocument> objects, ObjectFinder<TDocument> finder, ObjectDescriber<TDocument> describer, MemberReader<TDocument> memberReader) : IInspection where TDocument : class
 {
     /// <inheritdoc />
     public Task<InspectedObject> OpenAsync(OpenObjectRequest request, CancellationToken cancellationToken)
@@ -106,7 +109,7 @@ internal sealed class RevitInspection<TDocument>(OpenObjects<TDocument> objects,
 
     private IEnumerable<InspectedObject?> Open(OpenObjectRequest request, ObjectBatch<TDocument> batch)
     {
-        foreach (var foundSource in objects.Find(request.Path, request.DocumentId))
+        foreach (var foundSource in finder.Find(request.Path, request.DocumentId))
         {
             // The first request of the items returns the ones that the description counts
             var source = foundSource is null ? null : objects.Converter.StoreItems(foundSource);
@@ -123,7 +126,7 @@ internal sealed class RevitInspection<TDocument>(OpenObjects<TDocument> objects,
             var source = objects.Registry.Resolve(objectId);
 
             // A person selects one object, and a list describes several ones
-            descriptions.Add(request.ObjectIds.Count == 1 ? DescribeSelectedObject(objectId, source, request.Units) : objects.DescribeValue(objectId, source, request.Units));
+            descriptions.Add(request.ObjectIds.Count == 1 ? DescribeSelectedObject(objectId, source, request.Units) : describer.DescribeValue(objectId, source, request.Units));
             yield return null;
         }
 
@@ -178,7 +181,7 @@ internal sealed class RevitInspection<TDocument>(OpenObjects<TDocument> objects,
     {
         FindParameters(objectId, source);
 
-        return objects.DescribeValue(objectId, source, units) with { Actions = objects.Model.GetActions(source.Value, source.Document) };
+        return describer.DescribeValue(objectId, source, units) with { Actions = objects.Model.GetActions(source.Value, source.Document) };
     }
 
     private void FindParameters(string objectId, InspectedSource<TDocument> source)

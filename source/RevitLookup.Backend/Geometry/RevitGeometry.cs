@@ -29,6 +29,7 @@ namespace RevitLookup.Backend.Geometry;
 /// <remarks>Only the Revit thread reads and changes the list of the shapes.</remarks>
 internal sealed partial class RevitGeometry<TDocument> : IGeometry, IDisposable where TDocument : class
 {
+    private readonly ObjectDescriber<TDocument> _describer;
     private readonly ILogger _logger;
     private readonly OpenObjects<TDocument> _objects;
     private readonly List<ObjectShape> _shapes = [];
@@ -40,11 +41,13 @@ internal sealed partial class RevitGeometry<TDocument> : IGeometry, IDisposable 
     ///     Initializes a new instance of the <see cref="RevitGeometry{TDocument}" /> class.
     /// </summary>
     /// <param name="objects">The objects that the client opened.</param>
+    /// <param name="describer">The describer of the objects with a shape.</param>
     /// <param name="views">The views of Revit.</param>
     /// <param name="logger">The logger of the failures.</param>
-    public RevitGeometry(OpenObjects<TDocument> objects, IRevitViews<TDocument> views, ILogger<RevitGeometry<TDocument>> logger)
+    public RevitGeometry(OpenObjects<TDocument> objects, ObjectDescriber<TDocument> describer, IRevitViews<TDocument> views, ILogger<RevitGeometry<TDocument>> logger)
     {
         _objects = objects;
+        _describer = describer;
         _views = views;
         _logger = logger;
         _objects.Model.DocumentClosed += OnModelDocumentClosed;
@@ -133,7 +136,7 @@ internal sealed partial class RevitGeometry<TDocument> : IGeometry, IDisposable 
         var openShape = _shapes.Find(shape => shape.Path == source.Path && shape.Document.Equals(document));
         if (openShape is null)
         {
-            return new ObjectShape($"s:{++_lastShapeNumber}", _objects.Describe(objectId, source), document, viewDocument, _objects.Model.GetDocumentId(document), model);
+            return new ObjectShape($"s:{++_lastShapeNumber}", _describer.Describe(objectId, source), document, viewDocument, _objects.Model.GetDocumentId(document), model);
         }
 
         // The model can change between two requests

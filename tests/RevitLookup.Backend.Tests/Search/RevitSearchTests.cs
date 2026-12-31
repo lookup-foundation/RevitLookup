@@ -12,8 +12,8 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using Microsoft.Extensions.DependencyInjection;
 using RevitLookup.Backend.Inspection.Elements;
-using RevitLookup.Backend.Search;
 using RevitLookup.Backend.Tests.Inspection;
 using RevitLookup.Backend.Tests.Inspection.Model;
 using RevitLookup.Backend.Tests.Tree;
@@ -28,14 +28,6 @@ namespace RevitLookup.Backend.Tests.Search;
 internal sealed class RevitSearchTests : IDisposable
 {
     private readonly InspectionClient _client = new();
-    private readonly FakeRevitElements _elements;
-    private readonly RevitSearch<SampleDocument> _search;
-
-    public RevitSearchTests()
-    {
-        _elements = new FakeRevitElements(_client.Model, _client.TimeProvider);
-        _search = new RevitSearch<SampleDocument>(_client.Objects, _elements);
-    }
 
     [Before(Test)]
     public void AddElements()
@@ -130,7 +122,7 @@ internal sealed class RevitSearchTests : IDisposable
     {
         // Arrange
         using var treeClient = new TreeClient();
-        var search = new RevitSearch<SampleDocument>(treeClient.Connection.Objects, treeClient.Elements);
+        var search = treeClient.Connection.Services.GetRequiredService<ISearch>();
         SampleBuilding.AddTo(treeClient.Document);
         treeClient.Document.Add(new SampleElement { Id = 205, Name = "Wall opening", Category = "Walls" });
         var walls = (await treeClient.GetGroupsAsync(TreeGrouping.Category, cancellationToken)).Single(static row => row.Name == "Walls");
@@ -247,7 +239,7 @@ internal sealed class RevitSearchTests : IDisposable
 
     private Task<FindElementsResult> FindAsync(FindElementsRequest request, CancellationToken cancellationToken)
     {
-        return _client.CompleteAsync(_search.FindAsync(request, cancellationToken));
+        return _client.CompleteAsync(_client.Services.GetRequiredService<ISearch>().FindAsync(request, cancellationToken));
     }
 
     private static List<long> GetElementIds(FindElementsResult result)
