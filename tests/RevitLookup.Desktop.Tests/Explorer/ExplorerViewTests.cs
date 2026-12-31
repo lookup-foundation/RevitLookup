@@ -28,8 +28,9 @@ using RevitLookup.Desktop.Inspector;
 using RevitLookup.Desktop.Sections;
 using RevitLookup.Desktop.Sessions;
 using RevitLookup.Desktop.Tests.Inspector;
-using RevitLookup.Playground.Revit.Editing;
+using RevitLookup.Playground.Revit.Model.Editing;
 using RevitLookup.Playground.Revit.Model.Elements;
+using RevitLookup.Playground.Revit.Model.Sessions;
 using TUnit.Assertions.Enums;
 using TUnit.Core.Executors;
 
@@ -280,7 +281,7 @@ internal sealed class ExplorerViewTests
         var window = await desktop.RequestWindowAsync(cancellationToken);
         await window.WaitForRowsAsync(cancellationToken);
         var explorer = window.Explorer;
-        desktop.Addin.Revit.Delay = TimeSpan.FromSeconds(1);
+        desktop.Addin.Revit.Settings = new EmulatorSettings { Delay = TimeSpan.FromSeconds(1) };
 
         // Act
         explorer.SearchText = "Wall";
@@ -290,8 +291,8 @@ internal sealed class ExplorerViewTests
         explorer.SearchText = "Door";
         await previousSearch.WaitAsync(cancellationToken);
         var rowsAfterCancellation = window.FindRows().Select(row => row.Name).ToArray();
-        timeProvider.Advance(ExplorerViewModel.SearchDelay + desktop.Addin.Revit.Delay);
-        desktop.Addin.Revit.Delay = TimeSpan.Zero;
+        timeProvider.Advance(ExplorerViewModel.SearchDelay + desktop.Addin.Revit.Settings.Delay);
+        desktop.Addin.Revit.Settings = new EmulatorSettings();
         await explorer.LoadCommand.ExecutionTask!.WaitAsync(cancellationToken);
         ConnectedDesktop.Settle();
 

@@ -31,10 +31,11 @@ using RevitLookup.Desktop.Tests.Inspector;
 using RevitLookup.Desktop.Tests.Menus;
 using RevitLookup.Desktop.Windows;
 using RevitLookup.Playground.GitHub;
+using RevitLookup.Playground.GitHub.Releases;
 using RevitLookup.Playground.GitHub.Settings;
-using RevitLookup.Playground.Revit;
+using RevitLookup.Playground.Revit.Model;
 using RevitLookup.Playground.Revit.Model.Elements;
-using RevitLookup.Playground.Revit.Updates;
+using RevitLookup.Playground.Revit.Model.Updates;
 using RevitLookup.Testing.Timing;
 using RevitLookup.Updates.Releases;
 using TUnit.Assertions.Enums;
@@ -51,7 +52,7 @@ internal sealed class AboutViewTests : IDisposable
 
     public AboutViewTests()
     {
-        _updates = new EmulatedUpdates(revitVersion: 2027, GitHubReleases.Create(_server.Address), TimeProvider.System, NullLoggerFactory.Instance);
+        _updates = new EmulatedUpdates(revitVersion: 2027, ReleaseCatalog.FirstVersion, GitHubReleases.Create(_server.Address), TimeProvider.System, NullLoggerFactory.Instance);
     }
 
     [Test]

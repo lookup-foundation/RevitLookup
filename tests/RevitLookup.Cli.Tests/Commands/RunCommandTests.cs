@@ -17,6 +17,7 @@ using RevitLookup.Cli.Commands;
 using RevitLookup.Cli.Sessions;
 using RevitLookup.Cli.Tests.Mcp;
 using RevitLookup.Cli.Tests.Scripts;
+using RevitLookup.Playground.Revit.Model.Sessions;
 using RevitLookup.Testing.Timing;
 using TUnit.Assertions.Enums;
 
@@ -27,7 +28,7 @@ internal sealed class RunCommandTests
     private const string UndoneMessage = "The changes are undone. Run the script with '--commit' to change the model.";
 
     private const string WriteSource = """
-                                       using RevitLookup.Playground.Revit.Scripts;
+                                       using RevitLookup.Playground.Revit.Model.Scripts;
                                        return EmulatedModel.SetParameter(875267, "Comments", args.Length > 0 ? args[0] : "Checked") ? 0 : 3;
                                        """;
 
@@ -204,7 +205,7 @@ internal sealed class RunCommandTests
         using var table = new TestTable();
         await table.OpenRevitAsync(processId: 100, cancellationToken);
         using var script = new ScriptFile("""
-                                          using RevitLookup.Playground.Revit.Scripts;
+                                          using RevitLookup.Playground.Revit.Model.Scripts;
                                           EmulatedModel.SetParameter(875267, "Comments", "Checked");
                                           throw new InvalidOperationException("No level");
                                           """);
@@ -232,7 +233,7 @@ internal sealed class RunCommandTests
         // Arrange
         using var table = new TestTable();
         var revit = await table.OpenRevitAsync(processId: 100, cancellationToken);
-        revit.Addin.Revit.Session.ShouldRejectTransactions = true;
+        revit.Addin.Revit.Settings = new EmulatorSettings { ShouldRejectTransactions = true };
         using var script = new ScriptFile(WriteSource);
 
         // Act
@@ -254,7 +255,7 @@ internal sealed class RunCommandTests
         using var table = new TestTable();
         await table.OpenRevitAsync(processId: 100, cancellationToken);
         using var script = new ScriptFile("""
-                                          using RevitLookup.Playground.Revit.Scripts;
+                                          using RevitLookup.Playground.Revit.Model.Scripts;
                                           var wall = EmulatedModel.GetElement(875267);
                                           wall.Dump("WallType.Name", "Width", "Parameters['Length']");
                                           wall.Dump();
@@ -385,7 +386,7 @@ internal sealed class RunCommandTests
         using var table = new TestTable();
         await table.OpenRevitAsync(processId: 100, cancellationToken);
         using var script = new ScriptFile("""
-                                          using RevitLookup.Playground.Revit.Scripts;
+                                          using RevitLookup.Playground.Revit.Model.Scripts;
                                           EmulatedModel.SetParameter(875267, "Comments", "Checked");
                                           while (true)
                                           {

@@ -13,7 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using RevitLookup.Playground.Revit.Model.Elements;
-using RevitLookup.Playground.Revit.Model.Session;
+using RevitLookup.Playground.Revit.Model.Sessions;
 using TUnit.Assertions.Enums;
 
 namespace RevitLookup.Playground.Tests.Revit.Model;

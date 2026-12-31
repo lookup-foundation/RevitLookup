@@ -16,10 +16,11 @@ using Microsoft.Extensions.Logging;
 using RevitLookup.Backend.Desktop;
 using RevitLookup.Contracts;
 using RevitLookup.Ipc.Desktop;
+using RevitLookup.Playground.GitHub.Releases;
+using RevitLookup.Playground.Revit.Model;
 using RevitLookup.Playground.Revit.Model.Elements;
-using RevitLookup.Playground.Revit.Model.Session;
-using RevitLookup.Playground.Revit.Sessions;
-using RevitLookup.Playground.Revit.Updates;
+using RevitLookup.Playground.Revit.Model.Sessions;
+using RevitLookup.Playground.Revit.Model.Updates;
 using RevitLookup.ServiceDefaults.Folders;
 using RevitLookup.Updates.Releases;
 
@@ -55,7 +56,7 @@ internal sealed class DesktopSession : IDisposable
         _windowSettings = windowSettings;
         _loggerFactory = loggerFactory;
 
-        Updates = new EmulatedUpdates(EmulatedAddin.RevitVersions[^1], releases, timeProvider, loggerFactory);
+        Updates = new EmulatedUpdates(EmulatedAddin.RevitVersions[^1], ReleaseCatalog.FirstVersion, releases, timeProvider, loggerFactory);
         (Addin, _launcher) = StartRevit(EmulatedAddin.RevitVersions[^1], ModelSize.Medium);
     }
 
@@ -108,7 +109,7 @@ internal sealed class DesktopSession : IDisposable
     ///     Starts Revit again and ends the window process.
     /// </summary>
     /// <param name="revitVersion">The year in the name of the version.</param>
-    /// <remarks>The next Revit has the projects with their units, the delays, the theme, and the errors of the previous one. A requested update installs between them.</remarks>
+    /// <remarks>The next Revit has the projects with their units and the settings of the previous one. A requested update installs between them.</remarks>
     public void Restart(int revitVersion)
     {
         _launcher.Dispose();
@@ -118,15 +119,7 @@ internal sealed class DesktopSession : IDisposable
         Updates.Restart(revitVersion);
         (Addin, _launcher) = StartRevit(revitVersion, modelSize: null);
         OpenDocuments(previousRevit.Session);
-        Addin.Revit.Delay = previousRevit.Delay;
-        Addin.Revit.Session.MemberDelay = previousRevit.Session.MemberDelay;
-        Addin.Revit.ThemeOption = previousRevit.ThemeOption;
-        Addin.Revit.SystemTheme = previousRevit.SystemTheme;
-        Addin.Revit.Session.ShouldRejectTransactions = previousRevit.Session.ShouldRejectTransactions;
-        Addin.Revit.Session.ShouldFailReading = previousRevit.Session.ShouldFailReading;
-        Addin.Revit.Session.ShouldCancelSaves = previousRevit.Session.ShouldCancelSaves;
-        Addin.Revit.Session.ShouldFailExports = previousRevit.Session.ShouldFailExports;
-        Addin.Revit.ShouldFailDrawing = previousRevit.ShouldFailDrawing;
+        Addin.Revit.Settings = previousRevit.Settings;
 
         Restarted?.Invoke(this, EventArgs.Empty);
     }
@@ -139,7 +132,7 @@ internal sealed class DesktopSession : IDisposable
     public void ChangeTheme(ThemeOption theme)
     {
         _windowSettings.FollowTheme();
-        Addin.Revit.ThemeOption = theme;
+        Addin.Revit.Settings = Addin.Revit.Settings with { ThemeOption = theme };
     }
 
     /// <summary>

@@ -26,7 +26,7 @@ using RevitLookup.Desktop.Inspector.Members;
 using RevitLookup.Desktop.Inspector.Paths;
 using RevitLookup.Desktop.Sessions;
 using RevitLookup.Desktop.Windows;
-using RevitLookup.Playground.Revit;
+using RevitLookup.Playground.Revit.Model;
 using RevitLookup.Playground.Revit.Model.Elements;
 using RevitLookup.ServiceDefaults.Folders;
 using RevitLookup.Testing.Timing;

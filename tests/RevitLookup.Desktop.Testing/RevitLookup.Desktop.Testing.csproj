@@ -13,7 +13,7 @@
 
     <ItemGroup>
         <ProjectReference Include="..\..\source\RevitLookup.Desktop\RevitLookup.Desktop.csproj"/>
-        <ProjectReference Include="..\..\source\RevitLookup.Playground.Revit\RevitLookup.Playground.Revit.csproj"/>
+        <ProjectReference Include="..\..\source\RevitLookup.Playground.Revit.Model\RevitLookup.Playground.Revit.Model.csproj"/>
         <ProjectReference Include="..\RevitLookup.Testing\RevitLookup.Testing.csproj"/>
     </ItemGroup>
 

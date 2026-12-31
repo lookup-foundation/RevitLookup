@@ -17,7 +17,7 @@ using Autodesk.Revit.DB;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using RevitLookup.Ipc.Background;
-using RevitLookup.Playground.Revit;
+using RevitLookup.Playground.Revit.Model;
 using RevitLookup.Playground.Revit.Model.Elements;
 using RevitLookup.ServiceDefaults;
 using RevitLookup.ServiceDefaults.Folders;

@@ -28,8 +28,9 @@ using RevitLookup.Desktop.Sessions;
 using RevitLookup.Desktop.Tests.Explorer;
 using RevitLookup.Desktop.Tests.Inspector.Comparison;
 using RevitLookup.Desktop.Windows;
-using RevitLookup.Playground.Revit.Editing;
+using RevitLookup.Playground.Revit.Model.Editing;
 using RevitLookup.Playground.Revit.Model.Elements;
+using RevitLookup.Playground.Revit.Model.Sessions;
 using TUnit.Assertions.Enums;
 using TUnit.Core.Executors;
 
@@ -269,7 +270,7 @@ internal sealed class InspectorViewTests
         // Arrange
         var timeProvider = new DelayTimeProvider();
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: timeProvider);
-        desktop.Addin.Revit.Session.MemberDelay = new SlowMembers(SlowMemberDuration, "GroupId", "GetMaterialArea");
+        desktop.Addin.Revit.Settings = new EmulatorSettings { MemberDelay = new SlowMembers(SlowMemberDuration, "GroupId", "GetMaterialArea") };
         var window = await desktop.RequestWindowAsync(cancellationToken, GetWalls(desktop)[0]);
         window.Resize(width: 1200, height: 700);
         await window.WaitAsync(() => timeProvider.HasStarted(SlowMemberDuration), cancellationToken);
@@ -966,7 +967,7 @@ internal sealed class InspectorViewTests
 
     private static void SlowDown(ConnectedDesktop desktop, string memberName)
     {
-        desktop.Addin.Revit.Session.MemberDelay = new SlowMembers(SlowMemberDuration, memberName);
+        desktop.Addin.Revit.Settings = new EmulatorSettings { MemberDelay = new SlowMembers(SlowMemberDuration, memberName) };
     }
 
     private static ItemSource CreateObjectWithItems(IEnumerable<object> items)

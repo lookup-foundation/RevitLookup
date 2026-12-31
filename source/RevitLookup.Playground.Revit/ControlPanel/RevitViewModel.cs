@@ -16,8 +16,8 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using RevitLookup.Contracts.Sessions;
 using RevitLookup.Playground.Revit.Desktop;
-using RevitLookup.Playground.Revit.Model.Session;
-using RevitLookup.Playground.Revit.Sessions;
+using RevitLookup.Playground.Revit.Model;
+using RevitLookup.Playground.Revit.Model.Sessions;
 
 namespace RevitLookup.Playground.Revit.ControlPanel;
 
@@ -101,31 +101,47 @@ internal sealed partial class RevitViewModel : ObservableObject, IDisposable
     /// <summary>
     ///     Gets or sets the time before Revit processes a request.
     /// </summary>
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(StateText), nameof(IsSwitchedOn), nameof(HasDelay))]
-    public partial TimeSpan Delay { get; set; }
+    public TimeSpan Delay
+    {
+        get => _revit.Settings.Delay;
+        set => ChangeSettings(_revit.Settings with { Delay = value });
+    }
 
     /// <summary>
     ///     Gets or sets the shortest time in which Revit reads a member.
     /// </summary>
     /// <remarks>A time above <see cref="MaximumMemberDelay" /> changes the longest time to the same value.</remarks>
-    [ObservableProperty]
-    public partial TimeSpan MinimumMemberDelay { get; set; }
+    public TimeSpan MinimumMemberDelay
+    {
+        get => _revit.Settings.MemberDelay.Minimum;
+        set => ChangeSettings(_revit.Settings with { MemberDelay = new MemberDelay { Minimum = value, Maximum = value > MaximumMemberDelay ? value : MaximumMemberDelay } });
+    }
 
     /// <summary>
     ///     Gets or sets the longest time in which Revit reads a member.
     /// </summary>
     /// <remarks>A time below <see cref="MinimumMemberDelay" /> changes the shortest time to the same value.</remarks>
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(StateText), nameof(IsSwitchedOn), nameof(HasMemberDelay))]
-    public partial TimeSpan MaximumMemberDelay { get; set; }
+    public TimeSpan MaximumMemberDelay
+    {
+        get => _revit.Settings.MemberDelay.Maximum;
+        set => ChangeSettings(_revit.Settings with { MemberDelay = new MemberDelay { Minimum = value < MinimumMemberDelay ? value : MinimumMemberDelay, Maximum = value } });
+    }
 
     /// <summary>
     ///     Gets or sets the theme in the options of Revit.
     /// </summary>
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ThemeIndex), nameof(VisibleTheme))]
-    public partial ThemeOption Theme { get; set; }
+    public ThemeOption Theme
+    {
+        get => _revit.Settings.ThemeOption;
+        set
+        {
+            if (value != Theme)
+            {
+                _session.ChangeTheme(value);
+                RaiseSettingsChanged();
+            }
+        }
+    }
 
     /// <summary>
     ///     Gets or sets the index of the theme in the order system, light, dark.
@@ -153,8 +169,8 @@ internal sealed partial class RevitViewModel : ObservableObject, IDisposable
     /// </summary>
     public RevitTheme SystemTheme
     {
-        get => _revit.SystemTheme;
-        set => _revit.SystemTheme = value;
+        get => _revit.Settings.SystemTheme;
+        set => ChangeSettings(_revit.Settings with { SystemTheme = value });
     }
 
     /// <summary>
@@ -174,37 +190,47 @@ internal sealed partial class RevitViewModel : ObservableObject, IDisposable
     /// <summary>
     ///     Gets or sets a value indicating whether Revit rolls back each transaction.
     /// </summary>
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(StateText), nameof(IsSwitchedOn))]
-    public partial bool ShouldRejectTransactions { get; set; }
+    public bool ShouldRejectTransactions
+    {
+        get => _revit.Settings.ShouldRejectTransactions;
+        set => ChangeSettings(_revit.Settings with { ShouldRejectTransactions = value });
+    }
 
     /// <summary>
     ///     Gets or sets a value indicating whether Revit throws an exception when a client opens an element.
     /// </summary>
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(StateText), nameof(IsSwitchedOn))]
-    public partial bool ShouldFailReading { get; set; }
+    public bool ShouldFailReading
+    {
+        get => _revit.Settings.ShouldFailReading;
+        set => ChangeSettings(_revit.Settings with { ShouldFailReading = value });
+    }
 
     /// <summary>
     ///     Gets or sets a value indicating whether another add-in cancels each save.
     /// </summary>
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(StateText), nameof(IsSwitchedOn))]
-    public partial bool ShouldCancelSaves { get; set; }
+    public bool ShouldCancelSaves
+    {
+        get => _revit.Settings.ShouldCancelSaves;
+        set => ChangeSettings(_revit.Settings with { ShouldCancelSaves = value });
+    }
 
     /// <summary>
     ///     Gets or sets a value indicating whether each export fails.
     /// </summary>
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(StateText), nameof(IsSwitchedOn))]
-    public partial bool ShouldFailExports { get; set; }
+    public bool ShouldFailExports
+    {
+        get => _revit.Settings.ShouldFailExports;
+        set => ChangeSettings(_revit.Settings with { ShouldFailExports = value });
+    }
 
     /// <summary>
     ///     Gets or sets a value indicating whether the drawing of each shape in the views fails.
     /// </summary>
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(StateText), nameof(IsSwitchedOn))]
-    public partial bool ShouldFailDrawing { get; set; }
+    public bool ShouldFailDrawing
+    {
+        get => _revit.Settings.ShouldFailDrawing;
+        set => ChangeSettings(_revit.Settings with { ShouldFailDrawing = value });
+    }
 
     /// <summary>
     ///     Gets a value indicating whether Revit waits before it processes a request.
@@ -247,36 +273,6 @@ internal sealed partial class RevitViewModel : ObservableObject, IDisposable
         }
     }
 
-    partial void OnDelayChanged(TimeSpan value)
-    {
-        _revit.Delay = value;
-    }
-
-    partial void OnMinimumMemberDelayChanged(TimeSpan value)
-    {
-        if (MaximumMemberDelay < value)
-        {
-            MaximumMemberDelay = value;
-        }
-
-        ApplyMemberDelay();
-    }
-
-    partial void OnMaximumMemberDelayChanged(TimeSpan value)
-    {
-        if (MinimumMemberDelay > value)
-        {
-            MinimumMemberDelay = value;
-        }
-
-        ApplyMemberDelay();
-    }
-
-    partial void OnThemeChanged(ThemeOption value)
-    {
-        _session.ChangeTheme(value);
-    }
-
     partial void OnIsDialogOpenChanged(bool value)
     {
         _revit.IsDialogOpen = value;
@@ -285,31 +281,6 @@ internal sealed partial class RevitViewModel : ObservableObject, IDisposable
     partial void OnIsCommandActiveChanged(bool value)
     {
         _revit.IsCommandActive = value;
-    }
-
-    partial void OnShouldRejectTransactionsChanged(bool value)
-    {
-        _revit.Session.ShouldRejectTransactions = value;
-    }
-
-    partial void OnShouldFailReadingChanged(bool value)
-    {
-        _revit.Session.ShouldFailReading = value;
-    }
-
-    partial void OnShouldCancelSavesChanged(bool value)
-    {
-        _revit.Session.ShouldCancelSaves = value;
-    }
-
-    partial void OnShouldFailExportsChanged(bool value)
-    {
-        _revit.Session.ShouldFailExports = value;
-    }
-
-    partial void OnShouldFailDrawingChanged(bool value)
-    {
-        _revit.ShouldFailDrawing = value;
     }
 
     [RelayCommand]
@@ -321,14 +292,8 @@ internal sealed partial class RevitViewModel : ObservableObject, IDisposable
     [RelayCommand]
     private void Reset()
     {
-        Delay = TimeSpan.Zero;
-        MaximumMemberDelay = TimeSpan.Zero;
+        ChangeSettings(new EmulatorSettings { ThemeOption = Theme, SystemTheme = SystemTheme });
         IsDialogOpen = false;
-        ShouldRejectTransactions = false;
-        ShouldFailReading = false;
-        ShouldCancelSaves = false;
-        ShouldFailExports = false;
-        ShouldFailDrawing = false;
 
         if (HasActiveCommand)
         {
@@ -355,26 +320,39 @@ internal sealed partial class RevitViewModel : ObservableObject, IDisposable
         _synchronizationContext.Post(_ => Refresh(), state: null);
     }
 
-    private void ApplyMemberDelay()
+    private void ChangeSettings(EmulatorSettings settings)
     {
-        _revit.Session.MemberDelay = new MemberDelay { Minimum = MinimumMemberDelay, Maximum = MaximumMemberDelay };
+        if (settings != _revit.Settings)
+        {
+            _revit.Settings = settings;
+            RaiseSettingsChanged();
+        }
     }
 
     private void Refresh()
     {
-        var memberDelay = _revit.Session.MemberDelay;
-
         Version = _revit.Session.RevitVersion;
-        Delay = _revit.Delay;
-        MinimumMemberDelay = memberDelay.Minimum;
-        MaximumMemberDelay = memberDelay.Maximum;
-        Theme = _revit.ThemeOption;
         IsDialogOpen = _revit.IsDialogOpen;
         IsCommandActive = _revit.IsCommandActive;
-        ShouldRejectTransactions = _revit.Session.ShouldRejectTransactions;
-        ShouldFailReading = _revit.Session.ShouldFailReading;
-        ShouldCancelSaves = _revit.Session.ShouldCancelSaves;
-        ShouldFailExports = _revit.Session.ShouldFailExports;
-        ShouldFailDrawing = _revit.ShouldFailDrawing;
+        RaiseSettingsChanged();
+    }
+
+    private void RaiseSettingsChanged()
+    {
+        OnPropertyChanged(nameof(StateText));
+        OnPropertyChanged(nameof(IsSwitchedOn));
+        OnPropertyChanged(nameof(Delay));
+        OnPropertyChanged(nameof(HasDelay));
+        OnPropertyChanged(nameof(MinimumMemberDelay));
+        OnPropertyChanged(nameof(MaximumMemberDelay));
+        OnPropertyChanged(nameof(HasMemberDelay));
+        OnPropertyChanged(nameof(Theme));
+        OnPropertyChanged(nameof(ThemeIndex));
+        OnPropertyChanged(nameof(VisibleTheme));
+        OnPropertyChanged(nameof(ShouldRejectTransactions));
+        OnPropertyChanged(nameof(ShouldFailReading));
+        OnPropertyChanged(nameof(ShouldFailDrawing));
+        OnPropertyChanged(nameof(ShouldCancelSaves));
+        OnPropertyChanged(nameof(ShouldFailExports));
     }
 }

@@ -26,9 +26,10 @@ using RevitLookup.Desktop.Settings;
 using RevitLookup.Desktop.Settings.General;
 using RevitLookup.Desktop.Windows;
 using RevitLookup.Playground.GitHub;
+using RevitLookup.Playground.GitHub.Releases;
 using RevitLookup.Playground.Revit.Model.Elements;
-using RevitLookup.Playground.Revit.Model.Session;
-using RevitLookup.Playground.Revit.Updates;
+using RevitLookup.Playground.Revit.Model.Sessions;
+using RevitLookup.Playground.Revit.Model.Updates;
 using RevitLookup.Updates.Releases;
 
 namespace RevitLookup.Playground.Gallery.Emulators;
@@ -116,7 +117,7 @@ internal sealed partial class EmulatedWindow : IDisposable
             Close();
             _model = (revitVersion, modelSize);
             _server ??= GitHubServer.Start();
-            _updates = new EmulatedUpdates(revitVersion, GitHubReleases.Create(_server.Address), TimeProvider.System, _loggerFactory);
+            _updates = new EmulatedUpdates(revitVersion, ReleaseCatalog.FirstVersion, GitHubReleases.Create(_server.Address), TimeProvider.System, _loggerFactory);
             _desktop = new EmulatedDesktop(revitVersion, modelSize, _loggerFactory, _updates) { MemberDelay = MemberDelay };
             await _desktop.ConnectAsync();
 

@@ -34,10 +34,10 @@ using RevitLookup.Desktop.Settings.Mcp.Clients;
 using RevitLookup.Desktop.Testing.Requests;
 using RevitLookup.Desktop.Windows;
 using RevitLookup.Desktop.Windows.Placement;
-using RevitLookup.Playground.Revit;
-using RevitLookup.Playground.Revit.Editing;
+using RevitLookup.Playground.Revit.Model;
+using RevitLookup.Playground.Revit.Model.Editing;
 using RevitLookup.Playground.Revit.Model.Elements;
-using RevitLookup.Playground.Revit.Model.Session;
+using RevitLookup.Playground.Revit.Model.Sessions;
 using RevitLookup.Playground.Revit.Model.Units;
 using RevitLookup.ServiceDefaults.Folders;
 using RevitLookup.Testing.Timing;
@@ -368,9 +368,9 @@ internal sealed class ConnectedDesktop : IDisposable
     /// <remarks>The delay of Revit applies to the requests of the window and not to the notification, so the window receives the notification without the clock of the test.</remarks>
     public void Select(params SampleElement[] elements)
     {
-        var delay = Addin.Revit.Delay;
-        Addin.Revit.Delay = TimeSpan.Zero;
-        AfterNextObjects(() => Addin.Revit.Delay = delay);
+        var delay = Addin.Revit.Settings.Delay;
+        Addin.Revit.Settings = Addin.Revit.Settings with { Delay = TimeSpan.Zero };
+        AfterNextObjects(() => Addin.Revit.Settings = Addin.Revit.Settings with { Delay = delay });
         Addin.Revit.Run(() =>
         {
             Addin.Revit.Session.Select(elements.FirstOrDefault()?.Document ?? Addin.Revit.Session.ActiveDocument!, [..elements.Select(static element => new Autodesk.Revit.DB.Reference(element.Object))]);
@@ -437,7 +437,7 @@ internal sealed class ConnectedDesktop : IDisposable
     /// <inheritdoc />
     public void Dispose()
     {
-        Addin.Revit.Session.MemberDelay = new MemberDelay();
+        Addin.Revit.Settings = Addin.Revit.Settings with { MemberDelay = new MemberDelay() };
         (_timeProvider as FakeTimeProvider)?.Advance(TimeSpan.FromHours(1));
 
         _firstWindowHandler.Dispose();

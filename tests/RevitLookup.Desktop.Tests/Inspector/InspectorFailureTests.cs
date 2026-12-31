@@ -21,8 +21,9 @@ using RevitLookup.Desktop.Inspector;
 using RevitLookup.Desktop.Inspector.Items;
 using RevitLookup.Desktop.Tests.Explorer;
 using RevitLookup.Desktop.Windows;
-using RevitLookup.Playground.Revit.Editing;
+using RevitLookup.Playground.Revit.Model.Editing;
 using RevitLookup.Playground.Revit.Model.Elements;
+using RevitLookup.Playground.Revit.Model.Sessions;
 using RevitLookup.Testing.Timing;
 using TUnit.Core.Executors;
 
@@ -39,7 +40,7 @@ internal sealed class InspectorFailureTests
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, isDirect: isDirect);
-        desktop.Addin.Revit.Session.ShouldFailReading = true;
+        desktop.Addin.Revit.Settings = new EmulatorSettings { ShouldFailReading = true };
 
         // Act
         var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0]);
@@ -48,7 +49,7 @@ internal sealed class InspectorFailureTests
         var emptyState = window.FindVisible<EmptyState>().Single();
         var (header, description) = (emptyState.Header, emptyState.Description);
         var hasList = window.FindVisible<RowListView>().Any();
-        desktop.Addin.Revit.Session.ShouldFailReading = false;
+        desktop.Addin.Revit.Settings = new EmulatorSettings();
         ClickTryAgain(window);
         await window.WaitForMembersAsync(cancellationToken);
 
@@ -140,7 +141,7 @@ internal sealed class InspectorFailureTests
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: timeProvider);
         var window = await OpenDeletedElementAsync(desktop, desktop.Walls[0], cancellationToken);
         desktop.Addin.Revit.Undo();
-        desktop.Addin.Revit.Delay = InspectorViewModel.ReplacementDelay * 2;
+        desktop.Addin.Revit.Settings = new EmulatorSettings { Delay = InspectorViewModel.ReplacementDelay * 2 };
 
         // Act
         ClickTryAgain(window);

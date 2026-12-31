@@ -16,7 +16,7 @@ using System.ComponentModel;
 using RevitLookup.Desktop.Events;
 using RevitLookup.Desktop.Windows;
 using RevitLookup.Desktop.Windows.BottomPanel;
-using RevitLookup.Playground.Revit.Events;
+using RevitLookup.Playground.Revit.Model.Events;
 using TUnit.Assertions.Enums;
 using TUnit.Core.Executors;
 

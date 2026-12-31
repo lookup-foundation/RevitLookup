@@ -20,6 +20,7 @@ using RevitLookup.Desktop.Inspector.Comparison.Charts;
 using RevitLookup.Desktop.Tests.Explorer;
 using RevitLookup.Desktop.Tests.Inspector.Comparison;
 using RevitLookup.Desktop.Windows;
+using RevitLookup.Playground.Revit.Model.Sessions;
 using TUnit.Core.Executors;
 
 namespace RevitLookup.Desktop.Tests.Inspector;
@@ -40,7 +41,7 @@ internal sealed class PendingContentTests
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider);
         var window = await OpenDoorsAsync(desktop, layout, cancellationToken);
         var step = window.Comparison;
-        desktop.Addin.Revit.Delay = InspectorViewModel.ReplacementDelay;
+        desktop.Addin.Revit.Settings = new EmulatorSettings { Delay = InspectorViewModel.ReplacementDelay };
 
         // Act
         window.Click(window.FindRow("Curtain Panels"));

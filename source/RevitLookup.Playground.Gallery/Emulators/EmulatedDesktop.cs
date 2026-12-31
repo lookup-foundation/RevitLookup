@@ -23,10 +23,10 @@ using RevitLookup.Desktop.Inspector;
 using RevitLookup.Desktop.Settings.CommandLine;
 using RevitLookup.Desktop.Settings.Mcp.Clients;
 using RevitLookup.Desktop.Windows.Placement;
-using RevitLookup.Playground.Revit;
+using RevitLookup.Playground.Revit.Model;
 using RevitLookup.Playground.Revit.Model.Elements;
-using RevitLookup.Playground.Revit.Model.Session;
-using RevitLookup.Playground.Revit.Updates;
+using RevitLookup.Playground.Revit.Model.Sessions;
+using RevitLookup.Playground.Revit.Model.Updates;
 using RevitLookup.ServiceDefaults.Folders;
 
 namespace RevitLookup.Playground.Gallery.Emulators;
@@ -78,8 +78,8 @@ internal sealed class EmulatedDesktop : IDisposable
     /// </summary>
     public MemberDelay MemberDelay
     {
-        get => Addin.Revit.Session.MemberDelay;
-        set => Addin.Revit.Session.MemberDelay = value;
+        get => Addin.Revit.Settings.MemberDelay;
+        set => Addin.Revit.Settings = Addin.Revit.Settings with { MemberDelay = value };
     }
 
     /// <summary>

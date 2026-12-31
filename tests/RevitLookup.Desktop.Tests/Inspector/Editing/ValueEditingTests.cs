@@ -27,7 +27,7 @@ using RevitLookup.Desktop.Settings;
 using RevitLookup.Desktop.Settings.General;
 using RevitLookup.Desktop.Tests.Inspector.Comparison;
 using RevitLookup.Desktop.Windows;
-using RevitLookup.Playground.Revit.Model.Session;
+using RevitLookup.Playground.Revit.Model.Sessions;
 using TUnit.Core.Executors;
 
 namespace RevitLookup.Desktop.Tests.Inspector.Editing;
@@ -300,7 +300,7 @@ internal sealed class ValueEditingTests
         var window = await desktop.RequestWindowAsync(cancellationToken, [.. desktop.Walls.Take(3)]);
         await window.WaitForSetAsync(objectCount: 3, cancellationToken);
         var row = window.Comparison.Rows.OfType<ComparedRow>().First(static row => row.Name == "Mark");
-        desktop.Addin.Revit.Session.ShouldRejectTransactions = true;
+        desktop.Addin.Revit.Settings = new EmulatorSettings { ShouldRejectTransactions = true };
 
         // Act
         await window.Inspector.EditValueCommand.ExecuteAsync(row);

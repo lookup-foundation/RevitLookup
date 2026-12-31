@@ -24,6 +24,7 @@ using RevitLookup.Desktop.Settings;
 using RevitLookup.Desktop.Settings.General;
 using RevitLookup.Desktop.Tests.Explorer;
 using RevitLookup.Desktop.Windows;
+using RevitLookup.Playground.Revit.Model.Sessions;
 using TUnit.Assertions.Enums;
 using TUnit.Core.Executors;
 
@@ -58,7 +59,7 @@ internal sealed class ComparisonStepTests
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider, isDirect: true);
         var window = await desktop.RequestWindowAsync(cancellationToken);
-        desktop.Addin.Revit.Delay = TimeSpan.FromMilliseconds(100);
+        desktop.Addin.Revit.Settings = new EmulatorSettings { Delay = TimeSpan.FromMilliseconds(100) };
 
         // Act
         var statuses = await OpenPanelsAsync(window, readCount: 200, cancellationToken);
@@ -80,7 +81,7 @@ internal sealed class ComparisonStepTests
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider, isDirect: true);
         var window = await desktop.RequestWindowAsync(cancellationToken);
-        desktop.Addin.Revit.Delay = TimeSpan.FromMilliseconds(100);
+        desktop.Addin.Revit.Settings = new EmulatorSettings { Delay = TimeSpan.FromMilliseconds(100) };
         await OpenPanelsAsync(window, readCount: 100, cancellationToken);
 
         // Act
@@ -131,7 +132,7 @@ internal sealed class ComparisonStepTests
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider, isDirect: true);
         var window = await desktop.RequestWindowAsync(cancellationToken);
-        desktop.Addin.Revit.Delay = TimeSpan.FromMilliseconds(100);
+        desktop.Addin.Revit.Settings = new EmulatorSettings { Delay = TimeSpan.FromMilliseconds(100) };
         await OpenPanelsAsync(window, readCount: 100, cancellationToken);
         var step = window.Comparison;
 
@@ -251,7 +252,7 @@ internal sealed class ComparisonStepTests
         var window = await desktop.RequestWindowAsync(cancellationToken, [.. desktop.Walls.Take(3)]);
         await window.WaitForSetAsync(objectCount: 3, cancellationToken);
         var rows = window.Comparison.Rows;
-        desktop.Addin.Revit.Delay = TimeSpan.FromSeconds(10);
+        desktop.Addin.Revit.Settings = new EmulatorSettings { Delay = TimeSpan.FromSeconds(10) };
 
         // Act
         window.Inspector.RefreshCommand.Execute(null);

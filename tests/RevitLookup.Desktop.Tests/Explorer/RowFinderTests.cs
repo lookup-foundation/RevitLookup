@@ -25,8 +25,9 @@ using RevitLookup.Desktop.Inspector.Comparison;
 using RevitLookup.Desktop.Tests.Inspector;
 using RevitLookup.Desktop.Tests.Inspector.Comparison;
 using RevitLookup.Desktop.Windows;
-using RevitLookup.Playground.Revit.Editing;
+using RevitLookup.Playground.Revit.Model.Editing;
 using RevitLookup.Playground.Revit.Model.Elements;
+using RevitLookup.Playground.Revit.Model.Sessions;
 using RevitLookup.Testing.Timing;
 using TUnit.Assertions.Enums;
 using TUnit.Core.Executors;
@@ -389,7 +390,7 @@ internal sealed class RowFinderTests
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider);
         var wall = desktop.Walls[2];
-        desktop.Addin.Revit.Delay = RequestDelay;
+        desktop.Addin.Revit.Settings = new EmulatorSettings { Delay = RequestDelay };
         var opening = desktop.RequestWindowAsync(cancellationToken, wall);
 
         await Polling.WaitUntilAsync(() =>
@@ -405,7 +406,7 @@ internal sealed class RowFinderTests
 
         // Act
         window.Explorer.ReloadObjects();
-        desktop.Addin.Revit.Delay = TimeSpan.Zero;
+        desktop.Addin.Revit.Settings = new EmulatorSettings();
         _timeProvider.Advance(RequestDelay);
         await opening;
         await window.WaitForObjectAsync(cancellationToken);
@@ -499,11 +500,11 @@ internal sealed class RowFinderTests
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider);
-        desktop.Addin.Revit.Session.MemberDelay = new SlowMembers(SlowMemberDuration, "Width");
+        desktop.Addin.Revit.Settings = desktop.Addin.Revit.Settings with { MemberDelay = new SlowMembers(SlowMemberDuration, "Width") };
         var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Addin.Revit.Session.ActiveDocument!);
         window.Resize(window.MinWidth, window.MinHeight);
         await window.WaitForObjectAsync(cancellationToken);
-        desktop.Addin.Revit.Delay = RequestDelay;
+        desktop.Addin.Revit.Settings = desktop.Addin.Revit.Settings with { Delay = RequestDelay };
         var startTime = _timeProvider.GetUtcNow();
 
         // Act

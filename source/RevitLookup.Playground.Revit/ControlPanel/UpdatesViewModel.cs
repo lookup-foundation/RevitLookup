@@ -17,6 +17,7 @@ using CommunityToolkit.Mvvm.Input;
 using RevitLookup.Playground.GitHub.Releases;
 using RevitLookup.Playground.GitHub.Settings;
 using RevitLookup.Playground.Revit.Desktop;
+using RevitLookup.Playground.Revit.Model.Updates;
 using RevitLookup.Playground.Revit.Updates;
 using RevitLookup.Updates.Installation;
 using RevitLookup.Updates.Releases;

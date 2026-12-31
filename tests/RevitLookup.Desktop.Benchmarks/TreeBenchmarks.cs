@@ -25,7 +25,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using RevitLookup.Desktop.Explorer;
 using RevitLookup.Desktop.Sections;
 using RevitLookup.Desktop.Testing.Headless;
-using RevitLookup.Playground.Revit;
+using RevitLookup.Playground.Revit.Model;
 using RevitLookup.Playground.Revit.Model.Elements;
 
 namespace RevitLookup.Desktop.Benchmarks;

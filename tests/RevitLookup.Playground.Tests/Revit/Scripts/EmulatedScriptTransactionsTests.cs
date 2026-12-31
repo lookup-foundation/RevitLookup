@@ -15,9 +15,10 @@
 using Autodesk.Revit.DB;
 using Microsoft.Extensions.Logging.Abstractions;
 using RevitLookup.Backend.Scripts;
-using RevitLookup.Playground.Revit;
+using RevitLookup.Playground.Revit.Model;
 using RevitLookup.Playground.Revit.Model.Elements;
-using RevitLookup.Playground.Revit.Scripts;
+using RevitLookup.Playground.Revit.Model.Scripts;
+using RevitLookup.Playground.Revit.Model.Sessions;
 using RevitLookup.Testing.Contracts;
 
 namespace RevitLookup.Playground.Tests.Revit.Scripts;
@@ -83,7 +84,7 @@ internal sealed class EmulatedScriptTransactionsTests : ScriptTransactionsContra
 
     protected override void Reject()
     {
-        _addin.Revit.Session.ShouldRejectTransactions = true;
+        _addin.Revit.Settings = new EmulatorSettings { ShouldRejectTransactions = true };
     }
 
     protected override IDisposable OpenTransaction()

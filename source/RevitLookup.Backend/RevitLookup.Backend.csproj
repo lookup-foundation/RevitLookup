@@ -30,6 +30,7 @@
         <InternalsVisibleTo Include="RevitLookup.Desktop.Testing"/>
         <InternalsVisibleTo Include="RevitLookup.Desktop.Tests"/>
         <InternalsVisibleTo Include="RevitLookup.Playground.Revit"/>
+        <InternalsVisibleTo Include="RevitLookup.Playground.Revit.Model"/>
         <InternalsVisibleTo Include="RevitLookup.Playground.Tests"/>
         <InternalsVisibleTo Include="RevitLookup.Testing"/>
     </ItemGroup>

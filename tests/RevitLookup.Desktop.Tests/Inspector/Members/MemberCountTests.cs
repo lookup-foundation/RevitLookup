@@ -19,8 +19,9 @@ using Microsoft.Extensions.Time.Testing;
 using RevitLookup.Desktop.Inspector.Comparison;
 using RevitLookup.Desktop.Inspector.Members;
 using RevitLookup.Desktop.Windows;
-using RevitLookup.Playground.Revit.Editing;
+using RevitLookup.Playground.Revit.Model.Editing;
 using RevitLookup.Playground.Revit.Model.Elements;
+using RevitLookup.Playground.Revit.Model.Sessions;
 using TUnit.Core.Executors;
 
 namespace RevitLookup.Desktop.Tests.Inspector.Members;
@@ -116,13 +117,13 @@ internal sealed class MemberCountTests
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[^1]);
         await window.WaitForMembersAsync(cancellationToken);
-        desktop.Addin.Revit.Session.ShouldFailReading = true;
+        desktop.Addin.Revit.Settings = new EmulatorSettings { ShouldFailReading = true };
 
         // Act
         await desktop.RequestWindowAsync(cancellationToken, [.. desktop.Walls.Take(objectCount)]);
         await WaitForMessageAsync(window, cancellationToken);
         var countDuringMessage = GetCountText(window);
-        desktop.Addin.Revit.Session.ShouldFailReading = false;
+        desktop.Addin.Revit.Settings = new EmulatorSettings();
         await TryAgainAsync(window, cancellationToken);
 
         // Assert

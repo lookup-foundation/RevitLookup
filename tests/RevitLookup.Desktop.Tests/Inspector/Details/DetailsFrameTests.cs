@@ -22,6 +22,7 @@ using RevitLookup.Desktop.Inspector.Details;
 using RevitLookup.Desktop.Inspector.Details.Pictures;
 using RevitLookup.Desktop.Windows;
 using RevitLookup.Playground.Revit.Model.Elements;
+using RevitLookup.Playground.Revit.Model.Sessions;
 using TUnit.Assertions.Enums;
 using TUnit.Core.Executors;
 
@@ -45,7 +46,7 @@ internal sealed class DetailsFrameTests
         var window = await OpenWallAsync(desktop, cancellationToken);
         var nextWall = GetCurtainWall(desktop);
         var nextObject = await desktop.GetService<ObjectReader>().OpenAsync($"{nextWall.Id}", documentId: null, cancellationToken);
-        desktop.Addin.Revit.Delay = TimeSpan.FromMilliseconds(responseMilliseconds);
+        desktop.Addin.Revit.Settings = new EmulatorSettings { Delay = TimeSpan.FromMilliseconds(responseMilliseconds) };
 
         // Act
         var frames = Record(window, () => window.Inspector.Open([nextObject.ObjectId]));
@@ -69,7 +70,7 @@ internal sealed class DetailsFrameTests
         var window = await desktop.RequestWindowAsync(cancellationToken);
         window.Resize(width: 1400, height: 1000);
         var firstObject = await desktop.GetService<ObjectReader>().OpenAsync($"{desktop.Walls[0].Id}", documentId: null, cancellationToken);
-        desktop.Addin.Revit.Delay = InspectorViewModel.ReplacementDelay * 1.5;
+        desktop.Addin.Revit.Settings = new EmulatorSettings { Delay = InspectorViewModel.ReplacementDelay * 1.5 };
 
         // Act
         var frames = Record(window, () => window.Inspector.Open([firstObject.ObjectId]));
@@ -80,7 +81,7 @@ internal sealed class DetailsFrameTests
         using (Assert.Multiple())
         {
             await Assert.That(firstFrame.Content.Title).IsEqualTo(desktop.Walls[0].Name);
-            await Assert.That(firstFrame.Time).IsEqualTo(desktop.Addin.Revit.Delay);
+            await Assert.That(firstFrame.Time).IsEqualTo(desktop.Addin.Revit.Settings.Delay);
         }
     }
 
@@ -94,7 +95,7 @@ internal sealed class DetailsFrameTests
         var objectReader = desktop.GetService<ObjectReader>();
         var firstObject = await objectReader.OpenAsync($"{desktop.Walls[1].Id}", documentId: null, cancellationToken);
         var nextObject = await objectReader.OpenAsync($"{GetCurtainWall(desktop).Id}", documentId: null, cancellationToken);
-        desktop.Addin.Revit.Delay = TimeSpan.FromMilliseconds(5);
+        desktop.Addin.Revit.Settings = new EmulatorSettings { Delay = TimeSpan.FromMilliseconds(5) };
         window.Inspector.Open([firstObject.ObjectId, nextObject.ObjectId]);
 
         // Act
@@ -120,7 +121,7 @@ internal sealed class DetailsFrameTests
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider, isDirect: true);
         var window = await OpenWallAsync(desktop, cancellationToken);
         await SelectAsync(window, "Location", cancellationToken);
-        desktop.Addin.Revit.Delay = TimeSpan.FromMilliseconds(responseMilliseconds);
+        desktop.Addin.Revit.Settings = new EmulatorSettings { Delay = TimeSpan.FromMilliseconds(responseMilliseconds) };
 
         // Act
         var frames = Record(window, () => window.Inspector.CurrentStep!.SelectedRow = window.GetMember("WallType"));
@@ -142,7 +143,7 @@ internal sealed class DetailsFrameTests
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider, isDirect: true);
         var window = await OpenWallAsync(desktop, cancellationToken);
         await SelectAsync(window, "Location", cancellationToken);
-        desktop.Addin.Revit.Delay = 2 * RecordingDuration;
+        desktop.Addin.Revit.Settings = new EmulatorSettings { Delay = 2 * RecordingDuration };
 
         // Act
         var frames = Record(window, () => window.Inspector.CurrentStep!.SelectedRow = window.GetMember("WallType"));

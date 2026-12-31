@@ -22,7 +22,7 @@ using RevitLookup.Desktop.Sections;
 using RevitLookup.Desktop.Tests.Inspector;
 using RevitLookup.Desktop.Tests.Menus;
 using RevitLookup.Desktop.Windows;
-using RevitLookup.Playground.Revit.Editing;
+using RevitLookup.Playground.Revit.Model.Editing;
 using TUnit.Assertions.Enums;
 using TUnit.Core.Executors;
 

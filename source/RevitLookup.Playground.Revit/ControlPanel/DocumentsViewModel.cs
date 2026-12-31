@@ -18,10 +18,11 @@ using CommunityToolkit.Mvvm.Input;
 using RevitLookup.Contracts.Errors;
 using RevitLookup.Contracts.Selection;
 using RevitLookup.Playground.Revit.Desktop;
-using RevitLookup.Playground.Revit.Editing;
-using RevitLookup.Playground.Revit.Events;
+using RevitLookup.Playground.Revit.Model;
+using RevitLookup.Playground.Revit.Model.Editing;
 using RevitLookup.Playground.Revit.Model.Elements;
-using RevitLookup.Playground.Revit.Model.Session;
+using RevitLookup.Playground.Revit.Model.Events;
+using RevitLookup.Playground.Revit.Model.Sessions;
 using RevitLookup.Playground.Revit.Model.Units;
 
 namespace RevitLookup.Playground.Revit.ControlPanel;
@@ -292,13 +293,13 @@ internal sealed partial class DocumentsViewModel : ObservableObject, IDisposable
     [RelayCommand(CanExecute = nameof(HasActiveDocument))]
     private void Save()
     {
-        _addin.Events.SaveDocument(_addin.Revit.Session.ShouldCancelSaves);
+        _addin.Events.SaveDocument(_addin.Revit.Settings.ShouldCancelSaves);
     }
 
     [RelayCommand(CanExecute = nameof(HasActiveDocument))]
     private void Export()
     {
-        _addin.Events.ExportView(_addin.Revit.Session.ShouldFailExports);
+        _addin.Events.ExportView(_addin.Revit.Settings.ShouldFailExports);
     }
 
     [RelayCommand]

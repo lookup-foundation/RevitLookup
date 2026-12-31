@@ -24,8 +24,9 @@ using RevitLookup.Desktop.Inspector.Comparison;
 using RevitLookup.Desktop.Inspector.Items;
 using RevitLookup.Desktop.Tests.Explorer;
 using RevitLookup.Desktop.Windows;
-using RevitLookup.Playground.Revit.Editing;
+using RevitLookup.Playground.Revit.Model.Editing;
 using RevitLookup.Playground.Revit.Model.Elements;
+using RevitLookup.Playground.Revit.Model.Sessions;
 using TUnit.Assertions.Enums;
 using TUnit.Core.Executors;
 
@@ -94,7 +95,7 @@ internal sealed class ComparisonFailureTests
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-        desktop.Addin.Revit.Session.ShouldFailReading = true;
+        desktop.Addin.Revit.Settings = new EmulatorSettings { ShouldFailReading = true };
         var window = await desktop.RequestWindowAsync(cancellationToken);
         window.Inspector.Comparison.Layout = layout;
 
@@ -102,7 +103,7 @@ internal sealed class ComparisonFailureTests
         await desktop.RequestWindowAsync(cancellationToken, [.. desktop.Walls.Take(ObjectCount)]);
         var message = await WaitForMessageAsync(window, cancellationToken);
         var (status, isReading) = (window.Comparison.Status, window.Comparison.IsReading);
-        desktop.Addin.Revit.Session.ShouldFailReading = false;
+        desktop.Addin.Revit.Settings = new EmulatorSettings();
         window.Click(window.FindVisible<EmptyState>().Single().FindVisible<Button>().Single());
         await window.WaitForSetAsync(ObjectCount, cancellationToken);
 

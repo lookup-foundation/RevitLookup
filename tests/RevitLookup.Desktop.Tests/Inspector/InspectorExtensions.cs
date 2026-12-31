@@ -225,7 +225,7 @@ internal static class InspectorExtensions
         /// <remarks>The window measures the time of a response with the same clock, therefore one step of the clock is one response of the emulated Revit.</remarks>
         public async Task WaitForNextObjectAsync(MainWindow window, FakeTimeProvider timeProvider, CancellationToken cancellationToken)
         {
-            var step = new[] { desktop.Addin.Revit.Delay, DirectRequests.Current?.Duration ?? TimeSpan.Zero, InspectorViewModel.ReplacementDelay / 30 }.Max();
+            var step = new[] { desktop.Addin.Revit.Settings.Delay, DirectRequests.Current?.Duration ?? TimeSpan.Zero, InspectorViewModel.ReplacementDelay / 30 }.Max();
             await window.WaitAsync(() =>
             {
                 timeProvider.Advance(step);
