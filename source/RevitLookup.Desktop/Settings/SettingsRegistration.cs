@@ -17,6 +17,7 @@ using System.Text.Json.Serialization.Metadata;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using RevitLookup.Desktop.Sections;
 using RevitLookup.Desktop.Sessions;
 using RevitLookup.Desktop.Settings.CommandLine;
 using RevitLookup.Desktop.Settings.General;
@@ -40,7 +41,7 @@ internal static class SettingsRegistration
     extension(IServiceCollection services)
     {
         /// <summary>
-        ///     Adds the settings files and the pages of the section Settings to the specified <see cref="IServiceCollection" />.
+        ///     Adds the settings files and the section Settings with its pages to the specified <see cref="IServiceCollection" />.
         /// </summary>
         /// <returns>The <see cref="IServiceCollection" /> for chaining.</returns>
         /// <remarks>
@@ -67,6 +68,8 @@ internal static class SettingsRegistration
             services.AddScoped<SettingsPageViewModel, CommandLinePageViewModel>();
 
             services.AddScoped<SettingsPageViewModel, ShortcutsPageViewModel>();
+
+            services.AddSection<SettingsView, SettingsViewModel>();
 
             return services;
         }

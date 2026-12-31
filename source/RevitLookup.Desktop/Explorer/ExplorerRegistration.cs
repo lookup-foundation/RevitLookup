@@ -13,12 +13,14 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using Microsoft.Extensions.DependencyInjection;
+using RevitLookup.Desktop.Application;
+using RevitLookup.Desktop.Model;
 using RevitLookup.Desktop.Sections;
 
 namespace RevitLookup.Desktop.Explorer;
 
 /// <summary>
-///     Contains extension members for <see cref="IServiceCollection" /> to add the trees of the sections.
+///     Contains extension members for <see cref="IServiceCollection" /> to add the sections with a tree.
 /// </summary>
 internal static class ExplorerRegistration
 {
@@ -29,7 +31,7 @@ internal static class ExplorerRegistration
     extension(IServiceCollection services)
     {
         /// <summary>
-        ///     Adds the trees of the sections Model and Application to the specified <see cref="IServiceCollection" />.
+        ///     Adds the sections Model and Application with their trees to the specified <see cref="IServiceCollection" />.
         /// </summary>
         /// <returns>The <see cref="IServiceCollection" /> for chaining.</returns>
         /// <remarks>The key of a tree is its section. Each window has its own trees.</remarks>
@@ -37,6 +39,8 @@ internal static class ExplorerRegistration
         {
             services.AddKeyedScoped<ExplorerViewModel>(Section.Model);
             services.AddKeyedScoped<ExplorerViewModel>(Section.Application);
+            services.AddSection<ModelView, ModelViewModel>();
+            services.AddSection<ApplicationView, ApplicationViewModel>();
 
             return services;
         }

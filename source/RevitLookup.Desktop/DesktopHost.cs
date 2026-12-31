@@ -18,16 +18,13 @@ using Microsoft.Extensions.Hosting;
 using RevitLookup.Desktop.About;
 using RevitLookup.Desktop.About.Updates;
 using RevitLookup.Desktop.Appearance;
-using RevitLookup.Desktop.Application;
 using RevitLookup.Desktop.Events;
 using RevitLookup.Desktop.Explorer;
 using RevitLookup.Desktop.Geometry;
 using RevitLookup.Desktop.Inspector;
-using RevitLookup.Desktop.Model;
 using RevitLookup.Desktop.Modules;
 using RevitLookup.Desktop.Reference;
 using RevitLookup.Desktop.RevitIni;
-using RevitLookup.Desktop.Sections;
 using RevitLookup.Desktop.Sessions;
 using RevitLookup.Desktop.Settings;
 using RevitLookup.Desktop.Windows;
@@ -112,16 +109,10 @@ internal static class DesktopHost
         builder.Services.AddReference();
         builder.Services.AddEvents();
         builder.Services.AddBottomPanel();
+        builder.Services.AddModules();
         builder.Services.AddRevitIni();
         builder.Services.AddUpdates();
-
-        builder.Services.AddSection<ModelView, ModelViewModel>();
-        builder.Services.AddSection<ApplicationView, ApplicationViewModel>();
-        builder.Services.AddSection<ReferenceView, ReferenceViewModel>();
-        builder.Services.AddSection<ModulesView, ModulesViewModel>();
-        builder.Services.AddSection<RevitIniView, RevitIniViewModel>();
-        builder.Services.AddSection<SettingsView, SettingsViewModel>();
-        builder.Services.AddSection<AboutView, AboutViewModel>();
+        builder.Services.AddAbout();
 
         return builder;
     }
