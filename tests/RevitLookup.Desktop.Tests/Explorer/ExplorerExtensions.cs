@@ -14,6 +14,7 @@
 
 using System.Globalization;
 using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Input;
@@ -46,15 +47,24 @@ internal static class ExplorerExtensions
         public IEnumerable<long?> SelectedElementIds => window.Explorer.SelectedObjects.Select(selectedObject => selectedObject.Element?.ElementId);
 
         /// <summary>
-        ///     Finds the rows that the window draws.
+        ///     Finds the rows that the window draws in their own places.
         /// </summary>
-        /// <returns>The rows from the top to the bottom.</returns>
+        /// <returns>The rows from the top to the bottom. The list excludes the rows under the parents at the top of the tree.</returns>
         public IReadOnlyList<ExplorerRow> FindRows()
         {
-            return window.FindVisible<TreeDataGridRow>()
+            return window.FindTreeRows()
                 .OrderBy(row => window.GetPlace(row).Y)
                 .Select(row => (ExplorerRow)row.Model!)
                 .ToArray();
+        }
+
+        /// <summary>
+        ///     Finds the parents of the first row that the tree shows at its top.
+        /// </summary>
+        /// <returns>The rows from the top to the bottom.</returns>
+        public IReadOnlyList<ExplorerRow> FindStickyRows()
+        {
+            return window.FindStickyTreeRows().Select(row => (ExplorerRow)row.Model!).ToArray();
         }
 
         /// <summary>
@@ -68,13 +78,13 @@ internal static class ExplorerExtensions
         }
 
         /// <summary>
-        ///     Finds the control of a visible row.
+        ///     Finds the control of a row in its own place.
         /// </summary>
-        /// <param name="row">The row.</param>
+        /// <param name="row">The visible row.</param>
         /// <returns>The control.</returns>
         public TreeDataGridRow FindTreeRow(ExplorerRow row)
         {
-            return window.FindVisible<TreeDataGridRow>().Single(visibleRow => visibleRow.Model == row);
+            return window.FindTreeRows().Single(visibleRow => visibleRow.Model == row);
         }
 
         /// <summary>
@@ -136,6 +146,20 @@ internal static class ExplorerExtensions
         {
             window.Click(row);
             window.Press(PhysicalKey.ArrowRight);
+            await window.WaitForRowsAsync(cancellationToken);
+        }
+
+        /// <summary>
+        ///     Expands the branches above a row, scrolls to the row, and waits until the visible rows load.
+        /// </summary>
+        /// <param name="row">The row.</param>
+        /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
+        /// <returns>A task that represents the asynchronous operation.</returns>
+        public async Task ScrollToAsync(ExplorerRow row, CancellationToken cancellationToken)
+        {
+            var place = window.Explorer.Tree.Reveal([row]);
+            ConnectedDesktop.Settle();
+            window.FindVisible<TreeDataGrid>().Single().RowsPresenter!.BringIntoView(place);
             await window.WaitForRowsAsync(cancellationToken);
         }
 

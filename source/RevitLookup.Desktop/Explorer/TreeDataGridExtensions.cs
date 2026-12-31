@@ -33,10 +33,10 @@ internal static class TreeDataGridExtensions
         ///     Moves the focus to a row, or to the tree if the row isn't completely visible.
         /// </summary>
         /// <param name="place">The place of the row among the rows of the expanded branches, or <see langword="null" /> to focus the tree.</param>
-        /// <remarks>The focus of a partly visible row scrolls the tree.</remarks>
+        /// <remarks>The focus of a partly visible row or of a row under the parents at the top of the tree scrolls the tree.</remarks>
         public void FocusRow(int? place)
         {
-            if (place is { } row && tree.TryGetCell(columnIndex: 0, row) is { } cell && tree.Scroll is ScrollViewer scrollViewer && cell.TranslatePoint(default, scrollViewer) is { Y: >= 0 } position && position.Y + cell.Bounds.Height <= scrollViewer.Viewport.Height)
+            if (place is { } row && tree.TryGetCell(columnIndex: 0, row) is { } cell && tree.IsCompletelyVisible(cell))
             {
                 cell.Focus(NavigationMethod.Directional);
             }
@@ -44,6 +44,15 @@ internal static class TreeDataGridExtensions
             {
                 tree.Focus();
             }
+        }
+
+        // The parents at the top of the tree clip the rows under them
+        private bool IsCompletelyVisible(Control cell)
+        {
+            return tree is { Scroll: ScrollViewer scrollViewer, RowsPresenter: { } rows }
+                   && cell.TranslatePoint(default, scrollViewer) is { Y: >= 0 } position
+                   && position.Y + cell.Bounds.Height <= scrollViewer.Viewport.Height
+                   && (rows.Clip is not { Bounds: var visibleRows } || cell.TranslatePoint(default, rows) is { } rowPosition && rowPosition.Y >= visibleRows.Y);
         }
     }
 }

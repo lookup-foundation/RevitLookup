@@ -36,6 +36,11 @@ namespace RevitLookup.Desktop.Explorer;
 /// </summary>
 internal sealed partial class ExplorerView : UserControl, ITreeView
 {
+    /// <summary>
+    ///     The rows of the tree by their controls. A row at the top of the tree and the same row in its own place have different controls.
+    /// </summary>
+    private readonly Dictionary<TreeDataGridRow, ExplorerRow> _rows = [];
+
     private FocusedRow? _focusedRow;
     private ExplorerViewModel? _viewModel;
     private TopLevel? _window;
@@ -207,23 +212,25 @@ internal sealed partial class ExplorerView : UserControl, ITreeView
     {
         if (eventArgs.Row.Model is ExplorerRow row)
         {
+            _rows[eventArgs.Row] = row;
             _viewModel!.ShowRow(row);
         }
     }
 
     private void OnTreeRowClearing(object? sender, TreeDataGridRowEventArgs eventArgs)
     {
-        if (eventArgs.Row.Model is ExplorerRow row)
+        if (_rows.Remove(eventArgs.Row, out var row) && !_rows.ContainsValue(row))
         {
             _viewModel!.HideRow(row);
         }
     }
 
+    // A click on a parent at the top of the tree scrolls to its own place, and the clicked control has no row after that
     private void OnTreeTapped(object? sender, TappedEventArgs eventArgs)
     {
-        if (eventArgs.Source is Control source && source.FindAncestorOfType<ToggleButton>(includeSelf: true) is null && Tree.TryGetRowModel<ExplorerRow>(source, out var row))
+        if (eventArgs.Source is Control source && source.FindAncestorOfType<ToggleButton>(includeSelf: true) is null && source.FindAncestorOfType<TreeDataGridRow>(includeSelf: true) is not null && _viewModel!.Tree.SelectedRows is [var row])
         {
-            _viewModel!.OpenOwner(row);
+            _viewModel.OpenOwner(row);
         }
     }
 

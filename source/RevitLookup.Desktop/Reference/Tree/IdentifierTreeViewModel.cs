@@ -176,7 +176,8 @@ internal sealed partial class IdentifierTreeViewModel : ObservableObject, ITreeS
 
     partial void OnIdentifierChanged(IdentifierRow? value)
     {
-        MarkRow(shouldReveal: true);
+        // A person already sees the row that they click, and a scroll during the click cancels the menu of a class at the top of the tree
+        MarkRow(shouldReveal: FindMarkedNode() != Tree.SelectedNode);
     }
 
     private IdentifierTree CreateCompleteTree()
@@ -225,9 +226,14 @@ internal sealed partial class IdentifierTreeViewModel : ObservableObject, ITreeS
         ];
     }
 
+    private IdentifierNode? FindMarkedNode()
+    {
+        return Identifier is { } identifier ? Tree.Find(identifier) : Tree.FindBranch(_branchName);
+    }
+
     private void MarkRow(bool shouldReveal)
     {
-        var node = Identifier is { } identifier ? Tree.Find(identifier) : Tree.FindBranch(_branchName);
+        var node = FindMarkedNode();
         var row = node is not null && shouldReveal ? Tree.Reveal(node) : -1;
         Tree.Select(node);
 

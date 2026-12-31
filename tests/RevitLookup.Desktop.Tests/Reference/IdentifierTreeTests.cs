@@ -17,8 +17,11 @@ using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Input;
 using RevitLookup.Desktop.Reference;
+using RevitLookup.Desktop.Reference.Tree;
 using RevitLookup.Desktop.Sections;
+using RevitLookup.Desktop.Tests.Inspector;
 using RevitLookup.Desktop.Tests.Menus;
+using RevitLookup.Desktop.Windows;
 using TUnit.Assertions.Enums;
 using TUnit.Core.Executors;
 
@@ -240,6 +243,57 @@ internal sealed class IdentifierTreeTests
     }
 
     [Test]
+    public async Task PressPageDown_IdentifiersOfClass_ShowsClassAtTopWithItsMenu(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken);
+        await window.OpenReferenceAsync(cancellationToken);
+
+        // Act
+        var identifier = ScrollToIdentifier(window);
+        var classRow = window.FindStickyTreeRows().Single();
+        var isIdentifierVisible = window.GetPlace(window.FindNodeRow(identifier.Name)).Y >= window.GetPlace(classRow).Bottom;
+        await window.OpenMenuAsync(classRow, cancellationToken);
+        var name = await window.CopyAsync(() => window.ClickMenu("Copy Name"), cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(isIdentifierVisible).IsTrue();
+            await Assert.That(name).IsEqualTo("BuiltInCategory");
+            await Assert.That(window.Reference.Tree.Tree.SelectedNode!.Name).IsEqualTo("BuiltInCategory");
+            await Assert.That(window.Table.IsVisible).IsTrue();
+        }
+    }
+
+    [Test]
+    public async Task DoubleClick_StickyClass_ShowsItInItsPlaceWithItsIdentifiers(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken);
+        await window.OpenReferenceAsync(cancellationToken);
+        ScrollToIdentifier(window);
+        var classRow = window.FindStickyTreeRows().Single();
+        var place = window.GetPlace(classRow);
+
+        // Act
+        window.Click(classRow);
+        window.Click(window.FindNodeRow("BuiltInCategory"));
+
+        // Assert
+        var node = window.Reference.Tree.Tree.SelectedNode!;
+        using (Assert.Multiple())
+        {
+            await Assert.That(node.Name).IsEqualTo("BuiltInCategory");
+            await Assert.That(window.FindStickyTreeRows()).IsEmpty();
+            await Assert.That(window.GetPlace(window.FindNodeRow(node.Name)).Y).IsEqualTo(place.Y);
+            await Assert.That(window.FindNodeRow(node.Children[0].Name).IsVisible).IsTrue();
+        }
+    }
+
+    [Test]
     public async Task Menu_OpenInNewWindow_OpensSameIdentifier(CancellationToken cancellationToken)
     {
         // Arrange
@@ -258,5 +312,19 @@ internal sealed class IdentifierTreeTests
         // Assert
         await Assert.That(newWindow.Reference.Inspector.Path.Single().Target.Name).IsEqualTo("Walls");
         await Assert.That(newWindow.Reference.Tree.Tree.SelectedNode!.Name).IsEqualTo("OST_Walls");
+    }
+
+    /// <summary>
+    ///     Expands the class of the categories and selects an identifier two pages below it.
+    /// </summary>
+    /// <returns>The identifier.</returns>
+    private static IdentifierNode ScrollToIdentifier(MainWindow window)
+    {
+        window.ClickNode("BuiltInCategory");
+        window.Press(PhysicalKey.ArrowRight);
+        window.Press(PhysicalKey.PageDown);
+        window.Press(PhysicalKey.PageDown);
+
+        return window.Reference.Tree.Tree.SelectedNode!;
     }
 }
