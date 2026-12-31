@@ -29,7 +29,7 @@ public sealed record AddinVersion
     /// <param name="configurations">The names of the solution configurations of the supported versions of Revit.</param>
     /// <param name="versions">The versions of RevitLookup keyed by the name of the configuration.</param>
     /// <returns>The versions in the order of <paramref name="configurations" />.</returns>
-    /// <exception cref="InvalidOperationException">The names of the configurations and the keys of the versions differ.</exception>
+    /// <exception cref="InvalidOperationException">The names of the configurations and the keys of the versions differ, or a name contains no version of Revit.</exception>
     public static AddinVersion[] CreateAll(IReadOnlyCollection<string> configurations, IReadOnlyDictionary<string, string> versions)
     {
         var differences = configurations
