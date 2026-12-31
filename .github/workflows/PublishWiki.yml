@@ -15,7 +15,7 @@ concurrency:
 jobs:
   publish:
     name: Publish wiki
-    # The wiki describes the released version. A manual run can start from any branch
+    # A manual run can start from any branch
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
