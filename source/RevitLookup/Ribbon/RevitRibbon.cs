@@ -34,28 +34,28 @@ internal sealed partial class RevitRibbon(UIControlledApplication application, R
     private RibbonPanel? _modifyPanel;
 
     /// <summary>
-    ///     Adds the button to the tab Add-Ins and, if the settings contain it, to the tab Modify.
+    ///     Adds the menu button to the tab Add-Ins and, if the settings contain it, to the tab Modify.
     /// </summary>
     /// <remarks>The add-in calls the method once when Revit starts.</remarks>
     public void Create()
     {
-        var button = application.CreatePanel(PanelName).AddSplitButton("RevitLookup", "RevitLookup");
+        var menu = application.CreatePanel(PanelName).AddPullDownButton("RevitLookup", "RevitLookup");
+        SetProductIcon(menu);
 
-        var openButton = button.AddPushButton<OpenWindowCommand>("Open RevitLookup").SetAvailabilityController<AlwaysAvailableController>();
-        SetProductIcon(openButton);
-        openButton.SetToolTip("Shows the RevitLookup window.");
+        menu.AddPushButton<OpenWindowCommand>("Open RevitLookup")
+            .SetAvailabilityController<AlwaysAvailableController>()
+            .SetToolTip("Shows the RevitLookup window.");
 
-        var selectionButton = AddCommand<OpenSelectionCommand>(button, SelectionText, "Selection", SelectionToolTip);
-        AddCommand<OpenActiveViewCommand>(button, "Inspect Active View", "ActiveView", "Shows the properties and methods of the active view.");
-        AddCommand<OpenDocumentCommand>(button, "Inspect Document", "Document", "Shows the properties and methods of the active document.");
-        AddCommand<PickFaceCommand>(button, "Pick Face", "Face", "Select a face in the view to see its properties and methods.");
-        AddCommand<PickEdgeCommand>(button, "Pick Edge", "Edge", "Select an edge in the view to see its properties and methods.");
-        AddCommand<PickPointCommand>(button, "Pick Point", "Point", "Select a point on an element to see its coordinates.");
-        AddCommand<PickSubelementCommand>(button, "Pick Subelement", "Subelement", "Select a subelement in the view to see its properties and methods.");
-        AddCommand<PickLinkedElementCommand>(button, "Pick Linked Element", "LinkedElement", "Select a linked element to see its properties and methods.");
+        var selectionButton = menu.AddPushButton<OpenSelectionCommand>(SelectionText);
+        selectionButton.SetToolTip(SelectionToolTip);
 
-        // A click on the button runs its first command, whatever command of the menu ran last
-        button.IsSynchronizedWithCurrentItem = false;
+        menu.AddPushButton<OpenActiveViewCommand>("Inspect Active View").SetToolTip("Shows the properties and methods of the active view.");
+        menu.AddPushButton<OpenDocumentCommand>("Inspect Document").SetToolTip("Shows the properties and methods of the active document.");
+        menu.AddPushButton<PickFaceCommand>("Pick Face").SetToolTip("Select a face in the view to see its properties and methods.");
+        menu.AddPushButton<PickEdgeCommand>("Pick Edge").SetToolTip("Select an edge in the view to see its properties and methods.");
+        menu.AddPushButton<PickPointCommand>("Pick Point").SetToolTip("Select a point on an element to see its coordinates.");
+        menu.AddPushButton<PickSubelementCommand>("Pick Subelement").SetToolTip("Select a subelement in the view to see its properties and methods.");
+        menu.AddPushButton<PickLinkedElementCommand>("Pick Linked Element").SetToolTip("Select a linked element to see its properties and methods.");
 
         UpdateModifyTab();
         settings.Changed += (_, _) => UpdateModifyTabEvent.Raise();
@@ -82,19 +82,7 @@ internal sealed partial class RevitRibbon(UIControlledApplication application, R
         }
     }
 
-    private static PushButton AddCommand<TCommand>(SplitButton button, string text, string iconName, string toolTip) where TCommand : IExternalCommand, new()
-    {
-        var command = button.AddPushButton<TCommand>(text);
-        command.SetToolTip(toolTip);
-
-        // Before Revit 2024, the only theme is light. Later, the extension replaces the name of the theme.
-        command.SetImage($"/RevitLookup;component/Ribbon/Icons/{iconName}16-Light.png");
-        command.SetLargeImage($"/RevitLookup;component/Ribbon/Icons/{iconName}32-Light.png");
-
-        return command;
-    }
-
-    private static void SetProductIcon(PushButton button)
+    private static void SetProductIcon(RibbonButton button)
     {
         button.SetImage("/RevitLookup;component/Ribbon/Icons/RevitLookup16.png");
         button.SetLargeImage("/RevitLookup;component/Ribbon/Icons/RevitLookup32.png");

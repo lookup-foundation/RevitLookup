@@ -21,12 +21,6 @@
         <Compile Include="..\RevitLookup.Desktop.Tests\DelayTimeProvider.cs" Link="DelayTimeProvider.cs"/>
     </ItemGroup>
 
-    <!-- The control panel shows the same texts and icons as the ribbon -->
-    <ItemGroup>
-        <EmbeddedResource Include="..\..\source\RevitLookup\Ribbon\RevitRibbon.cs" LogicalName="RevitRibbon.cs"/>
-        <EmbeddedResource Include="..\..\source\RevitLookup\Ribbon\Icons\*32-Light.png;..\..\source\RevitLookup\Ribbon\Icons\RevitLookup32.png" LogicalName="%(Filename)%(Extension)"/>
-    </ItemGroup>
-
     <ItemGroup>
         <ProjectReference Include="..\..\source\RevitLookup.Playground.Revit\RevitLookup.Playground.Revit.csproj"/>
     </ItemGroup>
