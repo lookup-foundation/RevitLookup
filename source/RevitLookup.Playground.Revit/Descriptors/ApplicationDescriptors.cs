@@ -17,12 +17,10 @@ using Autodesk.Revit.DB.Events;
 using Autodesk.Revit.DB.ExtensibleStorage;
 using Autodesk.Revit.DB.ExternalService;
 using Autodesk.Revit.UI;
+using Autodesk.Windows;
 using RevitLookup.Backend.Inspection.EntryPoints;
 using RevitLookup.Playground.Revit.Model.Session;
 using MediaColor = System.Windows.Media.Color;
-using RibbonItem = Autodesk.Windows.RibbonItem;
-using RibbonPanel = Autodesk.Windows.RibbonPanel;
-using RibbonTab = Autodesk.Windows.RibbonTab;
 
 namespace RevitLookup.Playground.Revit.Descriptors;
 
@@ -48,7 +46,7 @@ internal static class ApplicationDescriptors
         .Add<RevitCommandId>(static commandId => new SampleDescriptor($"{commandId.m_proxy}".SeparateWords(), $"{commandId.m_proxy}") { RowText = SampleCommands.FindShortcut(commandId.Name) })
         .Add<RibbonTab>(static tab => new SampleDescriptor(tab.Title, tab.Id))
         .Add<RibbonPanel>(static panel => new SampleDescriptor(panel.Source.Title, panel.Source.Id))
-        .Add<RibbonItem>(static item => new SampleDescriptor(item.Text, item.Id))
+        .Add<RibbonButton>(static button => new SampleDescriptor(button.Text, button.Id))
         .Add<Color>(static color => new SampleDescriptor(color.IsValid ? $"#{color.Red:X2}{color.Green:X2}{color.Blue:X2}" : "The color represents uninitialized/invalid value"))
         .Add<MediaColor>(static color => new SampleDescriptor($"#{color.A:X2}{color.R:X2}{color.G:X2}{color.B:X2}"))
         .Add<BitmapSource>(static image => new SampleDescriptor { FindPreview = () => image })

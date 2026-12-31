@@ -14,18 +14,17 @@
 
 using System.Collections;
 using RevitLookup.Playground.Revit.Model.Elements;
-using RevitLookup.Playground.Revit.Model.Elements.Members;
 
 namespace Autodesk.Revit.DB;
 
-/// <summary>A condition for the elements of a document.</summary>
+/// <summary>A condition for the elements of a <see cref="FilteredElementCollector" />.</summary>
 public abstract class ElementFilter : IDisposable
 {
     internal abstract bool Passes(SampleElement element);
     public void Dispose() { }
 }
 
-/// <summary>Selects the elements that belong to one view.</summary>
+/// <summary>A condition for the owner view. No element of the sample has an owner view.</summary>
 public sealed class ElementOwnerViewFilter : ElementFilter
 {
     public ElementOwnerViewFilter(ElementId viewId)
@@ -35,57 +34,16 @@ public sealed class ElementOwnerViewFilter : ElementFilter
     internal override bool Passes(SampleElement element) => false;
 }
 
-/// <summary>Selects the types of the elements.</summary>
-public sealed class ElementIsElementTypeFilter(bool inverted) : ElementFilter
+/// <summary>The search over the elements of a document.</summary>
+public sealed class FilteredElementCollector(Document document) : IEnumerable<Element>, IDisposable
 {
-    public ElementIsElementTypeFilter() : this(inverted: false)
-    {
-    }
+    internal IEnumerable<SampleElement> m_proxy = document.m_proxy.Elements;
 
-    internal override bool Passes(SampleElement element) => element is SampleElementType != inverted;
-}
-
-/// <summary>Selects the elements of a class.</summary>
-public sealed class ElementClassFilter(Type type) : ElementFilter
-{
-    internal override bool Passes(SampleElement element) => type.IsInstanceOfType(element.Object);
-}
-
-/// <summary>Selects the elements that pass one of the filters.</summary>
-public sealed class LogicalOrFilter(IList<ElementFilter> filters) : ElementFilter
-{
-    public LogicalOrFilter(ElementFilter filter1, ElementFilter filter2) : this([filter1, filter2])
-    {
-    }
-
-    internal override bool Passes(SampleElement element) => filters.Any(filter => filter.Passes(element));
-}
-
-/// <summary>Finds the elements of a document.</summary>
-public sealed class FilteredElementCollector : IEnumerable<Element>, IDisposable
-{
-    internal IEnumerable<SampleElement> m_proxy;
-
-    public FilteredElementCollector(Document document)
-    {
-        m_proxy = [.. document.m_proxy.Elements, .. document.m_proxy.ElementTypes];
-    }
-
-    public FilteredElementCollector(Document document, ElementId viewId)
-    {
-        var level = document.m_proxy.FindElement(viewId.Value) is { } view ? ViewValues.FindLevel(view) : null;
-        m_proxy = level is null ? [] : document.m_proxy.Elements.Where(element => element.Level?.Name == level.Name);
-    }
-
-    public static bool IsViewValidForElementIteration(Document document, ElementId viewId) => document.m_proxy.FindElement(viewId.Value)?.Category.Identifier is BuiltInCategory.OST_Views;
-
-    public FilteredElementCollector WhereElementIsNotElementType() => Select(static element => element is not SampleElementType);
+    public FilteredElementCollector WhereElementIsNotElementType() => this;
     public FilteredElementCollector OfCategory(BuiltInCategory category) => Select(element => element.Category.Identifier == category);
-    public FilteredElementCollector OfCategoryId(ElementId categoryId) => OfCategory((BuiltInCategory)categoryId.Value);
     public FilteredElementCollector OfClass(Type type) => Select(element => type.IsInstanceOfType(element.Object));
     public FilteredElementCollector WherePasses(ElementFilter filter) => Select(filter.Passes);
     public Element? FirstElement() => this.FirstOrDefault();
-    public ICollection<ElementId> ToElementIds() => [.. m_proxy.Select(static element => element.ObjectId)];
     public IEnumerator<Element> GetEnumerator() => m_proxy.Select(static element => element.Object).GetEnumerator();
     IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
     public void Dispose() { }

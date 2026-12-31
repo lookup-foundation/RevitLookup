@@ -21,7 +21,7 @@ namespace RevitLookup.Playground.Revit.Descriptors;
 /// <summary>
 ///     Describes an object of the emulated Revit.
 /// </summary>
-internal class SampleDescriptor : Descriptor, IDescriptorConfigurator, IDescriptorAnnotator, IDescriptorMeasurer, IDescriptorPreviewer
+internal class SampleDescriptor : Descriptor, IDescriptorConfigurator, IDescriptorMeasurer, IDescriptorPreviewer
 {
     private readonly string[] _aliases;
 
@@ -63,9 +63,6 @@ internal class SampleDescriptor : Descriptor, IDescriptorConfigurator, IDescript
     ///     Gets or initializes the action that configures and adds the members.
     /// </summary>
     public Action<IMemberConfigurator>? ConfigureMembers { get; init; }
-
-    /// <inheritdoc />
-    string? IDescriptorAnnotator.Summary => ReadSummary?.Invoke();
 
     /// <inheritdoc />
     public virtual void Configure(IMemberConfigurator configuration)

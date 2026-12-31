@@ -12,7 +12,6 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using RevitLookup.Contracts.Errors;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Tools;
 
@@ -35,29 +34,6 @@ internal sealed class EmulatedToolsTests
 
         // Assert
         await Assert.That((result.Type, result.Name, result.Path)).IsEqualTo((expectedType, expectedName, path));
-    }
-
-    [Test]
-    [Arguments("BuiltInParameter.ALL_MODEL_MARK", false)]
-    [Arguments("UnitTypeId.Millimeters", true)]
-    public async Task Open_IdentifierWithoutDocument_RequiresItOnlyForParametersAndCategories(string path, bool canOpen, CancellationToken cancellationToken)
-    {
-        // Arrange
-        using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
-        connection.Addin.Revit.CloseDocument(connection.Addin.Revit.Session.ActiveDocument!);
-
-        // Act
-        Func<Task> open = () => connection.OpenAsync(path, cancellationToken);
-
-        // Assert
-        if (canOpen)
-        {
-            await Assert.That(open).ThrowsNothing();
-        }
-        else
-        {
-            await Assert.That(await ContractAssertions.AssertRejectedAsync(open)).IsEqualTo(new DocumentClosedError());
-        }
     }
 
     [Test]

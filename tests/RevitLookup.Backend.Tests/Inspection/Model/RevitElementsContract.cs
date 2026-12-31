@@ -79,6 +79,26 @@ internal abstract class RevitElementsContract<TDocument> where TDocument : class
     }
 
     [Test]
+    public async Task GetElementIds_BaseClass_ContainElementsOfDerivedClass()
+    {
+        // Act
+        var ids = Run(() => Elements.GetElementIds(Document, category: null, Elements.ReadProperties(Document, Wall.Id)!.Class.BaseType!.Name));
+
+        // Assert
+        await Assert.That(ids).Contains(Wall.Id);
+    }
+
+    [Test]
+    public async Task GetElementName_ActiveView_StartsWithTypeOfView()
+    {
+        // Act
+        var name = Run(() => Elements.GetElementName(Elements.GetActiveView(Document)!));
+
+        // Assert
+        await Assert.That(name).Contains(": ");
+    }
+
+    [Test]
     public async Task GetVisibleElementIds_ActiveView_ArePartOfDocument()
     {
         // Act

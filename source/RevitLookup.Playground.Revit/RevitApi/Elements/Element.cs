@@ -43,9 +43,9 @@ public class Element : IDisposable
 
     [IndexerName("Geometry")]
     public GeometryElement? this[Options options] => m_proxy.Geometry?.Solid is { } solid ? new GeometryElement(m_proxy, solid) : null;
+
     public ElementId GetTypeId() => m_proxy.ElementType.ObjectId;
     public Parameter? LookupParameter(string name) => m_proxy.Parameters.FirstOrDefault(parameter => parameter.Name == name)?.Object;
-    public IList<Parameter> GetParameters(string name) => [.. m_proxy.Parameters.Where(parameter => parameter.Name == name).Select(static parameter => parameter.Object)];
     public IList<Parameter> GetOrderedParameters() => [.. m_proxy.Parameters.Where(static parameter => parameter.IsVisible).Select(static parameter => parameter.Object)];
     public IList<ElementId> GetDependentElements(ElementFilter? filter) => m_proxy.GetDependents().Prepend(m_proxy).Select(static element => element.ObjectId).ToList();
     public ICollection<ElementId> GetMaterialIds(bool returnPaintMaterials) => returnPaintMaterials ? [] : [.. m_proxy.GetMaterials().Select(static material => material.ObjectId)];
@@ -56,6 +56,5 @@ public class Element : IDisposable
     public bool DeleteSubelements(IList<Subelement> subelems) => throw new InvalidOperationException("The element has no subelements.");
     [SpecialName] public BoundingBoxXYZ? get_BoundingBox(View? view) => m_proxy.Geometry is { } geometry ? new BoundingBoxXYZ(geometry.Box) : null;
     [SpecialName] public Parameter? get_Parameter(BuiltInParameter parameterId) => m_proxy.Parameters.FirstOrDefault(parameter => parameter.Identifier == parameterId)?.Object;
-    [SpecialName] public Parameter? get_Parameter(Guid guid) => m_proxy.Parameters.FirstOrDefault(parameter => parameter.Guid == guid)?.Object;
     public void Dispose() { }
 }

@@ -31,6 +31,5 @@ public class Schema : IDisposable
     public string VendorId => m_proxy.Vendor;
     public string Documentation => m_proxy.Documentation;
     public Guid GUID => Guid.Parse(StableHash.CreateGuid(m_proxy.Name));
-    public static IList<Schema> ListSchemas() => [.. SampleRegistries.Schemas.Select(static schema => new Schema(schema))];
     public void Dispose() { }
 }

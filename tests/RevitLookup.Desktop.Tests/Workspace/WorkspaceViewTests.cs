@@ -447,7 +447,7 @@ internal sealed class WorkspaceViewTests
         window.Open(Section.Model);
 
         // Assert
-        await Assert.That(typeInRevit).IsEqualTo("RevitLookup.Inspection.EntryPoints.RunningRevit");
+        await Assert.That(typeInRevit).IsEqualTo("RevitLookup.Playground.Revit.Inspection.RunningRevit");
         await Assert.That(window.Inspector.Path.Single().Target.Name).IsEqualTo($"Wall {GetWalls(desktop)[0].Id}");
     }
 

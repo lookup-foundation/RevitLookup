@@ -72,12 +72,6 @@ namespace Autodesk.Revit.DB
         public string AdditionalInformation => m_proxy.Information;
         public void Dispose() { }
     }
-
-    /// <summary>The updaters of the applications.</summary>
-    public static class UpdaterRegistry
-    {
-        public static IList<UpdaterInfo> GetRegisteredUpdaterInfos() => [.. SampleRegistries.Updaters.Select(static updater => new UpdaterInfo(updater))];
-    }
 }
 
 namespace Autodesk.Revit.DB.ExternalService
@@ -96,11 +90,5 @@ namespace Autodesk.Revit.DB.ExternalService
         public string Description => m_proxy.Description;
         public int NumberOfServers => m_proxy.ServerCount;
         public void Dispose() { }
-    }
-
-    /// <summary>The external services of Revit.</summary>
-    public static class ExternalServiceRegistry
-    {
-        public static IList<ExternalService> GetServices() => [.. SampleRegistries.Services.Select(static service => new ExternalService(service))];
     }
 }

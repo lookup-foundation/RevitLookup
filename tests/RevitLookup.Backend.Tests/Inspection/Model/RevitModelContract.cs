@@ -16,9 +16,11 @@ using Microsoft.Extensions.DependencyInjection;
 using RevitLookup.Backend.Editing;
 using RevitLookup.Backend.Inspection;
 using RevitLookup.Backend.Inspection.Elements;
+using RevitLookup.Backend.Inspection.Identifiers;
 using RevitLookup.Backend.Inspection.Members;
 using RevitLookup.Backend.Inspection.Objects;
 using RevitLookup.Backend.Inspection.Paths;
+using RevitLookup.Contracts.Errors;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Contracts.Inspection.Values;
@@ -33,6 +35,7 @@ internal abstract class RevitModelContract<TDocument> where TDocument : class
 {
     private const string UnknownDocumentId = "d:999";
     private const long UnknownElementId = 999_999_999;
+    private const string CategoryPath = "BuiltInCategory.OST_Walls";
 
     /// <summary>
     ///     Gets the services with the tested implementations.
@@ -58,6 +61,7 @@ internal abstract class RevitModelContract<TDocument> where TDocument : class
     private IRevitDocuments<TDocument> Documents => Services.GetRequiredService<IRevitDocuments<TDocument>>();
     private ObjectPaths<TDocument> Paths => Services.GetRequiredService<ObjectPaths<TDocument>>();
     private IRevitObjects<TDocument> Objects => Services.GetRequiredService<IRevitObjects<TDocument>>();
+    private IRevitIdentifiers<TDocument> Identifiers => Services.GetRequiredService<IRevitIdentifiers<TDocument>>();
     private IRevitElements<TDocument> Elements => Services.GetRequiredService<IRevitElements<TDocument>>();
     private ElementParameters<TDocument> Parameters => Services.GetRequiredService<ElementParameters<TDocument>>();
     private IRevitArguments<TDocument> Arguments => Services.GetRequiredService<IRevitArguments<TDocument>>();
@@ -159,13 +163,29 @@ internal abstract class RevitModelContract<TDocument> where TDocument : class
     }
 
     [Test]
+    public async Task FindObject_IdentifierWithoutDocument_RejectsOnlyObjectOfDocument()
+    {
+        // Act
+        var (category, unit, unknownObject) = Run(() => (Identifiers.FindObject(CategoryPath, Document), Identifiers.FindObject("UnitTypeId.Millimeters", document: null), Identifiers.FindObject("UnitTypeId.Missing", Document)));
+        var act = () => Run(() => Identifiers.FindObject(CategoryPath, document: null));
+
+        // Assert
+        await Assert.That(category).IsNotNull();
+        await Assert.That(unit).IsNotNull();
+        await Assert.That(unknownObject).IsNull();
+        var exception = await Assert.That(act).Throws<ContractException>();
+        await Assert.That(exception!.Error).IsEqualTo(new DocumentClosedError());
+    }
+
+    [Test]
     public async Task GetIdentity_SameAndAnotherElement_DistinguishesThem()
     {
         // Act
         var (first, again, second) = Run(() => (GetIdentity(Element), GetIdentity(Element), GetIdentity(Elements.FindElement(Document, ElementIds.Second)!)));
 
         // Assert
-        await Assert.That(again).IsNotNull().And.IsEqualTo(first);
+        await Assert.That(first).IsNotNull();
+        await Assert.That(again).IsEqualTo(first);
         await Assert.That(second).IsNotEqualTo(first);
     }
 

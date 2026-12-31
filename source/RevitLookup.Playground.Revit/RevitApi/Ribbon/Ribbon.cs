@@ -12,7 +12,6 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using System.Collections.ObjectModel;
 using Bogus;
 using RevitLookup.Playground.Revit.Model;
 using RevitLookup.Playground.Revit.Model.Session;
@@ -25,11 +24,9 @@ namespace Autodesk.Windows
         public static RibbonControl Ribbon { get; } = new();
     }
 
-    /// <summary>The ribbon of the main window.</summary>
     public class RibbonControl
     {
-        internal readonly ReadOnlyCollection<RibbonTab> m_proxy = SampleRibbon.CreateTabs();
-        public IList<RibbonTab> Tabs => m_proxy;
+        public IReadOnlyList<RibbonTab> Tabs { get; } = SampleRibbon.CreateTabs();
     }
 
     /// <summary>A tab of the ribbon.</summary>
@@ -44,7 +41,7 @@ namespace Autodesk.Windows
 
         public string Title => m_proxy.Title;
         public string Id => SampleRibbon.CreateIdentifier(Title);
-        public IList<RibbonPanel> Panels => m_proxy.Panels;
+        public IReadOnlyList<RibbonPanel> Panels => m_proxy.Panels;
     }
 
     /// <summary>A panel of a tab.</summary>
@@ -61,92 +58,32 @@ namespace Autodesk.Windows
         public RibbonPanelSource Source => m_proxy;
     }
 
-    /// <summary>The content of a panel.</summary>
     public class RibbonPanelSource
     {
-        internal readonly (string Title, RibbonItem[] Items) m_proxy;
+        internal readonly (string Title, RibbonButton[] Buttons) m_proxy;
 
-        internal RibbonPanelSource(string title, RibbonItem[] items)
+        internal RibbonPanelSource(string title, RibbonButton[] buttons)
         {
-            m_proxy = (title, items);
+            m_proxy = (title, buttons);
         }
 
         public string Title => m_proxy.Title;
-        public string AutomationName => m_proxy.Title;
         public string Id => SampleRibbon.CreateIdentifier(Title);
-        public IList<RibbonItem> Items => m_proxy.Items;
-    }
-
-    /// <summary>A component of a panel.</summary>
-    public abstract class RibbonItem
-    {
-        internal readonly (string Title, bool IsLarge) m_proxy;
-
-        private protected RibbonItem(string title, bool isLarge)
-        {
-            m_proxy = (title, isLarge);
-        }
-
-        public string Text => m_proxy.Title;
-        public string TextOverride => m_proxy.Title;
-        public string Id => SampleRibbon.CreateIdentifier(Text);
+        public IReadOnlyList<RibbonButton> Items => m_proxy.Buttons;
     }
 
     /// <summary>A button that starts a command.</summary>
-    public class RibbonButton : RibbonItem
-    {
-        internal RibbonButton(string title, bool isLarge) : base(title, isLarge)
-        {
-        }
-    }
-
-    /// <summary>A row of buttons.</summary>
-    public class RibbonRowPanel : RibbonItem
-    {
-        internal new readonly RibbonItem[] m_proxy;
-
-        internal RibbonRowPanel(RibbonItem[] items) : base(string.Empty, isLarge: false)
-        {
-            m_proxy = items;
-        }
-
-        public IList<RibbonItem> Items => m_proxy;
-    }
-
-    /// <summary>A line between two buttons.</summary>
-    public class RibbonSeparator() : RibbonItem(string.Empty, isLarge: false);
-
-    /// <summary>The start of the next row of buttons.</summary>
-    public class RibbonRowBreak() : RibbonItem(string.Empty, isLarge: false);
-
-    /// <summary>The start of the hidden part of a panel.</summary>
-    public class RibbonPanelBreak() : RibbonItem(string.Empty, isLarge: false);
-}
-
-namespace Autodesk.Revit.UI
-{
-    /// <summary>A panel that an add-in created.</summary>
-    public class RibbonPanel
+    public class RibbonButton
     {
         internal readonly string m_proxy;
 
-        internal RibbonPanel(string name)
+        internal RibbonButton(string title)
         {
-            m_proxy = name;
+            m_proxy = title;
         }
 
-        public string Name => m_proxy;
-    }
-
-    /// <summary>A button that an add-in created.</summary>
-    public class RibbonItem
-    {
-        internal readonly string m_proxy;
-
-        internal RibbonItem(string text)
-        {
-            m_proxy = text;
-        }
+        public string Text => m_proxy;
+        public string Id => SampleRibbon.CreateIdentifier(Text);
     }
 }
 

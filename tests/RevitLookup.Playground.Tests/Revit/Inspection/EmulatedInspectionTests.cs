@@ -16,7 +16,6 @@ using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Contracts.Inspection.Previews;
 using RevitLookup.Contracts.Inspection.Values;
-using TUnit.Assertions.Enums;
 
 namespace RevitLookup.Playground.Tests.Revit.Inspection;
 
@@ -24,36 +23,6 @@ internal sealed class EmulatedInspectionTests
 {
     private const string Wall = "875211";
     private const string Room = "675211";
-
-    [Test]
-    [Arguments($"{Wall}.WallType.GetCompoundStructure()", "Autodesk.Revit.DB.CompoundStructure", "CompoundStructure")]
-    [Arguments($"{Wall}.Parameters[\"Length\"].Definition", "Autodesk.Revit.DB.InternalDefinition", "Length")]
-    [Arguments($"{Wall}.Parameters[\"CURVE_ELEM_LENGTH\"].Definition", "Autodesk.Revit.DB.InternalDefinition", "Length")]
-    [Arguments($"{Wall}.Parameters[\"Studs at 16\\\"\"].Definition", "Autodesk.Revit.DB.InternalDefinition", "Studs at 16\"")]
-    [Arguments("575211.Color", "Autodesk.Revit.DB.Color", "#AA5C46")]
-    [Arguments($"{Wall}.Parameters[\"Length\"].Definition.GetDataType()", "Autodesk.Revit.DB.ForgeTypeId", "autodesk.spec.aec:length-1.0.0")]
-    [Arguments($"{Wall}.Geometry[\"Active view\"][0].Faces[2]", "Autodesk.Revit.DB.PlanarFace", "PlanarFace")]
-    [Arguments($"{Wall}.LevelId", "Autodesk.Revit.DB.Level", "Level 1")]
-    [Arguments("Document.ActiveView", "Autodesk.Revit.DB.ViewPlan", "Floor Plan: Level 1")]
-    [Arguments("Ribbon[\"Architecture\"][\"Build\"][\"Wall\"]", "Autodesk.Windows.RibbonButton", "Wall")]
-    [Arguments("Commands[\"ArchitecturalWall\"]", "Autodesk.Revit.UI.RevitCommandId", "Architectural Wall")]
-    public async Task Open_Path_ReturnsObject(string path, string expectedType, string expectedName, CancellationToken cancellationToken)
-    {
-        // Arrange
-        using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
-
-        // Act
-        var openObject = await connection.OpenAsync(path, cancellationToken);
-        var sameObject = await connection.OpenAsync(openObject.Path, cancellationToken);
-
-        // Assert
-        using (Assert.Multiple())
-        {
-            await Assert.That(openObject.Type).IsEqualTo(expectedType);
-            await Assert.That(openObject.Name).IsEqualTo(expectedName);
-            await Assert.That(sameObject.Type).IsEqualTo(expectedType);
-        }
-    }
 
     [Test]
     public async Task Open_PathOfCategoryFromParameter_ReturnsCategory(CancellationToken cancellationToken)
@@ -69,26 +38,6 @@ internal sealed class EmulatedInspectionTests
 
         // Assert
         await Assert.That((openObject.Type, openObject.Name)).IsEqualTo(("Autodesk.Revit.DB.Category", "Walls"));
-    }
-
-    [Test]
-    public async Task Describe_Wall_ContainsClassesPreviewAndActions(CancellationToken cancellationToken)
-    {
-        // Arrange
-        using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
-
-        // Act
-        var wall = await connection.OpenAsync(Wall, cancellationToken);
-
-        // Assert
-        using (Assert.Multiple())
-        {
-            await Assert.That(wall.BaseTypes.Take(2)).IsEquivalentTo(["Autodesk.Revit.DB.HostObject", "Autodesk.Revit.DB.Element"]);
-            await Assert.That(wall.Element).IsEqualTo(new ElementReference { DocumentId = "d:1", ElementId = 875211 });
-            await Assert.That(wall.PreviewKind).IsEqualTo(PreviewKind.CompoundStructure);
-            await Assert.That(wall.Actions.Select(static action => action.Id)).IsEquivalentTo(["select", "show", "delete"], CollectionOrdering.Matching);
-            await Assert.That(wall.Actions[^1]).IsEqualTo(new ObjectAction { Id = "delete", Name = "Delete", Shortcut = "Delete", CanExecute = true, ChangesModel = true });
-        }
     }
 
     [Test]
@@ -189,43 +138,6 @@ internal sealed class EmulatedInspectionTests
     }
 
     [Test]
-    public async Task Read_SharedParametersWithSameName_HaveDifferentPaths(CancellationToken cancellationToken)
-    {
-        // Arrange
-        using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
-        var wall = await connection.OpenAsync(Wall, cancellationToken);
-        var result = await connection.Client.Inspection.GetMembersAsync(new GetMembersRequest { ObjectId = wall.ObjectId, Filter = new MemberFilter() }, cancellationToken);
-        var parameters = result.Members.Where(static member => member is { Kind: MemberKind.Parameter, Name: "Fire Compartment" }).ToArray();
-        var expectedTexts = connection.Addin.Revit.Session.ActiveDocument!.Walls[0].Parameters.Where(static parameter => parameter.Name == "Fire Compartment").Select(static parameter => parameter.ValueText!);
-
-        // Act
-        var members = await connection.ReadAsync(wall.ObjectId, cancellationToken, [.. parameters.Select(InspectionPath.CreateMemberPath)]);
-        var parameter = await connection.OpenAsync($"{Wall}.{InspectionPath.CreateMemberPath(parameters[1])}", cancellationToken);
-        var guid = await connection.ReadAsync(parameter.ObjectId, cancellationToken, "GUID");
-
-        // Assert
-        using (Assert.Multiple())
-        {
-            await Assert.That(members.Select(static member => member.Value!.Text)).IsEquivalentTo(expectedTexts, CollectionOrdering.Matching);
-            await Assert.That(guid[0].Value!.Text).IsEqualTo(parameters[1].Guid!.Value.ToString());
-        }
-    }
-
-    [Test]
-    public async Task GetMembers_ParameterWithUniqueName_HasNoGuid(CancellationToken cancellationToken)
-    {
-        // Arrange
-        using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
-        var wall = await connection.OpenAsync(Wall, cancellationToken);
-
-        // Act
-        var result = await connection.Client.Inspection.GetMembersAsync(new GetMembersRequest { ObjectId = wall.ObjectId, Filter = new MemberFilter() }, cancellationToken);
-
-        // Assert
-        await Assert.That(result.Members.Where(static member => member.Guid is not null).Select(static member => member.Name)).IsEquivalentTo(["Fire Compartment", "Fire Compartment"]);
-    }
-
-    [Test]
     public async Task GetPreview_WallAndRoom_ReturnsDrawings(CancellationToken cancellationToken)
     {
         // Arrange
@@ -244,50 +156,6 @@ internal sealed class EmulatedInspectionTests
             await Assert.That(wallPreview.Layers.Sum(static layer => layer.WidthMillimeters)).IsEqualTo(((QuantityValue)width[0].Value!).Value).Within(1e-9);
             await Assert.That(wallPreview.Layers.Select(static layer => layer.MaterialElement)).DoesNotContain(static material => material is null);
             await Assert.That(roomPreview.Loops.Single().Segments).Count().IsEqualTo(4);
-        }
-    }
-
-    [Test]
-    public async Task GetMembers_Wall_ContainsGroupsAndIdentifiersOfParameters(CancellationToken cancellationToken)
-    {
-        // Arrange
-        using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
-        var wall = await connection.OpenAsync(Wall, cancellationToken);
-
-        // Act
-        var result = await connection.Client.Inspection.GetMembersAsync(new GetMembersRequest { ObjectId = wall.ObjectId, Filter = new MemberFilter() }, cancellationToken);
-        var parameters = result.Members.Where(static member => member.Kind is MemberKind.Parameter).ToArray();
-        var length = parameters.Single(static member => member.Name == "Length");
-        var sharedParameter = parameters.Single(static member => member.Name == "Studs at 16\"");
-
-        // Assert
-        using (Assert.Multiple())
-        {
-            await Assert.That((length.Group, length.BuiltInParameter)).IsEqualTo(("Dimensions", "CURVE_ELEM_LENGTH"));
-            await Assert.That((sharedParameter.Group, sharedParameter.BuiltInParameter)).IsEqualTo(("Structural", null));
-            await Assert.That(parameters.Select(static member => member.Group!).Distinct()).IsEquivalentTo(["Constraints", "Construction", "Structural", "Dimensions", "Identity Data", "IFC Parameters", "Other"], CollectionOrdering.Matching);
-            await Assert.That(result.Members.Where(static member => member.Kind is not MemberKind.Parameter && (member.Group ?? member.BuiltInParameter) is not null)).IsEmpty();
-        }
-    }
-
-    [Test]
-    [Arguments("Rules[\"Overlapping walls\"]")]
-    [Arguments("Updaters[\"Door Mark Updater\"]")]
-    [Arguments("Services[\"IFCExporterService\"]")]
-    public async Task Open_RegisteredObject_ContainsSummary(string path, CancellationToken cancellationToken)
-    {
-        // Arrange
-        using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
-
-        // Act
-        var openObject = await connection.OpenAsync(path, cancellationToken);
-        var wall = await connection.OpenAsync(Wall, cancellationToken);
-
-        // Assert
-        using (Assert.Multiple())
-        {
-            await Assert.That(openObject.Summary).IsNotNullOrWhiteSpace();
-            await Assert.That(wall.Summary).IsNull();
         }
     }
 

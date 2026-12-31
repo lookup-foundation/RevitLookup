@@ -128,7 +128,7 @@ Never change the following identifiers:
 * `installer/Installer.Updater` — the program that installs a downloaded update after the last Revit of its version closes.
 * `tests/RevitLookup.Tests` — the settings of the ribbon.
 * `tests/RevitLookup.Backend.Tests` — the implementation of the contracts against a fake Revit: the queue of the Revit thread, the open objects, the values, the tree, the search, the selection, the changes, the geometry in the views, the events, the scripts, the commands of an object, and the requests for the window. Also the identifiers that the add-in finds in `RevitAPI.dll`.
-* `tests/RevitLookup.Backend.Benchmarks` — the time that the add-in adds to the calls of the members and to the events, and the time of the tree without the calls of the Revit API.
+* `tests/RevitLookup.Backend.Benchmarks` — the time that the add-in adds to the calls of the members and to the events, and the time of the tree and of the search without the calls of the Revit API.
 * `tests/RevitLookup.Descriptors.Tests` — the descriptors, the values, the queue, and the contracts in a real Revit.
 * `tests/RevitLookup.Descriptors.Sample` — the add-in that the build pipeline compiles with the package of the descriptors. The project isn't in the solution.
 * `tests/RevitLookup.Contracts.Tests` — the names and the JSON of the contracts, the connection, and the real window process.

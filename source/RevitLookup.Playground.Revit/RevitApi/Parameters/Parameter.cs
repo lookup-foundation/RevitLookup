@@ -34,14 +34,11 @@ public class Parameter : APIObject
     public Element Element => m_proxy.Element?.Object!;
     public Definition Definition => m_proxy.Element is { IsDeleted: true } ? throw new InvalidObjectException() : new InternalDefinition(m_proxy);
     public Guid GUID => m_proxy.Guid ?? throw new InvalidOperationException("This parameter is not a shared parameter.");
-    public bool HasValue => m_proxy.ValueText is not null;
     public bool IsShared => m_proxy.Guid is not null;
     public StorageType StorageType => m_proxy.StorageType;
     public bool IsReadOnly => m_proxy.IsReadOnly;
     public double AsDouble() => m_proxy.Value is SampleQuantity quantity ? quantity.InternalValue : 0;
-    public int AsInteger() => m_proxy.Value is int number ? number : 0;
     public string? AsString() => m_proxy.Value as string;
-    public string? AsValueString() => m_proxy.ValueText;
     public bool Set(string value) => m_proxy.Write(StorageType.String, value);
     public bool Set(int value) => m_proxy.Write(StorageType.Integer, value);
     public bool Set(double value) => m_proxy.Write(StorageType.Double, m_proxy.Value is SampleQuantity quantity ? quantity with { InternalValue = value } : value);
@@ -104,10 +101,4 @@ public class ParameterSet : APIObject, IEnumerable
 
     public int Size => m_proxy.Count;
     public IEnumerator GetEnumerator() => m_proxy.Select(static parameter => parameter.Object).GetEnumerator();
-}
-
-/// <summary>The parameters of an element with their names.</summary>
-public abstract class ParameterMap : IEnumerable
-{
-    public abstract IEnumerator GetEnumerator();
 }

@@ -13,7 +13,6 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using System.Globalization;
-using Autodesk.Revit.DB.Events;
 using Autodesk.Revit.UI.Events;
 using RevitLookup.Playground.Revit.Model.Elements;
 using RevitLookup.Playground.Revit.Model.Session;
@@ -32,25 +31,9 @@ namespace Autodesk.Revit.ApplicationServices
 
         public string VersionName => $"Autodesk Revit {VersionNumber}";
         public string VersionNumber => m_proxy.RevitVersion.ToString(CultureInfo.InvariantCulture);
-        public string VersionBuild => ApplicationValues.CreateBuild(m_proxy.RevitVersion);
-        public string Username => "architect";
-        public LanguageType Language => LanguageType.English_USA;
         public double ShortCurveTolerance => 0.00256026455729167;
         public double VertexTolerance => 0.0005233832795;
         public void Dispose() { }
-    }
-
-    /// <summary>The running Revit during its start.</summary>
-    public class ControlledApplication
-    {
-        internal readonly SampleSession m_proxy;
-
-        internal ControlledApplication(SampleSession session)
-        {
-            m_proxy = session;
-        }
-
-        public event EventHandler<DocumentChangedEventArgs> DocumentChanged { add => m_proxy.Handlers.Add(value); remove => m_proxy.Handlers.Remove(value); }
     }
 }
 
@@ -82,7 +65,6 @@ namespace Autodesk.Revit.UI
             m_proxy = session;
         }
 
-        public ApplicationServices.ControlledApplication ControlledApplication => new(m_proxy);
         public event EventHandler<SelectionChangedEventArgs> SelectionChanged { add => m_proxy.Handlers.Add(value); remove => m_proxy.Handlers.Remove(value); }
     }
 
@@ -114,15 +96,12 @@ namespace Autodesk.Revit.UI
     {
         internal readonly PostableCommand m_proxy;
 
-        private RevitCommandId(PostableCommand command)
+        internal RevitCommandId(PostableCommand command)
         {
             m_proxy = command;
         }
 
         public string Name => SampleCommands.GetIdentifier(m_proxy);
-        public uint Id => 32_768 + (uint)m_proxy;
-        public static RevitCommandId LookupPostableCommandId(PostableCommand postableCommand) => new(postableCommand);
-        public void Dispose() { }
     }
 }
 

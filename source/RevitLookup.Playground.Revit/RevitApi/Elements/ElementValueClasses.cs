@@ -12,7 +12,6 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using System.Globalization;
 
 namespace Autodesk.Revit.DB;
 
@@ -20,20 +19,6 @@ namespace Autodesk.Revit.DB;
 public abstract class APIObject : IDisposable
 {
     public void Dispose() { }
-}
-
-/// <summary>The identifier of a workset.</summary>
-public sealed class WorksetId
-{
-    internal readonly int m_proxy;
-
-    public WorksetId(int id)
-    {
-        m_proxy = id;
-    }
-
-    public int IntegerValue => m_proxy;
-    public override string ToString() => m_proxy.ToString(CultureInfo.InvariantCulture);
 }
 
 /// <summary>A part of an element without its own identifier.</summary>

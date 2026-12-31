@@ -19,13 +19,13 @@ using RevitLookup.Contracts.Tools;
 using RevitLookup.Playground.Revit.Model.Elements;
 using RevitLookup.Playground.Revit.Model.Session;
 
-namespace RevitLookup.Inspection.Identifiers;
+namespace RevitLookup.Playground.Revit.Inspection;
 
 /// <summary>
 ///     Finds the identifiers of the emulated version of Revit.
 /// </summary>
 /// <param name="revitVersion">The year of Revit.</param>
-internal sealed class RevitIdentifiers(int revitVersion) : IRevitIdentifiers<Document>
+internal sealed class EmulatedIdentifiers(int revitVersion) : IRevitIdentifiers<Document>
 {
     private readonly IReadOnlyList<IdentifierClass> _classes = ApiIdentifiers.GetClasses(revitVersion);
 

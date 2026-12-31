@@ -53,9 +53,9 @@ public class FormatOptions : IDisposable
     public double Accuracy => m_proxy.Accuracy;
     public bool SuppressSpaces => false;
     public bool SuppressLeadingZeros => false;
-    public static IList<ForgeTypeId> GetValidSymbols(ForgeTypeId unitTypeId) => [new ForgeTypeId(""), .. SampleUnit.Get(unitTypeId).SymbolTypeId is { } symbolTypeId ? new[] { symbolTypeId } : []];
+    public static IList<ForgeTypeId> GetValidSymbols(ForgeTypeId unitTypeId) => [new ForgeTypeId(string.Empty), .. SampleUnit.Get(unitTypeId).SymbolTypeId is { } symbolTypeId ? new[] { symbolTypeId } : []];
     public ForgeTypeId GetUnitTypeId() => m_proxy.UnitTypeId;
-    public ForgeTypeId GetSymbolTypeId() => new("");
+    public ForgeTypeId GetSymbolTypeId() => new(string.Empty);
     public void Dispose() { }
 }
 
@@ -63,11 +63,4 @@ public class FormatOptions : IDisposable
 public static class UnitFormatUtils
 {
     public static string Format(Units units, ForgeTypeId specTypeId, double value, bool forEditing) => units.m_proxy.GetUnit(specTypeId).Format(value);
-
-    public static bool TryParse(Units units, ForgeTypeId specTypeId, string stringToParse, out double value, out string message)
-    {
-        var isParsed = units.m_proxy.TryParse(stringToParse, specTypeId, out value);
-        message = isParsed ? "" : "The text is not a number with a unit.";
-        return isParsed;
-    }
 }

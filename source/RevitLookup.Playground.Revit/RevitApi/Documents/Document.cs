@@ -12,7 +12,6 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using System.Collections;
 using RevitLookup.Playground.Revit.Model.Elements;
 using InvalidOperationException = Autodesk.Revit.Exceptions.InvalidOperationException;
 
@@ -31,7 +30,6 @@ public partial class Document : IDisposable
     public string Title => Path.GetFileNameWithoutExtension(m_proxy.Name);
     public string PathName => Path.HasExtension(m_proxy.Name) ? $@"C:\Projects\{m_proxy.Name}" : string.Empty;
     public View ActiveView => (View)m_proxy.ActiveView.Object;
-    public Settings Settings => new(m_proxy);
     public bool IsReadOnly => false;
     public bool IsLinked => m_proxy.Link is not null;
     public bool IsModifiable => m_proxy.OpenTransaction is not null;
@@ -45,33 +43,6 @@ public partial class Document : IDisposable
     public ICollection<ElementId> Delete(ICollection<ElementId> elementIds) => [.. m_proxy.Delete([.. elementIds.Select(id => m_proxy.FindElement(id.Value) ?? throw new Exceptions.ArgumentException("The element does not exist in the document."))]).Select(static element => element.ObjectId)];
     public bool Close(bool saveModified) => throw new InvalidOperationException("Close is not allowed when API is active.");
     public void Dispose() { }
-}
-
-/// <summary>The settings of a project.</summary>
-public class Settings : APIObject
-{
-    internal readonly SampleDocument m_proxy;
-
-    internal Settings(SampleDocument document)
-    {
-        m_proxy = document;
-    }
-
-    public Categories Categories => new(m_proxy);
-}
-
-/// <summary>The categories of a project.</summary>
-public class Categories : APIObject, IEnumerable
-{
-    internal readonly SampleDocument m_proxy;
-
-    internal Categories(SampleDocument document)
-    {
-        m_proxy = document;
-    }
-
-    public int Size => SampleCategory.All.Count;
-    public IEnumerator GetEnumerator() => SampleCategory.All.Select(category => new Category(m_proxy, category)).GetEnumerator();
 }
 
 /// <summary>The path of a model.</summary>
