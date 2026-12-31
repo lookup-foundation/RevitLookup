@@ -70,27 +70,27 @@ internal sealed class EmulatedRevit
     public SampleSession Session { get; }
 
     /// <summary>
-    ///     Gets or sets the time before Revit processes a request.
+    ///     Gets or sets the delays, the themes, and the errors.
     /// </summary>
-    public TimeSpan Delay { get; set; }
-
-    /// <summary>
-    ///     Gets or sets a value indicating whether the drawing of each shape in the views fails.
-    /// </summary>
-    public bool ShouldFailDrawing
+    /// <remarks>A different theme and the error of the drawing wait for the end of the running request. The other settings apply during the request.</remarks>
+    public EmulatorSettings Settings
     {
-        get => Session.ShouldFailDrawing;
-        set => Run(() =>
+        get => Session.Settings;
+        set
         {
-            Session.ShouldFailDrawing = value;
+            var previousSettings = Session.Settings;
+            Session.Settings = value;
 
-            foreach (var document in Session.Documents)
+            if (value.ShouldFailDrawing && !previousSettings.ShouldFailDrawing)
             {
-                Session.DrawShapes(document.Object);
+                DrawShapes();
             }
 
-            return value;
-        });
+            if (value.Theme != previousSettings.Theme)
+            {
+                ChangeTheme();
+            }
+        }
     }
 
     /// <summary>
@@ -110,34 +110,6 @@ internal sealed class EmulatedRevit
         get;
         set => ChangeState(ref field, value);
     }
-
-    /// <summary>
-    ///     Gets or sets the theme in the options of Revit.
-    /// </summary>
-    public ThemeOption ThemeOption
-    {
-        get;
-        set => ChangeState(ref field, value, UpdateBackground);
-    }
-
-    /// <summary>
-    ///     Gets or sets the theme of the operating system.
-    /// </summary>
-    public RevitTheme SystemTheme
-    {
-        get;
-        set => ChangeState(ref field, value, UpdateBackground);
-    }
-
-    /// <summary>
-    ///     Gets the theme of the user interface.
-    /// </summary>
-    public RevitTheme Theme => ThemeOption switch
-    {
-        ThemeOption.Light => RevitTheme.Light,
-        ThemeOption.Dark => RevitTheme.Dark,
-        _ => SystemTheme
-    };
 
     /// <summary>
     ///     Gets a value indicating whether <see cref="Undo" /> restores the active document.
@@ -338,14 +310,32 @@ internal sealed class EmulatedRevit
         });
     }
 
-    private void UpdateBackground()
+    private void DrawShapes()
     {
-        var hasTheme = EmulatedSession.GetCapabilities(Session.RevitVersion).Contains(RevitCapability.Theme);
+        Run(() =>
+        {
+            foreach (var document in Session.Documents)
+            {
+                Session.DrawShapes(document.Object);
+            }
 
-        Session.BackgroundColor = hasTheme && Theme is RevitTheme.Dark ? "#000000" : "#FFFFFF";
+            return Session;
+        });
     }
 
-    private void ChangeState<TValue>(ref TValue field, TValue value, Action? update = null)
+    private void ChangeTheme()
+    {
+        Run(() =>
+        {
+            var hasTheme = EmulatedSession.GetCapabilities(Session.RevitVersion).Contains(RevitCapability.Theme);
+            Session.BackgroundColor = hasTheme && Settings.Theme is RevitTheme.Dark ? "#000000" : "#FFFFFF";
+            StateChanged?.Invoke(this, EventArgs.Empty);
+
+            return Session;
+        });
+    }
+
+    private void ChangeState<TValue>(ref TValue field, TValue value)
     {
         lock (_lock)
         {
@@ -367,7 +357,6 @@ internal sealed class EmulatedRevit
 
             Run(() =>
             {
-                update?.Invoke();
                 StateChanged?.Invoke(this, EventArgs.Empty);
 
                 return _ready;

@@ -164,7 +164,7 @@ internal sealed class SampleTransaction : IDisposable
 
     private IEnumerable<FailureMessage> FindFailures()
     {
-        if (_document.Session.ShouldRejectTransactions)
+        if (_document.Session.Settings.ShouldRejectTransactions)
         {
             yield return new FailureMessage("Can't keep elements joined.", FailureSeverity.Error);
         }

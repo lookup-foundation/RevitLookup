@@ -57,7 +57,7 @@ internal sealed class ShapeOptionsViewTests
     public async Task Preview_EachOpening_HasColorsOfBackgroundInRevit(ThemeOption revitTheme, WindowTheme windowTheme, int expectedIndex, CancellationToken cancellationToken)
     {
         // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, prepare: desktop => desktop.Addin.Revit.ThemeOption = revitTheme);
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, prepare: desktop => desktop.Addin.Revit.Settings = new EmulatorSettings { ThemeOption = revitTheme });
         desktop.GetService<SettingsFile<GeneralSettings>>().Update(settings => settings with { Theme = windowTheme });
         var window = await desktop.OpenPictureAsync(desktop.Door, cancellationToken);
         var button = window.FindVisible<Button>().Single(static button => ToolTip.GetTip(button) is "Graphic Display Options");
@@ -98,7 +98,7 @@ internal sealed class ShapeOptionsViewTests
     public async Task Preview_BackgroundOfRevitChanges_HasItsColors(CancellationToken cancellationToken)
     {
         // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, prepare: static desktop => desktop.Addin.Revit.ThemeOption = ThemeOption.Light);
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, prepare: static desktop => desktop.Addin.Revit.Settings = new EmulatorSettings { ThemeOption = ThemeOption.Light });
         var window = await desktop.OpenPictureAsync(desktop.Door, cancellationToken);
         var button = window.FindVisible<Button>().Single(static button => ToolTip.GetTip(button) is "Graphic Display Options");
         var shapes = desktop.GetService<DrawnShapes>();
@@ -126,7 +126,7 @@ internal sealed class ShapeOptionsViewTests
 
         async Task ChangeThemeAsync(ThemeOption theme, ColorSet expectedSet)
         {
-            desktop.Addin.Revit.ThemeOption = theme;
+            desktop.Addin.Revit.Settings = new EmulatorSettings { ThemeOption = theme };
             await ConnectedDesktop.WaitAsync(() => shapes.ColorSet == expectedSet, cancellationToken);
             ConnectedDesktop.Settle();
         }

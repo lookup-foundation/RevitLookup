@@ -17,6 +17,7 @@ using RevitLookup.Cli.Commands;
 using RevitLookup.Cli.Sessions;
 using RevitLookup.Cli.Tests.Mcp;
 using RevitLookup.Cli.Tests.Scripts;
+using RevitLookup.Playground.Revit.Model.Sessions;
 using TUnit.Assertions.Enums;
 
 namespace RevitLookup.Cli.Tests.Commands;
@@ -231,7 +232,7 @@ internal sealed class RunCommandTests
         // Arrange
         using var table = new TestTable();
         var revit = await table.OpenRevitAsync(processId: 100, cancellationToken);
-        revit.Addin.Revit.Session.ShouldRejectTransactions = true;
+        revit.Addin.Revit.Settings = new EmulatorSettings { ShouldRejectTransactions = true };
         using var script = new ScriptFile(WriteSource);
 
         // Act

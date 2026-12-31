@@ -293,13 +293,13 @@ internal sealed partial class DocumentsViewModel : ObservableObject, IDisposable
     [RelayCommand(CanExecute = nameof(HasActiveDocument))]
     private void Save()
     {
-        _addin.Events.SaveDocument(_addin.Revit.Session.ShouldCancelSaves);
+        _addin.Events.SaveDocument(_addin.Revit.Settings.ShouldCancelSaves);
     }
 
     [RelayCommand(CanExecute = nameof(HasActiveDocument))]
     private void Export()
     {
-        _addin.Events.ExportView(_addin.Revit.Session.ShouldFailExports);
+        _addin.Events.ExportView(_addin.Revit.Settings.ShouldFailExports);
     }
 
     [RelayCommand]

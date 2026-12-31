@@ -82,8 +82,8 @@ internal sealed partial class GeometryPreviewPageViewModel(EmulatedDesktop deskt
     /// </summary>
     public bool HasDrawingError
     {
-        get => desktop.Addin.Revit.ShouldFailDrawing;
-        set => SetProperty(desktop.Addin.Revit.ShouldFailDrawing, value, desktop.Addin.Revit, static (revit, hasError) => revit.ShouldFailDrawing = hasError);
+        get => desktop.Addin.Revit.Settings.ShouldFailDrawing;
+        set => SetProperty(desktop.Addin.Revit.Settings.ShouldFailDrawing, value, desktop.Addin.Revit, static (revit, hasError) => revit.Settings = revit.Settings with { ShouldFailDrawing = hasError });
     }
 
     /// <summary>

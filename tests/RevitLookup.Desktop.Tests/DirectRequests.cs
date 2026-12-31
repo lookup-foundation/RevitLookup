@@ -112,7 +112,7 @@ internal sealed class DirectRequests(EmulatedAddin addin, TimeProvider timeProvi
     /// <returns>The time.</returns>
     public TimeSpan GetDuration(string memberName)
     {
-        return addin.Revit.Session.MemberDelay.GetNext(memberName);
+        return addin.Revit.Settings.MemberDelay.GetNext(memberName);
     }
 
     /// <summary>

@@ -27,6 +27,7 @@ using RevitLookup.Desktop.Sessions;
 using RevitLookup.Desktop.Tests.Inspector.Details;
 using RevitLookup.Desktop.Windows;
 using RevitLookup.Playground.Revit.Model.Elements;
+using RevitLookup.Playground.Revit.Model.Sessions;
 using TUnit.Assertions.Enums;
 using TUnit.Core.Executors;
 
@@ -180,7 +181,7 @@ internal sealed class MemberCallTests
         var window = await OpenAsync(desktop, wall, cancellationToken);
         var session = desktop.GetService<RevitSession>();
         session.Update(session.State with { Documents = [..session.State.Documents.Select(static document => document with { Name = "Project1" })] });
-        desktop.Addin.Revit.Delay = TimeSpan.FromMilliseconds(delayMilliseconds);
+        desktop.Addin.Revit.Settings = new EmulatorSettings { Delay = TimeSpan.FromMilliseconds(delayMilliseconds) };
         var member = await SelectAsync(window, "IsValidTargetAttachment", cancellationToken);
         var field = window.Details.FindVisible<ComboBox>().Single();
         var names = field.Items.Cast<string>().ToArray();
@@ -240,7 +241,7 @@ internal sealed class MemberCallTests
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var sample = ((IEnumerable)desktop.Addin.EntryPoints.Find("Samples")!).Cast<object>().First();
         var window = await OpenAsync(desktop, sample, cancellationToken);
-        desktop.Addin.Revit.Delay = TimeSpan.FromMilliseconds(delayMilliseconds);
+        desktop.Addin.Revit.Settings = new EmulatorSettings { Delay = TimeSpan.FromMilliseconds(delayMilliseconds) };
         var member = await SelectAsync(window, "GetViewTitle", cancellationToken);
         window.Press(PhysicalKey.Enter);
         await window.WaitForDetailsAsync(cancellationToken);

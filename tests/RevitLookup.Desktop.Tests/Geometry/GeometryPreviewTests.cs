@@ -33,6 +33,7 @@ using RevitLookup.Desktop.Tests.Inspector;
 using RevitLookup.Desktop.Tests.Inspector.Details;
 using RevitLookup.Desktop.Windows;
 using RevitLookup.Playground.Revit.Model.Elements;
+using RevitLookup.Playground.Revit.Model.Sessions;
 using RevitLookup.Playground.Revit.Model.Units;
 using TUnit.Assertions.Enums;
 using TUnit.Core.Executors;
@@ -222,11 +223,11 @@ internal sealed class GeometryPreviewTests
         var window = await desktop.ShowDoorAsync(cancellationToken);
 
         // Act
-        desktop.Addin.Revit.ShouldFailDrawing = true;
+        desktop.Addin.Revit.Settings = new EmulatorSettings { ShouldFailDrawing = true };
         await desktop.WaitForShapesAsync(0, cancellationToken);
         var (failure, isChecked, text) = (window.FindVisible<InfoBar>().Single(), window.ShowButton.IsChecked, window.ShapesText);
         var (title, message) = (failure.Title, failure.Message);
-        desktop.Addin.Revit.ShouldFailDrawing = false;
+        desktop.Addin.Revit.Settings = new EmulatorSettings();
         window.Click(window.ShowButton);
         await desktop.WaitForShapesAsync(1, cancellationToken);
 

@@ -19,6 +19,7 @@ using RevitLookup.Desktop.Inspector.Comparison;
 using RevitLookup.Desktop.Inspector.Members;
 using RevitLookup.Desktop.Tests.Inspector.Comparison;
 using RevitLookup.Desktop.Windows;
+using RevitLookup.Playground.Revit.Model.Sessions;
 using TUnit.Assertions.Enums;
 using TUnit.Core.Executors;
 
@@ -71,7 +72,7 @@ internal sealed class RootMembersTests
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var window = await OpenAsync(desktop, objectCount, cancellationToken);
-        desktop.Addin.Revit.Delay = TimeSpan.FromMilliseconds(delayMilliseconds);
+        desktop.Addin.Revit.Settings = new EmulatorSettings { Delay = TimeSpan.FromMilliseconds(delayMilliseconds) };
         var requestCountBefore = desktop.Requests!.Count("inspection/readMembers");
 
         // Act
@@ -128,7 +129,7 @@ internal sealed class RootMembersTests
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var window = await OpenAsync(desktop, SetSize, cancellationToken);
-        desktop.Addin.Revit.Delay = TimeSpan.FromMilliseconds(delayMilliseconds);
+        desktop.Addin.Revit.Settings = new EmulatorSettings { Delay = TimeSpan.FromMilliseconds(delayMilliseconds) };
         var share = window.GetComparedRow("Orientation").Shares[0];
         share.FilterCommand.Execute(share.Values);
         await window.WaitForSetAsync(share.Values.ObjectCount, cancellationToken);

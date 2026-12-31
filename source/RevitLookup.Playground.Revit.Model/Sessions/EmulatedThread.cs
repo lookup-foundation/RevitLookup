@@ -61,7 +61,7 @@ internal sealed class EmulatedThread(EmulatedRevit revit, TimeProvider timeProvi
     {
         await revit.Ready;
 
-        if (revit.Delay is { Ticks: > 0 } delay)
+        if (revit.Settings.Delay is { Ticks: > 0 } delay)
         {
             _delay = Task.Delay(delay, timeProvider);
             await _delay;

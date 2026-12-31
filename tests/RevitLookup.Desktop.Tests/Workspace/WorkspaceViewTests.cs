@@ -32,6 +32,7 @@ using RevitLookup.Desktop.Tests.Inspector.Details;
 using RevitLookup.Desktop.Windows;
 using RevitLookup.Playground.Revit.Model.Editing;
 using RevitLookup.Playground.Revit.Model.Elements;
+using RevitLookup.Playground.Revit.Model.Sessions;
 using TUnit.Core.Executors;
 
 namespace RevitLookup.Desktop.Tests.Workspace;
@@ -103,7 +104,7 @@ internal sealed class WorkspaceViewTests
         var window = await desktop.RequestWindowAsync(cancellationToken);
         var rows = await ExpandLevelsAsync(window, cancellationToken);
         var steps = new List<InspectorStep>();
-        desktop.Addin.Revit.Delay = TimeSpan.FromSeconds(1);
+        desktop.Addin.Revit.Settings = new EmulatorSettings { Delay = TimeSpan.FromSeconds(1) };
 
         // Act
         foreach (var row in rows[..4])
@@ -112,7 +113,7 @@ internal sealed class WorkspaceViewTests
             steps.Add(window.Inspector.RequestedPath[^1]);
         }
 
-        desktop.Addin.Revit.Delay = TimeSpan.Zero;
+        desktop.Addin.Revit.Settings = new EmulatorSettings();
         await window.WaitAsync(() =>
         {
             timeProvider.Advance(TimeSpan.FromSeconds(1));

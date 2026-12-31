@@ -150,7 +150,7 @@ internal sealed class EmulatedSession : ISession, IHostedService
         return new SessionState
         {
             Documents = [.._revit.Session.Documents.Select(CreateDocument)],
-            Theme = GetCapabilities(_revit.Session.RevitVersion).Contains(RevitCapability.Theme) ? _revit.Theme : null,
+            Theme = GetCapabilities(_revit.Session.RevitVersion).Contains(RevitCapability.Theme) ? _revit.Settings.Theme : null,
             BackgroundColor = _revit.Session.BackgroundColor
         };
     }

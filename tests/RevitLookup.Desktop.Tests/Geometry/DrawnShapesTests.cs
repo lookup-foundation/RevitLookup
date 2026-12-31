@@ -97,16 +97,16 @@ internal sealed class DrawnShapesTests
     public async Task Look_BackgroundOfRevitChanges_HasColorsForBackground(CancellationToken cancellationToken)
     {
         // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, prepare: static desktop => desktop.Addin.Revit.ThemeOption = ThemeOption.Light);
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, prepare: static desktop => desktop.Addin.Revit.Settings = new EmulatorSettings { ThemeOption = ThemeOption.Light });
         await desktop.ShowDoorAsync(cancellationToken);
 
         // Act
         var lightColors = ReadColors(desktop);
-        desktop.Addin.Revit.ThemeOption = ThemeOption.Dark;
+        desktop.Addin.Revit.Settings = new EmulatorSettings { ThemeOption = ThemeOption.Dark };
         await ConnectedDesktop.WaitAsync(() => ReadColors(desktop) != lightColors, cancellationToken);
         await WaitForLookAsync(desktop, cancellationToken);
         var darkColors = ReadColors(desktop);
-        desktop.Addin.Revit.ThemeOption = ThemeOption.Light;
+        desktop.Addin.Revit.Settings = new EmulatorSettings { ThemeOption = ThemeOption.Light };
         await ConnectedDesktop.WaitAsync(() => ReadColors(desktop) != darkColors, cancellationToken);
         await WaitForLookAsync(desktop, cancellationToken);
 
@@ -146,7 +146,7 @@ internal sealed class DrawnShapesTests
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         await desktop.ShowDoorAsync(cancellationToken);
-        desktop.Addin.Revit.ShouldFailDrawing = true;
+        desktop.Addin.Revit.Settings = new EmulatorSettings { ShouldFailDrawing = true };
         await desktop.WaitForShapesAsync(0, cancellationToken);
         var countBefore = desktop.Requests!.Count("geometry/draw");
 

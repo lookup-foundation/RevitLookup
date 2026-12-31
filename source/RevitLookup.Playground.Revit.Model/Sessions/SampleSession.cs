@@ -111,14 +111,9 @@ internal sealed class SampleSession
     public List<EmulatedViewShape> Shapes { get; } = [];
 
     /// <summary>
-    ///     Gets or sets a value indicating whether the drawing of each shape in the views fails.
+    ///     Gets or sets the delays, the themes, and the errors.
     /// </summary>
-    public bool ShouldFailDrawing { get; set; }
-
-    /// <summary>
-    ///     Gets or sets the time that Revit needs to read a member.
-    /// </summary>
-    public MemberDelay MemberDelay { get; set; } = new();
+    public EmulatorSettings Settings { get; set; } = new();
 
     /// <summary>
     ///     Gets or initializes the clock that measures the times of the members.
@@ -129,26 +124,6 @@ internal sealed class SampleSession
     ///     Gets a value indicating whether a member waits for the clock.
     /// </summary>
     public bool IsWaiting => TimeProvider.GetTimestamp() < Volatile.Read(ref _waitEnd);
-
-    /// <summary>
-    ///     Gets or sets a value indicating whether Revit rolls back each transaction.
-    /// </summary>
-    public bool ShouldRejectTransactions { get; set; }
-
-    /// <summary>
-    ///     Gets or sets a value indicating whether Revit throws an exception when a client opens an element.
-    /// </summary>
-    public bool ShouldFailReading { get; set; }
-
-    /// <summary>
-    ///     Gets or sets a value indicating whether another add-in cancels each save of a person.
-    /// </summary>
-    public bool ShouldCancelSaves { get; set; }
-
-    /// <summary>
-    ///     Gets or sets a value indicating whether Revit can't write the file of each export.
-    /// </summary>
-    public bool ShouldFailExports { get; set; }
 
     /// <summary>
     ///     Gets or sets the elements whose opening throws an exception.
@@ -167,7 +142,7 @@ internal sealed class SampleSession
     /// <exception cref="InternalException">A person selected the failure of the reading.</exception>
     public void EnsureReadable(SampleElement element)
     {
-        if (ShouldFailReading || UnreadableElements.Contains(element))
+        if (Settings.ShouldFailReading || UnreadableElements.Contains(element))
         {
             throw new InternalException("A managed exception was thrown by Revit or by one of its external applications.");
         }
@@ -198,7 +173,7 @@ internal sealed class SampleSession
     /// <param name="document">The document.</param>
     public void DrawShapes(Document document)
     {
-        if (ShouldFailDrawing)
+        if (Settings.ShouldFailDrawing)
         {
             foreach (var shape in Shapes.FindAll(shape => shape.Document == document))
             {
@@ -310,7 +285,7 @@ internal sealed class SampleSession
     /// <returns>The time.</returns>
     public TimeSpan WaitForMember(string memberName)
     {
-        var duration = MemberDelay.GetNext(memberName);
+        var duration = Settings.MemberDelay.GetNext(memberName);
         Wait(duration);
 
         return duration;

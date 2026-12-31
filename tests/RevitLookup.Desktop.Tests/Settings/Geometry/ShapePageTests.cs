@@ -76,7 +76,7 @@ internal sealed class ShapePageTests
     public async Task Preview_FirstOpening_HasThemeOfWindow(ThemeOption theme, int expectedIndex, CancellationToken cancellationToken)
     {
         // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, prepare: desktop => desktop.Addin.Revit.ThemeOption = theme);
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, prepare: desktop => desktop.Addin.Revit.Settings = new EmulatorSettings { ThemeOption = theme });
         var window = await desktop.RequestWindowAsync(cancellationToken);
 
         // Act
@@ -92,7 +92,7 @@ internal sealed class ShapePageTests
     public async Task Preview_OtherTheme_ChangesPreviewAndColorsOfEachShapePage(ThemeOption theme, int otherIndex, CancellationToken cancellationToken)
     {
         // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, prepare: desktop => desktop.Addin.Revit.ThemeOption = theme);
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, prepare: desktop => desktop.Addin.Revit.Settings = new EmulatorSettings { ThemeOption = theme });
         var window = await desktop.RequestWindowAsync(cancellationToken);
         var windowTheme = window.ActualThemeVariant;
         window.OpenPage("Solid");
@@ -126,16 +126,16 @@ internal sealed class ShapePageTests
     public async Task Preview_ThemeOfWindowChangesOrWindowCloses_HasThemeOfWindow(Section section, CancellationToken cancellationToken)
     {
         // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, prepare: static desktop => desktop.Addin.Revit.ThemeOption = ThemeOption.Dark);
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, prepare: static desktop => desktop.Addin.Revit.Settings = new EmulatorSettings { ThemeOption = ThemeOption.Dark });
         var window = await desktop.RequestWindowAsync(cancellationToken);
         window.OpenPage("Solid");
         FindSwitch(window).SelectedIndex = 0;
         window.Open(section);
 
         // Act
-        desktop.Addin.Revit.ThemeOption = ThemeOption.Light;
+        desktop.Addin.Revit.Settings = new EmulatorSettings { ThemeOption = ThemeOption.Light };
         await ConnectedDesktop.WaitAsync(() => window.ActualThemeVariant == ThemeVariant.Light, cancellationToken);
-        desktop.Addin.Revit.ThemeOption = ThemeOption.Dark;
+        desktop.Addin.Revit.Settings = new EmulatorSettings { ThemeOption = ThemeOption.Dark };
         await ConnectedDesktop.WaitAsync(() => window.ActualThemeVariant == ThemeVariant.Dark, cancellationToken);
         window.Open(Section.Settings);
         ConnectedDesktop.Settle();

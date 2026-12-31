@@ -71,8 +71,8 @@ internal sealed class EmulatedDesktop : IDisposable
     /// </summary>
     public MemberDelay MemberDelay
     {
-        get => Addin.Revit.Session.MemberDelay;
-        set => Addin.Revit.Session.MemberDelay = value;
+        get => Addin.Revit.Settings.MemberDelay;
+        set => Addin.Revit.Settings = Addin.Revit.Settings with { MemberDelay = value };
     }
 
     /// <summary>
