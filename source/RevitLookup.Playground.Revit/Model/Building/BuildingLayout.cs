@@ -124,7 +124,7 @@ internal static class BuildingLayout
             return null;
         }
 
-        var random = SampleRandom.Create($"{element.Category.Name}/{element.Index}");
+        var random = element.Document.CreateRandom($"{element.Category.Name}/{element.Index}");
 
         return element switch
         {

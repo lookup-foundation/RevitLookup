@@ -92,7 +92,7 @@ internal sealed class EmulatedSelectionTests
     {
         // Arrange
         using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
-        var document = connection.Addin.Revit.Session.Document!;
+        var document = connection.Addin.Revit.Session.ActiveDocument!;
         connection.Addin.Selection.Select([document.FindElement(875211)!]);
         var wall = await connection.OpenAsync(Wall, cancellationToken);
 

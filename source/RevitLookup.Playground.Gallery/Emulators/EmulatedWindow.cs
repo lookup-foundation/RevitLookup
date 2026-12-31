@@ -131,7 +131,7 @@ internal sealed partial class EmulatedWindow : IDisposable
             ShowSection(window);
         }
 
-        await _desktop.Addin.OpenWindowAsync(selectElements(_desktop.Addin.Revit.Session.Document!).Select(static element => element.Object));
+        await _desktop.Addin.OpenWindowAsync(selectElements(_desktop.Addin.Revit.Session.ActiveDocument!).Select(static element => element.Object));
     }
 
     private async Task RunWindowsAsync(IServiceProvider services)

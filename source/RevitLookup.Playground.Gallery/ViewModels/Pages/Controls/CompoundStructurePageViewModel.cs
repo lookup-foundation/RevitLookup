@@ -77,7 +77,7 @@ internal sealed partial class CompoundStructurePageViewModel(EmulatedDesktop des
     [RelayCommand(AllowConcurrentExecutions = true)]
     private async Task LoadAsync(CancellationToken cancellationToken)
     {
-        var document = desktop.Addin.Revit.Session.Document!;
+        var document = desktop.Addin.Revit.Session.ActiveDocument!;
         var elementType = document.GetElementTypes("Walls").Concat(document.GetElementTypes("Floors")).First(elementType => elementType.Name == Construction);
         var item = await desktop.OpenAsync($"{elementType.Id}");
         var preview = await desktop.Reader.GetPreviewAsync(item.ObjectId, maxImageSize: default, CancellationToken.None);

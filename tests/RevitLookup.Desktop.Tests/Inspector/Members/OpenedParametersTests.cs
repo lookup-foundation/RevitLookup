@@ -214,7 +214,7 @@ internal sealed class OpenedParametersTests
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-        var nextElement = desktop.Addin.Revit.Session.Document!.GetElements(category)[position];
+        var nextElement = desktop.Addin.Revit.Session.ActiveDocument!.GetElements(category)[position];
         var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0]);
         await window.OpenParametersAsync(cancellationToken);
 

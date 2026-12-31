@@ -50,7 +50,6 @@ internal sealed class EmulatedEvents : IRevitEventSenders
 
     private readonly EmulatedRevit _revit;
     private string? _caller;
-    private bool _isDocumentOpen;
 
     /// <summary>
     ///     Initializes a new instance of the <see cref="EmulatedEvents" /> class.
@@ -59,11 +58,12 @@ internal sealed class EmulatedEvents : IRevitEventSenders
     public EmulatedEvents(EmulatedRevit revit)
     {
         _revit = revit;
-        _isDocumentOpen = revit.IsDocumentOpen;
         Events = [.. SenderTypes.SelectMany(RevitEvent.GetEvents).Where(revitEvent => FirstVersions.GetValueOrDefault(revitEvent.Name) <= revit.Session.RevitVersion)];
         ArgumentTypes = new OrderedDictionary<string, Type>(Events.Select(static revitEvent => KeyValuePair.Create(revitEvent.Name, revitEvent.Declaration.EventHandlerType!.GenericTypeArguments[0])));
 
-        revit.StateChanged += OnRevitStateChanged;
+        revit.StateChanged += (_, _) => Changed?.Invoke(this, EventArgs.Empty);
+        revit.Session.DocumentOpened += (_, _) => Raise(new EmulatedEvent(DocumentOpened));
+        revit.Session.DocumentClosed += (_, _) => Raise(new EmulatedEvent(DocumentClosed) { Values = static memberName => memberName is "DocumentId" ? 1 : null });
         revit.Session.FailuresProcessing += OnSessionFailuresProcessing;
         revit.Session.TransactionCommitted += (_, transaction) => Raise(EmulatedEvent.CreateDocumentChanged(transaction));
         revit.Session.SelectionChanged += OnSessionSelectionChanged;
@@ -110,7 +110,7 @@ internal sealed class EmulatedEvents : IRevitEventSenders
             if (handlers is not null)
             {
                 var arguments = (RevitAPIEventArgs)Activator.CreateInstance(handlers.GetType().GenericTypeArguments[0])!;
-                var document = _revit.Session.Document?.Object;
+                var document = _revit.Session.ActiveDocument?.Object;
                 arguments.m_proxy = new EventValues(memberName => emulatedEvent.Values(memberName) ?? GetStateValue(emulatedEvent, document, memberName));
                 _caller = emulatedEvent.CalledFrom;
                 handlers.DynamicInvoke(sender, arguments);
@@ -147,31 +147,10 @@ internal sealed class EmulatedEvents : IRevitEventSenders
 
         return name switch
         {
-            _ when name.StartsWith($"{typeof(Document).FullName}.", StringComparison.Ordinal) => (session.Document?.Object, session.Document?.Handlers[shortName]),
+            _ when name.StartsWith($"{typeof(Document).FullName}.", StringComparison.Ordinal) => (session.ActiveDocument?.Object, session.ActiveDocument?.Handlers[shortName]),
             _ when name.StartsWith($"{typeof(UIApplication).FullName}.", StringComparison.Ordinal) => (session.UiApplication, session.Handlers[shortName]),
             _ => (session.Application, session.Handlers[shortName])
         };
-    }
-
-    private void OnRevitStateChanged(object? sender, EventArgs eventArgs)
-    {
-        Changed?.Invoke(this, EventArgs.Empty);
-
-        if (_revit.IsDocumentOpen == _isDocumentOpen)
-        {
-            return;
-        }
-
-        _isDocumentOpen = _revit.IsDocumentOpen;
-
-        if (_isDocumentOpen)
-        {
-            Raise(new EmulatedEvent(DocumentOpened));
-        }
-        else
-        {
-            Raise(new EmulatedEvent(DocumentClosed) { Values = static memberName => memberName is "DocumentId" ? 1 : null });
-        }
     }
 
     private void OnSessionFailuresProcessing(object? sender, TransactionFailures failures)
@@ -183,16 +162,16 @@ internal sealed class EmulatedEvents : IRevitEventSenders
         });
     }
 
-    private void OnSessionSelectionChanged(object? sender, EventArgs eventArgs)
+    private void OnSessionSelectionChanged(object? sender, SampleDocument document)
     {
-        var (document, references) = _revit.Session.Selection;
+        var references = document.Selection;
         Raise(new EmulatedEvent(SelectionChanged)
         {
             Values = memberName => memberName switch
             {
                 "GetSelectedElements" => references.Select(static reference => reference.ElementId).Distinct(),
                 "GetReferences" => references,
-                "GetDocument" => document?.Object,
+                "GetDocument" => document.Object,
                 _ => null
             }
         });

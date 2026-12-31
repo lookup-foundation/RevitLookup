@@ -68,7 +68,7 @@ internal sealed class TestRevit : IDisposable
     /// <summary>
     ///     Gets the walls of the open document.
     /// </summary>
-    public IReadOnlyList<SampleWall> Walls => Addin.Revit.Session.Document!.Walls;
+    public IReadOnlyList<SampleWall> Walls => Addin.Revit.Session.ActiveDocument!.Walls;
 
     /// <summary>
     ///     Finds a wall of the open document.

@@ -21,6 +21,7 @@ using RevitLookup.Desktop.Inspector.Members;
 using RevitLookup.Desktop.Sessions;
 using RevitLookup.Desktop.Tests.Inspector;
 using RevitLookup.Desktop.Tests.Menus;
+using RevitLookup.Playground.Revit.Model.Elements;
 using TUnit.Assertions.Enums;
 using TUnit.Core.Executors;
 
@@ -140,14 +141,14 @@ internal sealed class IdentifierMembersTests
     public async Task OpenMembers_ClosedDocument_OpensOnlyTypeId(CancellationToken cancellationToken)
     {
         // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, prepare: static desktop => desktop.Addin.Revit.IsDocumentOpen = false);
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, prepare: static desktop => desktop.Addin.Revit.CloseDocument(desktop.Addin.Revit.Session.ActiveDocument!));
         var window = await desktop.RequestWindowAsync(cancellationToken);
         await window.OpenReferenceAsync(cancellationToken);
 
         // Act
         await window.OpenMembersAsync("BuiltInCategory.OST_Walls", cancellationToken);
         var failure = window.Reference.Failure;
-        desktop.Addin.Revit.IsDocumentOpen = true;
+        desktop.Addin.Revit.OpenDocument(ModelSize.Medium);
         window.FindVisible<Button>().Single(static button => button.Content is "Try Again").Command!.Execute(window.Reference.OpenIdentifier);
         await window.WaitAsync(() => window.Reference.HasMembers, cancellationToken);
         await window.WaitForElementsAsync(cancellationToken);

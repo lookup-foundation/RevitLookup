@@ -44,7 +44,7 @@ internal static class ShapeExtensions
         /// <summary>
         ///     Gets the first door, which has a bounding box as its picture.
         /// </summary>
-        public SampleElement Door => desktop.Addin.Revit.Session.Document!.GetElements("Doors")[0];
+        public SampleElement Door => desktop.Addin.Revit.Session.ActiveDocument!.GetElements("Doors")[0];
 
         /// <summary>
         ///     Gets the last colors of the layers of each shape in Revit.

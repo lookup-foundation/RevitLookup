@@ -204,7 +204,7 @@ namespace Autodesk.Revit.UI.Selection
         }
 
         public ICollection<ElementId> GetElementIds() => [.. GetReferences().Select(static reference => reference.ElementId).Distinct()];
-        public IList<Reference> GetReferences() => m_proxy == m_proxy.Session.Selection.Document ? [.. m_proxy.Session.Selection.References] : [];
+        public IList<Reference> GetReferences() => [.. m_proxy.Selection];
         public Reference PickObject(ObjectType objectType, string statusPrompt) => m_proxy.Session.PickObject(objectType) ?? throw new Exceptions.OperationCanceledException("The user aborted the pick operation.");
         public void SetElementIds(ICollection<ElementId> elementIds) => SetReferences([.. elementIds.Select(id => new Reference(m_proxy.FindElement(id.Value)!.Object))]);
         public void SetReferences(IList<Reference> references) => m_proxy.Session.Select(m_proxy, [.. references]);

@@ -165,7 +165,7 @@ internal static class InspectorExtensions
         /// <summary>
         ///     Gets the walls of the active document.
         /// </summary>
-        public IReadOnlyList<SampleElement> Walls => desktop.Addin.Revit.Session.Document!.GetElements("Walls");
+        public IReadOnlyList<SampleElement> Walls => desktop.Addin.Revit.Session.ActiveDocument!.GetElements("Walls");
 
         /// <summary>
         ///     Records a fast reading of each member of the open object.

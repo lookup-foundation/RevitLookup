@@ -155,7 +155,7 @@ internal sealed class EmulatedToolsTests
     {
         // Arrange
         using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
-        connection.Addin.Revit.IsDocumentOpen = false;
+        connection.Addin.Revit.CloseDocument(connection.Addin.Revit.Session.ActiveDocument!);
 
         // Act
         Func<Task> open = () => connection.OpenAsync(path, cancellationToken);

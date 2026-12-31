@@ -17,6 +17,7 @@ using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Search;
 using RevitLookup.Contracts.Tree;
 using RevitLookup.Playground.Revit.Editing;
+using RevitLookup.Playground.Revit.Model.Elements;
 using TUnit.Assertions.Enums;
 
 namespace RevitLookup.Playground.Revit.Tests.Tree;
@@ -28,7 +29,7 @@ internal sealed class EmulatedTreeTests
     {
         // Arrange
         using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
-        connection.Addin.Revit.IsNewProjectOpen = true;
+        connection.Addin.Revit.OpenDocument(ModelSize.Empty);
 
         // Act
         var roots = await connection.Client.Tree.GetRootsAsync(new GetRootsRequest { Grouping = TreeGrouping.Category }, cancellationToken);
@@ -75,7 +76,7 @@ internal sealed class EmulatedTreeTests
     {
         // Arrange
         using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
-        var document = connection.Addin.Revit.Session.Document!;
+        var document = connection.Addin.Revit.Session.ActiveDocument!;
         var roots = await connection.Client.Tree.GetRootsAsync(new GetRootsRequest { Grouping = grouping }, cancellationToken);
 
         // Act
@@ -128,7 +129,7 @@ internal sealed class EmulatedTreeTests
 
         // Act
         var doors = await connection.Client.Tree.GetChildrenAsync(new GetChildrenRequest { RowId = types[0].RowId, Skip = 0, Take = 1 }, cancellationToken);
-        var door = connection.Addin.Revit.Session.Document!.FindElement(long.Parse(doors.Rows[0].Name))!;
+        var door = connection.Addin.Revit.Session.ActiveDocument!.FindElement(long.Parse(doors.Rows[0].Name))!;
 
         // Assert
         using (Assert.Multiple())
@@ -197,7 +198,7 @@ internal sealed class EmulatedTreeTests
         // Arrange
         const string text = "partition";
         using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
-        var wallCount = connection.Addin.Revit.Session.Document!.Walls.Count(static wall => wall.Name.Contains(text, StringComparison.OrdinalIgnoreCase));
+        var wallCount = connection.Addin.Revit.Session.ActiveDocument!.Walls.Count(static wall => wall.Name.Contains(text, StringComparison.OrdinalIgnoreCase));
 
         // Act
         var result = await connection.Client.Tree.FindAsync(new FindRowsRequest { Text = text, Skip = 0, Take = 2 }, cancellationToken);
@@ -212,7 +213,7 @@ internal sealed class EmulatedTreeTests
     {
         // Arrange
         using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
-        var wallType = connection.Addin.Revit.Session.Document!.GetElementTypes("Walls")[0];
+        var wallType = connection.Addin.Revit.Session.ActiveDocument!.GetElementTypes("Walls")[0];
 
         // Act
         var result = await connection.Client.Tree.FindAsync(new FindRowsRequest { Text = wallType.IfcGuid, Skip = 0, Take = 1 }, cancellationToken);
@@ -231,7 +232,7 @@ internal sealed class EmulatedTreeTests
     {
         // Arrange
         using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
-        connection.Addin.Revit.IsNewProjectOpen = true;
+        connection.Addin.Revit.OpenDocument(ModelSize.Empty);
 
         // Act
         var levels = await connection.Client.Tree.FindAsync(new FindRowsRequest { Text = "Level 2", Skip = 0, Take = 10 }, cancellationToken);
@@ -360,7 +361,7 @@ internal sealed class EmulatedTreeTests
     {
         // Arrange
         using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
-        var document = connection.Addin.Revit.Session.Document!;
+        var document = connection.Addin.Revit.Session.ActiveDocument!;
         var elementType = document.GetElementTypes("Walls")[0];
         var lowestLevel = document.Walls.Where(wall => wall.Name == elementType.Name).MinBy(static wall => wall.Level!.ElevationMeters)!.Level!;
         var wallType = await connection.OpenAsync($"{elementType.Id}", cancellationToken);
@@ -391,7 +392,7 @@ internal sealed class EmulatedTreeTests
     {
         // Arrange
         using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
-        var link = connection.Addin.Revit.Session.Document!.GetElements("RVT Links")[0];
+        var link = connection.Addin.Revit.Session.ActiveDocument!.GetElements("RVT Links")[0];
         var openObject = await connection.OpenAsync($"{link.Id}.GetLinkDocument(){path}", cancellationToken);
 
         // Act
@@ -415,7 +416,7 @@ internal sealed class EmulatedTreeTests
     {
         // Arrange
         using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
-        var viewId = connection.Addin.Revit.Session.Document!.GetElements(category)[0].Id;
+        var viewId = connection.Addin.Revit.Session.ActiveDocument!.GetElements(category)[0].Id;
 
         // Act
         var view = await connection.OpenAsync($"{viewId}", cancellationToken);
@@ -440,8 +441,7 @@ internal sealed class EmulatedTreeTests
     {
         // Arrange
         using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
-        connection.Addin.Revit.IsNewProjectOpen = true;
-        var levelId = connection.Addin.Revit.Session.NewProject!.GetElements("Levels")[1].Id;
+        var levelId = connection.Addin.Revit.OpenDocument(ModelSize.Empty).GetElements("Levels")[1].Id;
         var level = await connection.Client.Inspection.OpenAsync(new OpenObjectRequest { Path = $"{levelId}", DocumentId = "d:2" }, cancellationToken);
 
         // Act
@@ -456,7 +456,7 @@ internal sealed class EmulatedTreeTests
     {
         // Arrange
         using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
-        var levels = connection.Addin.Revit.Session.Document!.GetElements("Levels").Take(3).ToArray();
+        var levels = connection.Addin.Revit.Session.ActiveDocument!.GetElements("Levels").Take(3).ToArray();
         var objectIds = new List<string>();
 
         foreach (var level in levels)
@@ -478,7 +478,7 @@ internal sealed class EmulatedTreeTests
         // Arrange
         using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
         var document = await connection.OpenAsync("Document", cancellationToken);
-        connection.Addin.Revit.IsDocumentOpen = false;
+        connection.Addin.Revit.CloseDocument(connection.Addin.Revit.Session.ActiveDocument!);
 
         // Act
         var result = await connection.Client.Tree.GetBranchesAsync(new GetBranchesRequest { ObjectIds = [document.ObjectId], Grouping = TreeGrouping.Category }, cancellationToken);
@@ -505,7 +505,7 @@ internal sealed class EmulatedTreeTests
     {
         // Arrange
         using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
-        connection.Addin.Revit.IsDocumentOpen = false;
+        connection.Addin.Revit.CloseDocument(connection.Addin.Revit.Session.ActiveDocument!);
 
         // Act
         var roots = await connection.Client.Tree.GetRootsAsync(new GetRootsRequest { Grouping = TreeGrouping.Category }, cancellationToken);

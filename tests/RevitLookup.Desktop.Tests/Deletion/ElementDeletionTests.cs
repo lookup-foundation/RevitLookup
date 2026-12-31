@@ -375,7 +375,7 @@ internal sealed class ElementDeletionTests
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-        var document = desktop.Addin.Revit.Session.Document!;
+        var document = desktop.Addin.Revit.Session.ActiveDocument!;
         var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0], document.ActiveView);
         await window.WaitForSelectionAsync(selectedRowCount: 2, cancellationToken);
 
@@ -402,7 +402,7 @@ internal sealed class ElementDeletionTests
         var wall = desktop.Walls[0];
         var window = await desktop.RequestWindowAsync(cancellationToken, wall);
         await window.WaitForMembersAsync(cancellationToken);
-        var type = desktop.Addin.Revit.Session.Document!.FindElement(long.Parse(window.GetMember("WallType").Text!.Split("ID")[1], CultureInfo.InvariantCulture))!;
+        var type = desktop.Addin.Revit.Session.ActiveDocument!.FindElement(long.Parse(window.GetMember("WallType").Text!.Split("ID")[1], CultureInfo.InvariantCulture))!;
 
         // Act
         await window.OpenMenuAsync(window.FindListRow("WallType"), cancellationToken);
@@ -424,7 +424,7 @@ internal sealed class ElementDeletionTests
         var levels = await ExpandLevelsAsync(window, cancellationToken);
         await window.SelectAsync(levels.Children[2], cancellationToken);
         await window.WaitForObjectAsync(cancellationToken);
-        var document = desktop.Addin.Revit.Session.Document!;
+        var document = desktop.Addin.Revit.Session.ActiveDocument!;
         var selectedRow = levels.Children[2];
         var nextRow = levels.Children[3];
         var unloadedCount = 0;

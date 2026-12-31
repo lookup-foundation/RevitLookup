@@ -105,7 +105,7 @@ internal sealed partial class GeometryPreviewPageViewModel(EmulatedDesktop deskt
     [RelayCommand(AllowConcurrentExecutions = true)]
     private async Task LoadAsync(CancellationToken cancellationToken)
     {
-        var wall = desktop.Addin.Revit.Session.Document!.Walls[0];
+        var wall = desktop.Addin.Revit.Session.ActiveDocument!.Walls[0];
         var item = await desktop.OpenAsync($"{wall.Id}.{Paths[Kind]}");
         var preview = (ShapePreview)await desktop.Reader.GetPreviewAsync(item.ObjectId, maxImageSize: default, CancellationToken.None);
 

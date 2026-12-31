@@ -15,6 +15,7 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
 using Autodesk.Revit.Exceptions;
+using Bogus;
 using RevitLookup.Playground.Revit.Model.Building;
 using RevitLookup.Playground.Revit.Model.Constructions;
 using RevitLookup.Playground.Revit.Model.Geometry;
@@ -48,21 +49,20 @@ internal sealed class SampleDocument
     ///     Initializes a new instance of the <see cref="SampleDocument" /> class.
     /// </summary>
     /// <param name="id">The identifier of the document, which no other document of the session has.</param>
-    /// <param name="name">The name of the file, or the title of a document without a file.</param>
-    /// <param name="size">The size of the model.</param>
+    /// <param name="project">The name, the size, and the variant of the model.</param>
     /// <param name="session">The Revit that opened the document.</param>
     /// <param name="link">The element of another document that links this one, or <see langword="null" /> if a person opened the document.</param>
-    public SampleDocument(string id, string name, ModelSize size, SampleSession session, SampleElement? link = null)
+    public SampleDocument(string id, SampleProject project, SampleSession session, SampleElement? link = null)
     {
         Id = id;
-        Name = name;
+        Project = project;
         Session = session;
         Link = link;
-        _categoryIdStep = size is ModelSize.Large ? LargeCategoryIdStep : CategoryIdStep;
+        _categoryIdStep = project.Size is ModelSize.Large ? LargeCategoryIdStep : CategoryIdStep;
 
         foreach (var (categoryIndex, category) in SampleCategory.All.Index())
         {
-            var count = category.GetElementCount(size);
+            var count = category.GetElementCount(project.Size);
             if (count == 0)
             {
                 continue;
@@ -86,9 +86,14 @@ internal sealed class SampleDocument
     public string Id { get; }
 
     /// <summary>
+    ///     Gets the name, the size, and the variant of the model.
+    /// </summary>
+    public SampleProject Project { get; }
+
+    /// <summary>
     ///     Gets the name of the file, or the title of a document without a file.
     /// </summary>
-    public string Name { get; }
+    public string Name => Project.Name;
 
     /// <summary>
     ///     Gets the Revit that opened the document.
@@ -109,6 +114,16 @@ internal sealed class SampleDocument
     ///     Gets or sets the open transaction, or <see langword="null" /> if a person can't change the model.
     /// </summary>
     public SampleTransaction? OpenTransaction { get; set; }
+
+    /// <summary>
+    ///     Gets the transactions that a person can undo, in the order of their end.
+    /// </summary>
+    public List<ModelTransaction> Transactions { get; } = [];
+
+    /// <summary>
+    ///     Gets or sets the selected objects.
+    /// </summary>
+    public IReadOnlyList<Reference> Selection { get; set; } = [];
 
     /// <summary>
     ///     Gets a value indicating whether the document is open.
@@ -306,6 +321,16 @@ internal sealed class SampleDocument
     }
 
     /// <summary>
+    ///     Creates a generator for the values of the variant.
+    /// </summary>
+    /// <param name="stream">The name of the object that the generator varies.</param>
+    /// <returns>The generator. The first variant has the values of <see cref="SampleRandom.Create" />.</returns>
+    public Randomizer CreateRandom(string stream)
+    {
+        return SampleRandom.Create(Project.Variant == 1 ? stream : $"{Project.Variant}/{stream}");
+    }
+
+    /// <summary>
     ///     Finds a category of Revit.
     /// </summary>
     /// <param name="identifier">The identifier of the category.</param>
@@ -336,7 +361,7 @@ internal sealed class SampleDocument
     {
         if (!_linkedDocuments.TryGetValue(link, out var document))
         {
-            document = new SampleDocument($"{Id}/{link.Id}", link.Name, ModelSize.Medium, Session, link);
+            document = new SampleDocument($"{Id}/{link.Id}", new SampleProject(link.Name, ModelSize.Medium, Variant: 1), Session, link);
             _linkedDocuments.Add(link, document);
         }
 

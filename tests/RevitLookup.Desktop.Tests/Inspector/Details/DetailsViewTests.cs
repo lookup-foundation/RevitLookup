@@ -856,7 +856,7 @@ internal sealed class DetailsViewTests
 
     private static SampleDocument GetDocument(ConnectedDesktop desktop)
     {
-        return desktop.Addin.Revit.Session.Document!;
+        return desktop.Addin.Revit.Session.ActiveDocument!;
     }
 
     private static SampleElement GetWall(ConnectedDesktop desktop)

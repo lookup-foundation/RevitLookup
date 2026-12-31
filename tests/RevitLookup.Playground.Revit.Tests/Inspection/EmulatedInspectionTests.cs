@@ -75,7 +75,7 @@ internal sealed class EmulatedInspectionTests
     {
         // Arrange
         using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
-        var wall = connection.Addin.Revit.Session.Document!.Walls[0];
+        var wall = connection.Addin.Revit.Session.ActiveDocument!.Walls[0];
 
         // Act
         var openWall = await connection.OpenAsync(Wall, cancellationToken);
@@ -294,7 +294,7 @@ internal sealed class EmulatedInspectionTests
     {
         // Arrange
         using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
-        var walls = connection.Addin.Revit.Session.Document!.Walls;
+        var walls = connection.Addin.Revit.Session.ActiveDocument!.Walls;
         var wall = await connection.OpenAsync($"{walls[0].Id}", cancellationToken);
         var otherWall = await connection.OpenAsync($"{walls[1].Id}", cancellationToken);
 
@@ -474,7 +474,7 @@ internal sealed class EmulatedInspectionTests
         using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
         var wall = await connection.OpenAsync(Wall, cancellationToken);
         var door = await connection.OpenAsync(Door, cancellationToken);
-        var typeName = connection.Addin.Revit.Session.Document!.Walls[0].Name;
+        var typeName = connection.Addin.Revit.Session.ActiveDocument!.Walls[0].Name;
 
         // Act
         var result = await connection.Client.Inspection.ReadMembersAsync(new ReadMembersRequest { ObjectIds = [wall.ObjectId, door.ObjectId], MemberPaths = ["Id", "WallType.Name"], MaxItemCount = 0, MaxTextLength = 8, TimeLimitMilliseconds = 1000 }, cancellationToken);
@@ -494,7 +494,7 @@ internal sealed class EmulatedInspectionTests
     {
         // Arrange
         using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
-        var walls = connection.Addin.Revit.Session.Document!.GetElements("Walls");
+        var walls = connection.Addin.Revit.Session.ActiveDocument!.GetElements("Walls");
         var category = await connection.OpenAsync($"{walls[0].Id}.Category", cancellationToken);
 
         // Act
@@ -516,7 +516,7 @@ internal sealed class EmulatedInspectionTests
     {
         // Arrange
         using var connection = await EmulatedConnection.OpenAsync(cancellationToken, modelSize: ModelSize.Large);
-        var wall = connection.Addin.Revit.Session.Document!.GetElements("Walls")[0];
+        var wall = connection.Addin.Revit.Session.ActiveDocument!.GetElements("Walls")[0];
         var elements = await connection.OpenAsync($"{wall.Id}.Category.GetElements()", cancellationToken);
 
         // Act
@@ -569,7 +569,7 @@ internal sealed class EmulatedInspectionTests
         // Arrange
         using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
         var wall = await connection.OpenAsync(Wall, cancellationToken);
-        var sample = connection.Addin.Revit.Session.Document!.Walls[0];
+        var sample = connection.Addin.Revit.Session.ActiveDocument!.Walls[0];
         var isFlipped = ((Wall)sample.Object).Flipped;
         var orientation = GetOrientation(sample);
 
@@ -642,8 +642,8 @@ internal sealed class EmulatedInspectionTests
     {
         // Arrange
         using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
-        connection.Addin.Revit.IsNewProjectOpen = true;
         var wall = await connection.OpenAsync(Wall, cancellationToken);
+        connection.Addin.Revit.OpenDocument(ModelSize.Empty);
 
         // Act
         var member = await EvaluateAsync(connection, wall, "IsValidTargetAttachment", [text, "1001"], cancellationToken);
@@ -710,7 +710,7 @@ internal sealed class EmulatedInspectionTests
         // Arrange
         using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
         var document = await connection.OpenAsync("Document", cancellationToken);
-        var wall = connection.Addin.Revit.Session.Document!.Walls[0];
+        var wall = connection.Addin.Revit.Session.ActiveDocument!.Walls[0];
 
         // Act
         var memberById = await EvaluateAsync(connection, document, "GetElement", [$"{wall.Id}"], cancellationToken);
@@ -747,7 +747,7 @@ internal sealed class EmulatedInspectionTests
         var wall = await connection.OpenAsync(Wall, cancellationToken);
         var result = await connection.Client.Inspection.GetMembersAsync(new GetMembersRequest { ObjectId = wall.ObjectId, Filter = new MemberFilter() }, cancellationToken);
         var parameters = result.Members.Where(static member => member is { Kind: MemberKind.Parameter, Name: "Fire Compartment" }).ToArray();
-        var expectedTexts = connection.Addin.Revit.Session.Document!.Walls[0].Parameters.Where(static parameter => parameter.Name == "Fire Compartment").Select(static parameter => parameter.ValueText!);
+        var expectedTexts = connection.Addin.Revit.Session.ActiveDocument!.Walls[0].Parameters.Where(static parameter => parameter.Name == "Fire Compartment").Select(static parameter => parameter.ValueText!);
 
         // Act
         var members = await connection.ReadAsync(wall.ObjectId, cancellationToken, [.. parameters.Select(InspectionPath.CreateMemberPath)]);
@@ -850,7 +850,7 @@ internal sealed class EmulatedInspectionTests
         // Arrange
         using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
         var wall = await connection.OpenAsync(Wall, cancellationToken);
-        var document = connection.Addin.Revit.Session.Document!;
+        var document = connection.Addin.Revit.Session.ActiveDocument!;
 
         // Act
         ModelCommands.Delete(connection.Addin.Revit, [document.FindElement(875211)!]);
@@ -893,7 +893,7 @@ internal sealed class EmulatedInspectionTests
         using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
         var wall = await connection.OpenAsync(Wall, cancellationToken);
         var collection = await connection.OpenAsync($"{Wall}.{member}", cancellationToken);
-        var height = connection.Addin.Revit.Session.Document!.Walls[0].Parameters.Single(static parameter => parameter.Identifier is BuiltInParameter.WALL_USER_HEIGHT_PARAM);
+        var height = connection.Addin.Revit.Session.ActiveDocument!.Walls[0].Parameters.Single(static parameter => parameter.Identifier is BuiltInParameter.WALL_USER_HEIGHT_PARAM);
 
         // Act
         var pathsOfWall = await GetParameterPathsAsync(wall.ObjectId);
@@ -1007,7 +1007,7 @@ internal sealed class EmulatedInspectionTests
     {
         // Arrange
         using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
-        var document = connection.Addin.Revit.Session.Document!;
+        var document = connection.Addin.Revit.Session.ActiveDocument!;
         var sheet = await connection.OpenAsync($"{document.GetElements("Sheets")[0].Id}", cancellationToken);
         var material = await connection.OpenAsync($"{document.GetElements("Materials")[0].Id}", cancellationToken);
 
@@ -1059,7 +1059,7 @@ internal sealed class EmulatedInspectionTests
     {
         // Arrange
         using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
-        var walls = connection.Addin.Revit.Session.Document!.Walls.Take(2).ToArray();
+        var walls = connection.Addin.Revit.Session.ActiveDocument!.Walls.Take(2).ToArray();
         connection.Addin.Selection.Select(walls);
 
         // Act
@@ -1076,7 +1076,7 @@ internal sealed class EmulatedInspectionTests
     {
         // Arrange
         using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
-        var linkedDocument = connection.Addin.Revit.Run(() => connection.Addin.Revit.Session.Document!.GetLinkedDocument(connection.Addin.Revit.Session.Document.GetElements("RVT Links")[0]));
+        var linkedDocument = connection.Addin.Revit.Run(() => connection.Addin.Revit.Session.ActiveDocument!.GetLinkedDocument(connection.Addin.Revit.Session.ActiveDocument.GetElements("RVT Links")[0]));
 
         // Act
         var error = await ContractAssertions.AssertRejectedAsync(() => connection.Client.Inspection.OpenAsync(new OpenObjectRequest { Path = "Selection", DocumentId = linkedDocument.Id }, cancellationToken));
@@ -1090,7 +1090,7 @@ internal sealed class EmulatedInspectionTests
     {
         // Arrange
         using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
-        var link = connection.Addin.Revit.Session.Document!.GetElements("RVT Links")[0];
+        var link = connection.Addin.Revit.Session.ActiveDocument!.GetElements("RVT Links")[0];
         var linkedDocument = await connection.OpenAsync($"{link.Id}.GetLinkDocument()", cancellationToken);
 
         // Act
@@ -1136,11 +1136,11 @@ internal sealed class EmulatedInspectionTests
     {
         // Arrange
         using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
-        var link = connection.Addin.Revit.Session.Document!.GetElements("RVT Links")[0];
+        var link = connection.Addin.Revit.Session.ActiveDocument!.GetElements("RVT Links")[0];
         var linkedWall = await connection.OpenAsync($"{link.Id}.GetLinkDocument().{Wall}", cancellationToken);
 
         // Act
-        connection.Addin.Revit.IsDocumentOpen = false;
+        connection.Addin.Revit.CloseDocument(connection.Addin.Revit.Session.ActiveDocument!);
         var error = await ContractAssertions.AssertRejectedAsync(() => connection.ReadAsync(linkedWall.ObjectId, cancellationToken));
 
         // Assert

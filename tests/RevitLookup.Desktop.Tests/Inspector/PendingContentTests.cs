@@ -79,7 +79,7 @@ internal sealed class PendingContentTests
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider);
         var window = await OpenDoorsAsync(desktop, ComparisonLayout.Charts, cancellationToken);
-        var levels = desktop.Addin.Revit.Session.Document!.GetElements("Levels");
+        var levels = desktop.Addin.Revit.Session.ActiveDocument!.GetElements("Levels");
         var barCounts = new List<int>();
         var cardCounts = new List<int>();
         window.LayoutUpdated += OnWindowLayoutUpdated;
@@ -105,7 +105,7 @@ internal sealed class PendingContentTests
 
     private static async Task<MainWindow> OpenDoorsAsync(ConnectedDesktop desktop, ComparisonLayout layout, CancellationToken cancellationToken)
     {
-        var doors = desktop.Addin.Revit.Session.Document!.GetElements("Doors");
+        var doors = desktop.Addin.Revit.Session.ActiveDocument!.GetElements("Doors");
         var window = await desktop.RequestWindowAsync(cancellationToken);
         window.Resize(width: 1400, height: 1000);
         window.Inspector.Comparison.Layout = layout;

@@ -111,7 +111,7 @@ internal sealed class UnitSystemTests
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider, isDirect: true);
-        var window = await OpenAsync(desktop, desktop.Addin.Revit.Session.Document!.GetElements(category)[index], cancellationToken);
+        var window = await OpenAsync(desktop, desktop.Addin.Revit.Session.ActiveDocument!.GetElements(category)[index], cancellationToken);
         if (memberName is not null)
         {
             window.Inspector.CurrentStep!.SelectedRow = window.GetMember(memberName);
@@ -196,6 +196,28 @@ internal sealed class UnitSystemTests
 
         // Assert
         await Assert.That(ReadHeight(window)).IsEqualTo(FormatHeight(desktop, expectedUnits));
+    }
+
+    [Test]
+    public async Task UnitsOfProject_TwoProjects_ShowsUnitsOfEach(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var metricWall = desktop.Walls[0];
+        var imperialWall = desktop.Addin.Revit.OpenDocument(ModelSize.Medium).Walls[0];
+        await desktop.ChangeUnitsAsync(ProjectUnits.Imperial, cancellationToken);
+        var heights = new List<(string Row, string Value, string InternalValue)>();
+
+        // Act
+        foreach (var wall in new[] { metricWall, imperialWall, metricWall })
+        {
+            var window = await OpenAsync(desktop, wall, cancellationToken);
+            await ShowHeightAsync(window, cancellationToken);
+            heights.Add(ReadHeight(window));
+        }
+
+        // Assert
+        await Assert.That(heights).IsEquivalentTo([FormatHeight(metricWall, UnitSystem.Metric), FormatHeight(imperialWall, UnitSystem.Imperial), FormatHeight(metricWall, UnitSystem.Metric)], CollectionOrdering.Matching);
     }
 
     [Test]
@@ -318,7 +340,12 @@ internal sealed class UnitSystemTests
 
     private static (string Row, string Value, string InternalValue) FormatHeight(ConnectedDesktop desktop, UnitSystem unitSystem)
     {
-        var height = (SampleQuantity)desktop.Walls[0].GetParameter("WALL_USER_HEIGHT_PARAM").Value!;
+        return FormatHeight(desktop.Walls[0], unitSystem);
+    }
+
+    private static (string Row, string Value, string InternalValue) FormatHeight(SampleElement wall, UnitSystem unitSystem)
+    {
+        var height = (SampleQuantity)wall.GetParameter("WALL_USER_HEIGHT_PARAM").Value!;
         var text = ProjectUnits.Get(unitSystem).Convert(height).Text;
 
         return (text, text, height.InternalValue.ToString(CultureInfo.InvariantCulture));

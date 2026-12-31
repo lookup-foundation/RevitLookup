@@ -41,7 +41,7 @@ internal sealed class SampleTransactionGroup(SampleDocument document, string nam
     /// <returns>The state of the group.</returns>
     public TransactionStatus Start()
     {
-        _startIndex = document.Session.Transactions.Count;
+        _startIndex = document.Transactions.Count;
 
         return Status = TransactionStatus.Started;
     }
@@ -53,8 +53,8 @@ internal sealed class SampleTransactionGroup(SampleDocument document, string nam
     public TransactionStatus Assimilate()
     {
         var transactions = FindTransactions();
-        document.Session.Transactions.RemoveAll(transactions.Contains);
-        document.Session.Transactions.Add(new ModelTransaction
+        document.Transactions.RemoveAll(transactions.Contains);
+        document.Transactions.Add(new ModelTransaction
         {
             Name = name,
             Document = document,
@@ -91,6 +91,6 @@ internal sealed class SampleTransactionGroup(SampleDocument document, string nam
     /// </summary>
     private List<ModelTransaction> FindTransactions()
     {
-        return [.. document.Session.Transactions.Skip(_startIndex).Where(transaction => transaction.Document == document).Reverse()];
+        return [.. document.Transactions.Skip(_startIndex).Reverse()];
     }
 }

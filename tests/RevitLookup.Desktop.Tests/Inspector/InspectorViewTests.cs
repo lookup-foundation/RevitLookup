@@ -772,7 +772,7 @@ internal sealed class InspectorViewTests
         await window.WaitForMembersAsync(cancellationToken);
 
         // Act
-        desktop.Addin.Revit.IsDocumentOpen = false;
+        desktop.Addin.Revit.CloseDocument(desktop.Addin.Revit.Session.ActiveDocument!);
         window.Press(PhysicalKey.F5);
         await window.WaitAsync(() => window.Inspector.CurrentStep!.Failure is not null, cancellationToken);
 
@@ -1106,7 +1106,7 @@ internal sealed class InspectorViewTests
 
     private static SampleDocument GetDocument(ConnectedDesktop desktop)
     {
-        return desktop.Addin.Revit.Session.Document!;
+        return desktop.Addin.Revit.Session.ActiveDocument!;
     }
 
     private static IReadOnlyList<SampleElement> GetWalls(ConnectedDesktop desktop)

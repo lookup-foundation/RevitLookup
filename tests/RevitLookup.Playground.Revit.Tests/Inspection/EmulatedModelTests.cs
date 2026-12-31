@@ -27,12 +27,12 @@ internal sealed class EmulatedModelTests : RevitModelContract<Document>, IDispos
 
     public EmulatedModelTests()
     {
-        Document = _addin.Revit.Session.Document!.Object;
+        Document = _addin.Revit.Session.ActiveDocument!.Object;
     }
 
     protected override IRevitModel<Document> Model => _addin.Model;
     protected override Document Document { get; }
-    protected override (long First, long Second) ElementIds => (875211, _addin.Revit.Session.Document!.GetElements("Levels")[0].Id);
+    protected override (long First, long Second) ElementIds => (875211, _addin.Revit.Session.ActiveDocument!.GetElements("Levels")[0].Id);
 
     public void Dispose()
     {
@@ -46,6 +46,6 @@ internal sealed class EmulatedModelTests : RevitModelContract<Document>, IDispos
 
     protected override void Close()
     {
-        _addin.Revit.TryRun(_addin.Revit.Session.CloseDocument);
+        _addin.Revit.CloseDocument(_addin.Revit.Session.ActiveDocument!);
     }
 }

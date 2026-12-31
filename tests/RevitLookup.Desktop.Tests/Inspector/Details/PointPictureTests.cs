@@ -147,7 +147,7 @@ internal sealed class PointPictureTests
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-        var types = desktop.Addin.Revit.Session.Document!.GetElements("Views").GroupBy(static view => $"{((View)view.Object).Origin}").ToArray();
+        var types = desktop.Addin.Revit.Session.ActiveDocument!.GetElements("Views").GroupBy(static view => $"{((View)view.Object).Origin}").ToArray();
         var commonViews = types.First(static type => type.Count() > 1).Take(2).ToArray();
         var differentViews = types.Take(2).Select(static type => type.First()).ToArray();
 
@@ -177,7 +177,7 @@ internal sealed class PointPictureTests
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-        var elements = desktop.Addin.Revit.Session.Document!.GetElements(category).GroupBy(element => ReadText(element, memberName)).First(static type => type.Count() > 1).Take(2).ToArray();
+        var elements = desktop.Addin.Revit.Session.ActiveDocument!.GetElements(category).GroupBy(element => ReadText(element, memberName)).First(static type => type.Count() > 1).Take(2).ToArray();
         var window = await desktop.RequestWindowAsync(cancellationToken, [.. elements]);
         window.Resize(width: 1400, height: 860);
         await window.WaitForSetAsync(elements.Length, cancellationToken);
@@ -199,7 +199,7 @@ internal sealed class PointPictureTests
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-        var views = desktop.Addin.Revit.Session.Document!.GetElements("Views").GroupBy(static view => $"{((View)view.Object).Origin}").First(static type => type.Count() > 1).Take(2).ToArray();
+        var views = desktop.Addin.Revit.Session.ActiveDocument!.GetElements("Views").GroupBy(static view => $"{((View)view.Object).Origin}").First(static type => type.Count() > 1).Take(2).ToArray();
         var origin = ((View)views[0].Object).Origin;
         var window = await desktop.RequestWindowAsync(cancellationToken, [.. views]);
         window.Resize(width: 1400, height: 860);

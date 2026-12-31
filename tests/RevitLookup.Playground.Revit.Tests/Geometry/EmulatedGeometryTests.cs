@@ -18,6 +18,7 @@ using RevitLookup.Contracts.Errors;
 using RevitLookup.Contracts.Geometry;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Previews;
+using RevitLookup.Playground.Revit.Model.Elements;
 
 namespace RevitLookup.Playground.Revit.Tests.Geometry;
 
@@ -118,8 +119,8 @@ internal sealed class EmulatedGeometryTests
         await states.ReadAsync(cancellationToken);
 
         // Act
-        connection.Addin.Revit.IsDocumentOpen = false;
-        connection.Addin.Revit.IsDocumentOpen = true;
+        connection.Addin.Revit.CloseDocument(connection.Addin.Revit.Session.ActiveDocument!);
+        connection.Addin.Revit.OpenDocument(ModelSize.Medium);
 
         // Assert
         using (Assert.Multiple())
@@ -165,7 +166,7 @@ internal sealed class EmulatedGeometryTests
     {
         // Arrange
         using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
-        var wall = connection.Addin.Revit.Session.Document!.Walls[0];
+        var wall = connection.Addin.Revit.Session.ActiveDocument!.Walls[0];
         var solid = await connection.OpenAsync($"{wall.Id}.Geometry[0][0]", cancellationToken);
 
         // Act

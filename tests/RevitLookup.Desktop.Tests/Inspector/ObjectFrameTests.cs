@@ -254,7 +254,7 @@ internal sealed class ObjectFrameTests
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider, isDirect: true);
         var window = await OpenWallAsync(desktop, cancellationToken);
         var profiler = window.OpenProfiler();
-        var level = desktop.Addin.Revit.Session.Document!.GetElements("Levels")[0];
+        var level = desktop.Addin.Revit.Session.ActiveDocument!.GetElements("Levels")[0];
         DirectRequests.Current!.Duration = TimeSpan.FromMilliseconds(100);
         var recorder = new FrameRecorder<(string Step, string Status, int MemberCount)>(_timeProvider, () => (window.Inspector.CurrentStep!.Target.Name, window.Inspector.CurrentStep!.Status, profiler.Members.Count));
 

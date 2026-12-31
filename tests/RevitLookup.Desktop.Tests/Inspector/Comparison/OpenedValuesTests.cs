@@ -157,7 +157,7 @@ internal sealed class OpenedValuesTests
         var walls = desktop.Walls.Take(10).ToArray();
         var window = await desktop.RequestWindowAsync(cancellationToken, walls);
         await window.WaitForSetAsync(walls.Length, cancellationToken);
-        var expectedIds = walls.SelectMany(wall => desktop.Addin.Revit.Session.Document!.GetOpenings(wall)).Select(static insert => insert.Id).Distinct().ToArray();
+        var expectedIds = walls.SelectMany(wall => desktop.Addin.Revit.Session.ActiveDocument!.GetOpenings(wall)).Select(static insert => insert.Id).Distinct().ToArray();
 
         // Act
         window.GetComparedRow("FindInserts()").OpenCommand.Execute(null);
@@ -174,7 +174,7 @@ internal sealed class OpenedValuesTests
 
     private static SampleElement[] GetDoors(ConnectedDesktop desktop)
     {
-        return [.. desktop.Addin.Revit.Session.Document!.GetElements("Doors").Take(DoorCount)];
+        return [.. desktop.Addin.Revit.Session.ActiveDocument!.GetElements("Doors").Take(DoorCount)];
     }
 
     private static SampleParameter GetComments(SampleElement element)

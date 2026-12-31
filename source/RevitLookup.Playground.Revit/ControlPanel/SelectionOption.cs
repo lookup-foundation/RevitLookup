@@ -17,7 +17,7 @@ using RevitLookup.Playground.Revit.Model.Elements;
 namespace RevitLookup.Playground.Revit.ControlPanel;
 
 /// <summary>
-///     Represents an option for the elements that a person selects in the sample project.
+///     Represents an option for the elements that a person selects in the active project.
 /// </summary>
 /// <param name="Name">The text of the option.</param>
 /// <param name="Find">The function that finds the elements in a document.</param>

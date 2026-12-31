@@ -182,7 +182,7 @@ internal sealed class BottomPanelTests
         var isVisibleWithDocument = window.FindTab("Profiler") is not null;
 
         // Act
-        desktop.Addin.Revit.IsDocumentOpen = false;
+        desktop.Addin.Revit.CloseDocument(desktop.Addin.Revit.Session.ActiveDocument!);
         await window.WaitAsync(() => !window.ViewModel.Explorer!.HasDocument, cancellationToken);
 
         // Assert
@@ -277,7 +277,12 @@ internal sealed class BottomPanelTests
         var events = await window.RecordEventsAsync(desktop, cancellationToken);
         desktop.Addin.Events.SaveDocument(isCanceled: false);
         await window.WaitForEventsAsync(count: 2, cancellationToken);
-        desktop.Addin.Revit.IsDocumentOpen = hasDocument;
+
+        if (!hasDocument)
+        {
+            desktop.Addin.Revit.CloseDocument(desktop.Addin.Revit.Session.ActiveDocument!);
+        }
+
         await window.WaitAsync(() => ((WorkspaceViewModel)window.ViewModel.GetSection(Section.Model)).Explorer.HasDocument == hasDocument, cancellationToken);
         await window.WaitForEventsAsync(hasDocument ? 2 : 3, cancellationToken);
         var savingRow = events.Rows.Single(row => row.Name is "DocumentSaving");

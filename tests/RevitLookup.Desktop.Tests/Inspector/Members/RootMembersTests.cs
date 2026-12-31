@@ -101,7 +101,7 @@ internal sealed class RootMembersTests
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-        var door = desktop.Addin.Revit.Session.Document!.GetElements("Doors")[0];
+        var door = desktop.Addin.Revit.Session.ActiveDocument!.GetElements("Doors")[0];
         var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0], desktop.Walls[1], door);
         await window.WaitForSetAsync(objectCount: 3, cancellationToken);
 
@@ -151,7 +151,7 @@ internal sealed class RootMembersTests
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-        var door = desktop.Addin.Revit.Session.Document!.GetElements("Doors")[0];
+        var door = desktop.Addin.Revit.Session.ActiveDocument!.GetElements("Doors")[0];
         var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0], door);
         await window.WaitForSetAsync(objectCount: 2, cancellationToken);
         window.Inspector.Options.HasRootMembers = true;

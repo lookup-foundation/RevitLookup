@@ -22,10 +22,15 @@ using Avalonia.Media;
 using Avalonia.VisualTree;
 using LookupFoundation.UI.Avalonia.Controls;
 using LookupFoundation.UI.Avalonia.Navigation;
+using Microsoft.Extensions.Hosting;
 using RevitLookup.Desktop.Appearance;
 using RevitLookup.Desktop.Sections;
+using RevitLookup.Desktop.Sessions;
 using RevitLookup.Desktop.Settings;
 using RevitLookup.Desktop.Settings.General;
+using RevitLookup.Desktop.Tests.Explorer;
+using RevitLookup.Desktop.Tests.Inspector;
+using RevitLookup.Playground.Revit.Model.Elements;
 using TUnit.Assertions.Enums;
 using TUnit.Core.Executors;
 
@@ -77,19 +82,17 @@ internal sealed class MainWindowTests
     public async Task Section_DocumentOpensAndCloses_ShowsContentWithoutError(Section section, CancellationToken cancellationToken)
     {
         // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, prepare: static desktop => desktop.Addin.Revit.IsDocumentOpen = false);
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, prepare: static desktop => desktop.Addin.Revit.CloseDocument(desktop.Addin.Revit.Session.ActiveDocument!));
         var window = await desktop.RequestWindowAsync(cancellationToken);
         window.Open(section);
         var states = new List<(string Title, int InfoBarCount, bool HasDocumentMessage)>();
 
         // Act
-        foreach (var isDocumentOpen in new[] { false, true, false })
-        {
-            desktop.Addin.Revit.IsDocumentOpen = isDocumentOpen;
-            await window.WaitAsync(() => window.ViewModel.Title.Contains("Snowdon", StringComparison.Ordinal) == isDocumentOpen, cancellationToken);
-            ConnectedDesktop.Settle();
-            states.Add((window.ViewModel.Title, window.FindVisible<InfoBar>().Count(), window.FindVisible<EmptyState>().Any(static state => state.Header is "No open document")));
-        }
+        await RecordStateAsync(isDocumentOpen: false);
+        var document = desktop.Addin.Revit.OpenDocument(ModelSize.Medium);
+        await RecordStateAsync(isDocumentOpen: true);
+        desktop.Addin.Revit.CloseDocument(document);
+        await RecordStateAsync(isDocumentOpen: false);
 
         // Assert
         using (Assert.Multiple())
@@ -99,6 +102,54 @@ internal sealed class MainWindowTests
             await Assert.That(window.ViewModel.Section).IsEqualTo(section);
             await Assert.That(window.FindIslands()).IsNotEmpty();
         }
+
+        async Task RecordStateAsync(bool isDocumentOpen)
+        {
+            await window.WaitAsync(() => window.ViewModel.Title.Contains("Snowdon", StringComparison.Ordinal) == isDocumentOpen, cancellationToken);
+            ConnectedDesktop.Settle();
+            states.Add((window.ViewModel.Title, window.FindVisible<InfoBar>().Count(), window.FindVisible<EmptyState>().Any(static state => state.Header is "No open document")));
+        }
+    }
+
+    [Test]
+    public async Task Projects_OpenActivateAndClose_WindowRemainsConnected(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var revit = desktop.Addin.Revit;
+        var session = desktop.GetService<RevitSession>();
+        var firstProject = revit.Session.ActiveDocument!;
+        var window = await desktop.RequestWindowAsync(cancellationToken, firstProject.Walls[0]);
+        await window.WaitForMembersAsync(cancellationToken);
+
+        // Act
+        var secondProject = revit.OpenDocument(ModelSize.Medium);
+        await WaitForProjectsAsync(secondProject.Name, firstProject, secondProject);
+        var emptyProject = revit.OpenDocument(ModelSize.Empty);
+        await WaitForProjectsAsync(emptyProject.Name, firstProject, secondProject, emptyProject);
+        revit.ActivateDocument(firstProject);
+        await WaitForProjectsAsync(firstProject.Name, firstProject, secondProject, emptyProject);
+        revit.CloseDocument(firstProject);
+        await WaitForProjectsAsync(emptyProject.Name, secondProject, emptyProject);
+        revit.CloseDocument(emptyProject);
+        await WaitForProjectsAsync(secondProject.Name, secondProject);
+        revit.CloseDocument(secondProject);
+        await window.WaitAsync(() => window.FindVisible<EmptyState>().Any(static state => state.Header is "No open document"), cancellationToken);
+        var lastProject = revit.OpenDocument(ModelSize.Medium);
+        await WaitForProjectsAsync(lastProject.Name, lastProject);
+        await desktop.RequestWindowAsync(cancellationToken, lastProject.Walls[1]);
+        await window.WaitForMembersAsync(cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(desktop.Windows).IsEquivalentTo([window]);
+            await Assert.That(window.IsVisible).IsTrue();
+            await Assert.That(desktop.GetService<IHostApplicationLifetime>().ApplicationStopping.IsCancellationRequested).IsFalse();
+            await Assert.That(window.GetMember("Id").Text).IsEqualTo($"{lastProject.Walls[1].Id}");
+        }
+
+        Task WaitForProjectsAsync(string activeName, params SampleDocument[] projects) => window.WaitAsync(() => session.State.Documents.Any(document => document.IsActive && document.Name == activeName) && window.Explorer.Tree.Root.Children.Select(static row => row.Name).SequenceEqual(projects.Select(static project => project.Name)), cancellationToken);
     }
 
     [Test]
@@ -339,10 +390,10 @@ internal sealed class MainWindowTests
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var window = await desktop.RequestWindowAsync(cancellationToken);
         var title = window.Title;
-        var documentName = desktop.Addin.Revit.Session.Document!.Name;
+        var documentName = desktop.Addin.Revit.Session.ActiveDocument!.Name;
 
         // Act
-        desktop.Addin.Revit.IsDocumentOpen = false;
+        desktop.Addin.Revit.CloseDocument(desktop.Addin.Revit.Session.ActiveDocument!);
         await ConnectedDesktop.WaitAsync(() => window.Title != title, cancellationToken);
 
         // Assert

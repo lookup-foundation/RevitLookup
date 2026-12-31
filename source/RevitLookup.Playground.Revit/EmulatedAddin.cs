@@ -75,12 +75,12 @@ internal sealed class EmulatedAddin : IDisposable
     ///     Initializes a new instance of the <see cref="EmulatedAddin" /> class.
     /// </summary>
     /// <param name="revitVersion">One of <see cref="RevitVersions" />.</param>
-    /// <param name="modelSize">The size of the document.</param>
+    /// <param name="modelSize">The size of the open project, or <see langword="null" /> for a Revit without a document.</param>
     /// <param name="timeProvider">The clock of the delays, the time limits, and the events.</param>
     /// <param name="logger">The logger of the connections.</param>
     /// <param name="updates">The installed RevitLookup, or <see langword="null" /> for the first version without a background process.</param>
     /// <param name="process">The window process, or <see langword="null" /> for a window in the same process.</param>
-    public EmulatedAddin(int revitVersion, ModelSize modelSize, TimeProvider timeProvider, ILogger logger, EmulatedUpdates? updates = null, IWindowProcess? process = null)
+    public EmulatedAddin(int revitVersion, ModelSize? modelSize, TimeProvider timeProvider, ILogger logger, EmulatedUpdates? updates = null, IWindowProcess? process = null)
     {
         _logger = logger;
         _timeProvider = timeProvider;
@@ -89,7 +89,7 @@ internal sealed class EmulatedAddin : IDisposable
         _folders = new RevitFolders(revitVersion);
         _identifiers = new RevitIdentifiers(revitVersion);
 
-        Revit = new EmulatedRevit(revitVersion, modelSize, timeProvider);
+        Revit = new EmulatedRevit(revitVersion, timeProvider);
         Selection = new EmulatedSelection(Revit);
         Events = new EmulatedEvents(Revit);
 
@@ -105,6 +105,11 @@ internal sealed class EmulatedAddin : IDisposable
         _views = new RevitViews(session);
         _transactions = new RevitTransactions(session);
         Window = new WindowOpener<Document>(process ?? new ConnectedWindow(), Model, _elements, _selection, logger);
+
+        if (modelSize is { } size)
+        {
+            Revit.OpenDocument(size);
+        }
     }
 
     /// <summary>

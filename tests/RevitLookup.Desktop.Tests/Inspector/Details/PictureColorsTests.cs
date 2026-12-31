@@ -102,7 +102,7 @@ internal sealed class PictureColorsTests
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         desktop.GetService<SettingsFile<GeneralSettings>>().Update(current => current with { Theme = theme });
-        var plant = desktop.Addin.Revit.Session.Document!.GetElements("Planting").First(static plant => plant.Name.Contains("Boxwood"));
+        var plant = desktop.Addin.Revit.Session.ActiveDocument!.GetElements("Planting").First(static plant => plant.Name.Contains("Boxwood"));
         var window = await desktop.OpenPictureAsync(plant, cancellationToken);
         await window.WaitForMembersAsync(cancellationToken);
         await window.SearchAsync($"{plant.Id}.Geometry[0]", cancellationToken);
@@ -128,7 +128,7 @@ internal sealed class PictureColorsTests
 
     private static async Task<MainWindow> OpenPictureAsync(ConnectedDesktop desktop, string pictureName, CancellationToken cancellationToken)
     {
-        var document = desktop.Addin.Revit.Session.Document!;
+        var document = desktop.Addin.Revit.Session.ActiveDocument!;
         var (item, memberName) = pictureName switch
         {
             nameof(PointView) => (document.GetElements("Views")[0], "Origin"),

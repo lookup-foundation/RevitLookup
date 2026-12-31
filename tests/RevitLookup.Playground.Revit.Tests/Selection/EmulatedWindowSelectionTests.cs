@@ -32,7 +32,7 @@ internal sealed class EmulatedWindowSelectionTests : RevitSelectionContract<Docu
     public EmulatedWindowSelectionTests()
     {
         Selection = new WindowSelection(new UIControlledApplication(_addin.Revit.Session), new RevitThread(_addin.Revit, TimeProvider.System), _addin.Model);
-        var wall = (Wall)_addin.Revit.Session.Document!.Walls[0].Object;
+        var wall = (Wall)_addin.Revit.Session.ActiveDocument!.Walls[0].Object;
         Sources = (CreateSource(wall), CreateSource(wall.WallType!));
     }
 

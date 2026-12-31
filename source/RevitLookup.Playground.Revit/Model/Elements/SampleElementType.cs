@@ -40,7 +40,7 @@ internal sealed class SampleElementType(SampleDocument document, SampleCategory 
     /// <inheritdoc />
     public override Randomizer CreateRandom(string memberName)
     {
-        return SampleRandom.Create($"{Category.Name}/type {Index}/{memberName}");
+        return Document.CreateRandom($"{Category.Name}/type {Index}/{memberName}");
     }
 
     /// <inheritdoc />

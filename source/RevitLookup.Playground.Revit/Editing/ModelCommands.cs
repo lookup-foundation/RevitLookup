@@ -31,10 +31,10 @@ internal static class ModelCommands
     /// <exception cref="ContractException">Revit rejected the change.</exception>
     public static void RenumberDoors(EmulatedRevit revit)
     {
-        revit.Run(() => revit.Session.Document?.GetElements("Doors").GroupBy(static door => door.Level).FirstOrDefault() is { } doors
-            ? MemberTransaction.Run(revit.Session.Document.Object, "Renumber doors", () =>
+        revit.Run(() => revit.Session.ActiveDocument?.GetElements("Doors").GroupBy(static door => door.Level).FirstOrDefault() is { } doors
+            ? MemberTransaction.Run(revit.Session.ActiveDocument.Object, "Renumber doors", () =>
             {
-                revit.Session.Document.OpenTransaction!.CalledFrom = "DoorTools.RenumberCommand.Execute";
+                revit.Session.ActiveDocument.OpenTransaction!.CalledFrom = "DoorTools.RenumberCommand.Execute";
 
                 foreach (var (index, door) in doors.Index())
                 {

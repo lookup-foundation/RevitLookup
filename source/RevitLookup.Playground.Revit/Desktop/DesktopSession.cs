@@ -18,6 +18,7 @@ using RevitLookup.Contracts.Connections;
 using RevitLookup.Contracts.Desktop;
 using RevitLookup.Contracts.Updates.Releases;
 using RevitLookup.Playground.Revit.Model.Elements;
+using RevitLookup.Playground.Revit.Model.Session;
 using RevitLookup.Playground.Revit.Sessions;
 using RevitLookup.Playground.Revit.Updates;
 
@@ -95,32 +96,31 @@ internal sealed class DesktopSession : IDisposable
     public bool IsWindowOpen => _launcher.IsConnected;
 
     /// <summary>
-    ///     Starts the same version of Revit with the same project again.
+    ///     Starts the same version of Revit again.
     /// </summary>
     public void Restart()
     {
-        Restart(Addin.Revit.Session.RevitVersion, Addin.Revit.ModelSize);
+        Restart(Addin.Revit.Session.RevitVersion);
     }
 
     /// <summary>
     ///     Starts Revit again and ends the window process.
     /// </summary>
     /// <param name="revitVersion">The year in the name of the version.</param>
-    /// <param name="modelSize">The size of the document.</param>
-    /// <remarks>The next Revit has the delays, the theme, the units, and the errors of the previous one. A requested update installs between them.</remarks>
-    public void Restart(int revitVersion, ModelSize modelSize)
+    /// <remarks>The next Revit has the projects with their units, the delays, the theme, and the errors of the previous one. A requested update installs between them.</remarks>
+    public void Restart(int revitVersion)
     {
         _launcher.Dispose();
 
         var previousRevit = Addin.Revit;
         Addin.Dispose();
         Updates.Restart(revitVersion);
-        (Addin, _launcher) = StartRevit(revitVersion, modelSize);
+        (Addin, _launcher) = StartRevit(revitVersion, modelSize: null);
+        OpenDocuments(previousRevit.Session);
         Addin.Revit.Delay = previousRevit.Delay;
         Addin.Revit.Session.MemberDelay = previousRevit.Session.MemberDelay;
         Addin.Revit.ThemeOption = previousRevit.ThemeOption;
         Addin.Revit.SystemTheme = previousRevit.SystemTheme;
-        Addin.Revit.Units = previousRevit.Units;
         Addin.Revit.Session.ShouldRejectTransactions = previousRevit.Session.ShouldRejectTransactions;
         Addin.Revit.Session.ShouldFailReading = previousRevit.Session.ShouldFailReading;
         Addin.Revit.Session.ShouldCancelSaves = previousRevit.Session.ShouldCancelSaves;
@@ -159,7 +159,20 @@ internal sealed class DesktopSession : IDisposable
         Updates.Dispose();
     }
 
-    private (EmulatedAddin Addin, DesktopLauncher Launcher) StartRevit(int revitVersion, ModelSize modelSize)
+    private void OpenDocuments(SampleSession previousSession)
+    {
+        foreach (var document in previousSession.Documents)
+        {
+            Addin.Revit.OpenDocument(document.Project).Units = document.Units;
+        }
+
+        if (Addin.Revit.Session.Documents.FirstOrDefault(document => document.Project == previousSession.ActiveDocument?.Project) is { } activeDocument)
+        {
+            Addin.Revit.ActivateDocument(activeDocument);
+        }
+    }
+
+    private (EmulatedAddin Addin, DesktopLauncher Launcher) StartRevit(int revitVersion, ModelSize? modelSize)
     {
         EmulatedAddin? addin = null;
         var launcher = new DesktopLauncher(_executablePath, CreateContracts, _timeProvider, _loggerFactory.CreateLogger<DesktopLauncher>()) { ProductFolderName = _productFolderName };

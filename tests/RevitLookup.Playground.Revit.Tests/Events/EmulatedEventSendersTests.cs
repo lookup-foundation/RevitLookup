@@ -26,7 +26,7 @@ internal sealed class EmulatedEventSendersTests : RevitEventSendersContract, IDi
 
     public EmulatedEventSendersTests()
     {
-        Document = _addin.Revit.Session.Document!.Object;
+        Document = _addin.Revit.Session.ActiveDocument!.Object;
     }
 
     protected override IRevitEventSenders Senders => _addin.Events;
@@ -39,6 +39,6 @@ internal sealed class EmulatedEventSendersTests : RevitEventSendersContract, IDi
 
     protected override void Close()
     {
-        _addin.Revit.IsDocumentOpen = false;
+        _addin.Revit.CloseDocument(_addin.Revit.Session.ActiveDocument!);
     }
 }

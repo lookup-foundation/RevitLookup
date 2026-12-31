@@ -227,7 +227,7 @@ internal sealed class ShortcutsPageTests
     {
         window.Open(Section.Model);
 
-        await desktop.Addin.OpenWindowAsync([desktop.Addin.Revit.Session.Document!.Walls[0].Object]);
+        await desktop.Addin.OpenWindowAsync([desktop.Addin.Revit.Session.ActiveDocument!.Walls[0].Object]);
         await window.WaitAsync(() => window.OpenedObject?.Type is "Autodesk.Revit.DB.Wall", cancellationToken);
         await window.WaitForMembersAsync(cancellationToken);
         window.Select("WallType");

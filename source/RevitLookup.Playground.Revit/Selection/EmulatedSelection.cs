@@ -41,7 +41,7 @@ internal sealed class EmulatedSelection
     /// <summary>
     ///     An event that is raised after a change of the selection.
     /// </summary>
-    public event EventHandler? Changed
+    public event EventHandler<SampleDocument>? Changed
     {
         add => _revit.Session.SelectionChanged += value;
         remove => _revit.Session.SelectionChanged -= value;
@@ -66,9 +66,9 @@ internal sealed class EmulatedSelection
     };
 
     /// <summary>
-    ///     Gets the selected elements.
+    ///     Gets the selected elements of the active document.
     /// </summary>
-    public IReadOnlyList<SampleElement> SelectedElements => _revit.Run(() => _revit.Session.Selection.References.Where(static reference => reference.m_proxy.Geometry is null).Select(static reference => reference.m_proxy.Element).ToArray());
+    public IReadOnlyList<SampleElement> SelectedElements => _revit.Run(() => (_revit.Session.ActiveDocument?.Selection ?? []).Where(static reference => reference.m_proxy.Geometry is null).Select(static reference => reference.m_proxy.Element).ToArray());
 
     /// <summary>
     ///     Selects elements as a person does in a view of Revit.
@@ -78,7 +78,7 @@ internal sealed class EmulatedSelection
     {
         _revit.Run(() =>
         {
-            _revit.Session.Select(_revit.Session.Document, [.. elements.Select(static element => new Reference(element.Object))]);
+            _revit.Session.Select(_revit.Session.ActiveDocument!, [.. elements.Select(static element => new Reference(element.Object))]);
 
             return _revit;
         });
@@ -129,7 +129,7 @@ internal sealed class EmulatedSelection
     /// </summary>
     private Reference? FindObject(ObjectType objectType)
     {
-        if (_revit.Session.Document is not { } document || document.GetElements("Walls") is not [var wall, ..])
+        if (_revit.Session.ActiveDocument is not { } document || document.GetElements("Walls") is not [var wall, ..])
         {
             return null;
         }

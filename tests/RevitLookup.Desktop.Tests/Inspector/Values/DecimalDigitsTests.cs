@@ -203,7 +203,7 @@ internal sealed class DecimalDigitsTests
         SetDigitCount(desktop, 2);
         var window = await OpenWallAsync(desktop, cancellationToken);
         await window.ShowMemberAsync("Width", cancellationToken);
-        var wall = desktop.Addin.Revit.Session.Document!.Walls[0];
+        var wall = desktop.Addin.Revit.Session.ActiveDocument!.Walls[0];
         desktop.Change(wall, "Width", width);
 
         // Act

@@ -84,7 +84,7 @@ internal sealed class SampleEntryPointsTests
         var text = (await connection.ReadAsync(sample.ObjectId, cancellationToken, nameof(TextSample.Text)))[0].Value!.Text;
 
         // Act
-        connection.Addin.Revit.IsDocumentOpen = false;
+        connection.Addin.Revit.CloseDocument(connection.Addin.Revit.Session.ActiveDocument!);
         var member = (await connection.ReadAsync(sample.ObjectId, cancellationToken, nameof(TextSample.Text)))[0];
 
         // Assert

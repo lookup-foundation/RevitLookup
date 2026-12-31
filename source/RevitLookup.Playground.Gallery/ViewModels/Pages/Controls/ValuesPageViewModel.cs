@@ -57,7 +57,7 @@ internal sealed partial class ValuesPageViewModel(EmulatedDesktop desktop) : Obs
     private async Task LoadAsync()
     {
         var document = await desktop.OpenAsync("Document");
-        var wall = $"{desktop.Addin.Revit.Session.Document!.Walls[0].Id}";
+        var wall = $"{desktop.Addin.Revit.Session.ActiveDocument!.Walls[0].Id}";
         var definition = $"{wall}.GetOrderedParameters()[19].Definition";
 
         InspectedMember[] members =

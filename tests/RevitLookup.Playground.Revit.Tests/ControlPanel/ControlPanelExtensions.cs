@@ -143,6 +143,16 @@ internal static class ControlPanelExtensions
         }
 
         /// <summary>
+        ///     Clicks a control twice within the time of a double click.
+        /// </summary>
+        /// <param name="control">The control.</param>
+        public void DoubleClick(Control control)
+        {
+            window.Click(control);
+            window.Click(control);
+        }
+
+        /// <summary>
         ///     Presses and releases a key.
         /// </summary>
         /// <param name="key">The key.</param>

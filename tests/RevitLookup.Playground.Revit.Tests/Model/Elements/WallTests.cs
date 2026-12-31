@@ -26,7 +26,7 @@ internal sealed class WallTests
 {
     private const double Tolerance = 1e-6;
 
-    private readonly SampleDocument _document = new SampleSession(2027, ModelSize.Medium).Document!;
+    private readonly SampleDocument _document = new SampleSession(2027).OpenDocument(ModelSize.Medium);
 
     [Test]
     public async Task Walls_EachPairOfNeighbors_HasDifferentLayers()

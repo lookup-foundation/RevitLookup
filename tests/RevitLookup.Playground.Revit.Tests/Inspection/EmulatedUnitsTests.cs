@@ -13,6 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using System.Globalization;
+using System.Threading.Channels;
 using Autodesk.Revit.DB;
 using RevitLookup.Contracts.Editing;
 using RevitLookup.Contracts.Inspection;
@@ -44,7 +45,7 @@ internal sealed class EmulatedUnitsTests
     {
         // Arrange
         using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
-        connection.Addin.Revit.Units = isImperialProject ? ProjectUnits.Imperial : ProjectUnits.Metric;
+        connection.Addin.Revit.ChangeUnits(isImperialProject ? ProjectUnits.Imperial : ProjectUnits.Metric);
         var wall = await connection.OpenAsync(Wall, cancellationToken);
         var request = new ReadMembersRequest { ObjectIds = [wall.ObjectId], MemberPaths = [Height], MaxItemCount = 3, MaxTextLength = 100, TimeLimitMilliseconds = 1000, Units = units };
 
@@ -83,7 +84,7 @@ internal sealed class EmulatedUnitsTests
     {
         // Arrange
         using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
-        var element = connection.Addin.Revit.Session.Document!.GetElements(category).MaxBy(static element => element.Parameters.Count(IsQuantity))!;
+        var element = connection.Addin.Revit.Session.ActiveDocument!.GetElements(category).MaxBy(static element => element.Parameters.Count(IsQuantity))!;
         var description = await connection.OpenAsync($"{element.Id}", cancellationToken);
         var paths = element.Parameters.Where(IsQuantity).Select(static parameter => $"Parameters[\"{parameter.Identifier}\"]").ToArray();
 
@@ -134,7 +135,7 @@ internal sealed class EmulatedUnitsTests
     {
         // Arrange
         using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
-        connection.Addin.Revit.Units = isImperialProject ? ProjectUnits.Imperial : ProjectUnits.Metric;
+        connection.Addin.Revit.ChangeUnits(isImperialProject ? ProjectUnits.Imperial : ProjectUnits.Metric);
         var solid = await connection.OpenAsync(Solid, cancellationToken);
         var request = new ReadMembersRequest { ObjectIds = [solid.ObjectId], MemberPaths = ["Faces"], MaxItemCount = 100, MaxTextLength = 100, TimeLimitMilliseconds = 1000, Units = units };
 
@@ -160,7 +161,7 @@ internal sealed class EmulatedUnitsTests
     {
         // Arrange
         using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
-        connection.Addin.Revit.Units = isImperialProject ? ProjectUnits.Imperial : ProjectUnits.Metric;
+        connection.Addin.Revit.ChangeUnits(isImperialProject ? ProjectUnits.Imperial : ProjectUnits.Metric);
         var face = await connection.OpenAsync($"{Solid}.Faces[0]", cancellationToken);
         var request = new ReadMembersRequest { ObjectIds = [face.ObjectId], MemberPaths = ["Origin", "FaceNormal", "XVector", "YVector"], MaxItemCount = 3, MaxTextLength = 100, TimeLimitMilliseconds = 1000, Units = units };
 
@@ -214,15 +215,15 @@ internal sealed class EmulatedUnitsTests
 
         // Act
         var structure = (CompoundStructurePreview)await GetPreviewAsync(Wall);
-        var room = (RoomBoundaryPreview)await GetPreviewAsync($"{connection.Addin.Revit.Session.Document!.GetElements("Rooms")[0].Id}");
-        var sheet = (SheetPreview)await GetPreviewAsync($"{connection.Addin.Revit.Session.Document!.GetElements("Sheets")[0].Id}");
+        var room = (RoomBoundaryPreview)await GetPreviewAsync($"{connection.Addin.Revit.Session.ActiveDocument!.GetElements("Rooms")[0].Id}");
+        var sheet = (SheetPreview)await GetPreviewAsync($"{connection.Addin.Revit.Session.ActiveDocument!.GetElements("Sheets")[0].Id}");
         var box = (ShapePreview)await GetPreviewAsync($"{Wall}.BoundingBox[\"Model\"]");
 
         // Assert
         using (Assert.Multiple())
         {
             await Assert.That(structure.Layers.Select(static layer => Math.Round(layer.Width.InternalValue * 304.8, 9))).IsEquivalentTo(structure.Layers.Select(static layer => Math.Round(layer.WidthMillimeters, 9)), CollectionOrdering.Matching);
-            await Assert.That(structure.Width.Text).IsEqualTo(ConvertLength(SampleQuantity.FromMillimeters(connection.Addin.Revit.Session.Document!.Walls[0].WidthMillimeters).InternalValue, UnitSystem.Imperial).Text);
+            await Assert.That(structure.Width.Text).IsEqualTo(ConvertLength(SampleQuantity.FromMillimeters(connection.Addin.Revit.Session.ActiveDocument!.Walls[0].WidthMillimeters).InternalValue, UnitSystem.Imperial).Text);
             await Assert.That(room.Area.Unit).IsEqualTo("SF");
             await Assert.That(sheet.Width.Value * 304.8).IsEqualTo(sheet.WidthMillimeters).Within(1e-9);
             await Assert.That(sheet.Height.Value * 304.8).IsEqualTo(sheet.HeightMillimeters).Within(1e-9);
@@ -263,31 +264,71 @@ internal sealed class EmulatedUnitsTests
     }
 
     [Test]
-    public async Task Units_ProjectBecomesImperial_ReportsEachDocument(CancellationToken cancellationToken)
+    public async Task ChangeUnits_TwoProjects_ChangesAndReportsActiveProject(CancellationToken cancellationToken)
     {
         // Arrange
         using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
-        connection.Addin.Revit.IsNewProjectOpen = true;
-        var documents = new List<OpenDocument>();
-        var completion = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        connection.Client.Session.UnitsChanged += (_, document) =>
-        {
-            documents.Add(document);
-            if (documents.Count == 2)
-            {
-                completion.TrySetResult();
-            }
-        };
+        var revit = connection.Addin.Revit;
+        var otherProject = revit.Session.Documents[0];
+        var project = revit.OpenDocument(ModelSize.Medium);
+        var documents = Channel.CreateUnbounded<OpenDocument>();
+        connection.Client.Session.UnitsChanged += (_, document) => documents.Writer.TryWrite(document);
 
         // Act
-        connection.Addin.Revit.Units = ProjectUnits.Imperial;
-        await completion.Task.WaitAsync(cancellationToken);
-        var revit = await connection.OpenAsync("Document", cancellationToken);
-        var members = await connection.ReadAsync(revit.ObjectId, cancellationToken, "DisplayUnitSystem");
+        revit.ChangeUnits(ProjectUnits.Imperial);
+        var documentOfChange = await documents.Reader.ReadAsync(cancellationToken);
+        var height = await ReadHeightAsync(project);
+        var otherHeight = await ReadHeightAsync(otherProject);
+        revit.Undo();
+        var documentOfUndo = await documents.Reader.ReadAsync(cancellationToken);
+        var heightAfterUndo = await ReadHeightAsync(project);
 
         // Assert
-        await Assert.That(documents.Select(static document => document.Id)).IsEquivalentTo(["d:1", "d:2"], CollectionOrdering.Matching);
-        await Assert.That(members[0].Value!.Text).IsEqualTo("IMPERIAL");
+        using (Assert.Multiple())
+        {
+            await Assert.That((documentOfChange.Id, documentOfUndo.Id)).IsEqualTo((project.Id, project.Id));
+            await Assert.That(height).Contains("' - ");
+            await Assert.That(otherHeight).EndsWith(" mm");
+            await Assert.That(heightAfterUndo).EndsWith(" mm");
+        }
+
+        async Task<string> ReadHeightAsync(SampleDocument document)
+        {
+            var wall = await connection.Client.Inspection.OpenAsync(new OpenObjectRequest { Path = Wall, DocumentId = document.Id }, cancellationToken);
+            var members = await connection.ReadAsync(wall.ObjectId, cancellationToken, Height);
+
+            return members[0].Value!.Text;
+        }
+    }
+
+    [Test]
+    public async Task Undo_ProjectUnits_ChangesOnlyItsProject(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
+        var revit = connection.Addin.Revit;
+        var firstProject = revit.Session.Documents[0];
+        revit.ChangeUnits(ProjectUnits.Imperial);
+        var secondProject = revit.OpenDocument(ModelSize.Empty);
+
+        // Act
+        var canUndoSecondProject = revit.CanUndo;
+        revit.Undo();
+        var unitsAfterUndoInSecondProject = firstProject.Units;
+        revit.ActivateDocument(firstProject);
+        var transactionName = revit.LastTransactionName;
+        revit.Undo();
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(secondProject.Units).IsSameReferenceAs(ProjectUnits.Metric).Because("each new project is metric");
+            await Assert.That(canUndoSecondProject).IsFalse();
+            await Assert.That(unitsAfterUndoInSecondProject).IsSameReferenceAs(ProjectUnits.Imperial);
+            await Assert.That(transactionName).IsEqualTo("Project Units");
+            await Assert.That(firstProject.Units).IsSameReferenceAs(ProjectUnits.Metric);
+            await Assert.That(revit.CanUndo).IsFalse();
+        }
     }
 
     [Test]
@@ -295,7 +336,7 @@ internal sealed class EmulatedUnitsTests
     {
         // Arrange
         using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
-        connection.Addin.Revit.Units = ProjectUnits.Imperial;
+        connection.Addin.Revit.ChangeUnits(ProjectUnits.Imperial);
         var wall = await connection.OpenAsync(Wall, cancellationToken);
 
         // Act
@@ -313,7 +354,7 @@ internal sealed class EmulatedUnitsTests
         // Arrange
         using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
         var units = isImperial ? ProjectUnits.Imperial : ProjectUnits.Metric;
-        connection.Addin.Revit.Units = units;
+        connection.Addin.Revit.ChangeUnits(units);
         var condition = string.Create(CultureInfo.InvariantCulture, $"Unconnected Height={ConvertLength(GetHeight(connection), isImperial ? UnitSystem.Imperial : UnitSystem.Metric).Value}");
 
         // Act
@@ -325,7 +366,7 @@ internal sealed class EmulatedUnitsTests
 
     private static double GetHeight(EmulatedConnection connection)
     {
-        return connection.Addin.Revit.Session.Document!.Walls[0].Object.get_Parameter(BuiltInParameter.WALL_USER_HEIGHT_PARAM)!.AsDouble();
+        return connection.Addin.Revit.Session.ActiveDocument!.Walls[0].Object.get_Parameter(BuiltInParameter.WALL_USER_HEIGHT_PARAM)!.AsDouble();
     }
 
     private static QuantityValue ConvertLength(double feet, UnitSystem units)

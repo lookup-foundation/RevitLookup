@@ -32,22 +32,20 @@ internal sealed class EmulatedRevit
     ///     Initializes a new instance of the <see cref="EmulatedRevit" /> class.
     /// </summary>
     /// <param name="version">The year in the name of the version.</param>
-    /// <param name="modelSize">The size of the document.</param>
     /// <param name="timeProvider">The clock that measures the times of the members.</param>
-    public EmulatedRevit(int version, ModelSize modelSize, TimeProvider timeProvider)
+    public EmulatedRevit(int version, TimeProvider timeProvider)
     {
-        ModelSize = modelSize;
-        Session = new SampleSession(version, modelSize) { TimeProvider = timeProvider };
+        Session = new SampleSession(version) { TimeProvider = timeProvider };
         Session.CommandPosted += (_, _) => IsCommandActive = true;
     }
 
     /// <summary>
-    ///     An event that is raised when a document opens or closes, when Revit starts or stops processing the requests, and when the theme changes.
+    ///     An event that is raised when a document opens, closes, or becomes active, when Revit starts or stops processing the requests, and when the theme changes.
     /// </summary>
     public event EventHandler? StateChanged;
 
     /// <summary>
-    ///     An event that is raised when the document changes.
+    ///     An event that is raised when a document changes.
     /// </summary>
     public event EventHandler<ModelTransaction>? TransactionCommitted
     {
@@ -56,17 +54,12 @@ internal sealed class EmulatedRevit
     }
 
     /// <summary>
-    ///     An event that is raised for each open document when its units change.
+    ///     An event that is raised when the units of a document change.
     /// </summary>
     public event EventHandler<SampleDocument>? UnitsChanged;
 
     /// <summary>
-    ///     Gets the size of the document.
-    /// </summary>
-    public ModelSize ModelSize { get; }
-
-    /// <summary>
-    ///     Gets the application and its document.
+    ///     Gets the application and its documents.
     /// </summary>
     public SampleSession Session { get; }
 
@@ -141,70 +134,7 @@ internal sealed class EmulatedRevit
     };
 
     /// <summary>
-    ///     Gets or sets the units of the documents.
-    /// </summary>
-    /// <remarks>A change is a transaction of a person. The emulated Revit doesn't roll it back.</remarks>
-    public ProjectUnits Units
-    {
-        get => Session.Units;
-        set => Run(() =>
-        {
-            if (Session.Units != value)
-            {
-                Session.Units = value;
-
-                foreach (var document in Session.Documents)
-                {
-                    Session.Commit(new ModelTransaction { Name = "Project Units", Document = document });
-                    UnitsChanged?.Invoke(this, document);
-                }
-            }
-
-            return value;
-        });
-    }
-
-    /// <summary>
-    ///     Gets or sets a value indicating whether the document is open.
-    /// </summary>
-    public bool IsDocumentOpen
-    {
-        get => Session.Document is not null;
-        set => ChangeDocuments(value, () => IsDocumentOpen, Session.OpenDocument, Session.CloseDocument);
-    }
-
-    /// <summary>
-    ///     Gets or sets a value indicating whether a new project is open together with the document.
-    /// </summary>
-    public bool IsNewProjectOpen
-    {
-        get => Session.NewProject is not null;
-        set => ChangeDocuments(value, () => IsNewProjectOpen, Session.OpenNewProject, Session.CloseNewProject);
-    }
-
-    /// <summary>
-    ///     Gets or sets a value indicating whether the new project is the active document.
-    /// </summary>
-    /// <remarks>A closed project can't be active.</remarks>
-    public bool IsNewProjectActive
-    {
-        get => Session.NewProject is { } project && project == Session.ActiveDocument;
-        set => Run(() =>
-        {
-            var previousDocument = Session.ActiveDocument;
-            Session.IsNewProjectActive = value && IsNewProjectOpen;
-
-            if (Session.ActiveDocument != previousDocument)
-            {
-                StateChanged?.Invoke(this, EventArgs.Empty);
-            }
-
-            return value;
-        });
-    }
-
-    /// <summary>
-    ///     Gets a value indicating whether <see cref="Undo" /> restores the document.
+    ///     Gets a value indicating whether <see cref="Undo" /> restores the active document.
     /// </summary>
     public bool CanUndo => LastTransactionName is not null;
 
@@ -217,7 +147,7 @@ internal sealed class EmulatedRevit
         {
             lock (_lock)
             {
-                return Session.Transactions is [.., var transaction] ? transaction.Name : null;
+                return Session.ActiveDocument?.Transactions is [.., var transaction] ? transaction.Name : null;
             }
         }
     }
@@ -307,33 +237,98 @@ internal sealed class EmulatedRevit
     }
 
     /// <summary>
-    ///     Undoes the last transaction.
+    ///     Opens a project with the first name that no open document has, and activates it.
+    /// </summary>
+    /// <param name="size">The size of the model.</param>
+    /// <returns>The document.</returns>
+    public SampleDocument OpenDocument(ModelSize size)
+    {
+        return ChangeDocuments(() => Session.OpenDocument(size));
+    }
+
+    /// <summary>
+    ///     Opens a project and activates it.
+    /// </summary>
+    /// <param name="project">The project.</param>
+    /// <returns>The document.</returns>
+    public SampleDocument OpenDocument(SampleProject project)
+    {
+        return ChangeDocuments(() => Session.OpenDocument(project));
+    }
+
+    /// <summary>
+    ///     Activates a document.
+    /// </summary>
+    /// <param name="document">The open document.</param>
+    public void ActivateDocument(SampleDocument document)
+    {
+        ChangeDocuments(() => Session.ActiveDocument = document);
+    }
+
+    /// <summary>
+    ///     Closes a document. If the document is active, another one becomes active.
+    /// </summary>
+    /// <param name="document">The open document.</param>
+    public void CloseDocument(SampleDocument document)
+    {
+        ChangeDocuments(() =>
+        {
+            Session.CloseDocument(document);
+
+            return document;
+        });
+    }
+
+    /// <summary>
+    ///     Changes the units of the active document as a person does in the dialog Project Units.
+    /// </summary>
+    /// <param name="units">The units.</param>
+    /// <remarks>The emulated Revit doesn't roll the change back.</remarks>
+    public void ChangeUnits(ProjectUnits units)
+    {
+        Run(() =>
+        {
+            if (Session.ActiveDocument is { Units: var previousUnits } document && previousUnits != units)
+            {
+                document.Units = units;
+                Session.Commit(new ModelTransaction { Name = "Project Units", Document = document, Undo = () => document.Units = previousUnits });
+                UnitsChanged?.Invoke(this, document);
+            }
+
+            return units;
+        });
+    }
+
+    /// <summary>
+    ///     Undoes the last transaction of the active document.
     /// </summary>
     /// <remarks>The method does nothing if a person can't undo the last change.</remarks>
     public void Undo()
     {
         Run(() =>
         {
-            if (Session.Transactions is [.., var transaction])
+            if (Session.ActiveDocument is { Units: var previousUnits, Transactions: [.., var transaction] } document)
             {
                 Session.Undo(transaction);
+
+                if (document.Units != previousUnits)
+                {
+                    UnitsChanged?.Invoke(this, document);
+                }
             }
 
             return Session;
         });
     }
 
-    private void ChangeDocuments(bool shouldBeOpen, Func<bool> isOpen, Action open, Action close)
+    private SampleDocument ChangeDocuments(Func<SampleDocument> change)
     {
-        Run(() =>
+        return Run(() =>
         {
-            if (shouldBeOpen != isOpen.Invoke())
-            {
-                (shouldBeOpen ? open : close).Invoke();
-                StateChanged?.Invoke(this, EventArgs.Empty);
-            }
+            var document = change.Invoke();
+            StateChanged?.Invoke(this, EventArgs.Empty);
 
-            return shouldBeOpen;
+            return document;
         });
     }
 

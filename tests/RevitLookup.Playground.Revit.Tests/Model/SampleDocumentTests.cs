@@ -28,7 +28,7 @@ internal sealed class SampleDocumentTests
     public async Task Elements_ModelSize_ContainsExactNumberOfModelElements(ModelSize modelSize, int expectedCount)
     {
         // Act
-        var document = new SampleSession(2027, modelSize).Document!;
+        var document = new SampleSession(2027).OpenDocument(modelSize);
 
         // Assert
         using (Assert.Multiple())
@@ -45,7 +45,7 @@ internal sealed class SampleDocumentTests
     public async Task GetElements_EachModelSize_ContainsLevelsViewsAndMaterials(ModelSize modelSize)
     {
         // Act
-        var document = new SampleSession(2027, modelSize).Document!;
+        var document = new SampleSession(2027).OpenDocument(modelSize);
 
         // Assert
         using (Assert.Multiple())
@@ -60,7 +60,7 @@ internal sealed class SampleDocumentTests
     public async Task GetElement_TextOfId_ReturnsNull()
     {
         // Arrange
-        var document = new SampleSession(2027, ModelSize.Medium).Document!;
+        var document = new SampleSession(2027).OpenDocument(ModelSize.Medium);
         var wall = document.Walls[0];
 
         // Act
@@ -79,7 +79,7 @@ internal sealed class SampleDocumentTests
     public async Task Title_View_StartsWithTypeOfView(string category, string expectedTitle)
     {
         // Arrange
-        var view = new SampleSession(2027, ModelSize.Medium).Document!.GetElements(category)[0];
+        var view = new SampleSession(2027).OpenDocument(ModelSize.Medium).GetElements(category)[0];
 
         // Act
         var title = ((View)view.Object).Title;
@@ -92,11 +92,47 @@ internal sealed class SampleDocumentTests
     public async Task Elements_SecondSession_AreSame()
     {
         // Act
-        var firstDocument = new SampleSession(2027, ModelSize.Medium).Document!;
-        var secondDocument = new SampleSession(2027, ModelSize.Medium).Document!;
+        var firstDocument = new SampleSession(2027).OpenDocument(ModelSize.Medium);
+        var secondDocument = new SampleSession(2027).OpenDocument(ModelSize.Medium);
 
         // Assert
         await Assert.That(firstDocument.Elements.Select(Describe)).IsEquivalentTo(secondDocument.Elements.Select(Describe), CollectionOrdering.Matching);
+    }
+
+    [Test]
+    [Arguments(ModelSize.Empty)]
+    [Arguments(ModelSize.Medium)]
+    [Arguments(ModelSize.Large)]
+    public async Task Elements_SecondProjectOfSize_HaveSameIdentifiers(ModelSize size)
+    {
+        // Arrange
+        var session = new SampleSession(2027);
+
+        // Act
+        var firstDocument = session.OpenDocument(size);
+        var secondDocument = session.OpenDocument(size);
+
+        // Assert
+        await Assert.That(firstDocument.Elements.Select(static element => (element.Id, element.UniqueId)).SequenceEqual(secondDocument.Elements.Select(static element => (element.Id, element.UniqueId)))).IsTrue();
+    }
+
+    [Test]
+    [Arguments("Walls", BuiltInParameter.CURVE_ELEM_LENGTH)]
+    [Arguments("Rooms", BuiltInParameter.ROOM_AREA)]
+    [Arguments("Floors", BuiltInParameter.HOST_AREA_COMPUTED)]
+    public async Task Elements_SecondProjectOfSize_HaveOtherValues(string category, BuiltInParameter identifier)
+    {
+        // Arrange
+        var session = new SampleSession(2027);
+        var firstValues = GetValues(session.OpenDocument(ModelSize.Medium));
+
+        // Act
+        var secondValues = GetValues(session.OpenDocument(ModelSize.Medium));
+
+        // Assert
+        await Assert.That(firstValues.Zip(secondValues).Count(static values => values.First != values.Second)).IsGreaterThan(firstValues.Length / 2);
+
+        string?[] GetValues(SampleDocument document) => [.. document.GetElements(category).Select(element => element.Parameters.Single(parameter => parameter.Identifier is BuiltInParameter value && value == identifier).ValueText)];
     }
 
     [Test]
@@ -120,7 +156,7 @@ internal sealed class SampleDocumentTests
     {
         // Arrange
         var names = GetNames(2021, "BuiltInParameter");
-        var document = new SampleSession(2021, ModelSize.Medium).Document!;
+        var document = new SampleSession(2021).OpenDocument(ModelSize.Medium);
 
         // Act
         var parameters = SampleCategory.All.SelectMany(category => document.GetElements(category.Name).Take(1).Concat(document.GetElementTypes(category.Name))).SelectMany(static element => element.Parameters);
@@ -133,7 +169,7 @@ internal sealed class SampleDocumentTests
     public async Task Delete_Wall_DeletesItsOpenings()
     {
         // Arrange
-        var document = new SampleSession(2027, ModelSize.Medium).Document!;
+        var document = new SampleSession(2027).OpenDocument(ModelSize.Medium);
         var door = (SampleFamilyInstance)document.GetElements("Doors")[0];
         var wall = door.FindHost()!;
         using var transaction = new SampleTransaction(document, "Delete");

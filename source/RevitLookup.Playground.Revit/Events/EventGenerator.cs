@@ -70,7 +70,7 @@ internal sealed class EventGenerator(EmulatedRevit revit, IReadOnlyDictionary<st
     {
         return revit.Run(() =>
         {
-            var document = revit.Session.Document;
+            var document = revit.Session.ActiveDocument;
             var declarations = _declarations.Where(declaration => names.Contains(declaration.Name) && (document is not null || !declaration.HasDocument)).ToArray();
 
             return declarations.Length == 0 ? null : Create(Select(declarations), document);

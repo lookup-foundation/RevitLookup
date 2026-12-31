@@ -39,7 +39,7 @@ internal sealed partial class DeletionDialogPageViewModel : ObservableObject
         _desktop = desktop;
         _dialog = new DeletionDialog(dialogService);
 
-        var document = desktop.Addin.Revit.Session.Document!;
+        var document = desktop.Addin.Revit.Session.ActiveDocument!;
         Elements = [document.GetElements("Walls")[0], document.GetElements("Views").Concat(document.GetElements("Schedules")).MaxBy(static view => view.Title.Length)!];
         Element = Elements[0];
     }

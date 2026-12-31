@@ -80,7 +80,7 @@ internal sealed class WorkspaceViewTests
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-        var casework = desktop.Addin.Revit.Session.Document!.GetElements("Casework");
+        var casework = desktop.Addin.Revit.Session.ActiveDocument!.GetElements("Casework");
         var siblings = casework.Where(element => element.Name == casework[0].Name).ToArray();
         var window = await desktop.RequestWindowAsync(cancellationToken, casework[0]);
         await window.WaitAsync(() => window.Explorer.Tree.SelectedRows.Count == 1, cancellationToken);
@@ -540,6 +540,6 @@ internal sealed class WorkspaceViewTests
 
     private static IReadOnlyList<SampleElement> GetWalls(ConnectedDesktop desktop)
     {
-        return desktop.Addin.Revit.Session.Document!.GetElements("Walls");
+        return desktop.Addin.Revit.Session.ActiveDocument!.GetElements("Walls");
     }
 }

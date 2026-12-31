@@ -19,6 +19,7 @@ using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Contracts.Search;
 using RevitLookup.Playground.Revit.Editing;
+using RevitLookup.Playground.Revit.Model.Elements;
 using RevitLookup.Playground.Revit.Model.Session;
 using TUnit.Assertions.Enums;
 
@@ -114,7 +115,7 @@ internal sealed class EmulatedEditingTests
         // Assert
         await Assert.That(writeError).IsTypeOf<RevitRejectedError>();
         await Assert.That(deletionError).IsTypeOf<RevitRejectedError>();
-        await Assert.That(mark[0].Value?.Text).IsEqualTo(connection.Addin.Revit.Session.Document!.Walls[0].OriginalMark);
+        await Assert.That(mark[0].Value?.Text).IsEqualTo(connection.Addin.Revit.Session.ActiveDocument!.Walls[0].OriginalMark);
     }
 
     [Test]
@@ -140,7 +141,7 @@ internal sealed class EmulatedEditingTests
         // Arrange
         using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
         var revit = connection.Addin.Revit;
-        var document = revit.Session.Document!;
+        var document = revit.Session.ActiveDocument!;
         var elements = document.Elements.ToArray();
         var wall = await connection.OpenAsync(Wall, cancellationToken);
         await connection.Client.Editing.DeleteAsync(new DeleteElementsRequest { ObjectIds = [wall.ObjectId] }, cancellationToken);
@@ -172,11 +173,11 @@ internal sealed class EmulatedEditingTests
         // Arrange
         using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
         var revit = connection.Addin.Revit;
-        ModelCommands.Delete(revit, [revit.Session.Document!.GetElements("Walls")[0]]);
+        ModelCommands.Delete(revit, [revit.Session.ActiveDocument!.GetElements("Walls")[0]]);
         var canUndoBeforeClosing = revit.CanUndo;
 
         // Act
-        revit.IsDocumentOpen = false;
+        revit.CloseDocument(revit.Session.ActiveDocument!);
 
         // Assert
         await Assert.That(canUndoBeforeClosing).IsTrue();
@@ -235,9 +236,8 @@ internal sealed class EmulatedEditingTests
     {
         // Arrange
         using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
-        connection.Addin.Revit.IsNewProjectOpen = true;
         var wall = await connection.OpenAsync(Wall, cancellationToken);
-        var element = connection.Addin.Revit.Session.NewProject!.Elements.First();
+        var element = connection.Addin.Revit.OpenDocument(ModelSize.Empty).Elements.First();
         var otherElement = await connection.Client.Inspection.OpenAsync(new OpenObjectRequest { Path = $"{element.Id}", DocumentId = element.Document.Id }, cancellationToken);
         var request = new WriteMembersRequest { Changes = [new MemberChange { ObjectId = wall.ObjectId, MemberPath = "Pinned", Value = "true" }, new MemberChange { ObjectId = otherElement.ObjectId, MemberPath = "Pinned", Value = "true" }], MaxItemCount = 3, MaxTextLength = 1000 };
 
@@ -256,7 +256,7 @@ internal sealed class EmulatedEditingTests
     {
         // Arrange
         using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
-        var doors = connection.Addin.Revit.Session.Document!.GetElements("Doors").Take(10).ToArray();
+        var doors = connection.Addin.Revit.Session.ActiveDocument!.GetElements("Doors").Take(10).ToArray();
         var objects = new List<string>();
         foreach (var door in doors)
         {

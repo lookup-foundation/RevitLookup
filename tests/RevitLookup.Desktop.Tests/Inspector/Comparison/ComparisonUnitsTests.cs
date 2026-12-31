@@ -26,6 +26,7 @@ using RevitLookup.Desktop.Settings;
 using RevitLookup.Desktop.Settings.General;
 using RevitLookup.Desktop.Tests.Inspector.Details;
 using RevitLookup.Desktop.Windows;
+using RevitLookup.Playground.Revit.Model.Elements;
 using RevitLookup.Playground.Revit.Model.Units;
 using TUnit.Assertions.Enums;
 using TUnit.Core.Executors;
@@ -154,6 +155,39 @@ internal sealed partial class ComparisonUnitsTests
     }
 
     [Test]
+    public async Task UnitsOfProject_WallsOfTwoProjects_ShowsUnitsOfEach(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var metricWall = desktop.Addin.Revit.Session.ActiveDocument!.Walls[0];
+        var imperialWall = desktop.Addin.Revit.OpenDocument(ModelSize.Medium).Walls[0];
+        await desktop.ChangeUnitsAsync(ProjectUnits.Imperial, cancellationToken);
+
+        // Act
+        var window = await desktop.RequestWindowAsync(cancellationToken, metricWall, imperialWall);
+        window.Resize(width: 1400, height: 1000);
+        await window.WaitForSetAsync(objectCount: 2, cancellationToken);
+        PinQuantities(window);
+        var content = ReadContent(window);
+        var members = window.Comparison.Comparison.Members;
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(members.Single(static member => member.Declaration.Name == "Id").Shares.Select(static share => share.Text!)).IsEquivalentTo([$"{metricWall.Id}"]);
+
+            foreach (var name in new[] { "Length", "Area", "Volume" })
+            {
+                var texts = members.Single(member => member.Declaration.Name == name).Shares.Select(static share => share.Text!).ToArray();
+                await Assert.That(texts).Count().IsEqualTo(2);
+                await Assert.That(texts[0]).Matches(MetricNumber);
+                await Assert.That(texts[1]).Matches(ImperialNumber);
+                await Assert.That(content).Contains(texts[0]).And.Contains(texts[1]);
+            }
+        }
+    }
+
+    [Test]
     [Arguments(0)]
     [Arguments(50)]
     public async Task GoBack_UnitsChanged_NeverShowsPreviousUnits(int responseMilliseconds, CancellationToken cancellationToken)
@@ -249,7 +283,7 @@ internal sealed partial class ComparisonUnitsTests
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-        var materials = desktop.Addin.Revit.Session.Document!.GetElements("Materials");
+        var materials = desktop.Addin.Revit.Session.ActiveDocument!.GetElements("Materials");
         var window = await desktop.RequestWindowAsync(cancellationToken, [.. materials.Take(3)]);
         await window.WaitForSetAsync(objectCount: 3, cancellationToken);
         var comparison = window.Comparison.Comparison;
@@ -273,17 +307,23 @@ internal sealed partial class ComparisonUnitsTests
         window.Resize(width: 1400, height: 1000);
         await window.WaitForSetAsync(objectCount, cancellationToken);
 
-        // The pinned members are first in the list and in the table
-        foreach (var member in window.Comparison.Rows.OfType<ComparedRow>().Where(static member => member.Name is "Length" or "Area" or "Volume").ToArray())
-        {
-            member.TogglePinCommand.Execute(null);
-        }
-
+        PinQuantities(window);
         window.Inspector.Comparison.Layout = layout;
         window.Comparison.Charts.SelectedMeasure = window.Comparison.Charts.Measures.FirstOrDefault(static measure => measure.Name == "Length") ?? ChartMeasure.ObjectCount;
         ConnectedDesktop.Settle();
 
         return window;
+    }
+
+    // The pinned members are first in the list and in the table
+    private static void PinQuantities(MainWindow window)
+    {
+        foreach (var member in window.Comparison.Rows.OfType<ComparedRow>().Where(static member => member.Name is "Length" or "Area" or "Volume").ToArray())
+        {
+            member.TogglePinCommand.Execute(null);
+        }
+
+        ConnectedDesktop.Settle();
     }
 
     private async Task WaitForSetAsync(MainWindow window, int objectCount, CancellationToken cancellationToken)

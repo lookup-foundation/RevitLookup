@@ -243,7 +243,7 @@ internal sealed partial class RevitViewModel : ObservableObject, IDisposable
     {
         if (value != _revit.Session.RevitVersion)
         {
-            _session.Restart(value, _revit.ModelSize);
+            _session.Restart(value);
         }
     }
 

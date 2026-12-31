@@ -12,6 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using RevitLookup.Contracts.Errors;
@@ -28,7 +29,6 @@ namespace RevitLookup.Playground.Revit.ControlPanel;
 /// <summary>
 ///     Represents the documents in Revit and the actions of a person and of other add-ins.
 /// </summary>
-/// <remarks>A change of <see cref="ModelSize" /> starts Revit again. The other changes apply to the running Revit.</remarks>
 internal sealed partial class DocumentsViewModel : ObservableObject, IDisposable
 {
     /// <summary>
@@ -71,14 +71,9 @@ internal sealed partial class DocumentsViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>
-    ///     Gets the project with the elements of the sample building.
+    ///     Gets the open projects in the order of their opening.
     /// </summary>
-    public ProjectViewModel SampleProject { get; } = new("Open Sample Project");
-
-    /// <summary>
-    ///     Gets the empty project that is open together with <see cref="SampleProject" />.
-    /// </summary>
-    public ProjectViewModel NewProject { get; } = new("Create New Project");
+    public ObservableCollection<ProjectViewModel> Projects { get; } = [];
 
     /// <summary>
     ///     Gets the name of the active document.
@@ -90,78 +85,51 @@ internal sealed partial class DocumentsViewModel : ObservableObject, IDisposable
     ///     Gets the text about the size of the active document, or <see langword="null" /> if no document is open.
     /// </summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(Description))]
+    [NotifyPropertyChangedFor(nameof(HasActiveDocument), nameof(Description))]
+    [NotifyCanExecuteChangedFor(nameof(SaveCommand), nameof(ExportCommand))]
     public partial string? StateText { get; private set; }
+
+    /// <summary>
+    ///     Gets a value indicating whether a document is active.
+    /// </summary>
+    public bool HasActiveDocument => StateText is not null;
 
     /// <summary>
     ///     Gets the purpose of the documents.
     /// </summary>
-    public string Description => StateText is null ? "Open the sample project or create a new one" : "Open, change, and save models as in Revit";
+    public string Description => HasActiveDocument ? "Open, change, and save models as in Revit" : "Open a project to inspect its elements";
 
     /// <summary>
-    ///     Gets a value indicating whether the sample project is open.
-    /// </summary>
-    [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(SaveCommand), nameof(ExportCommand))]
-    public partial bool IsSampleProjectOpen { get; private set; }
-
-    /// <summary>
-    ///     Gets the sizes of the sample project.
+    ///     Gets the sizes of a project that a person can open.
     /// </summary>
     public IReadOnlyList<ModelSize> ModelSizes { get; } = Enum.GetValues<ModelSize>();
 
     /// <summary>
-    ///     Gets or sets the size of the sample project.
+    ///     Gets or sets the index of the units of the active document in the order metric, imperial.
     /// </summary>
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ModelSizeIndex))]
-    public partial ModelSize ModelSize { get; set; }
-
-    /// <summary>
-    ///     Gets or sets the index of <see cref="ModelSize" /> in <see cref="ModelSizes" />.
-    /// </summary>
-    /// <remarks>A click with the Ctrl key on the selected tile sends -1. This value selects the tile again.</remarks>
-    public int ModelSizeIndex
-    {
-        get => (int)ModelSize;
-        set
-        {
-            if (value >= 0)
-            {
-                ModelSize = (ModelSize)value;
-            }
-            else
-            {
-                OnPropertyChanged();
-            }
-        }
-    }
-
-    /// <summary>
-    ///     Gets or sets the index of the units of the documents in the order metric, imperial.
-    /// </summary>
+    /// <value>The value is the index of the metric units of a new project if no document is open.</value>
     /// <remarks>A control without a selected item sends -1. This value doesn't change the units.</remarks>
     public int UnitsIndex
     {
-        get => UnitOptions.IndexOf(_addin.Revit.Units);
+        get => UnitOptions.IndexOf(_addin.Revit.Session.ActiveDocument?.Units ?? ProjectUnits.Metric);
         set
         {
             if (value >= 0)
             {
-                _addin.Revit.Units = UnitOptions[value];
+                _addin.Revit.ChangeUnits(UnitOptions[value]);
             }
         }
     }
 
     /// <summary>
-    ///     Gets a value indicating whether the sample project contains doors.
+    ///     Gets a value indicating whether the active document contains doors.
     /// </summary>
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(RenumberDoorsCommand))]
     public partial bool HasDoors { get; private set; }
 
     /// <summary>
-    ///     Gets the options for the selected elements that the sample project contains.
+    ///     Gets the options for the selected elements that the active document contains.
     /// </summary>
     [ObservableProperty]
     public partial IReadOnlyList<SelectionOption> Selections { get; private set; } = [EmptySelection];
@@ -192,7 +160,7 @@ internal sealed partial class DocumentsViewModel : ObservableObject, IDisposable
     };
 
     /// <summary>
-    ///     Gets the name of the change that a person can undo, or <see langword="null" /> if the documents have no changes.
+    ///     Gets the name of the change that a person can undo, or <see langword="null" /> if the active document has no changes.
     /// </summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(LastChangeText))]
@@ -264,17 +232,9 @@ internal sealed partial class DocumentsViewModel : ObservableObject, IDisposable
         Unsubscribe();
     }
 
-    partial void OnModelSizeChanged(ModelSize value)
-    {
-        if (value != _addin.Revit.ModelSize)
-        {
-            _session.Restart(_addin.Revit.Session.RevitVersion, value);
-        }
-    }
-
     partial void OnSelectionChanged(SelectionOption? value)
     {
-        if (value is null || _addin.Revit.Session.Document is not { } document)
+        if (value is null || _addin.Revit.Session.ActiveDocument is not { } document)
         {
             return;
         }
@@ -288,31 +248,21 @@ internal sealed partial class DocumentsViewModel : ObservableObject, IDisposable
     }
 
     [RelayCommand]
-    private void ShowProject(ProjectViewModel project)
+    private void OpenProject(ModelSize size)
     {
-        if (project == NewProject)
-        {
-            _addin.Revit.IsNewProjectOpen = true;
-        }
-        else
-        {
-            _addin.Revit.IsDocumentOpen = true;
-        }
+        _addin.Revit.OpenDocument(size);
+    }
 
-        _addin.Revit.IsNewProjectActive = project == NewProject;
+    [RelayCommand]
+    private void ActivateProject(ProjectViewModel project)
+    {
+        _addin.Revit.ActivateDocument(project.Document);
     }
 
     [RelayCommand]
     private void CloseProject(ProjectViewModel project)
     {
-        if (project == NewProject)
-        {
-            _addin.Revit.IsNewProjectOpen = false;
-        }
-        else
-        {
-            _addin.Revit.IsDocumentOpen = false;
-        }
+        _addin.Revit.CloseDocument(project.Document);
     }
 
     [RelayCommand]
@@ -339,13 +289,13 @@ internal sealed partial class DocumentsViewModel : ObservableObject, IDisposable
         _addin.Revit.Undo();
     }
 
-    [RelayCommand(CanExecute = nameof(IsSampleProjectOpen))]
+    [RelayCommand(CanExecute = nameof(HasActiveDocument))]
     private void Save()
     {
         _addin.Events.SaveDocument(_addin.Revit.Session.ShouldCancelSaves);
     }
 
-    [RelayCommand(CanExecute = nameof(IsSampleProjectOpen))]
+    [RelayCommand(CanExecute = nameof(HasActiveDocument))]
     private void Export()
     {
         _addin.Events.ExportView(_addin.Revit.Session.ShouldFailExports);
@@ -403,12 +353,7 @@ internal sealed partial class DocumentsViewModel : ObservableObject, IDisposable
         Refresh();
     }
 
-    private void OnRevitChanged(object? sender, EventArgs eventArgs)
-    {
-        _synchronizationContext.Post(_ => Refresh(), state: null);
-    }
-
-    private void OnRevitTransactionCommitted(object? sender, ModelTransaction transaction)
+    private void OnRevitChanged(object? sender, object eventArgs)
     {
         _synchronizationContext.Post(_ => Refresh(), state: null);
     }
@@ -416,7 +361,7 @@ internal sealed partial class DocumentsViewModel : ObservableObject, IDisposable
     private void Subscribe()
     {
         _addin.Revit.StateChanged += OnRevitChanged;
-        _addin.Revit.TransactionCommitted += OnRevitTransactionCommitted;
+        _addin.Revit.TransactionCommitted += OnRevitChanged;
         _addin.Selection.Changed += OnRevitChanged;
         _addin.Selection.PickChanged += OnRevitChanged;
     }
@@ -424,7 +369,7 @@ internal sealed partial class DocumentsViewModel : ObservableObject, IDisposable
     private void Unsubscribe()
     {
         _addin.Revit.StateChanged -= OnRevitChanged;
-        _addin.Revit.TransactionCommitted -= OnRevitTransactionCommitted;
+        _addin.Revit.TransactionCommitted -= OnRevitChanged;
         _addin.Selection.Changed -= OnRevitChanged;
         _addin.Selection.PickChanged -= OnRevitChanged;
     }
@@ -432,11 +377,9 @@ internal sealed partial class DocumentsViewModel : ObservableObject, IDisposable
     private void Refresh()
     {
         var session = _addin.Revit.Session;
-        ModelSize = _addin.Revit.ModelSize;
-        SampleProject.Update(session.Document, ModelSize, isActive: session.Document is not null && session.ActiveDocument == session.Document);
-        NewProject.Update(session.NewProject, ModelSize.Empty, _addin.Revit.IsNewProjectActive);
+        RefreshProjects(session);
 
-        var activeProject = SampleProject.IsActive ? SampleProject : NewProject.IsActive ? NewProject : null;
+        var activeProject = Projects.FirstOrDefault(static project => project.IsActive);
         Title = activeProject?.Name ?? "No open documents";
         StateText = activeProject switch
         {
@@ -445,11 +388,31 @@ internal sealed partial class DocumentsViewModel : ObservableObject, IDisposable
             _ => $"Active document, {activeProject.SizeText}"
         };
 
-        IsSampleProjectOpen = SampleProject.IsOpen;
-        HasDoors = _addin.Revit is { IsDocumentOpen: true, ModelSize: not ModelSize.Empty };
+        OnPropertyChanged(nameof(UnitsIndex));
+        HasDoors = activeProject is { Size: not ModelSize.Empty };
         RefreshSelection();
         LastChangeName = _addin.Revit.LastTransactionName;
         ActivePickKind = _addin.Selection.ActivePickKind;
+    }
+
+    private void RefreshProjects(SampleSession session)
+    {
+        var documents = session.Documents;
+
+        foreach (var closedProject in Projects.Where(project => !documents.Contains(project.Document)).ToArray())
+        {
+            Projects.Remove(closedProject);
+        }
+
+        foreach (var document in documents.Skip(Projects.Count))
+        {
+            Projects.Add(new ProjectViewModel(document));
+        }
+
+        foreach (var project in Projects)
+        {
+            project.IsActive = project.Document == session.ActiveDocument;
+        }
     }
 
     private void RefreshSelection()
@@ -458,7 +421,7 @@ internal sealed partial class DocumentsViewModel : ObservableObject, IDisposable
 
         var (options, selectedOption) = _addin.Revit.Run(() =>
         {
-            if (_addin.Revit.Session.Document is not { } document)
+            if (_addin.Revit.Session.ActiveDocument is not { } document)
             {
                 return ([EmptySelection], EmptySelection);
             }

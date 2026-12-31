@@ -26,6 +26,7 @@ using RevitLookup.Desktop.Inspector.Members;
 using RevitLookup.Desktop.Sessions;
 using RevitLookup.Desktop.Tests.Inspector.Details;
 using RevitLookup.Desktop.Windows;
+using RevitLookup.Playground.Revit.Model.Elements;
 using TUnit.Assertions.Enums;
 using TUnit.Core.Executors;
 
@@ -174,8 +175,9 @@ internal sealed class MemberCallTests
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-        desktop.Addin.Revit.IsNewProjectOpen = true;
-        var window = await OpenAsync(desktop, desktop.Walls[0], cancellationToken);
+        var wall = desktop.Walls[0];
+        var project = desktop.Addin.Revit.OpenDocument(ModelSize.Empty);
+        var window = await OpenAsync(desktop, wall, cancellationToken);
         var session = desktop.GetService<RevitSession>();
         session.Update(session.State with { Documents = [..session.State.Documents.Select(static document => document with { Name = "Project1" })] });
         desktop.Addin.Revit.Delay = TimeSpan.FromMilliseconds(delayMilliseconds);
@@ -195,7 +197,7 @@ internal sealed class MemberCallTests
         {
             await Assert.That(names).IsEquivalentTo(["Project1", "Project1 (2)"], CollectionOrdering.Matching);
             await Assert.That(selectedName).IsEqualTo("Project1");
-            await Assert.That(member.Call.Arguments[0].Argument).IsEqualTo(desktop.Addin.Revit.Session.NewProject!.Id);
+            await Assert.That(member.Call.Arguments[0].Argument).IsEqualTo(project.Id);
             await Assert.That(member.Member.State).IsEqualTo(MemberState.Evaluated);
         }
     }
@@ -211,17 +213,17 @@ internal sealed class MemberCallTests
         var name = field.SelectedItem;
 
         // Act
-        desktop.Addin.Revit.IsNewProjectOpen = true;
+        var project = desktop.Addin.Revit.OpenDocument(ModelSize.Empty);
         await window.WaitAsync(() => field.ItemCount == 2, cancellationToken);
         var nameAfterOpening = field.SelectedItem;
         field.SelectedIndex = 1;
-        desktop.Addin.Revit.IsNewProjectOpen = false;
+        desktop.Addin.Revit.CloseDocument(project);
         await window.WaitAsync(() => field.ItemCount == 1, cancellationToken);
 
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(name).IsEqualTo(desktop.Addin.Revit.Session.Document!.Name);
+            await Assert.That(name).IsEqualTo(desktop.Addin.Revit.Session.ActiveDocument!.Name);
             await Assert.That(nameAfterOpening).IsEqualTo(name);
             await Assert.That(field.SelectedItem).IsNull();
             await Assert.That(member.Call!.Arguments[0].Error).IsEqualTo("Revit closed the document. Select another one.");
@@ -297,7 +299,7 @@ internal sealed class MemberCallTests
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-        var window = await OpenAsync(desktop, desktop.Addin.Revit.Session.Document!.GetElements("Doors")[0], cancellationToken);
+        var window = await OpenAsync(desktop, desktop.Addin.Revit.Session.ActiveDocument!.GetElements("Doors")[0], cancellationToken);
 
         // Act
         var member = await SelectAsync(window, "Rotate", cancellationToken);
@@ -346,7 +348,7 @@ internal sealed class MemberCallTests
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-        var window = await OpenAsync(desktop, desktop.Addin.Revit.Session.Document!, cancellationToken);
+        var window = await OpenAsync(desktop, desktop.Addin.Revit.Session.ActiveDocument!, cancellationToken);
         var member = window.Members.Single(member => member.Declaration.Name == "GetElement" && member.Declaration.Parameters![0].Type == parameterType);
         member.Find();
         await window.WaitForDetailsAsync(cancellationToken);
