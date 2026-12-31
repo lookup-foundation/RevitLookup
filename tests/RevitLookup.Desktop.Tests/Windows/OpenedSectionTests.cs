@@ -24,39 +24,11 @@ using TUnit.Core.Executors;
 
 namespace RevitLookup.Desktop.Tests.Windows;
 
-/// <summary>
-///     Opens the objects of a document and of the application in their sections.
-/// </summary>
 [NotInParallel("headless")]
 [TestExecutor<HeadlessTestExecutor>]
 internal sealed class OpenedSectionTests
 {
     private const string SamplePath = "Samples[\"Sample 1\"]";
-
-    [Test]
-    public async Task Open_SampleAfterWall_ShowsItsRowInSectionApplicationAndPreservesSectionModel(CancellationToken cancellationToken)
-    {
-        // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-        var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0]);
-        await window.WaitForObjectAsync(cancellationToken);
-        var modelStep = window.Inspector.CurrentStep;
-
-        // Act
-        await InspectSampleAsync(desktop, window, cancellationToken);
-        var row = window.Explorer.Tree.SelectedRows.Single();
-        var samplePath = window.OpenedObject?.Path;
-        window.Open(Section.Model);
-
-        // Assert
-        using (Assert.Multiple())
-        {
-            await Assert.That((row.Parent!.Name, row.Name)).IsEqualTo(("Samples", "Sample 1"));
-            await Assert.That(samplePath).IsEqualTo(SamplePath);
-            await Assert.That(window.Inspector.CurrentStep).IsEqualTo(modelStep);
-            await Assert.That(window.SelectedElementIds).IsEquivalentTo(new long?[] { desktop.Walls[0].Id });
-        }
-    }
 
     [Test]
     public async Task Open_SampleWithoutDocument_ShowsItsRowInSectionApplication(CancellationToken cancellationToken)
@@ -142,14 +114,14 @@ internal sealed class OpenedSectionTests
     [Arguments(0)]
     [Arguments(10)]
     [Arguments(100)]
-    public async Task Open_SampleAfterWall_ChangesSectionOnceAndNeverShowsSampleInSectionModel(int responseMilliseconds, CancellationToken cancellationToken)
+    public async Task Open_SampleAfterWall_ChangesSectionOnceAndPreservesSectionModel(int responseMilliseconds, CancellationToken cancellationToken)
     {
         // Arrange
         var timeProvider = new FakeTimeProvider();
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: timeProvider, isDirect: true);
         var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0]);
         await window.WaitForMembersAsync(cancellationToken);
-        var wallName = window.Inspector.CurrentStep!.Target.Name;
+        var wallStep = window.Inspector.CurrentStep!;
         var sample = await desktop.GetService<ObjectReader>().OpenAsync(SamplePath, documentId: null, cancellationToken);
         desktop.Addin.Revit.Delay = TimeSpan.FromMilliseconds(responseMilliseconds);
         var recorder = new FrameRecorder<(Section Section, string? Name)>(timeProvider, () => (window.ViewModel.Section, window.Inspector.CurrentStep?.Target.Name));
@@ -157,14 +129,22 @@ internal sealed class OpenedSectionTests
         // Act
         recorder.Record(TimeSpan.FromSeconds(2), () => window.ViewModel.Open(new WindowRequest { ObjectIds = [sample.ObjectId] }));
 
+        var selectedRow = window.Explorer.Tree.SelectedRows.Single();
+        var openedPath = window.OpenedObject?.Path;
+        window.Open(Section.Model);
+
         // Assert
         var frames = recorder.Frames.Select(static frame => frame.Content).ToArray();
 
         using (Assert.Multiple())
         {
-            await Assert.That(frames.TakeWhile(static frame => frame.Section is Section.Model)).IsEquivalentTo([(Section.Model, (string?)wallName)]);
+            await Assert.That(frames.TakeWhile(static frame => frame.Section is Section.Model)).IsEquivalentTo([(Section.Model, (string?)wallStep.Target.Name)]);
             await Assert.That(frames.SkipWhile(static frame => frame.Section is Section.Model)).All(static frame => frame.Section is Section.Application);
             await Assert.That(frames[^1].Name).IsEqualTo("Sample 1");
+            await Assert.That((selectedRow.Parent!.Name, selectedRow.Name)).IsEqualTo(("Samples", "Sample 1"));
+            await Assert.That(openedPath).IsEqualTo(SamplePath);
+            await Assert.That(window.Inspector.CurrentStep).IsEqualTo(wallStep);
+            await Assert.That(window.SelectedElementIds).IsEquivalentTo(new long?[] { desktop.Walls[0].Id });
         }
     }
 

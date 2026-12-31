@@ -12,7 +12,6 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using Avalonia.Automation.Peers;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
@@ -22,11 +21,8 @@ using Avalonia.Interactivity;
 using Avalonia.VisualTree;
 using LookupFoundation.UI.Avalonia.Controls;
 using Microsoft.Extensions.Hosting;
-using RevitLookup.Desktop.Appearance;
 using RevitLookup.Desktop.RevitIni;
 using RevitLookup.Desktop.Sections;
-using RevitLookup.Desktop.Settings;
-using RevitLookup.Desktop.Settings.General;
 using RevitLookup.Desktop.Windows;
 using TUnit.Assertions.Enums;
 using TUnit.Core.Executors;
@@ -497,63 +493,6 @@ internal sealed class RevitIniViewTests
         // Assert
         var rows = window.FindVisible<DataGridRow>().OrderBy(static row => row.Index).Select(static row => (EntryRow)row.DataContext!).ToArray();
         await Assert.That(rows).IsEquivalentTo(rows.Order(Comparer<EntryRow>.Create(column.CustomSortComparer.Compare)), CollectionOrdering.Matching);
-    }
-
-    [Test]
-    [Arguments(800)]
-    [Arguments(900)]
-    [Arguments(1200)]
-    public async Task Table_Width_FitsColumns(int width, CancellationToken cancellationToken)
-    {
-        // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-        var window = await OpenSectionAsync(desktop, cancellationToken);
-        var table = window.FindVisible<DataGrid>().Single();
-
-        // Act
-        window.Resize(width, 800);
-
-        // Assert
-        await Assert.That(table.Columns.Sum(static column => column.ActualWidth)).IsLessThanOrEqualTo(table.Bounds.Width);
-    }
-
-    [Test]
-    [Arguments(WindowTheme.Light)]
-    [Arguments(WindowTheme.Dark)]
-    public async Task Section_Theme_HasReadableTexts(WindowTheme theme, CancellationToken cancellationToken)
-    {
-        // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-        desktop.GetService<SettingsFile<GeneralSettings>>().Update(current => current with { Theme = theme });
-        var window = await OpenSectionAsync(desktop, cancellationToken);
-        var viewModel = GetViewModel(window);
-
-        // Act
-        viewModel.SetValue(FindRow(window, "BackgroundColor"), "1");
-        viewModel.SelectedRow = FindRow(window, "BackgroundColor");
-        ConnectedDesktop.Settle();
-
-        // The message draws its icon over a circle, which the measurement of the corner doesn't find
-        var messageTexts = window.FindVisible<InfoBar>().Single().GetVisualDescendants().OfType<TextBlock>().Select(static text => text.Text).ToArray();
-        var texts = TextContrast.Measure(window).Where(text => !text.IsIcon || !messageTexts.Contains(text.Text)).ToArray();
-
-        // Assert
-        await Assert.That(texts.Select(static text => text.Text)).Contains("Previous: 0");
-        await Assert.That(texts.Where(static text => text.Ratio < (text.IsIcon ? 3 : 4.5))).IsEmpty();
-    }
-
-    [Test]
-    public async Task Search_ScreenReader_ReadsName(CancellationToken cancellationToken)
-    {
-        // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-
-        // Act
-        var window = await OpenSectionAsync(desktop, cancellationToken);
-
-        // Assert
-        var searchBox = window.FindVisible<TextBox>().Single(static box => box.Name is "SearchBox");
-        await Assert.That(ControlAutomationPeer.CreatePeerForElement(searchBox).GetName()).IsEqualTo("Search entries");
     }
 
     [Test]

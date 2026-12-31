@@ -32,7 +32,9 @@ internal sealed class ResponseTimeTests
     private readonly FakeTimeProvider _timeProvider = new();
 
     [Test]
-    public async Task ReadItems_BusyWindowAfterFirstResponse_DoublesPortion(CancellationToken cancellationToken)
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task ReadUnread_BusyWindowAfterFirstResponse_DoublesPortion(bool isSet, CancellationToken cancellationToken)
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider, isDirect: true);
@@ -41,23 +43,10 @@ internal sealed class ResponseTimeTests
         inspection.BusyTime = 2 * ObjectReader.PortionTime;
 
         // Act
-        await new ItemReader(desktop.GetService<ObjectReader>(), _timeProvider).ReadUnreadAsync(rows, cancellationToken);
-
-        // Assert
-        await Assert.That(GetPortions(inspection, rows)).IsEquivalentTo(DoubledPortions, CollectionOrdering.Matching);
-    }
-
-    [Test]
-    public async Task ReadSet_BusyWindowAfterFirstResponse_DoublesPortion(CancellationToken cancellationToken)
-    {
-        // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider, isDirect: true);
-        var rows = await CreateRowsAsync(desktop, cancellationToken);
-        var inspection = (DirectInspection)desktop.GetService<IInspection>();
-        inspection.BusyTime = 2 * ObjectReader.PortionTime;
-
-        // Act
-        await new ComparisonReader(desktop.GetService<ObjectReader>(), _timeProvider) { Comparison = new ObjectComparison(rows.Length) }.ReadUnreadAsync(rows, cancellationToken);
+        var objectReader = desktop.GetService<ObjectReader>();
+        await (isSet
+            ? new ComparisonReader(objectReader, _timeProvider) { Comparison = new ObjectComparison(rows.Length) }.ReadUnreadAsync(rows, cancellationToken)
+            : new ItemReader(objectReader, _timeProvider).ReadUnreadAsync(rows, cancellationToken));
 
         // Assert
         await Assert.That(GetPortions(inspection, rows)).IsEquivalentTo(DoubledPortions, CollectionOrdering.Matching);

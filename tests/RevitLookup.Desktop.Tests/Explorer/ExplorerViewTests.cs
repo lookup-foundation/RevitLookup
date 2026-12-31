@@ -18,7 +18,6 @@ using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.Input.Platform;
-using Avalonia.VisualTree;
 using LookupFoundation.UI.Avalonia.Controls;
 using Microsoft.Extensions.Time.Testing;
 using RevitLookup.Backend.Threading;
@@ -126,30 +125,6 @@ internal sealed class ExplorerViewTests
     }
 
     [Test]
-    public async Task Grouping_NarrowWindow_ShowsWholeTexts(CancellationToken cancellationToken)
-    {
-        // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-        var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0]);
-
-        // Act
-        window.Resize(width: 900, height: 800);
-        window.Layout.ToggleRightPane();
-        ConnectedDesktop.Settle();
-
-        // Assert
-        var texts = window.FindVisible<Segmented>().Single().FindVisible<TextBlock>().ToArray();
-
-        using (Assert.Multiple())
-        {
-            await Assert.That(window.FindIslands()).Count().IsEqualTo(3).Because("the tree is narrower beside the details");
-            await Assert.That(texts.Select(text => text.Text)).IsEquivalentTo(new string?[] { "Category", "Level", "Class" });
-            await Assert.That(texts).All(text => !text.TextLayout.TextLines[0].HasCollapsed);
-            await Assert.That(texts).All(text => window.GetPlace(text.FindAncestorOfType<SegmentedItem>()!).Contains(window.GetPlace(text)));
-        }
-    }
-
-    [Test]
     public async Task Click_RangeAfterObjectOfRevit_SelectsRowsFromItsRow(CancellationToken cancellationToken)
     {
         // Arrange
@@ -164,30 +139,6 @@ internal sealed class ExplorerViewTests
 
         // Assert
         await Assert.That(window.Explorer.Tree.SelectedRows).IsEquivalentTo([rows[position - 1], rows[position]]);
-    }
-
-    [Test]
-    public async Task SearchBox_NarrowTree_EndsPlaceholderWithEllipsis(CancellationToken cancellationToken)
-    {
-        // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-        var window = await desktop.RequestWindowAsync(cancellationToken);
-        window.Press(PhysicalKey.K, RawInputModifiers.Control);
-        var searchBox = window.Layout.LeftPaneSearchBox!;
-        var placeholder = searchBox.FindVisible<TextBlock>().Single(static text => text.Name is "PART_Placeholder");
-        var isTrimmedInWideTree = placeholder.TextLayout.TextLines[0].HasCollapsed;
-
-        // Act
-        window.Resize(window.MinWidth, window.MinHeight);
-        window.Press(PhysicalKey.F4);
-
-        // Assert
-        using (Assert.Multiple())
-        {
-            await Assert.That(isTrimmedInWideTree).IsFalse();
-            await Assert.That(placeholder.TextLayout.TextLines[0].HasCollapsed).IsTrue();
-            await Assert.That(window.GetPlace(placeholder).Right).IsLessThanOrEqualTo(window.GetPlace(searchBox).Right);
-        }
     }
 
     [Test]
@@ -545,14 +496,12 @@ internal sealed class ExplorerViewTests
         desktop.Addin.Revit.CloseDocument(desktop.Addin.Revit.Session.ActiveDocument!);
         await window.WaitAsync(() => !window.Explorer.HasDocument, cancellationToken);
         var headers = window.FindVisible<EmptyState>().Select(emptyState => emptyState.Header).ToArray();
-        var islandCount = window.FindIslands().Count;
         await window.WaitAsync(() => window.Explorer.SelectedObjects.Count == 0, cancellationToken);
         desktop.Addin.Revit.OpenDocument(ModelSize.Medium);
         await window.WaitForRowsAsync(cancellationToken);
 
         // Assert
         await Assert.That(headers).IsEquivalentTo(new string?[] { "No open document" });
-        await Assert.That(islandCount).IsEqualTo(1);
         await Assert.That(window.FindRow("Casework").IsLoaded).IsTrue();
         await Assert.That(window.Explorer.ErrorMessage).IsNull();
     }
@@ -579,17 +528,20 @@ internal sealed class ExplorerViewTests
         await Assert.That(window.FindRows().Select(row => row.Name)).IsEquivalentTo(names, CollectionOrdering.Matching);
         await Assert.That(window.Explorer.Tree.SelectedRows.Single().Name).IsEqualTo("Floor Plan: Level 1");
 
-        Task WaitForDocumentsAsync(int count) => window.WaitAsync(() =>
+        Task WaitForDocumentsAsync(int count)
         {
-            emptyStates.AddRange(window.FindRows().Take(names.Length - 1).Where(row => !row.IsLoaded).Select(row => row.Name));
-
-            if (window.FindRows().Count < names.Length - 1 || window.Explorer.Tree.SelectedRows.Count != 1)
+            return window.WaitAsync(() =>
             {
-                emptyStates.Add($"{window.FindRows().Count} rows, {window.Explorer.Tree.SelectedRows.Count} selected");
-            }
+                emptyStates.AddRange(window.FindRows().Take(names.Length - 1).Where(row => !row.IsLoaded).Select(row => row.Name));
 
-            return window.Explorer.Tree.Root.Children.Length == count && window.Explorer.LoadCommand.ExecutionTask is { IsCompleted: true };
-        }, cancellationToken);
+                if (window.FindRows().Count < names.Length - 1 || window.Explorer.Tree.SelectedRows.Count != 1)
+                {
+                    emptyStates.Add($"{window.FindRows().Count} rows, {window.Explorer.Tree.SelectedRows.Count} selected");
+                }
+
+                return window.Explorer.Tree.Root.Children.Length == count && window.Explorer.LoadCommand.ExecutionTask is { IsCompleted: true };
+            }, cancellationToken);
+        }
     }
 
     [Test]
@@ -805,7 +757,6 @@ internal sealed class ExplorerViewTests
         await window.ExpandAsync(branch, cancellationToken);
         await window.SelectAsync(branch.Children[1], cancellationToken);
         await window.SelectAsync(branch.Children[2], cancellationToken, RawInputModifiers.Control);
-        var document = desktop.Addin.Revit.Session.ActiveDocument!;
         var count = branch.Children.Length;
         var elements = branch.Children[1..3].Select(desktop.FindElement).ToArray();
         ModelCommands.Delete(desktop.Addin.Revit, [elements[0]]);

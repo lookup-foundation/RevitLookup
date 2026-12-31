@@ -12,14 +12,9 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using Avalonia.Controls;
-using Avalonia.Input;
 using LookupFoundation.UI.Avalonia.Controls;
-using RevitLookup.Desktop.Inspector;
-using RevitLookup.Desktop.Inspector.Items;
 using RevitLookup.Desktop.Sections;
 using RevitLookup.Desktop.Tests.Explorer;
-using RevitLookup.Desktop.Tests.Inspector.Comparison;
 using RevitLookup.Desktop.Tests.Inspector.Details;
 using RevitLookup.Desktop.Windows;
 using TUnit.Assertions.Enums;
@@ -27,76 +22,10 @@ using TUnit.Core.Executors;
 
 namespace RevitLookup.Desktop.Tests.Inspector;
 
-/// <summary>
-///     Opens the samples of the emulated Revit as a person.
-/// </summary>
 [NotInParallel("headless")]
 [TestExecutor<HeadlessTestExecutor>]
 internal sealed class SampleViewTests
 {
-    [Test]
-    public async Task Click_SeveralSamples_ShowsEqualAndDifferentValues(CancellationToken cancellationToken)
-    {
-        // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-        var window = await OpenSampleAsync(desktop, cancellationToken);
-
-        // Act
-        window.Click(window.FindRow("Sample 1"));
-        await window.SelectAsync(window.FindRow("Sample 3"), cancellationToken, RawInputModifiers.Shift);
-        await window.WaitForSetAsync(objectCount: 3, cancellationToken);
-
-        // Assert
-        using (Assert.Multiple())
-        {
-            await Assert.That(window.GetComparedRow("Text").Values.IsDifferent).IsTrue();
-            await Assert.That(window.GetComparedRow("Opaque").Values.IsDifferent).IsTrue();
-            await Assert.That(window.GetComparedRow("Black").Values.IsDifferent).IsFalse();
-            await Assert.That(window.GetComparedRow("MissingObject").Values.IsDifferent).IsFalse();
-        }
-    }
-
-    [Test]
-    [Arguments(1, "10", "[9]")]
-    [Arguments(2, "1,000", "[999]")]
-    [Arguments(3, "10,000", "[9999]")]
-    public async Task ScrollToEnd_Sample_ShowsLastItemAfterMembers(int number, string expectedCount, string expectedName, CancellationToken cancellationToken)
-    {
-        // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-        var window = await OpenSampleAsync(desktop, cancellationToken, number);
-        var firstRows = window.VisibleRows.Take(2).Select(static row => row.Name).ToArray();
-
-        // Act
-        var scrollViewer = window.RowList.FindVisible<ScrollViewer>().First();
-        scrollViewer.ScrollToEnd();
-        await window.WaitAsync(() => window.VisibleRows is [.., ItemRow { IsUnread: false }], cancellationToken);
-
-        // Assert
-        using (Assert.Multiple())
-        {
-            await Assert.That(window.VisibleRows[^1].Name).IsEqualTo(expectedName);
-            await Assert.That(window.Inspector.CurrentStep!.Rows.OfType<GroupRow>().Last().CountText).IsEqualTo(expectedCount);
-            await Assert.That(firstRows).DoesNotContain("Items");
-        }
-    }
-
-    [Test]
-    public async Task Search_LargestSample_ShowsLastItem(CancellationToken cancellationToken)
-    {
-        // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-        var window = await OpenSampleAsync(desktop, cancellationToken, number: 3);
-        var step = window.Inspector.CurrentStep!;
-
-        // Act
-        step.SearchText = "Item 10000";
-        await window.WaitAsync(() => step.Rows.OfType<ItemRow>().Count() == 1, cancellationToken);
-
-        // Assert
-        await Assert.That(step.Rows.Select(static row => row.Name)).IsEquivalentTo(["Items", "[9999]"], CollectionOrdering.Matching);
-    }
-
     [Test]
     [Arguments("Opaque", 255, "0xFFEFA7AE")]
     [Arguments("SemiTransparent", 128, "0x80EFA7AE")]

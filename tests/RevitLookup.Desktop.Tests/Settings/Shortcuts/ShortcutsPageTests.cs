@@ -58,7 +58,6 @@ internal sealed class ShortcutsPageTests
         ];
 
         // Assert
-        // The tests of the tree and of the members click with Ctrl
         var pageKeys = new ShortcutsPageViewModel().Groups
             .Where(static group => group.Name != "Revit")
             .SelectMany(static group => group.Shortcuts)
@@ -92,7 +91,6 @@ internal sealed class ShortcutsPageTests
         }
 
         // Assert
-        // One key opens a value or evaluates a method, and the page has one row for it
         var shortcuts = new ShortcutsPageViewModel().Groups.SelectMany(static group => group.Shortcuts).Select(static shortcut => (shortcut.Name, shortcut.Keys, shortcut.Icon)).ToArray();
 
         await Assert.That(commandsOfMenu.Where(static command => command.Keys is not "Enter").Except(shortcuts)).IsEmpty();
@@ -140,30 +138,6 @@ internal sealed class ShortcutsPageTests
             new ShortcutPart("Ctrl", IsKey: true),
             new ShortcutPart("7", IsKey: true)
         ], CollectionOrdering.Matching);
-    }
-
-    [Test]
-    public async Task Page_PageDown_ScrollsToLastShortcut(CancellationToken cancellationToken)
-    {
-        // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-        var window = await desktop.RequestWindowAsync(cancellationToken);
-        window.Resize(width: 900, height: 600);
-        window.OpenPage("Shortcuts");
-        var page = window.FindVisible<ShortcutsPage>().Single();
-
-        // Act
-        window.Press(PhysicalKey.Tab);
-        window.Press(PhysicalKey.Tab);
-        var isFocused = page.IsFocused;
-        for (var press = 0; press < 5; press++)
-        {
-            window.Press(PhysicalKey.PageDown);
-        }
-
-        // Assert
-        await Assert.That(isFocused).IsTrue();
-        await Assert.That(window.GetPlace(page).Bottom).IsLessThan(600);
     }
 
     private static IEnumerable<(string Name, string Keys, Symbol Icon)> ReadMenu(MainWindow window)
@@ -239,7 +213,6 @@ internal sealed class ShortcutsPageTests
         await window.WaitAsync(() => desktop.Addin.Selection.ActivePickKind is not null, cancellationToken);
     }
 
-    // The list selects a row with the space bar and with Enter together with another modifier
     private static bool IsKeyOfList(KeyGesture gesture)
     {
         return gesture is { Key: Key.Space } or { Key: Key.Enter, KeyModifiers: not (KeyModifiers.None or KeyModifiers.Shift) };

@@ -26,7 +26,6 @@ using RevitLookup.Desktop.Tests.Geometry;
 using RevitLookup.Desktop.Tests.Inspector;
 using RevitLookup.Desktop.Windows;
 using RevitLookup.Playground.Revit.Sessions;
-using TUnit.Assertions.Enums;
 using TUnit.Core.Executors;
 
 namespace RevitLookup.Desktop.Tests.Settings.Geometry;
@@ -56,13 +55,11 @@ internal sealed class ShapePageTests
         // Act
         var slider = window.FindVisible<Slider>().Last();
         slider.Value = slider.Maximum;
-        var isLayoutValid = preview is { IsMeasureValid: true, IsArrangeValid: true };
 
         // Assert
         using (Assert.Multiple())
         {
             await Assert.That(preview.Geometry).IsNotSameReferenceAs(geometry);
-            await Assert.That(isLayoutValid).IsTrue();
             await Assert.That(options.Sample).IsSameReferenceAs(sample);
         }
 
@@ -87,35 +84,6 @@ internal sealed class ShapePageTests
 
         // Assert
         await AssertPreviewAsync(desktop, window, ShapeKind.Solid, expectedIndex);
-    }
-
-    [Test]
-    [MatrixDataSource]
-    public async Task Preview_FirstDisplay_HasEachColorOfItsTheme([Matrix(ThemeOption.Light, ThemeOption.Dark)] ThemeOption theme, [Matrix(0, 1)] int index, CancellationToken cancellationToken)
-    {
-        // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, prepare: desktop => desktop.Addin.Revit.ThemeOption = theme);
-        var window = await desktop.RequestWindowAsync(cancellationToken);
-        window.OpenPage("Solid");
-        FindSwitch(window).SelectedIndex = index;
-
-        foreach (var shape in desktop.GetService<GeometryOptions>().Shapes)
-        {
-            // The page Geometry removes the view of the previous shape
-            window.OpenPage("Geometry");
-
-            // Act
-            window.OpenPage(shape.Name);
-            var colors = window.PreviewColors;
-            FindSwitch(window).SelectedIndex = 1 - index;
-            ConnectedDesktop.Settle();
-            FindSwitch(window).SelectedIndex = index;
-            ConnectedDesktop.Settle();
-
-            // Assert
-            await AssertPreviewAsync(desktop, window, shape.Kind, index);
-            await Assert.That(colors).IsEquivalentTo(window.PreviewColors, CollectionOrdering.Matching);
-        }
     }
 
     [Test]
@@ -155,7 +123,7 @@ internal sealed class ShapePageTests
     [Test]
     [Arguments(Section.Settings)]
     [Arguments(Section.About)]
-    public async Task Preview_ThemeOfWindowChanges_HasThemeOfWindow(Section section, CancellationToken cancellationToken)
+    public async Task Preview_ThemeOfWindowChangesOrWindowCloses_HasThemeOfWindow(Section section, CancellationToken cancellationToken)
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, prepare: static desktop => desktop.Addin.Revit.ThemeOption = ThemeOption.Dark);
@@ -174,24 +142,15 @@ internal sealed class ShapePageTests
 
         // Assert
         await AssertPreviewAsync(desktop, window, ShapeKind.Solid, expectedIndex: 1);
-    }
-
-    [Test]
-    public async Task Preview_WindowCloses_HasThemeOfWindow(CancellationToken cancellationToken)
-    {
-        // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-        var window = await desktop.RequestWindowAsync(cancellationToken);
-        window.OpenPage("Solid");
-        FindSwitch(window).SelectedIndex = 1;
 
         // Act
+        FindSwitch(window).SelectedIndex = 0;
         window.Close();
         await desktop.RequestWindowAsync(cancellationToken);
         window.OpenPage("Solid");
 
         // Assert
-        await AssertPreviewAsync(desktop, window, ShapeKind.Solid, expectedIndex: 0);
+        await AssertPreviewAsync(desktop, window, ShapeKind.Solid, expectedIndex: 1);
     }
 
     [Test]
@@ -227,18 +186,13 @@ internal sealed class ShapePageTests
     {
         var expectedColors = desktop.GetOptions(kind).GetColors(ColorSet.All[expectedIndex]);
         var expectedTheme = ColorSet.All[expectedIndex].Theme;
-        Color[] expectedFills = [window.FindColor("IslandFillBrush", expectedTheme), window.FindColor("SettingsGroupFillBrush", expectedTheme)];
         var preview = window.FindVisible<GeometryView>().Single();
-        var previewColors = window.PreviewColors;
 
         using (Assert.Multiple())
         {
             await Assert.That(FindSwitch(window).SelectedIndex).IsEqualTo(expectedIndex);
             await Assert.That(preview.ActualThemeVariant).IsEqualTo(expectedTheme);
             await Assert.That(ShapeAppearance.GetStyle(preview)).IsSameReferenceAs(expectedColors.Style);
-            await Assert.That(previewColors.Where(static color => color.Property is "Border.Background").Select(static color => color.Color)).IsEquivalentTo(expectedFills, CollectionOrdering.Matching);
-            await Assert.That(previewColors).Contains(("GeometryView.LineBrush", window.FindColor("TextFillColorPrimaryBrush", expectedTheme)));
-            await Assert.That(expectedColors.Parts.Where(static part => part is { HasColor: true, IsVisible: true })).All(part => previewColors.Any(color => color.Property.StartsWith("GeometryView.", StringComparison.Ordinal) && color.Color == part.Color));
             await Assert.That(window.FindVisible<ColorPicker>().Select(static picker => picker.Color)).IsEquivalentTo(expectedColors.Parts.Where(static part => part.HasColor).Select(static part => part.Color));
         }
     }

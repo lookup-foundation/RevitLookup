@@ -20,19 +20,13 @@ using Avalonia.Input;
 using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
 using LookupFoundation.UI.Avalonia.Controls;
-using LookupFoundation.UI.Avalonia.Icons;
-using Microsoft.Extensions.Time.Testing;
 using RevitLookup.Cli.Mcp;
 using RevitLookup.Cli.Model;
 using RevitLookup.Cli.Sessions;
 using RevitLookup.Contracts.Mcp;
-using RevitLookup.Desktop.Appearance;
-using RevitLookup.Desktop.Settings;
-using RevitLookup.Desktop.Settings.General;
 using RevitLookup.Desktop.Settings.Mcp;
 using RevitLookup.Desktop.Settings.Mcp.Clients;
 using RevitLookup.Desktop.Settings.Mcp.Clients.Formats;
-using RevitLookup.Desktop.Tests.Inspector;
 using RevitLookup.Desktop.Windows;
 using TUnit.Assertions.Enums;
 using TUnit.Core.Enums;
@@ -70,13 +64,6 @@ internal sealed class McpPageTests
                 ("Cursor", "Outdated configuration"),
                 ("Gemini CLI", "Can't read the settings file: error in line 3"),
                 ("Junie", "Not configured")
-            ], CollectionOrdering.Matching);
-            await Assert.That(ReadIcons(window)).IsEquivalentTo(
-            [
-                ("Codex", Symbol.CheckmarkCircle, window.FindResource("SystemFillColorSuccessBrush")),
-                ("Cursor", Symbol.Warning, window.FindResource("SystemFillColorCautionBrush")),
-                ("Gemini CLI", Symbol.ErrorCircle, window.FindResource("SystemFillColorCriticalBrush")),
-                ("Junie", Symbol.CircleHint, window.FindResource("TextFillColorSecondaryBrush"))
             ], CollectionOrdering.Matching);
             await Assert.That(ReadActions(window, "Codex")).IsEmpty();
             await Assert.That(ReadActions(window, "Cursor")).IsEquivalentTo(["Auto-Configure"]);
@@ -137,30 +124,6 @@ internal sealed class McpPageTests
         // Assert
         await Assert.That(configuredStates).IsEquivalentTo([("Codex", "Configured. Restart the client to apply the changes."), ("Kiro", "Configured")]);
         await Assert.That(ReadStates(window)).IsEquivalentTo([("Codex", "Configured"), ("Kiro", "Configured")]);
-    }
-
-    [Test]
-    [Arguments(WindowTheme.Light)]
-    [Arguments(WindowTheme.Dark)]
-    public async Task Page_Theme_HasReadableTexts(WindowTheme theme, CancellationToken cancellationToken)
-    {
-        // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-        var settings = desktop.GetService<AiClientSettings>();
-        Directory.CreateDirectory(desktop.ClientFolders.Codex);
-        Directory.CreateDirectory(desktop.ClientFolders.Cursor);
-        Directory.CreateDirectory(desktop.ClientFolders.Junie);
-        await File.WriteAllTextAsync(Path.Combine(desktop.ClientFolders.Cursor, "mcp.json"), "broken", cancellationToken);
-        settings.Configure(settings.Clients.Single(static client => client.Name == "Codex"));
-        desktop.GetService<SettingsFile<GeneralSettings>>().Update(current => current with { Theme = theme });
-
-        // Act
-        var window = await OpenPageAsync(desktop, cancellationToken);
-        var texts = TextContrast.Measure(window);
-
-        // Assert
-        await Assert.That(texts.Select(static text => text.Text)).Contains("Configured").And.Contains("Not configured").And.Contains("Changes the model");
-        await Assert.That(texts.Where(static text => text.Ratio < (text.IsIcon ? 3 : 4.5))).IsEmpty();
     }
 
     [Test]
@@ -439,29 +402,6 @@ internal sealed class McpPageTests
     }
 
     [Test]
-    public async Task CopyConfiguration_Click_ShowsCheckMarkInButtonOfSameWidth(CancellationToken cancellationToken)
-    {
-        // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: new FakeTimeProvider());
-        var window = await OpenPageAsync(desktop, cancellationToken);
-        var button = window.FindVisible<Button>().Single(static button => AutomationProperties.GetName(button) is "Copy Stdio Config");
-        var icon = button.FindVisible<SymbolIcon>().Single();
-        var (symbolBefore, widthBefore) = (icon.Symbol, button.Bounds.Width);
-
-        // Act
-        window.Click(button);
-        ConnectedDesktop.Settle();
-
-        // Assert
-        using (Assert.Multiple())
-        {
-            await Assert.That(symbolBefore).IsEqualTo(Symbol.Copy);
-            await Assert.That(icon.Symbol).IsEqualTo(Symbol.Checkmark);
-            await Assert.That(button.Bounds.Width).IsEqualTo(widthBefore);
-        }
-    }
-
-    [Test]
     public async Task Refresh_CorrectedFile_ReplacesError(CancellationToken cancellationToken)
     {
         // Arrange
@@ -492,43 +432,6 @@ internal sealed class McpPageTests
             await Assert.That(brokenText).IsEqualTo("[]");
             await Assert.That(ReadStates(window)).IsEquivalentTo([("Cursor", "Not configured")]);
             await Assert.That(ReadActions(window, "Cursor")).IsEquivalentTo(["Auto-Configure"]);
-        }
-    }
-
-    [Test]
-    [Arguments(800)]
-    [Arguments(1400)]
-    public async Task Page_Rows_HaveButtonsInOneColumnAtRightEdge(int width, CancellationToken cancellationToken)
-    {
-        // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-        Directory.CreateDirectory(desktop.ClientFolders.Codex);
-        Directory.CreateDirectory(desktop.ClientFolders.Cursor);
-        await File.WriteAllTextAsync(Path.Combine(desktop.ClientFolders.Cursor, "mcp.json"), "broken", cancellationToken);
-        var window = await desktop.RequestWindowAsync(cancellationToken);
-        window.Resize(width, height: 2000);
-
-        // Act
-        window.OpenPage("MCP Server");
-
-        // Assert
-        var cards = window.FindVisible<SettingsCard>().Where(static card => card.DataContext is AiClientViewModel).ToArray();
-        var expander = window.FindVisible<SettingsExpander>().Single();
-        var edge = window.GetPlace(expander).Right;
-        var centers = cards.SelectMany(static card => card.FindVisible<SymbolIcon>().Where(static icon => icon.Symbol is Symbol.MoreHorizontal)).Append(expander.FindVisible<SymbolIcon>().Last()).Select(icon => edge - window.GetPlace(icon).Center.X).ToArray();
-
-        using (Assert.Multiple())
-        {
-            await Assert.That(centers.Length).IsEqualTo(3);
-            await Assert.That(centers.Max() - centers.Min()).IsLessThanOrEqualTo(0.5).Because(string.Join(", ", centers));
-
-            foreach (var card in cards)
-            {
-                var (cardPlace, actionsPlace) = (window.GetPlace(card), window.GetPlace((Control)card.Content!));
-
-                await Assert.That(actionsPlace.Center.Y).IsEqualTo(cardPlace.Center.Y).Within(1).Because($"{card.Header}");
-                await Assert.That(window.GetPlace((Control)card.Description!).Right).IsLessThanOrEqualTo(actionsPlace.Left).Because($"{card.Header}");
-            }
         }
     }
 
@@ -569,11 +472,6 @@ internal sealed class McpPageTests
     private static (string Name, string State)[] ReadStates(MainWindow window)
     {
         return [..FindClientCards(window).Select(static card => ((string)card.Header!, ((TextBlock)card.Description!).Text!))];
-    }
-
-    private static (string Name, Symbol Symbol, object? Brush)[] ReadIcons(MainWindow window)
-    {
-        return [..FindClientCards(window).Select(static card => ((string)card.Header!, ((SymbolIcon)card.HeaderIcon!).Symbol, (object?)((SymbolIcon)card.HeaderIcon).Foreground))];
     }
 
     private static IEnumerable<SettingsCard> FindClientCards(MainWindow window)

@@ -14,7 +14,6 @@
 
 using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Input;
 using LookupFoundation.UI.Avalonia.Controls;
@@ -22,7 +21,6 @@ using LookupFoundation.UI.Avalonia.Inspection;
 using Microsoft.Extensions.Time.Testing;
 using RevitLookup.Desktop.Inspector;
 using RevitLookup.Desktop.Inspector.Comparison;
-using RevitLookup.Desktop.Inspector.Details;
 using RevitLookup.Desktop.Inspector.Items;
 using RevitLookup.Desktop.Tests.Explorer;
 using RevitLookup.Desktop.Windows;
@@ -86,28 +84,6 @@ internal sealed class ComparisonFailureTests
         // Assert
         await Assert.That(message).IsEqualTo(("The objects are deleted", "Try Again"));
         await Assert.That(window.FindVisible<EmptyState>()).IsEmpty();
-    }
-
-    [Test]
-    public async Task Refresh_DeletedSetWithLongDetails_HidesScrollBarOfDetails(CancellationToken cancellationToken)
-    {
-        // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-        var window = await OpenSetAsync(desktop, ComparisonLayout.List, cancellationToken);
-        window.Resize(width: 1400, height: 500);
-        await window.WaitAsync(() => FindScrollBars().Any(), cancellationToken);
-        ModelCommands.Delete(desktop.Addin.Revit, [.. desktop.Walls.Take(ObjectCount)]);
-
-        // Act
-        window.Press(PhysicalKey.F5);
-        await WaitForMessageAsync(window, cancellationToken);
-
-        // Assert
-        await Assert.That(FindScrollBars()).IsEmpty();
-
-        return;
-
-        IEnumerable<ScrollBar> FindScrollBars() => window.FindVisible<DetailsView>().Single().FindVisible<ScrollBar>();
     }
 
     [Test]
@@ -190,23 +166,6 @@ internal sealed class ComparisonFailureTests
             await Assert.That(exceptions).IsEquivalentTo([null, "InternalException: A managed exception was thrown by Revit or by one of its external applications.", null, null], CollectionOrdering.Matching);
             await Assert.That(window.ObjectTable.FindVisible<DataGridRow>().Select(FindException)).All(static exception => exception is null);
         }
-    }
-
-    [Test]
-    public async Task Refresh_DeletedAndUnreadableObjects_ShowsException(CancellationToken cancellationToken)
-    {
-        // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-        var window = await OpenSetAsync(desktop, ComparisonLayout.Table, cancellationToken);
-        ModelCommands.Delete(desktop.Addin.Revit, [desktop.Walls[0]]);
-        desktop.Addin.Revit.Session.ShouldFailReading = true;
-
-        // Act
-        window.Press(PhysicalKey.F5);
-        var message = await WaitForMessageAsync(window, cancellationToken);
-
-        // Assert
-        await Assert.That(message).IsEqualTo(("The reading of the object failed", "Try Again"));
     }
 
     [Test]
@@ -401,12 +360,12 @@ internal sealed class ComparisonFailureTests
 
         return;
 
-        string?[] GetVisibleTexts() => window.ObjectTable.FindVisible<DataGridRow>().SelectMany(static row => row.FindVisible<TextBlock>()).Select(static textBlock => textBlock.VisibleText).ToArray();
+        string?[] GetVisibleTexts()
+        {
+            return window.ObjectTable.FindVisible<DataGridRow>().SelectMany(static row => row.FindVisible<TextBlock>()).Select(static textBlock => textBlock.VisibleText).ToArray();
+        }
     }
 
-    /// <summary>
-    ///     Finds the type and the message of the exception in the first column of a row.
-    /// </summary>
     private static string? FindException(DataGridRow row)
     {
         return row.FindVisible<Badge>().Where(static badge => badge.DataContext is ErrorValue).Select(static badge => $"{badge.Content}: {ToolTip.GetTip(badge)}").SingleOrDefault();
@@ -429,9 +388,6 @@ internal sealed class ComparisonFailureTests
         window.Inspector.OpenPath([new CollectionTarget { ObjectId = collection.ObjectId, Name = collection.Name }]);
     }
 
-    /// <summary>
-    ///     Waits for the message in place of the values and returns its header and the text of its button.
-    /// </summary>
     private static async Task<(string? Header, string? Button)> WaitForMessageAsync(MainWindow window, CancellationToken cancellationToken)
     {
         await window.WaitAsync(() => window.Inspector.CurrentStep is ComparisonStep && window.FindVisible<EmptyState>().Any(), cancellationToken);

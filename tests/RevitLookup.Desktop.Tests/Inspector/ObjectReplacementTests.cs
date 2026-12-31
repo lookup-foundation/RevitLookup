@@ -16,6 +16,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using LookupFoundation.UI.Avalonia.Controls;
 using Microsoft.Extensions.Time.Testing;
+using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Desktop.Copying;
 using RevitLookup.Desktop.Inspector;
@@ -38,50 +39,6 @@ namespace RevitLookup.Desktop.Tests.Inspector;
 internal sealed class ObjectReplacementTests
 {
     private readonly FakeTimeProvider _timeProvider = new();
-
-    [Test]
-    [Arguments("Walls")]
-    [Arguments("Levels")]
-    public async Task Follow_NextObject_ShowsNoEmptyContent(string category, CancellationToken cancellationToken)
-    {
-        // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider);
-        var window = await OpenWallAsync(desktop, cancellationToken);
-        using var recorder = new ContentRecorder(window.Inspector, window.OpenProfiler());
-        var nextElement = desktop.Addin.Revit.Session.ActiveDocument!.GetElements(category)[1];
-
-        // Act
-        desktop.Addin.Selection.Select([nextElement]);
-        await window.WaitAsync(() => window.SelectedElementIds.SequenceEqual([nextElement.Id]), cancellationToken);
-        await window.WaitForMembersAsync(cancellationToken);
-
-        // Assert
-        await AssertCompleteAsync(recorder);
-        await Assert.That(window.Inspector.CurrentStep!.Target.Name).EndsWith($"{nextElement.Id}");
-    }
-
-    [Test]
-    public async Task Select_NextRowOfTree_ShowsNoEmptyContent(CancellationToken cancellationToken)
-    {
-        // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider);
-        var window = await desktop.RequestWindowAsync(cancellationToken);
-        window.Resize(width: 1400, height: 1100);
-        await window.WaitForRowsAsync(cancellationToken);
-        var branch = window.FindRow("Levels");
-        await window.ExpandAsync(branch, cancellationToken);
-        await window.SelectAsync(branch.Children[0], cancellationToken);
-        await WaitForContentAsync(window, cancellationToken);
-        using var recorder = new ContentRecorder(window.Inspector, window.OpenProfiler());
-
-        // Act
-        await window.SelectAsync(branch.Children[1], cancellationToken);
-        await window.WaitForMembersAsync(cancellationToken);
-
-        // Assert
-        await AssertCompleteAsync(recorder);
-        await Assert.That(window.OpenedObject!.Name).IsEqualTo(branch.Children[1].Name);
-    }
 
     [Test]
     public async Task IsFindingRows_OpenObject_ReadsHiddenMembersAfterTree(CancellationToken cancellationToken)
@@ -124,26 +81,7 @@ internal sealed class ObjectReplacementTests
     }
 
     [Test]
-    public async Task Open_ValueAndReturn_ShowsNoEmptyContent(CancellationToken cancellationToken)
-    {
-        // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider);
-        var window = await OpenWallAsync(desktop, cancellationToken);
-        using var recorder = new ContentRecorder(window.Inspector, window.OpenProfiler());
-
-        // Act
-        window.GetMember("WallType").OpenCommand.Execute(null);
-        await window.WaitForMembersAsync(cancellationToken);
-        window.Inspector.GoBackCommand.Execute(null);
-        await window.WaitForMembersAsync(cancellationToken);
-
-        // Assert
-        await AssertCompleteAsync(recorder);
-        await Assert.That(recorder.Contents.Select(content => content.Step).Distinct()).IsEquivalentTo(["WallType", $"Wall {desktop.Walls[0].Id}"]);
-    }
-
-    [Test]
-    public async Task Open_ParametersAndReturn_ShowsNoEmptyContent(CancellationToken cancellationToken)
+    public async Task Open_ValueOrParametersAndReturn_ShowsNoEmptyContent(CancellationToken cancellationToken)
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider);
@@ -153,14 +91,21 @@ internal sealed class ObjectReplacementTests
         window.Inspector.PropertyChanged += (_, _) => hasItems |= window.Inspector.CurrentStep is ItemsStep;
 
         // Act
+        window.GetMember("WallType").OpenCommand.Execute(null);
+        await window.WaitForMembersAsync(cancellationToken);
+        window.Inspector.GoBackCommand.Execute(null);
+        await window.WaitForMembersAsync(cancellationToken);
         await window.OpenParametersAsync(cancellationToken);
         window.Inspector.GoBackCommand.Execute(null);
         await window.WaitForMembersAsync(cancellationToken);
 
         // Assert
-        await AssertCompleteAsync(recorder);
-        await Assert.That(recorder.Contents.Select(content => content.Step).Distinct()).IsEquivalentTo(["Parameters (29)", $"Wall {desktop.Walls[0].Id}"]);
-        await Assert.That(hasItems).IsFalse().Because("the window knows the parameters before the previous list closes");
+        using (Assert.Multiple())
+        {
+            await Assert.That(recorder.Contents.Where(content => !content.IsComplete)).IsEmpty();
+            await Assert.That(recorder.Contents.Select(content => content.Step).Distinct()).IsEquivalentTo(["WallType", $"Wall {desktop.Walls[0].Id}", "Parameters (29)"]);
+            await Assert.That(hasItems).IsFalse().Because("the window knows the parameters before the previous list closes");
+        }
     }
 
     [Test]
@@ -492,7 +437,8 @@ internal sealed class ObjectReplacementTests
     public async Task Refresh_CollectionWithoutTexts_ShowsNextObjectsAfterDelay(CancellationToken cancellationToken)
     {
         // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider);
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider, isDirect: true);
+        var inspection = (DirectInspection)desktop.GetService<IInspection>();
         var items = desktop.Walls.Take(3).ToList();
         var window = await OpenItemsAsync(desktop, items, cancellationToken);
         var step = window.Inspector.CurrentStep!;
@@ -502,10 +448,10 @@ internal sealed class ObjectReplacementTests
         items.RemoveAt(0);
         window.Inspector.RefreshCommand.Execute(null);
         ConnectedDesktop.Settle();
-        var requestCount = desktop.Requests!.Count("inspection/describe");
+        var requestCount = inspection.DescribedObjects.Count;
         await window.WaitAsync(() =>
         {
-            var isDescribingItems = desktop.Requests.Count("inspection/describe") > requestCount;
+            var isDescribingItems = inspection.DescribedObjects.Count > requestCount;
             _timeProvider.Advance(isDescribingItems ? TimeSpan.Zero : TimeSpan.FromSeconds(1));
 
             return isDescribingItems;
@@ -546,14 +492,13 @@ internal sealed class ObjectReplacementTests
     {
         var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0]);
         window.Resize(width: 1400, height: 860);
-        await WaitForContentAsync(window, cancellationToken);
+        await window.WaitForMembersAsync(cancellationToken);
+        _timeProvider.Advance(DetailsViewModel.RequestDelay);
+        await window.WaitForDetailsAsync(cancellationToken);
 
         return window;
     }
 
-    /// <summary>
-    ///     Opens an object that contains the specified items during each request.
-    /// </summary>
     private static async Task<MainWindow> OpenItemsAsync(ConnectedDesktop desktop, IReadOnlyList<SampleElement> items, CancellationToken cancellationToken)
     {
         var window = await desktop.RequestWindowAsync(cancellationToken, new ItemSource(() => items));
@@ -566,18 +511,5 @@ internal sealed class ObjectReplacementTests
     private static ItemRow[] GetItems(InspectorStep step)
     {
         return [..step.Rows.OfType<ItemRow>()];
-    }
-
-    private async Task WaitForContentAsync(MainWindow window, CancellationToken cancellationToken)
-    {
-        await window.WaitForMembersAsync(cancellationToken);
-        _timeProvider.Advance(DetailsViewModel.RequestDelay);
-        await window.WaitForDetailsAsync(cancellationToken);
-    }
-
-    private static async Task AssertCompleteAsync(ContentRecorder recorder)
-    {
-        await Assert.That(recorder.Contents).IsNotEmpty();
-        await Assert.That(recorder.Contents.Where(content => !content.IsComplete)).IsEmpty();
     }
 }

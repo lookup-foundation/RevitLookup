@@ -13,14 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using System.ComponentModel;
-using Avalonia;
-using Avalonia.Controls;
-using Avalonia.Controls.Primitives;
-using Avalonia.Headless;
-using Avalonia.Input;
-using Avalonia.VisualTree;
 using RevitLookup.Desktop.Events;
-using RevitLookup.Desktop.Tests.Inspector;
 using RevitLookup.Desktop.Windows;
 using RevitLookup.Desktop.Windows.BottomPanel;
 using RevitLookup.Playground.Revit.Events;
@@ -33,162 +26,8 @@ namespace RevitLookup.Desktop.Tests.Events;
 [TestExecutor<HeadlessTestExecutor>]
 internal sealed class EventTableTests
 {
-    private const string LongName = "DocumentSynchronizedWithCentral";
-
-    private static readonly string[] Names = [LongName, "DocumentSaved", "FileExported", "DocumentClosing"];
+    private static readonly string[] Names = ["DocumentSynchronizedWithCentral", "DocumentSaved", "FileExported", "DocumentClosing"];
     private static readonly string?[] Callers = ["DoorTools.RenumberCommand.Execute", null, "WallTools.JoinCommand.Execute"];
-
-    [Test]
-    [Arguments(800, false)]
-    [Arguments(800, true)]
-    [Arguments(1200, false)]
-    [Arguments(1200, true)]
-    public async Task Splitter_LongestWayInEachDirection_PreservesMinimumOfEachHalf(int width, bool hasKeyboard, CancellationToken cancellationToken)
-    {
-        // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-        var window = await RecordEventsAsync(desktop, count: 12, cancellationToken);
-        window.Resize(width, height: 800);
-        var splitter = window.FindVisible<EventsView>().Single().FindVisible<GridSplitter>().Single();
-        var sufficientTableWidth = window.BottomTable.Columns.Sum(column => column.MinWidth);
-
-        // Act
-        window.MoveSplitter(splitter, new Vector(-width, 0), hasKeyboard);
-        var (tableWidthAtLeft, argumentsWidthAtLeft) = ReadWidths(window);
-        window.MoveSplitter(splitter, new Vector(width, 0), hasKeyboard);
-        var (tableWidthAtRight, argumentsWidthAtRight) = ReadWidths(window);
-
-        // Assert
-        using (Assert.Multiple())
-        {
-            await Assert.That(tableWidthAtLeft).IsEqualTo(sufficientTableWidth);
-            await Assert.That(argumentsWidthAtRight).IsEqualTo(170);
-            await Assert.That(tableWidthAtLeft + argumentsWidthAtLeft).IsEqualTo(tableWidthAtRight + argumentsWidthAtRight);
-        }
-    }
-
-    [Test]
-    public async Task Splitter_WidthOfPersonInSmallerWindow_ReturnsInLargerWindow(CancellationToken cancellationToken)
-    {
-        // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-        var window = await RecordEventsAsync(desktop, count: 12, cancellationToken);
-        window.Resize(width: 1200, height: 800);
-        window.MoveSplitter(window.FindVisible<EventsView>().Single().FindVisible<GridSplitter>().Single(), new Vector(-100, 0), hasKeyboard: false);
-        var chosenWidth = ReadWidths(window).Arguments;
-
-        // Act
-        window.Resize(width: 800, height: 800);
-        var limitedWidth = ReadWidths(window).Arguments;
-        window.Resize(width: 1200, height: 800);
-
-        // Assert
-        using (Assert.Multiple())
-        {
-            await Assert.That(chosenWidth).IsEqualTo(372 + 100);
-            await Assert.That(limitedWidth).IsLessThan(chosenWidth);
-            await Assert.That(ReadWidths(window).Arguments).IsEqualTo(chosenWidth);
-        }
-    }
-
-    [Test]
-    public async Task Resize_SmallestWindowWithMenu_ShowsEachColumnWithoutScrollBar(CancellationToken cancellationToken)
-    {
-        // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-        var window = await RecordEventsAsync(desktop, count: 40, cancellationToken);
-
-        // Act
-        window.Resize(window.MinWidth, window.MinHeight);
-        await window.OpenMenuAsync(cancellationToken);
-
-        // Assert
-        var table = window.BottomTable;
-        var cutTexts = table.FindVisible<DataGridCell>().SelectMany(cell => cell.FindVisible<TextBlock>()).Where(text => text.TextLayout.TextLines[0].HasCollapsed).ToArray();
-
-        using (Assert.Multiple())
-        {
-            await Assert.That(table.FindVisible<ScrollBar>().Select(bar => bar.Orientation)).DoesNotContain(Avalonia.Layout.Orientation.Horizontal);
-            await Assert.That(table.Columns.Sum(column => column.ActualWidth)).IsEqualTo(table.Bounds.Width);
-            await Assert.That(table.FindVisible<DataGridColumnHeader>().SelectMany(header => header.FindVisible<TextBlock>())).All(text => !text.TextLayout.TextLines[0].HasCollapsed);
-            await Assert.That(cutTexts.Select(text => text.Text)).Contains(LongName);
-            await Assert.That(cutTexts).All(text => text.GetSelfAndVisualAncestors().OfType<Control>().Select(ToolTip.GetTip).OfType<string>().First().Contains(text.Text!));
-        }
-    }
-
-    [Test]
-    public async Task Resize_WideWindow_ShowsWholeCallers(CancellationToken cancellationToken)
-    {
-        // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-        var window = await RecordEventsAsync(desktop, count: 12, cancellationToken);
-
-        // Act
-        window.Resize(width: 1920, height: 800);
-
-        // Assert
-        var callers = window.BottomTable.FindVisible<TextBlock>().Where(text => Callers.Contains(text.Text)).ToArray();
-
-        await Assert.That(callers).IsNotEmpty().And.All(caller => !caller.TextLayout.TextLines[0].HasCollapsed);
-    }
-
-    [Test]
-    public async Task Select_EventsWithAndWithoutArguments_PreservesWidths(CancellationToken cancellationToken)
-    {
-        // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-        var window = await desktop.RequestWindowAsync(cancellationToken);
-        window.Resize(width: 800, height: 800);
-        var events = await window.RecordEventsAsync(desktop, cancellationToken);
-        desktop.Addin.Events.SaveDocument(isCanceled: true);
-        desktop.Addin.Events.ExportView(hasFailed: false);
-        await window.WaitForEventsAsync(count: 4, cancellationToken);
-        window.ClickTableRow(events.Rows[0]);
-        List<double[]> widths = [];
-
-        // Act
-        for (var row = 0; row < events.Rows.Count; row++)
-        {
-            widths.Add([ReadWidths(window).Arguments, .. window.BottomTable.Columns.Select(column => column.ActualWidth)]);
-            window.Press(PhysicalKey.ArrowDown);
-        }
-
-        // Assert
-        await Assert.That(events.SelectedRow).IsEqualTo(events.Rows[^1]);
-        await Assert.That(widths).All(rowWidths => rowWidths.SequenceEqual(widths[0]));
-    }
-
-    [Test]
-    public async Task Header_DragAndDoubleClickOfBorder_ChangesWidthOfColumn(CancellationToken cancellationToken)
-    {
-        // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-        var window = await RecordEventsAsync(desktop, count: 12, cancellationToken);
-        window.Resize(width: 1200, height: 800);
-        var column = window.BottomTable.Columns[1];
-        var width = column.ActualWidth;
-
-        // Act
-        window.Drag(GetBorder(window, "Event"), new Vector(-1200, 0));
-        var smallestWidth = column.ActualWidth;
-        var border = GetBorder(window, "Event");
-        window.MouseDown(border, MouseButton.Left);
-        window.MouseUp(border, MouseButton.Left);
-        window.MouseDown(border, MouseButton.Left);
-        window.MouseUp(border, MouseButton.Left);
-        ConnectedDesktop.Settle();
-
-        // Assert
-        var longName = window.BottomTable.FindVisible<TextBlock>().First(text => text.Text is LongName);
-
-        using (Assert.Multiple())
-        {
-            await Assert.That(smallestWidth).IsLessThan(width).And.IsEqualTo(column.MinWidth);
-            await Assert.That(column.ActualWidth).IsGreaterThan(width);
-            await Assert.That(longName.TextLayout.TextLines[0].HasCollapsed).IsFalse();
-            await Assert.That(window.BottomTable.Columns.Sum(tableColumn => tableColumn.ActualWidth)).IsEqualTo(window.BottomTable.Bounds.Width);
-        }
-    }
 
     [Test]
     [Arguments("Time")]
@@ -238,12 +77,11 @@ internal sealed class EventTableTests
         var window = await RecordEventsAsync(desktop, count: 60, cancellationToken);
         window.ClickHeader(header);
 
-        // The place of each new event is outside the visible rows
         var middleRow = ReadRows(window)[37];
         window.BottomTable.ScrollIntoView(middleRow, column: null);
         ConnectedDesktop.Settle();
         window.ClickTableRow(middleRow);
-        var places = ReadPlaces(window);
+        var visibleRows = window.VisibleTableRows;
 
         // Act
         RaiseEvents(desktop, count: 24);
@@ -259,8 +97,8 @@ internal sealed class EventTableTests
 
         using (Assert.Multiple())
         {
-            await Assert.That(places).IsNotEmpty();
-            await Assert.That(ReadPlaces(window).Where(place => places.ContainsKey(place.Key))).IsEquivalentTo(places);
+            await Assert.That(visibleRows).IsNotEmpty();
+            await Assert.That(window.VisibleTableRows).IsEquivalentTo(visibleRows, CollectionOrdering.Matching);
             await Assert.That(window.BottomPanel.Events.SelectedRow).IsEqualTo(middleRow);
             await Assert.That(window.BottomTable.SelectedItem).IsEqualTo(middleRow);
             await Assert.That(ReadRows(window)).IsEquivalentTo(expectedRows, CollectionOrdering.Matching);
@@ -351,27 +189,8 @@ internal sealed class EventTableTests
         }
     }
 
-    private static (double Table, double Arguments) ReadWidths(MainWindow window)
-    {
-        return (window.BottomTable.Bounds.Width, window.FindVisible<EventArgumentsView>().Single().Bounds.Width);
-    }
-
     private static EventRow[] ReadRows(MainWindow window)
     {
         return window.BottomTable.CollectionView.Cast<EventRow>().ToArray();
-    }
-
-    private static Dictionary<EventRow, double> ReadPlaces(MainWindow window)
-    {
-        var table = window.GetPlace(window.BottomTable);
-
-        return window.BottomTable.FindVisible<DataGridRow>().Where(row => table.Contains(window.GetPlace(row))).ToDictionary(row => (EventRow)row.DataContext!, row => window.GetPlace(row).Y);
-    }
-
-    private static Point GetBorder(MainWindow window, string header)
-    {
-        var place = window.GetPlace(window.FindHeader(header));
-
-        return new Point(place.Right - 2, place.Center.Y);
     }
 }

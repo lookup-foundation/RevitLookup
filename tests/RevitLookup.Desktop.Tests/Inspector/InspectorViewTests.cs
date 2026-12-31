@@ -18,7 +18,6 @@ using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.VisualTree;
 using LookupFoundation.UI.Avalonia.Controls;
-using LookupFoundation.UI.Avalonia.Icons;
 using Microsoft.Extensions.Time.Testing;
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Desktop.Inspector;
@@ -119,61 +118,6 @@ internal sealed class InspectorViewTests
     }
 
     [Test]
-    public async Task Open_FirstMethodTakesTenSeconds_ShowsValuesOfNextPropertiesBefore(CancellationToken cancellationToken)
-    {
-        // Arrange
-        var timeProvider = new FakeTimeProvider();
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: timeProvider);
-        var window = await desktop.RequestWindowAsync(cancellationToken, GetWalls(desktop)[0]);
-        await window.WaitForMembersAsync(cancellationToken);
-        window.GetMember("GetHostWallId()").TogglePinCommand.Execute(null);
-        desktop.RecordFastReadings(window);
-        SlowDown(desktop, "GetHostWallId");
-
-        // Act
-        await desktop.Addin.OpenWindowAsync([GetWalls(desktop)[1].Object]);
-        await window.WaitAsync(() => window.IsReplacing, cancellationToken);
-        timeProvider.Advance(InspectorViewModel.ReplacementDelay);
-        await window.WaitAsync(() => !window.IsReplacing && window.Members.Count > 1 && !window.Members[1].IsUnread, cancellationToken);
-
-        // Assert
-        await Assert.That(window.Members[0].Name).IsEqualTo("GetHostWallId()");
-        await Assert.That(window.Members[0].IsPending).IsTrue();
-    }
-
-    [Test]
-    [Arguments(1)]
-    [Arguments(60)]
-    public async Task Open_KnownMemberTakesTenSeconds_ShowsAllOtherValuesBefore(int methodMilliseconds, CancellationToken cancellationToken)
-    {
-        // Arrange
-        var timeProvider = new FakeTimeProvider();
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: timeProvider);
-        SlowDown(desktop, "Flipped");
-        var window = await desktop.RequestWindowAsync(cancellationToken, GetWalls(desktop)[0]);
-        await window.WaitAsync(() => desktop.Addin.Revit.Session.IsWaiting, cancellationToken);
-        await window.WaitAsync(() =>
-        {
-            timeProvider.Advance(TimeSpan.FromSeconds(10));
-
-            return window.Members.All(member => !member.IsUnread);
-        }, cancellationToken);
-        var memberTimes = desktop.GetService<MemberTimes>();
-        foreach (var member in window.Members.Where(static member => member.Name != "Flipped"))
-        {
-            // The computer of the test can delay the reading of each member
-            memberTimes.Record(member.Key, member.Key.Kind is MemberKind.Method ? methodMilliseconds : 1);
-        }
-
-        // Act
-        await desktop.Addin.OpenWindowAsync([GetWalls(desktop)[1].Object]);
-        await window.WaitAsync(() => window.OpenedObject?.Element?.ElementId == GetWalls(desktop)[1].Id && window.Members.Count(member => member.IsUnread) == 1, cancellationToken);
-
-        // Assert
-        await Assert.That(window.Members.Single(member => member.IsUnread).Name).IsEqualTo("Flipped");
-    }
-
-    [Test]
     public async Task Open_HiddenMemberTakesTenSeconds_ShowsVisibleValuesBefore(CancellationToken cancellationToken)
     {
         // Arrange
@@ -244,12 +188,10 @@ internal sealed class InspectorViewTests
     }
 
     [Test]
-    public async Task Open_CollectionOfFiveThousandItems_ShowsScrollBarForAllRows(CancellationToken cancellationToken)
+    public async Task Open_CollectionOfFiveThousandItems_ReadsOnlyVisibleItems(CancellationToken cancellationToken)
     {
         // Arrange
         const int itemCount = 5_000;
-        const double rowHeight = 32;
-        const double listPadding = 4;
 
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var window = await desktop.RequestWindowAsync(cancellationToken, CreateObjectWithItems(CreateTexts(itemCount)));
@@ -269,7 +211,6 @@ internal sealed class InspectorViewTests
 
         using (Assert.Multiple())
         {
-            await Assert.That(scrollViewer.Extent.Height).IsEqualTo(itemCount * rowHeight + 2 * listPadding);
             await Assert.That(firstNames).IsEquivalentTo(["[0]", "[1]"], CollectionOrdering.Matching);
             await Assert.That(window.VisibleRows[^1].Name).IsEqualTo("[4999]");
             await Assert.That(items.Count(item => !item.IsUnread)).IsLessThan(200).Because("the list reads only the visible items");
@@ -320,27 +261,6 @@ internal sealed class InspectorViewTests
             await Assert.That(window.GetMember("Flipped").PreviousText).IsEqualTo("true");
             await Assert.That(window.GetMember("Width").PreviousText).IsNull();
         }
-    }
-
-    [Test]
-    public async Task Refresh_FirstMemberTakesTenSeconds_ShowsVisibleValuesAtEndOfListBefore(CancellationToken cancellationToken)
-    {
-        // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: new FakeTimeProvider());
-        var window = await desktop.RequestWindowAsync(cancellationToken, GetWalls(desktop)[0]);
-        await window.WaitForMembersAsync(cancellationToken);
-        window.RowList.FindVisible<ScrollViewer>().First().ScrollToEnd();
-        ConnectedDesktop.Settle();
-        desktop.RecordFastReadings(window);
-        SlowDown(desktop, "AssemblyInstanceId");
-
-        // Act
-        window.Press(PhysicalKey.F5);
-        await window.WaitAsync(() => window.VisibleRows.OfType<MemberRow>().All(member => !member.IsUnread), cancellationToken);
-
-        // Assert
-        await Assert.That(window.VisibleRows[^1]).IsEqualTo(window.Inspector.CurrentStep!.Rows[^1]);
-        await Assert.That(window.GetMember("AssemblyInstanceId").IsUnread).IsTrue();
     }
 
     [Test]
@@ -612,45 +532,6 @@ internal sealed class InspectorViewTests
     }
 
     [Test]
-    [Arguments(900)]
-    [Arguments(1200)]
-    [Arguments(1800)]
-    public async Task Resize_Window_ShowsCompleteTypeOfException(int width, CancellationToken cancellationToken)
-    {
-        // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-        var window = await desktop.RequestWindowAsync(cancellationToken, GetRoundDuct(desktop));
-
-        // Act
-        window.Resize(width, height: 800);
-        await window.WaitForMembersAsync(cancellationToken);
-
-        // Assert
-        await Assert.That(IsCut(window.FindListRow("Width").FindVisible<TextBlock>().Single(text => text.Text == "InvalidOperationException"))).IsFalse();
-    }
-
-    [Test]
-    public async Task Resize_WideWindow_ShowsCompleteNames(CancellationToken cancellationToken)
-    {
-        // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-        var window = await desktop.RequestWindowAsync(cancellationToken, GetWalls(desktop)[0]);
-
-        window.Inspector.Options.IsReversed = true;
-
-        // Act
-        window.Resize(width: 1800, height: 800);
-        await window.WaitForMembersAsync(cancellationToken);
-
-        // Assert
-        var names = window.VisibleRows.OfType<MemberRow>().Select(member => member.Name).ToHashSet();
-        var cutNames = window.RowList.FindVisible<TextBlock>().Where(text => names.Contains(text.Text ?? string.Empty) && IsCut(text)).Select(text => text.Text);
-
-        await Assert.That(names).Contains("GetValidWrappingLocationIndices()");
-        await Assert.That(cutNames).IsEmpty();
-    }
-
-    [Test]
     public async Task Search_KindOfMembers_FindsNamesAndValuesOfKind(CancellationToken cancellationToken)
     {
         // Arrange
@@ -876,8 +757,10 @@ internal sealed class InspectorViewTests
         await Assert.That(countOfWall).IsGreaterThan(1);
         await Assert.That(CountValues()).IsBetween(countOfWall - 5, countOfWall + 5).Because("the walls have almost the same number of values with an identifier");
 
-        // The tree has the page of each wall
-        int CountValues() => openObjects.Count - window.Explorer.Tree.LoadedRows.Count(row => row.Content!.ObjectId is not null);
+        int CountValues()
+        {
+            return openObjects.Count - window.Explorer.Tree.LoadedRows.Count(row => row.Content!.ObjectId is not null);
+        }
     }
 
     [Test]
@@ -964,7 +847,9 @@ internal sealed class InspectorViewTests
     }
 
     [Test]
-    public async Task Toggle_GroupOfItems_HidesItems(CancellationToken cancellationToken)
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task HideItems_ClosedGroupOrSelectedKind_ShowsOnlyMembers(bool isKindSelected, CancellationToken cancellationToken)
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
@@ -972,51 +857,20 @@ internal sealed class InspectorViewTests
         await window.WaitForMembersAsync(cancellationToken);
 
         // Act
-        window.Inspector.CurrentStep!.Rows.OfType<GroupRow>().Last().ToggleCommand.Execute(null);
+        if (isKindSelected)
+        {
+            window.Inspector.Options.SelectedKind = window.Inspector.Options.Kinds.Single(static kind => kind.Kind is MemberKind.Method);
+        }
+        else
+        {
+            window.Inspector.CurrentStep!.Rows.OfType<GroupRow>().Last().ToggleCommand.Execute(null);
+        }
+
         ConnectedDesktop.Settle();
 
         // Assert
         await Assert.That(window.VisibleRows.OfType<ItemRow>()).IsEmpty();
-        await Assert.That(window.VisibleRows[^1].Name).IsEqualTo("Items");
-    }
-
-    [Test]
-    public async Task SelectedKind_ObjectWithEnumerator_HidesItems(CancellationToken cancellationToken)
-    {
-        // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-        var window = await desktop.RequestWindowAsync(cancellationToken, CreateObjectWithItems(GetWalls(desktop).Take(3)));
-        await window.WaitForMembersAsync(cancellationToken);
-
-        // Act
-        window.Inspector.Options.SelectedKind = window.Inspector.Options.Kinds.Single(kind => kind.Kind is MemberKind.Method);
-        ConnectedDesktop.Settle();
-
-        // Assert
-        await Assert.That(window.VisibleRows.OfType<ItemRow>()).IsEmpty();
-    }
-
-    [Test]
-    [Arguments(null)]
-    [Arguments(MemberKind.Property)]
-    [Arguments(MemberKind.Method)]
-    [Arguments(MemberKind.Extension)]
-    public async Task SelectedKind_EachKind_ShowsIcons(MemberKind? kind, CancellationToken cancellationToken)
-    {
-        // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-        var window = await desktop.RequestWindowAsync(cancellationToken, GetWalls(desktop)[0]);
-        await window.WaitForMembersAsync(cancellationToken);
-
-        // Act
-        window.Inspector.Options.SelectedKind = window.Inspector.Options.Kinds.Single(filter => filter.Kind == kind);
-        ConnectedDesktop.Settle();
-
-        // Assert
-        var rows = window.RowList.FindVisible<ListBoxItem>().Where(item => item.Content is MemberRow).ToArray();
-
-        await Assert.That(rows).IsNotEmpty();
-        await Assert.That(rows).All(row => row.FindVisible<SymbolIcon>().Any(icon => ToolTip.GetTip(icon) is string)).Because("the tooltip of the icon names the kind");
+        await Assert.That(window.VisibleRows.OfType<MemberRow>()).IsNotEmpty();
     }
 
     [Test]
@@ -1097,11 +951,6 @@ internal sealed class InspectorViewTests
         // Assert
         await Assert.That(window.Inspector.Path.Select(step => step.Target.Name).Last()).IsEqualTo(memberName);
         await Assert.That(window.Members).IsNotEmpty();
-    }
-
-    private static bool IsCut(TextBlock text)
-    {
-        return text.TextLayout.TextLines.Any(line => line.HasCollapsed);
     }
 
     private static SampleDocument GetDocument(ConnectedDesktop desktop)

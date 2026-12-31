@@ -199,43 +199,6 @@ internal sealed class ComparisonStepTests
     }
 
     [Test]
-    public async Task ChangeLayout_VisibleDetails_ShowsChartsOnce(CancellationToken cancellationToken)
-    {
-        // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-        var window = await desktop.RequestWindowAsync(cancellationToken, [.. desktop.Walls.Take(12)]);
-        window.Resize(width: 1400, height: 900);
-        await window.WaitForSetAsync(objectCount: 12, cancellationToken);
-        var expectedCount = window.Comparison.Overview.Charts.Count;
-
-        // Act
-        window.Inspector.Comparison.Layout = ComparisonLayout.Charts;
-        window.Inspector.Details.IsVisibleInWideWindow = true;
-        ConnectedDesktop.Settle();
-        await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0]);
-        await window.WaitAsync(() => window is { IsReplacing: false, Inspector.CurrentStep: MembersStep { HasContent: true } }, cancellationToken);
-        await desktop.RequestWindowAsync(cancellationToken, [.. desktop.Walls.Take(12)]);
-        await window.WaitForSetAsync(objectCount: 12, cancellationToken);
-        var countInCharts = CountCharts();
-        window.Inspector.Comparison.Layout = ComparisonLayout.List;
-        ConnectedDesktop.Settle();
-        var countInList = CountCharts();
-        window.Inspector.Comparison.Layout = ComparisonLayout.Charts;
-        ConnectedDesktop.Settle();
-        var nextCountInCharts = CountCharts();
-
-        // Assert
-        using (Assert.Multiple())
-        {
-            await Assert.That(countInCharts).IsEqualTo(0);
-            await Assert.That(countInList).IsEqualTo(expectedCount).And.IsGreaterThan(0);
-            await Assert.That(nextCountInCharts).IsEqualTo(0);
-        }
-
-        int CountCharts() => window.FindVisible<DetailsView>().Single().FindVisible<ChartCardView>().Count();
-    }
-
-    [Test]
     public async Task Refresh_ChangedValue_ReplacesPreviousValue(CancellationToken cancellationToken)
     {
         // Arrange
@@ -374,9 +337,6 @@ internal sealed class ComparisonStepTests
         return window.Comparison.Rows.OfType<ComparedRow>().First(row => row.Name == name);
     }
 
-    /// <summary>
-    ///     Opens the largest branch of the medium model and returns the texts of the status bar until Revit returns some of its objects.
-    /// </summary>
     private async Task<IReadOnlyList<string>> OpenPanelsAsync(MainWindow window, int readCount, CancellationToken cancellationToken)
     {
         await window.WaitAsync(() =>

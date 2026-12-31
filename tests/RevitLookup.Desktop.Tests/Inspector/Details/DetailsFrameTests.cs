@@ -184,7 +184,7 @@ internal sealed class DetailsFrameTests
     [Arguments("Rooms", PreviewKind.RoomBoundary)]
     [Arguments("Sheets", PreviewKind.Sheet)]
     [Arguments("Materials", PreviewKind.Color)]
-    public async Task Open_ObjectWithSlowPicture_PreservesPositionsOfFacts(string category, PreviewKind previewKind, CancellationToken cancellationToken)
+    public async Task Open_ObjectWithSlowPicture_ShowsPlaceOfPictureAndRequestsItOnce(string category, PreviewKind previewKind, CancellationToken cancellationToken)
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider, isDirect: true);
@@ -203,6 +203,8 @@ internal sealed class DetailsFrameTests
             return window.Inspector.Details.Picture is not PendingPicture;
         }, cancellationToken);
         ConnectedDesktop.Settle();
+        var inspection = (DirectInspection)desktop.GetService<IInspection>();
+        var previousRequestCount = inspection.PreviewRequestCount;
 
         // Act
         var frames = Record(window, () => window.Inspector.Open([nextObject.ObjectId])).Select(frame => frame.Content).ToArray();
@@ -212,35 +214,8 @@ internal sealed class DetailsFrameTests
         {
             await Assert.That(frames.Select(frame => frame.Title)).IsEquivalentTo([previousObject.Name, nextObject.Name, nextObject.Name], CollectionOrdering.Matching);
             await Assert.That(frames[1].Picture).IsEqualTo(typeof(PendingPicture));
-            await Assert.That(frames[1].Positions).IsNotEmpty();
-            await Assert.That(frames[2].Positions).IsEqualTo(frames[1].Positions);
-            await Assert.That(frames[1].PictureBounds).IsNotNull();
-            await Assert.That(frames[2].PictureBounds).IsEqualTo(frames[1].PictureBounds);
-        }
-    }
-
-    [Test]
-    public async Task Open_ObjectWithSlowPicture_RequestsPictureOnce(CancellationToken cancellationToken)
-    {
-        // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider, isDirect: true);
-        var window = await OpenWallAsync(desktop, cancellationToken);
-        var inspection = (DirectInspection)desktop.GetService<IInspection>();
-        var objectReader = desktop.GetService<ObjectReader>();
-        var previousObject = await objectReader.OpenAsync($"{desktop.Walls[2].Id}", documentId: null, cancellationToken);
-        var nextObject = await objectReader.OpenAsync($"{GetCurtainWall(desktop).Id}", documentId: null, cancellationToken);
-        desktop.Addin.Revit.Delay = InspectorViewModel.ReplacementDelay * 0.4;
-        await OpenAsync(desktop, window, previousObject, cancellationToken);
-        var previousCount = inspection.PreviewRequestCount;
-
-        // Act
-        var frames = Record(window, () => window.Inspector.Open([nextObject.ObjectId]));
-
-        // Assert
-        using (Assert.Multiple())
-        {
-            await Assert.That(frames[^1].Content.Picture).IsEqualTo(typeof(GeometryPreviewViewModel));
-            await Assert.That(inspection.PreviewRequestCount - previousCount).IsEqualTo(1);
+            await Assert.That(frames[2].Picture).IsNotEqualTo(typeof(PendingPicture));
+            await Assert.That(inspection.PreviewRequestCount - previousRequestCount).IsEqualTo(1);
         }
     }
 

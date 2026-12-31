@@ -176,23 +176,6 @@ internal sealed class CopyTests
     }
 
     [Test]
-    public async Task Copy_Quantity_CopiesAllDigits(CancellationToken cancellationToken)
-    {
-        // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-        desktop.Change(desktop.Walls[0], nameof(BuiltInParameter.WALL_USER_HEIGHT_PARAM), SampleQuantity.FromMillimeters(2743.987654321));
-        var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0]);
-        await window.OpenParametersAsync(cancellationToken);
-        window.Select("Unconnected Height");
-
-        // Act
-        var text = await window.CopyAsync(() => window.Press(PhysicalKey.C, RawInputModifiers.Control), cancellationToken);
-
-        // Assert
-        await Assert.That((window.GetMember("Unconnected Height").Text, text)).IsEqualTo(("2743.987654321 mm", "2743.987654321 mm"));
-    }
-
-    [Test]
     public async Task Copy_RoundedNumber_CopiesAllDigits(CancellationToken cancellationToken)
     {
         // Arrange

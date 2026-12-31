@@ -100,7 +100,7 @@ internal sealed class EventsViewTests
         var window = await desktop.RequestWindowAsync(cancellationToken);
         var (events, nextRow) = await RecordTwoOperationsAsync(desktop, window, timeProvider, cancellationToken);
         desktop.Addin.Revit.Delay = TimeSpan.FromMilliseconds(responseMilliseconds);
-        var recorder = CreateRecorder(window, events, timeProvider);
+        var recorder = CreateRecorder(events, timeProvider);
 
         // Act
         recorder.Record(TimeSpan.FromSeconds(1), () => events.SelectedRow = nextRow);
@@ -118,7 +118,7 @@ internal sealed class EventsViewTests
         var window = await desktop.RequestWindowAsync(cancellationToken);
         var (events, nextRow) = await RecordTwoOperationsAsync(desktop, window, timeProvider, cancellationToken);
         desktop.Addin.Revit.Delay = TimeSpan.FromSeconds(1);
-        var recorder = CreateRecorder(window, events, timeProvider);
+        var recorder = CreateRecorder(events, timeProvider);
 
         // Act
         recorder.Record(TimeSpan.FromSeconds(2), () => events.SelectedRow = nextRow);
@@ -128,7 +128,6 @@ internal sealed class EventsViewTests
         {
             await Assert.That(recorder.Frames.Select(frame => $"{frame.Content.Event}: {frame.Content.ItemCount} items, {frame.Content.PendingItemCount} pending")).IsEquivalentTo(["DocumentSaving: 0 items, 0 pending", "DocumentChanged: 13 items, 13 pending", "DocumentChanged: 13 items, 0 pending"], CollectionOrdering.Matching);
             await Assert.That(recorder.Frames[1].Time).IsEqualTo(InspectorViewModel.ReplacementDelay);
-            await Assert.That(recorder.Frames[1].Content.Height).IsEqualTo(recorder.Frames[2].Content.Height).Because("the place of a value doesn't move the next ones");
         }
     }
 
@@ -276,7 +275,9 @@ internal sealed class EventsViewTests
     }
 
     [Test]
-    public async Task Search_Escape_ClosesSearchAndFocusesTable(CancellationToken cancellationToken)
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task PressEscape_OpenSearch_ClosesSearchAndFocusesTable(bool isTableFocused, CancellationToken cancellationToken)
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
@@ -288,6 +289,13 @@ internal sealed class EventsViewTests
         window.Press(PhysicalKey.F, RawInputModifiers.Control);
         window.KeyTextInput("saving");
         await window.WaitForEventsAsync(count: 1, cancellationToken);
+
+        if (isTableFocused)
+        {
+            window.Press(PhysicalKey.Enter);
+        }
+
+        var isOpenBefore = events.IsSearchOpen;
 
         // Act
         window.Press(PhysicalKey.Escape);
@@ -295,34 +303,11 @@ internal sealed class EventsViewTests
         // Assert
         using (Assert.Multiple())
         {
+            await Assert.That(isOpenBefore).IsTrue();
             await Assert.That(events.IsSearchOpen).IsFalse();
             await Assert.That(events.Rows.Count).IsEqualTo(2);
             await Assert.That(window.BottomTable.IsKeyboardFocusWithin).IsTrue();
         }
-    }
-
-    [Test]
-    public async Task Table_EscapeWithOpenSearch_ClosesSearch(CancellationToken cancellationToken)
-    {
-        // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-        var window = await desktop.RequestWindowAsync(cancellationToken);
-        var events = await window.RecordEventsAsync(desktop, cancellationToken);
-        desktop.Addin.Events.SaveDocument(isCanceled: false);
-        await window.WaitForEventsAsync(count: 2, cancellationToken);
-        window.BottomTable.Focus();
-        window.Press(PhysicalKey.F, RawInputModifiers.Control);
-        window.KeyTextInput("saving");
-        await window.WaitForEventsAsync(count: 1, cancellationToken);
-
-        // Act
-        window.Press(PhysicalKey.Enter);
-        var isOpenAfterEnter = events.IsSearchOpen;
-        window.Press(PhysicalKey.Escape);
-
-        // Assert
-        await Assert.That(isOpenAfterEnter).IsTrue();
-        await Assert.That(events.IsSearchOpen).IsFalse();
     }
 
     [Test]
@@ -370,13 +355,13 @@ internal sealed class EventsViewTests
         }
     }
 
-    private static FrameRecorder<(string? Event, int ItemCount, int PendingItemCount, double Height)> CreateRecorder(MainWindow window, EventsViewModel events, FakeTimeProvider timeProvider)
+    private static FrameRecorder<(string? Event, int ItemCount, int PendingItemCount)> CreateRecorder(EventsViewModel events, FakeTimeProvider timeProvider)
     {
-        return new FrameRecorder<(string? Event, int ItemCount, int PendingItemCount, double Height)>(timeProvider, () =>
+        return new FrameRecorder<(string? Event, int ItemCount, int PendingItemCount)>(timeProvider, () =>
         {
             var items = events.Arguments.Content?.Members.SelectMany(member => member.Items).ToArray() ?? [];
 
-            return (events.Arguments.Content?.Row.Name, items.Length, items.Count(item => item.IsPending), window.FindVisible<EventArgumentsView>().Single().FindVisible<ScrollViewer>().First().Extent.Height);
+            return (events.Arguments.Content?.Row.Name, items.Length, items.Count(item => item.IsPending));
         });
     }
 

@@ -221,7 +221,7 @@ internal sealed class ObjectQuantityTests
     }
 
     [Test]
-    public async Task DecimalDigitCount_ChangeForFaces_RoundsAreasWithoutRequest(CancellationToken cancellationToken)
+    public async Task DecimalDigitCount_ChangeForFaces_RoundsAreasOfOpenAndPreviousList(CancellationToken cancellationToken)
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
@@ -230,33 +230,23 @@ internal sealed class ObjectQuantityTests
         var requestCount = desktop.Requests!.Count("inspection/describe");
 
         // Act
+        SelectSettings(desktop, UnitSystem.Project, decimalDigitCount: 2);
+        ConnectedDesktop.Settle();
+        var openAreas = ReadAreas(window);
+        var requestCountAfterChange = desktop.Requests.Count("inspection/describe");
+        ((ItemRow)window.Inspector.CurrentStep!.Rows[0]).OpenCommand.Execute(null);
+        await window.WaitForMembersAsync(cancellationToken);
         SelectSettings(desktop, UnitSystem.Project, decimalDigitCount: 1);
+        window.Inspector.GoBackCommand.Execute(null);
         ConnectedDesktop.Settle();
 
         // Assert
         using (Assert.Multiple())
         {
+            await Assert.That(openAreas).IsEquivalentTo(areas.Select(static area => $"{NumberText.Round(area[..^3], digitCount: 2)} m²"), CollectionOrdering.Matching);
+            await Assert.That(requestCountAfterChange).IsEqualTo(requestCount);
             await Assert.That(ReadAreas(window)).IsEquivalentTo(areas.Select(static area => $"{NumberText.Round(area[..^3], digitCount: 1)} m²"), CollectionOrdering.Matching);
-            await Assert.That(desktop.Requests.Count("inspection/describe")).IsEqualTo(requestCount);
         }
-    }
-
-    [Test]
-    public async Task GoBack_DecimalDigitCountChanged_ShowsRoundedAreas(CancellationToken cancellationToken)
-    {
-        // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-        var window = await OpenFacesAsync(desktop, cancellationToken);
-        ((ItemRow)window.Inspector.CurrentStep!.Rows[0]).OpenCommand.Execute(null);
-        await window.WaitForMembersAsync(cancellationToken);
-        SelectSettings(desktop, UnitSystem.Project, decimalDigitCount: 1);
-
-        // Act
-        window.Inspector.GoBackCommand.Execute(null);
-        ConnectedDesktop.Settle();
-
-        // Assert
-        await Assert.That(ReadAreas(window)).IsEquivalentTo(FormatAreas(desktop, UnitSystem.Metric).Select(static area => $"{NumberText.Round(area[..^3], digitCount: 1)} m²"), CollectionOrdering.Matching);
     }
 
     [Test]
@@ -306,7 +296,10 @@ internal sealed class ObjectQuantityTests
             await Assert.That(copiedText!.Split(Environment.NewLine)).IsEquivalentTo(imperialAreas.Select(static area => $"PlanarFace, {area}"), CollectionOrdering.Matching);
         }
 
-        string ReadTable() => string.Join("; ", window.FindVisible<ObjectTableView>().Single().FindVisible<TextBlock>().Select(static text => text.VisibleText));
+        string ReadTable()
+        {
+            return string.Join("; ", window.FindVisible<ObjectTableView>().Single().FindVisible<TextBlock>().Select(static text => text.VisibleText));
+        }
     }
 
     private async Task<MainWindow> OpenFacesAsync(ConnectedDesktop desktop, CancellationToken cancellationToken)

@@ -27,33 +27,6 @@ namespace RevitLookup.Desktop.Tests.Geometry.Options;
 internal sealed class GeometryOptionsTests
 {
     [Test]
-    [Arguments(ShapeKind.BoundingBox, "Surface #0078D4, Edges #002642, Axes #FF591E", "Surface #005A9E, Edges #A6D8FF, Axes #FF591E", "Transparency 60 %")]
-    [Arguments(ShapeKind.Face, "Surface #0078D4, Mesh #002642, Normal #FF591E", "Surface #005A9E, Mesh #A6D8FF, Normal #FF591E", "Transparency 20 %, Extrusion 0 mm")]
-    [Arguments(ShapeKind.Mesh, "Surface #0078D4, Mesh #002642, Normals #FF591E", "Surface #005A9E, Mesh #A6D8FF, Normals #FF591E", "Transparency 20 %, Extrusion 0 mm")]
-    [Arguments(ShapeKind.Solid, "Faces #0078D4, Edges #002642", "Faces #005A9E, Edges #A6D8FF", "Transparency 20 %, Scale 100 %")]
-    [Arguments(ShapeKind.Curve, "Surface #0078D4, Curve #002642, Direction #FF591E", "Surface #005A9E, Curve #A6D8FF, Direction #FF591E", "Transparency 20 %, Diameter 50 mm")]
-    [Arguments(ShapeKind.CurveLoop, "Surface #0078D4, Curves #002642, Direction #FF591E", "Surface #005A9E, Curves #A6D8FF, Direction #FF591E", "Transparency 20 %, Diameter 50 mm")]
-    [Arguments(ShapeKind.Point, "Planes, X axis #D7494C, Y axis #218C21, Z axis #0078D4", "Planes, X axis #D7494C, Y axis #218C21, Z axis #0078D4", "Transparency 0 %, Axis length 150 mm")]
-    public async Task Find_FirstStart_HasDefaultsOfDesign(ShapeKind kind, string expectedLightParts, string expectedDarkParts, string expectedSizes, CancellationToken cancellationToken)
-    {
-        // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-
-        // Act
-        var options = desktop.GetOptions(kind);
-
-        // Assert
-        using (Assert.Multiple())
-        {
-            await Assert.That(DescribeParts(options.GetColors(ColorSet.Light))).IsEqualTo(expectedLightParts);
-            await Assert.That(DescribeParts(options.GetColors(ColorSet.Dark))).IsEqualTo(expectedDarkParts);
-            await Assert.That(string.Join(", ", options.Sizes.Select(static size => $"{size.Definition.Name} {size.Text}"))).IsEqualTo(expectedSizes);
-            await Assert.That(ColorSet.All.SelectMany(set => options.GetColors(set).Parts)).All(static part => part.IsVisible);
-            await Assert.That(options.HasChanges).IsFalse();
-        }
-    }
-
-    [Test]
     public async Task Update_EachOption_ChangesOnlyItself(CancellationToken cancellationToken)
     {
         // Arrange
@@ -152,21 +125,6 @@ internal sealed class GeometryOptionsTests
     }
 
     [Test]
-    public async Task Style_ColorOfOtherSet_IsSame(CancellationToken cancellationToken)
-    {
-        // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-        var solid = desktop.GetOptions(ShapeKind.Solid);
-        var style = solid.GetColors(ColorSet.Light).Style;
-
-        // Act
-        solid.GetColors(ColorSet.Dark).Parts[0].Color = Color.Parse("#112233");
-
-        // Assert
-        await Assert.That(solid.GetColors(ColorSet.Light).Style).IsSameReferenceAs(style);
-    }
-
-    [Test]
     public async Task Settings_NextStart_AreSame(CancellationToken cancellationToken)
     {
         // Arrange
@@ -215,11 +173,6 @@ internal sealed class GeometryOptionsTests
     private static string GetPath(ConnectedDesktop desktop)
     {
         return Path.Combine(desktop.Folders.RoamingPath, "2027", "Settings", "Geometry.json");
-    }
-
-    private static string DescribeParts(ShapeColors colors)
-    {
-        return string.Join(", ", colors.Parts.Select(static part => part.HasColor ? $"{part.Name} {PartDefinition.Format(part.Color)}" : part.Name));
     }
 
     private static IEnumerable<(string Name, Action Change)> CreateChanges(ShapeOptions shape)

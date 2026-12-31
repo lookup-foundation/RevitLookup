@@ -115,8 +115,13 @@ internal sealed class DecimalDigitsTests
         var window = await OpenWallAsync(desktop, cancellationToken);
         await window.ShowMemberAsync("Width", cancellationToken);
         var valueText = window.Details.FindVisible<SelectableTextBlock>().Single(static text => text.DataContext is NamedValue { Name: "Value" });
+        var areaText = window.Details.FindVisible<SelectableTextBlock>().Single(static text => text.DataContext is NamedValue { Name: "Area" });
 
         // Act
+        areaText.SelectAll();
+        areaText.Copy();
+        ConnectedDesktop.Settle();
+        var areaWithUnit = await window.Clipboard!.TryGetTextAsync();
         valueText.SelectAll();
         valueText.Copy();
         ConnectedDesktop.Settle();
@@ -127,29 +132,13 @@ internal sealed class DecimalDigitsTests
         var selectedText = await window.Clipboard!.TryGetTextAsync();
 
         // Assert
-        await Assert.That(wholeText).IsEqualTo(CompleteWidth);
-        await Assert.That(selectedText).IsEqualTo("41");
-    }
-
-    [Test]
-    public async Task Copy_RoundedConversion_TakesAllDigitsWithUnit(CancellationToken cancellationToken)
-    {
-        // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-        SetDigitCount(desktop, 2);
-        var window = await OpenWallAsync(desktop, cancellationToken);
-        await window.ShowMemberAsync("Width", cancellationToken);
-        var valueText = window.Details.FindVisible<SelectableTextBlock>().Single(static text => text.DataContext is NamedValue { Name: "Area" });
-        var visibleText = window.DetailsValues["Area"];
-
-        // Act
-        valueText.SelectAll();
-        valueText.Copy();
-        ConnectedDesktop.Settle();
-
-        // Assert
-        await Assert.That(visibleText).IsEqualTo("0.04 m²");
-        await Assert.That(await window.Clipboard!.TryGetTextAsync()).IsEqualTo("0.0377952 m²");
+        using (Assert.Multiple())
+        {
+            await Assert.That(window.DetailsValues["Area"]).IsEqualTo("0.04 m²");
+            await Assert.That(areaWithUnit).IsEqualTo("0.0377952 m²");
+            await Assert.That(wholeText).IsEqualTo(CompleteWidth);
+            await Assert.That(selectedText).IsEqualTo("41");
+        }
     }
 
     [Test]
