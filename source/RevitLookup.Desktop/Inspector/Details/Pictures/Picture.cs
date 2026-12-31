@@ -258,7 +258,7 @@ internal sealed record SheetPicture(Size Size, IReadOnlyList<Rect> Viewports) : 
 ///     Represents the pixels of an image.
 /// </summary>
 /// <param name="Bitmap">The image, which can have fewer pixels than the image in Revit.</param>
-internal sealed record ImagePicture(Bitmap Bitmap) : Picture
+internal sealed record ImagePicture(Bitmap Bitmap) : Picture, IDisposable
 {
     /// <summary>
     ///     Creates an <see cref="ImagePicture" /> from the bytes of a file.
@@ -270,6 +270,12 @@ internal sealed record ImagePicture(Bitmap Bitmap) : Picture
         using var content = new MemoryStream(preview.Content, writable: false);
 
         return new ImagePicture(new Bitmap(content));
+    }
+
+    /// <inheritdoc />
+    public void Dispose()
+    {
+        Bitmap.Dispose();
     }
 }
 

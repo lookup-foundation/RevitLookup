@@ -55,7 +55,7 @@ internal sealed class InspectorFailureTests
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(header).IsEqualTo("The reading of the object failed");
+            await Assert.That(header).IsEqualTo("Reading the object failed");
             await Assert.That(description).IsEqualTo("InternalException: A managed exception was thrown by Revit or by one of its external applications.");
             await Assert.That(hasList).IsFalse();
             await Assert.That(window.Explorer.ErrorMessage).IsNull().Because("the list shows the exception");

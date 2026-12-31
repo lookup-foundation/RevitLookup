@@ -13,6 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using RevitLookup.Backend.Geometry.Shapes;
+using RevitLookup.Contracts.Errors;
 using RevitLookup.Contracts.Geometry;
 
 namespace RevitLookup.Backend.Tests.Geometry.Shapes;
@@ -74,12 +75,13 @@ internal sealed class LayerLookTests
     [Arguments("#1E90FG")]
     [Arguments("# 1E90F")]
     [Arguments("")]
-    public async Task FromStyle_InvalidColor_ThrowsFormatException(string color)
+    public async Task FromStyle_InvalidColor_NamesTheColor(string color)
     {
         // Arrange
         var style = new ShapeStyle { Color = color, TransparencyPercent = 0 };
 
         // Assert
-        await Assert.That(() => LayerLook.FromStyle(style, Box.Layers[0])).Throws<FormatException>();
+        var exception = await Assert.That(() => LayerLook.FromStyle(style, Box.Layers[0])).Throws<ContractException>();
+        await Assert.That(exception!.Error).IsEqualTo(new InvalidArgumentError { ParameterName = "Color", Message = $"The color '{color}' doesn't have the form #RRGGBB." });
     }
 }

@@ -101,6 +101,12 @@ internal sealed partial class EventRecorder : ObservableObject
     public partial bool IsRecording { get; set; }
 
     /// <summary>
+    ///     Gets the message of the failure that ended the recording, or <see langword="null" /> after its next start.
+    /// </summary>
+    [ObservableProperty]
+    public partial string? ErrorMessage { get; private set; }
+
+    /// <summary>
     ///     Receives the events until the connection closes.
     /// </summary>
     /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
@@ -169,6 +175,11 @@ internal sealed partial class EventRecorder : ObservableObject
 
     partial void OnIsRecordingChanged(bool value)
     {
+        if (value)
+        {
+            ErrorMessage = null;
+        }
+
         Subscribe();
     }
 
@@ -207,6 +218,7 @@ internal sealed partial class EventRecorder : ObservableObject
         catch (Exception exception) when (exception is RemoteRpcException or IOException or ObjectDisposedException or OperationCanceledException)
         {
             LogSubscriptionFailed(_logger, exception);
+            ErrorMessage = IsRecording && exception is RemoteRpcException error and not ConnectionLostException ? error.UserMessage : null;
             IsRecording = false;
         }
         finally

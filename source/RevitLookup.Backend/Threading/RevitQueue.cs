@@ -23,6 +23,7 @@ namespace RevitLookup.Backend.Threading;
 /// <remarks>
 ///     <para>A request consists of steps. The Revit thread runs the steps in portions, and Revit processes the input of the person between two portions.</para>
 ///     <para>The requests run in the order of their arrival. The objects that a person selects in Revit open before the waiting requests, because the window cancels these requests.</para>
+///     <para>A canceled request remains in the queue until the next portion, which ends its steps on the Revit thread.</para>
 /// </remarks>
 internal sealed class RevitQueue : IDisposable
 {
@@ -63,7 +64,7 @@ internal sealed class RevitQueue : IDisposable
     private bool _isWaitTimerActive;
     private long _lastPortionEnd;
     private int _portionNumber;
-    private RevitRequest? _runningScript;
+    private RevitRequest? _runningRequest;
     private WaitReason? _waitReason;
 
     /// <summary>
@@ -108,7 +109,7 @@ internal sealed class RevitQueue : IDisposable
         {
             lock (_lock)
             {
-                return _requests.Count;
+                return _requests.Count(static request => !request.IsCompleted);
             }
         }
     }
@@ -193,21 +194,13 @@ internal sealed class RevitQueue : IDisposable
     /// <remarks>The queue cancels the waiting requests.</remarks>
     public void Dispose()
     {
-        List<RevitRequest> canceledRequests;
-
         lock (_lock)
         {
             _isDisposed = true;
-            canceledRequests = [.._requests];
-            _requests.Clear();
+            _requests.ForEach(static request => request.Cancel(new CancellationToken(canceled: true)));
         }
 
         _waitTimer.Dispose();
-
-        foreach (var request in canceledRequests)
-        {
-            request.Cancel(new CancellationToken(canceled: true));
-        }
     }
 
     private async Task<TResult> RunAsync<TResult>(IEnumerable<TResult?> steps, bool isFirst, bool isScript, CancellationToken cancellationToken) where TResult : class
@@ -225,16 +218,10 @@ internal sealed class RevitQueue : IDisposable
 
         PostPortion();
 
-        using (cancellationToken.Register(() => Cancel(request, cancellationToken)))
+        using (cancellationToken.Register(() => request.Cancel(cancellationToken)))
         {
             return await request.Completion.ConfigureAwait(false);
         }
-    }
-
-    private void Cancel(RevitRequest request, CancellationToken cancellationToken)
-    {
-        Remove(request);
-        request.Cancel(cancellationToken);
     }
 
     private void Remove(RevitRequest request)
@@ -277,7 +264,7 @@ internal sealed class RevitQueue : IDisposable
 
         while (FindNextRequest() is { } request)
         {
-            if (RunStep(request))
+            if (request.RunStep())
             {
                 Remove(request);
             }
@@ -294,33 +281,6 @@ internal sealed class RevitQueue : IDisposable
         }
 
         EndPortion();
-    }
-
-    private bool RunStep(RevitRequest request)
-    {
-        if (!request.IsScript)
-        {
-            return request.RunStep();
-        }
-
-        SetRunningScript(request);
-
-        try
-        {
-            return request.RunStep();
-        }
-        finally
-        {
-            SetRunningScript(null);
-        }
-    }
-
-    private void SetRunningScript(RevitRequest? script)
-    {
-        lock (_lock)
-        {
-            _runningScript = script;
-        }
     }
 
     private void BeginPortion()
@@ -348,6 +308,7 @@ internal sealed class RevitQueue : IDisposable
         lock (_lock)
         {
             _isPortionRunning = false;
+            _runningRequest = null;
             _lastPortionEnd = _timeProvider.GetTimestamp();
             UpdateWaitTimer();
         }
@@ -359,42 +320,36 @@ internal sealed class RevitQueue : IDisposable
     {
         lock (_lock)
         {
-            return _requests.Count > 0 ? _requests[0] : null;
+            _runningRequest = _requests.Count > 0 ? _requests[0] : null;
+
+            return _runningRequest;
         }
     }
 
     private void CheckWait()
     {
+        PostPortion();
+
         int portionNumber;
-        RevitRequest? runningScript;
+        RevitRequest? runningRequest;
 
         lock (_lock)
         {
-            runningScript = _runningScript;
-
-            if ((_isPortionRunning && runningScript is null) || (_waitReason is null && !_requests.Exists(request => request != runningScript && GetWait(request) >= WaitNoticeTime)))
+            if ((_isPortionRunning && _runningRequest is null) || (_waitReason is null && !_requests.Exists(request => IsWaitingFor(request, WaitNoticeTime))))
             {
                 return;
             }
 
             portionNumber = _portionNumber;
+            runningRequest = _runningRequest;
         }
 
-        PostPortion();
-
-        var waitReason = _revitThread.GetWaitReason();
-
-        if (runningScript is not null && waitReason is not Contracts.Sessions.WaitReason.DialogOpen)
-        {
-            waitReason = Contracts.Sessions.WaitReason.ScriptActive;
-        }
-
+        var waitReason = GetWaitReason(runningRequest);
         bool isReasonChanged;
-        List<RevitRequest> expiredRequests;
 
         lock (_lock)
         {
-            if (_portionNumber != portionNumber || _runningScript != runningScript)
+            if (_portionNumber != portionNumber || _runningRequest != runningRequest)
             {
                 return;
             }
@@ -402,24 +357,33 @@ internal sealed class RevitQueue : IDisposable
             isReasonChanged = _waitReason != waitReason;
             _waitReason = waitReason;
 
-            expiredRequests = _requests.FindAll(request => request != runningScript && GetWait(request) >= StartTimeout);
-            _requests.RemoveAll(expiredRequests.Contains);
+            if (waitReason is { } reason)
+            {
+                _requests.FindAll(request => IsWaitingFor(request, StartTimeout)).ForEach(request => request.Fail(new ContractException(new RequestTimeoutError { WaitReason = reason })));
+            }
         }
 
         if (isReasonChanged)
         {
             WaitReasonChanged?.Invoke(this, EventArgs.Empty);
         }
-
-        foreach (var request in expiredRequests)
-        {
-            request.Fail(new ContractException(new RequestTimeoutError { WaitReason = waitReason }));
-        }
     }
 
-    private TimeSpan GetWait(RevitRequest request)
+    private WaitReason? GetWaitReason(RevitRequest? runningRequest)
     {
-        return _timeProvider.GetElapsedTime(Math.Max(request.ArrivalTime, _lastPortionEnd));
+        var waitReason = _revitThread.GetWaitReason();
+
+        if (runningRequest is null || waitReason is Contracts.Sessions.WaitReason.DialogOpen)
+        {
+            return waitReason;
+        }
+
+        return runningRequest.IsScript ? Contracts.Sessions.WaitReason.ScriptActive : null;
+    }
+
+    private bool IsWaitingFor(RevitRequest request, TimeSpan time)
+    {
+        return request != _runningRequest && !request.IsCompleted && _timeProvider.GetElapsedTime(Math.Max(request.ArrivalTime, _lastPortionEnd)) >= time;
     }
 
     private bool IsWaiting()

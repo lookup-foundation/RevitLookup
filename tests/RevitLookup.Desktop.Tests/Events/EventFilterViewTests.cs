@@ -16,7 +16,6 @@ using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Input;
 using LookupFoundation.UI.Avalonia.Controls;
-using RevitLookup.Contracts.Events;
 using RevitLookup.Desktop.Events;
 using RevitLookup.Desktop.Tests.Inspector;
 using RevitLookup.Desktop.Windows;
@@ -174,41 +173,5 @@ internal sealed class EventFilterViewTests
     private static string GetSettingsPath(ConnectedDesktop desktop)
     {
         return Path.Combine(desktop.Folders.RoamingPath, "2027", "Settings", "Events.json");
-    }
-
-    /// <summary>
-    ///     Represents the events of an add-in that can't read their names until <see cref="IsFailing" /> changes.
-    /// </summary>
-    /// <param name="events">The events of the emulated add-in.</param>
-    private sealed class FailingEvents(IEvents events) : IEvents
-    {
-        /// <summary>
-        ///     The message of each failed request.
-        /// </summary>
-        public const string Message = "The add-in could not read the names";
-
-        /// <inheritdoc />
-        public event EventHandler<RecordedEvent>? Raised
-        {
-            add => events.Raised += value;
-            remove => events.Raised -= value;
-        }
-
-        /// <summary>
-        ///     Gets or sets a value indicating whether each request of the names fails.
-        /// </summary>
-        public bool IsFailing { get; set; } = true;
-
-        /// <inheritdoc />
-        public Task<GetEventNamesResult> GetNamesAsync(CancellationToken cancellationToken)
-        {
-            return IsFailing ? Task.FromException<GetEventNamesResult>(new InvalidOperationException(Message)) : events.GetNamesAsync(cancellationToken);
-        }
-
-        /// <inheritdoc />
-        public Task SubscribeAsync(SubscribeRequest request, CancellationToken cancellationToken)
-        {
-            return events.SubscribeAsync(request, cancellationToken);
-        }
     }
 }

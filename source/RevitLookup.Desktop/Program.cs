@@ -44,7 +44,7 @@ internal static class Program
 
             return BuildAvaloniaApp().StartWithClassicDesktopLifetime([], ShutdownMode.OnExplicitShutdown);
         }
-        catch (Exception exception) when (exception is ConnectionLostException or IOException)
+        catch (ConnectionLostException)
         {
             return 0;
         }

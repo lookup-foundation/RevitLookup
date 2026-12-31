@@ -31,9 +31,14 @@ internal abstract class RevitRequest(long arrivalTime)
     public bool IsScript { get; init; }
 
     /// <summary>
-    ///     Runs the next step on the Revit thread.
+    ///     Gets a value indicating whether the client has the result, the failure, or the cancellation of the request.
     /// </summary>
-    /// <returns><see langword="true" /> if the request is complete; otherwise, <see langword="false" />.</returns>
+    public abstract bool IsCompleted { get; }
+
+    /// <summary>
+    ///     Runs the next step on the Revit thread, or ends the steps of a completed request.
+    /// </summary>
+    /// <returns><see langword="true" /> if the steps are ended; otherwise, <see langword="false" />.</returns>
     public abstract bool RunStep();
 
     /// <summary>
@@ -64,27 +69,38 @@ internal sealed class RevitRequest<TResult>(IEnumerable<TResult?> steps, long ar
     public Task<TResult> Completion => _completion.Task;
 
     /// <inheritdoc />
+    public override bool IsCompleted => _completion.Task.IsCompleted;
+
+    /// <inheritdoc />
     public override bool RunStep()
     {
         try
         {
+            if (IsCompleted)
+            {
+                _steps.Dispose();
+                return true;
+            }
+
             if (!_steps.MoveNext())
             {
                 throw new InvalidOperationException("The last step of the request returned no result.");
             }
 
-            if (_steps.Current is { } result)
+            if (_steps.Current is not { } result)
             {
-                _steps.Dispose();
-                _completion.TrySetResult(result);
+                return false;
             }
+
+            _steps.Dispose();
+            _completion.TrySetResult(result);
         }
         catch (Exception exception)
         {
             _completion.TrySetException(exception);
         }
 
-        return _completion.Task.IsCompleted;
+        return true;
     }
 
     /// <inheritdoc />

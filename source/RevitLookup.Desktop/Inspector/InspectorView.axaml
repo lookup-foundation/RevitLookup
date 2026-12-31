@@ -86,7 +86,7 @@
             Margin="24"
             Description="Select an object in the tree, and its members appear here."
             Header="Select an object"
-            IsVisible="{Binding CurrentStep, Converter={x:Static ObjectConverters.IsNull}}">
+            IsVisible="{Binding HasNoObject}">
             <ui:EmptyState.Icon>
                 <ui:SymbolIcon Symbol="CursorClick" />
             </ui:EmptyState.Icon>

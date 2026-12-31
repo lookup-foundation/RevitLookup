@@ -15,7 +15,9 @@
 using System.IO.Pipes;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using RevitLookup.Contracts.Sessions;
 using RevitLookup.Ipc.Connections;
+using StreamJsonRpc;
 using Windows.Win32;
 
 namespace RevitLookup.Desktop.Sessions;
@@ -54,7 +56,7 @@ internal sealed partial class AddinConnection(Func<CancellationToken, Task<Strea
         client.Session.WindowRequested += (_, request) => session.RequestWindow(request);
         client.Selection.Changed += (_, selection) => session.Update(selection);
 
-        var revit = await client.InitializeAsync(cancellationToken);
+        var revit = await InitializeAsync(client, cancellationToken);
         session.Initialize(revit, processId);
         LogConnected(logger, revit.RevitVersion, revit.ProductVersion);
 
@@ -73,6 +75,18 @@ internal sealed partial class AddinConnection(Func<CancellationToken, Task<Strea
     public void Dispose()
     {
         _client?.Dispose();
+    }
+
+    private static async Task<InitializeResult> InitializeAsync(AddinClient client, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await client.InitializeAsync(cancellationToken);
+        }
+        catch (IOException exception)
+        {
+            throw new ConnectionLostException("Revit closed the pipe during the handshake.", exception);
+        }
     }
 
     private async Task StopAfterAsync(Task completion)

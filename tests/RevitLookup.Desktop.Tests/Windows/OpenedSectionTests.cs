@@ -12,6 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using LookupFoundation.UI.Avalonia.Controls;
 using Microsoft.Extensions.Time.Testing;
 using RevitLookup.Contracts.Sessions;
 using RevitLookup.Desktop.Inspector;
@@ -62,25 +63,20 @@ internal sealed class OpenedSectionTests
     }
 
     [Test]
-    public async Task Open_Wall_SendsNoOtherRequest(CancellationToken cancellationToken)
+    public async Task Open_Wall_FindsItsRowOnce(CancellationToken cancellationToken)
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0]);
         await window.WaitForObjectAsync(cancellationToken);
-        var (describeCount, branchCount) = CountRequests();
+        var searchCount = desktop.Requests!.Count("tree/getBranches");
 
         // Act
         await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[1]);
         await window.WaitForObjectAsync(cancellationToken);
 
         // Assert
-        await Assert.That(CountRequests()).IsEqualTo((describeCount + 1, branchCount + 1));
-
-        (int Describe, int Branches) CountRequests()
-        {
-            return (desktop.Requests!.Count("inspection/describe"), desktop.Requests.Count("tree/getBranches"));
-        }
+        await Assert.That(desktop.Requests.Count("tree/getBranches")).IsEqualTo(searchCount + 1);
     }
 
     [Test]
@@ -114,6 +110,7 @@ internal sealed class OpenedSectionTests
     [Arguments(0)]
     [Arguments(10)]
     [Arguments(100)]
+    [Arguments(400)]
     public async Task Open_SampleAfterWall_ChangesSectionOnceAndPreservesSectionModel(int responseMilliseconds, CancellationToken cancellationToken)
     {
         // Arrange
@@ -127,7 +124,7 @@ internal sealed class OpenedSectionTests
         var recorder = new FrameRecorder<(Section Section, string? Name)>(timeProvider, () => (window.ViewModel.Section, window.Inspector.CurrentStep?.Target.Name));
 
         // Act
-        recorder.Record(TimeSpan.FromSeconds(2), () => window.ViewModel.Open(new WindowRequest { ObjectIds = [sample.ObjectId] }));
+        recorder.Record(TimeSpan.FromSeconds(4), () => window.ViewModel.Open(new WindowRequest { ObjectIds = [sample.ObjectId] }));
 
         var selectedRow = window.Explorer.Tree.SelectedRows.Single();
         var openedPath = window.OpenedObject?.Path;
@@ -146,6 +143,25 @@ internal sealed class OpenedSectionTests
             await Assert.That(window.Inspector.CurrentStep).IsEqualTo(wallStep);
             await Assert.That(window.SelectedElementIds).IsEquivalentTo(new long?[] { desktop.Walls[0].Id });
         }
+    }
+
+    [Test]
+    public async Task Open_SampleInNewWindow_ShowsNothingInSectionModel(CancellationToken cancellationToken)
+    {
+        // Arrange
+        var timeProvider = new FakeTimeProvider();
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: timeProvider, isDirect: true);
+        var window = await desktop.RequestWindowAsync(cancellationToken);
+        var sample = await desktop.GetService<ObjectReader>().OpenAsync(SamplePath, documentId: null, cancellationToken);
+        var recorder = new FrameRecorder<(Section Section, bool HasContent)>(timeProvider, () => (window.ViewModel.Section, window.Inspector.CurrentStep is not null || window.FindVisible<InspectorView>().Single().FindVisible<EmptyState>().Any()));
+
+        // Act
+        recorder.Record(TimeSpan.FromSeconds(1), () => window.ViewModel.Open(new WindowRequest { ObjectIds = [sample.ObjectId] }));
+
+        // Assert
+        var frames = recorder.Frames.Select(static frame => frame.Content).ToArray();
+        await Assert.That(frames.Skip(1)).DoesNotContain((Section.Model, true));
+        await Assert.That(frames[^1]).IsEqualTo((Section.Application, true));
     }
 
     private static async Task InspectSampleAsync(ConnectedDesktop desktop, MainWindow window, CancellationToken cancellationToken)

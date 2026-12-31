@@ -94,6 +94,20 @@ internal sealed class ValueEditorTests
     }
 
     [Test]
+    public async Task Commit_MissingMember_NamesIt()
+    {
+        // Arrange
+        var editor = CreateEditor("0 mm", new NotFoundError { MissingPart = "Parameters[\"Base Offset\"]" });
+        editor.Text = "100";
+
+        // Act
+        await editor.CommitAsync();
+
+        // Assert
+        await Assert.That(editor.Error).IsEqualTo("\"Base Offset\" is not available. Select the object again.");
+    }
+
+    [Test]
     public async Task Commit_DeletedObject_ReportsFailureOfObject()
     {
         // Arrange

@@ -36,8 +36,8 @@ internal sealed class RevitEventSenders : IRevitEventSenders, IDisposable
     {
         _session = session;
 
-        session.DocumentOpened += (_, _) => RaiseChanged();
-        session.DocumentClosed += (_, _) => RaiseChanged();
+        session.DocumentOpened += OnDocumentsChanged;
+        session.DocumentClosed += OnDocumentsChanged;
     }
 
     /// <inheritdoc />
@@ -66,7 +66,15 @@ internal sealed class RevitEventSenders : IRevitEventSenders, IDisposable
     /// <remarks>Each client removes its handlers during the call. Only the Revit thread calls the method.</remarks>
     public void Dispose()
     {
+        _session.DocumentOpened -= OnDocumentsChanged;
+        _session.DocumentClosed -= OnDocumentsChanged;
+
         _isDisposed = true;
+        RaiseChanged();
+    }
+
+    private void OnDocumentsChanged(object? sender, EventArgs eventArgs)
+    {
         RaiseChanged();
     }
 

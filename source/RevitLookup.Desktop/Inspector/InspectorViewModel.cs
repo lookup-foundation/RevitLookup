@@ -188,7 +188,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     ///     Gets the path from the first object to the visible one.
     /// </summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(CurrentStep), nameof(HasPath), nameof(HasMembers), nameof(HasKinds), nameof(HasLayouts), nameof(ListStep), nameof(TableStep), nameof(ChartsStep), nameof(CanHideCommonValues), nameof(IsFilterChanged))]
+    [NotifyPropertyChangedFor(nameof(CurrentStep), nameof(HasNoObject), nameof(HasPath), nameof(HasMembers), nameof(HasKinds), nameof(HasLayouts), nameof(ListStep), nameof(TableStep), nameof(ChartsStep), nameof(CanHideCommonValues), nameof(IsFilterChanged))]
     public partial IReadOnlyList<InspectorStep> Path { get; private set; } = [];
 
     /// <summary>
@@ -303,6 +303,11 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     public bool IsFilterChanged => Options.IsOrderChanged
                                    || HasKinds && (Options.HasChangedMembers || !HasLayouts && Options.HasMethodsWithParameters)
                                    || CurrentStep is ComparisonStep && Comparison.IsChanged;
+
+    /// <summary>
+    ///     Gets a value indicating whether no object is open and the section requests none.
+    /// </summary>
+    public bool HasNoObject => CurrentStep is null && _pause is null;
 
     /// <summary>
     ///     Gets a value indicating whether <see cref="Cancel" /> stops a reading.
@@ -516,6 +521,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     public void Pause()
     {
         _pause ??= new TaskCompletionSource();
+        OnPropertyChanged(nameof(HasNoObject));
 
         if (CurrentStep is { State: StepState.Open } step)
         {
@@ -530,6 +536,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     {
         var pause = _pause;
         _pause = null;
+        OnPropertyChanged(nameof(HasNoObject));
 
         if (CurrentStep is { State: StepState.Paused } step)
         {
@@ -638,7 +645,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
             var objectIds = await _objectReader.RunActionAsync(command.ObjectId, command.Action.Id, CancellationToken.None);
 
             step?.OpenResult(command.Action, objectIds);
-        });
+        }, exception => exception.GetPartMessage(command.Action.Name));
     }
 
     /// <summary>
@@ -656,7 +663,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     [RelayCommand]
     private Task RestoreValueAsync(DeclaredRow member)
     {
-        return RunAsync(member.RestoreAsync);
+        return RunAsync(member.RestoreAsync, exception => exception.GetPartMessage(member.Name));
     }
 
     [RelayCommand]
@@ -701,7 +708,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
                 SelectionSending?.Invoke(this, objects);
                 await send(Array.ConvertAll(objects, static inspectedObject => inspectedObject.ObjectId), CancellationToken.None);
             }
-        });
+        }, static exception => exception.SelectionMessage);
     }
 
     private async Task<IReadOnlyList<InspectedObject>> DescribeRowsAsync()
@@ -709,7 +716,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
         return RequestedPath is [.., var step] ? await step.DescribeSelectionAsync(includesUnread: true, CancellationToken.None) : [];
     }
 
-    private async Task RunAsync(Func<Task> operation)
+    private async Task RunAsync(Func<Task> operation, Func<RemoteRpcException, string>? describeFailure = null)
     {
         ErrorMessage = null;
 
@@ -723,7 +730,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
         catch (RemoteRpcException exception)
         {
             LogRequestFailed(_logger, exception);
-            ErrorMessage = exception.UserMessage;
+            ErrorMessage = describeFailure?.Invoke(exception) ?? exception.UserMessage;
         }
     }
 
@@ -861,7 +868,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
         try
         {
             await nextStep.PrepareAsync(VisibleRowCount, waiting.Token);
-            await Task.WhenAll(Details.PrepareAsync(nextStep, replacement.Token), PrepareHiddenRowsAsync()).WaitAsync(waiting.Token);
+            await Task.WhenAll(Details.PrepareAsync(nextStep, replacement.Token), PrepareHiddenRowsAsync(waiting.Token)).WaitAsync(waiting.Token);
         }
         catch (OperationCanceledException) when (waiting.IsCancellationRequested)
         {
@@ -882,16 +889,16 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
 
         ShowRequestedPath(delay.IsCancellationRequested);
 
-        async Task PrepareHiddenRowsAsync()
+        async Task PrepareHiddenRowsAsync(CancellationToken cancellationToken)
         {
-            await pause.WaitAsync(waiting.Token);
+            await pause.WaitAsync(cancellationToken);
 
             while (_rowSearch is { } rowSearch)
             {
-                await rowSearch.Task.WaitAsync(waiting.Token);
+                await rowSearch.Task.WaitAsync(cancellationToken);
             }
 
-            await nextStep.PrepareHiddenRowsAsync(waiting.Token);
+            await nextStep.PrepareHiddenRowsAsync(cancellationToken);
         }
     }
 

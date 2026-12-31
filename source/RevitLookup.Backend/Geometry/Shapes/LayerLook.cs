@@ -13,6 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using System.Globalization;
+using RevitLookup.Contracts.Errors;
 using RevitLookup.Contracts.Geometry;
 
 namespace RevitLookup.Backend.Geometry.Shapes;
@@ -33,13 +34,13 @@ internal readonly record struct LayerLook(byte Red, byte Green, byte Blue, doubl
     /// <param name="style">The look of the shape.</param>
     /// <param name="layer">The layer.</param>
     /// <returns>The color. Lines aren't transparent.</returns>
-    /// <exception cref="FormatException">The color doesn't have the form <c>#RRGGBB</c>.</exception>
+    /// <exception cref="ContractException">The color doesn't have the form <c>#RRGGBB</c>.</exception>
     public static LayerLook FromStyle(ShapeStyle style, ShapeLayer layer)
     {
         var color = FindPart(style, layer.ColorPart)?.Color ?? style.Color;
         if (color.Length != 7 || color[0] != '#' || !int.TryParse(color.Substring(1), NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out var channels))
         {
-            throw new FormatException($"The color '{color}' doesn't have the form #RRGGBB.");
+            throw new ContractException(new InvalidArgumentError { ParameterName = nameof(ShapeStyle.Color), Message = $"The color '{color}' doesn't have the form #RRGGBB." });
         }
 
         var isVisible = FindPart(style, layer.Part)?.IsVisible != false && FindPart(style, layer.ColorPart)?.IsVisible != false;

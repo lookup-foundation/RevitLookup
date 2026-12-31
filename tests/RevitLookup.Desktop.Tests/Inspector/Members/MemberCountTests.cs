@@ -38,7 +38,7 @@ internal sealed class MemberCountTests
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: new FakeTimeProvider());
         var window = await desktop.RequestWindowAsync(cancellationToken);
         desktop.AfterNextObjects(() => desktop.Addin.Revit.IsDialogOpen = true);
-        await desktop.RequestWindowAsync(cancellationToken, [.. desktop.Walls.Take(SetSize)]);
+        desktop.Addin.Selection.Select([.. desktop.Walls.Take(SetSize)]);
         await desktop.ReportWaitAsync(cancellationToken);
         await window.WaitAsync(() => window.Inspector is { IsWaiting: true, CurrentStep: ComparisonStep }, cancellationToken);
         var countDuringReading = GetCountText(window);

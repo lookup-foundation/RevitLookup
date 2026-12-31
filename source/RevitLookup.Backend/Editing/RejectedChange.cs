@@ -32,6 +32,16 @@ internal static class RejectedChange
     }
 
     /// <summary>
+    ///     Creates the exception of a transaction that Revit rolled back.
+    /// </summary>
+    /// <param name="errors">The texts of the errors, or an empty list if a person canceled the change in a dialog of Revit.</param>
+    /// <returns>The exception, which the client receives as <see cref="RevitRejectedError" />.</returns>
+    public static ContractException CreateRollbackException(IReadOnlyList<string> errors)
+    {
+        return errors.Count == 0 ? CreateException("The change is canceled in Revit.") : new ContractException(new RevitRejectedError { Messages = errors });
+    }
+
+    /// <summary>
     ///     Describes a text that isn't a value of a member.
     /// </summary>
     /// <param name="text">The text.</param>

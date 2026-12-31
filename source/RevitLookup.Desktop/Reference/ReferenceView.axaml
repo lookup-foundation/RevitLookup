@@ -95,7 +95,7 @@
                     IsVisible="{Binding ErrorMessage, Converter={x:Static ObjectConverters.IsNotNull}}"
                     Message="{Binding ErrorMessage}"
                     Severity="Error"
-                    Title="The reading of the identifiers failed">
+                    Title="Reading the identifiers failed">
                     <ui:InfoBar.ActionButton>
                         <Button Command="{Binding LoadCommand}" Content="Try Again" />
                     </ui:InfoBar.ActionButton>

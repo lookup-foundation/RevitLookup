@@ -18,6 +18,7 @@ using Microsoft.Extensions.Time.Testing;
 using RevitLookup.Contracts.Events;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Desktop.Events;
+using RevitLookup.Desktop.Inspector;
 using RevitLookup.Desktop.Inspector.Items;
 using RevitLookup.Desktop.Inspector.Members;
 using RevitLookup.Desktop.Tests.Events;
@@ -54,7 +55,7 @@ internal sealed class UnknownObjectTests
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(message).IsEqualTo(("The reading of the object failed", "Select the object again."));
+            await Assert.That(message).IsEqualTo(("Reading the object failed", "Select the object again."));
             await Assert.That(window.Inspector.ObjectIds.Single()).IsNotEqualTo(previousId);
             await Assert.That(window.SelectedElementIds).IsEquivalentTo(new long?[] { desktop.Walls[0].Id });
             await Assert.That(window.FindVisible<EmptyState>()).IsEmpty();
@@ -85,7 +86,7 @@ internal sealed class UnknownObjectTests
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(message).IsEqualTo(("The reading of the object failed", "Select the object again."));
+            await Assert.That(message).IsEqualTo(("Reading the object failed", "Select the object again."));
             await Assert.That(((MembersStep)window.Inspector.CurrentStep!).InspectedObject!.Path).IsEqualTo(item.Item!.Path);
             await Assert.That(window.Inspector.Path.Select(static step => step.Target.Name)).IsEquivalentTo(names, CollectionOrdering.Matching);
             await Assert.That(names).Count().IsEqualTo(2);
@@ -131,8 +132,29 @@ internal sealed class UnknownObjectTests
         await window.WaitAsync(() => !lastItem.IsUnread, cancellationToken);
 
         // Assert
-        await Assert.That(lastItem.Failure!.Title).IsEqualTo("The reading of the object failed");
+        await Assert.That(lastItem.Failure!.Title).IsEqualTo("Reading the object failed");
         await Assert.That(lastItem.Failure.Reason).IsEqualTo("Select the object again.");
+    }
+
+    [Test]
+    public async Task RunAction_CommandThatObjectLost_NamesCommand(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0]);
+        await window.WaitForMembersAsync(cancellationToken);
+        var command = new ObjectCommand(window.Inspector.ObjectIds.Single(), new ObjectAction { Id = "unknown", Name = "Open View", CanExecute = true, ChangesModel = false });
+
+        // Act
+        await window.Inspector.RunActionCommand.ExecuteAsync(command);
+        await window.Explorer.RunActionCommand.ExecuteAsync(command);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(window.Inspector.ErrorMessage).IsEqualTo("\"Open View\" is not available. Select the object again.");
+            await Assert.That(window.Explorer.ErrorMessage).IsEqualTo(window.Inspector.ErrorMessage);
+        }
     }
 
     [Test]
@@ -159,6 +181,25 @@ internal sealed class UnknownObjectTests
     }
 
     [Test]
+    public async Task Delete_ElementOfTree_ShowsNoTextAboutViews(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0]);
+        await window.WaitForMembersAsync(cancellationToken);
+
+        // Act
+        await ForgetAsync(desktop, [..(await window.Explorer.DescribeSelectionAsync()).Select(static rowObject => rowObject.ObjectId)], cancellationToken);
+        window.Explorer.DeleteCommand.Execute(null);
+        await window.WaitAsync(() => window.FindVisible<ContentDialog>().Any(), cancellationToken);
+        window.Click(window.FindVisible<ContentDialog>().Single().FindVisible<Button>().Single(static button => button.Content is "Delete"));
+        await window.WaitAsync(() => window.Explorer.ErrorMessage is not null, cancellationToken);
+
+        // Assert
+        await Assert.That(window.Explorer.ErrorMessage).IsEqualTo("Select the object again.");
+    }
+
+    [Test]
     public async Task TryAgain_ArgumentsOfEvent_ShowsSameMessage(CancellationToken cancellationToken)
     {
         // Arrange
@@ -182,7 +223,7 @@ internal sealed class UnknownObjectTests
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(message).IsEqualTo(("The reading of the object failed", "Select the object again."));
+            await Assert.That(message).IsEqualTo(("Reading the object failed", "Select the object again."));
             await Assert.That(nextMessage).IsEqualTo(message);
         }
     }

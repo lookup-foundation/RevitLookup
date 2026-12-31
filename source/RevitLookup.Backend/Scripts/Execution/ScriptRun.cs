@@ -29,7 +29,7 @@ internal static class ScriptRun
     /// <param name="connectionToken">The token that is canceled when the connection to the client closes.</param>
     /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to end the run.</param>
     /// <returns>The output and the exit code.</returns>
-    /// <remarks>If the client ends the enumeration, the token of the run is canceled.</remarks>
+    /// <remarks>If the client ends the enumeration, the token of the run is canceled. The script can use the token until its end.</remarks>
     public static async IAsyncEnumerable<ScriptOutput> StartAsync(Func<ScriptOutputBuffer, CancellationToken, Task<ExitOutput>> run, CancellationToken connectionToken, [EnumeratorCancellation] CancellationToken cancellationToken)
     {
         var cancellation = CancellationTokenSource.CreateLinkedTokenSource(connectionToken, cancellationToken);
@@ -48,6 +48,7 @@ internal static class ScriptRun
         finally
         {
             await cancellation.CancelAsync().ConfigureAwait(false);
+            _ = completion.ContinueWith(_ => cancellation.Dispose(), CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
         }
 
         async Task<ExitOutput> RunAsync()

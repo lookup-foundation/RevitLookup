@@ -50,7 +50,7 @@ internal sealed record InspectorFailure
     ///     Gets the <see cref="InspectorFailure" /> of an object whose identifier the add-in doesn't know.
     /// </summary>
     /// <remarks>If the object has a path, <see cref="InspectorViewModel.Refresh" /> opens it again.</remarks>
-    public static InspectorFailure ObjectUnknown { get; } = new() { Title = "The reading of the object failed", Reason = "Select the object again." };
+    public static InspectorFailure ObjectUnknown { get; } = new() { Title = "Reading the object failed", Reason = "Select the object again." };
 
     /// <summary>
     ///     Gets the statement of the problem.
@@ -80,7 +80,7 @@ internal sealed record InspectorFailure
             NotFoundError => ObjectUnknown,
             DocumentClosedError => new InspectorFailure { Title = "The document is closed", Reason = "Open the document in Revit and select the object again." },
             CommonErrorData { TypeName: { } typeName } error => Create(new ErrorValue(TypeName.Shorten(typeName), error.Message ?? string.Empty)),
-            _ => new InspectorFailure { Title = "The reading of the object failed", Reason = exception.Message }
+            _ => new InspectorFailure { Title = "Reading the object failed", Reason = exception.Message }
         };
     }
 
@@ -96,6 +96,6 @@ internal sealed record InspectorFailure
 
     private static InspectorFailure Create(ErrorValue error)
     {
-        return new InspectorFailure { Title = "The reading of the object failed", Reason = error.Text, Error = error };
+        return new InspectorFailure { Title = "Reading the object failed", Reason = error.Text, Error = error };
     }
 }

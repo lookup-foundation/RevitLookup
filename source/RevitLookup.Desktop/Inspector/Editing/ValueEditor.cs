@@ -86,7 +86,7 @@ internal sealed partial class ValueEditor(Func<string, CancellationToken, Task> 
         }
         catch (RemoteRpcException exception) when (exception.DeserializedErrorData is not (ObjectDeletedError or DocumentClosedError))
         {
-            ShowError(exception.UserMessage);
+            ShowError(exception.GetPartMessage(Name));
         }
         catch (Exception exception)
         {
