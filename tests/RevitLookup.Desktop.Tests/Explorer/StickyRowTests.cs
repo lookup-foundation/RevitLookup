@@ -106,7 +106,7 @@ internal sealed class StickyRowTests
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var (window, category) = await OpenScrolledCategoryAsync(desktop, cancellationToken);
         var document = category.Parent!;
-        await desktop.RequestWindowAsync(cancellationToken, desktop.Addin.Revit.Session.Document!);
+        await desktop.RequestWindowAsync(cancellationToken, desktop.Addin.Revit.Session.ActiveDocument!);
         await window.WaitForObjectAsync(cancellationToken);
         window.Select("Settings");
         window.Press(PhysicalKey.Enter);
@@ -241,7 +241,7 @@ internal sealed class StickyRowTests
         var count = category.Children.Length;
 
         // Act
-        ModelCommands.Delete(desktop.Addin.Revit, [desktop.Addin.Revit.Session.Document!.GetElements("Materials")[^1]]);
+        ModelCommands.Delete(desktop.Addin.Revit, [desktop.Addin.Revit.Session.ActiveDocument!.GetElements("Materials")[^1]]);
         await window.WaitAsync(() => category.Children.Length == count - 1, cancellationToken);
         await window.WaitForRowsAsync(cancellationToken);
 
@@ -261,7 +261,7 @@ internal sealed class StickyRowTests
         var count = category.Children.Length;
 
         // Act
-        ModelCommands.Delete(desktop.Addin.Revit, [desktop.Addin.Revit.Session.Document!.GetElements("Materials")[^1]]);
+        ModelCommands.Delete(desktop.Addin.Revit, [desktop.Addin.Revit.Session.ActiveDocument!.GetElements("Materials")[^1]]);
         await window.WaitAsync(() => category.Children.Length == count - 1, cancellationToken);
 
         // Assert
@@ -278,7 +278,7 @@ internal sealed class StickyRowTests
     /// </returns>
     private static async Task<(MainWindow Window, ExplorerRow Category)> OpenScrolledCategoryAsync(ConnectedDesktop desktop, CancellationToken cancellationToken)
     {
-        var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Addin.Revit.Session.Document!.GetElements("Materials")[0]);
+        var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Addin.Revit.Session.ActiveDocument!.GetElements("Materials")[0]);
         await window.WaitForObjectAsync(cancellationToken);
         var category = window.Explorer.Tree.SelectedRows.Single().Parent!;
         await window.ScrollToAsync(category.Children[DistantIndex], cancellationToken);
