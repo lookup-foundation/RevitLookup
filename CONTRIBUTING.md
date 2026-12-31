@@ -526,6 +526,8 @@ On Windows, the tests run a second time on .NET Framework, which Revit 2021–20
 `RevitLookup.Descriptors.Tests` checks the descriptors, the values, the queue, and the contracts of the add-in in a real Revit.
 You need Windows and an installed Revit with a license.
 `dotnet test` for the solution doesn't start these tests.
+The classes with the name `*Contract` in `RevitLookup.Backend.Tests` describe the interfaces that the add-in and the emulator implement.
+Their tests run against a fake Revit, against the emulated Revit, and here against a real one.
 
 To run them, select the configuration of your Revit:
 

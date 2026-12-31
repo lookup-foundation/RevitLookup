@@ -21,26 +21,6 @@ internal sealed class RevitTransactionsTests : DocumentTest
     private readonly RevitTransactions _transactions = new();
 
     [Test]
-    [Arguments(true)]
-    [Arguments(false)]
-    public async Task RunInTransaction_ResultOfCall_DecidesOnTheChange(bool isSuccessful)
-    {
-        // Arrange
-        var wall = CreateWall();
-
-        // Act
-        _transactions.RunInTransaction(Document, "Evaluate member", () =>
-        {
-            Document.Delete(wall.Id);
-
-            return isSuccessful;
-        });
-
-        // Assert
-        await Assert.That(wall.IsValidObject).IsEqualTo(!isSuccessful);
-    }
-
-    [Test]
     public async Task IsTransactionRequired_DeletionWithoutTransaction_ReturnsTrue()
     {
         // Arrange
