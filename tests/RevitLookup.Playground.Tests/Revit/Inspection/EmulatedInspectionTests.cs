@@ -56,6 +56,22 @@ internal sealed class EmulatedInspectionTests
     }
 
     [Test]
+    public async Task Open_PathOfCategoryFromParameter_ReturnsCategory(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
+        var wall = await connection.OpenAsync(Wall, cancellationToken);
+        var parameters = await connection.ReadAsync(wall.ObjectId, cancellationToken, "Parameters[\"ELEM_CATEGORY_PARAM\"]");
+        var description = await connection.Client.Inspection.DescribeAsync(new DescribeObjectsRequest { ObjectIds = [((ObjectValue)parameters[0].Value!).ObjectId] }, cancellationToken);
+
+        // Act
+        var openObject = await connection.OpenAsync(description.Objects[0].Path, cancellationToken);
+
+        // Assert
+        await Assert.That((openObject.Type, openObject.Name)).IsEqualTo(("Autodesk.Revit.DB.Category", "Walls"));
+    }
+
+    [Test]
     public async Task Describe_Wall_ContainsClassesPreviewAndActions(CancellationToken cancellationToken)
     {
         // Arrange
