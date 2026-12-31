@@ -13,6 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using Autodesk.Revit.DB;
+using Avalonia.Threading;
 using Microsoft.Extensions.Time.Testing;
 using RevitLookup.Desktop.Copying;
 using RevitLookup.Desktop.Inspector.Comparison;
@@ -143,6 +144,31 @@ internal sealed class ComparisonStepTests
         // Assert
         await Assert.That(window.OpenedObject?.Element?.ElementId).IsEqualTo(desktop.Walls[0].Id);
         await Assert.That(step.Comparison.ReadCount).IsEqualTo(readCount).And.IsLessThan(1567);
+    }
+
+    [Test]
+    public async Task ChangeOptions_OtherPriorityDuringFirstReading_EndsReading(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider, isDirect: true);
+        var window = await desktop.RequestWindowAsync(cancellationToken);
+        DirectRequests.Current!.Duration = TimeSpan.FromSeconds(1);
+        desktop.Addin.Selection.Select([.. desktop.Walls.Take(2)]);
+        await window.WaitAsync(() =>
+        {
+            _timeProvider.Advance(TimeSpan.FromMilliseconds(100));
+
+            return window.Inspector.CurrentStep is ComparisonStep { IsReading: true };
+        }, cancellationToken);
+
+        DirectRequests.Current.Duration = TimeSpan.Zero;
+
+        // Act
+        Dispatcher.UIThread.Invoke(() => window.Inspector.Options.HasPrivateMembers = true, DispatcherPriority.Background);
+        await window.WaitAsync(() => window.Comparison.Comparison.ReadCount == 2, cancellationToken);
+
+        // Assert
+        await Assert.That(window.Comparison.IsReading).IsFalse();
     }
 
     [Test]

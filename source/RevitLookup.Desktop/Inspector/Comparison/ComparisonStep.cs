@@ -684,6 +684,10 @@ internal sealed partial class ComparisonStep : InspectorStep
             UpdateCounts(GetListedMembers());
             UpdateStatus();
         }
+        else if (eventArgs.PropertyName is nameof(IsPending) && IsLoaded && !IsLoading)
+        {
+            UpdateStatus();
+        }
     }
 
     /// <inheritdoc />
