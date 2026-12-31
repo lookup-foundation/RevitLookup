@@ -40,6 +40,21 @@ internal sealed class EmulatedElementsTests : RevitElementsContract<Document>, I
     protected override Document Document { get; }
     protected override (long Id, string UniqueId) Wall { get; }
 
+    [Test]
+    public async Task GetVisibleElementIds_PlanWithSuffix_AreElementsOfItsLevel()
+    {
+        // Arrange
+        var document = _addin.Revit.Session.ActiveDocument!;
+        var plan = document.GetElements("Views").First(static view => view.Name == "Level 1 - Furniture");
+
+        // Act
+        var visibleIds = Run(() => Elements.GetVisibleElementIds(Document, plan.Id));
+
+        // Assert
+        await Assert.That(visibleIds).IsNotEmpty();
+        await Assert.That(visibleIds).IsEquivalentTo(document.Elements.Where(static element => element.Level?.Name == "Level 1").Select(static element => element.Id));
+    }
+
     public void Dispose()
     {
         _addin.Dispose();
