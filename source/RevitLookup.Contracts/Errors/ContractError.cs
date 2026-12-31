@@ -80,6 +80,7 @@ public sealed record NotFoundError : ContractError
 /// <summary>
 ///     Represents a transaction that Revit rolled back.
 /// </summary>
+/// <remarks>A command of an object that a person canceled in Revit has the same error.</remarks>
 public sealed record RevitRejectedError : ContractError
 {
     /// <summary>

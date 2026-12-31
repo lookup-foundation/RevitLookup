@@ -19,6 +19,7 @@ using RevitLookup.Backend.Inspection.Objects;
 using RevitLookup.Backend.Search;
 using RevitLookup.Backend.Selection;
 using RevitLookup.Backend.Threading;
+using RevitLookup.Backend.Tools;
 using RevitLookup.Backend.Tree;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Inspection;
@@ -29,6 +30,7 @@ using RevitLookup.Inspection.Values;
 using RevitLookup.Selection;
 using RevitLookup.Sessions;
 using RevitLookup.Threading;
+using RevitLookup.Tools;
 
 namespace RevitLookup.Descriptors.Tests;
 
@@ -72,6 +74,11 @@ internal abstract class ContractsTest : RevitApiUiTest
     protected WindowSelection WindowSelection { get; private set; } = null!;
 
     /// <summary>
+    ///     Gets the identifiers, the files with the settings, and the commands of the objects of the client.
+    /// </summary>
+    protected RevitTools<Document> Tools { get; private set; } = null!;
+
+    /// <summary>
     ///     Gets the tree of the client.
     /// </summary>
     protected RevitTree<Document> Tree { get; private set; } = null!;
@@ -88,7 +95,8 @@ internal abstract class ContractsTest : RevitApiUiTest
         var units = new RevitUnits();
         var session = new RevitSession(application, _queue, units);
         var entryPoints = new RevitEntryPoints(new RunningRevit(application));
-        var model = new RevitModel(session, entryPoints, new RevitIdentifiers(), units);
+        var identifiers = new RevitIdentifiers();
+        var model = new RevitModel(session, entryPoints, identifiers, units);
         var elements = new RevitElements(application.ControlledApplication, session);
         WindowSelection = new WindowSelection(application, revitThread, model);
         var objects = new OpenObjects<Document>(_queue, model, WindowSelection);
@@ -97,6 +105,7 @@ internal abstract class ContractsTest : RevitApiUiTest
         Inspection = new RevitInspection<Document>(objects, TimeProvider.System);
         Search = new RevitSearch<Document>(objects, elements);
         Selection = new RevitSelection<Document>(objects, WindowSelection);
+        Tools = new RevitTools<Document>(objects, model, identifiers, application.ControlledApplication.FindConfiguration());
 
         Document = UiApplication.OpenAndActivateDocument(_documentPath).Document;
     }

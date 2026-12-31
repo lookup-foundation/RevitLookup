@@ -12,23 +12,24 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using RevitLookup.Backend.Inspection;
 using RevitLookup.Backend.Inspection.Identifiers;
-using RevitLookup.Backend.Threading;
+using RevitLookup.Backend.Inspection.Objects;
 using RevitLookup.Contracts.Errors;
 using RevitLookup.Contracts.Tools;
-using StreamJsonRpc;
-using StreamJsonRpc.Protocol;
 
 namespace RevitLookup.Backend.Tools;
 
 /// <summary>
-///     Represents the assemblies, the identifiers, and the files with the settings of this Revit.
+///     Represents the assemblies, the identifiers, and the files with the settings of this Revit, and the commands of its objects.
 /// </summary>
-/// <param name="configuration">The paths of the files.</param>
-/// <param name="queue">The queue of the Revit thread.</param>
+/// <typeparam name="TDocument">The type of a document.</typeparam>
+/// <param name="objects">The open objects of the client.</param>
+/// <param name="actions">The commands of the objects.</param>
 /// <param name="identifiers">The identifiers of the API.</param>
-/// <remarks>The thread that receives a request reads the assemblies and the names of the identifiers. An open dialog of Revit delays only the labels.</remarks>
-internal sealed class RevitTools(RevitConfiguration configuration, RevitQueue queue, IRevitIdentifiers identifiers) : ITools
+/// <param name="configuration">The paths of the files.</param>
+/// <remarks>The thread that receives a request reads the assemblies and the names of the identifiers. An open dialog of Revit delays only the labels and the commands.</remarks>
+internal sealed class RevitTools<TDocument>(OpenObjects<TDocument> objects, IRevitActions<TDocument> actions, IRevitIdentifiers identifiers, RevitConfiguration configuration) : ITools where TDocument : class
 {
     /// <inheritdoc />
     public Task<GetModulesResult> GetModulesAsync(CancellationToken cancellationToken)
@@ -51,7 +52,7 @@ internal sealed class RevitTools(RevitConfiguration configuration, RevitQueue qu
     {
         var identifierClass = identifiers.Classes.FirstOrDefault(identifierClass => identifierClass.Name == request.Class) ?? throw new ContractException(new NotFoundError { MissingPart = request.Class });
 
-        return queue.RunAsync(ReadIdentifiers(identifierClass), cancellationToken);
+        return objects.RunAsync(_ => ReadIdentifiers(identifierClass), cancellationToken);
     }
 
     /// <inheritdoc />
@@ -60,11 +61,12 @@ internal sealed class RevitTools(RevitConfiguration configuration, RevitQueue qu
         return Task.FromResult(configuration);
     }
 
-    // TODO: Run the commands of the objects
     /// <inheritdoc />
+    /// <exception cref="ContractException">The object is deleted, the command isn't available, or a person canceled it.</exception>
+    /// <remarks>The step with the command also creates the response. A client repeats a request after a timeout, and a command of Revit that starts between two steps would run twice.</remarks>
     public Task<RunActionResult> RunActionAsync(RunActionRequest request, CancellationToken cancellationToken)
     {
-        throw new LocalRpcException("The add-in can't run a command of an object.") { ErrorCode = (int)JsonRpcErrorCode.MethodNotFound };
+        return objects.RunAsync([request.ObjectId], batch => RunAction(request, batch), cancellationToken);
     }
 
     private IEnumerable<IdentifierClass?> ReadIdentifiers(IdentifierClass identifierClass)
@@ -79,5 +81,25 @@ internal sealed class RevitTools(RevitConfiguration configuration, RevitQueue qu
         }
 
         yield return identifierClass with { Identifiers = readIdentifiers };
+    }
+
+    private IEnumerable<RunActionResult?> RunAction(RunActionRequest request, ObjectBatch<TDocument> batch)
+    {
+        var source = objects.Registry.Resolve(request.ObjectId);
+        var results = RunAction(request.ActionId, source);
+
+        yield return new RunActionResult { ObjectIds = [..results.Select(result => batch.Add(new InspectedSource<TDocument>(result, source.Document, source.Path)))] };
+    }
+
+    private IReadOnlyList<object> RunAction(string actionId, InspectedSource<TDocument> source)
+    {
+        try
+        {
+            return actions.RunAction(actionId, source.Value, source.Document) ?? throw new ContractException(new NotFoundError { MissingPart = actionId });
+        }
+        catch (OperationCanceledException)
+        {
+            throw new ContractException(new RevitRejectedError { Messages = ["The command is canceled in Revit."] });
+        }
     }
 }

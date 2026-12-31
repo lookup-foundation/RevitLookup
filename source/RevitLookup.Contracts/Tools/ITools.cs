@@ -83,6 +83,10 @@ public partial interface ITools
     ///     A task that represents the asynchronous run.
     ///     The task result contains the objects that the command returned.
     /// </returns>
+    /// <remarks>
+    ///     If the object has no such command or the command isn't available at this moment, the call fails with <see cref="Errors.NotFoundError" />.
+    ///     If a person cancels the command in Revit, the call fails with <see cref="Errors.RevitRejectedError" />.
+    /// </remarks>
     [JsonRpcMethod("tools/runAction")]
     Task<RunActionResult> RunActionAsync(RunActionRequest request, CancellationToken cancellationToken);
 }

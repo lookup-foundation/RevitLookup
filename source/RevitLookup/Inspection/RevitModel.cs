@@ -50,7 +50,7 @@ namespace RevitLookup.Inspection;
 /// <param name="entryPoints">The objects that the API starts from.</param>
 /// <param name="identifiers">The identifiers of the API.</param>
 /// <param name="units">The units of the quantities.</param>
-internal sealed class RevitModel(RevitSession session, IRevitEntryPoints entryPoints, RevitIdentifiers identifiers, RevitUnits units) : IRevitModel<Document>
+internal sealed class RevitModel(RevitSession session, IRevitEntryPoints entryPoints, RevitIdentifiers identifiers, RevitUnits units) : IRevitModel<Document>, IRevitActions<Document>
 {
     private const string DocumentStart = "Document";
     private const string ApplicationStart = "Application";
@@ -257,6 +257,21 @@ internal sealed class RevitModel(RevitSession session, IRevitEntryPoints entryPo
     public IReadOnlyList<ObjectAction> GetActions(object value, Document? document)
     {
         return [..AddinActions.Default.GetActions(value).Select(action => action.ToContract(value, document))];
+    }
+
+    /// <inheritdoc />
+    public IReadOnlyList<object>? RunAction(string actionId, object value, Document? document)
+    {
+        var action = AddinActions.Default.GetActions(value).FirstOrDefault(action => action.Id == actionId && action.CanExecute(value, document));
+
+        try
+        {
+            return action?.Execute(value, document);
+        }
+        catch (Autodesk.Revit.Exceptions.OperationCanceledException exception)
+        {
+            throw new System.OperationCanceledException(exception.Message, exception);
+        }
     }
 
     /// <inheritdoc />
