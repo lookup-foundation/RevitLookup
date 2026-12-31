@@ -56,7 +56,9 @@ internal sealed class EmulatedRegistration(string executablePath, DesktopSession
     private void Register()
     {
         _registration?.Dispose();
-        _registration = new SessionRegistration(executablePath, session.Addin.Session, session.Addin.CreateCommandContracts, timeProvider, logger);
-        _ = Task.Run(_registration.RunAsync);
+
+        var registration = new SessionRegistration(executablePath, session.Addin.Session, session.Addin.CreateCommandContracts, timeProvider, logger);
+        _ = Task.Run(() => registration.RunAsync(CancellationToken.None));
+        _registration = registration;
     }
 }

@@ -12,7 +12,6 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using Autodesk.Revit.ApplicationServices;
 using Autodesk.Revit.UI;
 using RevitLookup.Backend.Events;
 using RevitLookup.Sessions;
@@ -32,15 +31,12 @@ internal sealed class RevitEventSenders : IRevitEventSenders, IDisposable
     /// <summary>
     ///     Initializes a new instance of the <see cref="RevitEventSenders" /> class.
     /// </summary>
-    /// <param name="application">The application that opens the documents.</param>
     /// <param name="session">The session with the open documents.</param>
-    /// <remarks>The session receives the events of the application first, because the add-in creates it before the senders.</remarks>
-    public RevitEventSenders(ControlledApplication application, RevitSession session)
+    public RevitEventSenders(RevitSession session)
     {
         _session = session;
 
-        application.DocumentCreated += (_, _) => RaiseChanged();
-        application.DocumentOpened += (_, _) => RaiseChanged();
+        session.DocumentOpened += (_, _) => RaiseChanged();
         session.DocumentClosed += (_, _) => RaiseChanged();
     }
 

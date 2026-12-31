@@ -12,7 +12,9 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using Autodesk.Revit.DB.Events;
 using Autodesk.Revit.UI;
+using Microsoft.Extensions.Hosting;
 using Nice3point.Revit.Extensions.UI;
 using Nice3point.Revit.Toolkit.External;
 using RevitLookup.Commands;
@@ -24,7 +26,7 @@ namespace RevitLookup.Ribbon;
 /// </summary>
 /// <param name="application">The application with the ribbon.</param>
 /// <param name="settings">The settings of the ribbon.</param>
-internal sealed partial class RevitRibbon(UIControlledApplication application, RibbonSettings settings)
+internal sealed partial class RibbonService(UIControlledApplication application, RibbonSettings settings) : IHostedService
 {
     private const string PanelName = "RevitLookup";
     private const string SelectionShortcut = "Fn12";
@@ -32,12 +34,30 @@ internal sealed partial class RevitRibbon(UIControlledApplication application, R
     private const string SelectionToolTip = "Shows the properties and methods of the selected elements, or of the active view if the selection is empty.";
 
     private RibbonPanel? _modifyPanel;
+    private PushButton? _selectionButton;
 
-    /// <summary>
-    ///     Adds the menu button to the tab Add-Ins and, if the settings contain it, to the tab Modify.
-    /// </summary>
-    /// <remarks>The add-in calls the method once when Revit starts.</remarks>
-    public void Create()
+    /// <inheritdoc />
+    public Task StartAsync(CancellationToken cancellationToken)
+    {
+        CreateAddInsPanel();
+        UpdateModifyPanel();
+
+        settings.Changed += OnSettingsChanged;
+        application.ControlledApplication.ApplicationInitialized += OnApplicationInitialized;
+
+        return Task.CompletedTask;
+    }
+
+    /// <inheritdoc />
+    public Task StopAsync(CancellationToken cancellationToken)
+    {
+        settings.Changed -= OnSettingsChanged;
+        application.ControlledApplication.ApplicationInitialized -= OnApplicationInitialized;
+
+        return Task.CompletedTask;
+    }
+
+    private void CreateAddInsPanel()
     {
         var menu = application.CreatePanel(PanelName).AddPullDownButton("RevitLookup", "RevitLookup");
         SetProductIcon(menu);
@@ -46,8 +66,8 @@ internal sealed partial class RevitRibbon(UIControlledApplication application, R
             .SetAvailabilityController<AlwaysAvailableController>()
             .SetToolTip("Shows the RevitLookup window.");
 
-        var selectionButton = menu.AddPushButton<OpenSelectionCommand>(SelectionText);
-        selectionButton.SetToolTip(SelectionToolTip);
+        _selectionButton = menu.AddPushButton<OpenSelectionCommand>(SelectionText);
+        _selectionButton.SetToolTip(SelectionToolTip);
 
         menu.AddPushButton<OpenActiveViewCommand>("Inspect Active View").SetToolTip("Shows the properties and methods of the active view.");
         menu.AddPushButton<OpenDocumentCommand>("Inspect Document").SetToolTip("Shows the properties and methods of the active document.");
@@ -56,16 +76,10 @@ internal sealed partial class RevitRibbon(UIControlledApplication application, R
         menu.AddPushButton<PickPointCommand>("Pick Point").SetToolTip("Select a point on an element to see its coordinates.");
         menu.AddPushButton<PickSubelementCommand>("Pick Subelement").SetToolTip("Select a subelement in the view to see its properties and methods.");
         menu.AddPushButton<PickLinkedElementCommand>("Pick Linked Element").SetToolTip("Select a linked element to see its properties and methods.");
-
-        UpdateModifyTab();
-        settings.Changed += (_, _) => UpdateModifyTabEvent.Raise();
-
-        // After this event, the ribbon contains the commands of every add-in
-        application.ControlledApplication.ApplicationInitialized += (_, _) => selectionButton.TryAddShortcuts(SelectionShortcut);
     }
 
     [ExternalEvent]
-    private void UpdateModifyTab()
+    private void UpdateModifyPanel()
     {
         if (settings.HasModifyTabButton && _modifyPanel is null)
         {
@@ -80,6 +94,19 @@ internal sealed partial class RevitRibbon(UIControlledApplication application, R
             _modifyPanel.RemovePanel();
             _modifyPanel = null;
         }
+    }
+
+    private void OnSettingsChanged(object? sender, EventArgs eventArgs)
+    {
+        UpdateModifyPanelEvent.Raise();
+    }
+
+    /// <summary>
+    ///     Adds the keyboard shortcut after every add-in added its commands to the ribbon.
+    /// </summary>
+    private void OnApplicationInitialized(object? sender, ApplicationInitializedEventArgs eventArgs)
+    {
+        _selectionButton?.TryAddShortcuts(SelectionShortcut);
     }
 
     private static void SetProductIcon(RibbonButton button)

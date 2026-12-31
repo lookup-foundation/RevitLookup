@@ -18,6 +18,8 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
 using RevitLookup.Cli.Background;
 using RevitLookup.Contracts.Background;
+using RevitLookup.Playground.Revit;
+using RevitLookup.Playground.Revit.Model.Elements;
 using TUnit.Assertions.Enums;
 
 namespace RevitLookup.Cli.Tests.Background;
@@ -96,6 +98,24 @@ internal sealed class SessionRegistrationTests
 
         // Assert
         await Assert.That(logger.Levels).IsEquivalentTo([LogLevel.Error]);
+    }
+
+    [Test]
+    public async Task Run_CancellationBetweenAttempts_Ends(CancellationToken cancellationToken)
+    {
+        // Arrange
+        var logger = new RecordingLogger();
+        using var addin = new EmulatedAddin(EmulatedAddin.RevitVersions[^1], ModelSize.Medium, TimeProvider.System, NullLoggerFactory.Instance);
+        using var registration = new SessionRegistration("RevitLookup.Missing", new TestSession(addin.Session, TestTable.CreateVersion()), addin.CreateCommandContracts, _timeProvider, logger);
+        using var stop = new CancellationTokenSource();
+        var completion = registration.RunAsync(stop.Token);
+        await TestTable.WaitAsync(() => logger.Levels.Contains(LogLevel.Warning), cancellationToken);
+
+        // Act
+        await stop.CancelAsync();
+
+        // Assert
+        await completion.WaitAsync(cancellationToken);
     }
 
     private bool IsRestarted(TestRevit revit, int previousProcessId)

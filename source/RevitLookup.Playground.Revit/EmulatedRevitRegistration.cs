@@ -101,7 +101,9 @@ internal static class EmulatedRevitRegistration
             services.AddSingleton<IRevitEntryPoints>(static provider => provider.GetRequiredService<SampleEntryPoints>());
             services.AddSingleton<DocumentLinks>();
             services.AddSingleton<IRevitDocuments<Document>, RevitDocuments>();
-            services.AddSingleton<IRevitElements<Document>, RevitElements>();
+            services.AddSingleton<RevitElements>();
+            services.AddSingleton<IRevitElements<Document>>(static provider => provider.GetRequiredService<RevitElements>());
+            services.AddHostedService(static provider => provider.GetRequiredService<RevitElements>());
             services.AddSingleton<IRevitObjects<Document>, RevitObjects>();
             services.AddSingleton<IRevitParameters, RevitParameters>();
             services.AddSingleton<IRevitValues<Document>, RevitValues>();
@@ -110,7 +112,9 @@ internal static class EmulatedRevitRegistration
             services.AddSingleton<IRevitActions<Document>, ObjectActions>();
             services.AddSingleton<IRevitTransactions<Document>, RevitTransactions>();
             services.AddSingleton(AddinDescriptors.Default);
-            services.AddSingleton<IRevitSelection<Document>, WindowSelection>();
+            services.AddSingleton<WindowSelection>();
+            services.AddSingleton<IRevitSelection<Document>>(static provider => provider.GetRequiredService<WindowSelection>());
+            services.AddHostedService(static provider => provider.GetRequiredService<WindowSelection>());
             services.AddSingleton<IRevitViews<Document>, RevitViews>();
             services.Replace(ServiceDescriptor.Singleton(static provider => new ObjectComposer<Document>(provider.GetRequiredService<DescriptorMap>(), provider.GetRequiredService<SampleSession>().WaitForMember)));
 

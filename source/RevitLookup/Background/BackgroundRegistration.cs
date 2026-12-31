@@ -14,6 +14,7 @@
 
 using System.IO;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using RevitLookup.Backend.Connections;
 using RevitLookup.Contracts.Background;
@@ -36,19 +37,18 @@ internal static class BackgroundRegistration
         /// <summary>
         ///     Adds the background process with the connections of the command line and with the update to the specified <see cref="IServiceCollection" />.
         /// </summary>
-        /// <param name="addinDirectory">The folder of the add-in, which contains the program of the background process.</param>
         /// <returns>The <see cref="IServiceCollection" /> for chaining.</returns>
-        public IServiceCollection AddBackgroundProcess(string addinDirectory)
+        public IServiceCollection AddBackgroundProcess()
         {
-            services.AddSingleton(provider =>
+            services.AddSingleton(static provider =>
             {
-                var executablePath = Path.Combine(addinDirectory, "Cli", "RevitLookup.Cli.exe");
+                var executablePath = Path.Combine(provider.GetRequiredService<IHostEnvironment>().ContentRootPath, "Cli", "RevitLookup.Cli.exe");
 
                 return new SessionRegistration(executablePath, provider.GetRequiredService<ISession>(), provider.GetRequiredService<AddinContractsFactory<Document>>().CreateCommandContracts, provider.GetRequiredService<TimeProvider>(), provider.GetRequiredService<ILogger<SessionRegistration>>());
             });
             services.AddSingleton<IUpdates>(static provider => provider.GetRequiredService<SessionRegistration>().Updates);
 
-            return services;
+            return services.AddHostedService<SessionRegistrationService>();
         }
     }
 }

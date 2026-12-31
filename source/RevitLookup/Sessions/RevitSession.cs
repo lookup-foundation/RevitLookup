@@ -18,6 +18,7 @@ using Autodesk.Revit.ApplicationServices;
 using Autodesk.Revit.DB.Events;
 using Autodesk.Revit.UI;
 using Autodesk.Revit.UI.Events;
+using Microsoft.Extensions.Hosting;
 using RevitLookup.Backend.Sessions;
 using RevitLookup.Backend.Threading;
 using RevitLookup.Contracts.Sessions;
@@ -29,8 +30,9 @@ namespace RevitLookup.Sessions;
 ///     Represents the versions, the language, the theme, and the open documents of this Revit.
 /// </summary>
 /// <remarks>The events of Revit update the state on the Revit thread. A handshake reads it on another thread without a wait for Revit.</remarks>
-internal sealed class RevitSession : ISession
+internal sealed class RevitSession : ISession, IHostedService
 {
+    private readonly UIControlledApplication _application;
     private readonly Dictionary<int, string> _closingDocuments = [];
     private readonly string _language;
     private readonly List<(string Id, Document Document)> _nestedDocuments = [];
@@ -48,27 +50,16 @@ internal sealed class RevitSession : ISession
     /// <param name="application">The application that opens the documents.</param>
     /// <param name="queue">The queue that reports the reason for the wait of the requests.</param>
     /// <param name="units">The units of the quantities in the responses.</param>
-    /// <remarks>The add-in creates the session when Revit starts, before the first document opens.</remarks>
     public RevitSession(UIControlledApplication application, RevitQueue queue, RevitUnits units)
     {
         var controlledApplication = application.ControlledApplication;
 
+        _application = application;
         _units = units;
         _revitVersion = controlledApplication.VersionNumber;
         _revitBuild = GetRevitBuild();
         _language = GetLanguageTag(controlledApplication.Language);
         _state = new RevitState(queue, ReadState());
-
-        controlledApplication.DocumentCreated += (_, eventArgs) => AddDocument(eventArgs.Document, eventArgs.Status);
-        controlledApplication.DocumentOpened += (_, eventArgs) => AddDocument(eventArgs.Document, eventArgs.Status);
-        controlledApplication.DocumentSavedAs += (_, _) => UpdateState();
-        controlledApplication.DocumentChanged += OnApplicationDocumentChanged;
-        controlledApplication.DocumentClosing += OnApplicationDocumentClosing;
-        controlledApplication.DocumentClosed += OnApplicationDocumentClosed;
-        application.ViewActivated += OnApplicationViewActivated;
-#if REVIT2024_OR_GREATER
-        application.ThemeChanged += (_, _) => UpdateState();
-#endif
     }
 
     /// <inheritdoc />
@@ -92,10 +83,50 @@ internal sealed class RevitSession : ISession
     }
 
     /// <summary>
+    ///     An event that is raised after a document opened.
+    /// </summary>
+    /// <remarks>The Revit thread raises the event.</remarks>
+    public event EventHandler? DocumentOpened;
+
+    /// <summary>
     ///     An event that is raised after a document closed.
     /// </summary>
     /// <remarks>The Revit thread raises the event.</remarks>
     public event EventHandler? DocumentClosed;
+
+    /// <inheritdoc />
+    public Task StartAsync(CancellationToken cancellationToken)
+    {
+        _application.ControlledApplication.DocumentCreated += OnApplicationDocumentCreated;
+        _application.ControlledApplication.DocumentOpened += OnApplicationDocumentOpened;
+        _application.ControlledApplication.DocumentSavedAs += OnApplicationDocumentSavedAs;
+        _application.ControlledApplication.DocumentChanged += OnApplicationDocumentChanged;
+        _application.ControlledApplication.DocumentClosing += OnApplicationDocumentClosing;
+        _application.ControlledApplication.DocumentClosed += OnApplicationDocumentClosed;
+        _application.ViewActivated += OnApplicationViewActivated;
+#if REVIT2024_OR_GREATER
+        _application.ThemeChanged += OnApplicationThemeChanged;
+#endif
+
+        return Task.CompletedTask;
+    }
+
+    /// <inheritdoc />
+    public Task StopAsync(CancellationToken cancellationToken)
+    {
+        _application.ControlledApplication.DocumentCreated -= OnApplicationDocumentCreated;
+        _application.ControlledApplication.DocumentOpened -= OnApplicationDocumentOpened;
+        _application.ControlledApplication.DocumentSavedAs -= OnApplicationDocumentSavedAs;
+        _application.ControlledApplication.DocumentChanged -= OnApplicationDocumentChanged;
+        _application.ControlledApplication.DocumentClosing -= OnApplicationDocumentClosing;
+        _application.ControlledApplication.DocumentClosed -= OnApplicationDocumentClosed;
+        _application.ViewActivated -= OnApplicationViewActivated;
+#if REVIT2024_OR_GREATER
+        _application.ThemeChanged -= OnApplicationThemeChanged;
+#endif
+
+        return Task.CompletedTask;
+    }
 
     /// <inheritdoc />
     public Task<InitializeResult> InitializeAsync(InitializeRequest request, CancellationToken cancellationToken)
@@ -184,6 +215,21 @@ internal sealed class RevitSession : ISession
         return id;
     }
 
+    private void OnApplicationDocumentCreated(object? sender, DocumentCreatedEventArgs eventArgs)
+    {
+        AddDocument(eventArgs.Document, eventArgs.Status);
+    }
+
+    private void OnApplicationDocumentOpened(object? sender, DocumentOpenedEventArgs eventArgs)
+    {
+        AddDocument(eventArgs.Document, eventArgs.Status);
+    }
+
+    private void OnApplicationDocumentSavedAs(object? sender, DocumentSavedAsEventArgs eventArgs)
+    {
+        UpdateState();
+    }
+
     private void OnApplicationDocumentChanged(object? sender, DocumentChangedEventArgs eventArgs)
     {
         var document = eventArgs.GetDocument();
@@ -222,6 +268,13 @@ internal sealed class RevitSession : ISession
         }
     }
 
+#if REVIT2024_OR_GREATER
+    private void OnApplicationThemeChanged(object? sender, ThemeChangedEventArgs eventArgs)
+    {
+        UpdateState();
+    }
+#endif
+
     private void AddDocument(Document document, RevitAPIEventStatus status)
     {
         if (status is RevitAPIEventStatus.Succeeded)
@@ -230,6 +283,7 @@ internal sealed class RevitSession : ISession
             _nestedDocuments.RemoveAll(nestedDocument => nestedDocument.Id == id);
             _openDocuments.Add((id, document));
             UpdateState();
+            DocumentOpened?.Invoke(this, EventArgs.Empty);
         }
     }
 

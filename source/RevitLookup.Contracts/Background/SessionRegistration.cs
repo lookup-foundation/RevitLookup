@@ -62,24 +62,27 @@ public sealed partial class SessionRegistration(string executablePath, ISession 
     internal int? BackgroundProcessId { get; private set; }
 
     /// <summary>
-    ///     Registers this Revit until the disposal.
+    ///     Registers this Revit until the cancellation or the disposal.
     /// </summary>
-    /// <returns>A task that completes after the disposal, or after the background process rejects the version of the protocol.</returns>
+    /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to end the registration.</param>
+    /// <returns>A task that completes after the cancellation, after the disposal, or after the background process rejects the version of the protocol.</returns>
     /// <remarks>The log contains the cause of each failure.</remarks>
-    public async Task RunAsync()
+    public async Task RunAsync(CancellationToken cancellationToken)
     {
+        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _shutdown.Token);
+
         try
         {
-            while (await TryRegisterAsync(_shutdown.Token).ConfigureAwait(false))
+            while (await TryRegisterAsync(cancellation.Token).ConfigureAwait(false))
             {
 #if NET
-                await Task.Delay(ReconnectInterval, timeProvider, _shutdown.Token).ConfigureAwait(false);
+                await Task.Delay(ReconnectInterval, timeProvider, cancellation.Token).ConfigureAwait(false);
 #else
-                await timeProvider.Delay(ReconnectInterval, _shutdown.Token).ConfigureAwait(false);
+                await timeProvider.Delay(ReconnectInterval, cancellation.Token).ConfigureAwait(false);
 #endif
             }
         }
-        catch (OperationCanceledException) when (_shutdown.IsCancellationRequested)
+        catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
         {
         }
     }

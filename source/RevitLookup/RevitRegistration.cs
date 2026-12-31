@@ -68,7 +68,7 @@ internal static class RevitRegistration
         /// </summary>
         /// <param name="application">The application that starts the add-in.</param>
         /// <returns>The <see cref="IServiceCollection" /> for chaining.</returns>
-        /// <remarks>Only the Revit thread calls the method and creates <see cref="RevitSession" />, <see cref="RevitElements" />, <see cref="WindowSelection" />, and <see cref="RevitEventSenders" />.</remarks>
+        /// <remarks>Only the Revit thread calls the method and starts the host, because the services subscribe to the events of Revit.</remarks>
         public IServiceCollection AddRevit(UIControlledApplication application)
         {
             services.AddSingleton(application);
@@ -78,6 +78,7 @@ internal static class RevitRegistration
             services.AddSingleton<IRevitThread>(static provider => provider.GetRequiredService<RevitThread>());
             services.AddSingleton<RevitSession>();
             services.AddSingleton<ISession>(static provider => provider.GetRequiredService<RevitSession>());
+            services.AddHostedService(static provider => provider.GetRequiredService<RevitSession>());
 
             services.AddSingleton<RevitUnits>();
             services.AddSingleton<RevitIdentifiers>();
@@ -86,7 +87,9 @@ internal static class RevitRegistration
             services.AddSingleton<IRevitEntryPoints, RevitEntryPoints>();
             services.AddSingleton<DocumentLinks>();
             services.AddSingleton<IRevitDocuments<Document>, RevitDocuments>();
-            services.AddSingleton<IRevitElements<Document>, RevitElements>();
+            services.AddSingleton<RevitElements>();
+            services.AddSingleton<IRevitElements<Document>>(static provider => provider.GetRequiredService<RevitElements>());
+            services.AddHostedService(static provider => provider.GetRequiredService<RevitElements>());
             services.AddSingleton<IRevitObjects<Document>, RevitObjects>();
             services.AddSingleton<IRevitParameters, RevitParameters>();
             services.AddSingleton<IRevitValues<Document>, RevitValues>();
@@ -96,7 +99,9 @@ internal static class RevitRegistration
             services.AddSingleton<IRevitTransactions<Document>, RevitTransactions>();
             services.AddSingleton(AddinDescriptors.Default);
 
-            services.AddSingleton<IRevitSelection<Document>, WindowSelection>();
+            services.AddSingleton<WindowSelection>();
+            services.AddSingleton<IRevitSelection<Document>>(static provider => provider.GetRequiredService<WindowSelection>());
+            services.AddHostedService(static provider => provider.GetRequiredService<WindowSelection>());
             services.AddSingleton<IRevitViews<Document>, RevitViews>();
 
             services.AddSingleton<IRevitEventSenders, RevitEventSenders>();

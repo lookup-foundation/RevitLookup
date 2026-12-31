@@ -13,6 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Nerdbank.Streams;
 using RevitLookup.Backend;
@@ -39,8 +40,8 @@ namespace RevitLookup.Playground.Revit;
 /// <remarks>The emulator gives the contracts to the window process. A test of the window connects in the same process.</remarks>
 internal sealed class EmulatedAddin : IDisposable
 {
+    private readonly IHost _host;
     private readonly RevitQueue _queue;
-    private readonly ServiceProvider _services;
     private readonly RevitThread _thread;
 
     /// <summary>
@@ -54,24 +55,28 @@ internal sealed class EmulatedAddin : IDisposable
     /// <param name="process">The window process, or <see langword="null" /> for a window in the same process.</param>
     public EmulatedAddin(int revitVersion, ModelSize? modelSize, TimeProvider timeProvider, ILoggerFactory loggerFactory, EmulatedUpdates? updates = null, IWindowProcess? process = null)
     {
-        var services = new ServiceCollection();
-        services.AddSingleton(timeProvider);
-        services.AddSingleton(loggerFactory);
-        services.AddLogging();
-        services.AddBackend<Document>();
-        services.AddEmulatedRevit(revitVersion, $"{updates?.LoadedVersion ?? ReleaseCatalog.FirstVersion}");
-        services.AddSingleton(process ?? new ConnectedWindow());
-        services.AddSingleton(updates?.Contract ?? new UpdateRelay(EmulatedUpdates.ConnectionTimeout, timeProvider));
-        _services = services.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true });
+        var builder = new HostApplicationBuilder(new HostApplicationBuilderSettings { DisableDefaults = true });
+        builder.ConfigureContainer(new DefaultServiceProviderFactory(new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true }));
+        builder.Services.Configure<ConsoleLifetimeOptions>(static options => options.SuppressStatusMessages = true);
 
-        Revit = _services.GetRequiredService<EmulatedRevit>();
-        Selection = _services.GetRequiredService<EmulatedSelection>();
-        Events = _services.GetRequiredService<EmulatedEvents>();
-        _thread = _services.GetRequiredService<RevitThread>();
-        _queue = _services.GetRequiredService<RevitQueue>();
-        Session = _services.GetRequiredService<EmulatedSession>();
-        EntryPoints = _services.GetRequiredService<SampleEntryPoints>();
-        Window = _services.GetRequiredService<WindowOpener<Document>>();
+        builder.Services.AddSingleton(timeProvider);
+        builder.Services.AddSingleton(loggerFactory);
+        builder.Services.AddBackend<Document>();
+        builder.Services.AddEmulatedRevit(revitVersion, $"{updates?.LoadedVersion ?? ReleaseCatalog.FirstVersion}");
+        builder.Services.AddSingleton(process ?? new ConnectedWindow());
+        builder.Services.AddSingleton(updates?.Contract ?? new UpdateRelay(EmulatedUpdates.ConnectionTimeout, timeProvider));
+
+        _host = builder.Build();
+        _host.Start();
+
+        Revit = _host.Services.GetRequiredService<EmulatedRevit>();
+        Selection = _host.Services.GetRequiredService<EmulatedSelection>();
+        Events = _host.Services.GetRequiredService<EmulatedEvents>();
+        _thread = _host.Services.GetRequiredService<RevitThread>();
+        _queue = _host.Services.GetRequiredService<RevitQueue>();
+        Session = _host.Services.GetRequiredService<EmulatedSession>();
+        EntryPoints = _host.Services.GetRequiredService<SampleEntryPoints>();
+        Window = _host.Services.GetRequiredService<WindowOpener<Document>>();
 
         if (modelSize is { } size)
         {
@@ -102,7 +107,7 @@ internal sealed class EmulatedAddin : IDisposable
     /// <summary>
     ///     Gets the services of the add-in and of the emulated Revit.
     /// </summary>
-    public IServiceProvider Services => _services;
+    public IServiceProvider Services => _host.Services;
 
     /// <summary>
     ///     Gets the versions, the capabilities, and the state of Revit.
@@ -131,7 +136,7 @@ internal sealed class EmulatedAddin : IDisposable
     /// <returns>A task that represents the asynchronous open operation.</returns>
     public Task OpenWindowAsync(params IEnumerable<object> values)
     {
-        var revitObjects = _services.GetRequiredService<IRevitObjects<Document>>();
+        var revitObjects = _host.Services.GetRequiredService<IRevitObjects<Document>>();
 
         return Revit.Run(() => Window.OpenAsync([..values.Select(value => new InspectedSource<Document>(value, revitObjects.GetDocument(value), revitObjects.GetPathStart(value) ?? string.Empty))]));
     }
@@ -142,7 +147,7 @@ internal sealed class EmulatedAddin : IDisposable
     /// <returns>The implementations with separate identifiers of the objects.</returns>
     public AddinContracts CreateWindowContracts()
     {
-        var contracts = _services.GetRequiredService<AddinContractsFactory<Document>>().CreateWindowContracts();
+        var contracts = _host.Services.GetRequiredService<AddinContractsFactory<Document>>().CreateWindowContracts();
         WindowConnected?.Invoke(this, contracts);
 
         return contracts;
@@ -154,7 +159,7 @@ internal sealed class EmulatedAddin : IDisposable
     /// <returns>The implementations with separate identifiers of the objects.</returns>
     public AddinContracts CreateCommandContracts()
     {
-        return _services.GetRequiredService<AddinContractsFactory<Document>>().CreateCommandContracts();
+        return _host.Services.GetRequiredService<AddinContractsFactory<Document>>().CreateCommandContracts();
     }
 
     /// <summary>
@@ -178,7 +183,7 @@ internal sealed class EmulatedAddin : IDisposable
     public Stream Connect(AddinContracts? contracts = null)
     {
         var (addinStream, clientStream) = FullDuplexStream.CreatePair();
-        AddinServer.Open(addinStream, contracts ?? CreateWindowContracts(), _services.GetRequiredService<ILogger<AddinServer>>());
+        AddinServer.Open(addinStream, contracts ?? CreateWindowContracts(), _host.Services.GetRequiredService<ILogger<AddinServer>>());
 
         return clientStream;
     }
@@ -188,7 +193,12 @@ internal sealed class EmulatedAddin : IDisposable
     public void Dispose()
     {
         Selection.CompletePick(isCanceled: true);
-        _services.Dispose();
+
+        _host.StopAsync()
+            .GetAwaiter()
+            .GetResult();
+
+        _host.Dispose();
     }
 
     /// <summary>

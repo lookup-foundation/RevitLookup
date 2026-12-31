@@ -14,6 +14,7 @@
 
 using Autodesk.Revit.ApplicationServices;
 using Autodesk.Revit.DB.Events;
+using Microsoft.Extensions.Hosting;
 using RevitLookup.Backend.Inspection.Elements;
 using RevitLookup.Descriptors.Elements;
 using RevitLookup.Inspection.Objects;
@@ -24,19 +25,27 @@ namespace RevitLookup.Inspection.Elements;
 /// <summary>
 ///     Represents the elements of the documents that are open in this Revit.
 /// </summary>
-internal sealed class RevitElements : IRevitElements<Document>
+/// <param name="application">The application that opens the documents.</param>
+internal sealed class RevitElements(ControlledApplication application) : IRevitElements<Document>, IHostedService
 {
-    /// <summary>
-    ///     Initializes a new instance of the <see cref="RevitElements" /> class.
-    /// </summary>
-    /// <param name="application">The application that opens the documents.</param>
-    public RevitElements(ControlledApplication application)
+    /// <inheritdoc />
+    public event EventHandler<DocumentChange<Document>>? DocumentChanged;
+
+    /// <inheritdoc />
+    public Task StartAsync(CancellationToken cancellationToken)
     {
         application.DocumentChanged += OnApplicationDocumentChanged;
+
+        return Task.CompletedTask;
     }
 
     /// <inheritdoc />
-    public event EventHandler<DocumentChange<Document>>? DocumentChanged;
+    public Task StopAsync(CancellationToken cancellationToken)
+    {
+        application.DocumentChanged -= OnApplicationDocumentChanged;
+
+        return Task.CompletedTask;
+    }
 
     /// <inheritdoc />
     public object? FindElement(Document document, long elementId)

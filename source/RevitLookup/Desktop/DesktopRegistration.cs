@@ -14,6 +14,7 @@
 
 using System.IO;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using RevitLookup.Backend.Connections;
 using RevitLookup.Backend.Desktop;
@@ -35,21 +36,18 @@ internal static class DesktopRegistration
         /// <summary>
         ///     Adds the window process to the specified <see cref="IServiceCollection" />.
         /// </summary>
-        /// <param name="addinDirectory">The folder of the add-in, which contains the program of the window.</param>
         /// <returns>The <see cref="IServiceCollection" /> for chaining.</returns>
-        public IServiceCollection AddWindowProcess(string addinDirectory)
+        public IServiceCollection AddWindowProcess()
         {
             services.AddSingleton<IWindowProcess, WindowProcess>();
-            services.AddSingleton(provider =>
+            services.AddSingleton(static provider =>
             {
-                var executablePath = Path.Combine(addinDirectory, "Desktop", "RevitLookup.Desktop.exe");
-                var launcher = new DesktopLauncher(executablePath, provider.GetRequiredService<AddinContractsFactory<Document>>().CreateWindowContracts, provider.GetRequiredService<TimeProvider>(), provider.GetRequiredService<ILogger<DesktopLauncher>>());
-                launcher.Failed += DesktopFailureDialog.OnDesktopLauncherFailed;
+                var executablePath = Path.Combine(provider.GetRequiredService<IHostEnvironment>().ContentRootPath, "Desktop", "RevitLookup.Desktop.exe");
 
-                return launcher;
+                return new DesktopLauncher(executablePath, provider.GetRequiredService<AddinContractsFactory<Document>>().CreateWindowContracts, provider.GetRequiredService<TimeProvider>(), provider.GetRequiredService<ILogger<DesktopLauncher>>());
             });
 
-            return services;
+            return services.AddHostedService<DesktopLauncherService>();
         }
     }
 }

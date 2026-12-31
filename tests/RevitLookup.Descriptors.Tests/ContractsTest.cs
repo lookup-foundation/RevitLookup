@@ -13,6 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using Nice3point.TUnit.Revit;
 using RevitLookup.Backend;
 using RevitLookup.Backend.Selection;
@@ -32,7 +33,7 @@ internal abstract class ContractsTest : RevitApiUiTest
     private readonly string _documentPath = Path.Combine(Path.GetTempPath(), $"RevitLookup.Descriptors.Tests.{Guid.NewGuid()}.rvt");
 
     private IServiceScope _connection = null!;
-    private ServiceProvider _services = null!;
+    private IHost _host = null!;
 
     /// <summary>
     ///     Gets the active document, which contains one level and one wall with a length of 10 feet.
@@ -79,12 +80,14 @@ internal abstract class ContractsTest : RevitApiUiTest
     {
         SaveProject();
 
-        _services = new ServiceCollection()
-            .AddBackend<Document>()
-            .AddRevit(UiApplication.AsControlledApplication())
-            .BuildServiceProvider();
+        var builder = new HostApplicationBuilder(new HostApplicationBuilderSettings { DisableDefaults = true });
+        builder.Services.AddBackend<Document>();
+        builder.Services.AddRevit(UiApplication.AsControlledApplication());
 
-        _connection = _services.CreateScope();
+        _host = builder.Build();
+        _host.Start();
+
+        _connection = _host.Services.CreateScope();
         WindowSelection = _connection.ServiceProvider.GetRequiredService<IRevitSelection<Document>>();
         Tree = _connection.ServiceProvider.GetRequiredService<ITree>();
         Inspection = _connection.ServiceProvider.GetRequiredService<IInspection>();
@@ -99,7 +102,12 @@ internal abstract class ContractsTest : RevitApiUiTest
     public void ReleaseContracts()
     {
         _connection.Dispose();
-        _services.Dispose();
+
+        _host.StopAsync()
+            .GetAwaiter()
+            .GetResult();
+
+        _host.Dispose();
     }
 
     /// <summary>
