@@ -37,12 +37,29 @@ internal static class SampleHost
     /// <returns>The host.</returns>
     public static IHost Create(string path, IInspection inspection, TimeProvider timeProvider)
     {
-        var addin = new EmulatedAddin(revitVersion: 2027, ModelSize.Empty, TimeProvider.System, NullLogger.Instance);
-        var builder = DesktopHost.CreateBuilder(_ => Task.FromResult(addin.Connect()), Environments.Production);
-        builder.Services.Replace(ServiceDescriptor.Singleton(new ProductFolders { RoamingPath = Path.Combine(path, "Roaming"), LocalPath = Path.Combine(path, "Local"), WpfPath = Path.Combine(path, "Wpf") }));
+        var builder = CreateBuilder(path, new EmulatedAddin(revitVersion: 2027, ModelSize.Empty, TimeProvider.System, NullLogger.Instance));
         builder.Services.Replace(ServiceDescriptor.Singleton(inspection));
         builder.Services.Replace(ServiceDescriptor.Singleton(timeProvider));
 
         return builder.Build();
+    }
+
+    /// <summary>
+    ///     Creates the services with the objects of an emulated Revit.
+    /// </summary>
+    /// <param name="path">The folder of the settings and of the logs.</param>
+    /// <param name="addin">The emulated add-in.</param>
+    /// <returns>The host.</returns>
+    public static IHost Create(string path, EmulatedAddin addin)
+    {
+        return CreateBuilder(path, addin).Build();
+    }
+
+    private static HostApplicationBuilder CreateBuilder(string path, EmulatedAddin addin)
+    {
+        var builder = DesktopHost.CreateBuilder(_ => Task.FromResult(addin.Connect()), Environments.Production);
+        builder.Services.Replace(ServiceDescriptor.Singleton(new ProductFolders { RoamingPath = Path.Combine(path, "Roaming"), LocalPath = Path.Combine(path, "Local"), WpfPath = Path.Combine(path, "Wpf") }));
+
+        return builder;
     }
 }
