@@ -24,7 +24,6 @@ internal sealed class PackageContent : IDisposable
 {
     public const string CustomActionsVariable = "REVITLOOKUP_TEST_CUSTOM_ACTIONS";
 
-    // A package with the upgrade code of the release replaces the installed RevitLookup
     private static readonly Dictionary<int, Guid> UpgradeCodes = new()
     {
         [2026] = new Guid("5B0F6C5E-1E0C-4C53-8C3B-5B8D8C0E2026"),

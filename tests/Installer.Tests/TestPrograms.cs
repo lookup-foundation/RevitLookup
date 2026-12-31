@@ -34,7 +34,6 @@ internal static class TestPrograms
 
     public static Process Start(string path)
     {
-        // The program is cmd.exe, which runs until its standard input closes
         return Process.Start(new ProcessStartInfo(path)
         {
             RedirectStandardInput = true,

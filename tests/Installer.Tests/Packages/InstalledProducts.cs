@@ -19,7 +19,6 @@ namespace Installer.Tests.Packages;
 
 internal sealed class InstalledProducts : IAsyncDisposable
 {
-    // https://learn.microsoft.com/windows/win32/msi/error-codes
     public const int RestartRequired = 3010;
     private const int Success = 0;
     private const int InstallFailure = 1603;
