@@ -48,6 +48,11 @@ internal sealed record EventMembers
     public required IReadOnlyList<string> Paths { get; init; }
 
     /// <summary>
+    ///     Gets the reason why Revit can't return the declarations, or <see langword="null" />.
+    /// </summary>
+    public string? Failure { get; init; }
+
+    /// <summary>
     ///     Creates an <see cref="EventMembers" /> from the declarations of the arguments.
     /// </summary>
     /// <param name="declarations">The members, first of the base classes and then of the class.</param>

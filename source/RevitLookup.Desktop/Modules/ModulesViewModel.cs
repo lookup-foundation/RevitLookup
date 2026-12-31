@@ -15,6 +15,7 @@
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Microsoft.Extensions.Logging;
 using RevitLookup.Contracts.Tools;
 using RevitLookup.Desktop.Inspector.Details;
 using RevitLookup.Desktop.Sections;
@@ -30,6 +31,7 @@ internal sealed partial class ModulesViewModel : SectionViewModel
 {
     private const int FirstVersionWithLoadContexts = 2025;
 
+    private readonly ILogger<ModulesViewModel> _logger;
     private readonly ITools _tools;
     private IReadOnlyList<ModuleRow> _modules = [];
 
@@ -38,9 +40,11 @@ internal sealed partial class ModulesViewModel : SectionViewModel
     /// </summary>
     /// <param name="tools">The contract that reads the assemblies.</param>
     /// <param name="session">The session with the version of Revit.</param>
-    public ModulesViewModel(ITools tools, RevitSession session) : base(Section.Modules)
+    /// <param name="logger">The logger of the failures.</param>
+    public ModulesViewModel(ITools tools, RevitSession session, ILogger<ModulesViewModel> logger) : base(Section.Modules)
     {
         _tools = tools;
+        _logger = logger;
 
         HasLoadContexts = int.Parse(session.RevitVersion, CultureInfo.InvariantCulture) >= FirstVersionWithLoadContexts;
         LoadContextFilters = [CreateFilterOfAll()];
@@ -86,6 +90,12 @@ internal sealed partial class ModulesViewModel : SectionViewModel
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsEmpty))]
     public partial IReadOnlyList<ModuleRow> Rows { get; private set; } = [];
+
+    /// <summary>
+    ///     Gets the message of the last failed reading, or <see langword="null" /> after a successful one.
+    /// </summary>
+    [ObservableProperty]
+    public partial string? ErrorMessage { get; private set; }
 
     /// <summary>
     ///     Gets or sets the assembly in the panel of details.
@@ -150,12 +160,18 @@ internal sealed partial class ModulesViewModel : SectionViewModel
         {
             var result = await _tools.GetModulesAsync(cancellationToken);
             ShowModules([..result.Modules.Select(static (module, index) => new ModuleRow(module, index + 1))]);
+            ErrorMessage = null;
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
         }
         catch (Exception exception) when (exception is ConnectionLostException or IOException or ObjectDisposedException)
         {
+        }
+        catch (RemoteRpcException exception)
+        {
+            LogReadingFailed(_logger, exception);
+            ErrorMessage = exception.UserMessage;
         }
     }
 
@@ -213,4 +229,7 @@ internal sealed partial class ModulesViewModel : SectionViewModel
     {
         return new LoadContextFilter(HasLoadContexts ? "All load contexts" : "All domains", LoadContext: null, _modules.Count);
     }
+
+    [LoggerMessage(LogLevel.Warning, "The reading of the assemblies failed")]
+    private static partial void LogReadingFailed(ILogger logger, Exception exception);
 }

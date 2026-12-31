@@ -25,7 +25,12 @@ namespace RevitLookup.Desktop.Events;
 internal sealed record EventContent(EventRow Row, IReadOnlyList<InspectedMember>? Items, IReadOnlyList<EventMember> Members)
 {
     /// <summary>
+    ///     Gets the reason why Revit can't return the items, or <see langword="null" />.
+    /// </summary>
+    public string? ItemsFailure { get; init; }
+
+    /// <summary>
     ///     Gets a value indicating whether the arguments don't describe the event.
     /// </summary>
-    public bool IsEmpty => !Row.HasMembers;
+    public bool IsEmpty => Row is { HasMembers: false, Failure: null };
 }

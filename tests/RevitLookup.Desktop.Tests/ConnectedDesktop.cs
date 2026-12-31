@@ -47,7 +47,6 @@ namespace RevitLookup.Desktop.Tests;
 /// </summary>
 internal sealed class ConnectedDesktop : IDisposable
 {
-    private readonly AddinContracts _contracts;
     private readonly IHost _host;
     private readonly IDisposable _openHandler;
     private readonly string _path = Path.Combine(Path.GetTempPath(), "RevitLookup.Desktop.Tests", Guid.NewGuid().ToString("N"));
@@ -63,10 +62,10 @@ internal sealed class ConnectedDesktop : IDisposable
         Addin = addin;
         _timeProvider = timeProvider;
 
-        _contracts = Addin.CreateWindowContracts();
-        _contracts.Session.WindowRequested += (_, _) => Interlocked.Exchange(ref _objectsAction, null)?.Invoke();
-        _contracts.Selection!.Changed += (_, _) => Interlocked.Exchange(ref _objectsAction, null)?.Invoke();
-        var builder = DesktopHost.CreateBuilder(_ => Task.FromResult<Stream>(Requests = new RequestRecorder(Addin.Connect(_contracts))), Environments.Production);
+        Contracts = Addin.CreateWindowContracts();
+        Contracts.Session.WindowRequested += (_, _) => Interlocked.Exchange(ref _objectsAction, null)?.Invoke();
+        Contracts.Selection!.Changed += (_, _) => Interlocked.Exchange(ref _objectsAction, null)?.Invoke();
+        var builder = DesktopHost.CreateBuilder(_ => Task.FromResult<Stream>(Requests = new RequestRecorder(Addin.Connect(Contracts))), Environments.Production);
         builder.Services.Replace(ServiceDescriptor.Singleton(Folders));
         builder.Services.Replace(ServiceDescriptor.Singleton<IRevitWindow>(RevitWindow));
         builder.Services.Replace(ServiceDescriptor.Singleton(timeProvider));
@@ -77,8 +76,8 @@ internal sealed class ConnectedDesktop : IDisposable
         DirectRequests.Current = isDirect ? new DirectRequests(Addin, timeProvider) : null;
         if (DirectRequests.Current is { } requests)
         {
-            builder.Services.Replace(ServiceDescriptor.Singleton<IInspection>(new DirectInspection(_contracts.Inspection!, requests)));
-            builder.Services.Replace(ServiceDescriptor.Singleton<ITree>(new DirectTree(_contracts.Tree!, requests)));
+            builder.Services.Replace(ServiceDescriptor.Singleton<IInspection>(new DirectInspection(Contracts.Inspection!, requests)));
+            builder.Services.Replace(ServiceDescriptor.Singleton<ITree>(new DirectTree(Contracts.Tree!, requests)));
         }
 
         _host = builder.Build();
@@ -89,6 +88,11 @@ internal sealed class ConnectedDesktop : IDisposable
     ///     Gets the emulated add-in.
     /// </summary>
     public EmulatedAddin Addin { get; }
+
+    /// <summary>
+    ///     Gets or sets the contracts of the add-in. A test replaces them before the connection.
+    /// </summary>
+    public AddinContracts Contracts { get; set; }
 
     /// <summary>
     ///     Gets the folders with the settings and the logs of the test.
@@ -230,7 +234,7 @@ internal sealed class ConnectedDesktop : IDisposable
     /// <param name="documentId">The identifier of the document, or <see langword="null" /> for a command without an open document.</param>
     public void RequestWindow(string? documentId)
     {
-        ((WindowSession<Document>)_contracts.Session).RequestWindow(documentId, []);
+        ((WindowSession<Document>)Contracts.Session).RequestWindow(documentId, []);
     }
 
     /// <summary>

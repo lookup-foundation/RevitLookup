@@ -15,7 +15,9 @@
 using Avalonia.Controls;
 using LookupFoundation.UI.Avalonia.Controls;
 using Microsoft.Extensions.Time.Testing;
+using RevitLookup.Contracts.Events;
 using RevitLookup.Contracts.Inspection;
+using RevitLookup.Desktop.Events;
 using RevitLookup.Desktop.Inspector.Items;
 using RevitLookup.Desktop.Inspector.Members;
 using RevitLookup.Desktop.Tests.Events;
@@ -228,6 +230,60 @@ internal sealed class UnknownObjectTests
 
         // Assert
         await Assert.That(events.Rows).All(static row => row.Failure == "Revit released the arguments");
+    }
+
+    [Test]
+    public async Task Read_ItemsOfArguments_ShowsReasonAboveValues(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken);
+        window.Resize(width: 1400, height: 860);
+        var events = await window.RecordEventsAsync(desktop, cancellationToken);
+        ModelCommands.RenumberDoors(desktop.Addin.Revit);
+        await window.WaitForEventsAsync(count: 2, cancellationToken);
+        var row = events.Rows.Single(static row => row.Name is "DocumentChanged");
+        events.SelectedRow = events.Rows.Single(other => other != row);
+
+        // Act
+        await ForgetAsync(desktop, [row.Event.ObjectId], cancellationToken);
+        events.SelectedRow = row;
+        var arguments = window.FindVisible<EventArgumentsView>().Single();
+        await window.WaitAsync(() => arguments.FindVisible<InfoBar>().Any(), cancellationToken);
+
+        // Assert
+        var message = arguments.FindVisible<InfoBar>().Single();
+        await Assert.That((message.Title, message.Message)).IsEqualTo(("Reading the items failed", "Revit released the arguments"));
+        await Assert.That(events.Arguments.Content!.Members).IsNotEmpty().And.All(static member => member.Items.All(static item => !item.IsPending));
+        events.SelectedRow = events.Rows.Single(other => other != row);
+        await window.WaitAsync(() => !arguments.FindVisible<InfoBar>().Any(), cancellationToken);
+    }
+
+    [Test]
+    public async Task Read_MembersOfArguments_ShowsReasonInPlaceOfNoArguments(CancellationToken cancellationToken)
+    {
+        // Arrange
+        var timeProvider = new FakeTimeProvider();
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: timeProvider);
+        var window = await desktop.RequestWindowAsync(cancellationToken);
+        window.Resize(width: 1400, height: 860);
+        var events = await window.RecordEventsAsync(desktop, cancellationToken);
+        desktop.Select(desktop.Walls[0]);
+        await window.WaitAsync(() => events.Rows.Count == 1, cancellationToken);
+        var receivedIds = new List<string>();
+        desktop.GetService<IEvents>().Raised += (_, revitEvent) => receivedIds.Add(revitEvent.ObjectId);
+
+        // Act
+        desktop.Addin.Events.SaveDocument(isCanceled: false);
+        await window.WaitAsync(() => receivedIds.Count == 2, cancellationToken);
+        await ForgetAsync(desktop, receivedIds, cancellationToken);
+        timeProvider.Advance(TimeSpan.FromMilliseconds(100));
+        await window.WaitAsync(() => events.Rows.Count == 3, cancellationToken);
+
+        // Assert
+        var texts = window.FindVisible<EventArgumentsView>().Single().FindVisible<TextBlock>().Select(static text => text.Text);
+        await Assert.That(events.Rows.Take(2).Select(static row => row.Text)).All(static text => text == "Revit released the arguments");
+        await Assert.That(texts).Contains("Revit released the arguments").And.DoesNotContain("No arguments");
     }
 
     private static Task ForgetAsync(ConnectedDesktop desktop, IReadOnlyList<string> objectIds, CancellationToken cancellationToken)

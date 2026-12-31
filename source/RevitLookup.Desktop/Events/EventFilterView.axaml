@@ -48,6 +48,16 @@
             Foreground="{DynamicResource TextFillColorSecondaryBrush}"
             Text="No events found"
             IsVisible="{Binding IsEmpty}" />
+        <ui:EmptyState
+            Grid.Row="1"
+            Description="{Binding ErrorMessage}"
+            Header="Reading the events failed"
+            IsVisible="{Binding ErrorMessage, Converter={x:Static ObjectConverters.IsNotNull}}">
+            <ui:EmptyState.Icon>
+                <ui:SymbolIcon Symbol="ErrorCircle" />
+            </ui:EmptyState.Icon>
+            <Button Command="{Binding LoadCommand}" Content="Try Again" />
+        </ui:EmptyState>
         <Grid
             Grid.Row="2"
             ColumnDefinitions="*,Auto,Auto,Auto"

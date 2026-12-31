@@ -412,6 +412,32 @@ internal sealed class RevitIniViewTests
     }
 
     [Test]
+    public async Task Section_ErrorOfAddin_ShowsReasonUntilNextAttempt(CancellationToken cancellationToken)
+    {
+        // Arrange
+        FailingTools? tools = null;
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, prepare: desktop => desktop.Contracts = desktop.Contracts with { Tools = tools = new FailingTools(desktop.Contracts.Tools!) });
+        var window = await desktop.RequestWindowAsync(cancellationToken);
+        window.Resize(1200, 800);
+        window.Open(Section.RevitIni);
+
+        // Act
+        await window.WaitAsync(() => window.FindVisible<EmptyState>().Any(), cancellationToken);
+        var message = window.FindVisible<EmptyState>().Single();
+        var description = message.Description;
+        var canCreateEntry = FindNewEntryButton(window).IsEffectivelyEnabled;
+        tools!.IsFailing = false;
+        Click(window, message.FindVisible<Button>().Single());
+        await window.WaitAsync(() => window.FindVisible<DataGridRow>().Any(), cancellationToken);
+
+        // Assert
+        await Assert.That(description).IsEqualTo(FailingTools.Message);
+        await Assert.That(canCreateEntry).IsFalse();
+        await Assert.That(FindNewEntryButton(window).IsEffectivelyEnabled).IsTrue();
+        await Assert.That(window.FindVisible<EmptyState>()).IsEmpty();
+    }
+
+    [Test]
     public async Task Menu_WithoutSelectedRow_HasOneDisabledCommandOfState(CancellationToken cancellationToken)
     {
         // Arrange

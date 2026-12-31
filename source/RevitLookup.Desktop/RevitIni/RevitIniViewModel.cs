@@ -15,6 +15,7 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Microsoft.Extensions.Logging;
 using RevitLookup.Desktop.RevitIni.Format;
 using RevitLookup.Desktop.Sections;
 using RevitLookup.Desktop.Sessions;
@@ -28,6 +29,7 @@ namespace RevitLookup.Desktop.RevitIni;
 internal sealed partial class RevitIniViewModel : SectionViewModel, IDisposable
 {
     private readonly RevitIniEditor _editor;
+    private readonly ILogger<RevitIniViewModel> _logger;
     private IReadOnlyList<EntryRow> _entries = [];
 
     /// <summary>
@@ -35,9 +37,11 @@ internal sealed partial class RevitIniViewModel : SectionViewModel, IDisposable
     /// </summary>
     /// <param name="editor">The file.</param>
     /// <param name="session">The session with the version of Revit.</param>
-    public RevitIniViewModel(RevitIniEditor editor, RevitSession session) : base(Section.RevitIni)
+    /// <param name="logger">The logger of the failures.</param>
+    public RevitIniViewModel(RevitIniEditor editor, RevitSession session, ILogger<RevitIniViewModel> logger) : base(Section.RevitIni)
     {
         _editor = editor;
+        _logger = logger;
         _editor.Changed += OnEditorChanged;
 
         HelpAddress = new Uri($"https://help.autodesk.com/view/RVT/{session.RevitVersion}/ENU/?guid=GUID-9ECD669E-81D3-43E5-9970-9FA1C38E8507");
@@ -48,6 +52,11 @@ internal sealed partial class RevitIniViewModel : SectionViewModel, IDisposable
     ///     Gets the path of the file.
     /// </summary>
     public string FilePath => _editor.FilePath;
+
+    /// <summary>
+    ///     Gets a value indicating whether the add-in returned the path of the file.
+    /// </summary>
+    public bool HasFilePath => FilePath.Length > 0;
 
     /// <summary>
     ///     Gets the address of the page where Autodesk describes the entries.
@@ -239,6 +248,13 @@ internal sealed partial class RevitIniViewModel : SectionViewModel, IDisposable
         {
             return;
         }
+        catch (RemoteRpcException exception)
+        {
+            LogLoadingFailed(_logger, exception);
+            ReadError = exception.UserMessage;
+
+            return;
+        }
 
         try
         {
@@ -253,6 +269,7 @@ internal sealed partial class RevitIniViewModel : SectionViewModel, IDisposable
         ChangeError = null;
         ShowEntries();
         OnPropertyChanged(nameof(FilePath));
+        OnPropertyChanged(nameof(HasFilePath));
     }
 
     [RelayCommand]
@@ -373,4 +390,7 @@ internal sealed partial class RevitIniViewModel : SectionViewModel, IDisposable
 
         return isShown && (SelectedFilter?.Section is not { } section || row.State.Key.Section.Equals(section, StringComparison.OrdinalIgnoreCase)) && row.Matches(SearchText.Trim());
     }
+
+    [LoggerMessage(LogLevel.Warning, "The add-in returned no paths of the settings")]
+    private static partial void LogLoadingFailed(ILogger logger, Exception exception);
 }
