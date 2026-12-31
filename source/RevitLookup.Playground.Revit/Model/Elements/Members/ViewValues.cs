@@ -12,7 +12,6 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using Bogus;
 using RevitLookup.Playground.Revit.Model.Building;
 using RevitLookup.Playground.Revit.Model.Geometry;
 
@@ -39,21 +38,6 @@ internal static class ViewValues
     }
 
     /// <summary>
-    ///     Selects the detail level of a view.
-    /// </summary>
-    /// <param name="view">The view.</param>
-    /// <returns>The level that corresponds to the scale of a plan.</returns>
-    public static ViewDetailLevel GetDetailLevel(SampleElement view)
-    {
-        return !IsPlan(view) ? ViewDetailLevel.Undefined : GetScale(view) switch
-        {
-            <= 50 => ViewDetailLevel.Fine,
-            <= 100 => ViewDetailLevel.Medium,
-            _ => ViewDetailLevel.Coarse
-        };
-    }
-
-    /// <summary>
     ///     Finds the level of a view.
     /// </summary>
     /// <param name="view">The view.</param>
@@ -71,42 +55,6 @@ internal static class ViewValues
     public static double GetElevation(SampleElement view)
     {
         return IsPlan(view) ? SampleGeometry.ToFeet(GetLevel(view).ElevationMeters) : 0;
-    }
-
-    /// <summary>
-    ///     Finds the template of a view.
-    /// </summary>
-    /// <param name="view">The view.</param>
-    /// <returns>The template, or <see langword="null" /> if the view has none.</returns>
-    public static ProjectElement? FindTemplate(SampleElement view)
-    {
-        var random = view.CreateRandom("ViewTemplateId");
-
-        return IsPlan(view) ? ProjectElement.GetViewTemplate(view.Document, random.Int(0, ProjectElement.ViewTemplateCount - 1)).OrNull(random.Faker, 0.4f) : null;
-    }
-
-    /// <summary>
-    ///     Finds the level that a plan shows below its elements.
-    /// </summary>
-    /// <param name="plan">The plan.</param>
-    /// <returns>The level, or <see langword="null" /> if the plan shows only its own level.</returns>
-    public static SampleElement? FindUnderlay(SampleElement plan)
-    {
-        var random = plan.CreateRandom("GetUnderlayBaseLevel");
-
-        return FindLevel(plan, random.ArrayElement(BuildingLayout.Levels.ToArray())).OrNull(random.Faker, 0.6f);
-    }
-
-    /// <summary>
-    ///     Selects the filters of a view.
-    /// </summary>
-    /// <param name="view">The view.</param>
-    /// <returns>The filters.</returns>
-    public static IReadOnlyList<ProjectElement> FindFilters(SampleElement view)
-    {
-        var random = view.CreateRandom("GetFilters");
-
-        return IsPlan(view) ? [.. Enumerable.Range(0, ProjectElement.FilterCount).Where(_ => random.Bool(0.2f)).Select(index => ProjectElement.GetFilter(view.Document, index))] : [];
     }
 
     /// <summary>
@@ -144,28 +92,6 @@ internal static class ViewValues
         var size = IsPlan(view) ? CreateCropBox(view).Size : default;
 
         return (SampleGeometry.ToFeet(size.X / GetScale(view)), SampleGeometry.ToFeet(size.Y / GetScale(view)));
-    }
-
-    /// <summary>
-    ///     Selects the revisions of a sheet.
-    /// </summary>
-    /// <param name="sheet">The sheet.</param>
-    /// <returns>The revisions in the order of their numbers.</returns>
-    public static IReadOnlyList<ProjectElement> GetRevisions(SampleElement sheet)
-    {
-        return [.. Enumerable.Range(0, sheet.CreateRandom("GetAllRevisionIds").Int(0, ProjectElement.RevisionCount)).Select(index => ProjectElement.GetRevision(sheet.Document, index))];
-    }
-
-    /// <summary>
-    ///     Counts the parts of a schedule on the sheets.
-    /// </summary>
-    /// <param name="schedule">The schedule.</param>
-    /// <returns>The number of the parts.</returns>
-    public static int GetSegmentCount(SampleElement schedule)
-    {
-        var random = schedule.CreateRandom("GetSegmentCount");
-
-        return random.Int(2, 3).OrDefault(random.Faker, 0.85f, 1);
     }
 
     private static bool IsPlan(SampleElement view)

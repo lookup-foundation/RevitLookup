@@ -13,7 +13,6 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using System.Diagnostics.CodeAnalysis;
-using Autodesk.Revit.DB;
 using Bogus;
 using RevitLookup.Playground.Revit.Model.Session;
 
@@ -55,6 +54,11 @@ public class MethodSample : FieldSample
     {
         text = Text;
         return true;
+    }
+
+    public int CountElements(ICollection<ElementId> elementIds)
+    {
+        return elementIds.Count;
     }
 
     public string GetTextSlowly()

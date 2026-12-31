@@ -36,7 +36,7 @@ internal static class ElementParameters
     /// <returns>The parameters in the order of the groups in the Properties palette and of their names.</returns>
     public static IReadOnlyList<SampleParameter> Create(SampleElement element)
     {
-        IEnumerable<SampleParameter> parameters = element switch
+        var parameters = element switch
         {
             SampleElementType => CreateTypeParameters(element),
             SampleWall wall => [.. CreateCommonParameters(element), .. CreateWallParameters(wall)],
@@ -55,8 +55,7 @@ internal static class ElementParameters
     {
         yield return new SampleParameter(element, "Category", BuiltInParameter.ELEM_CATEGORY_PARAM, StorageType.ElementId, element.Category) { IsReadOnly = true };
         yield return new SampleParameter(element, "Comments", BuiltInParameter.ALL_MODEL_INSTANCE_COMMENTS, StorageType.String, IdentityValues.CreateComment(element));
-        yield return new SampleParameter(element, "Design Option", BuiltInParameter.DESIGN_OPTION_ID, StorageType.ElementId, IdentityValues.FindDesignOption(element)) { EmptyText = "Main Model", IsReadOnly = true };
-        yield return new SampleParameter(element, "Edited by", BuiltInParameter.EDITED_BY, StorageType.String, "") { IsReadOnly = true };
+        yield return new SampleParameter(element, "Edited by", BuiltInParameter.EDITED_BY, StorageType.String, string.Empty) { IsReadOnly = true };
         yield return new SampleParameter(element, "Image", BuiltInParameter.ALL_MODEL_IMAGE, StorageType.ElementId, value: null);
         yield return new SampleParameter(element, "IfcGUID", BuiltInParameter.IFC_GUID, StorageType.String, element.IfcGuid);
         yield return new SampleParameter(element, "Mark", BuiltInParameter.ALL_MODEL_MARK, StorageType.String, element.OriginalMark);

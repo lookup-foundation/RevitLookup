@@ -143,7 +143,7 @@ internal sealed class ElementParametersTests : IDisposable
         using (Assert.Multiple())
         {
             await Assert.That(members[0].Value!.Text).IsEqualTo("3048 mm");
-            await Assert.That(result.Objects[0].Path).IsEqualTo("42.ParameterSet[\"WALL_LAYER\"]");
+            await Assert.That(result.Objects[0].Path).IsEqualTo("42.ParameterSet[\"WALL_LAYER\"].AsElementId()");
         }
     }
 

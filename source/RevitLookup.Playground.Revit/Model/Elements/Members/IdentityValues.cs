@@ -56,9 +56,6 @@ internal static class IdentityValues
         ["Casework"] = ("CW", 0.3f)
     };
 
-    private static readonly string[] GroupedCategories = ["Casework", "Electrical Fixtures", "Furniture", "Lighting Fixtures", "Plumbing Fixtures"];
-    private static readonly string[] OptionCategories = ["Casework", "Furniture", "Generic Models", "Planting", "Walls"];
-
     /// <summary>
     ///     Creates the mark of an element.
     /// </summary>
@@ -86,51 +83,5 @@ internal static class IdentityValues
         var random = element.CreateRandom("Comments");
 
         return random.ArrayElement(element is SampleElementType ? TypeComments : Comments).OrNull(random.Faker, 0.85f);
-    }
-
-    /// <summary>
-    ///     Selects the group that contains an element.
-    /// </summary>
-    /// <param name="element">The element.</param>
-    /// <returns>The group, or <see langword="null" /> if the element is in none.</returns>
-    public static ProjectElement? FindGroup(SampleElement element)
-    {
-        var random = element.CreateRandom("GroupId");
-
-        return GroupedCategories.Contains(element.Category.Name) ? ProjectElement.GetGroup(element.Document, random.Int(0, ProjectElement.GroupCount - 1)).OrNull(random.Faker, 0.85f) : null;
-    }
-
-    /// <summary>
-    ///     Selects the design option that contains an element.
-    /// </summary>
-    /// <param name="element">The element.</param>
-    /// <returns>The design option, or <see langword="null" /> if the element is in the main model. A door, a window, and a panel are in the option of their wall.</returns>
-    public static ProjectElement? FindDesignOption(SampleElement element)
-    {
-        if (element is SampleWall { StackedOwner: { } owner })
-        {
-            return FindDesignOption(owner);
-        }
-
-        if (element is SampleFamilyInstance instance && instance.FindHost() is { } host)
-        {
-            return FindDesignOption(host);
-        }
-
-        var random = element.CreateRandom("DesignOption");
-
-        return OptionCategories.Contains(element.Category.Name) ? ProjectElement.GetDesignOption(element.Document, random.Int(0, ProjectElement.DesignOptionCount - 1)).OrNull(random.Faker, 0.92f) : null;
-    }
-
-    /// <summary>
-    ///     Selects the assembly that contains an element.
-    /// </summary>
-    /// <param name="element">The element.</param>
-    /// <returns>The assembly, or <see langword="null" /> if the element is in none.</returns>
-    public static ProjectElement? FindAssembly(SampleElement element)
-    {
-        var random = element.CreateRandom("AssemblyInstanceId");
-
-        return element.Category.Name.StartsWith("Structural", StringComparison.Ordinal) ? ProjectElement.GetAssembly(element.Document, random.Int(0, ProjectElement.AssemblyCount - 1)).OrNull(random.Faker, 0.9f) : null;
     }
 }

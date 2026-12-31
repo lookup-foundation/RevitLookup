@@ -3,7 +3,6 @@
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:controlPanel="using:RevitLookup.Playground.Revit.ControlPanel"
-    xmlns:general="using:RevitLookup.Desktop.Settings.General"
     xmlns:system="using:System"
     xmlns:ui="https://github.com/lookup-foundation"
     x:DataType="controlPanel:RevitViewModel">
@@ -12,6 +11,33 @@
         <DataTemplate x:Key="DelayTemplate" x:DataType="system:TimeSpan">
             <TextBlock Text="{Binding Converter={x:Static controlPanel:ControlPanelConverters.DelayToText}}" />
         </DataTemplate>
+
+        <ControlTemplate x:Key="ThemePictureTemplate">
+            <Border
+                Height="112"
+                Padding="8,16,8,8"
+                Background="{DynamicResource WindowFillBrush}">
+                <Panel>
+                    <Grid ColumnDefinitions="48,*" ColumnSpacing="4">
+                        <Border Background="{DynamicResource IslandFillBrush}" CornerRadius="4" />
+                        <Border
+                            Grid.Column="1"
+                            Background="{DynamicResource IslandFillBrush}"
+                            CornerRadius="4" />
+                    </Grid>
+                    <Path
+                        Data="M10,10 H30 M10,34 H22 M10,46 H30 M62,10 H114 M62,22 H98 M62,34 H122 M62,46 H90"
+                        Stroke="{DynamicResource TextFillColorTertiaryBrush}"
+                        StrokeLineCap="Round"
+                        StrokeThickness="4" />
+                    <Path
+                        Data="M10,22 H38"
+                        Stroke="{DynamicResource AccentFillColorDefaultBrush}"
+                        StrokeLineCap="Round"
+                        StrokeThickness="4" />
+                </Panel>
+            </Border>
+        </ControlTemplate>
     </UserControl.Resources>
 
     <Grid RowDefinitions="Auto,Auto,*">
@@ -93,20 +119,17 @@
                                 <Border Classes="tile">
                                     <Panel>
                                         <ThemeVariantScope RequestedThemeVariant="Light">
-                                            <general:ThemePreview Width="NaN" Height="112" />
+                                            <TemplatedControl Template="{StaticResource ThemePictureTemplate}" />
                                         </ThemeVariantScope>
                                         <ThemeVariantScope RequestedThemeVariant="Dark">
-                                            <general:ThemePreview
-                                                Classes="dark"
-                                                Width="NaN"
-                                                Height="112">
-                                                <general:ThemePreview.OpacityMask>
+                                            <TemplatedControl Template="{StaticResource ThemePictureTemplate}">
+                                                <TemplatedControl.OpacityMask>
                                                     <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,0%">
                                                         <GradientStop Offset="0.5" Color="Transparent" />
                                                         <GradientStop Offset="0.5" Color="Black" />
                                                     </LinearGradientBrush>
-                                                </general:ThemePreview.OpacityMask>
-                                            </general:ThemePreview>
+                                                </TemplatedControl.OpacityMask>
+                                            </TemplatedControl>
                                         </ThemeVariantScope>
                                     </Panel>
                                 </Border>
@@ -117,7 +140,7 @@
                             <StackPanel Spacing="8">
                                 <Border Classes="tile">
                                     <ThemeVariantScope RequestedThemeVariant="Light">
-                                        <general:ThemePreview Width="NaN" Height="112" />
+                                        <TemplatedControl Template="{StaticResource ThemePictureTemplate}" />
                                     </ThemeVariantScope>
                                 </Border>
                                 <TextBlock HorizontalAlignment="Center" Text="Light" />
@@ -127,10 +150,7 @@
                             <StackPanel Spacing="8">
                                 <Border Classes="tile">
                                     <ThemeVariantScope RequestedThemeVariant="Dark">
-                                        <general:ThemePreview
-                                            Classes="dark"
-                                            Width="NaN"
-                                            Height="112" />
+                                        <TemplatedControl Template="{StaticResource ThemePictureTemplate}" />
                                     </ThemeVariantScope>
                                 </Border>
                                 <TextBlock HorizontalAlignment="Center" Text="Dark" />

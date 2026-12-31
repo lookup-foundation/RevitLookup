@@ -57,7 +57,6 @@ internal sealed class SampleElementType(SampleDocument document, SampleCategory 
             BuiltInCategory.OST_Walls => new WallType(this),
             BuiltInCategory.OST_Floors => new FloorType(this),
             BuiltInCategory.OST_DuctCurves => new DuctType(this),
-            BuiltInCategory.OST_CurtainWallPanels => new PanelType(this),
             _ => new FamilySymbol(this)
         };
     }

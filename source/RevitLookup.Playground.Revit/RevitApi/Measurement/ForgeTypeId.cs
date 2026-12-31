@@ -15,7 +15,6 @@
 using RevitLookup.Playground.Revit.Model.Elements;
 using RevitLookup.Playground.Revit.Model.Session;
 using RevitLookup.Playground.Revit.Model.Units;
-using ArgumentException = Autodesk.Revit.Exceptions.ArgumentException;
 
 namespace Autodesk.Revit.DB;
 
@@ -95,10 +94,7 @@ public static class SpecTypeId
 public static class UnitUtils
 {
     public static double ConvertFromInternalUnits(double value, ForgeTypeId unitTypeId) => SampleUnit.Get(unitTypeId).FromInternal(value);
-    public static double ConvertToInternalUnits(double value, ForgeTypeId unitTypeId) => SampleUnit.Get(unitTypeId).ToInternal(value);
     public static bool IsMeasurableSpec(ForgeTypeId specTypeId) => ProjectUnits.FindKind(specTypeId) is not null;
-    public static IList<ForgeTypeId> GetAllMeasurableSpecs() => [.. Enum.GetValues<QuantityKind>().Select(ProjectUnits.GetSpec)];
-    public static ForgeTypeId GetDiscipline(ForgeTypeId specTypeId) => IsMeasurableSpec(specTypeId) ? new ForgeTypeId("autodesk.spec.discipline:common-1.0.0") : throw new ArgumentException("specTypeId is not a measurable spec identifier. See UnitUtils.IsMeasurableSpec(ForgeTypeId).");
     public static bool IsUnit(ForgeTypeId unitTypeId) => unitTypeId.TypeId.StartsWith("autodesk.unit.unit:", StringComparison.Ordinal);
     public static bool IsSymbol(ForgeTypeId symbolTypeId) => symbolTypeId.TypeId.StartsWith("autodesk.unit.symbol:", StringComparison.Ordinal);
     public static IList<ForgeTypeId> GetAllDisciplines() => ApiIdentifiers.GetTypeIds("DisciplineTypeId");
@@ -120,8 +116,6 @@ public static class ParameterUtils
 /// <summary>The names that Revit shows for the identifiers.</summary>
 public static class LabelUtils
 {
-    public static string GetLabelFor(BuiltInParameter builtInParam) => ApiIdentifiers.GetLabel(builtInParam);
-    public static string GetLabelFor(BuiltInCategory builtInCategory) => ApiIdentifiers.FindLabel(builtInCategory) ?? throw new ArgumentException("The category has no label.");
     public static string GetLabelForBuiltInParameter(ForgeTypeId parameterTypeId) => ApiIdentifiers.GetLabel(parameterTypeId);
     public static string GetLabelForDiscipline(ForgeTypeId disciplineTypeId) => ApiIdentifiers.GetLabel(disciplineTypeId);
     public static string GetLabelForGroup(ForgeTypeId groupTypeId) => ParameterGroup.GetLabel(groupTypeId);

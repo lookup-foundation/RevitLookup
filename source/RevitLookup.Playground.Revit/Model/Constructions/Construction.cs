@@ -39,16 +39,6 @@ internal sealed record Construction(string Name, IReadOnlyList<ConstructionLayer
     public double WidthMillimeters { get; init; } = Math.Round(Layers.Sum(static layer => layer.WidthMillimeters), 3);
 
     /// <summary>
-    ///     Gets the position of the first layer of the core, or -1 if the type has no layers.
-    /// </summary>
-    public int FirstCoreLayer { get; } = Layers.Index().Where(static layer => layer.Item.Function == ConstructionLayer.Structure).Select(static layer => layer.Index).FirstOrDefault(-1);
-
-    /// <summary>
-    ///     Gets the position of the last layer of the core, or -1 if the type has no layers.
-    /// </summary>
-    public int LastCoreLayer { get; } = Layers.Index().Where(static layer => layer.Item.Function == ConstructionLayer.Structure).Select(static layer => layer.Index).LastOrDefault(-1);
-
-    /// <summary>
     ///     Gets a value indicating whether the core can support a floor.
     /// </summary>
     public bool IsLoadBearing => Layers.Any(static layer => layer.Function == ConstructionLayer.Structure && LoadBearingMaterials.Contains(layer.Material));

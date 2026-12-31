@@ -16,7 +16,6 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using LookupFoundation.UI.Avalonia.Playground.Markup;
 using RevitLookup.Contracts.Inspection.Members;
-using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Desktop.Inspector.Members;
 using RevitLookup.Playground.Gallery.Emulators;
 
@@ -33,6 +32,7 @@ internal sealed partial class ValuesPageViewModel(EmulatedDesktop desktop) : Obs
     /// </summary>
     public const double NarrowWidth = 80;
 
+    private const string SamplePath = "Samples[\"Sample 1\"]";
     private const string ContentXaml = "{Binding Converter={x:Static values:ContentConverters.Member}}";
 
     private static readonly RelayCommand OpenCommand = new(static () => { });
@@ -56,7 +56,7 @@ internal sealed partial class ValuesPageViewModel(EmulatedDesktop desktop) : Obs
     [RelayCommand]
     private async Task LoadAsync()
     {
-        var document = await desktop.OpenAsync("Document");
+        var sample = await desktop.OpenAsync(SamplePath);
         var wall = $"{desktop.Addin.Revit.Session.ActiveDocument!.Walls[0].Id}";
         var definition = $"{wall}.GetOrderedParameters()[19].Definition";
 
@@ -68,8 +68,8 @@ internal sealed partial class ValuesPageViewModel(EmulatedDesktop desktop) : Obs
             await ReadAsync(definition, "GetGroupTypeId"),
             await ReadAsync(wall, "GroupId"),
             await ReadAsync(wall, "GetStackedWallMemberIds"),
-            await desktop.Reader.EvaluateAsync(document.ObjectId, await FindAsync(document.ObjectId, "Regenerate"), [], isInTransaction: true, CancellationToken.None),
-            await ReadAsync("Ribbon[\"Architecture\"][\"Build\"][\"Wall\"]", "Image"),
+            await desktop.Reader.EvaluateAsync(sample.ObjectId, await FindAsync(sample.ObjectId, "ResetCallCount"), [], isInTransaction: true, CancellationToken.None),
+            await ReadAsync(SamplePath, "Image"),
             await ReadAsync(wall, "Dispose"),
             await ReadAsync(wall, "Rotate")
         ];

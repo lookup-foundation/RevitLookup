@@ -152,8 +152,8 @@ internal sealed class MemberCallTests
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-        var window = await OpenAsync(desktop, desktop.Walls[0], cancellationToken);
-        var member = await SelectAsync(window, "EvaluateParameterValues", cancellationToken);
+        var window = await OpenAsync(desktop, desktop.Addin.EntryPoints.GetFirstSample().Value, cancellationToken);
+        var member = await SelectAsync(window, "CountElements", cancellationToken);
         window.Press(PhysicalKey.Enter);
         await window.WaitForDetailsAsync(cancellationToken);
         var placeholder = window.Details.FindVisible<TextBox>().Single().PlaceholderText;

@@ -32,18 +32,4 @@ internal static class ApplicationValues
 
         return string.Create(CultureInfo.InvariantCulture, $"{date:yyyyMMdd}_1515(x64)");
     }
-
-    /// <summary>
-    ///     Returns the folders with the families.
-    /// </summary>
-    /// <param name="revitVersion">The year in the name of the version.</param>
-    /// <returns>The folders by the names of the libraries.</returns>
-    public static IDictionary<string, string> GetLibraryPaths(int revitVersion)
-    {
-        return new Dictionary<string, string>
-        {
-            ["Imperial Library"] = $@"C:\ProgramData\Autodesk\RVT {revitVersion}\Libraries\English-Imperial",
-            ["Metric Library"] = $@"C:\ProgramData\Autodesk\RVT {revitVersion}\Libraries\English"
-        };
-    }
 }

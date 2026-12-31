@@ -26,11 +26,6 @@ internal sealed class SampleTransactionGroup(SampleDocument document, string nam
     private int _startIndex;
 
     /// <summary>
-    ///     Gets the name that the undo list shows.
-    /// </summary>
-    public string Name => name;
-
-    /// <summary>
     ///     Gets the state of the group.
     /// </summary>
     public TransactionStatus Status { get; private set; } = TransactionStatus.Uninitialized;

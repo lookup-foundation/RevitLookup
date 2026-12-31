@@ -12,7 +12,6 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using RevitLookup.Playground.Revit.Model;
 using RevitLookup.Playground.Revit.Model.Session;
 
 namespace Autodesk.Revit.DB
@@ -49,7 +48,6 @@ namespace Autodesk.Revit.DB
         }
 
         public static PerformanceAdviser GetPerformanceAdviser() => new();
-        public int GetNumberOfRules() => SamplePerformanceRules.All.Count;
         public IList<PerformanceAdviserRuleId> GetAllRuleIds() => [.. SamplePerformanceRules.All.Select(static rule => new PerformanceAdviserRuleId(rule.Guid))];
         public string GetRuleName(PerformanceAdviserRuleId id) => SamplePerformanceRules.Get(id.Guid).Name;
         public string GetRuleDescription(PerformanceAdviserRuleId id) => SamplePerformanceRules.Get(id.Guid).Description;
@@ -72,8 +70,6 @@ namespace Autodesk.Revit.DB
         public string UpdaterName => m_proxy.Name;
         public string ApplicationName => m_proxy.Application;
         public string AdditionalInformation => m_proxy.Information;
-        public bool IsOptional => SampleRandom.Create($"Updaters/{m_proxy.Name}").Bool(0.4f);
-        public bool IsValidObject => true;
         public void Dispose() { }
     }
 
@@ -86,14 +82,6 @@ namespace Autodesk.Revit.DB
 
 namespace Autodesk.Revit.DB.ExternalService
 {
-    /// <summary>The identifier of an external service.</summary>
-    public class ExternalServiceId : GuidEnum
-    {
-        public ExternalServiceId(Guid guid) : base(guid)
-        {
-        }
-    }
-
     /// <summary>A service that the servers of the applications extend.</summary>
     public class ExternalService : IDisposable
     {
@@ -106,24 +94,8 @@ namespace Autodesk.Revit.DB.ExternalService
 
         public string Name => m_proxy.Name;
         public string Description => m_proxy.Description;
-        public string VendorId => "ADSK";
-        public ExternalServiceId ServiceId => new(Guid.Parse(StableHash.CreateGuid(m_proxy.Name)));
-        public int NumberOfServers => m_proxy.Servers.Count;
-        public bool IsSerializable => m_proxy.IsSerializable;
-        public bool SupportActivation => NumberOfServers > 0;
-        public Guid GetDefaultServerId() => m_proxy.Servers.FirstOrDefault()?.GetServerId() ?? Guid.Empty;
-        public IList<Guid> GetRegisteredServerIds() => [.. m_proxy.Servers.Select(static server => server.GetServerId())];
-        public IExternalServer? GetServer(Guid serverId) => m_proxy.Servers.FirstOrDefault(server => server.GetServerId() == serverId);
+        public int NumberOfServers => m_proxy.ServerCount;
         public void Dispose() { }
-    }
-
-    /// <summary>A server of an external service.</summary>
-    public interface IExternalServer
-    {
-        Guid GetServerId();
-        string GetName();
-        string GetVendorId();
-        string GetDescription();
     }
 
     /// <summary>The external services of Revit.</summary>

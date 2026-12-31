@@ -21,7 +21,6 @@ namespace Autodesk.Revit.DB;
 /// <summary>A condition for the elements of a document.</summary>
 public abstract class ElementFilter : IDisposable
 {
-    public bool PassesFilter(Element element) => Passes(element.m_proxy);
     internal abstract bool Passes(SampleElement element);
     public void Dispose() { }
 }
@@ -69,7 +68,7 @@ public sealed class FilteredElementCollector : IEnumerable<Element>, IDisposable
 
     public FilteredElementCollector(Document document)
     {
-        m_proxy = [.. document.m_proxy.Elements, .. document.m_proxy.ElementTypes, ProjectElement.GetInformation(document.m_proxy)];
+        m_proxy = [.. document.m_proxy.Elements, .. document.m_proxy.ElementTypes];
     }
 
     public FilteredElementCollector(Document document, ElementId viewId)
@@ -81,15 +80,12 @@ public sealed class FilteredElementCollector : IEnumerable<Element>, IDisposable
     public static bool IsViewValidForElementIteration(Document document, ElementId viewId) => document.m_proxy.FindElement(viewId.Value)?.Category.Identifier is BuiltInCategory.OST_Views;
 
     public FilteredElementCollector WhereElementIsNotElementType() => Select(static element => element is not SampleElementType);
-    public FilteredElementCollector WhereElementIsElementType() => Select(static element => element is SampleElementType);
     public FilteredElementCollector OfCategory(BuiltInCategory category) => Select(element => element.Category.Identifier == category);
     public FilteredElementCollector OfCategoryId(ElementId categoryId) => OfCategory((BuiltInCategory)categoryId.Value);
     public FilteredElementCollector OfClass(Type type) => Select(element => type.IsInstanceOfType(element.Object));
     public FilteredElementCollector WherePasses(ElementFilter filter) => Select(filter.Passes);
     public Element? FirstElement() => this.FirstOrDefault();
-    public IList<Element> ToElements() => [.. this];
     public ICollection<ElementId> ToElementIds() => [.. m_proxy.Select(static element => element.ObjectId)];
-    public int GetElementCount() => m_proxy.Count();
     public IEnumerator<Element> GetEnumerator() => m_proxy.Select(static element => element.Object).GetEnumerator();
     IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
     public void Dispose() { }

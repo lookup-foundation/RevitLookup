@@ -30,7 +30,6 @@ internal sealed class OpenedValuesTests
 
     [Test]
     [Arguments("Parameters")]
-    [Arguments("ParametersMap")]
     [Arguments("GetOrderedParameters()")]
     public async Task Open_ParametersOfSet_ComparesParametersOfAllElements(string member, CancellationToken cancellationToken)
     {
@@ -127,7 +126,7 @@ internal sealed class OpenedValuesTests
     }
 
     [Test]
-    [Arguments("Category", "CategoryType")]
+    [Arguments("Category", "BuiltInCategory")]
     [Arguments("Document", "PathName")]
     public async Task Open_SameObjectOfSet_OpensObjectItself(string member, string expectedMember, CancellationToken cancellationToken)
     {

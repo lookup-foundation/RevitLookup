@@ -12,20 +12,22 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using Autodesk.RevitSamples;
+using DrawingColor = System.Drawing.Color;
 
-namespace RevitLookup.Playground.Revit.Samples;
+namespace RevitLookup.Descriptors.Appearance;
 
 /// <summary>
-///     Represents the descriptors of the samples.
+///     Formats a color for the classes of the add-in that the emulator compiles.
 /// </summary>
-internal static class SampleDescriptors
+internal static class ColorFormatter
 {
     /// <summary>
-    ///     Gets the map of the classes that exist only in the emulator.
+    ///     Formats a color as a hexadecimal code, for example <c>#0A141E</c>.
     /// </summary>
-    public static DescriptorMap Default { get; } = new DescriptorMapBuilder()
-        .Add<MethodSample>(static sample => new MethodSampleDescriptor(sample))
-        .Add<EnumerableSample>(static sample => new EnumerableSampleDescriptor(sample))
-        .Build();
+    /// <param name="color">The color.</param>
+    /// <returns>The code. The code of a translucent color starts with its alpha channel, for example <c>#800A141E</c>.</returns>
+    public static string ToHexCode(DrawingColor color)
+    {
+        return color.A is byte.MaxValue ? $"#{color.R:X2}{color.G:X2}{color.B:X2}" : $"#{color.A:X2}{color.R:X2}{color.G:X2}{color.B:X2}";
+    }
 }

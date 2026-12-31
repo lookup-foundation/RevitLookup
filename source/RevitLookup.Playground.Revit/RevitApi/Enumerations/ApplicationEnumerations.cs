@@ -17,9 +17,5 @@ namespace Autodesk.Revit.ApplicationServices;
 /// <summary>The language of Revit.</summary>
 public enum LanguageType
 {
-    Unknown = -1, English_USA, German, Spanish, French, Italian, Dutch, Chinese_Simplified, Chinese_Traditional, Japanese, Korean, Russian, Czech,
-    Polish, Hungarian, Brazilian_Portuguese, English_GB
+    Unknown = -1, English_USA
 }
-
-/// <summary>The product of Autodesk.</summary>
-public enum ProductType { Architecture, Structure, MEP, Revit, LT, Unknown }

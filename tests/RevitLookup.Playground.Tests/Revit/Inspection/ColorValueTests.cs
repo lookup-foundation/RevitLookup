@@ -27,10 +27,10 @@ internal sealed class ColorValueTests
     private readonly RevitValues _values = new(new RevitUnits());
 
     [Test]
-    [Arguments(nameof(ColorSample.Opaque), "Autodesk.Revit.DB.Color", "#EFA7AE", new[] { "efa7ae", "0xFFEFA7AE", "239, 167, 174", "0.94f, 0.65f, 0.68f, 1f" })]
-    [Arguments(nameof(ColorSample.SemiTransparent), "System.Windows.Media.Color", "#80EFA7AE", new[] { "80efa7ae", "0x80EFA7AE", "239, 167, 174", "0.94f, 0.65f, 0.68f, 0.5f" })]
-    [Arguments(nameof(ColorSample.Transparent), "System.Windows.Media.Color", "#00FFFFFF", new[] { "00ffffff", "0x00FFFFFF", "255, 255, 255", "1f, 1f, 1f, 0f" })]
-    public async Task Read_ColorOfSample_HasAlphaOnlyIfTranslucent(string member, string expectedType, string expectedText, string[] expectedNotations, CancellationToken cancellationToken)
+    [Arguments(nameof(ColorSample.Opaque), "Autodesk.Revit.DB.Color", "#EFA7AE")]
+    [Arguments(nameof(ColorSample.SemiTransparent), "System.Windows.Media.Color", "#80EFA7AE")]
+    [Arguments(nameof(ColorSample.Transparent), "System.Windows.Media.Color", "#00FFFFFF")]
+    public async Task Read_ColorOfSample_HasAlphaOnlyIfTranslucent(string member, string expectedType, string expectedText, CancellationToken cancellationToken)
     {
         // Arrange
         using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
@@ -39,14 +39,12 @@ internal sealed class ColorValueTests
         // Act
         var value = (await connection.ReadAsync(sample.ObjectId, cancellationToken, member)).Single().Value;
         var color = await connection.OpenAsync($"{SamplePath}.{member}", cancellationToken);
-        var notations = await connection.ReadAsync(color.ObjectId, cancellationToken, "HEX", "HEX int", "RGB", "VEC4");
 
         // Assert
         using (Assert.Multiple())
         {
             await Assert.That(value).IsEqualTo(new ColorValue { Hex = expectedText, Text = expectedText });
             await Assert.That((color.Type, color.Name)).IsEqualTo((expectedType, expectedText));
-            await Assert.That(notations.Select(static notation => notation.Value!.Text)).IsEquivalentTo(expectedNotations, CollectionOrdering.Matching);
         }
     }
 

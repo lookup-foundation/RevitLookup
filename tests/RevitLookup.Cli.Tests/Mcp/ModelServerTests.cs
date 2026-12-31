@@ -74,7 +74,7 @@ internal sealed class ModelServerTests
 
     [Test]
     [Arguments("""{ "paths": ["875267", "875344"], "fields": ["WallType.Name", "Parameters['Length']"] }""", "get 875267 875344 --json WallType.Name,Parameters['Length']")]
-    [Arguments("""{ "paths": ["875267.WallType.Width", "575211.Color.HEX"] }""", "get 875267.WallType.Width 575211.Color.HEX")]
+    [Arguments("""{ "paths": ["875267.WallType.Width", "575211.Color.Red"] }""", "get 875267.WallType.Width 575211.Color.Red")]
     public async Task Get_SamePath_ReturnsOutputOfCommandLine(string arguments, string commandLine, CancellationToken cancellationToken)
     {
         // Arrange

@@ -16,61 +16,8 @@ using Autodesk.Revit.DB.Events;
 
 namespace Autodesk.Revit.UI.Events;
 
-/// <summary>The data of the event TransferredProjectStandards.</summary>
-public class TransferredProjectStandardsEventArgs : RevitAPISingleEventArgs
-{
-    public Document? TargetDocument => m_proxy.Get<Document>();
-    public Document? SourceDocument => m_proxy.Get<Document>();
-}
-
-/// <summary>The data of the event TransferringProjectStandards.</summary>
-public class TransferringProjectStandardsEventArgs : RevitAPIPreDocEventArgs
-{
-    public Document? TargetDocument => m_proxy.Get<Document>();
-    public Document? SourceDocument => m_proxy.Get<Document>();
-}
-
-/// <summary>The data of the event FabricationPartBrowserChanged.</summary>
-public class FabricationPartBrowserChangedEventArgs : RevitAPISingleEventArgs
-{
-    public int NumberOfSolutions => m_proxy.Get<int>();
-    public int ServiceId => m_proxy.Get<int>();
-    public ISet<ElementId> GetFabricationPartTypeIds() => m_proxy.GetItems<ElementId>().ToHashSet();
-    public ISet<ElementId> GetRequiredFabricationPartTypeIds() => m_proxy.GetItems<ElementId>().ToHashSet();
-    public ISet<ElementId> GetCurrentSolutionPartTypeIds() => m_proxy.GetItems<ElementId>().ToHashSet();
-}
-
-/// <summary>The data of the event DockableFrameFocusChanged.</summary>
-public class DockableFrameFocusChangedEventArgs : RevitAPISingleEventArgs
-{
-    public bool FocusGained => m_proxy.Get<bool>();
-}
-
-/// <summary>The data of the event DockableFrameVisibilityChanged.</summary>
-public class DockableFrameVisibilityChangedEventArgs : RevitAPISingleEventArgs
-{
-    public bool DockableFrameShown => m_proxy.Get<bool>();
-}
-
-/// <summary>The data of the event DisplayingOptionsDialog.</summary>
-public class DisplayingOptionsDialogEventArgs : RevitAPIPreEventArgs
-{
-    public int PagesCount => m_proxy.Get<int>();
-}
-
-/// <summary>The data of the event ApplicationClosing.</summary>
-public class ApplicationClosingEventArgs : RevitAPIPreEventArgs;
-
 /// <summary>The data of the event Idling.</summary>
 public class IdlingEventArgs : RevitAPIPreEventArgs;
-
-/// <summary>The data of the event FormulaEditing.</summary>
-public class FormulaEditingEventArgs : RevitAPIPreEventArgs
-{
-    public string? Formula => m_proxy.Get<string>();
-    public ElementId ParameterId => m_proxy.GetId();
-    public Document? CurrentDocument => m_proxy.Get<Document>();
-}
 
 /// <summary>The data of the event DialogBoxShowing.</summary>
 public class DialogBoxShowingEventArgs : RevitAPIPreEventArgs
@@ -85,13 +32,6 @@ public class ViewActivatedEventArgs : RevitAPIPostDocEventArgs
     public View? CurrentActiveView => m_proxy.Get<View>();
 }
 
-/// <summary>The data of the event ViewActivating.</summary>
-public class ViewActivatingEventArgs : RevitAPIPreDocEventArgs
-{
-    public View? CurrentActiveView => m_proxy.Get<View>();
-    public View? NewActiveView => m_proxy.Get<View>();
-}
-
 /// <summary>The data of the event SelectionChanged.</summary>
 public class SelectionChangedEventArgs : RevitAPISingleEventArgs
 {
@@ -102,6 +42,3 @@ public class SelectionChangedEventArgs : RevitAPISingleEventArgs
 
 /// <summary>The data of the event ThemeChanged.</summary>
 public class ThemeChangedEventArgs : RevitAPISingleEventArgs;
-
-/// <summary>The data of the event MacroUpdated.</summary>
-public class MacroUpdatedEventArgs : RevitAPISingleEventArgs;

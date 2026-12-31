@@ -103,7 +103,7 @@ internal sealed class ObjectReplacementTests
         using (Assert.Multiple())
         {
             await Assert.That(recorder.Contents.Where(content => !content.IsComplete)).IsEmpty();
-            await Assert.That(recorder.Contents.Select(content => content.Step).Distinct()).IsEquivalentTo(["WallType", $"Wall {desktop.Walls[0].Id}", "Parameters (29)"]);
+            await Assert.That(recorder.Contents.Select(content => content.Step).Distinct()).IsEquivalentTo(["WallType", $"Wall {desktop.Walls[0].Id}", "Parameters (28)"]);
             await Assert.That(hasItems).IsFalse().Because("the window knows the parameters before the previous list closes");
         }
     }

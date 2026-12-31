@@ -353,7 +353,7 @@ internal sealed class GeometryPreviewTests
     }
 
     [Test]
-    public async Task Picture_VertexOfBox_ShowsCoordinatesInSelectedUnits(CancellationToken cancellationToken)
+    public async Task Picture_VertexOfMesh_ShowsCoordinatesInSelectedUnits(CancellationToken cancellationToken)
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
@@ -368,8 +368,8 @@ internal sealed class GeometryPreviewTests
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(metricTexts).IsEquivalentTo(["29000 mm", "17500 mm", "-250 mm"], CollectionOrdering.Matching);
-            await Assert.That(imperialTexts).IsEquivalentTo(ProjectUnits.Imperial.Convert(new XYZ(29000 / 304.8, 17500 / 304.8, -250 / 304.8))!.Select(static coordinate => coordinate.Text), CollectionOrdering.Matching);
+            await Assert.That(metricTexts).IsEquivalentTo(["29000 mm", "20304.5651753 mm", "-250 mm"], CollectionOrdering.Matching);
+            await Assert.That(imperialTexts).IsEquivalentTo(ProjectUnits.Imperial.Convert(new XYZ(29000 / 304.8, 20304.5651753 / 304.8, -250 / 304.8))!.Select(static coordinate => coordinate.Text), CollectionOrdering.Matching);
             await Assert.That(window.FindVisible<GeometryView>()).IsEmpty();
         }
 
@@ -380,7 +380,7 @@ internal sealed class GeometryPreviewTests
     }
 
     [Test]
-    public async Task ShowInRevit_VertexOfBox_DrawsAxesWithLookOfSettings(CancellationToken cancellationToken)
+    public async Task ShowInRevit_VertexOfMesh_DrawsAxesWithLookOfSettings(CancellationToken cancellationToken)
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
@@ -482,7 +482,7 @@ internal sealed class GeometryPreviewTests
 
     private static async Task<MainWindow> OpenVertexAsync(ConnectedDesktop desktop, CancellationToken cancellationToken)
     {
-        var window = await OpenItemsAsync(desktop, "BoundingBox[0].Vertices()", cancellationToken);
+        var window = await OpenItemsAsync(desktop, "Geometry[0][0].Faces[0].Triangulate().Vertices", cancellationToken);
         window.RowList.SelectedItem = window.RowList.Items.OfType<ItemRow>().First();
         await window.WaitForDetailsAsync(cancellationToken);
 

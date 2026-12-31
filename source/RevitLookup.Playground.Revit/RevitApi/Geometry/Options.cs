@@ -20,5 +20,4 @@ public class Options : APIObject
     internal (ViewDetailLevel DetailLevel, bool ComputeReferences) m_proxy = (ViewDetailLevel.Medium, false);
 
     public ViewDetailLevel DetailLevel { get => m_proxy.DetailLevel; set => m_proxy.DetailLevel = value; }
-    public bool ComputeReferences { get => m_proxy.ComputeReferences; set => m_proxy.ComputeReferences = value; }
 }

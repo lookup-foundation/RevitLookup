@@ -27,10 +27,10 @@ namespace RevitLookup.Desktop.Tests.Inspector;
 internal sealed class SampleViewTests
 {
     [Test]
-    [Arguments("Opaque", 255, "0xFFEFA7AE")]
-    [Arguments("SemiTransparent", 128, "0x80EFA7AE")]
-    [Arguments("Transparent", 0, "0x00FFFFFF")]
-    public async Task Open_ColorOfSample_ShowsSwatchWithAlphaAndObject(string name, int expectedAlpha, string expectedInteger, CancellationToken cancellationToken)
+    [Arguments("Opaque", 255, "Red", "239")]
+    [Arguments("SemiTransparent", 128, "A", "128")]
+    [Arguments("Transparent", 0, "A", "0")]
+    public async Task Open_ColorOfSample_ShowsSwatchWithAlphaAndObject(string name, int expectedAlpha, string channel, string expectedText, CancellationToken cancellationToken)
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
@@ -52,7 +52,7 @@ internal sealed class SampleViewTests
             await Assert.That((int)rowColor!.Value.A).IsEqualTo(expectedAlpha);
             await Assert.That(pictureColor).IsEqualTo(rowColor);
             await Assert.That(window.Inspector.Path.Select(static step => step.Target.Name)).IsEquivalentTo(["Sample 1", name], CollectionOrdering.Matching);
-            await Assert.That(window.GetMember("HEX int()").Text).IsEqualTo(expectedInteger);
+            await Assert.That(window.GetMember(channel).Text).IsEqualTo(expectedText);
         }
     }
 

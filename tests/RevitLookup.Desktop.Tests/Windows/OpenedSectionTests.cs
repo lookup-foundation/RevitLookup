@@ -89,7 +89,7 @@ internal sealed class OpenedSectionTests
     [Arguments(Section.Application, SamplePath, Section.Application)]
     [Arguments(Section.Model, SamplePath, Section.Application)]
     [Arguments(Section.Application, "875211.WallType", Section.Model)]
-    [Arguments(Section.Application, "Document.ProjectInformation", Section.Model)]
+    [Arguments(Section.Application, "Document.ActiveView", Section.Model)]
     public async Task OpenPath_ObjectOfAnySection_ShowsSectionWithItsStart(Section section, string path, Section expectedSection, CancellationToken cancellationToken)
     {
         // Arrange

@@ -28,7 +28,7 @@ internal sealed class SampleValueTests
     private const string Material = "575211";
     private const string Room = "675211";
     private const string Solid = $"{Wall}.Geometry[0][0]";
-    private const string RibbonButton = "Ribbon[\"Architecture\"][\"Build\"][\"Wall\"]";
+    private const string Sample = "Samples[\"Sample 1\"]";
 
     [Test]
     [MethodDataSource(nameof(GetValues))]
@@ -48,7 +48,7 @@ internal sealed class SampleValueTests
     [Test]
     [Arguments(Wall, "CurtainGrid", NullShape.Object)]
     [Arguments(Wall, "Comments", NullShape.Text)]
-    [Arguments($"{Material}.Category", "LineColor", NullShape.Color)]
+    [Arguments(Sample, "MissingColor", NullShape.Color)]
     public async Task Read_MemberWithoutValue_ReturnsItsShape(string path, string member, NullShape expectedShape, CancellationToken cancellationToken)
     {
         // Arrange
@@ -64,7 +64,7 @@ internal sealed class SampleValueTests
     [Test]
     [Arguments(Wall, "Width", MemberState.Evaluated)]
     [Arguments(Wall, "Flip", MemberState.Deferred)]
-    [Arguments("Samples[\"Sample 1\"]", "GetViewTitle", MemberState.ArgumentsRequired)]
+    [Arguments(Sample, "GetViewTitle", MemberState.ArgumentsRequired)]
     [Arguments(Wall, "IsValidTargetAttachment", MemberState.ArgumentsRequired)]
     [Arguments(Wall, "Dispose", MemberState.Disabled)]
     [Arguments(Wall, "GetTopFaces", MemberState.Failed)]
@@ -90,7 +90,7 @@ internal sealed class SampleValueTests
     [Arguments("350211", PreviewKind.Shape)]
     [Arguments("750211", PreviewKind.Sheet)]
     [Arguments(Material, PreviewKind.Color)]
-    [Arguments($"{RibbonButton}.Image", PreviewKind.Image)]
+    [Arguments($"{Sample}.Image", PreviewKind.Image)]
     public async Task Open_Sample_HasKindOfPreview(string path, PreviewKind expectedKind, CancellationToken cancellationToken)
     {
         // Arrange
@@ -110,7 +110,7 @@ internal sealed class SampleValueTests
     [Arguments(Solid, ShapeKind.Solid)]
     [Arguments($"{Wall}.Location.Curve", ShapeKind.Curve)]
     [Arguments($"{Solid}.Faces[0].GetEdgesAsCurveLoops()[0]", ShapeKind.CurveLoop)]
-    [Arguments($"{Wall}.Location.Curve.Origin", ShapeKind.Point)]
+    [Arguments($"{Solid}.Faces[0].Origin", ShapeKind.Point)]
     public async Task GetPreview_Geometry_ReturnsKindOfShape(string path, ShapeKind expectedKind, CancellationToken cancellationToken)
     {
         // Arrange
@@ -132,14 +132,13 @@ internal sealed class SampleValueTests
         yield return (Wall, "Width", typeof(NumberValue), "0.385498687664042");
         yield return (Wall, "Unconnected Height", typeof(QuantityValue), "4250 mm");
         yield return (Wall, "Orientation", typeof(VectorValue), "-0.3420201433, -0.9396926208, 0");
-        yield return ($"{Wall}.Location.Curve", "Origin", typeof(VectorValue), "95.21028111351706, 66.79715261384516, -0.8202099737532808");
         yield return (Material, "Color", typeof(ColorValue), "#AA5C46");
         yield return (Wall, "CrossSection", typeof(EnumValue), "Vertical");
         yield return ("Document", "PathName", typeof(FileValue), @"C:\Projects\Snowdon Towers Sample Architectural.rvt");
         yield return ($"{Wall}.GetOrderedParameters()[8].Definition", "GetDataType", typeof(ForgeTypeIdValue), "autodesk.spec.aec:length-1.0.0");
-        yield return (Wall, "CreatedPhaseId", typeof(ObjectValue), "New Construction, ID2002");
+        yield return (Wall, "LevelId", typeof(ObjectValue), "Level 1, ID525211");
         yield return (Wall, "GroupId", typeof(InvalidElementIdValue), "-1");
-        yield return (RibbonButton, "Image", typeof(ImageValue), "16 × 16 pixels");
+        yield return (Sample, "Image", typeof(ImageValue), "64 × 32 pixels");
         yield return (Wall, "WallType", typeof(ObjectValue), "Interior - 118mm Partition, ID8300");
         yield return (CurtainWall, "CurtainGrid", typeof(ObjectValue), "CurtainGrid");
         yield return (Wall, "FindInserts", typeof(CollectionValue), "3 items");

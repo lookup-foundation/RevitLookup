@@ -15,7 +15,7 @@
 using Autodesk.Revit.DB;
 using RevitLookup.Contracts.Inspection.Previews;
 using RevitLookup.Contracts.Inspection.Values;
-using RevitLookup.Descriptors;
+using RevitLookup.Playground.Revit.Descriptors;
 using RevitLookup.Descriptors.Previews;
 using RevitLookup.Inspection.Previews;
 using RevitLookup.Inspection.Values;
@@ -41,7 +41,7 @@ internal static class ModelExtensions
         /// </summary>
         public PreviewKind? PreviewKind => element.PreviewSource?.Kind;
 
-        private PreviewSource? PreviewSource => (AddinDescriptors.Default.GetDescriptor(element.Object, null) as IDescriptorPreviewer)?.GetPreviewSource();
+        private PreviewSource? PreviewSource => (SampleDescriptors.Default.GetDescriptor(element.Object, null) as IDescriptorPreviewer)?.GetPreviewSource();
 
         /// <summary>
         ///     Creates the data of the picture that shows the element.

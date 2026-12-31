@@ -92,7 +92,7 @@ internal sealed class DetailsViewTests
     }
 
     [Test]
-    public async Task Show_ObjectWithThreeErrors_ListsMembersWithMessages(CancellationToken cancellationToken)
+    public async Task Show_ObjectWithErrors_ListsMembersWithMessages(CancellationToken cancellationToken)
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
@@ -108,8 +108,6 @@ internal sealed class DetailsViewTests
             "Exceptions",
             "GetExternalFileReference()",
             "This Element does not represent an external file.",
-            "GetBottomFaces()",
-            "The host object is not a roof, a floor, or a ceiling.",
             "GetTopFaces()",
             "The host object is not a roof, a floor, or a ceiling."
         ], CollectionOrdering.Matching);
@@ -237,17 +235,17 @@ internal sealed class DetailsViewTests
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var text = string.Join(' ', Enumerable.Repeat(LongText, 40));
-        var project = ProjectElement.GetInformation(GetDocument(desktop));
-        desktop.Change(project, "Address", text);
-        var window = await OpenAsync(desktop, project, cancellationToken);
+        var wall = GetWall(desktop);
+        desktop.Change(wall, "ALL_MODEL_INSTANCE_COMMENTS", text);
+        var window = await OpenAsync(desktop, wall.GetParameter("ALL_MODEL_INSTANCE_COMMENTS").Object, cancellationToken);
 
         // Act
-        await window.ShowMemberAsync("Address", cancellationToken);
+        await window.ShowMemberAsync("AsString()", cancellationToken);
 
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(window.GetMember("Address").Text!.Length).IsLessThan(text.Length);
+            await Assert.That(window.GetMember("AsString()").Text!.Length).IsLessThan(text.Length);
             await Assert.That(window.DetailsTexts).Contains(text);
             await Assert.That(window.DetailsValues["Length"]).IsEqualTo($"{text.Length:N0} characters");
         }
@@ -578,7 +576,7 @@ internal sealed class DetailsViewTests
         // Act
         await window.ShowMemberAsync("Width", cancellationToken);
         await window.ShowMemberAsync("Orientation", cancellationToken);
-        await window.ShowMemberAsync("GetSideFaces()", cancellationToken);
+        await window.ShowMemberAsync("IsJoinAllowedAtEnd()", cancellationToken);
 
         // Assert
         await Assert.That(desktop.Requests.Count("inspection/describe") + desktop.Requests.Count("inspection/getPreview") + desktop.Requests.Count("inspection/readMembers")).IsEqualTo(countBefore);
@@ -695,8 +693,8 @@ internal sealed class DetailsViewTests
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var room = GetDocument(desktop).GetElements("Rooms")[0];
-        var door = GetDocument(desktop).GetElements("Doors").First(door => ((FamilyInstance)door.Object).Room?.Id == room.ObjectId);
-        var window = await OpenAsync(desktop, door, cancellationToken);
+        var chair = GetDocument(desktop).GetElements("Furniture").First(chair => ((FamilyInstance)chair.Object).Room?.Id == room.ObjectId);
+        var window = await OpenAsync(desktop, chair, cancellationToken);
 
         ModelCommands.Delete(desktop.Addin.Revit, [room]);
 

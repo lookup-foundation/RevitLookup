@@ -18,34 +18,22 @@ using RevitLookup.Playground.Revit.Model.Geometry;
 
 namespace Autodesk.Revit.DB;
 
-/// <summary>A level or a grid line.</summary>
-public class DatumPlane : Element
-{
-    internal DatumPlane(SampleElement record) : base(record)
-    {
-    }
-
-    public bool CanBeVisibleInView(View view) => view.ViewType is not ViewType.Schedule;
-}
-
 /// <summary>A storey of the building.</summary>
-public class Level : DatumPlane
+public class Level : Element
 {
     internal Level(SampleElement record) : base(record)
     {
     }
 
     public double Elevation { get => m_proxy.Read(SampleGeometry.ToFeet(BuildingLayout.Levels[m_proxy.Index].ElevationMeters)); set => m_proxy.Set(value); }
-    public ElementId FindAssociatedPlanViewId() => m_proxy.Document.GetElements("Views").FirstOrDefault(view => view.Name == m_proxy.Name).ObjectId;
 }
 
 /// <summary>A grid line.</summary>
-public class Grid : DatumPlane
+public class Grid : Element
 {
     internal Grid(SampleElement record) : base(record)
     {
     }
 
     public Curve Curve => Curve.Create(m_proxy.Geometry!.Axis!, element: null);
-    public bool IsCurved => Curve is Arc;
 }

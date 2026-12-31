@@ -13,6 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using RevitLookup.Playground.Revit.Model.Building;
+using RevitLookup.Playground.Revit.Model.Geometry;
 
 namespace RevitLookup.Playground.Revit.Model.Elements;
 
@@ -35,28 +36,6 @@ internal sealed class SampleFamilyInstance(SampleDocument document, SampleCatego
     /// </summary>
     public bool IsPanel => Category.Name == "Curtain Panels";
 
-    /// <summary>
-    ///     Gets a value indicating whether the instance is a column or a beam.
-    /// </summary>
-    public bool IsStructural => Category.Name.StartsWith("Structural", StringComparison.Ordinal);
-
-    /// <summary>
-    ///     Gets a value indicating whether the handle of a door or a window is on the other side.
-    /// </summary>
-    public bool IsHandFlipped => Read(IsOpening && CreateRandom("HandFlipped").Bool(0.4f));
-
-    /// <summary>
-    ///     Gets a value indicating whether a door or a window opens to the other side.
-    /// </summary>
-    public bool IsFacingFlipped => Read(IsOpening && CreateRandom("FacingFlipped").Bool(0.25f));
-
-    /// <summary>
-    ///     Gets the angle in the plan in radians.
-    /// </summary>
-    public double Angle => IsTurned ? (Geometry!.Angle + Math.PI) % Math.Tau : Geometry!.Angle;
-
-    private bool IsTurned => Read(original: false);
-
     /// <inheritdoc />
     public override LevelLayout? Level => IsPanel ? CurtainPanelLayout.GetWall(this).Level : base.Level;
 
@@ -77,37 +56,17 @@ internal sealed class SampleFamilyInstance(SampleDocument document, SampleCatego
     }
 
     /// <summary>
-    ///     Exchanges the sides of the instance.
+    ///     Finds the room that contains the instance.
     /// </summary>
-    /// <param name="memberName">The name of the member that returns the side.</param>
-    /// <returns><see langword="true" />, or <see langword="false" /> if the family has no other side.</returns>
-    public bool Flip(string memberName)
+    /// <returns>The room, or <see langword="null" /> if the instance is in none.</returns>
+    public SampleRoom? FindRoom()
     {
-        if (IsOpening)
-        {
-            Set(memberName == nameof(IsHandFlipped) ? !IsHandFlipped : !IsFacingFlipped, memberName);
-        }
-
-        return IsOpening;
-    }
-
-    /// <summary>
-    ///     Turns the instance by 180 degrees.
-    /// </summary>
-    /// <returns><see langword="true" />, or <see langword="false" /> if the host defines the direction of the instance.</returns>
-    public bool Turn()
-    {
-        if (!IsOpening && !IsPanel)
-        {
-            Set(!IsTurned, nameof(IsTurned));
-        }
-
-        return !IsOpening && !IsPanel;
+        return Geometry!.Position is { } position ? Document.FindRoom(Level!, new PlanPoint(position.X, position.Y)) : null;
     }
 
     /// <inheritdoc />
     protected override Element CreateObject()
     {
-        return IsPanel ? new Panel(this) : new FamilyInstance(this);
+        return new FamilyInstance(this);
     }
 }

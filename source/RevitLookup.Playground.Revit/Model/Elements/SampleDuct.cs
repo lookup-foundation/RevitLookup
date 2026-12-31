@@ -13,7 +13,6 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using Autodesk.Revit.DB.Mechanical;
-using Bogus;
 using RevitLookup.Playground.Revit.Model.Building;
 using RevitLookup.Playground.Revit.Model.Geometry;
 
@@ -47,17 +46,6 @@ internal sealed class SampleDuct(SampleDocument document, SampleCategory categor
     ///     Gets the height of the section in meters.
     /// </summary>
     public double Height => Geometry!.Box.Size.Z;
-
-    /// <summary>
-    ///     Finds the system of the duct.
-    /// </summary>
-    /// <returns>The system, or <see langword="null" /> if the duct has no connection.</returns>
-    public ProjectElement? FindSystem()
-    {
-        var random = CreateRandom("MEPSystem");
-
-        return ProjectElement.GetSystem(Document, random.Int(0, ProjectElement.SystemCount - 1)).OrNull(random.Faker, 0.12f);
-    }
 
     /// <inheritdoc />
     protected override Element CreateObject()

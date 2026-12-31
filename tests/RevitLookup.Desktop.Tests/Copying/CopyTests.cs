@@ -153,13 +153,13 @@ internal sealed class CopyTests
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var completeText = string.Join('\n', Enumerable.Range(1, 1000).Select(number => $"Line {number}"));
-        var project = ProjectElement.GetInformation(desktop.Addin.Revit.Session.ActiveDocument!);
-        desktop.Change(project, "Address", completeText);
-        var window = await desktop.RequestWindowAsync(cancellationToken, project);
+        var wall = desktop.Walls[0];
+        desktop.Change(wall, "ALL_MODEL_INSTANCE_COMMENTS", completeText);
+        var window = await desktop.RequestWindowAsync(cancellationToken, wall.GetParameter("ALL_MODEL_INSTANCE_COMMENTS").Object);
         window.Resize(1400, 2400);
         await window.WaitForMembersAsync(cancellationToken);
         var requestCount = desktop.Requests!.Count("inspection/readMembers");
-        window.Select("Address");
+        window.Select("AsString()");
 
         // Act
         var firstText = await window.CopyAsync(() => window.Press(PhysicalKey.C, RawInputModifiers.Control), cancellationToken);
@@ -168,7 +168,7 @@ internal sealed class CopyTests
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(window.GetMember("Address").Text!.Length).IsLessThan(completeText.Length);
+            await Assert.That(window.GetMember("AsString()").Text!.Length).IsLessThan(completeText.Length);
             await Assert.That(firstText).IsEqualTo(completeText);
             await Assert.That(secondText).IsEqualTo(completeText);
             await Assert.That(desktop.Requests!.Count("inspection/readMembers") - requestCount).IsEqualTo(1).Because("the pane at the right and both copies use one reading");
@@ -394,7 +394,6 @@ internal sealed class CopyTests
 
     [Test]
     [Arguments("Parameters")]
-    [Arguments("ParametersMap")]
     [Arguments("GetOrderedParameters()")]
     public async Task Copy_ParameterOfEachCollection_CopiesTextsOfItsElement(string member, CancellationToken cancellationToken)
     {

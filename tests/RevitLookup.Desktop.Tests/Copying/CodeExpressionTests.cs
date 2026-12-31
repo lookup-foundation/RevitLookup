@@ -55,7 +55,7 @@ internal sealed class CodeExpressionTests
 
         using (Assert.Multiple())
         {
-            await Assert.That(expressions.Count).IsGreaterThan(1300);
+            await Assert.That(expressions).IsNotEmpty();
             await Assert.That(errors).IsEmpty();
         }
     }

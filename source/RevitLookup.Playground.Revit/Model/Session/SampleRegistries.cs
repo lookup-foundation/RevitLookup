@@ -12,8 +12,6 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using Autodesk.Revit.DB.ExternalService;
-
 namespace RevitLookup.Playground.Revit.Model.Session;
 
 /// <summary>
@@ -21,24 +19,6 @@ namespace RevitLookup.Playground.Revit.Model.Session;
 /// </summary>
 internal static class SampleRegistries
 {
-    private static readonly SchemaField[] Fields =
-    [
-        new("Version", typeof(int), "The version of the format."),
-        new("Name", typeof(string), "The name that the dialog shows."),
-        new("Author", typeof(string), "The person who changed the data."),
-        new("ChangedAt", typeof(string), "The time of the last change in the format of ISO 8601."),
-        new("IsActive", typeof(bool), ""),
-        new("Status", typeof(int), "The state of the review."),
-        new("SourceId", typeof(ElementId), "The element from which the data comes."),
-        new("ViewId", typeof(ElementId), ""),
-        new("ExternalId", typeof(Guid), "The identifier in the external system."),
-        new("Origin", typeof(XYZ), "The insertion point."),
-        new("Offset", typeof(double), "The distance from the level."),
-        new("Tolerance", typeof(double), ""),
-        new("Code", typeof(string), "The code of the classification."),
-        new("Comment", typeof(string), "")
-    ];
-
     /// <summary>
     ///     Gets the updaters, which change elements after the changes of other ones.
     /// </summary>
@@ -60,39 +40,28 @@ internal static class SampleRegistries
     [
         new("DirectContext3DService", "Draws the graphics of the applications in the views."),
         new("ExternalResourceService", "Loads keynotes, links, and other files from external places."),
-        new("FabricationPartService", "Calculates the pressure drop of the fabrication parts."),
-        new("PipePlumbingFixtureFlowService", "Converts the fixture units of the plumbing fixtures to a flow."),
         new("DuctPressureDropService", "Calculates the pressure drop of the ducts."),
         new("PipePressureDropService", "Calculates the pressure drop of the pipes."),
-        new("DuctFittingAndAccessoryPressureDropService", "Calculates the pressure drop of the duct fittings and the duct accessories."),
-        new("PipeFittingAndAccessoryPressureDropService", "Calculates the pressure drop of the pipe fittings and the pipe accessories."),
         new("NavisworksExporterService", "Exports the document to Navisworks."),
         new("IFCExporterService", "Exports the document to IFC."),
-        new("MultiReferenceAnnotationService", "Selects the elements that a multi-rebar annotation dimensions."),
         new("RebarUpdateService", "Calculates the shape of the free form rebars."),
-        new("TemporaryGraphicsHandlerService", "Processes the clicks on the temporary graphics."),
-        new("SteelConnectionsDBService", "Creates the parts of the steel connections."),
         new("StructuralSectionService", "Calculates the properties of the structural sections.")
     ];
 
     /// <summary>
-    ///     Selects the fields of a schema.
+    ///     Gets the schemas of Extensible Storage in the order of their names.
     /// </summary>
-    /// <param name="schema">The schema.</param>
-    /// <returns>The fields.</returns>
-    public static IEnumerable<SchemaField> GetFields(StorageSchema schema)
-    {
-        return SampleRandom.Create($"Schemas/{schema.Name}").Shuffle(Fields).Take(schema.FieldCount);
-    }
+    public static IReadOnlyList<SampleSchema> Schemas { get; } =
+    [
+        new("CoordinationModelData", "ADSK", "The data of the links."),
+        new("ExportSettings", "ACME", string.Empty),
+        new("IFCClassification", "ADSK", "The data of the walls."),
+        new("IFCExportConfigurationMap", "ADSK", string.Empty),
+        new("RoomFinishes", "ACME", "The data of the rooms."),
+        new("SheetNumbering", "ACME", "The data of the sheets."),
+        new("SteelConnectionInput", "ADSK", "The data of the structural columns.")
+    ];
 }
-
-/// <summary>
-///     Represents a field of a schema.
-/// </summary>
-/// <param name="Name">The name of the field.</param>
-/// <param name="ValueType">The type of the value.</param>
-/// <param name="Documentation">The description, which can be empty.</param>
-internal sealed record SchemaField(string Name, Type ValueType, string Documentation);
 
 /// <summary>
 ///     Represents an updater of an add-in.
@@ -103,30 +72,22 @@ internal sealed record SchemaField(string Name, Type ValueType, string Documenta
 internal sealed record SampleUpdater(string Name, string Application, string Information);
 
 /// <summary>
-///     Represents an external service with its servers.
+///     Represents an external service.
 /// </summary>
 /// <param name="Name">The name of the service.</param>
 /// <param name="Description">The task of the service.</param>
 internal sealed record SampleService(string Name, string Description)
 {
     /// <summary>
-    ///     Gets the servers of the service.
+    ///     Gets the number of the servers of the service.
     /// </summary>
-    public IReadOnlyList<IExternalServer> Servers { get; } = [.. Enumerable.Range(1, SampleRandom.Create($"Services/{Name}").Int(0, 3)).Select(number => new SampleServer(Name, number))];
-
-    /// <summary>
-    ///     Gets a value indicating whether a document stores the selected server.
-    /// </summary>
-    public bool IsSerializable { get; } = SampleRandom.Create($"Services/{Name}/IsSerializable").Bool(0.4f);
-
-    private sealed class SampleServer(string service, int number) : IExternalServer
-    {
-        public Guid GetServerId() => Guid.Parse(StableHash.CreateGuid($"{service}/{number}"));
-
-        public string GetName() => $"{service[..^"Service".Length]}Server{number}";
-
-        public string GetVendorId() => "ADSK";
-
-        public string GetDescription() => $"The server {number} of the service {service}.";
-    }
+    public int ServerCount { get; } = SampleRandom.Create($"Services/{Name}").Int(0, 3);
 }
+
+/// <summary>
+///     Represents a schema of Extensible Storage.
+/// </summary>
+/// <param name="Name">The name of the schema.</param>
+/// <param name="Vendor">The identifier of the vendor.</param>
+/// <param name="Documentation">The description of the stored data.</param>
+internal sealed record SampleSchema(string Name, string Vendor, string Documentation);

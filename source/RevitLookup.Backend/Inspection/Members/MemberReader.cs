@@ -310,14 +310,16 @@ internal sealed class MemberReader<TDocument>(IRevitObjects<TDocument> revitObje
     }
 
     /// <summary>
-    ///     Creates the text that leads from an element or from a collection to the value of a parameter.
+    ///     Creates the text that leads from an element or from a collection to the object that a parameter contains, for example to a category.
     /// </summary>
-    /// <remarks>The path of a collection already contains the member that returned the parameters.</remarks>
+    /// <remarks>The path of a collection already contains the member that returned the parameters. The path of a parameter opens the parameter.</remarks>
     private string CreateParameterStep(InspectedMember parameter, object owner)
     {
         var path = InspectionPath.CreateMemberPath(parameter);
 
-        return owner is IEnumerable && elements.GetElementId(owner) is null ? path[path.IndexOf('[')..] : $".{path}";
+        var step = owner is IEnumerable && elements.GetElementId(owner) is null ? path[path.IndexOf('[')..] : $".{path}";
+
+        return $"{step}.AsElementId()";
     }
 
     private InspectedMember CreatePendingMember(ObjectType type, IReadOnlyList<InspectedMember> parameters, IReadOnlyList<PathStep> path)

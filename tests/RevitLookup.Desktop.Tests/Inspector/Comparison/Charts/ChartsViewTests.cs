@@ -248,7 +248,7 @@ internal sealed class ChartsViewTests
         await window.WaitForSetAsync(panels.Length, cancellationToken);
 
         // Assert
-        await Assert.That(window.Comparison.Rows.OfType<ChartCard>().Select(card => card.Name)).Contains("ResizeStyle").And.Contains("UID");
+        await Assert.That(window.Comparison.Rows.OfType<ChartCard>().Select(card => card.Name)).Contains("UID");
     }
 
     private static async Task<MainWindow> OpenChartsAsync(ConnectedDesktop desktop, CancellationToken cancellationToken)

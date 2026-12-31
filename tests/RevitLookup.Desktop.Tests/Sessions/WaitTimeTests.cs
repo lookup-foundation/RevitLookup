@@ -23,6 +23,7 @@ using RevitLookup.Desktop.Sections;
 using RevitLookup.Desktop.Sessions;
 using RevitLookup.Desktop.Tests.Explorer;
 using RevitLookup.Desktop.Tests.Inspector;
+using RevitLookup.Desktop.Windows.Placement;
 using TUnit.Core.Executors;
 
 namespace RevitLookup.Desktop.Tests.Sessions;
@@ -136,6 +137,7 @@ internal sealed class WaitTimeTests
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider);
         var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0]);
+        window.Resize(WindowPlacement.MinimumWidth, WindowPlacement.MinimumHeight);
         await window.WaitForMembersAsync(cancellationToken);
         var texts = window.Members.ToDictionary(static member => member.Key, static member => member.Text);
         var firstRows = window.VisibleRows;

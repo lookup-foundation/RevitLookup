@@ -13,7 +13,6 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using RevitLookup.Playground.Revit.Model.Elements;
-using RevitLookup.Playground.Revit.Model.Elements.Members;
 
 namespace Autodesk.Revit.DB;
 
@@ -30,11 +29,6 @@ public class Category : APIObject
     public string Name => m_proxy.Category.Name;
     public ElementId Id => new(BuiltInCategory);
     public BuiltInCategory BuiltInCategory => m_proxy.Category.Identifier;
-    public CategoryType CategoryType => m_proxy.Category.Name is "Grids" or "Levels" ? CategoryType.Annotation : CategoryType.Model;
-    public Color? LineColor => CategoryValues.GetLineColor(m_proxy.Category);
-    public Material? Material => CategoryValues.FindMaterial(m_proxy.Document, m_proxy.Category)?.Object as Material;
-    public Category? Parent => null;
-    public bool HasMaterialQuantities => m_proxy.Category.HasLevel && m_proxy.Category.Name is not ("Rooms" or "Parking");
     public static Category? GetCategory(Document document, BuiltInCategory categoryId) => document.m_proxy.FindCategory(categoryId);
     public static Category? GetCategory(Document document, ElementId? categoryId) => categoryId is null ? null : GetCategory(document, (BuiltInCategory)categoryId.Value);
     public static bool IsBuiltInCategory(ForgeTypeId categoryTypeId) => categoryTypeId.TypeId.StartsWith("autodesk.revit.category", StringComparison.Ordinal);

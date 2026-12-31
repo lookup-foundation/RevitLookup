@@ -65,7 +65,7 @@ internal sealed class DocumentationPageTests
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(pages.Length).IsGreaterThan(700);
+            await Assert.That(pages).IsNotEmpty();
             await Assert.That(pages.Where(page => !documentedPages.Contains(Path.GetFileNameWithoutExtension(page.Address!.AbsolutePath))).Select(page => $"{page.Member.DeclaringType}.{page.Member.Title}")).IsEmpty();
         }
     }

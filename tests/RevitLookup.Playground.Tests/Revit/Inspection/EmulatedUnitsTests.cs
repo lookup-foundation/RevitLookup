@@ -40,7 +40,7 @@ internal sealed class EmulatedUnitsTests
         using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
         connection.Addin.Revit.ChangeUnits(isImperialProject ? ProjectUnits.Imperial : ProjectUnits.Metric);
         var face = await connection.OpenAsync($"{Solid}.Faces[0]", cancellationToken);
-        var request = new ReadMembersRequest { ObjectIds = [face.ObjectId], MemberPaths = ["Origin", "FaceNormal", "XVector", "YVector"], MaxItemCount = 3, MaxTextLength = 100, TimeLimitMilliseconds = 1000, Units = units };
+        var request = new ReadMembersRequest { ObjectIds = [face.ObjectId], MemberPaths = ["Origin", "FaceNormal", "XVector"], MaxItemCount = 3, MaxTextLength = 100, TimeLimitMilliseconds = 1000, Units = units };
 
         // Act
         var result = await connection.Client.Inspection.ReadMembersAsync(request, cancellationToken);

@@ -27,13 +27,13 @@ internal sealed class EmulatedInspectionTests
 
     [Test]
     [Arguments($"{Wall}.WallType.GetCompoundStructure()", "Autodesk.Revit.DB.CompoundStructure", "CompoundStructure")]
-    [Arguments($"{Wall}.Parameters[\"Length\"].Definition", "Autodesk.Revit.DB.InternalDefinition", "CURVE_ELEM_LENGTH")]
-    [Arguments($"{Wall}.Parameters[\"CURVE_ELEM_LENGTH\"].Definition", "Autodesk.Revit.DB.InternalDefinition", "CURVE_ELEM_LENGTH")]
+    [Arguments($"{Wall}.Parameters[\"Length\"].Definition", "Autodesk.Revit.DB.InternalDefinition", "Length")]
+    [Arguments($"{Wall}.Parameters[\"CURVE_ELEM_LENGTH\"].Definition", "Autodesk.Revit.DB.InternalDefinition", "Length")]
     [Arguments($"{Wall}.Parameters[\"Studs at 16\\\"\"].Definition", "Autodesk.Revit.DB.InternalDefinition", "Studs at 16\"")]
     [Arguments("575211.Color", "Autodesk.Revit.DB.Color", "#AA5C46")]
-    [Arguments($"{Wall}.Parameters[\"Length\"].GetUnitTypeId()", "Autodesk.Revit.DB.ForgeTypeId", "autodesk.unit.unit:millimeters-1.0.0")]
+    [Arguments($"{Wall}.Parameters[\"Length\"].Definition.GetDataType()", "Autodesk.Revit.DB.ForgeTypeId", "autodesk.spec.aec:length-1.0.0")]
     [Arguments($"{Wall}.Geometry[\"Active view\"][0].Faces[2]", "Autodesk.Revit.DB.PlanarFace", "PlanarFace")]
-    [Arguments($"{Room}.Level", "Autodesk.Revit.DB.Level", "Level 1")]
+    [Arguments($"{Wall}.LevelId", "Autodesk.Revit.DB.Level", "Level 1")]
     [Arguments("Document.ActiveView", "Autodesk.Revit.DB.ViewPlan", "Floor Plan: Level 1")]
     [Arguments("Ribbon[\"Architecture\"][\"Build\"][\"Wall\"]", "Autodesk.Windows.RibbonButton", "Wall")]
     [Arguments("Commands[\"ArchitecturalWall\"]", "Autodesk.Revit.UI.RevitCommandId", "Architectural Wall")]
@@ -53,6 +53,22 @@ internal sealed class EmulatedInspectionTests
             await Assert.That(openObject.Name).IsEqualTo(expectedName);
             await Assert.That(sameObject.Type).IsEqualTo(expectedType);
         }
+    }
+
+    [Test]
+    public async Task Open_PathOfCategoryFromParameter_ReturnsCategory(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
+        var wall = await connection.OpenAsync(Wall, cancellationToken);
+        var parameters = await connection.ReadAsync(wall.ObjectId, cancellationToken, "Parameters[\"ELEM_CATEGORY_PARAM\"]");
+        var description = await connection.Client.Inspection.DescribeAsync(new DescribeObjectsRequest { ObjectIds = [((ObjectValue)parameters[0].Value!).ObjectId] }, cancellationToken);
+
+        // Act
+        var openObject = await connection.OpenAsync(description.Objects[0].Path, cancellationToken);
+
+        // Assert
+        await Assert.That((openObject.Type, openObject.Name)).IsEqualTo(("Autodesk.Revit.DB.Category", "Walls"));
     }
 
     [Test]
