@@ -14,10 +14,10 @@
 
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
-using RevitLookup.Channel.Connections;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Contracts.Tree;
+using RevitLookup.Ipc.Connections;
 using RevitLookup.Playground.Revit;
 using RevitLookup.Playground.Revit.Model.Elements;
 

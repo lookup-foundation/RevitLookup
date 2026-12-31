@@ -14,10 +14,10 @@
 
 using Microsoft.Extensions.Logging.Abstractions;
 using Nerdbank.Streams;
-using RevitLookup.Channel.Connections;
 using RevitLookup.Contracts;
 using RevitLookup.Contracts.Geometry;
 using RevitLookup.Contracts.Inspection;
+using RevitLookup.Ipc.Connections;
 using RevitLookup.Playground.Revit;
 using RevitLookup.Playground.Revit.Model.Elements;
 

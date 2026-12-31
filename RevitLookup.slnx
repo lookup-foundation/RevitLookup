@@ -113,7 +113,7 @@
     </Project>
   </Folder>
   <Folder Name="/Platform/">
-    <Project Path="source/RevitLookup.Channel/RevitLookup.Channel.csproj">
+    <Project Path="source/RevitLookup.Contracts/RevitLookup.Contracts.csproj">
       <BuildType Solution="Debug.R21|*" Project="Debug"/>
       <BuildType Solution="Debug.R22|*" Project="Debug"/>
       <BuildType Solution="Debug.R23|*" Project="Debug"/>
@@ -129,7 +129,7 @@
       <BuildType Solution="Release.R26|*" Project="Release"/>
       <BuildType Solution="Release.R27|*" Project="Release"/>
     </Project>
-    <Project Path="source/RevitLookup.Contracts/RevitLookup.Contracts.csproj">
+    <Project Path="source/RevitLookup.Ipc/RevitLookup.Ipc.csproj">
       <BuildType Solution="Debug.R21|*" Project="Debug"/>
       <BuildType Solution="Debug.R22|*" Project="Debug"/>
       <BuildType Solution="Debug.R23|*" Project="Debug"/>
@@ -373,22 +373,6 @@
       <BuildType Solution="Release.R26|*" Project="Release"/>
       <BuildType Solution="Release.R27|*" Project="Release"/>
     </Project>
-    <Project Path="tests/RevitLookup.Channel.Tests/RevitLookup.Channel.Tests.csproj">
-      <BuildType Solution="Debug.R21|*" Project="Debug"/>
-      <BuildType Solution="Debug.R22|*" Project="Debug"/>
-      <BuildType Solution="Debug.R23|*" Project="Debug"/>
-      <BuildType Solution="Debug.R24|*" Project="Debug"/>
-      <BuildType Solution="Debug.R25|*" Project="Debug"/>
-      <BuildType Solution="Debug.R26|*" Project="Debug"/>
-      <BuildType Solution="Debug.R27|*" Project="Debug"/>
-      <BuildType Solution="Release.R21|*" Project="Release"/>
-      <BuildType Solution="Release.R22|*" Project="Release"/>
-      <BuildType Solution="Release.R23|*" Project="Release"/>
-      <BuildType Solution="Release.R24|*" Project="Release"/>
-      <BuildType Solution="Release.R25|*" Project="Release"/>
-      <BuildType Solution="Release.R26|*" Project="Release"/>
-      <BuildType Solution="Release.R27|*" Project="Release"/>
-    </Project>
     <Project Path="tests/RevitLookup.Cli.Tests/RevitLookup.Cli.Tests.csproj">
       <BuildType Solution="Debug.R21|*" Project="Debug"/>
       <BuildType Solution="Debug.R22|*" Project="Debug"/>
@@ -476,6 +460,22 @@
       <BuildType Solution="Release.R27|*" Project="Release"/>
     </Project>
     <Project Path="tests/RevitLookup.Desktop.Tests/RevitLookup.Desktop.Tests.csproj">
+      <BuildType Solution="Debug.R21|*" Project="Debug"/>
+      <BuildType Solution="Debug.R22|*" Project="Debug"/>
+      <BuildType Solution="Debug.R23|*" Project="Debug"/>
+      <BuildType Solution="Debug.R24|*" Project="Debug"/>
+      <BuildType Solution="Debug.R25|*" Project="Debug"/>
+      <BuildType Solution="Debug.R26|*" Project="Debug"/>
+      <BuildType Solution="Debug.R27|*" Project="Debug"/>
+      <BuildType Solution="Release.R21|*" Project="Release"/>
+      <BuildType Solution="Release.R22|*" Project="Release"/>
+      <BuildType Solution="Release.R23|*" Project="Release"/>
+      <BuildType Solution="Release.R24|*" Project="Release"/>
+      <BuildType Solution="Release.R25|*" Project="Release"/>
+      <BuildType Solution="Release.R26|*" Project="Release"/>
+      <BuildType Solution="Release.R27|*" Project="Release"/>
+    </Project>
+    <Project Path="tests/RevitLookup.Ipc.Tests/RevitLookup.Ipc.Tests.csproj">
       <BuildType Solution="Debug.R21|*" Project="Debug"/>
       <BuildType Solution="Debug.R22|*" Project="Debug"/>
       <BuildType Solution="Debug.R23|*" Project="Debug"/>

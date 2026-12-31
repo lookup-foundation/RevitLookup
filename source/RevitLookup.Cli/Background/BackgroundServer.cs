@@ -16,9 +16,9 @@ using System.IO.Pipes;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
-using RevitLookup.Channel.Background;
-using RevitLookup.Channel.Pipes;
 using RevitLookup.Contracts.Background;
+using RevitLookup.Ipc.Background;
+using RevitLookup.Ipc.Pipes;
 using RevitLookup.Updates;
 
 namespace RevitLookup.Cli.Background;

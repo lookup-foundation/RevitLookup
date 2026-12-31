@@ -13,7 +13,6 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using System.Text.Json.Serialization;
-using RevitLookup.Channel.Mcp;
 using RevitLookup.Desktop.Events;
 using RevitLookup.Desktop.Geometry.Options;
 using RevitLookup.Desktop.Inspector.Comparison;
@@ -22,6 +21,7 @@ using RevitLookup.Desktop.Inspector.Members;
 using RevitLookup.Desktop.Settings.General;
 using RevitLookup.Desktop.Windows.BottomPanel;
 using RevitLookup.Desktop.Windows.Placement;
+using RevitLookup.Ipc.Mcp;
 
 namespace RevitLookup.Desktop.Settings;
 

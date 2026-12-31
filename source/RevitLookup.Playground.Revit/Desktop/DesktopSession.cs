@@ -13,9 +13,9 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using Microsoft.Extensions.Logging;
-using RevitLookup.Channel.Desktop;
 using RevitLookup.Contracts;
 using RevitLookup.Desktop;
+using RevitLookup.Ipc.Desktop;
 using RevitLookup.Playground.Revit.Model.Elements;
 using RevitLookup.Playground.Revit.Model.Session;
 using RevitLookup.Playground.Revit.Sessions;

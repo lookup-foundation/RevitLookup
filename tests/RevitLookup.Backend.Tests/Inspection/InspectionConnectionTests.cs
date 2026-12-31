@@ -17,12 +17,12 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Nerdbank.Streams;
 using RevitLookup.Backend.Inspection.Objects;
 using RevitLookup.Backend.Tests.Inspection.Model;
-using RevitLookup.Channel.Connections;
 using RevitLookup.Contracts;
 using RevitLookup.Contracts.Errors;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Contracts.Sessions;
+using RevitLookup.Ipc.Connections;
 using RevitLookup.Testing.Sessions;
 using RevitLookup.Testing.Timing;
 

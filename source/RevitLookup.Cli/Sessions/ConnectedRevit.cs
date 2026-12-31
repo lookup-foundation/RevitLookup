@@ -12,8 +12,8 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using RevitLookup.Channel.Connections;
 using RevitLookup.Contracts.Sessions;
+using RevitLookup.Ipc.Connections;
 
 namespace RevitLookup.Cli.Sessions;
 

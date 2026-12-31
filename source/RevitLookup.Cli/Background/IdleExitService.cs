@@ -32,7 +32,7 @@ internal sealed partial class IdleExitService(BackgroundServer server, IHostAppl
 {
     private static readonly TimeSpan IdleTimeout = TimeSpan.FromMinutes(5);
 
-    private readonly Channel<bool> _changes = System.Threading.Channels.Channel.CreateBounded<bool>(new BoundedChannelOptions(capacity: 1) { FullMode = BoundedChannelFullMode.DropWrite });
+    private readonly Channel<bool> _changes = Channel.CreateBounded<bool>(new BoundedChannelOptions(capacity: 1) { FullMode = BoundedChannelFullMode.DropWrite });
 
     private bool HasWork => server.ConnectionCount > 0 || updates is { IsActive: true };
 

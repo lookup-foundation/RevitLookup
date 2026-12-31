@@ -14,7 +14,7 @@
 
 using System.Text.Json;
 using Microsoft.Extensions.Logging;
-using RevitLookup.Channel.Mcp;
+using RevitLookup.Ipc.Mcp;
 using RevitLookup.ServiceDefaults.Folders;
 
 namespace RevitLookup.Desktop.Settings.Mcp;

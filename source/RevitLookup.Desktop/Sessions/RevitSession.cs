@@ -27,7 +27,7 @@ namespace RevitLookup.Desktop.Sessions;
 internal sealed class RevitSession
 {
     private readonly ConcurrentDictionary<string, IReadOnlyList<string>> _selections = [];
-    private readonly Channel<WindowRequest> _windowRequests = System.Threading.Channels.Channel.CreateUnbounded<WindowRequest>();
+    private readonly Channel<WindowRequest> _windowRequests = Channel.CreateUnbounded<WindowRequest>();
 
     /// <summary>
     ///     The identifiers of the documents that a state contained, including the closed ones.

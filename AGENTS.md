@@ -8,7 +8,7 @@ The window and the command line are separate processes that exchange data with t
 
 * Only `RevitLookup` and `RevitLookup.Descriptors` reference `RevitAPI.dll`. Only `RevitLookup` references `RevitAPIUI.dll`.
 * No project references WPF. The exception is `RevitLookup`, for the images of the ribbon and the descriptors of its types.
-* `RevitLookup.Backend` references only `RevitLookup.Contracts`. `RevitLookup.Desktop` and `RevitLookup.Cli` also reference `RevitLookup.Channel` and `RevitLookup.ServiceDefaults`. Only `RevitLookup.Cli`, `Installer.Updater`, and the playground reference `RevitLookup.Updates`.
+* `RevitLookup.Backend` references only `RevitLookup.Contracts`. `RevitLookup.Desktop` and `RevitLookup.Cli` also reference `RevitLookup.Ipc` and `RevitLookup.ServiceDefaults`. Only `RevitLookup.Cli`, `Installer.Updater`, and the playground reference `RevitLookup.Updates`.
 * Write the logic behind the contracts in `RevitLookup.Backend`. A call of the Revit API is a method of an interface in this library, and `RevitLookup` implements the interface.
 * Every object of the Revit API remains in the Revit process. The other processes receive names, texts, numbers, and the identifiers of open objects.
 * Call the Revit API only on the Revit thread, through the single queue of the add-in.
@@ -115,7 +115,7 @@ Never change the following identifiers:
 * `source/RevitLookup.Backend` — the implementation of the contracts without the Revit API: the queue of the Revit thread, the open objects, the members, the values, the tree, the search, the selection, the changes, the model of the geometry, the events, the scripts, and the requests for the window.
 * `source/RevitLookup.Descriptors` — the descriptors of `RevitAPI.dll` and the commands of its objects, and the NuGet package with this library.
 * `source/RevitLookup.Contracts` — the interfaces, the data, and the errors that the processes exchange, and their JSON.
-* `source/RevitLookup.Channel` — the connection between the processes: the named pipe, the handshake, the start of the window process, the client and the server of the background process, the registration of a Revit in it, and the settings of the MCP server.
+* `source/RevitLookup.Ipc` — the connection between the processes: the named pipe, the handshake, the start of the window process, the client and the server of the background process, the registration of a Revit in it, and the settings of the MCP server.
 * `source/RevitLookup.ServiceDefaults` — the folders of the settings and the logs, the environment of the build, the log files, the log for the dashboard of the playground, and the replacement of a file through a temporary one.
 * `source/RevitLookup.Updates` — the update of RevitLookup: the client of the releases of GitHub, the check, the download, the signature of the installer, and the wait for the end of Revit.
 * `source/RevitLookup.Desktop` — the window: the views, the view models, and the client of the contracts.
@@ -135,7 +135,7 @@ Never change the following identifiers:
 * `tests/RevitLookup.Descriptors.Tests` — the descriptors, the values, the queue, and the contracts in a real Revit.
 * `tests/RevitLookup.Descriptors.Sample` — the add-in that the build pipeline compiles with the package of the descriptors. The project isn't in the solution.
 * `tests/RevitLookup.Contracts.Tests` — the names, the JSON, and the errors of the contracts, and the texts of an object, a path, and a search.
-* `tests/RevitLookup.Channel.Tests` — the connection, the named pipe, the restart of a process, the settings of the MCP server, and the real window process.
+* `tests/RevitLookup.Ipc.Tests` — the connection, the named pipe, the restart of a process, the settings of the MCP server, and the real window process.
 * `tests/RevitLookup.ServiceDefaults.Tests` — the folders of the settings and the logs, the log files, and the replacement of a file.
 * `tests/RevitLookup.Updates.Tests` — the check, the download, and the installation of an update, the releases of GitHub, and the files of the update.
 * `tests/RevitLookup.Cli.Tests` — the commands and the background process against the emulator, the commands with several open versions of Revit, and the real executables of the command line and the launcher.

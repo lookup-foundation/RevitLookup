@@ -27,7 +27,7 @@ internal sealed class ToolListSubscription : IAsyncDisposable
 {
     private const string FirstVersionWithSubscriptions = "2026-07-28";
 
-    private readonly Channel<JsonRpcNotification> _notifications = System.Threading.Channels.Channel.CreateUnbounded<JsonRpcNotification>();
+    private readonly Channel<JsonRpcNotification> _notifications = Channel.CreateUnbounded<JsonRpcNotification>();
     private readonly List<IAsyncDisposable> _registrations = [];
     private readonly CancellationTokenSource _stop = new();
     private Task _request = Task.CompletedTask;
