@@ -13,34 +13,36 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using LookupEngine.Abstractions.Decomposition;
+using RevitLookup.Inspection;
 
-namespace RevitLookup.Descriptors.Tests.Documents;
+namespace RevitLookup.Descriptors.Tests.Inspection;
 
-internal sealed class CheckModelActionTests : DocumentTest
+internal sealed class RevitActionsTests : DocumentTest
 {
+    private readonly RevitActions _actions = new();
+
     [Test]
-    public async Task Execute_PerformanceAdviser_ReturnsFailureMessages()
+    public async Task Run_PerformanceAdviser_ReturnsFailureMessages()
     {
         // Arrange
         var adviser = PerformanceAdviser.GetPerformanceAdviser();
-        var action = RevitActions.Default.GetActions(adviser).Single();
 
         // Act
-        var results = action.Execute(adviser, Document);
+        var results = _actions.Run(adviser, Document);
 
         // Assert
         using (Assert.Multiple())
         {
             await Assert.That(results).All(static result => result is FailureMessage);
-            await Assert.That(action.CanExecute(adviser, Document)).IsTrue();
-            await Assert.That(action.CanExecute(adviser, context: null)).IsFalse().Because("a rule checks a document");
+            await Assert.That(_actions.CanRun(adviser, Document)).IsTrue();
+            await Assert.That(_actions.CanRun(adviser, document: null)).IsFalse().Because("a rule checks a document");
         }
     }
 
     [Test]
     [Arguments(true)]
     [Arguments(false)]
-    public async Task CanExecute_Rule_ReturnsStateOfRule(bool isEnabled)
+    public async Task CanRun_Rule_ReturnsStateOfRule(bool isEnabled)
     {
         // Arrange
         var adviser = PerformanceAdviser.GetPerformanceAdviser();
@@ -48,13 +50,13 @@ internal sealed class CheckModelActionTests : DocumentTest
         var wasEnabled = adviser.IsRuleEnabled(ruleId);
 
         // Act
-        bool canExecute;
+        bool canRun;
         Descriptor descriptor;
         string? rowText;
         try
         {
             adviser.SetRuleEnabled(ruleId, isEnabled);
-            canExecute = RevitActions.Default.GetActions(ruleId).Single().CanExecute(ruleId, Document);
+            canRun = _actions.CanRun(ruleId, Document);
             descriptor = RevitDescriptors.Default.GetDescriptor(ruleId)!;
             rowText = ((IDescriptorAnnotator)descriptor).RowText;
         }
@@ -66,7 +68,7 @@ internal sealed class CheckModelActionTests : DocumentTest
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(canExecute).IsEqualTo(isEnabled);
+            await Assert.That(canRun).IsEqualTo(isEnabled);
             await Assert.That(rowText).IsEqualTo(isEnabled ? null : "Off");
             await Assert.That(descriptor.Name).IsEqualTo(adviser.GetRuleName(ruleId));
         }

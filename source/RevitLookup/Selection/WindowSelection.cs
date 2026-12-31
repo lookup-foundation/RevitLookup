@@ -22,13 +22,9 @@ using RevitLookup.Backend.Selection;
 using RevitLookup.Backend.Threading;
 using RevitLookup.Contracts.Errors;
 using RevitLookup.Contracts.Selection;
-using RevitLookup.Descriptors.Elements;
 using RevitLookup.Inspection.Objects;
 using RevitLookup.Threading;
 using ObjectType = Autodesk.Revit.UI.Selection.ObjectType;
-#if REVIT2023_OR_GREATER
-using RevitLookup.Descriptors.Geometry;
-#endif
 
 namespace RevitLookup.Selection;
 
@@ -111,20 +107,34 @@ internal sealed class WindowSelection(UIControlledApplication application, Revit
             return null;
         }
 
-        if (!document.IsLinked && elements.GetElementId(source.Value)?.ToElementId() is { } elementId)
-        {
-            return new SelectedReferences<Document>(document, [elementId]);
-        }
-
+        var references = GetReferences(source.Value) ?? [];
 #if REVIT2023_OR_GREATER
-        var references = GeometryReferences.Find(source.Value);
+        if (source.Value is Subelement subelement)
+        {
+            references = [subelement.GetReference()];
+        }
 
         if (document.IsLinked)
         {
-            (document, references) = FindLinkReferences(references, document);
+            (document, references) = FindLinkReferences(CreateReferences(references, document), document);
         }
 
         return references.Count == 0 ? null : new SelectedReferences<Document>(document, references);
+#else
+        return document.IsLinked || references.Count == 0 ? null : new SelectedReferences<Document>(document, references);
+#endif
+    }
+
+    /// <inheritdoc />
+    public IReadOnlyList<object>? GetReferences(object value)
+    {
+        if (value is Element)
+        {
+            return elements.GetElementId(value)?.ToElementId() is { } elementId ? [elementId] : [];
+        }
+
+#if REVIT2023_OR_GREATER
+        return GeometryReferences.Find(value);
 #else
         return null;
 #endif
@@ -133,7 +143,7 @@ internal sealed class WindowSelection(UIControlledApplication application, Revit
     /// <inheritdoc />
     public bool CanShow(InspectedSource<Document> source)
     {
-        return source.Document is { IsLinked: false } && ShowElementAction.CanBeInView(source.Value);
+        return source is { Document.IsLinked: false, Value: not (ElementType or Family) };
     }
 
     /// <inheritdoc />
@@ -253,7 +263,7 @@ internal sealed class WindowSelection(UIControlledApplication application, Revit
 #if REVIT2023_OR_GREATER
         if (references.Any(static reference => reference is Reference))
         {
-            uiDocument.Selection.SetReferences([..references.Select(reference => reference as Reference ?? new Reference(uiDocument.Document.GetElement((ElementId)reference)))]);
+            uiDocument.Selection.SetReferences(CreateReferences(references, uiDocument.Document));
             RaiseChanged(uiDocument.Document, ReadReferences(uiDocument));
 
             return;
@@ -356,6 +366,11 @@ internal sealed class WindowSelection(UIControlledApplication application, Revit
         var hostDocument = documents.GetHostDocument(linkedDocument);
 
         return (hostDocument, CreateLinkReferences(references, linkedDocument, hostDocument));
+    }
+
+    private static Reference[] CreateReferences(IReadOnlyList<object> references, Document document)
+    {
+        return [..references.Select(reference => reference as Reference ?? new Reference(document.GetElement((ElementId)reference)))];
     }
 
     private static IReadOnlyList<Reference> CreateLinkReferences(IReadOnlyList<Reference> references, Document linkedDocument, Document document)

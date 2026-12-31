@@ -12,7 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using RevitLookup.Backend.Inspection;
+using RevitLookup.Backend.Inspection.Actions;
 using RevitLookup.Backend.Inspection.Identifiers;
 using RevitLookup.Backend.Inspection.Objects;
 using RevitLookup.Contracts.Errors;
@@ -29,7 +29,7 @@ namespace RevitLookup.Backend.Tools;
 /// <param name="identifiers">The identifiers of the API.</param>
 /// <param name="configuration">The paths of the files.</param>
 /// <remarks>The thread that receives a request reads the assemblies and the names of the identifiers. An open dialog of Revit delays only the labels and the commands.</remarks>
-internal sealed class RevitTools<TDocument>(OpenObjects<TDocument> objects, IRevitActions<TDocument> actions, IRevitIdentifiers identifiers, RevitConfiguration configuration) : ITools where TDocument : class
+internal sealed class RevitTools<TDocument>(OpenObjects<TDocument> objects, ObjectActions<TDocument> actions, IRevitIdentifiers identifiers, RevitConfiguration configuration) : ITools where TDocument : class
 {
     /// <inheritdoc />
     public Task<GetModulesResult> GetModulesAsync(CancellationToken cancellationToken)
@@ -62,7 +62,7 @@ internal sealed class RevitTools<TDocument>(OpenObjects<TDocument> objects, IRev
     }
 
     /// <inheritdoc />
-    /// <exception cref="ContractException">The object is deleted, the command isn't available, or a person canceled it.</exception>
+    /// <exception cref="ContractException">The object is deleted, the command isn't available, or Revit rejected it.</exception>
     /// <remarks>The step with the command also creates the response. A client repeats a request after a timeout, and a command of Revit that starts between two steps would run twice.</remarks>
     public Task<RunActionResult> RunActionAsync(RunActionRequest request, CancellationToken cancellationToken)
     {
@@ -86,20 +86,8 @@ internal sealed class RevitTools<TDocument>(OpenObjects<TDocument> objects, IRev
     private IEnumerable<RunActionResult?> RunAction(RunActionRequest request, ObjectBatch<TDocument> batch)
     {
         var source = objects.Registry.Resolve(request.ObjectId);
-        var results = RunAction(request.ActionId, source);
+        var results = actions.Run(request.ActionId, source);
 
         yield return new RunActionResult { ObjectIds = [..results.Select(result => batch.Add(new InspectedSource<TDocument>(result, source.Document, source.Path)))] };
-    }
-
-    private IReadOnlyList<object> RunAction(string actionId, InspectedSource<TDocument> source)
-    {
-        try
-        {
-            return actions.RunAction(actionId, source.Value, source.Document) ?? throw new ContractException(new NotFoundError { MissingPart = actionId });
-        }
-        catch (OperationCanceledException)
-        {
-            throw new ContractException(new RevitRejectedError { Messages = ["The command is canceled in Revit."] });
-        }
     }
 }

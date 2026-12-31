@@ -53,6 +53,13 @@ internal interface IRevitSelection<TDocument> where TDocument : class
     SelectedReferences<TDocument>? FindReferences(InspectedSource<TDocument> source);
 
     /// <summary>
+    ///     Returns the references that the commands "Select in Revit" and "Zoom to Selection" of an object select.
+    /// </summary>
+    /// <param name="value">The object.</param>
+    /// <returns>The references, an empty list if both commands are disabled, or <see langword="null" /> if the object has none of them.</returns>
+    IReadOnlyList<object>? GetReferences(object value);
+
+    /// <summary>
     ///     Checks whether a view can show an object.
     /// </summary>
     /// <param name="source">The object.</param>

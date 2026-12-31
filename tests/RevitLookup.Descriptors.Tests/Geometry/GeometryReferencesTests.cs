@@ -13,7 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 #if REVIT2023_OR_GREATER
-using RevitLookup.Descriptors.Geometry;
+using RevitLookup.Selection;
 
 namespace RevitLookup.Descriptors.Tests.Geometry;
 
@@ -30,9 +30,9 @@ internal sealed class GeometryReferencesTests : DocumentTest
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(GeometryReferences.Find(face).Single().ElementId).IsEqualTo(wall.Id);
-            await Assert.That(GeometryReferences.Find(solid).Count).IsGreaterThanOrEqualTo(solid.Faces.Size);
-            await Assert.That(GeometryReferences.Find(XYZ.Zero)).IsEmpty();
+            await Assert.That(GeometryReferences.Find(face)!.Single().ElementId).IsEqualTo(wall.Id);
+            await Assert.That(GeometryReferences.Find(solid)!.Count).IsGreaterThanOrEqualTo(solid.Faces.Size);
+            await Assert.That(GeometryReferences.Find(XYZ.Zero)).IsNull();
         }
     }
 }

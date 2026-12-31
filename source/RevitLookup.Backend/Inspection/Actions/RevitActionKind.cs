@@ -12,18 +12,20 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using Autodesk.Revit.DB;
-using RevitLookup.Descriptors.Actions;
-
-namespace RevitLookup.Descriptors;
+namespace RevitLookup.Backend.Inspection.Actions;
 
 /// <summary>
-///     Represents the commands of all types that the add-in reads.
+///     Indicates which command of Revit runs with an object.
 /// </summary>
-internal static class AddinActions
+internal enum RevitActionKind
 {
     /// <summary>
-    ///     Gets the commands that require the interface of Revit and then the commands of the Revit API.
+    ///     Revit runs the command that the object identifies.
     /// </summary>
-    public static ActionMap<Document> Default { get; } = ActionMap<Document>.Combine(RevitUiActions.Default, RevitActions.Default);
+    RunInRevit,
+
+    /// <summary>
+    ///     The performance adviser checks the document and returns the problems.
+    /// </summary>
+    CheckModel
 }

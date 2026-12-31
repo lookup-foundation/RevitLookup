@@ -15,7 +15,7 @@
 namespace RevitLookup.Contracts.Inspection;
 
 /// <summary>
-///     Represents a command that a descriptor declares for an object.
+///     Represents a command of an object.
 /// </summary>
 public sealed record ObjectAction
 {

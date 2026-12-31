@@ -156,6 +156,13 @@ internal interface IRevitElements<TDocument> where TDocument : class
     Func<object, bool> CreateParameterCheck(string name);
 
     /// <summary>
+    ///     Checks whether Revit can delete an element.
+    /// </summary>
+    /// <param name="element">The element.</param>
+    /// <returns><see langword="true" /> if Revit can delete the element from its document; otherwise, <see langword="false" />.</returns>
+    bool CanDelete(object element);
+
+    /// <summary>
     ///     Deletes elements in the open transaction.
     /// </summary>
     /// <param name="document">The document with the elements.</param>

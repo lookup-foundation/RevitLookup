@@ -14,7 +14,6 @@
 
 using System.Collections;
 using System.Globalization;
-using JetBrains.Annotations;
 using RevitLookup.Backend.Geometry.Shapes;
 using RevitLookup.Backend.Inspection.Elements;
 
@@ -570,6 +569,11 @@ internal sealed class SampleRibbon
     /// </summary>
     public IReadOnlyList<string> Tabs { get; } = ["Architecture", "Structure"];
 }
+
+/// <summary>
+///     Represents a command of the ribbon.
+/// </summary>
+internal sealed class SampleCommand;
 
 /// <summary>
 ///     Represents a rule that checks a model.

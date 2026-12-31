@@ -19,13 +19,13 @@ using LookupEngine.Abstractions.Decomposition;
 using RevitLookup.Backend.Editing;
 using RevitLookup.Backend.Geometry.Shapes;
 using RevitLookup.Backend.Inspection;
+using RevitLookup.Backend.Inspection.Actions;
 using RevitLookup.Backend.Inspection.Elements;
 using RevitLookup.Backend.Inspection.Members;
 using RevitLookup.Backend.Inspection.Objects;
 using RevitLookup.Backend.Inspection.Previews;
 using RevitLookup.Backend.Inspection.Values;
 using RevitLookup.Backend.Threading;
-using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Contracts.Inspection.Previews;
 using RevitLookup.Contracts.Inspection.Values;
@@ -225,15 +225,21 @@ internal sealed class SampleModel(SampleDocument activeDocument) : IRevitDocumen
     }
 
     /// <inheritdoc />
-    public IReadOnlyList<ObjectAction> GetActions(object value, SampleDocument? document)
+    public RevitActionKind? GetKind(object value)
     {
-        return [];
+        return null;
     }
 
     /// <inheritdoc />
-    public IReadOnlyList<object>? RunAction(string actionId, object value, SampleDocument? document)
+    public bool CanRun(object value, SampleDocument? document)
     {
-        return null;
+        return false;
+    }
+
+    /// <inheritdoc />
+    public IReadOnlyList<object> Run(object value, SampleDocument? document)
+    {
+        throw new NotSupportedException();
     }
 
     /// <inheritdoc />

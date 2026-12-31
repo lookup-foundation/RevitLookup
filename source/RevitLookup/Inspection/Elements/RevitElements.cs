@@ -196,6 +196,12 @@ internal sealed class RevitElements(ControlledApplication application) : IRevitE
     }
 
     /// <inheritdoc />
+    public bool CanDelete(object element)
+    {
+        return element is Element { IsValidObject: true, Document: { IsLinked: false, IsReadOnly: false } } validElement && DocumentValidation.CanDeleteElement(validElement.Document, validElement.Id);
+    }
+
+    /// <inheritdoc />
     public int DeleteElements(Document document, IReadOnlyCollection<long> elementIds)
     {
         return document.Delete([..elementIds.Select(static elementId => elementId.ToElementId()).OfType<ElementId>()]).Count;

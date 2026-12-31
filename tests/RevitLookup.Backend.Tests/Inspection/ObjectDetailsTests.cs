@@ -19,6 +19,7 @@ using RevitLookup.Contracts.Errors;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Previews;
 using RevitLookup.Contracts.Inspection.Values;
+using TUnit.Assertions.Enums;
 using CompoundStructureLayer = RevitLookup.Contracts.Inspection.Previews.CompoundStructureLayer;
 
 namespace RevitLookup.Backend.Tests.Inspection;
@@ -52,7 +53,7 @@ internal sealed class ObjectDetailsTests : IDisposable
         var wall = await _client.OpenAsync("42", cancellationToken);
 
         // Assert
-        await Assert.That(wall.Actions).IsEquivalentTo([new ObjectAction { Id = "delete", Name = "Delete", CanExecute = true, ChangesModel = true }]);
+        await Assert.That(wall.Actions.Select(static action => action.Id)).IsEquivalentTo(["select", "show", "delete"], CollectionOrdering.Matching);
     }
 
     [Test]
@@ -65,8 +66,8 @@ internal sealed class ObjectDetailsTests : IDisposable
         var result = await DescribeAsync([wall.ObjectId], cancellationToken);
 
         // Assert
-        await Assert.That(result[0].Actions).Count().IsEqualTo(1);
-        await Assert.That(_client.Actions.CheckedElements).IsEquivalentTo(new SampleElement[] { _wall, _wall });
+        await Assert.That(result[0].Actions).IsNotEmpty();
+        await Assert.That(_client.Elements.CheckedElements).IsEquivalentTo(new SampleElement[] { _wall, _wall });
     }
 
     [Test]
@@ -75,14 +76,14 @@ internal sealed class ObjectDetailsTests : IDisposable
         // Arrange
         var wall = await _client.OpenAsync("42", cancellationToken);
         var wallType = await _client.OpenAsync("7", cancellationToken);
-        _client.Actions.CheckedElements.Clear();
+        _client.Elements.CheckedElements.Clear();
 
         // Act
         var result = await DescribeAsync([wall.ObjectId, wallType.ObjectId], cancellationToken);
 
         // Assert
         await Assert.That(result.Select(static description => description.Actions.Count)).IsEquivalentTo([0, 0]);
-        await Assert.That(_client.Actions.CheckedElements).IsEmpty();
+        await Assert.That(_client.Elements.CheckedElements).IsEmpty();
     }
 
     [Test]

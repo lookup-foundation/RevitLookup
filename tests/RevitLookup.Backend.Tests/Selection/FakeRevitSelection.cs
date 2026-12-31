@@ -87,6 +87,17 @@ internal sealed class FakeRevitSelection : IRevitSelection<SampleDocument>
     }
 
     /// <inheritdoc />
+    public IReadOnlyList<object>? GetReferences(object value)
+    {
+        return value switch
+        {
+            SampleElement element => [element.Id],
+            SampleLayer { IsValid: var isValid } layer => isValid ? [layer] : [],
+            _ => null
+        };
+    }
+
+    /// <inheritdoc />
     public bool CanShow(InspectedSource<SampleDocument> source)
     {
         return source.Value is not SampleWallType;

@@ -15,9 +15,8 @@
 namespace RevitLookup.Selection;
 
 /// <summary>
-///     Selects the references to geometry that the emulated version can select.
+///     Finds the references that select geometry in a view of the emulated version.
 /// </summary>
-/// <remarks>The sample classes have one framework for all versions, and the symbols of the product exclude no code for Revit 2022.</remarks>
 internal static class GeometryReferences
 {
     private const int GeometrySelectionVersion = 2023;
@@ -26,9 +25,25 @@ internal static class GeometryReferences
     ///     Finds the references of an object.
     /// </summary>
     /// <param name="value">The object.</param>
-    /// <returns>The references, or an empty list before Revit 2023.</returns>
-    public static IReadOnlyList<Reference> Find(object value)
+    /// <returns>The references of the geometry, or <see langword="null" /> if the version can't select the object.</returns>
+    public static IReadOnlyList<Reference>? Find(object value)
     {
-        return RevitContext.Session!.RevitVersion >= GeometrySelectionVersion ? Descriptors.Geometry.GeometryReferences.Find(value) : [];
+        if (RevitContext.Session!.RevitVersion < GeometrySelectionVersion)
+        {
+            return null;
+        }
+
+        IEnumerable<Reference?>? references = value switch
+        {
+            Reference reference => [reference],
+            Curve curve => [curve.Reference],
+            CurveLoop curveLoop => curveLoop.Select(static curve => curve.Reference),
+            Edge edge => [edge.Reference],
+            Face face => [face.Reference],
+            Solid solid => solid.Faces.Cast<Face>().Select(static face => face.Reference),
+            _ => null
+        };
+
+        return references?.OfType<Reference>().ToArray();
     }
 }

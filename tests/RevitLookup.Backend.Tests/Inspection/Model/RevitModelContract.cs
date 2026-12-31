@@ -25,7 +25,7 @@ using RevitLookup.Contracts.Inspection.Values;
 namespace RevitLookup.Backend.Tests.Inspection.Model;
 
 /// <summary>
-///     Defines the tests that the implementations of the documents, the objects, the parameters, the arguments, the commands, and the transactions of one Revit pass.
+///     Defines the tests that the implementations of the documents, the objects, the parameters, the arguments, and the transactions of one Revit pass.
 /// </summary>
 /// <typeparam name="TDocument">The type of a document.</typeparam>
 internal abstract class RevitModelContract<TDocument> where TDocument : class
@@ -55,7 +55,6 @@ internal abstract class RevitModelContract<TDocument> where TDocument : class
     private IRevitParameters Parameters => Services.GetRequiredService<IRevitParameters>();
     private IRevitArguments<TDocument> Arguments => Services.GetRequiredService<IRevitArguments<TDocument>>();
     private IRevitTransactions<TDocument> Transactions => Services.GetRequiredService<IRevitTransactions<TDocument>>();
-    private IRevitActions<TDocument> Actions => Services.GetRequiredService<IRevitActions<TDocument>>();
     private object Element => Elements.FindElement(Document, ElementIds.First)!;
 
     [Test]
@@ -232,13 +231,13 @@ internal abstract class RevitModelContract<TDocument> where TDocument : class
     }
 
     [Test]
-    public async Task GetActions_Element_ContainsDeletion()
+    public async Task CanDelete_ElementOfOpenDocument_ReturnsTrue()
     {
         // Act
-        var actions = Run(() => Actions.GetActions(Element, Document));
+        var canDelete = Run(() => Elements.CanDelete(Element));
 
         // Assert
-        await Assert.That(actions).Contains(static action => action is { Id: "delete", CanExecute: true, ChangesModel: true });
+        await Assert.That(canDelete).IsTrue();
     }
 
     /// <summary>

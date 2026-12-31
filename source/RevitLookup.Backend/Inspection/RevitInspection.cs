@@ -13,6 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using LookupEngine.Abstractions.Decomposition;
+using RevitLookup.Backend.Inspection.Actions;
 using RevitLookup.Backend.Inspection.Elements;
 using RevitLookup.Backend.Inspection.Members;
 using RevitLookup.Backend.Inspection.Objects;
@@ -41,7 +42,7 @@ namespace RevitLookup.Backend.Inspection;
 /// <param name="values">The converter of the numbers.</param>
 /// <param name="previews">The drawings of the objects.</param>
 /// <param name="actions">The commands of the objects.</param>
-internal sealed class RevitInspection<TDocument>(OpenObjects<TDocument> objects, ObjectFinder<TDocument> finder, ObjectDescriber<TDocument> describer, MemberReader<TDocument> memberReader, IRevitObjects<TDocument> revitObjects, IRevitParameters parameters, IRevitValues<TDocument> values, IRevitPreviews<TDocument> previews, IRevitActions<TDocument> actions) : IInspection where TDocument : class
+internal sealed class RevitInspection<TDocument>(OpenObjects<TDocument> objects, ObjectFinder<TDocument> finder, ObjectDescriber<TDocument> describer, MemberReader<TDocument> memberReader, IRevitObjects<TDocument> revitObjects, IRevitParameters parameters, IRevitValues<TDocument> values, IRevitPreviews<TDocument> previews, ObjectActions<TDocument> actions) : IInspection where TDocument : class
 {
     /// <inheritdoc />
     public Task<InspectedObject> OpenAsync(OpenObjectRequest request, CancellationToken cancellationToken)
@@ -187,7 +188,7 @@ internal sealed class RevitInspection<TDocument>(OpenObjects<TDocument> objects,
     {
         FindParameters(objectId, source);
 
-        return describer.DescribeValue(objectId, source, units) with { Actions = actions.GetActions(source.Value, source.Document) };
+        return describer.DescribeValue(objectId, source, units) with { Actions = actions.GetActions(source) };
     }
 
     private void FindParameters(string objectId, InspectedSource<TDocument> source)

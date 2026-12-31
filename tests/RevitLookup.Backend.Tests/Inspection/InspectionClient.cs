@@ -16,7 +16,7 @@ using LookupEngine.Abstractions.Decomposition;
 using LookupEngine.Descriptors;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
-using RevitLookup.Backend.Inspection;
+using RevitLookup.Backend.Inspection.Actions;
 using RevitLookup.Backend.Inspection.Objects;
 using RevitLookup.Backend.Selection;
 using RevitLookup.Backend.Tests.Inspection.Model;

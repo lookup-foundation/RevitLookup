@@ -34,6 +34,11 @@ internal sealed class FakeRevitElements(FakeTimeProvider timeProvider) : IRevitE
     public List<long> ReadElements { get; } = [];
 
     /// <summary>
+    ///     Gets the elements whose deletion was checked.
+    /// </summary>
+    public List<SampleElement> CheckedElements { get; } = [];
+
+    /// <summary>
     ///     Gets or sets the time that Revit needs for the properties of one element.
     /// </summary>
     public TimeSpan ReadTime { get; set; }
@@ -161,6 +166,15 @@ internal sealed class FakeRevitElements(FakeTimeProvider timeProvider) : IRevitE
     public Func<object, bool> CreateParameterCheck(string name)
     {
         return element => ((SampleElement)element).Parameters.ContainsKey(name);
+    }
+
+    /// <inheritdoc />
+    public bool CanDelete(object element)
+    {
+        var sampleElement = (SampleElement)element;
+        CheckedElements.Add(sampleElement);
+
+        return sampleElement.Document is { IsOpen: true, Host: null };
     }
 
     /// <inheritdoc />

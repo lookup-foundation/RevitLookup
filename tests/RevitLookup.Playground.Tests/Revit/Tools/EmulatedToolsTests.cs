@@ -75,37 +75,4 @@ internal sealed class EmulatedToolsTests
         await Assert.That(messages.Objects).IsNotEmpty();
         await Assert.That(messages.Objects.Select(static message => message.Type).Distinct()).IsEquivalentTo(["Autodesk.Revit.DB.FailureMessage"]);
     }
-
-    [Test]
-    public async Task RunAction_RolledBackDeletion_FailsWithTheCancellation(CancellationToken cancellationToken)
-    {
-        // Arrange
-        using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
-        var room = await connection.OpenAsync("675211", cancellationToken);
-        connection.Addin.Revit.Session.ShouldRejectTransactions = true;
-
-        // Act
-        var error = await ContractAssertions.AssertRejectedAsync(() => connection.Client.Tools.RunActionAsync(new RunActionRequest { ObjectId = room.ObjectId, ActionId = "delete" }, cancellationToken));
-        var remainingRoom = await connection.OpenAsync("675211", cancellationToken);
-
-        // Assert
-        await Assert.That((error as RevitRejectedError)?.Messages).IsEquivalentTo(["The command is canceled in Revit."]);
-        await Assert.That(remainingRoom.Element).IsEqualTo(room.Element);
-    }
-
-    [Test]
-    public async Task RunAction_DisabledRule_IsNotFound(CancellationToken cancellationToken)
-    {
-        // Arrange
-        using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
-        var rule = await connection.OpenAsync("Rules[\"Large imported CAD files\"]", cancellationToken);
-        var action = rule.Actions.Single();
-
-        // Act
-        var error = await ContractAssertions.AssertRejectedAsync(() => connection.Client.Tools.RunActionAsync(new RunActionRequest { ObjectId = rule.ObjectId, ActionId = action.Id }, cancellationToken));
-
-        // Assert
-        await Assert.That(action.CanExecute).IsFalse();
-        await Assert.That(error).IsEqualTo(new NotFoundError { MissingPart = action.Id });
-    }
 }

@@ -20,6 +20,7 @@ using RevitLookup.Backend.Editing;
 using RevitLookup.Backend.Events;
 using RevitLookup.Backend.Geometry;
 using RevitLookup.Backend.Inspection;
+using RevitLookup.Backend.Inspection.Actions;
 using RevitLookup.Backend.Inspection.Members;
 using RevitLookup.Backend.Inspection.Objects;
 using RevitLookup.Backend.Inspection.Paths;
@@ -71,6 +72,7 @@ internal static class BackendRegistration
             services.AddSingleton<ObjectComposer<TDocument>>();
             services.AddSingleton<ValueConverter<TDocument>>();
             services.AddSingleton<ArgumentParser<TDocument>>();
+            services.AddSingleton<ObjectActions<TDocument>>();
 
             services.AddScoped<ObjectRegistry<TDocument>>();
             services.AddScoped(static provider => new MemberCatalog(provider.GetRequiredService<ArgumentParser<TDocument>>().GetKind));

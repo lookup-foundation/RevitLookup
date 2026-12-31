@@ -40,6 +40,12 @@ internal sealed class SampleSelection : IRevitSelection<SampleDocument>
     public SelectedReferences<SampleDocument>? FindReferences(InspectedSource<SampleDocument> source) => null;
 
     /// <inheritdoc />
+    public IReadOnlyList<object>? GetReferences(object value)
+    {
+        return null;
+    }
+
+    /// <inheritdoc />
     public bool CanShow(InspectedSource<SampleDocument> source) => false;
 
     /// <inheritdoc />

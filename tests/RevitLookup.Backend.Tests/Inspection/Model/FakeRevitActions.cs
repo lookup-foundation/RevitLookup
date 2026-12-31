@@ -12,43 +12,47 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using RevitLookup.Backend.Inspection;
-using RevitLookup.Contracts.Inspection;
+using RevitLookup.Backend.Inspection.Actions;
 
 namespace RevitLookup.Backend.Tests.Inspection.Model;
 
 /// <summary>
-///     Represents the commands of the objects.
+///     Represents a Revit that runs its commands and checks its rules.
 /// </summary>
-/// <remarks>Each element has one command. A test defines the results of the commands for every object.</remarks>
 internal sealed class FakeRevitActions : IRevitActions<SampleDocument>
 {
     /// <summary>
-    ///     Gets the commands by their identifiers.
+    ///     Gets the objects whose commands ran, with their documents.
     /// </summary>
-    public Dictionary<string, Func<object, SampleDocument?, IReadOnlyList<object>>> Commands { get; } = [];
+    public List<(object Value, SampleDocument? Document)> Runs { get; } = [];
 
     /// <summary>
-    ///     Gets the elements whose commands were checked.
+    ///     Gets or sets the objects that each command returns.
     /// </summary>
-    public List<SampleElement> CheckedElements { get; } = [];
+    public IReadOnlyList<object> Results { get; set; } = [];
 
     /// <inheritdoc />
-    public IReadOnlyList<ObjectAction> GetActions(object value, SampleDocument? document)
+    public RevitActionKind? GetKind(object value)
     {
-        if (value is not SampleElement element)
+        return value switch
         {
-            return [];
-        }
-
-        CheckedElements.Add(element);
-
-        return [new ObjectAction { Id = "delete", Name = "Delete", CanExecute = document is { IsOpen: true }, ChangesModel = true }];
+            SampleCommand => RevitActionKind.RunInRevit,
+            SampleRule => RevitActionKind.CheckModel,
+            _ => null
+        };
     }
 
     /// <inheritdoc />
-    public IReadOnlyList<object>? RunAction(string actionId, object value, SampleDocument? document)
+    public bool CanRun(object value, SampleDocument? document)
     {
-        return Commands.GetValueOrDefault(actionId)?.Invoke(value, document);
+        return value is not SampleRule { IsEnabled: false };
+    }
+
+    /// <inheritdoc />
+    public IReadOnlyList<object> Run(object value, SampleDocument? document)
+    {
+        Runs.Add((value, document));
+
+        return Results;
     }
 }

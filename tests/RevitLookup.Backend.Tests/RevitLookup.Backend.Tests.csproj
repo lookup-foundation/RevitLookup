@@ -12,10 +12,6 @@
     </ItemGroup>
 
     <ItemGroup>
-        <Compile Include="..\..\source\RevitLookup.Descriptors\Actions\*.cs" LinkBase="Actions"/>
-    </ItemGroup>
-
-    <ItemGroup>
         <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Condition="'$(TargetFramework)' != 'net48'"/>
         <PackageReference Include="Microsoft.Extensions.DependencyInjection"/>
         <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing"/>

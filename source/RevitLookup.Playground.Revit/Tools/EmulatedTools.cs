@@ -12,7 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using RevitLookup.Backend.Inspection;
+using RevitLookup.Backend.Inspection.Actions;
 using RevitLookup.Backend.Inspection.Objects;
 using RevitLookup.Backend.Tools;
 using RevitLookup.Contracts.Tools;
@@ -31,7 +31,7 @@ namespace RevitLookup.Playground.Revit.Tools;
 /// <param name="folders">The folders with the settings.</param>
 /// <param name="productVersion">The installed version of RevitLookup.</param>
 /// <remarks>The class of the add-in, <see cref="RevitTools{TDocument}" />, reads the identifiers and runs the commands.</remarks>
-internal sealed class EmulatedTools(EmulatedRevit revit, OpenObjects<Document> objects, IRevitActions<Document> actions, RevitIdentifiers identifiers, RevitFolders folders, string productVersion) : ITools
+internal sealed class EmulatedTools(EmulatedRevit revit, OpenObjects<Document> objects, ObjectActions<Document> actions, RevitIdentifiers identifiers, RevitFolders folders, string productVersion) : ITools
 {
     private RevitTools<Document> Tools => field ??= new RevitTools<Document>(objects, actions, identifiers, folders.GetConfiguration());
 

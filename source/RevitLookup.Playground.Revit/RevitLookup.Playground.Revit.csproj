@@ -38,11 +38,8 @@
     </ItemGroup>
 
     <ItemGroup>
-        <Compile Include="..\RevitLookup\Descriptors\Commands\RunInRevitAction.cs" LinkBase="Addin"/>
-        <Compile Include="..\RevitLookup\Descriptors\Elements\*.cs" LinkBase="Addin"/>
-        <Compile Include="..\RevitLookup\Descriptors\Geometry\*.cs" LinkBase="Addin"/>
         <Compile Include="..\RevitLookup\Editing\*.cs" LinkBase="Addin"/>
-        <Compile Include="..\RevitLookup\Inspection\*.cs" LinkBase="Addin"/>
+        <Compile Include="..\RevitLookup\Inspection\RevitDocuments.cs" LinkBase="Addin"/>
         <Compile Include="..\RevitLookup\Inspection\Elements\*.cs" LinkBase="Addin"/>
         <Compile Include="..\RevitLookup\Inspection\EntryPoints\*.cs" LinkBase="Addin"/>
         <Compile Include="..\RevitLookup\Inspection\Members\*.cs" LinkBase="Addin"/>
@@ -52,14 +49,10 @@
         <Compile Include="..\RevitLookup\Inspection\Values\*.cs" LinkBase="Addin"/>
         <Compile Include="..\RevitLookup\Geometry\Rendering\RevitViews.cs" LinkBase="Addin"/>
         <Compile Include="..\RevitLookup\Scripts\ScriptTransactions.cs" LinkBase="Addin"/>
-        <Compile Include="..\RevitLookup\Selection\*.cs" LinkBase="Addin"/>
-        <Compile Include="..\RevitLookup.Descriptors\Actions\*.cs" LinkBase="Addin"/>
+        <Compile Include="..\RevitLookup\Selection\*.cs" Exclude="..\RevitLookup\Selection\GeometryReferences.cs" LinkBase="Addin"/>
         <Compile Include="..\RevitLookup.Descriptors\Previews\*.cs" LinkBase="Addin"/>
         <Compile Include="..\RevitLookup.Descriptors\IDescriptorAnnotator.cs" LinkBase="Addin"/>
         <Compile Include="..\RevitLookup.Descriptors\IDescriptorMeasurer.cs" LinkBase="Addin"/>
-        <Compile Include="..\RevitLookup.Descriptors\Documents\CheckModelAction.cs" LinkBase="Addin"/>
-        <Compile Include="..\RevitLookup.Descriptors\Documents\CheckRuleAction.cs" LinkBase="Addin"/>
-        <Compile Include="..\RevitLookup.Descriptors\Elements\DeleteElementAction.cs" LinkBase="Addin"/>
     </ItemGroup>
 
     <!-- Global usings -->

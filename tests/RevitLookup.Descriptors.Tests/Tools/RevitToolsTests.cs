@@ -13,6 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using Autodesk.Revit.UI;
+using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Tools;
 using RevitLookup.Inspection.Objects;
 
@@ -32,5 +33,43 @@ internal sealed class RevitToolsTests : ContractsTest
         // Assert
         await Assert.That(new UIDocument(Document).Selection.GetElementIds()).IsEquivalentTo([Wall.Id]);
         await Assert.That(result.ObjectIds).IsEmpty();
+    }
+
+    [Test]
+    public async Task RunAction_DeleteWall_DeletesItFromDocument(CancellationToken cancellationToken)
+    {
+        // Arrange
+        var wallId = Wall.Id;
+        var wall = await OpenAsync($"{wallId.ToInt64()}", cancellationToken);
+
+        // Act
+        await Task.Run(() => Tools.RunActionAsync(new RunActionRequest { ObjectId = wall.ObjectId, ActionId = "delete" }, cancellationToken), cancellationToken);
+
+        // Assert
+        await Assert.That(Document.GetElement(wallId)).IsNull();
+    }
+
+    [Test]
+    public async Task Open_Element_ContainsCommandsThatRevitPermits(CancellationToken cancellationToken)
+    {
+        // Act
+        var wall = await OpenAsync($"{Wall.Id.ToInt64()}", cancellationToken);
+        var wallType = await OpenAsync($"{Wall.WallType.Id.ToInt64()}", cancellationToken);
+        var projectInformation = await OpenAsync($"{Document.ProjectInformation.Id.ToInt64()}", cancellationToken);
+        var command = await OpenAsync("Commands[\"ArchitecturalWall\"]", cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(GetEnabledActions(wall)).IsEquivalentTo(["select", "show", "delete"]);
+            await Assert.That(GetEnabledActions(wallType)).DoesNotContain("show").Because("a view doesn't contain the type of a wall");
+            await Assert.That(GetEnabledActions(projectInformation)).DoesNotContain("delete").Because("Revit doesn't delete the information about the project");
+            await Assert.That(GetEnabledActions(command)).IsEquivalentTo(["runInRevit"]);
+        }
+    }
+
+    private static string[] GetEnabledActions(InspectedObject inspectedObject)
+    {
+        return [..inspectedObject.Actions.Where(static action => action.CanExecute).Select(static action => action.Id)];
     }
 }

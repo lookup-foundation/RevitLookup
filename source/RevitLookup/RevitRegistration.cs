@@ -18,6 +18,7 @@ using RevitLookup.Backend.Editing;
 using RevitLookup.Backend.Events;
 using RevitLookup.Backend.Geometry;
 using RevitLookup.Backend.Inspection;
+using RevitLookup.Backend.Inspection.Actions;
 using RevitLookup.Backend.Inspection.Elements;
 using RevitLookup.Backend.Inspection.EntryPoints;
 using RevitLookup.Backend.Inspection.Identifiers;
@@ -95,7 +96,7 @@ internal static class RevitRegistration
             services.AddSingleton<IRevitValues<Document>, RevitValues>();
             services.AddSingleton<IRevitArguments<Document>, RevitArguments>();
             services.AddSingleton<IRevitPreviews<Document>, RevitPreviews>();
-            services.AddSingleton<IRevitActions<Document>, ObjectActions>();
+            services.AddSingleton<IRevitActions<Document>, RevitActions>();
             services.AddSingleton<IRevitTransactions<Document>, RevitTransactions>();
             services.AddSingleton(AddinDescriptors.Default);
 

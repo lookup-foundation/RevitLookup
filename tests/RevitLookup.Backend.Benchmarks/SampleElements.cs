@@ -164,6 +164,12 @@ internal sealed class SampleElements(SampleDocument document) : IRevitElements<S
     }
 
     /// <inheritdoc />
+    public bool CanDelete(object element)
+    {
+        return false;
+    }
+
+    /// <inheritdoc />
     public int DeleteElements(SampleDocument elementDocument, IReadOnlyCollection<long> elementIds)
     {
         throw new NotSupportedException();
