@@ -99,7 +99,7 @@ internal sealed class ElementParametersTests : IDisposable
         // Arrange
         var otherWall = _client.Document.Add(new SampleWall { Id = 43 });
         otherWall.Parameters.Add(new SampleParameter("Length", new SampleLength(20)));
-        _client.Model.PathStarts["Lengths"] = new SampleParameterSet([_wall.Parameters[0], otherWall.Parameters[0]]);
+        _client.Identifiers.Objects["Lengths"] = new SampleParameterSet([_wall.Parameters[0], otherWall.Parameters[0]]);
         var collection = await _client.OpenAsync("Lengths", cancellationToken);
 
         // Act

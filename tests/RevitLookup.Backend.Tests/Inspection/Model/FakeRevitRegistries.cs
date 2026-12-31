@@ -14,6 +14,7 @@
 
 using System.Collections;
 using RevitLookup.Backend.Inspection.EntryPoints;
+using RevitLookup.Backend.Tests.Events;
 
 namespace RevitLookup.Backend.Tests.Inspection.Model;
 
@@ -26,7 +27,7 @@ internal sealed class FakeRevitRegistries : IRevitRegistries
     public object Revit => this;
 
     /// <inheritdoc />
-    public object Application { get; } = new SampleColor();
+    public object Application { get; } = new SampleApplication();
 
     /// <inheritdoc />
     public object UIApplication { get; } = new SampleColor();

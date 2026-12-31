@@ -39,12 +39,12 @@
 
     <ItemGroup>
         <Compile Include="..\RevitLookup\Editing\*.cs" LinkBase="Addin"/>
+        <Compile Include="..\RevitLookup\Inspection\DocumentLinks.cs" LinkBase="Addin"/>
         <Compile Include="..\RevitLookup\Inspection\RevitDocuments.cs" LinkBase="Addin"/>
         <Compile Include="..\RevitLookup\Inspection\Elements\*.cs" LinkBase="Addin"/>
         <Compile Include="..\RevitLookup\Inspection\EntryPoints\*.cs" LinkBase="Addin"/>
         <Compile Include="..\RevitLookup\Inspection\Members\*.cs" LinkBase="Addin"/>
         <Compile Include="..\RevitLookup\Inspection\Objects\*.cs" LinkBase="Addin"/>
-        <Compile Include="..\RevitLookup\Inspection\Paths\*.cs" LinkBase="Addin"/>
         <Compile Include="..\RevitLookup\Inspection\Previews\*.cs" Exclude="..\RevitLookup\Inspection\Previews\RevitImages.cs" LinkBase="Addin"/>
         <Compile Include="..\RevitLookup\Inspection\Values\*.cs" LinkBase="Addin"/>
         <Compile Include="..\RevitLookup\Geometry\Rendering\RevitViews.cs" LinkBase="Addin"/>

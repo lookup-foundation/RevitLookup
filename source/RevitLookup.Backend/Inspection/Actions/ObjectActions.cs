@@ -47,7 +47,7 @@ internal sealed class ObjectActions<TDocument>(IRevitActions<TDocument> actions,
         var objectActions = new List<ObjectAction>();
         if (selection.GetReferences(source.Value) is { } references)
         {
-            var canSelect = references.Count > 0 && source.Document is { } document && documents.GetHostDocument(document).Equals(document);
+            var canSelect = references.Count > 0 && source.Document is { } document && documents.FindLink(document) is null;
             objectActions.Add(new ObjectAction { Id = SelectId, Name = "Select in Revit", Shortcut = "F6", CanExecute = canSelect, ChangesModel = false });
             objectActions.Add(new ObjectAction { Id = ShowId, Name = "Zoom to Selection", Shortcut = "F7", CanExecute = canSelect && selection.CanShow(source), ChangesModel = false });
         }

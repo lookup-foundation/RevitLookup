@@ -71,6 +71,7 @@ internal static class BackendRegistration
             services.AddSingleton<WindowOpener<TDocument>>();
             services.AddSingleton<AddinContractsFactory<TDocument>>();
 
+            services.AddSingleton<ObjectPaths<TDocument>>();
             services.AddSingleton<ObjectComposer<TDocument>>();
             services.AddSingleton<ValueConverter<TDocument>>();
             services.AddSingleton<ElementParameters<TDocument>>();

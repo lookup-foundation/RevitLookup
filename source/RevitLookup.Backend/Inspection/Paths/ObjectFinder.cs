@@ -14,7 +14,6 @@
 
 using LookupEngine.Abstractions.Decomposition;
 using RevitLookup.Backend.Inspection.Elements;
-using RevitLookup.Backend.Inspection.EntryPoints;
 using RevitLookup.Backend.Inspection.Members;
 using RevitLookup.Backend.Inspection.Objects;
 using RevitLookup.Backend.Selection;
@@ -28,12 +27,12 @@ namespace RevitLookup.Backend.Inspection.Paths;
 /// <typeparam name="TDocument">The type of a document.</typeparam>
 /// <param name="objects">The open objects of the client.</param>
 /// <param name="documents">The documents of Revit.</param>
-/// <param name="revitObjects">The finder of the objects of Revit.</param>
+/// <param name="revitObjects">The objects of Revit.</param>
 /// <param name="elements">The elements of the documents.</param>
-/// <param name="entryPoints">The objects that the API starts from.</param>
+/// <param name="paths">The paths of the objects.</param>
 /// <param name="selection">The selection in the window of Revit.</param>
 /// <remarks>Only the Revit thread runs the steps.</remarks>
-internal sealed class ObjectFinder<TDocument>(OpenObjects<TDocument> objects, IRevitDocuments<TDocument> documents, IRevitObjects<TDocument> revitObjects, IRevitElements<TDocument> elements, IRevitEntryPoints entryPoints, IRevitSelection<TDocument> selection) where TDocument : class
+internal sealed class ObjectFinder<TDocument>(OpenObjects<TDocument> objects, IRevitDocuments<TDocument> documents, IRevitObjects<TDocument> revitObjects, IRevitElements<TDocument> elements, ObjectPaths<TDocument> paths, IRevitSelection<TDocument> selection) where TDocument : class
 {
     private const string SelectionStart = "Selection";
 
@@ -49,8 +48,8 @@ internal sealed class ObjectFinder<TDocument>(OpenObjects<TDocument> objects, IR
         var steps = PathStep.Parse(path);
         var document = FindStartDocument(path, documentId);
         var (start, name, nameLength) = FindStart(steps, document);
-        var source = new InspectedSource<TDocument>(start, revitObjects.GetDocument(start) ?? document, revitObjects.GetPathStart(start) ?? name);
-        var reader = new PathReader<TDocument>(revitObjects, elements, objects.Composer, new MemberList<TDocument>(objects.Composer, source), [..steps.Skip(nameLength)]);
+        var source = new InspectedSource<TDocument>(start, revitObjects.GetDocument(start) ?? document, paths.GetStart(start) ?? name);
+        var reader = new PathReader<TDocument>(revitObjects, elements, paths, objects.Composer, new MemberList<TDocument>(objects.Composer, source), [..steps.Skip(nameLength)]);
 
         while (reader.ReadNext())
         {
@@ -76,12 +75,12 @@ internal sealed class ObjectFinder<TDocument>(OpenObjects<TDocument> objects, IR
             ? documents.ActiveDocument
             : documents.FindDocument(documentId) ?? throw new ContractException(new DocumentClosedError());
 
-        return document is not null && IsPathFromHostDocument(path, document) ? documents.GetHostDocument(document) : document;
+        return document is not null && IsPathFromHostDocument(path, document) ? paths.GetHostDocument(document) : document;
     }
 
     private bool IsPathFromHostDocument(string path, TDocument document)
     {
-        return revitObjects.GetPathStart(document) is { } documentPath && path.StartsWith($"{documentPath}.", StringComparison.Ordinal);
+        return paths.GetStart(document) is { } documentPath && path.StartsWith($"{documentPath}.", StringComparison.Ordinal);
     }
 
     /// <summary>
@@ -96,7 +95,7 @@ internal sealed class ObjectFinder<TDocument>(OpenObjects<TDocument> objects, IR
         {
             name = index == 0 ? step.ToString() : $"{name}.{step}";
 
-            if ((name == SelectionStart ? FindSelection(document) : entryPoints.Find(name) ?? revitObjects.FindPathStart(name, document)) is { } start)
+            if ((name == SelectionStart ? FindSelection(document) : paths.FindStart(name, document)) is { } start)
             {
                 return (start, name, index + 1);
             }

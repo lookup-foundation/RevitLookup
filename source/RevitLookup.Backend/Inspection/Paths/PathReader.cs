@@ -26,12 +26,13 @@ namespace RevitLookup.Backend.Inspection.Paths;
 ///     Reads the values on a path one after another.
 /// </summary>
 /// <typeparam name="TDocument">The type of a document.</typeparam>
-/// <param name="revitObjects">The finder of the objects of Revit.</param>
+/// <param name="revitObjects">The objects of Revit.</param>
 /// <param name="elements">The elements of the documents.</param>
+/// <param name="paths">The paths of the objects.</param>
 /// <param name="composer">The reader of the objects.</param>
 /// <param name="members">The members of the object at the start of the path.</param>
 /// <param name="steps">The steps from the object.</param>
-internal sealed class PathReader<TDocument>(IRevitObjects<TDocument> revitObjects, IRevitElements<TDocument> elements, ObjectComposer<TDocument> composer, MemberList<TDocument> members, IReadOnlyList<PathStep> steps) where TDocument : class
+internal sealed class PathReader<TDocument>(IRevitObjects<TDocument> revitObjects, IRevitElements<TDocument> elements, ObjectPaths<TDocument> paths, ObjectComposer<TDocument> composer, MemberList<TDocument> members, IReadOnlyList<PathStep> steps) where TDocument : class
 {
     private MemberList<TDocument> _members = members;
     private int _position;
@@ -100,7 +101,7 @@ internal sealed class PathReader<TDocument>(IRevitObjects<TDocument> revitObject
             return false;
         }
 
-        var source = new InspectedSource<TDocument>(value, revitObjects.GetDocument(value) ?? Owner.Document, revitObjects.GetPathStart(value) ?? $"{Owner.Path}{StepText}")
+        var source = new InspectedSource<TDocument>(value, revitObjects.GetDocument(value) ?? Owner.Document, paths.GetStart(value) ?? $"{Owner.Path}{StepText}")
         {
             DeclaredType = Member.MemberInfo?.GetValueType(),
             Description = Member.Value.Description

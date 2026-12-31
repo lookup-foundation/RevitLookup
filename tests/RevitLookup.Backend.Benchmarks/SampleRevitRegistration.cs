@@ -20,6 +20,7 @@ using RevitLookup.Backend.Inspection;
 using RevitLookup.Backend.Inspection.Actions;
 using RevitLookup.Backend.Inspection.Elements;
 using RevitLookup.Backend.Inspection.EntryPoints;
+using RevitLookup.Backend.Inspection.Identifiers;
 using RevitLookup.Backend.Inspection.Members;
 using RevitLookup.Backend.Inspection.Objects;
 using RevitLookup.Backend.Inspection.Previews;
@@ -54,6 +55,7 @@ internal static class SampleRevitRegistration
             services.AddSingleton(DescriptorMap.Combine(SystemDescriptors.Default, new DescriptorMapBuilder().Add<SampleObject>(static _ => new SampleObjectDescriptor()).Build()));
             services.AddSingleton<IRevitDocuments<SampleDocument>>(model);
             services.AddSingleton<IRevitObjects<SampleDocument>>(model);
+            services.AddSingleton<IRevitIdentifiers<SampleDocument>>(model);
             services.AddSingleton<IRevitParameters, SampleParameters>();
             services.AddSingleton<IRevitValues>(model);
             services.AddSingleton<IRevitUnits<SampleDocument>>(model);

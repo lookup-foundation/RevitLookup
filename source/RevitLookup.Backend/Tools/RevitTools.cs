@@ -29,7 +29,7 @@ namespace RevitLookup.Backend.Tools;
 /// <param name="identifiers">The identifiers of the API.</param>
 /// <param name="configuration">The paths of the files.</param>
 /// <remarks>The thread that receives a request reads the assemblies and the names of the identifiers. An open dialog of Revit delays only the labels and the commands.</remarks>
-internal sealed class RevitTools<TDocument>(OpenObjects<TDocument> objects, ObjectActions<TDocument> actions, IRevitIdentifiers identifiers, RevitConfiguration configuration) : ITools where TDocument : class
+internal sealed class RevitTools<TDocument>(OpenObjects<TDocument> objects, ObjectActions<TDocument> actions, IRevitIdentifiers<TDocument> identifiers, RevitConfiguration configuration) : ITools where TDocument : class
 {
     /// <inheritdoc />
     public Task<GetModulesResult> GetModulesAsync(CancellationToken cancellationToken)

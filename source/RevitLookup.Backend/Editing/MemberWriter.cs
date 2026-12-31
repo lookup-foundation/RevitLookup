@@ -27,12 +27,13 @@ namespace RevitLookup.Backend.Editing;
 /// </summary>
 /// <typeparam name="TDocument">The type of a document.</typeparam>
 /// <param name="objects">The open objects of the client.</param>
-/// <param name="revitObjects">The finder of the objects of Revit.</param>
+/// <param name="revitObjects">The objects of Revit.</param>
 /// <param name="elements">The elements of the documents.</param>
+/// <param name="paths">The paths of the objects.</param>
 /// <param name="parameters">The parameters of the elements.</param>
 /// <param name="argumentParser">The parser of the new values.</param>
 /// <remarks>Only the Revit thread runs the steps.</remarks>
-internal sealed class MemberWriter<TDocument>(OpenObjects<TDocument> objects, IRevitObjects<TDocument> revitObjects, IRevitElements<TDocument> elements, ElementParameters<TDocument> parameters, ArgumentParser<TDocument> argumentParser) where TDocument : class
+internal sealed class MemberWriter<TDocument>(OpenObjects<TDocument> objects, IRevitObjects<TDocument> revitObjects, IRevitElements<TDocument> elements, ObjectPaths<TDocument> paths, ElementParameters<TDocument> parameters, ArgumentParser<TDocument> argumentParser) where TDocument : class
 {
     /// <summary>
     ///     Finds the member of a change.
@@ -46,7 +47,7 @@ internal sealed class MemberWriter<TDocument>(OpenObjects<TDocument> objects, IR
         var path = PathStep.Parse(change.MemberPath);
         var parameterKey = PathStep.FindParameterKey(path);
         var members = new MemberList<TDocument>(objects.Composer, source);
-        var reader = new PathReader<TDocument>(revitObjects, elements, objects.Composer, members, [..path.Take(path.Count - (parameterKey is null ? 1 : 2))]);
+        var reader = new PathReader<TDocument>(revitObjects, elements, paths, objects.Composer, members, [..path.Take(path.Count - (parameterKey is null ? 1 : 2))]);
 
         while (reader.ReadNext())
         {

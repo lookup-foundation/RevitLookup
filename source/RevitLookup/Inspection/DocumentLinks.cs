@@ -12,9 +12,10 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using RevitLookup.Backend.Inspection;
 using RevitLookup.Sessions;
 
-namespace RevitLookup.Inspection.Paths;
+namespace RevitLookup.Inspection;
 
 /// <summary>
 ///     Finds the elements that show the linked documents.
@@ -23,14 +24,14 @@ namespace RevitLookup.Inspection.Paths;
 /// <remarks>Only the Revit thread calls the methods.</remarks>
 internal sealed class DocumentLinks(RevitSession session)
 {
-    private readonly List<DocumentLink> _links = [];
+    private readonly List<KnownLink> _links = [];
 
     /// <summary>
     ///     Finds the element that shows a linked document.
     /// </summary>
     /// <param name="document">The document.</param>
     /// <returns>The link in the active document, or in another open one. <see langword="null" /> if the document isn't linked or no element shows it.</returns>
-    public DocumentLink? Find(Document document)
+    public DocumentLink<Document>? Find(Document document)
     {
         if (!document.IsLinked)
         {
@@ -41,24 +42,24 @@ internal sealed class DocumentLinks(RevitSession session)
 
         if (_links.Find(link => link.Document.Equals(document)) is { } knownLink)
         {
-            if (knownLink.IsCurrent)
+            if (knownLink.FindElement() is { } knownElement)
             {
-                return knownLink;
+                return new DocumentLink<Document>(knownLink.Host, knownElement);
             }
 
             _links.Remove(knownLink);
         }
 
         var link = Search(document);
-        if (link is not null)
+        if (link is { Element: Element element })
         {
-            _links.Add(link);
+            _links.Add(new KnownLink(document, link.Host, element.Id));
         }
 
         return link;
     }
 
-    private DocumentLink? Search(Document document)
+    private DocumentLink<Document>? Search(Document document)
     {
         var activeDocument = RevitContext.ActiveDocument;
         var hosts = new Queue<Document>(session.GetOpenDocuments().OrderByDescending(openDocument => openDocument.Equals(activeDocument)));
@@ -78,7 +79,7 @@ internal sealed class DocumentLinks(RevitSession session)
 
                 if (linkedDocument.Equals(document))
                 {
-                    return new DocumentLink(document, host, link.Id);
+                    return new DocumentLink<Document>(host, link);
                 }
 
                 if (!linkedDocuments.Exists(linkedDocument.Equals))
@@ -90,5 +91,23 @@ internal sealed class DocumentLinks(RevitSession session)
         }
 
         return null;
+    }
+
+    /// <summary>
+    ///     Represents a link that an earlier search found.
+    /// </summary>
+    /// <param name="Document">The linked document.</param>
+    /// <param name="Host">The document with the link.</param>
+    /// <param name="LinkId">The ID of the link.</param>
+    private sealed record KnownLink(Document Document, Document Host, ElementId LinkId)
+    {
+        /// <summary>
+        ///     Finds the element if it shows the document.
+        /// </summary>
+        /// <returns>The element, or <see langword="null" /> if the person deleted the link, unloaded it, or loaded another file.</returns>
+        public RevitLinkInstance? FindElement()
+        {
+            return Host.IsValidObject && Host.GetElement(LinkId) is RevitLinkInstance link && link.GetLinkDocument() is { } document && document.Equals(Document) ? link : null;
+        }
     }
 }

@@ -197,6 +197,12 @@ internal class SampleElement
 }
 
 /// <summary>
+///     Represents the ID of an element that a member returns.
+/// </summary>
+/// <param name="Value">The number.</param>
+internal sealed record SampleElementId(long Value);
+
+/// <summary>
 ///     Represents a collection of parameters.
 /// </summary>
 /// <param name="parameters">The parameters.</param>

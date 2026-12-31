@@ -18,6 +18,7 @@ using Microsoft.Extensions.Hosting;
 using RevitLookup.Backend.Inspection;
 using RevitLookup.Backend.Inspection.Elements;
 using RevitLookup.Backend.Inspection.Objects;
+using RevitLookup.Backend.Inspection.Paths;
 using RevitLookup.Backend.Selection;
 using RevitLookup.Backend.Threading;
 using RevitLookup.Contracts.Errors;
@@ -35,7 +36,7 @@ namespace RevitLookup.Selection;
 /// <param name="revitThread">The thread that runs the picks.</param>
 /// <param name="documents">The documents of Revit.</param>
 /// <param name="elements">The elements of the documents.</param>
-/// <param name="revitObjects">The finder of the objects of Revit.</param>
+/// <param name="paths">The paths of the objects.</param>
 /// <remarks>
 ///     <para>
 ///         A selected element has its ID as the reference.
@@ -43,7 +44,7 @@ namespace RevitLookup.Selection;
 ///     </para>
 ///     <para>Before Revit 2023, the API has no event for the selection. The class compares the selection when Revit is idle.</para>
 /// </remarks>
-internal sealed class WindowSelection(UIControlledApplication application, RevitThread revitThread, IRevitDocuments<Document> documents, IRevitElements<Document> elements, IRevitObjects<Document> revitObjects) : IRevitSelection<Document>, IHostedService
+internal sealed class WindowSelection(UIControlledApplication application, RevitThread revitThread, IRevitDocuments<Document> documents, IRevitElements<Document> elements, ObjectPaths<Document> paths) : IRevitSelection<Document>, IHostedService
 {
     /// <summary>
     ///     The last selection of each open document.
@@ -298,7 +299,7 @@ internal sealed class WindowSelection(UIControlledApplication application, Revit
 
             return kind switch
             {
-                PickKind.Point => reference.GlobalPoint is { } point ? new InspectedSource<Document>(point, document, $"{revitObjects.GetPathStart(document.GetElement(reference))}.{nameof(Reference.GlobalPoint)}") : null,
+                PickKind.Point => reference.GlobalPoint is { } point ? new InspectedSource<Document>(point, document, $"{paths.GetStart(document.GetElement(reference))}.{nameof(Reference.GlobalPoint)}") : null,
                 PickKind.SubElement => CreateSubelementSource(document, reference),
                 _ => FindObject(document, reference)
             };
@@ -330,7 +331,7 @@ internal sealed class WindowSelection(UIControlledApplication application, Revit
             return CreateSource(element, document);
         }
 
-        return new InspectedSource<Document>(geometry, document, $"{revitObjects.GetPathStart(element)}.{nameof(Element.GetGeometryObjectFromReference)}()");
+        return new InspectedSource<Document>(geometry, document, $"{paths.GetStart(element)}.{nameof(Element.GetGeometryObjectFromReference)}()");
     }
 
     /// <summary>
@@ -344,7 +345,7 @@ internal sealed class WindowSelection(UIControlledApplication application, Revit
             return null;
         }
 
-        var elementPath = revitObjects.GetPathStart(subelement.Element)!;
+        var elementPath = paths.GetStart(subelement.Element)!;
         var index = subelement.Element.GetSubelements().ToList().FindIndex(sibling => sibling.UniqueId == subelement.UniqueId);
 
         return new InspectedSource<Document>(subelement, document, index < 0 ? elementPath : $"{elementPath}.{nameof(Element.GetSubelements)}()[{index}]");
@@ -352,7 +353,7 @@ internal sealed class WindowSelection(UIControlledApplication application, Revit
 
     private InspectedSource<Document>? CreateSource(Element? element, Document document)
     {
-        return element is null ? null : new InspectedSource<Document>(element, document, revitObjects.GetPathStart(element)!);
+        return element is null ? null : new InspectedSource<Document>(element, document, paths.GetStart(element)!);
     }
 #if REVIT2023_OR_GREATER
 
@@ -363,7 +364,7 @@ internal sealed class WindowSelection(UIControlledApplication application, Revit
             return (activeDocument, activeReferences);
         }
 
-        var hostDocument = documents.GetHostDocument(linkedDocument);
+        var hostDocument = paths.GetHostDocument(linkedDocument);
 
         return (hostDocument, CreateLinkReferences(references, linkedDocument, hostDocument));
     }

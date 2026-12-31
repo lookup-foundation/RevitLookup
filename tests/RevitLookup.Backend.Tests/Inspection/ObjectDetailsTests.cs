@@ -118,7 +118,7 @@ internal sealed class ObjectDetailsTests : IDisposable
     public async Task GetPreview_ImageWithoutDocument_ReceivesTheLimits(CancellationToken cancellationToken)
     {
         // Arrange
-        _client.Model.PathStarts["Icon"] = new SampleImage(4000, 3000);
+        _client.Identifiers.Objects["Icon"] = new SampleImage(4000, 3000);
         _client.Model.CloseDocument(_client.Document);
         var image = await _client.OpenAsync("Icon", cancellationToken);
 
@@ -138,7 +138,7 @@ internal sealed class ObjectDetailsTests : IDisposable
     public async Task Open_Rule_ContainsItsSummary(CancellationToken cancellationToken)
     {
         // Arrange
-        _client.Model.PathStarts["Rule"] = new SampleRule(isEnabled: true, "The rule finds views with shadows.");
+        _client.Identifiers.Objects["Rule"] = new SampleRule(isEnabled: true, "The rule finds views with shadows.");
 
         // Act
         var rule = await _client.OpenAsync("Rule", cancellationToken);

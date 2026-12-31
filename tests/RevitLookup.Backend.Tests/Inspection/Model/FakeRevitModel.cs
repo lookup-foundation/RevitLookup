@@ -12,7 +12,6 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using System.Globalization;
 using System.Reflection;
 using System.Text;
 using LookupEngine.Abstractions.Configuration;
@@ -24,6 +23,7 @@ using RevitLookup.Backend.Inspection.Members;
 using RevitLookup.Backend.Inspection.Objects;
 using RevitLookup.Backend.Inspection.Previews;
 using RevitLookup.Backend.Inspection.Values;
+using RevitLookup.Backend.Tests.Events;
 using RevitLookup.Contracts.Errors;
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Contracts.Inspection.Previews;
@@ -69,11 +69,6 @@ internal sealed class FakeRevitModel : IRevitDocuments<SampleDocument>, IRevitOb
 
     /// <inheritdoc />
     public IReadOnlyList<SampleDocument> OpenDocuments => _documents;
-
-    /// <summary>
-    ///     Gets the objects of the session by their names in a path.
-    /// </summary>
-    public Dictionary<string, object> PathStarts { get; } = [];
 
     /// <inheritdoc />
     public SampleDocument? ActiveDocument => _activeDocument is { IsOpen: true } ? _activeDocument : _documents.FirstOrDefault();
@@ -152,9 +147,9 @@ internal sealed class FakeRevitModel : IRevitDocuments<SampleDocument>, IRevitOb
     }
 
     /// <inheritdoc />
-    public SampleDocument GetHostDocument(SampleDocument document)
+    public DocumentLink<SampleDocument>? FindLink(SampleDocument document)
     {
-        return document.Host is { } host ? GetHostDocument(host) : document;
+        return document.Host is { } host ? new DocumentLink<SampleDocument>(host, host.Elements[document.LinkId]) : null;
     }
 
     /// <inheritdoc />
@@ -170,29 +165,18 @@ internal sealed class FakeRevitModel : IRevitDocuments<SampleDocument>, IRevitOb
     }
 
     /// <inheritdoc />
-    public object? FindPathStart(string name, SampleDocument? document)
+    public bool IsApplication(object value)
     {
-        if (name == "Document")
-        {
-            return document;
-        }
-
-        if (PathStarts.TryGetValue(name, out var pathStart))
-        {
-            return pathStart;
-        }
-
-        return document is not null && long.TryParse(name, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var elementId) ? document.Elements.GetValueOrDefault(elementId) : null;
+        return value is SampleApplication;
     }
 
     /// <inheritdoc />
-    public string? GetPathStart(object value)
+    public long? GetIdentifier(object value)
     {
         return value switch
         {
-            SampleDocument document => GetLinkPath(document) ?? "Document",
-            SampleElement element when GetLinkPath(element.Document) is { } linkPath => $"{linkPath}.{element.Id.ToString(CultureInfo.InvariantCulture)}",
-            SampleElement element => element.Id.ToString(CultureInfo.InvariantCulture),
+            SampleElement element => element.Id,
+            SampleElementId elementId => elementId.Value,
             _ => null
         };
     }
@@ -205,17 +189,6 @@ internal sealed class FakeRevitModel : IRevitDocuments<SampleDocument>, IRevitOb
             SampleRibbon ribbon => ribbon.Tabs,
             SampleRibbonPart part => part.Items,
             _ => value
-        };
-    }
-
-    /// <inheritdoc />
-    public string? GetIdentity(object value, SampleDocument? document)
-    {
-        return value switch
-        {
-            SampleDocument openDocument => GetDocumentId(openDocument),
-            SampleElement element => $"{GetDocumentId(element.Document)}/{element.Id.ToString(CultureInfo.InvariantCulture)}",
-            _ => null
         };
     }
 
@@ -326,7 +299,7 @@ internal sealed class FakeRevitModel : IRevitDocuments<SampleDocument>, IRevitOb
     /// <inheritdoc />
     public object? ParseArgument(string text, Type type, SampleDocument? document)
     {
-        return type == typeof(SampleElement) ? FindPathStart(text, document) : null;
+        return type == typeof(SampleElement) && ArgumentText.ParseId(text) is { } elementId ? document?.Elements.GetValueOrDefault(elementId) : null;
     }
 
     /// <inheritdoc />
@@ -375,18 +348,6 @@ internal sealed class FakeRevitModel : IRevitDocuments<SampleDocument>, IRevitOb
         }
 
         return isCommitted;
-    }
-
-    private static string? GetLinkPath(SampleDocument? document)
-    {
-        if (document?.Host is not { } host)
-        {
-            return null;
-        }
-
-        var link = $"{document.LinkId.ToString(CultureInfo.InvariantCulture)}.GetLinkDocument()";
-
-        return GetLinkPath(host) is { } hostPath ? $"{hostPath}.{link}" : link;
     }
 
     private QuantityValue ConvertLength(double feet, UnitSystem unitSystem)

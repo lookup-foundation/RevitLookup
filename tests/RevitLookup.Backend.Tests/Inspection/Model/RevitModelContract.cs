@@ -18,6 +18,7 @@ using RevitLookup.Backend.Inspection;
 using RevitLookup.Backend.Inspection.Elements;
 using RevitLookup.Backend.Inspection.Members;
 using RevitLookup.Backend.Inspection.Objects;
+using RevitLookup.Backend.Inspection.Paths;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Contracts.Inspection.Values;
@@ -44,12 +45,18 @@ internal abstract class RevitModelContract<TDocument> where TDocument : class
     protected abstract TDocument Document { get; }
 
     /// <summary>
+    ///     Gets a document that an element of the open one shows.
+    /// </summary>
+    protected abstract TDocument LinkedDocument { get; }
+
+    /// <summary>
     ///     Gets the IDs of two elements in the document.
     /// </summary>
     /// <remarks>The first element has a parameter with the name <c>Mark</c>.</remarks>
     protected abstract (long First, long Second) ElementIds { get; }
 
     private IRevitDocuments<TDocument> Documents => Services.GetRequiredService<IRevitDocuments<TDocument>>();
+    private ObjectPaths<TDocument> Paths => Services.GetRequiredService<ObjectPaths<TDocument>>();
     private IRevitObjects<TDocument> Objects => Services.GetRequiredService<IRevitObjects<TDocument>>();
     private IRevitElements<TDocument> Elements => Services.GetRequiredService<IRevitElements<TDocument>>();
     private ElementParameters<TDocument> Parameters => Services.GetRequiredService<ElementParameters<TDocument>>();
@@ -107,6 +114,23 @@ internal abstract class RevitModelContract<TDocument> where TDocument : class
     }
 
     [Test]
+    public async Task FindLink_OpenAndLinkedDocument_ReturnsElementOnlyForLinkedOne()
+    {
+        // Act
+        var (openLink, link, elementDocument) = Run(() =>
+        {
+            var documentLink = Documents.FindLink(LinkedDocument);
+
+            return (Documents.FindLink(Document), documentLink, documentLink is null ? null : Objects.GetDocument(documentLink.Element));
+        });
+
+        // Assert
+        await Assert.That(openLink).IsNull();
+        await Assert.That(link?.Host).IsEqualTo(Document);
+        await Assert.That(elementDocument).IsEqualTo(Document);
+    }
+
+    [Test]
     public async Task FindElement_Id_ReturnsOnlyExistingElement()
     {
         // Act
@@ -119,19 +143,19 @@ internal abstract class RevitModelContract<TDocument> where TDocument : class
     }
 
     [Test]
-    public async Task GetPathStart_DocumentAndElement_SelectsSameObject()
+    public async Task GetStart_DocumentAndElement_SelectsSameObject()
     {
         // Act
         var (identities, foundIdentities) = Run(() =>
         {
             object[] objects = [Document, Element];
 
-            return (objects.Select(GetIdentity).ToArray(), objects.Select(value => GetIdentity(Objects.FindPathStart(Objects.GetPathStart(value)!, Document)!)).ToArray());
+            return (objects.Select(GetIdentity).ToArray(), objects.Select(value => GetIdentity(Paths.FindStart(Paths.GetStart(value)!, Document)!)).ToArray());
         });
 
         // Assert
         await Assert.That(foundIdentities).IsEquivalentTo(identities);
-        await Assert.That(Run(() => Objects.FindPathStart("Missing", Document))).IsNull();
+        await Assert.That(Run(() => Paths.FindStart("Missing", Document))).IsNull();
     }
 
     [Test]
@@ -258,7 +282,7 @@ internal abstract class RevitModelContract<TDocument> where TDocument : class
 
     private string? GetIdentity(object value)
     {
-        return Objects.GetIdentity(value, Objects.GetDocument(value));
+        return Paths.GetIdentity(value, Objects.GetDocument(value));
     }
 
     private string ReadMark()

@@ -16,13 +16,13 @@ using Microsoft.Extensions.Time.Testing;
 using RevitLookup.Backend.Inspection.Identifiers;
 using RevitLookup.Contracts.Tools;
 
-namespace RevitLookup.Backend.Tests.Tools;
+namespace RevitLookup.Backend.Tests.Inspection.Model;
 
 /// <summary>
 ///     Represents a class of parameters and a class of units whose labels a test specifies.
 /// </summary>
 /// <param name="timeProvider">The clock that a read of a label advances.</param>
-internal sealed class FakeRevitIdentifiers(FakeTimeProvider timeProvider) : IRevitIdentifiers
+internal sealed class FakeRevitIdentifiers(FakeTimeProvider timeProvider) : IRevitIdentifiers<SampleDocument>
 {
     /// <summary>
     ///     Gets or sets the time that Revit needs for one label.
@@ -33,6 +33,11 @@ internal sealed class FakeRevitIdentifiers(FakeTimeProvider timeProvider) : IRev
     ///     Gets the labels by the names of the identifiers. Revit refuses the other labels.
     /// </summary>
     public Dictionary<string, string> Labels { get; } = [];
+
+    /// <summary>
+    ///     Gets the objects by the paths of the identifiers.
+    /// </summary>
+    public Dictionary<string, object> Objects { get; } = [];
 
     /// <inheritdoc />
     public IReadOnlyList<IdentifierClass> Classes { get; } =
@@ -51,5 +56,11 @@ internal sealed class FakeRevitIdentifiers(FakeTimeProvider timeProvider) : IRev
             Value = className == "UnitTypeId" ? $"autodesk.unit.unit:{identifier.Name}" : identifier.Value,
             Label = Labels.GetValueOrDefault(identifier.Name)
         };
+    }
+
+    /// <inheritdoc />
+    public object? FindObject(string path, SampleDocument? document)
+    {
+        return Objects.GetValueOrDefault(path);
     }
 }

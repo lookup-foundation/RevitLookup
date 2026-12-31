@@ -104,8 +104,8 @@ internal sealed class OpenObjectTests : IDisposable
     public async Task Open_Identifier_FindsItsObject(string path, string expectedPath, CancellationToken cancellationToken)
     {
         // Arrange
-        _client.Model.PathStarts.Add("UnitTypeId.Millimeters", new SampleLayer("Brick", 0.4));
-        _client.Model.PathStarts.Add("SpecTypeId.Boolean.YesNo", _client.Document.Add(new SampleWallType { Id = 7, Layers = { new SampleLayer("Air", 0.2) } }));
+        _client.Identifiers.Objects.Add("UnitTypeId.Millimeters", new SampleLayer("Brick", 0.4));
+        _client.Identifiers.Objects.Add("SpecTypeId.Boolean.YesNo", _client.Document.Add(new SampleWallType { Id = 7, Layers = { new SampleLayer("Air", 0.2) } }));
 
         // Act
         var description = await _client.OpenAsync(path, cancellationToken);

@@ -198,7 +198,7 @@ internal sealed class TreeChildrenTests : IDisposable
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(objects.Rows.GetTexts()).Contains("Application | SampleColor").And.Contains("UI components | 2 tabs").And.Contains("Commands | 2").And.Contains("Performance adviser | 2 rules");
+            await Assert.That(objects.Rows.GetTexts()).Contains("Application | SampleApplication").And.Contains("UI components | 2 tabs").And.Contains("Commands | 2").And.Contains("Performance adviser | 2 rules");
             await Assert.That(objects.Rows.Where(static row => row.ObjectId is null).Select(static row => row.Name)).IsEquivalentTo(["Commands", "Updaters", "Schemas", "External services"]).Because("a group opens no object");
             await Assert.That(tabs.Rows.GetTexts()).IsEquivalentTo(["Architecture | 1 panel", "Structure | 1 panel"], CollectionOrdering.Matching);
             await Assert.That(panels.Rows.GetTexts()).IsEquivalentTo(["Build | 2 buttons"]);

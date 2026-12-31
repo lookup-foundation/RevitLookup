@@ -18,53 +18,33 @@ using Autodesk.Revit.DB.Events;
 using Autodesk.Revit.UI;
 using LookupEngine.Abstractions.Decomposition;
 using RevitLookup.Backend.Inspection.Objects;
-using RevitLookup.Backend.Inspection.Values;
 using RevitLookup.Descriptors;
 using RevitLookup.Inspection.EntryPoints;
-using RevitLookup.Inspection.Identifiers;
-using RevitLookup.Inspection.Members;
-using RevitLookup.Inspection.Paths;
-using RevitLookup.Sessions;
 
 namespace RevitLookup.Inspection.Objects;
 
 /// <summary>
 ///     Represents the objects of this Revit.
 /// </summary>
-/// <param name="session">The session with the identifiers of the documents.</param>
-/// <param name="links">The finder of the elements that show the linked documents.</param>
-/// <param name="identifiers">The identifiers of the API.</param>
-internal sealed class RevitObjects(RevitSession session, DocumentLinks links, RevitIdentifiers identifiers) : IRevitObjects<Document>
+internal sealed class RevitObjects : IRevitObjects<Document>
 {
-    private const string DocumentStart = "Document";
-    private const string ApplicationStart = "Application";
-
     private readonly ConditionalWeakTable<Type, Func<object, bool>> _validityChecks = new();
 
     /// <inheritdoc />
-    public object? FindPathStart(string name, Document? document)
+    public bool IsApplication(object value)
     {
-        if (name == DocumentStart)
-        {
-            return document;
-        }
-
-        if (identifiers.Contains(name))
-        {
-            return identifiers.GetObject(name, document);
-        }
-
-        return document is null ? null : RevitArguments.FindElement(name, document);
+        return value is Autodesk.Revit.ApplicationServices.Application;
     }
 
     /// <inheritdoc />
-    public string? GetPathStart(object value)
+    public long? GetIdentifier(object value)
     {
         return value switch
         {
-            Document document => GetLinkPath(document) ?? DocumentStart,
-            Autodesk.Revit.ApplicationServices.Application => ApplicationStart,
-            Element element when element.FindId() is { } elementId => GetLinkPath(element.Document) is { } linkPath ? $"{linkPath}.{ValueText.Format(elementId)}" : ValueText.Format(elementId),
+            Element element => element.FindId(),
+            Category category => category.Id.ToInt64(),
+            ElementId elementId => elementId.ToInt64(),
+            WorksetId worksetId => worksetId.IntegerValue,
             _ => null
         };
     }
@@ -107,26 +87,6 @@ internal sealed class RevitObjects(RevitSession session, DocumentLinks links, Re
     }
 
     /// <inheritdoc />
-    public string? GetIdentity(object value, Document? document)
-    {
-        return value switch
-        {
-            Document openDocument => session.GetDocumentId(openDocument),
-            Element element when element.FindId() is { } elementId => CreateIdentity(element.Document, elementId),
-            Category category when document is not null => CreateIdentity(document, category.Id.ToInt64()),
-            ElementId elementId when document is not null => CreateIdentity(document, elementId.ToInt64()),
-            WorksetId worksetId when document is not null => CreateIdentity(document, worksetId.IntegerValue),
-            Type type => type.ToString(),
-            _ => null
-        };
-
-        string CreateIdentity(Document objectDocument, long id)
-        {
-            return $"{session.GetDocumentId(objectDocument)}/{ValueText.Format(id)}";
-        }
-    }
-
-    /// <inheritdoc />
     public bool IsValid(object value)
     {
         // The parameter itself has no property that reports a deleted element
@@ -148,11 +108,6 @@ internal sealed class RevitObjects(RevitSession session, DocumentLinks links, Re
     public string? GetSummary(Descriptor? descriptor)
     {
         return descriptor is IDescriptorAnnotator { Summary: { Length: > 0 } summary } ? summary : null;
-    }
-
-    private string? GetLinkPath(Document document)
-    {
-        return links.Find(document) is { } link ? $"{GetPathStart(link.Host.GetElement(link.LinkId))}.{nameof(RevitLinkInstance.GetLinkDocument)}()" : null;
     }
 
     private static Func<object, bool> CreateValidityCheck(Type type)

@@ -34,8 +34,9 @@ namespace RevitLookup.Backend.Inspection.Members;
 ///     Reads the values of members and calls members with arguments.
 /// </summary>
 /// <typeparam name="TDocument">The type of a document.</typeparam>
-/// <param name="revitObjects">The finder of the objects of Revit.</param>
+/// <param name="revitObjects">The objects of Revit.</param>
 /// <param name="elements">The elements of the documents.</param>
+/// <param name="objectPaths">The paths of the objects.</param>
 /// <param name="elementParameters">The parameters of the objects.</param>
 /// <param name="transactions">The transactions of the documents.</param>
 /// <param name="composer">The reader of the objects.</param>
@@ -45,7 +46,7 @@ namespace RevitLookup.Backend.Inspection.Members;
 /// <param name="catalog">The declared members of the types.</param>
 /// <param name="timeProvider">The clock of the time limit.</param>
 /// <remarks>Only the Revit thread runs the steps.</remarks>
-internal sealed class MemberReader<TDocument>(IRevitObjects<TDocument> revitObjects, IRevitElements<TDocument> elements, ElementParameters<TDocument> elementParameters, IRevitTransactions<TDocument> transactions, ObjectComposer<TDocument> composer, ValueConverter<TDocument> converter, ArgumentParser<TDocument> argumentParser, ObjectRegistry<TDocument> registry, MemberCatalog catalog, TimeProvider timeProvider) where TDocument : class
+internal sealed class MemberReader<TDocument>(IRevitObjects<TDocument> revitObjects, IRevitElements<TDocument> elements, ObjectPaths<TDocument> objectPaths, ElementParameters<TDocument> elementParameters, IRevitTransactions<TDocument> transactions, ObjectComposer<TDocument> composer, ValueConverter<TDocument> converter, ArgumentParser<TDocument> argumentParser, ObjectRegistry<TDocument> registry, MemberCatalog catalog, TimeProvider timeProvider) where TDocument : class
 {
     private const string TransactionName = "Evaluate member";
 
@@ -56,7 +57,7 @@ internal sealed class MemberReader<TDocument>(IRevitObjects<TDocument> revitObje
     /// <remarks>A catalog prevents the unload of its types, for example of the types that a script declares.</remarks>
     public MemberReader<TDocument> WithEmptyCatalog()
     {
-        return new MemberReader<TDocument>(revitObjects, elements, elementParameters, transactions, composer, converter, argumentParser, registry, new MemberCatalog(argumentParser.GetKind), timeProvider);
+        return new MemberReader<TDocument>(revitObjects, elements, objectPaths, elementParameters, transactions, composer, converter, argumentParser, registry, new MemberCatalog(argumentParser.GetKind), timeProvider);
     }
 
     /// <summary>
@@ -158,7 +159,7 @@ internal sealed class MemberReader<TDocument>(IRevitObjects<TDocument> revitObje
 
                 registry.EnsureExists(source);
                 var parameterKey = PathStep.FindParameterKey(path);
-                var reader = new PathReader<TDocument>(revitObjects, elements, composer, members, parameterKey is null ? path : [..path.Take(path.Count - 2)]);
+                var reader = new PathReader<TDocument>(revitObjects, elements, objectPaths, composer, members, parameterKey is null ? path : [..path.Take(path.Count - 2)]);
 
                 while (reader.ReadNext())
                 {
@@ -176,7 +177,7 @@ internal sealed class MemberReader<TDocument>(IRevitObjects<TDocument> revitObje
                         continue;
                     }
 
-                    reader = new PathReader<TDocument>(revitObjects, elements, composer, members, path);
+                    reader = new PathReader<TDocument>(revitObjects, elements, objectPaths, composer, members, path);
 
                     while (reader.ReadNext())
                     {

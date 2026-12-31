@@ -28,24 +28,24 @@ namespace RevitLookup.Backend.Inspection.Objects;
 internal sealed class OpenObjects<TDocument> : IDisposable where TDocument : class
 {
     private readonly IRevitDocuments<TDocument> _documents;
+    private readonly ObjectPaths<TDocument> _paths;
     private readonly RevitQueue _queue;
-    private readonly IRevitObjects<TDocument> _revitObjects;
 
     /// <summary>
     ///     Initializes a new instance of the <see cref="OpenObjects{TDocument}" /> class.
     /// </summary>
     /// <param name="queue">The queue of the Revit thread.</param>
     /// <param name="documents">The documents of Revit.</param>
-    /// <param name="revitObjects">The finder of the objects of Revit.</param>
+    /// <param name="paths">The paths of the objects.</param>
     /// <param name="composer">The reader of the objects.</param>
     /// <param name="converter">The converter of the values.</param>
     /// <param name="registry">The objects with the identifiers that the client received.</param>
     /// <param name="catalog">The members of the types that the client opened.</param>
-    public OpenObjects(RevitQueue queue, IRevitDocuments<TDocument> documents, IRevitObjects<TDocument> revitObjects, ObjectComposer<TDocument> composer, ValueConverter<TDocument> converter, ObjectRegistry<TDocument> registry, MemberCatalog catalog)
+    public OpenObjects(RevitQueue queue, IRevitDocuments<TDocument> documents, ObjectPaths<TDocument> paths, ObjectComposer<TDocument> composer, ValueConverter<TDocument> converter, ObjectRegistry<TDocument> registry, MemberCatalog catalog)
     {
         _queue = queue;
         _documents = documents;
-        _revitObjects = revitObjects;
+        _paths = paths;
         Composer = composer;
         Converter = converter;
         Registry = registry;
@@ -153,7 +153,7 @@ internal sealed class OpenObjects<TDocument> : IDisposable where TDocument : cla
     /// <remarks>Only the Revit thread calls the method.</remarks>
     public InspectedSource<TDocument> CreateSource(object element, TDocument document)
     {
-        return new InspectedSource<TDocument>(element, document, _revitObjects.GetPathStart(element)!);
+        return new InspectedSource<TDocument>(element, document, _paths.GetStart(element)!);
     }
 
     /// <summary>

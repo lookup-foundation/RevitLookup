@@ -12,7 +12,6 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using System.Globalization;
 using System.Reflection;
 using LookupEngine.Abstractions.Configuration;
 using LookupEngine.Abstractions.Decomposition;
@@ -20,6 +19,7 @@ using RevitLookup.Backend.Editing;
 using RevitLookup.Backend.Geometry.Shapes;
 using RevitLookup.Backend.Inspection;
 using RevitLookup.Backend.Inspection.Actions;
+using RevitLookup.Backend.Inspection.Identifiers;
 using RevitLookup.Backend.Inspection.Members;
 using RevitLookup.Backend.Inspection.Objects;
 using RevitLookup.Backend.Inspection.Previews;
@@ -29,6 +29,7 @@ using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Contracts.Inspection.Previews;
 using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Contracts.Sessions;
+using RevitLookup.Contracts.Tools;
 using UnitSystem = RevitLookup.Contracts.Inspection.UnitSystem;
 
 namespace RevitLookup.Backend.Benchmarks;
@@ -110,7 +111,7 @@ internal sealed class ImmediateRevitThread : IRevitThread
 ///     Represents a model with one document.
 /// </summary>
 /// <param name="activeDocument">The active document.</param>
-internal sealed class SampleModel(SampleDocument activeDocument) : IRevitDocuments<SampleDocument>, IRevitObjects<SampleDocument>, IRevitValues, IRevitUnits<SampleDocument>, IRevitArguments<SampleDocument>, IRevitPreviews<SampleDocument>, IRevitActions<SampleDocument>, IRevitTransactions<SampleDocument>
+internal sealed class SampleModel(SampleDocument activeDocument) : IRevitDocuments<SampleDocument>, IRevitObjects<SampleDocument>, IRevitIdentifiers<SampleDocument>, IRevitValues, IRevitUnits<SampleDocument>, IRevitArguments<SampleDocument>, IRevitPreviews<SampleDocument>, IRevitActions<SampleDocument>, IRevitTransactions<SampleDocument>
 {
     private readonly SampleObject _object = new();
 
@@ -126,6 +127,9 @@ internal sealed class SampleModel(SampleDocument activeDocument) : IRevitDocumen
 
     /// <inheritdoc />
     public IReadOnlyList<SampleDocument> OpenDocuments { get; } = [activeDocument];
+
+    /// <inheritdoc />
+    public IReadOnlyList<IdentifierClass> Classes => [];
 
     /// <inheritdoc />
     public SampleDocument FindDocument(string documentId)
@@ -152,9 +156,9 @@ internal sealed class SampleModel(SampleDocument activeDocument) : IRevitDocumen
     }
 
     /// <inheritdoc />
-    public SampleDocument GetHostDocument(SampleDocument document)
+    public DocumentLink<SampleDocument>? FindLink(SampleDocument document)
     {
-        return document;
+        return null;
     }
 
     /// <inheritdoc />
@@ -170,27 +174,33 @@ internal sealed class SampleModel(SampleDocument activeDocument) : IRevitDocumen
     }
 
     /// <inheritdoc />
-    public object FindPathStart(string name, SampleDocument? document)
+    public ApiIdentifier Read(string className, ApiIdentifier identifier)
+    {
+        return identifier;
+    }
+
+    /// <inheritdoc />
+    public object FindObject(string path, SampleDocument? document)
     {
         return _object;
     }
 
     /// <inheritdoc />
-    public string? GetPathStart(object value)
+    public bool IsApplication(object value)
     {
-        return value is SampleDocument ? "Document" : (value as SampleElement)?.Properties.ElementId.ToString(CultureInfo.InvariantCulture);
+        return false;
+    }
+
+    /// <inheritdoc />
+    public long? GetIdentifier(object value)
+    {
+        return (value as SampleElement)?.Properties.ElementId;
     }
 
     /// <inheritdoc />
     public object GetItemSource(object value)
     {
         return value;
-    }
-
-    /// <inheritdoc />
-    public string? GetIdentity(object value, SampleDocument? document)
-    {
-        return GetPathStart(value);
     }
 
     /// <inheritdoc />

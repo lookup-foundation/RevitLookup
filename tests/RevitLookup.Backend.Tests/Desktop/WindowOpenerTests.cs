@@ -49,7 +49,7 @@ internal sealed class WindowOpenerTests : IDisposable
             .AddSingleton<TimeProvider>(timeProvider)
             .AddSingleton<ISession, FakeSession>()
             .AddSingleton<IRevitThread>(_revitThread)
-            .AddFakeRevit(_model, new FakeRevitElements(timeProvider), SystemDescriptors.Default)
+            .AddFakeRevit(_model, new FakeRevitElements(timeProvider), new FakeRevitIdentifiers(timeProvider), SystemDescriptors.Default)
             .AddSingleton<IRevitSelection<SampleDocument>>(_selection)
             .AddSingleton<FakeWindowProcess>()
             .AddSingleton<IWindowProcess>(static provider => provider.GetRequiredService<FakeWindowProcess>())

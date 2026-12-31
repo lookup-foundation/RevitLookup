@@ -36,7 +36,7 @@ namespace RevitLookup.Backend.Inspection;
 /// <param name="finder">The finder of the objects.</param>
 /// <param name="describer">The describer of the objects.</param>
 /// <param name="memberReader">The reader of the members.</param>
-/// <param name="revitObjects">The finder of the objects of Revit.</param>
+/// <param name="revitObjects">The objects of Revit.</param>
 /// <param name="parameters">The parameters of the objects.</param>
 /// <param name="previews">The drawings of the objects.</param>
 /// <param name="actions">The commands of the objects.</param>

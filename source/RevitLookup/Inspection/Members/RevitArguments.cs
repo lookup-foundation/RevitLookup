@@ -66,7 +66,7 @@ internal sealed class RevitArguments : IRevitArguments<Document>
     /// <param name="document">The document of the element.</param>
     /// <returns>The element, or <see langword="null" /> if the document doesn't contain it.</returns>
     /// <remarks>Only the Revit thread calls the method.</remarks>
-    public static Element? FindElement(string text, Document document)
+    private static Element? FindElement(string text, Document document)
     {
         return ParseElementId(text) is { } elementId ? document.GetElement(elementId) : document.GetElement(text);
     }

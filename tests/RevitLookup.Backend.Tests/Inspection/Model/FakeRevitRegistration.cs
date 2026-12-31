@@ -18,6 +18,7 @@ using RevitLookup.Backend.Editing;
 using RevitLookup.Backend.Inspection;
 using RevitLookup.Backend.Inspection.Elements;
 using RevitLookup.Backend.Inspection.EntryPoints;
+using RevitLookup.Backend.Inspection.Identifiers;
 using RevitLookup.Backend.Inspection.Members;
 using RevitLookup.Backend.Inspection.Objects;
 using RevitLookup.Backend.Inspection.Previews;
@@ -41,13 +42,15 @@ internal static class FakeRevitRegistration
         /// </summary>
         /// <param name="model">The documents, the objects, the parameters, and the transactions.</param>
         /// <param name="elements">The elements of the documents.</param>
+        /// <param name="identifiers">The identifiers of the API.</param>
         /// <param name="descriptors">The descriptors of the types.</param>
         /// <returns>The <see cref="IServiceCollection" /> for chaining.</returns>
-        public IServiceCollection AddFakeRevit(FakeRevitModel model, FakeRevitElements elements, DescriptorMap descriptors)
+        public IServiceCollection AddFakeRevit(FakeRevitModel model, FakeRevitElements elements, FakeRevitIdentifiers identifiers, DescriptorMap descriptors)
         {
             services.AddSingleton(descriptors);
             services.AddSingleton<IRevitDocuments<SampleDocument>>(model);
             services.AddSingleton<IRevitElements<SampleDocument>>(elements);
+            services.AddSingleton<IRevitIdentifiers<SampleDocument>>(identifiers);
             services.AddSingleton<IRevitObjects<SampleDocument>>(model);
             services.AddSingleton<IRevitParameters>(new FakeRevitParameters(model));
             services.AddSingleton<IRevitValues>(model);

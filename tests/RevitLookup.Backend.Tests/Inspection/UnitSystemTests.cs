@@ -35,8 +35,8 @@ internal sealed class UnitSystemTests : IDisposable
         var wall = _client.Document.Add(new SampleWall { Id = 42 });
         wall.Parameters.Add(new SampleParameter("Length", new SampleLength(10)));
         _client.Document.Add(new SampleWallType { Id = 7, Layers = { new SampleLayer("Brick", 0.5) } });
-        _client.Model.PathStarts["Height"] = new SampleLength(10);
-        _client.Model.PathStarts["Box"] = new SampleBox();
+        _client.Identifiers.Objects["Height"] = new SampleLength(10);
+        _client.Identifiers.Objects["Box"] = new SampleBox();
     }
 
     public void Dispose()

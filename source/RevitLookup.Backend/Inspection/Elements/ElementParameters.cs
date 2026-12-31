@@ -27,7 +27,7 @@ namespace RevitLookup.Backend.Inspection.Elements;
 /// <typeparam name="TDocument">The type of a document.</typeparam>
 /// <param name="parameters">The parameters of the elements.</param>
 /// <param name="elements">The elements of the documents.</param>
-/// <param name="objects">The finder of the objects of Revit.</param>
+/// <param name="objects">The objects of Revit.</param>
 /// <param name="units">The units of Revit.</param>
 /// <remarks>Only the Revit thread calls the methods.</remarks>
 internal sealed class ElementParameters<TDocument>(IRevitParameters parameters, IRevitElements<TDocument> elements, IRevitObjects<TDocument> objects, IRevitUnits<TDocument> units) where TDocument : class

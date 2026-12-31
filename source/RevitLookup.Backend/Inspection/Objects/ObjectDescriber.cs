@@ -32,7 +32,7 @@ namespace RevitLookup.Backend.Inspection.Objects;
 /// <typeparam name="TDocument">The type of a document.</typeparam>
 /// <param name="objects">The open objects of the client.</param>
 /// <param name="documents">The documents of Revit.</param>
-/// <param name="revitObjects">The finder of the objects of Revit.</param>
+/// <param name="revitObjects">The objects of Revit.</param>
 /// <param name="elements">The elements of the documents.</param>
 /// <param name="previews">The drawings of the objects.</param>
 /// <remarks>Only the Revit thread calls the methods.</remarks>

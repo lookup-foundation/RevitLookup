@@ -38,14 +38,12 @@ internal sealed class RevitToolsTests : IDisposable
     private readonly InspectionClient _addin = new();
     private readonly AddinClient _client;
     private readonly RevitConfiguration _configuration = new() { Path = "Revit.ini", DefaultPath = "UserDataCache/Revit.ini", JournalPath = "Journals/journal.0042.txt" };
-    private readonly FakeRevitIdentifiers _identifiers;
     private readonly AddinServer _server;
 
     public RevitToolsTests()
     {
-        _identifiers = new FakeRevitIdentifiers(_addin.TimeProvider);
         var (addinStream, clientStream) = FullDuplexStream.CreatePair();
-        _server = AddinServer.Open(addinStream, new AddinContracts { Session = new FakeSession(), Tools = new RevitTools<SampleDocument>(_addin.Objects, _addin.Services.GetRequiredService<ObjectActions<SampleDocument>>(), _identifiers, _configuration) }, NullLogger.Instance);
+        _server = AddinServer.Open(addinStream, new AddinContracts { Session = new FakeSession(), Tools = new RevitTools<SampleDocument>(_addin.Objects, _addin.Services.GetRequiredService<ObjectActions<SampleDocument>>(), _addin.Identifiers, _configuration) }, NullLogger.Instance);
         _client = AddinClient.Open(clientStream, NullLogger.Instance);
     }
 
@@ -152,8 +150,8 @@ internal sealed class RevitToolsTests : IDisposable
     public async Task ReadIdentifiers_RefusedLabel_ReturnsOtherLabels(CancellationToken cancellationToken)
     {
         // Arrange
-        _identifiers.Labels["ALL_MODEL_MARK"] = "Mark";
-        _identifiers.Labels["DOOR_NUMBER"] = "Mark";
+        _addin.Identifiers.Labels["ALL_MODEL_MARK"] = "Mark";
+        _addin.Identifiers.Labels["DOOR_NUMBER"] = "Mark";
 
         // Act
         var response = _client.Tools.ReadIdentifiersAsync(new ReadIdentifiersRequest { Class = "BuiltInParameter" }, cancellationToken);
@@ -180,7 +178,7 @@ internal sealed class RevitToolsTests : IDisposable
     public async Task ReadIdentifiers_SlowLabels_ReturnsRevitItsThread(CancellationToken cancellationToken)
     {
         // Arrange
-        _identifiers.ReadTime = TimeSpan.FromMilliseconds(40);
+        _addin.Identifiers.ReadTime = TimeSpan.FromMilliseconds(40);
 
         // Act
         var response = _client.Tools.ReadIdentifiersAsync(new ReadIdentifiersRequest { Class = "BuiltInParameter" }, cancellationToken);

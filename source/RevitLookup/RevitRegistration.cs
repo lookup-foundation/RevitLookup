@@ -39,7 +39,6 @@ using RevitLookup.Inspection.EntryPoints;
 using RevitLookup.Inspection.Identifiers;
 using RevitLookup.Inspection.Members;
 using RevitLookup.Inspection.Objects;
-using RevitLookup.Inspection.Paths;
 using RevitLookup.Inspection.Previews;
 using RevitLookup.Inspection.Values;
 using RevitLookup.Selection;
@@ -83,8 +82,7 @@ internal static class RevitRegistration
 
             services.AddSingleton<RevitUnits>();
             services.AddSingleton<IRevitUnits<Document>>(static provider => provider.GetRequiredService<RevitUnits>());
-            services.AddSingleton<RevitIdentifiers>();
-            services.AddSingleton<IRevitIdentifiers>(static provider => provider.GetRequiredService<RevitIdentifiers>());
+            services.AddSingleton<IRevitIdentifiers<Document>, RevitIdentifiers>();
             services.AddSingleton<RunningRevit>();
             services.AddSingleton<IRevitRegistries, RevitRegistries>();
             services.AddSingleton<DocumentLinks>();

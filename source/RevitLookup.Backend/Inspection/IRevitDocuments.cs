@@ -65,9 +65,9 @@ internal interface IRevitDocuments<TDocument> where TDocument : class
     bool IsOpen(TDocument document);
 
     /// <summary>
-    ///     Returns the document that the path of an object starts in.
+    ///     Finds the element that shows a linked document.
     /// </summary>
-    /// <param name="document">The document of the object.</param>
-    /// <returns>The document with the link for a linked document; otherwise, <paramref name="document" />.</returns>
-    TDocument GetHostDocument(TDocument document);
+    /// <param name="document">The document.</param>
+    /// <returns>The link in the active document, or in another open one. <see langword="null" /> if the document isn't linked or no element shows it.</returns>
+    DocumentLink<TDocument>? FindLink(TDocument document);
 }

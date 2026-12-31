@@ -32,13 +32,13 @@ namespace RevitLookup.Backend.Inspection.Values;
 ///     Converts the values of members to the values of the contract.
 /// </summary>
 /// <typeparam name="TDocument">The type of a document.</typeparam>
-/// <param name="revitObjects">The finder of the objects of Revit.</param>
+/// <param name="paths">The paths of the objects.</param>
 /// <param name="values">The reader of the values of the Revit types.</param>
 /// <param name="revitUnits">The units of Revit.</param>
 /// <param name="previews">The drawings of the objects.</param>
 /// <param name="composer">The reader of the objects.</param>
 /// <remarks>Only the Revit thread calls the methods.</remarks>
-internal sealed class ValueConverter<TDocument>(IRevitObjects<TDocument> revitObjects, IRevitValues values, IRevitUnits<TDocument> revitUnits, IRevitPreviews<TDocument> previews, ObjectComposer<TDocument> composer) where TDocument : class
+internal sealed class ValueConverter<TDocument>(ObjectPaths<TDocument> paths, IRevitValues values, IRevitUnits<TDocument> revitUnits, IRevitPreviews<TDocument> previews, ObjectComposer<TDocument> composer) where TDocument : class
 {
     /// <summary>
     ///     The number of the first items that a description of a collection contains.
@@ -278,7 +278,7 @@ internal sealed class ValueConverter<TDocument>(IRevitObjects<TDocument> revitOb
         {
             ObjectId = open.Invoke(source),
             Text = ValueText.Join(ValueText.Limit(source.Type.GetObjectName(value.Name, value.TypeName), format.MaxTextLength), quantity?.Text),
-            Identity = revitObjects.GetIdentity(source.Value, source.Document),
+            Identity = paths.GetIdentity(source.Value, source.Document),
             Quantity = quantity
         };
     }
