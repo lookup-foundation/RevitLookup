@@ -17,7 +17,7 @@ using RevitLookup.Contracts.Sessions;
 namespace RevitLookup.Testing.Sessions;
 
 /// <summary>
-///     Represents the session of an add-in in Revit 2027 with one open document.
+///     Represents the session of an add-in in Revit with one open document.
 /// </summary>
 internal sealed class FakeSession : ISession
 {
@@ -35,6 +35,11 @@ internal sealed class FakeSession : ISession
     /// </summary>
     public Exception? Failure { get; init; }
 
+    /// <summary>
+    ///     Gets the year in the name of the Revit version.
+    /// </summary>
+    public string RevitVersion { get; init; } = "2027";
+
     /// <inheritdoc />
     public Task<InitializeResult> InitializeAsync(InitializeRequest request, CancellationToken cancellationToken)
     {
@@ -47,7 +52,7 @@ internal sealed class FakeSession : ISession
         {
             ProtocolVersion = ProtocolVersion.Current,
             ProductVersion = ProductVersion.Current,
-            RevitVersion = "2027",
+            RevitVersion = RevitVersion,
             Language = "en-US",
             Capabilities = [RevitCapability.UserInterface],
             Documents = [new OpenDocument { Id = "d:1", Name = "Tower.rvt", IsActive = true }],
