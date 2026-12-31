@@ -15,6 +15,12 @@ internal sealed class KomacTool(ICommandContext command) : IKomac
     }
 
     /// <inheritdoc />
+    public Task<CommandResult> SyncForkAsync(KomacSyncForkOptions options, CommandExecutionOptions? executionOptions = null, CancellationToken cancellationToken = default)
+    {
+        return command.ExecuteCommandLineToolAsync(options, executionOptions, cancellationToken);
+    }
+
+    /// <inheritdoc />
     public Task<CommandResult> UpdateAsync(KomacUpdateOptions options, CommandExecutionOptions? executionOptions = null, CancellationToken cancellationToken = default)
     {
         return command.ExecuteCommandLineToolAsync(options, executionOptions, cancellationToken);

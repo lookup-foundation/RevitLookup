@@ -8,7 +8,6 @@ using ModularPipelines.Context;
 using ModularPipelines.FileSystem;
 using ModularPipelines.GitHub;
 using ModularPipelines.Options;
-using Octokit;
 
 namespace Build.Pipeline.Publishing;
 
@@ -30,8 +29,6 @@ public sealed partial class PublishWinGetModule(IOptions<PublishOptions> publish
     private const string KomacVersion = "v2.17.2";
 
     private const string PackageIdentifierPrefix = "LookupFoundation.RevitLookup";
-    private const string WinGetRepositoryName = "winget-pkgs";
-    private const string WinGetRepositoryBranch = "master";
 
     /// <inheritdoc />
     protected override void Configure(ModuleConfigurationBuilder module)
@@ -56,17 +53,39 @@ public sealed partial class PublishWinGetModule(IOptions<PublishOptions> publish
         var packagesResult = await context.GetModule<CreateInstallersModule>();
         var releaseUrl = $"https://github.com/{context.Tools.GitHub.RepositoryInfo.Identifier}/releases/download/{versioningResult.Value.Version}";
 
-        await SyncForkAsync(context, publishOptions.Value.WinGetToken!, cancellationToken);
-
         var toolFolder = FolderPath.CreateTemporaryFolder();
         try
         {
             var tool = await DownloadKomacAsync(context, toolFolder, cancellationToken);
+            await SyncForkAsync(context, tool, cancellationToken);
             await SubmitPackagesAsync(context, tool, packagesResult.Value, releaseUrl, cancellationToken);
         }
         finally
         {
             toolFolder.Delete();
+        }
+    }
+
+    /// <summary>
+    ///     Updates the fork of the WinGet account from the community repository.
+    /// </summary>
+    /// <remarks>If the update fails, the step writes a warning and submits the packages.</remarks>
+    private async Task SyncForkAsync(IModuleContext context, FilePath tool, CancellationToken cancellationToken)
+    {
+        var syncResult = await context.Tools.Komac.SyncForkAsync(
+            new KomacSyncForkOptions
+            {
+                Tool = tool.Path,
+                Token = publishOptions.Value.WinGetToken
+            },
+            new CommandExecutionOptions
+            {
+                ThrowOnNonZeroExitCode = false
+            }, cancellationToken);
+
+        if (syncResult.ExitCode != 0)
+        {
+            LogForkSyncFailed(context.Logger);
         }
     }
 
@@ -145,35 +164,8 @@ public sealed partial class PublishWinGetModule(IOptions<PublishOptions> publish
         }, cancellationToken);
     }
 
-    /// <summary>
-    ///     Updates the fork of the WinGet account from the community repository.
-    /// </summary>
-    private static async Task SyncForkAsync(IModuleContext context, string token, CancellationToken cancellationToken)
-    {
-        var client = new GitHubClient(new ProductHeaderValue("RevitLookup"))
-        {
-            Credentials = new Credentials(token)
-        };
-
-        var account = await client.User.Current();
-        var endpoint = new Uri($"repos/{account.Login}/{WinGetRepositoryName}/merge-upstream", UriKind.Relative);
-
-        try
-        {
-            await client.Connection.Post(endpoint, new { branch = WinGetRepositoryBranch }, AcceptHeaders.StableVersionJson, cancellationToken);
-            LogForkSynced(context.Logger, account.Login);
-        }
-        catch (ApiException exception)
-        {
-            LogForkSyncFailed(context.Logger, exception, account.Login);
-        }
-    }
-
-    [LoggerMessage(LogLevel.Information, "Synced the {Owner}/" + WinGetRepositoryName + " fork with its upstream")]
-    private static partial void LogForkSynced(ILogger logger, string owner);
-
-    [LoggerMessage(LogLevel.Warning, "Failed to sync the {Owner}/" + WinGetRepositoryName + " fork. Komac reports an outdated fork as a missing CreateRef permission")]
-    private static partial void LogForkSyncFailed(ILogger logger, Exception exception, string owner);
+    [LoggerMessage(LogLevel.Warning, "Failed to sync the fork of the WinGet community repository. Komac reports an outdated fork as a missing CreateRef permission")]
+    private static partial void LogForkSyncFailed(ILogger logger);
 
     [LoggerMessage(LogLevel.Warning, "The package {PackageIdentifier} is not registered in WinGet and is skipped; a person submits its first version")]
     private static partial void LogPackageNotRegistered(ILogger logger, string packageIdentifier);
