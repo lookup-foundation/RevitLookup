@@ -73,7 +73,6 @@ public static class PackageLayout
                 }
             };
 
-            // A wildcard adds every directory of the content, including one whose files the file set excludes.
             project.ResolveWildCards(pruneEmptyDirectories: true);
 
             project.ShareLauncher(scope);

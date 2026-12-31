@@ -100,7 +100,6 @@ internal sealed partial class UpdateInstaller(UpdaterCommandLine commandLine, IS
         }
         catch (ArgumentException)
         {
-            // The process already ended
             return true;
         }
     }
