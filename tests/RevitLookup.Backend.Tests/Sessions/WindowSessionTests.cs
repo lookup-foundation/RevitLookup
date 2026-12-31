@@ -20,6 +20,7 @@ using RevitLookup.Backend.Tests.Inspection.Model;
 using RevitLookup.Contracts.Connections;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Sessions;
+using RevitLookup.Testing.Sessions;
 
 namespace RevitLookup.Backend.Tests.Sessions;
 

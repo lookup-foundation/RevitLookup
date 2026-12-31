@@ -22,6 +22,7 @@ using Microsoft.Extensions.Time.Testing;
 using RevitLookup.Desktop.Reference;
 using RevitLookup.Desktop.Sections;
 using RevitLookup.Desktop.Tests.Menus;
+using RevitLookup.Testing.Timing;
 using TUnit.Assertions.Enums;
 using TUnit.Core.Executors;
 
@@ -286,7 +287,7 @@ internal sealed class IdentifierTableTests
         var lifetime = desktop.GetService<IHostApplicationLifetime>();
         var catalog = desktop.GetService<IdentifierCatalog>();
         desktop.CloseRevit();
-        await ConnectedDesktop.WaitAsync(() => lifetime.ApplicationStopping.IsCancellationRequested, cancellationToken);
+        await Polling.WaitUntilAsync(() => lifetime.ApplicationStopping.IsCancellationRequested, cancellationToken);
 
         // Act
         await catalog.LoadAsync();

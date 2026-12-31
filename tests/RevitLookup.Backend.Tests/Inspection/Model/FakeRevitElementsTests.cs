@@ -14,6 +14,7 @@
 
 using Microsoft.Extensions.Time.Testing;
 using RevitLookup.Backend.Inspection.Elements;
+using RevitLookup.Testing.Contracts;
 
 namespace RevitLookup.Backend.Tests.Inspection.Model;
 

@@ -19,7 +19,6 @@ namespace RevitLookup.Descriptors.Appearance;
 /// <summary>
 ///     Contains the names of the known colors.
 /// </summary>
-/// <remarks>The names come from <see href="https://github.com/microsoft/PowerToys/blob/main/src/modules/colorPicker/ColorPickerUI/Helpers/ColorRepresentationHelper.cs">the color picker of PowerToys</see>.</remarks>
 internal static class KnownColors
 {
     private static readonly (int Rgb, string Name)[] Colors =

@@ -15,11 +15,14 @@
 using System.Diagnostics;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Logging.Testing;
 using Microsoft.Extensions.Time.Testing;
 using RevitLookup.Contracts.Background;
 using RevitLookup.Playground.Revit;
 using RevitLookup.Playground.Revit.Model.Elements;
 using RevitLookup.ServiceDefaults.Folders;
+using RevitLookup.Testing.Sessions;
+using RevitLookup.Testing.Timing;
 using TUnit.Assertions.Enums;
 
 namespace RevitLookup.Cli.Tests.Background;
@@ -39,7 +42,7 @@ internal sealed class SessionRegistrationTests
 
         // Act
         await KillAsync(firstProcessId, cancellationToken);
-        await TestTable.WaitAsync(() => IsRestarted(revit, firstProcessId), cancellationToken);
+        await Polling.WaitUntilAsync(() => IsRestarted(revit, firstProcessId), cancellationToken);
         await TestTable.WaitForSessionsAsync(revitVersion, sessions =>
         {
             _timeProvider.Advance(TimeSpan.FromSeconds(5));
@@ -56,16 +59,16 @@ internal sealed class SessionRegistrationTests
     public async Task Run_ThirdFailure_ConnectsOnlyToRunningProcess(CancellationToken cancellationToken)
     {
         // Arrange
-        var logger = new RecordingLogger();
+        var logger = new FakeLogger();
         var revitVersion = TestTable.CreateVersion();
         using var revit = new TestRevit(revitVersion, processId: 100, "RevitLookup.Missing", _timeProvider, logger);
 
         // Act
-        await TestTable.WaitAsync(() =>
+        await Polling.WaitUntilAsync(() =>
         {
             _timeProvider.Advance(TimeSpan.FromSeconds(5));
 
-            return logger.Levels.Contains(LogLevel.Error);
+            return logger.Collector.GetSnapshot().Any(static record => record.Level is LogLevel.Error);
         }, cancellationToken);
 
         using var table = new TestTable(revitVersion: revitVersion);
@@ -77,7 +80,7 @@ internal sealed class SessionRegistrationTests
         }, cancellationToken);
 
         // Assert
-        await Assert.That(logger.Levels).IsEquivalentTo([LogLevel.Warning, LogLevel.Warning, LogLevel.Warning, LogLevel.Error], CollectionOrdering.Matching);
+        await Assert.That(logger.Collector.GetSnapshot().Select(static record => record.Level)).IsEquivalentTo([LogLevel.Warning, LogLevel.Warning, LogLevel.Warning, LogLevel.Error], CollectionOrdering.Matching);
     }
 
     [Test]
@@ -85,7 +88,7 @@ internal sealed class SessionRegistrationTests
     {
         // Arrange
         var revitVersion = TestTable.CreateVersion();
-        var logger = new RecordingLogger();
+        var logger = new FakeLogger();
         await using var background = new TestBackground(revitVersion, new IncompatibleTable("2.0", "2028.0.0"));
 
         // Act
@@ -93,19 +96,19 @@ internal sealed class SessionRegistrationTests
         await revit.Completion.WaitAsync(cancellationToken);
 
         // Assert
-        await Assert.That(logger.Levels).IsEquivalentTo([LogLevel.Error]);
+        await Assert.That(logger.Collector.GetSnapshot().Select(static record => record.Level)).IsEquivalentTo([LogLevel.Error]);
     }
 
     [Test]
     public async Task Run_CancellationBetweenAttempts_Ends(CancellationToken cancellationToken)
     {
         // Arrange
-        var logger = new RecordingLogger();
+        var logger = new FakeLogger();
         using var addin = new EmulatedAddin(EmulatedAddin.RevitVersions[^1], ModelSize.Medium, TimeProvider.System, NullLoggerFactory.Instance);
         using var registration = new SessionRegistration("RevitLookup.Missing", ProductFolderOptions.DefaultName, new TestSession(addin.Session, TestTable.CreateVersion()), addin.CreateCommandContracts, _timeProvider, logger);
         using var stop = new CancellationTokenSource();
         var completion = registration.RunAsync(stop.Token);
-        await TestTable.WaitAsync(() => logger.Levels.Contains(LogLevel.Warning), cancellationToken);
+        await Polling.WaitUntilAsync(() => logger.Collector.GetSnapshot().Any(static record => record.Level is LogLevel.Warning), cancellationToken);
 
         // Act
         await stop.CancelAsync();

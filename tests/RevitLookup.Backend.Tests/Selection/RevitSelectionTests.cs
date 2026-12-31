@@ -254,12 +254,7 @@ internal sealed class RevitSelectionTests : IDisposable
         // Act
         var response = _selection.PickAsync(new PickObjectRequest { PickKind = PickKind.Face }, cancellationToken);
         _window.Pick.SetResult(new InspectedSource<SampleDocument>(layer, _client.Document, "201.GetGeometryObjectFromReference()"));
-
-        while (!_client.RevitThread.HasPostedAction)
-        {
-            await Task.Delay(TimeSpan.FromMilliseconds(1), cancellationToken);
-        }
-
+        await _client.RevitThread.WaitForPostAsync(cancellationToken);
         var result = await _client.CompleteAsync(response);
         var description = await _client.SendAsync(inspection => inspection.DescribeAsync(new DescribeObjectsRequest { ObjectIds = [result.ObjectId!] }, cancellationToken));
 

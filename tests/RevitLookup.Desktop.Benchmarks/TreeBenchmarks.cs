@@ -24,7 +24,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging.Abstractions;
 using RevitLookup.Desktop.Explorer;
 using RevitLookup.Desktop.Sections;
-using RevitLookup.Desktop.Tests;
+using RevitLookup.Desktop.Testing.Headless;
 using RevitLookup.Playground.Revit;
 using RevitLookup.Playground.Revit.Model.Elements;
 

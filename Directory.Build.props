@@ -12,6 +12,11 @@
         <SuppressTfmSupportBuildWarnings>true</SuppressTfmSupportBuildWarnings>
     </PropertyGroup>
 
+    <PropertyGroup>
+        <Environment Condition="'$(Environment)' == ''">Development</Environment>
+        <DefineConstants>$(DefineConstants);ENVIRONMENT_$(Environment.ToUpperInvariant())</DefineConstants>
+    </PropertyGroup>
+
     <!-- Polyfill configuration -->
     <PropertyGroup>
         <PolyArgumentExceptions>true</PolyArgumentExceptions>

@@ -14,12 +14,15 @@
 
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Logging.Testing;
 using Nerdbank.Streams;
 using RevitLookup.Contracts.Connections;
 using RevitLookup.Contracts.Errors;
 using RevitLookup.Contracts.Scripts;
 using RevitLookup.Contracts.Search;
 using RevitLookup.Contracts.Sessions;
+using RevitLookup.Testing.Sessions;
+using RevitLookup.Testing.Threading;
 using StreamJsonRpc;
 using TUnit.Assertions.Enums;
 
@@ -88,7 +91,7 @@ internal sealed class AddinConnectionTests
     {
         // Arrange
         const string message = "Revit is closing during the handshake.";
-        var logger = new RecordingLogger();
+        var logger = new FakeLogger();
 
         // Act
         var exceptions = await UnobservedExceptions.CollectAsync(message, async () =>
@@ -104,7 +107,7 @@ internal sealed class AddinConnectionTests
         using (Assert.Multiple())
         {
             await Assert.That(exceptions).IsEmpty();
-            await Assert.That(logger.Messages.Where(entry => entry.Contains(message))).HasSingleItem().Because("the log of the connection contains the exception");
+            await Assert.That(logger.Collector.GetSnapshot().Where(record => record.Message.Contains(message))).HasSingleItem().Because("the log of the connection contains the exception");
         }
     }
 
@@ -113,7 +116,7 @@ internal sealed class AddinConnectionTests
     {
         // Arrange
         const string message = "The window process ended during the notification.";
-        var logger = new RecordingLogger();
+        var logger = new FakeLogger();
 
         // Act
         var exceptions = await UnobservedExceptions.CollectAsync(message, () =>
@@ -132,7 +135,7 @@ internal sealed class AddinConnectionTests
         using (Assert.Multiple())
         {
             await Assert.That(exceptions).IsEmpty();
-            await Assert.That(logger.Messages.Where(entry => entry.Contains(message))).IsNotEmpty().Because("the log of the connection contains the exception");
+            await Assert.That(logger.Collector.GetSnapshot().Where(record => record.Message.Contains(message))).IsNotEmpty().Because("the log of the connection contains the exception");
         }
     }
 

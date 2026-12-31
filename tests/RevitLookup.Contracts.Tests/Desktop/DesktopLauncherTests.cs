@@ -18,8 +18,9 @@ using RevitLookup.Contracts.Connections;
 using RevitLookup.Contracts.Desktop;
 using RevitLookup.Contracts.Errors;
 using RevitLookup.Contracts.Processes;
-using RevitLookup.Contracts.Tests.Connections;
 using RevitLookup.ServiceDefaults.Folders;
+using RevitLookup.Testing.Folders;
+using RevitLookup.Testing.Sessions;
 
 namespace RevitLookup.Contracts.Tests.Desktop;
 

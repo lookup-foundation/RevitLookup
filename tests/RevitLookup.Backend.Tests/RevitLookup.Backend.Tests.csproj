@@ -8,7 +8,6 @@
 
     <ItemGroup>
         <Compile Remove="Scripts\**" Condition="'$(TargetFramework)' == 'net48'"/>
-        <Compile Include="..\RevitLookup.Contracts.Tests\Scripts\CompiledScript.cs" LinkBase="Scripts" Condition="'$(TargetFramework)' != 'net48'"/>
     </ItemGroup>
 
     <ItemGroup>
@@ -16,7 +15,6 @@
     </ItemGroup>
 
     <ItemGroup>
-        <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Condition="'$(TargetFramework)' != 'net48'"/>
         <PackageReference Include="Microsoft.Extensions.DependencyInjection"/>
         <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing"/>
         <PackageReference Include="TUnit"/>
@@ -36,6 +34,7 @@
 
     <ItemGroup>
         <ProjectReference Include="..\..\source\RevitLookup.Backend\RevitLookup.Backend.csproj"/>
+        <ProjectReference Include="..\RevitLookup.Testing\RevitLookup.Testing.csproj"/>
     </ItemGroup>
 
 </Project>

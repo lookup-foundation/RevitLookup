@@ -23,6 +23,7 @@ using RevitLookup.Desktop.Tests.Explorer;
 using RevitLookup.Desktop.Windows;
 using RevitLookup.Playground.Revit.Editing;
 using RevitLookup.Playground.Revit.Model.Elements;
+using RevitLookup.Testing.Timing;
 using TUnit.Core.Executors;
 
 namespace RevitLookup.Desktop.Tests.Inspector;
@@ -201,11 +202,11 @@ internal sealed class InspectorFailureTests
         await window.WaitForMembersAsync(cancellationToken);
         var step = window.Inspector.CurrentStep!;
         desktop.CloseRevit();
-        await ConnectedDesktop.WaitAsync(() => desktop.GetService<IHostApplicationLifetime>().ApplicationStopping.IsCancellationRequested, cancellationToken);
+        await Polling.WaitUntilAsync(() => desktop.GetService<IHostApplicationLifetime>().ApplicationStopping.IsCancellationRequested, cancellationToken);
 
         // Act
         step.Refresh();
-        await ConnectedDesktop.WaitAsync(() => !step.IsLoading, cancellationToken);
+        await Polling.WaitUntilAsync(() => !step.IsLoading, cancellationToken);
 
         // Assert
         await Assert.That(step.Failure).IsNull();

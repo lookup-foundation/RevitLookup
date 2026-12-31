@@ -26,6 +26,7 @@ using RevitLookup.Contracts.Updates.Installation;
 using RevitLookup.Playground.GitHub.Releases;
 using RevitLookup.ServiceDefaults;
 using RevitLookup.ServiceDefaults.Folders;
+using RevitLookup.Testing.Timing;
 
 namespace RevitLookup.Cli.Tests;
 
@@ -108,7 +109,7 @@ internal sealed class TestTable : IDisposable
     /// </returns>
     public async Task<TestRevit> OpenRevitAsync(int processId, CancellationToken cancellationToken, int? year = null, TimeProvider? revitClock = null)
     {
-        await WaitAsync(() => BackgroundInstance.Exists(BackgroundPipeName.Create(RevitVersion)), cancellationToken);
+        await Polling.WaitUntilAsync(() => BackgroundInstance.Exists(BackgroundPipeName.Create(RevitVersion)), cancellationToken);
 
         var revit = new TestRevit(RevitVersion, processId, CliExecutable.Path, TimeProvider, NullLogger.Instance, year, revitClock);
         _openRevits.Add(revit);
@@ -161,18 +162,7 @@ internal sealed class TestTable : IDisposable
     {
         var connector = new RevitConnector(() => [revitVersion], System.TimeProvider.System);
 
-        return WaitAsync(async () => isExpected((await connector.GetSessionsAsync(selectedVersion: null, cancellationToken))[0].Sessions), cancellationToken);
-    }
-
-    /// <summary>
-    ///     Waits until a condition is met.
-    /// </summary>
-    /// <param name="isMet">The function that checks the condition.</param>
-    /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
-    /// <returns>A task that represents the asynchronous wait.</returns>
-    public static Task WaitAsync(Func<bool> isMet, CancellationToken cancellationToken)
-    {
-        return WaitAsync(() => Task.FromResult(isMet()), cancellationToken);
+        return Polling.WaitUntilAsync(async () => isExpected((await connector.GetSessionsAsync(selectedVersion: null, cancellationToken))[0].Sessions), cancellationToken);
     }
 
     /// <summary>
@@ -241,14 +231,6 @@ internal sealed class TestTable : IDisposable
         catch (OperationCanceledException)
         {
             // The test ends before the start of the host
-        }
-    }
-
-    private static async Task WaitAsync(Func<Task<bool>> isMet, CancellationToken cancellationToken)
-    {
-        while (!await isMet())
-        {
-            await Task.Delay(TimeSpan.FromMilliseconds(1), cancellationToken);
         }
     }
 }

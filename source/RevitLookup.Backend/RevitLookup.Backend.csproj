@@ -24,10 +24,11 @@
         <InternalsVisibleTo Include="RevitLookup.Backend.Benchmarks"/>
         <InternalsVisibleTo Include="RevitLookup.Backend.Tests"/>
         <InternalsVisibleTo Include="RevitLookup.Descriptors.Tests"/>
-        <InternalsVisibleTo Include="RevitLookup.Desktop.Benchmarks"/>
+        <InternalsVisibleTo Include="RevitLookup.Desktop.Testing"/>
         <InternalsVisibleTo Include="RevitLookup.Desktop.Tests"/>
         <InternalsVisibleTo Include="RevitLookup.Playground.Revit"/>
         <InternalsVisibleTo Include="RevitLookup.Playground.Tests"/>
+        <InternalsVisibleTo Include="RevitLookup.Testing"/>
     </ItemGroup>
 
 </Project>

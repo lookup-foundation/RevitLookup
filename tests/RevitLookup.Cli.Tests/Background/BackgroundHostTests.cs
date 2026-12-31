@@ -25,6 +25,7 @@ using RevitLookup.Contracts.Updates;
 using RevitLookup.Contracts.Updates.Installation;
 using RevitLookup.Contracts.Updates.Releases;
 using RevitLookup.ServiceDefaults.Folders;
+using RevitLookup.Testing.Timing;
 
 namespace RevitLookup.Cli.Tests.Background;
 
@@ -109,7 +110,7 @@ internal sealed class BackgroundHostTests
         // Act
         var isEndedWithConnection = table.EndsWithin(TimeSpan.FromMinutes(10));
         revit.Dispose();
-        await TestTable.WaitAsync(() => table.EndsWithin(TimeSpan.FromMinutes(5)), cancellationToken);
+        await Polling.WaitUntilAsync(() => table.EndsWithin(TimeSpan.FromMinutes(5)), cancellationToken);
 
         // Assert
         await Assert.That(isEndedWithConnection).IsFalse();

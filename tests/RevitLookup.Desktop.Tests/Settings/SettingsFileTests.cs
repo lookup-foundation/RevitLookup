@@ -18,6 +18,7 @@ using RevitLookup.Desktop.Appearance;
 using RevitLookup.Desktop.Events;
 using RevitLookup.Desktop.Settings;
 using RevitLookup.Desktop.Settings.General;
+using RevitLookup.Testing.Timing;
 using TUnit.Core.Executors;
 
 namespace RevitLookup.Desktop.Tests.Settings;
@@ -157,7 +158,7 @@ internal sealed class SettingsFileTests
         // Act
         await File.WriteAllTextAsync(temporaryPath, """{ "theme": "dark", "isAboveRevit": false }""", cancellationToken);
         File.Move(temporaryPath, GetPath(desktop, "2027"), overwrite: true);
-        await ConnectedDesktop.WaitAsync(() => window.ActualThemeVariant == ThemeVariant.Dark, cancellationToken);
+        await Polling.WaitUntilAsync(() => window.ActualThemeVariant == ThemeVariant.Dark, cancellationToken);
 
         // Assert
         await Assert.That(desktop.GetService<SettingsFile<GeneralSettings>>().Current).IsEqualTo(new GeneralSettings { Theme = WindowTheme.Dark, IsAboveRevit = false });
@@ -176,9 +177,9 @@ internal sealed class SettingsFileTests
 
         // Act
         settings.Update(current => current.Select(["Saving"], isSelected: false));
-        await ConnectedDesktop.WaitAsync(() => otherSettings.Current.ExcludedEvents.Contains("Saving"), cancellationToken);
+        await Polling.WaitUntilAsync(() => otherSettings.Current.ExcludedEvents.Contains("Saving"), cancellationToken);
         otherSettings.Update(current => current.Select(["Saved"], isSelected: false));
-        await ConnectedDesktop.WaitAsync(() => settings.Current.ExcludedEvents.Contains("Saved"), cancellationToken);
+        await Polling.WaitUntilAsync(() => settings.Current.ExcludedEvents.Contains("Saved"), cancellationToken);
 
         // Assert
         await Assert.That(changeCount).IsEqualTo(2).Because("the first change is the one of this process and the second change is the one of the other process");
@@ -193,7 +194,7 @@ internal sealed class SettingsFileTests
 
         // Act
         WriteFile(desktop, "{ damaged");
-        await ConnectedDesktop.WaitAsync(() => desktop.ReadLog().Contains($"Settings {GetPath(desktop, "2027")} could not be read after a change; the previous values apply"), cancellationToken);
+        await Polling.WaitUntilAsync(() => desktop.ReadLog().Contains($"Settings {GetPath(desktop, "2027")} could not be read after a change; the previous values apply"), cancellationToken);
 
         // Assert
         await Assert.That(window.ActualThemeVariant).IsEqualTo(ThemeVariant.Dark);

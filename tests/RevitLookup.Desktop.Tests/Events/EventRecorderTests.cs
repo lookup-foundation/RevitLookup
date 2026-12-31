@@ -21,6 +21,7 @@ using RevitLookup.Desktop.Windows.BottomPanel;
 using RevitLookup.Playground.Revit.Editing;
 using RevitLookup.Playground.Revit.Events;
 using RevitLookup.Playground.Revit.Model.Elements;
+using RevitLookup.Testing.Timing;
 using TUnit.Assertions.Enums;
 using TUnit.Core.Executors;
 
@@ -294,7 +295,7 @@ internal sealed class EventRecorderTests
         desktop.CloseRevit();
 
         // Assert
-        await ConnectedDesktop.WaitAsync(() => desktop.Addin.Events.SubscribedNames.Count == 0, cancellationToken);
+        await Polling.WaitUntilAsync(() => desktop.Addin.Events.SubscribedNames.Count == 0, cancellationToken);
     }
 
     private static void RaiseIdling(ConnectedDesktop desktop, int count)

@@ -24,6 +24,7 @@ using Microsoft.Extensions.Hosting;
 using RevitLookup.Desktop.RevitIni;
 using RevitLookup.Desktop.Sections;
 using RevitLookup.Desktop.Windows;
+using RevitLookup.Testing.Timing;
 using TUnit.Assertions.Enums;
 using TUnit.Core.Executors;
 
@@ -484,7 +485,7 @@ internal sealed class RevitIniViewTests
         GetViewModel(window).SearchText = "Color";
         window.FindVisible<DataGrid>().Single().Focus();
         window.Press(PhysicalKey.Enter, RawInputModifiers.Shift);
-        await ConnectedDesktop.WaitAsync(() => desktop.Windows is [_, { IsVisible: true }], cancellationToken);
+        await Polling.WaitUntilAsync(() => desktop.Windows is [_, { IsVisible: true }], cancellationToken);
         ConnectedDesktop.Settle();
         var secondWindow = desktop.Windows[1];
 
@@ -529,7 +530,7 @@ internal sealed class RevitIniViewTests
         var lifetime = desktop.GetService<IHostApplicationLifetime>();
         var viewModel = desktop.GetService<RevitIniViewModel>();
         desktop.CloseRevit();
-        await ConnectedDesktop.WaitAsync(() => lifetime.ApplicationStopping.IsCancellationRequested, cancellationToken);
+        await Polling.WaitUntilAsync(() => lifetime.ApplicationStopping.IsCancellationRequested, cancellationToken);
 
         // Act
         await viewModel.RefreshCommand.ExecuteAsync(null);
@@ -543,7 +544,7 @@ internal sealed class RevitIniViewTests
         var window = await desktop.RequestWindowAsync(cancellationToken);
         window.Resize(1200, 800);
         window.Open(Section.RevitIni);
-        await ConnectedDesktop.WaitAsync(() => window.FindVisible<DataGridRow>().Any(), cancellationToken);
+        await Polling.WaitUntilAsync(() => window.FindVisible<DataGridRow>().Any(), cancellationToken);
 
         return window;
     }

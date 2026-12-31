@@ -21,6 +21,7 @@ using RevitLookup.Cli.Tests.Mcp;
 using RevitLookup.Cli.Tests.Scripts;
 using RevitLookup.Contracts.Background;
 using RevitLookup.Contracts.Sessions;
+using RevitLookup.Testing.Timing;
 
 namespace RevitLookup.Cli.Tests.Sessions;
 
@@ -161,7 +162,7 @@ internal sealed class RevitConnectorTests
         // Act
         var call = agent.CallForTextsAsync("sessions", "{}", cancellationToken);
         await background.Served.WaitAsync(cancellationToken);
-        await TestTable.WaitAsync(() =>
+        await Polling.WaitUntilAsync(() =>
         {
             timeProvider.Advance(TimeSpan.FromSeconds(10));
 

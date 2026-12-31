@@ -16,6 +16,7 @@
 using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Contracts.Scripts;
 using RevitLookup.Contracts.Scripts.Execution;
+using RevitLookup.Testing.Scripts;
 using TUnit.Assertions.Enums;
 
 namespace RevitLookup.Contracts.Tests.Scripts;

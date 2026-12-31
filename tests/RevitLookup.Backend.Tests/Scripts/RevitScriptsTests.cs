@@ -18,7 +18,7 @@ using RevitLookup.Backend.Tests.Inspection;
 using RevitLookup.Backend.Tests.Inspection.Model;
 using RevitLookup.Contracts.Errors;
 using RevitLookup.Contracts.Scripts;
-using RevitLookup.Contracts.Tests.Scripts;
+using RevitLookup.Testing.Scripts;
 using TUnit.Assertions.Enums;
 
 namespace RevitLookup.Backend.Tests.Scripts;

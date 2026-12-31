@@ -24,6 +24,8 @@ using RevitLookup.Contracts.Errors;
 using RevitLookup.Contracts.Events;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Sessions;
+using RevitLookup.Testing.Sessions;
+using RevitLookup.Testing.Timing;
 using TUnit.Assertions.Enums;
 
 namespace RevitLookup.Backend.Tests.Events;
@@ -221,14 +223,14 @@ internal sealed class RevitEventsTests : IDisposable
         using var server = AddinServer.Open(addinStream, new AddinContracts { Session = new FakeSession(), Events = _events, Owner = _events }, NullLogger.Instance);
         using var client = AddinClient.Open(clientStream, NullLogger.Instance);
         var request = client.Events.SubscribeAsync(new SubscribeRequest { Names = [DocumentChanged, Idling] }, cancellationToken);
-        await WaitForPostAsync(cancellationToken);
+        await _client.RevitThread.WaitForPostAsync(cancellationToken);
         _client.RevitThread.RunAll();
         await request;
         var handlerCount = _senders.Application.HandlerCount;
 
         // Act
         client.Dispose();
-        await WaitForPostAsync(cancellationToken);
+        await _client.RevitThread.WaitForPostAsync(cancellationToken);
         _senders.Application.Idle();
         _client.RevitThread.RunAll();
 
@@ -255,12 +257,13 @@ internal sealed class RevitEventsTests : IDisposable
         var handlerCountDuringDialog = _senders.Application.HandlerCount;
         _client.RevitThread.IsRefusing = false;
 
-        while (_senders.Application.HandlerCount > 0)
+        await Polling.WaitUntilAsync(() =>
         {
             _client.TimeProvider.Advance(TimeSpan.FromSeconds(1));
             _client.RevitThread.RunAll();
-            await Task.Delay(TimeSpan.FromMilliseconds(1), cancellationToken);
-        }
+
+            return _senders.Application.HandlerCount == 0;
+        }, cancellationToken);
 
         // Assert
         await Assert.That(handlerCountDuringDialog).IsEqualTo(1);
@@ -290,13 +293,5 @@ internal sealed class RevitEventsTests : IDisposable
         var request = _events.SubscribeAsync(new SubscribeRequest { Names = names }, cancellationToken);
         _client.RevitThread.RunAll();
         await request;
-    }
-
-    private async Task WaitForPostAsync(CancellationToken cancellationToken)
-    {
-        while (!_client.RevitThread.HasPostedAction)
-        {
-            await Task.Delay(TimeSpan.FromMilliseconds(1), cancellationToken);
-        }
     }
 }

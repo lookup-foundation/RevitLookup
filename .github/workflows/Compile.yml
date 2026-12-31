@@ -3,8 +3,13 @@ name: Compile solution
 on:
   push:
     branches:
-      - '**'
+      - develop
+      - main
   pull_request:
+
+concurrency:
+  group: compile-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
 
 permissions:
   contents: read

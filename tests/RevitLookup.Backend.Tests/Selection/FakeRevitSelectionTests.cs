@@ -15,6 +15,7 @@
 using RevitLookup.Backend.Inspection.Objects;
 using RevitLookup.Backend.Selection;
 using RevitLookup.Backend.Tests.Inspection.Model;
+using RevitLookup.Testing.Contracts;
 
 namespace RevitLookup.Backend.Tests.Selection;
 

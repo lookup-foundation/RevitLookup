@@ -16,12 +16,13 @@ using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Contracts.Inspection.Previews;
 using RevitLookup.Contracts.Inspection.Values;
-using RevitLookup.Contracts.Tests;
 using RevitLookup.Desktop.Inspector;
 using RevitLookup.Desktop.Sessions;
 using RevitLookup.Desktop.Settings;
 using RevitLookup.Desktop.Settings.General;
 using RevitLookup.Desktop.Tests.Inspector;
+using RevitLookup.Testing.Threading;
+using RevitLookup.Testing.Timing;
 using TUnit.Core.Executors;
 
 namespace RevitLookup.Desktop.Tests.Sessions;
@@ -108,10 +109,10 @@ internal sealed class ObjectDescriptionsTests
 
         // Act
         cancellation.Cancel();
-        await ConnectedDesktop.WaitAsync(() => readings.All(reading => reading.IsCanceled), cancellationToken);
+        await Polling.WaitUntilAsync(() => readings.All(reading => reading.IsCanceled), cancellationToken);
 
         // Assert
-        await ConnectedDesktop.WaitAsync(() => desktop.Requests.Count("$/cancelRequest") > previousCount, cancellationToken);
+        await Polling.WaitUntilAsync(() => desktop.Requests.Count("$/cancelRequest") > previousCount, cancellationToken);
     }
 
     [Test]

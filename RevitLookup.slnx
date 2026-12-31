@@ -112,6 +112,186 @@
       <BuildType Solution="Release.R27|*" Project="Release"/>
     </Project>
   </Folder>
+  <Folder Name="/Platform/">
+    <Project Path="source/RevitLookup.Contracts/RevitLookup.Contracts.csproj">
+      <BuildType Solution="Debug.R21|*" Project="Debug"/>
+      <BuildType Solution="Debug.R22|*" Project="Debug"/>
+      <BuildType Solution="Debug.R23|*" Project="Debug"/>
+      <BuildType Solution="Debug.R24|*" Project="Debug"/>
+      <BuildType Solution="Debug.R25|*" Project="Debug"/>
+      <BuildType Solution="Debug.R26|*" Project="Debug"/>
+      <BuildType Solution="Debug.R27|*" Project="Debug"/>
+      <BuildType Solution="Release.R21|*" Project="Release"/>
+      <BuildType Solution="Release.R22|*" Project="Release"/>
+      <BuildType Solution="Release.R23|*" Project="Release"/>
+      <BuildType Solution="Release.R24|*" Project="Release"/>
+      <BuildType Solution="Release.R25|*" Project="Release"/>
+      <BuildType Solution="Release.R26|*" Project="Release"/>
+      <BuildType Solution="Release.R27|*" Project="Release"/>
+    </Project>
+    <Project Path="source/RevitLookup.ServiceDefaults/RevitLookup.ServiceDefaults.csproj">
+      <BuildType Solution="Debug.R21|*" Project="Debug"/>
+      <BuildType Solution="Debug.R22|*" Project="Debug"/>
+      <BuildType Solution="Debug.R23|*" Project="Debug"/>
+      <BuildType Solution="Debug.R24|*" Project="Debug"/>
+      <BuildType Solution="Debug.R25|*" Project="Debug"/>
+      <BuildType Solution="Debug.R26|*" Project="Debug"/>
+      <BuildType Solution="Debug.R27|*" Project="Debug"/>
+      <BuildType Solution="Release.R21|*" Project="Release"/>
+      <BuildType Solution="Release.R22|*" Project="Release"/>
+      <BuildType Solution="Release.R23|*" Project="Release"/>
+      <BuildType Solution="Release.R24|*" Project="Release"/>
+      <BuildType Solution="Release.R25|*" Project="Release"/>
+      <BuildType Solution="Release.R26|*" Project="Release"/>
+      <BuildType Solution="Release.R27|*" Project="Release"/>
+    </Project>
+  </Folder>
+  <Folder Name="/Revit/">
+    <Project Path="source/RevitLookup/RevitLookup.csproj">
+      <BuildType Solution="Debug|*" Project="Debug.R27"/>
+      <BuildType Solution="Release|*" Project="Release.R27"/>
+    </Project>
+    <Project Path="source/RevitLookup.Backend/RevitLookup.Backend.csproj">
+      <BuildType Solution="Debug.R21|*" Project="Debug"/>
+      <BuildType Solution="Debug.R22|*" Project="Debug"/>
+      <BuildType Solution="Debug.R23|*" Project="Debug"/>
+      <BuildType Solution="Debug.R24|*" Project="Debug"/>
+      <BuildType Solution="Debug.R25|*" Project="Debug"/>
+      <BuildType Solution="Debug.R26|*" Project="Debug"/>
+      <BuildType Solution="Debug.R27|*" Project="Debug"/>
+      <BuildType Solution="Release.R21|*" Project="Release"/>
+      <BuildType Solution="Release.R22|*" Project="Release"/>
+      <BuildType Solution="Release.R23|*" Project="Release"/>
+      <BuildType Solution="Release.R24|*" Project="Release"/>
+      <BuildType Solution="Release.R25|*" Project="Release"/>
+      <BuildType Solution="Release.R26|*" Project="Release"/>
+      <BuildType Solution="Release.R27|*" Project="Release"/>
+    </Project>
+    <Project Path="source/RevitLookup.Descriptors/RevitLookup.Descriptors.csproj">
+      <BuildType Solution="Debug|*" Project="Debug.R27"/>
+      <BuildType Solution="Release|*" Project="Release.R27"/>
+    </Project>
+  </Folder>
+  <Folder Name="/Clients/">
+    <Project Path="source/RevitLookup.Cli/RevitLookup.Cli.csproj">
+      <BuildType Solution="Debug.R21|*" Project="Debug"/>
+      <BuildType Solution="Debug.R22|*" Project="Debug"/>
+      <BuildType Solution="Debug.R23|*" Project="Debug"/>
+      <BuildType Solution="Debug.R24|*" Project="Debug"/>
+      <BuildType Solution="Debug.R25|*" Project="Debug"/>
+      <BuildType Solution="Debug.R26|*" Project="Debug"/>
+      <BuildType Solution="Debug.R27|*" Project="Debug"/>
+      <BuildType Solution="Release.R21|*" Project="Release"/>
+      <BuildType Solution="Release.R22|*" Project="Release"/>
+      <BuildType Solution="Release.R23|*" Project="Release"/>
+      <BuildType Solution="Release.R24|*" Project="Release"/>
+      <BuildType Solution="Release.R25|*" Project="Release"/>
+      <BuildType Solution="Release.R26|*" Project="Release"/>
+      <BuildType Solution="Release.R27|*" Project="Release"/>
+    </Project>
+    <Project Path="source/RevitLookup.Desktop/RevitLookup.Desktop.csproj">
+      <BuildType Solution="Debug.R21|*" Project="Debug"/>
+      <BuildType Solution="Debug.R22|*" Project="Debug"/>
+      <BuildType Solution="Debug.R23|*" Project="Debug"/>
+      <BuildType Solution="Debug.R24|*" Project="Debug"/>
+      <BuildType Solution="Debug.R25|*" Project="Debug"/>
+      <BuildType Solution="Debug.R26|*" Project="Debug"/>
+      <BuildType Solution="Debug.R27|*" Project="Debug"/>
+      <BuildType Solution="Release.R21|*" Project="Release"/>
+      <BuildType Solution="Release.R22|*" Project="Release"/>
+      <BuildType Solution="Release.R23|*" Project="Release"/>
+      <BuildType Solution="Release.R24|*" Project="Release"/>
+      <BuildType Solution="Release.R25|*" Project="Release"/>
+      <BuildType Solution="Release.R26|*" Project="Release"/>
+      <BuildType Solution="Release.R27|*" Project="Release"/>
+    </Project>
+    <Project Path="source/RevitLookup.Launcher/RevitLookup.Launcher.csproj">
+      <BuildType Solution="Debug.R21|*" Project="Debug"/>
+      <BuildType Solution="Debug.R22|*" Project="Debug"/>
+      <BuildType Solution="Debug.R23|*" Project="Debug"/>
+      <BuildType Solution="Debug.R24|*" Project="Debug"/>
+      <BuildType Solution="Debug.R25|*" Project="Debug"/>
+      <BuildType Solution="Debug.R26|*" Project="Debug"/>
+      <BuildType Solution="Debug.R27|*" Project="Debug"/>
+      <BuildType Solution="Release.R21|*" Project="Release"/>
+      <BuildType Solution="Release.R22|*" Project="Release"/>
+      <BuildType Solution="Release.R23|*" Project="Release"/>
+      <BuildType Solution="Release.R24|*" Project="Release"/>
+      <BuildType Solution="Release.R25|*" Project="Release"/>
+      <BuildType Solution="Release.R26|*" Project="Release"/>
+      <BuildType Solution="Release.R27|*" Project="Release"/>
+    </Project>
+  </Folder>
+  <Folder Name="/Playground/">
+    <Project Path="source/RevitLookup.Playground/RevitLookup.Playground.csproj">
+      <BuildType Solution="Debug.R21|*" Project="Debug"/>
+      <BuildType Solution="Debug.R22|*" Project="Debug"/>
+      <BuildType Solution="Debug.R23|*" Project="Debug"/>
+      <BuildType Solution="Debug.R24|*" Project="Debug"/>
+      <BuildType Solution="Debug.R25|*" Project="Debug"/>
+      <BuildType Solution="Debug.R26|*" Project="Debug"/>
+      <BuildType Solution="Debug.R27|*" Project="Debug"/>
+      <BuildType Solution="Release.R21|*" Project="Release"/>
+      <BuildType Solution="Release.R22|*" Project="Release"/>
+      <BuildType Solution="Release.R23|*" Project="Release"/>
+      <BuildType Solution="Release.R24|*" Project="Release"/>
+      <BuildType Solution="Release.R25|*" Project="Release"/>
+      <BuildType Solution="Release.R26|*" Project="Release"/>
+      <BuildType Solution="Release.R27|*" Project="Release"/>
+    </Project>
+  </Folder>
+  <Folder Name="/Playground/Emulators/">
+    <Project Path="source/RevitLookup.Playground.GitHub/RevitLookup.Playground.GitHub.csproj">
+      <BuildType Solution="Debug.R21|*" Project="Debug"/>
+      <BuildType Solution="Debug.R22|*" Project="Debug"/>
+      <BuildType Solution="Debug.R23|*" Project="Debug"/>
+      <BuildType Solution="Debug.R24|*" Project="Debug"/>
+      <BuildType Solution="Debug.R25|*" Project="Debug"/>
+      <BuildType Solution="Debug.R26|*" Project="Debug"/>
+      <BuildType Solution="Debug.R27|*" Project="Debug"/>
+      <BuildType Solution="Release.R21|*" Project="Release"/>
+      <BuildType Solution="Release.R22|*" Project="Release"/>
+      <BuildType Solution="Release.R23|*" Project="Release"/>
+      <BuildType Solution="Release.R24|*" Project="Release"/>
+      <BuildType Solution="Release.R25|*" Project="Release"/>
+      <BuildType Solution="Release.R26|*" Project="Release"/>
+      <BuildType Solution="Release.R27|*" Project="Release"/>
+    </Project>
+    <Project Path="source/RevitLookup.Playground.Revit/RevitLookup.Playground.Revit.csproj">
+      <BuildType Solution="Debug.R21|*" Project="Debug"/>
+      <BuildType Solution="Debug.R22|*" Project="Debug"/>
+      <BuildType Solution="Debug.R23|*" Project="Debug"/>
+      <BuildType Solution="Debug.R24|*" Project="Debug"/>
+      <BuildType Solution="Debug.R25|*" Project="Debug"/>
+      <BuildType Solution="Debug.R26|*" Project="Debug"/>
+      <BuildType Solution="Debug.R27|*" Project="Debug"/>
+      <BuildType Solution="Release.R21|*" Project="Release"/>
+      <BuildType Solution="Release.R22|*" Project="Release"/>
+      <BuildType Solution="Release.R23|*" Project="Release"/>
+      <BuildType Solution="Release.R24|*" Project="Release"/>
+      <BuildType Solution="Release.R25|*" Project="Release"/>
+      <BuildType Solution="Release.R26|*" Project="Release"/>
+      <BuildType Solution="Release.R27|*" Project="Release"/>
+    </Project>
+  </Folder>
+  <Folder Name="/Playground/Galleries/">
+    <Project Path="source/RevitLookup.Playground.Gallery/RevitLookup.Playground.Gallery.csproj">
+      <BuildType Solution="Debug.R21|*" Project="Debug"/>
+      <BuildType Solution="Debug.R22|*" Project="Debug"/>
+      <BuildType Solution="Debug.R23|*" Project="Debug"/>
+      <BuildType Solution="Debug.R24|*" Project="Debug"/>
+      <BuildType Solution="Debug.R25|*" Project="Debug"/>
+      <BuildType Solution="Debug.R26|*" Project="Debug"/>
+      <BuildType Solution="Debug.R27|*" Project="Debug"/>
+      <BuildType Solution="Release.R21|*" Project="Release"/>
+      <BuildType Solution="Release.R22|*" Project="Release"/>
+      <BuildType Solution="Release.R23|*" Project="Release"/>
+      <BuildType Solution="Release.R24|*" Project="Release"/>
+      <BuildType Solution="Release.R25|*" Project="Release"/>
+      <BuildType Solution="Release.R26|*" Project="Release"/>
+      <BuildType Solution="Release.R27|*" Project="Release"/>
+    </Project>
+  </Folder>
   <Folder Name="/Tests/">
     <Project Path="tests/Installer.Tests/Installer.Tests.csproj">
       <BuildType Solution="Debug.R21|*" Project="Debug"/>
@@ -161,7 +341,7 @@
       <BuildType Solution="Release.R26|*" Project="Release"/>
       <BuildType Solution="Release.R27|*" Project="Release"/>
     </Project>
-    <Project Path="tests/RevitLookup.Contracts.Benchmarks/RevitLookup.Contracts.Benchmarks.csproj">
+    <Project Path="tests/RevitLookup.Cli.Tests/RevitLookup.Cli.Tests.csproj">
       <BuildType Solution="Debug.R21|*" Project="Debug"/>
       <BuildType Solution="Debug.R22|*" Project="Debug"/>
       <BuildType Solution="Debug.R23|*" Project="Debug"/>
@@ -177,7 +357,7 @@
       <BuildType Solution="Release.R26|*" Project="Release"/>
       <BuildType Solution="Release.R27|*" Project="Release"/>
     </Project>
-    <Project Path="tests/RevitLookup.Cli.Tests/RevitLookup.Cli.Tests.csproj">
+    <Project Path="tests/RevitLookup.Contracts.Benchmarks/RevitLookup.Contracts.Benchmarks.csproj">
       <BuildType Solution="Debug.R21|*" Project="Debug"/>
       <BuildType Solution="Debug.R22|*" Project="Debug"/>
       <BuildType Solution="Debug.R23|*" Project="Debug"/>
@@ -209,7 +389,29 @@
       <BuildType Solution="Release.R26|*" Project="Release"/>
       <BuildType Solution="Release.R27|*" Project="Release"/>
     </Project>
+    <Project Path="tests/RevitLookup.Descriptors.Tests/RevitLookup.Descriptors.Tests.csproj">
+      <BuildType Solution="Debug|*" Project="Debug.R27"/>
+      <BuildType Solution="Release|*" Project="Release.R27"/>
+      <Build Solution="Debug|*" Project="false"/>
+      <Build Solution="Release|*" Project="false"/>
+    </Project>
     <Project Path="tests/RevitLookup.Desktop.Benchmarks/RevitLookup.Desktop.Benchmarks.csproj">
+      <BuildType Solution="Debug.R21|*" Project="Debug"/>
+      <BuildType Solution="Debug.R22|*" Project="Debug"/>
+      <BuildType Solution="Debug.R23|*" Project="Debug"/>
+      <BuildType Solution="Debug.R24|*" Project="Debug"/>
+      <BuildType Solution="Debug.R25|*" Project="Debug"/>
+      <BuildType Solution="Debug.R26|*" Project="Debug"/>
+      <BuildType Solution="Debug.R27|*" Project="Debug"/>
+      <BuildType Solution="Release.R21|*" Project="Release"/>
+      <BuildType Solution="Release.R22|*" Project="Release"/>
+      <BuildType Solution="Release.R23|*" Project="Release"/>
+      <BuildType Solution="Release.R24|*" Project="Release"/>
+      <BuildType Solution="Release.R25|*" Project="Release"/>
+      <BuildType Solution="Release.R26|*" Project="Release"/>
+      <BuildType Solution="Release.R27|*" Project="Release"/>
+    </Project>
+    <Project Path="tests/RevitLookup.Desktop.Testing/RevitLookup.Desktop.Testing.csproj">
       <BuildType Solution="Debug.R21|*" Project="Debug"/>
       <BuildType Solution="Debug.R22|*" Project="Debug"/>
       <BuildType Solution="Debug.R23|*" Project="Debug"/>
@@ -273,183 +475,25 @@
       <BuildType Solution="Release.R26|*" Project="Release"/>
       <BuildType Solution="Release.R27|*" Project="Release"/>
     </Project>
-    <Project Path="tests/RevitLookup.Descriptors.Tests/RevitLookup.Descriptors.Tests.csproj">
-      <BuildType Solution="Debug|*" Project="Debug.R27"/>
-      <BuildType Solution="Release|*" Project="Release.R27"/>
-      <Build Solution="Debug|*" Project="false"/>
-      <Build Solution="Release|*" Project="false"/>
+    <Project Path="tests/RevitLookup.Testing/RevitLookup.Testing.csproj">
+      <BuildType Solution="Debug.R21|*" Project="Debug"/>
+      <BuildType Solution="Debug.R22|*" Project="Debug"/>
+      <BuildType Solution="Debug.R23|*" Project="Debug"/>
+      <BuildType Solution="Debug.R24|*" Project="Debug"/>
+      <BuildType Solution="Debug.R25|*" Project="Debug"/>
+      <BuildType Solution="Debug.R26|*" Project="Debug"/>
+      <BuildType Solution="Debug.R27|*" Project="Debug"/>
+      <BuildType Solution="Release.R21|*" Project="Release"/>
+      <BuildType Solution="Release.R22|*" Project="Release"/>
+      <BuildType Solution="Release.R23|*" Project="Release"/>
+      <BuildType Solution="Release.R24|*" Project="Release"/>
+      <BuildType Solution="Release.R25|*" Project="Release"/>
+      <BuildType Solution="Release.R26|*" Project="Release"/>
+      <BuildType Solution="Release.R27|*" Project="Release"/>
     </Project>
     <Project Path="tests/RevitLookup.Tests/RevitLookup.Tests.csproj">
       <BuildType Solution="Debug|*" Project="Debug.R27"/>
       <BuildType Solution="Release|*" Project="Release.R27"/>
     </Project>
   </Folder>
-  <Project Path="source/RevitLookup/RevitLookup.csproj">
-    <BuildType Solution="Debug|*" Project="Debug.R27"/>
-    <BuildType Solution="Release|*" Project="Release.R27"/>
-  </Project>
-  <Project Path="source/RevitLookup.Backend/RevitLookup.Backend.csproj">
-    <BuildType Solution="Debug.R21|*" Project="Debug"/>
-    <BuildType Solution="Debug.R22|*" Project="Debug"/>
-    <BuildType Solution="Debug.R23|*" Project="Debug"/>
-    <BuildType Solution="Debug.R24|*" Project="Debug"/>
-    <BuildType Solution="Debug.R25|*" Project="Debug"/>
-    <BuildType Solution="Debug.R26|*" Project="Debug"/>
-    <BuildType Solution="Debug.R27|*" Project="Debug"/>
-    <BuildType Solution="Release.R21|*" Project="Release"/>
-    <BuildType Solution="Release.R22|*" Project="Release"/>
-    <BuildType Solution="Release.R23|*" Project="Release"/>
-    <BuildType Solution="Release.R24|*" Project="Release"/>
-    <BuildType Solution="Release.R25|*" Project="Release"/>
-    <BuildType Solution="Release.R26|*" Project="Release"/>
-    <BuildType Solution="Release.R27|*" Project="Release"/>
-  </Project>
-  <Project Path="source/RevitLookup.Cli/RevitLookup.Cli.csproj">
-    <BuildType Solution="Debug.R21|*" Project="Debug"/>
-    <BuildType Solution="Debug.R22|*" Project="Debug"/>
-    <BuildType Solution="Debug.R23|*" Project="Debug"/>
-    <BuildType Solution="Debug.R24|*" Project="Debug"/>
-    <BuildType Solution="Debug.R25|*" Project="Debug"/>
-    <BuildType Solution="Debug.R26|*" Project="Debug"/>
-    <BuildType Solution="Debug.R27|*" Project="Debug"/>
-    <BuildType Solution="Release.R21|*" Project="Release"/>
-    <BuildType Solution="Release.R22|*" Project="Release"/>
-    <BuildType Solution="Release.R23|*" Project="Release"/>
-    <BuildType Solution="Release.R24|*" Project="Release"/>
-    <BuildType Solution="Release.R25|*" Project="Release"/>
-    <BuildType Solution="Release.R26|*" Project="Release"/>
-    <BuildType Solution="Release.R27|*" Project="Release"/>
-  </Project>
-  <Project Path="source/RevitLookup.Contracts/RevitLookup.Contracts.csproj">
-    <BuildType Solution="Debug.R21|*" Project="Debug"/>
-    <BuildType Solution="Debug.R22|*" Project="Debug"/>
-    <BuildType Solution="Debug.R23|*" Project="Debug"/>
-    <BuildType Solution="Debug.R24|*" Project="Debug"/>
-    <BuildType Solution="Debug.R25|*" Project="Debug"/>
-    <BuildType Solution="Debug.R26|*" Project="Debug"/>
-    <BuildType Solution="Debug.R27|*" Project="Debug"/>
-    <BuildType Solution="Release.R21|*" Project="Release"/>
-    <BuildType Solution="Release.R22|*" Project="Release"/>
-    <BuildType Solution="Release.R23|*" Project="Release"/>
-    <BuildType Solution="Release.R24|*" Project="Release"/>
-    <BuildType Solution="Release.R25|*" Project="Release"/>
-    <BuildType Solution="Release.R26|*" Project="Release"/>
-    <BuildType Solution="Release.R27|*" Project="Release"/>
-  </Project>
-  <Project Path="source/RevitLookup.Descriptors/RevitLookup.Descriptors.csproj">
-    <BuildType Solution="Debug|*" Project="Debug.R27"/>
-    <BuildType Solution="Release|*" Project="Release.R27"/>
-  </Project>
-  <Project Path="source/RevitLookup.Desktop/RevitLookup.Desktop.csproj">
-    <BuildType Solution="Debug.R21|*" Project="Debug"/>
-    <BuildType Solution="Debug.R22|*" Project="Debug"/>
-    <BuildType Solution="Debug.R23|*" Project="Debug"/>
-    <BuildType Solution="Debug.R24|*" Project="Debug"/>
-    <BuildType Solution="Debug.R25|*" Project="Debug"/>
-    <BuildType Solution="Debug.R26|*" Project="Debug"/>
-    <BuildType Solution="Debug.R27|*" Project="Debug"/>
-    <BuildType Solution="Release.R21|*" Project="Release"/>
-    <BuildType Solution="Release.R22|*" Project="Release"/>
-    <BuildType Solution="Release.R23|*" Project="Release"/>
-    <BuildType Solution="Release.R24|*" Project="Release"/>
-    <BuildType Solution="Release.R25|*" Project="Release"/>
-    <BuildType Solution="Release.R26|*" Project="Release"/>
-    <BuildType Solution="Release.R27|*" Project="Release"/>
-  </Project>
-  <Project Path="source/RevitLookup.Launcher/RevitLookup.Launcher.csproj">
-    <BuildType Solution="Debug.R21|*" Project="Debug"/>
-    <BuildType Solution="Debug.R22|*" Project="Debug"/>
-    <BuildType Solution="Debug.R23|*" Project="Debug"/>
-    <BuildType Solution="Debug.R24|*" Project="Debug"/>
-    <BuildType Solution="Debug.R25|*" Project="Debug"/>
-    <BuildType Solution="Debug.R26|*" Project="Debug"/>
-    <BuildType Solution="Debug.R27|*" Project="Debug"/>
-    <BuildType Solution="Release.R21|*" Project="Release"/>
-    <BuildType Solution="Release.R22|*" Project="Release"/>
-    <BuildType Solution="Release.R23|*" Project="Release"/>
-    <BuildType Solution="Release.R24|*" Project="Release"/>
-    <BuildType Solution="Release.R25|*" Project="Release"/>
-    <BuildType Solution="Release.R26|*" Project="Release"/>
-    <BuildType Solution="Release.R27|*" Project="Release"/>
-  </Project>
-  <Project Path="source/RevitLookup.Playground/RevitLookup.Playground.csproj">
-    <BuildType Solution="Debug.R21|*" Project="Debug"/>
-    <BuildType Solution="Debug.R22|*" Project="Debug"/>
-    <BuildType Solution="Debug.R23|*" Project="Debug"/>
-    <BuildType Solution="Debug.R24|*" Project="Debug"/>
-    <BuildType Solution="Debug.R25|*" Project="Debug"/>
-    <BuildType Solution="Debug.R26|*" Project="Debug"/>
-    <BuildType Solution="Debug.R27|*" Project="Debug"/>
-    <BuildType Solution="Release.R21|*" Project="Release"/>
-    <BuildType Solution="Release.R22|*" Project="Release"/>
-    <BuildType Solution="Release.R23|*" Project="Release"/>
-    <BuildType Solution="Release.R24|*" Project="Release"/>
-    <BuildType Solution="Release.R25|*" Project="Release"/>
-    <BuildType Solution="Release.R26|*" Project="Release"/>
-    <BuildType Solution="Release.R27|*" Project="Release"/>
-  </Project>
-  <Project Path="source/RevitLookup.Playground.Gallery/RevitLookup.Playground.Gallery.csproj">
-    <BuildType Solution="Debug.R21|*" Project="Debug"/>
-    <BuildType Solution="Debug.R22|*" Project="Debug"/>
-    <BuildType Solution="Debug.R23|*" Project="Debug"/>
-    <BuildType Solution="Debug.R24|*" Project="Debug"/>
-    <BuildType Solution="Debug.R25|*" Project="Debug"/>
-    <BuildType Solution="Debug.R26|*" Project="Debug"/>
-    <BuildType Solution="Debug.R27|*" Project="Debug"/>
-    <BuildType Solution="Release.R21|*" Project="Release"/>
-    <BuildType Solution="Release.R22|*" Project="Release"/>
-    <BuildType Solution="Release.R23|*" Project="Release"/>
-    <BuildType Solution="Release.R24|*" Project="Release"/>
-    <BuildType Solution="Release.R25|*" Project="Release"/>
-    <BuildType Solution="Release.R26|*" Project="Release"/>
-    <BuildType Solution="Release.R27|*" Project="Release"/>
-  </Project>
-  <Project Path="source/RevitLookup.Playground.GitHub/RevitLookup.Playground.GitHub.csproj">
-    <BuildType Solution="Debug.R21|*" Project="Debug"/>
-    <BuildType Solution="Debug.R22|*" Project="Debug"/>
-    <BuildType Solution="Debug.R23|*" Project="Debug"/>
-    <BuildType Solution="Debug.R24|*" Project="Debug"/>
-    <BuildType Solution="Debug.R25|*" Project="Debug"/>
-    <BuildType Solution="Debug.R26|*" Project="Debug"/>
-    <BuildType Solution="Debug.R27|*" Project="Debug"/>
-    <BuildType Solution="Release.R21|*" Project="Release"/>
-    <BuildType Solution="Release.R22|*" Project="Release"/>
-    <BuildType Solution="Release.R23|*" Project="Release"/>
-    <BuildType Solution="Release.R24|*" Project="Release"/>
-    <BuildType Solution="Release.R25|*" Project="Release"/>
-    <BuildType Solution="Release.R26|*" Project="Release"/>
-    <BuildType Solution="Release.R27|*" Project="Release"/>
-  </Project>
-  <Project Path="source/RevitLookup.Playground.Revit/RevitLookup.Playground.Revit.csproj">
-    <BuildType Solution="Debug.R21|*" Project="Debug"/>
-    <BuildType Solution="Debug.R22|*" Project="Debug"/>
-    <BuildType Solution="Debug.R23|*" Project="Debug"/>
-    <BuildType Solution="Debug.R24|*" Project="Debug"/>
-    <BuildType Solution="Debug.R25|*" Project="Debug"/>
-    <BuildType Solution="Debug.R26|*" Project="Debug"/>
-    <BuildType Solution="Debug.R27|*" Project="Debug"/>
-    <BuildType Solution="Release.R21|*" Project="Release"/>
-    <BuildType Solution="Release.R22|*" Project="Release"/>
-    <BuildType Solution="Release.R23|*" Project="Release"/>
-    <BuildType Solution="Release.R24|*" Project="Release"/>
-    <BuildType Solution="Release.R25|*" Project="Release"/>
-    <BuildType Solution="Release.R26|*" Project="Release"/>
-    <BuildType Solution="Release.R27|*" Project="Release"/>
-  </Project>
-  <Project Path="source/RevitLookup.ServiceDefaults/RevitLookup.ServiceDefaults.csproj">
-    <BuildType Solution="Debug.R21|*" Project="Debug"/>
-    <BuildType Solution="Debug.R22|*" Project="Debug"/>
-    <BuildType Solution="Debug.R23|*" Project="Debug"/>
-    <BuildType Solution="Debug.R24|*" Project="Debug"/>
-    <BuildType Solution="Debug.R25|*" Project="Debug"/>
-    <BuildType Solution="Debug.R26|*" Project="Debug"/>
-    <BuildType Solution="Debug.R27|*" Project="Debug"/>
-    <BuildType Solution="Release.R21|*" Project="Release"/>
-    <BuildType Solution="Release.R22|*" Project="Release"/>
-    <BuildType Solution="Release.R23|*" Project="Release"/>
-    <BuildType Solution="Release.R24|*" Project="Release"/>
-    <BuildType Solution="Release.R25|*" Project="Release"/>
-    <BuildType Solution="Release.R26|*" Project="Release"/>
-    <BuildType Solution="Release.R27|*" Project="Release"/>
-  </Project>
 </Solution>

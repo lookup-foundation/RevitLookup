@@ -17,6 +17,7 @@ using RevitLookup.Contracts.Geometry;
 using RevitLookup.Desktop.Geometry;
 using RevitLookup.Desktop.Geometry.Options;
 using RevitLookup.Playground.Revit.Sessions;
+using RevitLookup.Testing.Timing;
 using TUnit.Core.Executors;
 
 namespace RevitLookup.Desktop.Tests.Geometry;
@@ -103,11 +104,11 @@ internal sealed class DrawnShapesTests
         // Act
         var lightColors = ReadColors(desktop);
         desktop.Addin.Revit.ThemeOption = ThemeOption.Dark;
-        await ConnectedDesktop.WaitAsync(() => ReadColors(desktop) != lightColors, cancellationToken);
+        await Polling.WaitUntilAsync(() => ReadColors(desktop) != lightColors, cancellationToken);
         await WaitForLookAsync(desktop, cancellationToken);
         var darkColors = ReadColors(desktop);
         desktop.Addin.Revit.ThemeOption = ThemeOption.Light;
-        await ConnectedDesktop.WaitAsync(() => ReadColors(desktop) != darkColors, cancellationToken);
+        await Polling.WaitUntilAsync(() => ReadColors(desktop) != darkColors, cancellationToken);
         await WaitForLookAsync(desktop, cancellationToken);
 
         // Assert
@@ -132,7 +133,7 @@ internal sealed class DrawnShapesTests
         shapes.HideAllCommand.Execute(null);
         desktop.GetOptions(ShapeKind.BoundingBox).GetColors(ColorSet.Light).Parts[0].Color = Color.Parse("#112233");
         await desktop.WaitForShapesAsync(0, cancellationToken);
-        await ConnectedDesktop.WaitAsync(() => !shapes.UpdateLooksCommand.IsRunning, cancellationToken);
+        await Polling.WaitUntilAsync(() => !shapes.UpdateLooksCommand.IsRunning, cancellationToken);
         ConnectedDesktop.Settle();
 
         // Assert
@@ -181,6 +182,6 @@ internal sealed class DrawnShapesTests
     private static async Task WaitForLookAsync(ConnectedDesktop desktop, CancellationToken cancellationToken)
     {
         var shapes = desktop.GetService<DrawnShapes>();
-        await ConnectedDesktop.WaitAsync(() => !shapes.UpdateLooksCommand.IsRunning, cancellationToken);
+        await Polling.WaitUntilAsync(() => !shapes.UpdateLooksCommand.IsRunning, cancellationToken);
     }
 }

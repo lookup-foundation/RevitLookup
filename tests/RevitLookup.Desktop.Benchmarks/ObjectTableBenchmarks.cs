@@ -23,7 +23,7 @@ using Microsoft.Extensions.Time.Testing;
 using RevitLookup.Desktop.Inspector;
 using RevitLookup.Desktop.Inspector.Comparison;
 using RevitLookup.Desktop.Inspector.Comparison.Table;
-using RevitLookup.Desktop.Tests;
+using RevitLookup.Desktop.Testing.Headless;
 
 namespace RevitLookup.Desktop.Benchmarks;
 

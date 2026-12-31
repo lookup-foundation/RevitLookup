@@ -13,7 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using Avalonia.Styling;
-using RevitLookup.Desktop.Tests;
+using RevitLookup.Desktop.Testing.Headless;
 using TUnit.Core.Executors;
 
 namespace RevitLookup.Playground.Tests.Gallery.Pages;

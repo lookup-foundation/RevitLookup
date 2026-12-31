@@ -18,7 +18,6 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
 using RevitLookup.Cli.Background;
-using RevitLookup.Cli.Tests;
 using RevitLookup.Contracts.Background;
 using RevitLookup.Desktop.Inspector.Items;
 using RevitLookup.Desktop.Tests.Explorer;
@@ -26,6 +25,8 @@ using RevitLookup.Desktop.Tests.Inspector;
 using RevitLookup.Desktop.Tests.Menus;
 using RevitLookup.ServiceDefaults;
 using RevitLookup.ServiceDefaults.Folders;
+using RevitLookup.Testing.Sessions;
+using RevitLookup.Testing.Timing;
 using TUnit.Core.Executors;
 
 namespace RevitLookup.Desktop.Tests.Sessions;
@@ -45,13 +46,13 @@ internal sealed class RegisteredSessionTests
         var lifetime = host.Services.GetRequiredService<IHostApplicationLifetime>();
         var background = new Thread(() => BackgroundHost.Run(revitVersion, host)) { IsBackground = true };
         background.Start();
-        await ConnectedDesktop.WaitAsync(() => BackgroundInstance.Exists(BackgroundPipeName.Create(revitVersion)), cancellationToken);
+        await Polling.WaitUntilAsync(() => BackgroundInstance.Exists(BackgroundPipeName.Create(revitVersion)), cancellationToken);
 
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: new FakeTimeProvider());
         var session = new TestSession(desktop.Addin.CreateCommandContracts().Session!, revitVersion);
         using var registration = new SessionRegistration("RevitLookup.Missing", ProductFolderOptions.FromEnvironment(BuildEnvironment.Name).Name, session, desktop.Addin.CreateCommandContracts, TimeProvider.System, NullLogger.Instance);
         _ = Task.Run(() => registration.RunAsync(cancellationToken), cancellationToken);
-        await ConnectedDesktop.WaitAsync(() => session.InitializationCount >= 2, cancellationToken);
+        await Polling.WaitUntilAsync(() => session.InitializationCount >= 2, cancellationToken);
 
         var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0]);
         await window.WaitForMembersAsync(cancellationToken);

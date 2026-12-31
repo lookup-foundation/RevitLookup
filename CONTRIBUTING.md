@@ -113,7 +113,7 @@ Before you request a review, run the checks of the [Compile solution](.github/wo
 dotnet run --project build -c Release -- compile test
 ```
 
-The workflow runs the same stages on Windows and Linux for each push.
+The workflow runs the same stages on Windows and Linux for each commit of a pull request and for each push to `develop` and `main`.
 On Windows, it also runs the stage `pack` and uploads the packages to the page of the run.
 
 ### Installers and the Autodesk bundle
@@ -514,58 +514,42 @@ To run the tests of one class, name the class in the filter:
 dotnet test --treenode-filter "/*/*/RevitQueueTests/*"
 ```
 
+The tests of the contracts start the real window process.
+On Linux, this process requires a display.
+On a server, run the tests in a virtual display:
+
+```shell
+xvfb-run --auto-servernum dotnet test
+```
+
+On Windows, the tests of the backend and of the contracts run a second time on .NET Framework, which Revit 2021–2024 use.
+
+Write a helper of several test projects in [RevitLookup.Testing](tests/RevitLookup.Testing).
+If the helper requires the window, write it in [RevitLookup.Desktop.Testing](tests/RevitLookup.Desktop.Testing).
+
+### Tests of the add-in
+
 `RevitLookup.Backend.Tests` checks the [implementation of the contracts](source/RevitLookup.Backend) against a fake Revit.
 A test calls `RunIdle` of the fake Revit thread to run one portion of the requests, and it moves the clock with `FakeTimeProvider`.
 The tests of the identifiers read `RevitAPI.dll` of every supported version from its NuGet package.
-On Windows, the tests run a second time on .NET Framework, which Revit 2021–2024 use.
+
+The fake Revit and the emulated Revit pass the same tests.
+Their base classes are in [Contracts](tests/RevitLookup.Testing/Contracts), and a class with the attribute `[InheritsTests]` runs them for one implementation.
 
 `RevitLookup.Tests` checks the logic that only the add-in has, for example the settings of the ribbon.
 
-### Tests in Revit
-
-`RevitLookup.Descriptors.Tests` checks the descriptors, the values, the queue, and the contracts of the add-in in a real Revit.
-You need Windows and an installed Revit with a license.
-`dotnet test` for the solution doesn't start these tests.
-
-To run them, select the configuration of your Revit:
-
-```shell
-dotnet test --project tests/RevitLookup.Descriptors.Tests -c Release.R27
-```
+### Tests of the contracts
 
 `RevitLookup.Contracts.Tests` checks the names and the JSON of the [contracts](source/RevitLookup.Contracts) and starts the real window process.
-On Windows, the tests run a second time on .NET Framework, which Revit 2021–2024 use.
 
-`RevitLookup.Playground.Tests` checks the gallery, the emulated GitHub, and the emulated Revit, each one in its own folder.
-
-A test of the update starts the emulated GitHub on a free port and changes its settings:
-
-```csharp
-using var server = GitHubServer.Start();
-server.Settings = new GitHubSettings { Error = ResponseError.Connection };
-
-var releases = GitHubReleases.Create(server.Address);
-```
-
-A test of the window connects to the emulated Revit in the same process:
-
-```csharp
-var addin = new EmulatedAddin(2027, ModelSize.Medium, TimeProvider.System, NullLogger.Instance);
-using var client = AddinClient.Open(addin.Connect(), NullLogger.Instance);
-await client.InitializeAsync(cancellationToken);
-
-addin.Revit.IsDialogOpen = true;
-```
-
-In the preceding code:
-
-- `Connect` returns the stream of the client.
-- `Revit` contains the state that the test changes.
+### Tests of the command line
 
 `RevitLookup.Cli.Tests` runs the commands against the emulated Revit.
 A test of the MCP server calls its tools through a real client of the protocol in the same process.
 Several tests start the real executable as a command, as the background process, and as the MCP server.
 The tests of the launcher start it with a working and a damaged version.
+
+### Tests of the window
 
 `RevitLookup.Desktop.Tests` checks the window with an emulated Revit.
 Avalonia draws the window in memory, and these tests need no display.
@@ -579,14 +563,53 @@ Select the thread of a test class by the objects that it creates:
   These classes run in parallel with all others.
 - Any other class needs no attribute.
 
-If a test checks a delay, pass a `FakeTimeProvider` to `ConnectedDesktop.StartAsync` and advance it.
+`ConnectedDesktop.StartAsync` starts the window process with an emulated Revit in the process of the test:
 
-The tests of the contracts start the real window process.
-On Linux, this process requires a display.
-On a server, run the tests in a virtual display:
+```csharp
+using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+var window = await desktop.RequestWindowAsync(cancellationToken);
+```
+
+If a test checks a delay, pass a `FakeTimeProvider` to `StartAsync` and advance it.
+
+### Tests of the playground
+
+`RevitLookup.Playground.Tests` checks the gallery, the emulated GitHub, and the emulated Revit, each one in its own folder.
+
+A test of the emulated Revit connects to it in the same process:
+
+```csharp
+using var addin = new EmulatedAddin(2027, ModelSize.Medium, TimeProvider.System, NullLoggerFactory.Instance);
+using var client = AddinClient.Open(addin.Connect(), NullLogger.Instance);
+await client.InitializeAsync(cancellationToken);
+
+addin.Revit.IsDialogOpen = true;
+```
+
+In the preceding code:
+
+- `Connect` returns the stream of the client.
+- `Revit` contains the state that the test changes.
+
+A test of the update starts the emulated GitHub on a free port and changes its settings:
+
+```csharp
+using var server = GitHubServer.Start();
+server.Settings = new GitHubSettings { Error = ResponseError.Connection };
+
+var releases = GitHubReleases.Create(server.Address);
+```
+
+### Tests in Revit
+
+`RevitLookup.Descriptors.Tests` checks the descriptors, the values, the queue, and the contracts of the add-in in a real Revit.
+You need Windows and an installed Revit with a license.
+`dotnet test` for the solution doesn't start these tests.
+
+To run them, select the configuration of your Revit:
 
 ```shell
-xvfb-run --auto-servernum dotnet test
+dotnet test --project tests/RevitLookup.Descriptors.Tests -c Release.R27
 ```
 
 ### Benchmarks

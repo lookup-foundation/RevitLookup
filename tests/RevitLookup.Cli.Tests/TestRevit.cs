@@ -21,6 +21,7 @@ using RevitLookup.Playground.Revit;
 using RevitLookup.Playground.Revit.Model.Elements;
 using RevitLookup.ServiceDefaults;
 using RevitLookup.ServiceDefaults.Folders;
+using RevitLookup.Testing.Sessions;
 
 namespace RevitLookup.Cli.Tests;
 

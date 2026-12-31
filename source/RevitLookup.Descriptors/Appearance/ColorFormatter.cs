@@ -20,7 +20,7 @@ namespace RevitLookup.Descriptors.Appearance;
 /// <summary>
 ///     Formats a color in the notations of design and web applications.
 /// </summary>
-/// <remarks>The formats match <see href="https://github.com/microsoft/PowerToys/blob/main/src/modules/colorPicker/ColorPickerUI/Helpers/ColorRepresentationHelper.cs">the color picker of PowerToys</see>.</remarks>
+/// <remarks>The formats match <see href="https://github.com/microsoft/PowerToys/blob/main/src/common/ManagedCommon/ColorFormatHelper.cs">the color picker of PowerToys</see>.</remarks>
 internal static class ColorFormatter
 {
     /// <summary>

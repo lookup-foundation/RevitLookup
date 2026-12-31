@@ -33,7 +33,6 @@
     <ItemGroup>
         <InternalsVisibleTo Include="RevitLookup"/>
         <InternalsVisibleTo Include="RevitLookup.Backend"/>
-        <InternalsVisibleTo Include="RevitLookup.Backend.Tests"/>
         <InternalsVisibleTo Include="RevitLookup.Contracts.Tests"/>
         <InternalsVisibleTo Include="RevitLookup.Desktop.Tests"/>
         <InternalsVisibleTo Include="RevitLookup.Contracts.Benchmarks"/>
@@ -44,6 +43,7 @@
         <InternalsVisibleTo Include="RevitLookup.Playground.Revit"/>
         <InternalsVisibleTo Include="RevitLookup.Cli"/>
         <InternalsVisibleTo Include="RevitLookup.Cli.Tests"/>
+        <InternalsVisibleTo Include="RevitLookup.Testing"/>
         <InternalsVisibleTo Include="Installer.Updater"/>
         <InternalsVisibleTo Include="Installer.Tests"/>
     </ItemGroup>

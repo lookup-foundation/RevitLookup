@@ -16,6 +16,9 @@ using Avalonia;
 using Avalonia.Headless;
 using Avalonia.Platform;
 using RevitLookup.Playground.Gallery;
+using RevitLookup.Playground.Tests.Gallery;
+
+[assembly: AvaloniaTestApplication(typeof(HeadlessApplication))]
 
 namespace RevitLookup.Playground.Tests.Gallery;
 
