@@ -287,7 +287,13 @@
             Focusable="True"
             SelectionMode="Multiple"
             ContextRequested="OnListContextRequested"
-            SelectionChanged="OnListSelectionChanged" />
+            SelectionChanged="OnListSelectionChanged">
+            <ListBox.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <inspector:StickyGroupPanel IsHeaderSticky="True" />
+                </ItemsPanelTemplate>
+            </ListBox.ItemsPanel>
+        </ListBox>
         <ItemsControl
             x:Name="PendingRows"
             Margin="8,4"
