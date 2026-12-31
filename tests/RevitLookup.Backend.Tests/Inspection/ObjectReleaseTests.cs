@@ -177,6 +177,22 @@ internal sealed class ObjectReleaseTests : IDisposable
     }
 
     [Test]
+    public async Task Release_OneOfTwoIdentifiers_PreservesOther(CancellationToken cancellationToken)
+    {
+        // Arrange
+        _client.Document.Add(new SampleWall { Id = 42, Name = "Partition" });
+        var releasedWall = await _client.OpenAsync("42", cancellationToken);
+        var wall = await _client.OpenAsync("42", cancellationToken);
+
+        // Act
+        await _client.Inspection.ReleaseAsync(new ReleaseObjectsRequest { ObjectIds = [releasedWall.ObjectId] }, cancellationToken);
+        var members = await _client.ReadAsync(wall.ObjectId, ["Name"], cancellationToken);
+
+        // Assert
+        await Assert.That(members.Single().Value).IsEqualTo(new TextValue { Text = "Partition" });
+    }
+
+    [Test]
     [Arguments(ReleaseCause.Request)]
     [Arguments(ReleaseCause.ClosedDocument)]
     [Arguments(ReleaseCause.ClosedConnection)]
@@ -234,9 +250,6 @@ internal sealed class ObjectReleaseTests : IDisposable
         }
     }
 
-    /// <summary>
-    ///     Reads the name of the document that a request with an open object receives.
-    /// </summary>
     private async Task<string> ReadDocumentNameAsync(InspectedObject inspectedObject, CancellationToken cancellationToken)
     {
         var result = await _client.SendAsync(inspection => inspection.ConvertAsync(new ConvertNumberRequest { ObjectId = inspectedObject.ObjectId, Value = 1 }, cancellationToken));
@@ -244,9 +257,6 @@ internal sealed class ObjectReleaseTests : IDisposable
         return result.Angle.Text;
     }
 
-    /// <summary>
-    ///     Opens layers that only the inspection references after the call.
-    /// </summary>
     [MethodImpl(MethodImplOptions.NoInlining)]
     private async Task<List<(string ObjectId, WeakReference Layer)>> OpenLayersAsync(SampleDocument document, CancellationToken cancellationToken)
     {
@@ -259,9 +269,6 @@ internal sealed class ObjectReleaseTests : IDisposable
         return references;
     }
 
-    /// <summary>
-    ///     Determines what releases the objects.
-    /// </summary>
     internal enum ReleaseCause
     {
         Request,

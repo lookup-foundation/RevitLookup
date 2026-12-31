@@ -65,7 +65,7 @@ They follow the guidelines of JetBrains for a [short text](https://plugins.jetbr
 
 ## Tests
 
-* A project with logic has the test project `tests/<Project>.Tests`. The commit that adds the first logic to a project adds its test project. The build pipeline has no tests.
+* A project of the product with logic has the test project `tests/<Project>.Tests`. The projects of the playground share one, and so do the projects of the installer. The build pipeline has none.
 * A test protects a rule of the product or a contract. It never repeats a value of the markup or of a project file.
 * A test that doesn't require Revit runs on Linux and Windows.
 * The solution and the workflow never start a test that requires Revit.
@@ -134,10 +134,7 @@ Never change the following identifiers:
 * `tests/RevitLookup.Contracts.Tests` — the names and the JSON of the contracts, the connection, and the real window process.
 * `tests/RevitLookup.Cli.Tests` — the commands and the background process against the emulator, the commands with several open versions of Revit, and the real executables of the command line and the launcher.
 * `tests/RevitLookup.Desktop.Tests` — the window without a display: the sections, the members of an object, the geometry, the events, the profiler, the keys, the themes, the settings, and the place of the window.
-* `tests/RevitLookup.Playground.Tests` — the resources of the Aspire host, their environment, and the search for the installed versions of Revit.
-* `tests/RevitLookup.Playground.Gallery.Tests` — the pages of the gallery in both themes, the cases that they show, and the temporary folders of their emulated Revit.
-* `tests/RevitLookup.Playground.GitHub.Tests` — the routes of the emulated GitHub, its errors, and its settings.
-* `tests/RevitLookup.Playground.Revit.Tests` — the sample classes, the generated model, the contracts of the emulator, and the control panel.
+* `tests/RevitLookup.Playground.Tests` — the pages of the gallery in both themes, the folders of its emulated Revit, the routes and the settings of the emulated GitHub, and the contracts, the values, and the paths of the emulated Revit.
 * `tests/RevitLookup.Contracts.Benchmarks` — the speed of the contracts.
 * `tests/RevitLookup.Desktop.Benchmarks` — the time to draw a mesh in the details and the preview of a shape in the settings, the time between a response of Revit and the next frame of the profiler, the time to open the large model of the emulator, the time to scroll the tree of this model, and the time and the memory of a set of 300,000 objects.
 * `tests/Installer.Msi.Tests` — the identity, the folders, and the features of the MSI packages, and the tables and the installation of real packages on Windows.

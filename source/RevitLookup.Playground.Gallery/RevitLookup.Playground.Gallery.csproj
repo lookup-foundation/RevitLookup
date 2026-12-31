@@ -23,7 +23,7 @@
     </ItemGroup>
 
     <ItemGroup>
-        <InternalsVisibleTo Include="RevitLookup.Playground.Gallery.Tests"/>
+        <InternalsVisibleTo Include="RevitLookup.Playground.Tests"/>
     </ItemGroup>
 
 </Project>

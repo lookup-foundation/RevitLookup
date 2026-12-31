@@ -17,23 +17,14 @@ using RevitLookup.Contracts.Folders;
 
 namespace RevitLookup.Contracts.Tests.Desktop;
 
-/// <summary>
-///     Represents the folder of the settings and the logs for the window processes of one test.
-/// </summary>
 internal sealed class TestProductFolder
 {
     private readonly ProductFolderOptions _options = new() { Name = $"RevitLookup.Tests.{Guid.NewGuid():N}" };
 
-    /// <summary>
-    ///     Gets the name of the folder.
-    /// </summary>
     public string Name => _options.Name;
 
-    /// <summary>
-    ///     Finds the process that writes to the folder.
-    /// </summary>
-    /// <param name="processId">The identifier of the last started process, or <see langword="null" /> if the test started no process.</param>
-    /// <returns>The process, or <see langword="null" /> if no process is running.</returns>
+    public string LogPath => Path.Combine(_options.LocalDataPath, "Logs");
+
     public static Process? FindProcess(int? processId)
     {
         try
@@ -47,10 +38,6 @@ internal sealed class TestProductFolder
         }
     }
 
-    /// <summary>
-    ///     Waits for the end of the process and deletes the folder.
-    /// </summary>
-    /// <param name="process">The process whose connection is closed, or <see langword="null" /> if no process is running.</param>
     public async Task DeleteAsync(Process? process)
     {
         if (process is not null)

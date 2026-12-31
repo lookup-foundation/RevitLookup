@@ -6,11 +6,22 @@
     </PropertyGroup>
 
     <ItemGroup>
+        <PackageReference Include="Avalonia.Headless"/>
+        <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing"/>
         <PackageReference Include="TUnit"/>
     </ItemGroup>
 
     <ItemGroup>
-        <ProjectReference Include="..\..\source\RevitLookup.Playground\RevitLookup.Playground.csproj"/>
+        <Compile Include="..\RevitLookup.Backend.Tests\**\Revit*Contract.cs" LinkBase="Revit\Contracts"/>
+        <Compile Include="..\RevitLookup.Desktop.Tests\BindingErrorSink.cs" Link="Gallery\BindingErrorSink.cs"/>
+        <Compile Include="..\RevitLookup.Desktop.Tests\HeadlessTestExecutor.cs" Link="Gallery\HeadlessTestExecutor.cs"/>
+        <Using Include="RevitLookup.Playground.Tests.Gallery"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\..\source\RevitLookup.Playground.Gallery\RevitLookup.Playground.Gallery.csproj"/>
+        <ProjectReference Include="..\..\source\RevitLookup.Playground.GitHub\RevitLookup.Playground.GitHub.csproj"/>
+        <ProjectReference Include="..\..\source\RevitLookup.Playground.Revit\RevitLookup.Playground.Revit.csproj"/>
     </ItemGroup>
 
 </Project>

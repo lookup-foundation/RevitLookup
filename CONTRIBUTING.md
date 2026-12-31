@@ -530,11 +530,9 @@ dotnet test --project tests/RevitLookup.Descriptors.Tests -c Release.R27
 `RevitLookup.Contracts.Tests` checks the names and the JSON of the [contracts](source/RevitLookup.Contracts) and starts the real window process.
 On Windows, the tests run a second time on .NET Framework, which Revit 2021–2024 use.
 
-`RevitLookup.Playground.Tests` checks the resources of the dashboard and starts none of them.
-A folder with empty files replaces the installed versions of Revit.
+`RevitLookup.Playground.Tests` checks the gallery, the emulated GitHub, and the emulated Revit, each one in its own folder.
 
-`RevitLookup.Playground.GitHub.Tests` checks the routes of the emulated GitHub with a real HTTP client.
-A test of the update starts the same server on a free port and changes its settings:
+A test of the update starts the emulated GitHub on a free port and changes its settings:
 
 ```csharp
 using var server = GitHubServer.Start();
@@ -543,7 +541,6 @@ server.Settings = new GitHubSettings { Error = ResponseError.Connection };
 var releases = GitHubReleases.Create(server.Address);
 ```
 
-`RevitLookup.Playground.Revit.Tests` checks the emulated Revit through a real client of the contracts.
 A test of the window connects to the emulated Revit in the same process:
 
 ```csharp
@@ -578,7 +575,7 @@ Select the thread of a test class by the objects that it creates:
 
 If a test checks a delay, pass a `FakeTimeProvider` to `ConnectedDesktop.StartAsync` and advance it.
 
-The tests of the contracts and the playground start the real window process.
+The tests of the contracts start the real window process.
 On Linux, this process requires a display.
 On a server, run the tests in a virtual display:
 

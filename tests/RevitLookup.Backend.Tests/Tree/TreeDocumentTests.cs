@@ -117,6 +117,31 @@ internal sealed class TreeDocumentTests : IDisposable
     }
 
     [Test]
+    [Arguments(TreeGrouping.Category)]
+    [Arguments(TreeGrouping.Level)]
+    [Arguments(TreeGrouping.Class)]
+    public async Task GetChildren_ElementInViewAndGroup_HasDifferentRowIds(TreeGrouping grouping, CancellationToken cancellationToken)
+    {
+        // Arrange
+        SampleBuilding.AddTo(_client.Document);
+        _client.Document.ActiveView = _client.Document.Add(new SampleView { Id = 501, Name = "Level 1", Category = "Views", VisibleElements = [301] });
+
+        // Act
+        var rows = new List<TreeRow>(await _client.GetRootsAsync(grouping, cancellationToken));
+        for (var index = 0; index < rows.Count; index++)
+        {
+            if (rows[index].ChildCount > 0)
+            {
+                rows.AddRange((await _client.GetChildrenAsync(rows[index], cancellationToken)).Rows);
+            }
+        }
+
+        // Assert
+        await Assert.That(rows.Select(static row => row.RowId)).HasDistinctItems();
+        await Assert.That(rows.Count(static row => row.Name == "Door 1")).IsEqualTo(2).Because("the active view and its group contain the door");
+    }
+
+    [Test]
     public async Task GetChildren_ViewWithoutElements_HasNoChildren(CancellationToken cancellationToken)
     {
         // Arrange
