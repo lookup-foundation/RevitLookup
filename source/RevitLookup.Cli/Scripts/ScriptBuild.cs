@@ -131,19 +131,21 @@ internal sealed partial class ScriptBuild : IDisposable
     /// <summary>
     ///     Runs a command of the .NET SDK.
     /// </summary>
-    /// <remarks>The command prints in the encoding of the console that it shares with this program. A Windows console has UTF-8 because the program selects it at the start.</remarks>
+    /// <remarks>
+    ///     <para>The command prints in the encoding of the console that it shares with this program. A Windows console has UTF-8 because the program selects it at the start.</para>
+    ///     <para>The output is a file because a pipe remains open until the last process that inherited it ends. On Windows, the SDK starts <see href="https://github.com/dotnet/sdk/blob/v11.0.101/src/Cli/dotnet/Commands/Clean/FileBasedAppArtifacts/CleanFileBasedAppArtifactsCommand.cs">a cleanup in the background</see>, which inherits the output.</para>
+    /// </remarks>
     private static async Task<(bool IsSuccessful, string Output)> RunDotNetAsync(string folder, CancellationToken cancellationToken, params IReadOnlyList<string> arguments)
     {
         using var input = File.OpenNullHandle();
+        using var output = File.OpenHandle(Path.Combine(Path.GetTempPath(), Path.GetRandomFileName()), FileMode.CreateNew, FileAccess.ReadWrite, options: FileOptions.DeleteOnClose);
 
         var startInfo = new ProcessStartInfo("dotnet", arguments)
         {
             WorkingDirectory = folder,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
             StandardInputHandle = input,
-            StandardOutputEncoding = Encoding.UTF8,
-            StandardErrorEncoding = Encoding.UTF8,
+            StandardOutputHandle = output,
+            StandardErrorHandle = output,
             Environment =
             {
                 ["DOTNET_CLI_UI_LANGUAGE"] = "en",
@@ -155,9 +157,14 @@ internal sealed partial class ScriptBuild : IDisposable
 
         try
         {
-            var result = await Process.RunAndCaptureTextAsync(startInfo, cancellationToken);
+            var status = await Process.RunAsync(startInfo, cancellationToken);
+            cancellationToken.ThrowIfCancellationRequested();
 
-            return (result.ExitStatus.ExitCode == 0, $"{result.StandardOutput}{result.StandardError}");
+            await using var stream = new FileStream(output, FileAccess.Read);
+            stream.Position = 0;
+            using var reader = new StreamReader(stream, Encoding.UTF8);
+
+            return (status.ExitCode == 0, await reader.ReadToEndAsync(cancellationToken));
         }
         catch (Win32Exception)
         {
