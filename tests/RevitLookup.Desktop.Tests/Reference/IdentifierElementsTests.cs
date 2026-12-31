@@ -200,7 +200,7 @@ internal sealed class IdentifierElementsTests
 
         // Assert
         await Assert.That(window.ViewModel.Section).IsEqualTo(Section.Reference);
-        await Assert.That(window.Reference.Elements.ErrorMessage).IsEqualTo("Open a project or a family in Revit and try again.");
+        await Assert.That(window.Reference.Elements.ErrorMessage).IsEqualTo("Open a project or a family in Revit and try again");
         await Assert.That(window.FindVisible<InfoBar>()).HasSingleItem();
     }
 

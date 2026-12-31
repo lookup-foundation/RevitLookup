@@ -86,7 +86,7 @@
 
         <ui:EmptyState
             Header="No evaluated members"
-            Description="Open an object to measure the time of its members."
+            Description="Open an object to measure the time of its members"
             IsVisible="{Binding IsEmpty}">
             <ui:EmptyState.Icon>
                 <ui:SymbolIcon Symbol="Timer" />

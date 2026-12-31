@@ -13,7 +13,7 @@
         <workspace:WorkspaceView Header="{x:Static sections:SectionNames.Model}" IsVisible="{Binding Explorer.HasDocument}" />
 
         <sections:SectionLayout Header="{x:Static sections:SectionNames.Model}" IsVisible="{Binding !Explorer.HasDocument}">
-            <ui:EmptyState Header="No open document" Description="Open a project or a family in Revit, and its elements appear here.">
+            <ui:EmptyState Header="No open document" Description="Open a project or a family in Revit, and its elements appear here">
                 <ui:EmptyState.Icon>
                     <ui:SymbolIcon Symbol="Document" />
                 </ui:EmptyState.Icon>

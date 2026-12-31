@@ -36,11 +36,11 @@ internal sealed record IdentifierFailure(string Title, string Reason)
         switch (exception.DeserializedErrorData)
         {
             case NotFoundError when identifier.IsCategory:
-                return new IdentifierFailure("No such category in the document", $"The document doesn't contain the category {identifier.Name}.");
+                return new IdentifierFailure("Category not found", "Open a document with this category");
             case NotFoundError when identifier.IsParameter:
-                return new IdentifierFailure("No such parameter in the document", $"The document doesn't contain the parameter {identifier.Name}.");
+                return new IdentifierFailure("Parameter not found", "Open a document with this parameter");
             case DocumentClosedError:
-                return new IdentifierFailure("No open document", "Open a project or a family in Revit and try again.");
+                return new IdentifierFailure("No open document", "Open a project or a family in Revit and try again");
             default:
                 var failure = InspectorFailure.Create(exception);
                 return new IdentifierFailure(failure.Title, failure.Reason);

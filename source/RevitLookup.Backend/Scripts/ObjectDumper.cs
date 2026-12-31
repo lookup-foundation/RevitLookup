@@ -81,7 +81,7 @@ internal sealed class ObjectDumper<TDocument>(OpenObjects<TDocument> objects, Me
         {
             _ when convertedValue is ObjectValue or ImageValue || convertedValue.OpensByPath => [source],
             CollectionValue collection => GetItems(collection, batch),
-            _ => throw new ArgumentException($"'{convertedValue.Text}' is a value without members.")
+            _ => throw new ArgumentException($"'{convertedValue.Text}' is a single value.")
         };
 
         return new ObjectOutput { Value = convertedValue, MemberPaths = memberPaths, Objects = ReadMembers(sources, memberPaths, format, batch) };

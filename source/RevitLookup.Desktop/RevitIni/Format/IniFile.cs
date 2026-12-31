@@ -63,7 +63,7 @@ internal sealed class IniFile(string path)
     /// </summary>
     /// <param name="document">The document.</param>
     /// <param name="backupPath">The path of a copy with the previous content, or <see langword="null" /> to create no copy.</param>
-    /// <exception cref="IniFileException">The file is read-only or blocked, or its encoding has no code for a character.</exception>
+    /// <exception cref="IniFileException">The file is read-only or blocked, or its encoding doesn't support a character.</exception>
     public void Write(IniDocument document, string? backupPath)
     {
         try
@@ -90,7 +90,7 @@ internal sealed class IniFile(string path)
         }
         catch (EncoderFallbackException exception)
         {
-            throw new IniFileException("The encoding of Revit.ini has no code for a character of this text. Use other characters.", exception);
+            throw new IniFileException($"Encoding '{document.EncodingName}' does not support some characters from the text", exception);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {

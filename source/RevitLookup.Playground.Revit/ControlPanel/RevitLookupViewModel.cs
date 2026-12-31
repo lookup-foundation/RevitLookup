@@ -150,7 +150,7 @@ internal sealed partial class RevitLookupViewModel : ObservableObject, IDisposab
 
         try
         {
-            await RunAsync(window => window.PickAsync(SelectedPick.Kind), "The project has no such object, or RevitLookup didn't start. The console shows the cause of an error.");
+            await RunAsync(window => window.PickAsync(SelectedPick.Kind), "The selection failed. The console shows the cause.");
         }
         finally
         {
@@ -170,7 +170,7 @@ internal sealed partial class RevitLookupViewModel : ObservableObject, IDisposab
         RefreshProcess();
     }
 
-    private async Task RunAsync(Func<WindowOpener<Document>, Task> openAsync, string failureMessage = "RevitLookup didn't start. The console shows the cause.")
+    private async Task RunAsync(Func<WindowOpener<Document>, Task> openAsync, string failureMessage = "RevitLookup failed to start. The console shows the cause.")
     {
         FailureMessage = null;
         var addin = _session.Addin;

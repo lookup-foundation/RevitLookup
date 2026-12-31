@@ -75,7 +75,7 @@ internal sealed class ArgumentParserTests
     [Arguments(typeof(IList<SamplePoint>), "(0, 0, 1), (1, 0)", PointError)]
     [Arguments(typeof(IList<bool>), "true, no", "Enter true or false.")]
     [Arguments(typeof(ISet<SampleElement>), "", null)]
-    [Arguments(typeof(SampleDocument), "", "The object belongs to no document. Select one of the open documents.")]
+    [Arguments(typeof(SampleDocument), "", "Select one of the open documents.")]
     [Arguments(typeof(Version), "1", "Only a C# script can pass an argument of the type Version.")]
     public async Task TryParse_Text_RequiresNotationOfType(Type type, string text, string? expectedError)
     {
