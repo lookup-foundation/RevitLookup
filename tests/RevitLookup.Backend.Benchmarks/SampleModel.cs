@@ -12,24 +12,24 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using System.Globalization;
 using System.Reflection;
 using LookupEngine.Abstractions.Configuration;
 using LookupEngine.Abstractions.Decomposition;
 using RevitLookup.Backend.Editing;
 using RevitLookup.Backend.Geometry.Shapes;
 using RevitLookup.Backend.Inspection;
-using RevitLookup.Backend.Inspection.Elements;
+using RevitLookup.Backend.Inspection.Actions;
+using RevitLookup.Backend.Inspection.Identifiers;
 using RevitLookup.Backend.Inspection.Members;
 using RevitLookup.Backend.Inspection.Objects;
 using RevitLookup.Backend.Inspection.Previews;
 using RevitLookup.Backend.Inspection.Values;
 using RevitLookup.Backend.Threading;
-using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Contracts.Inspection.Previews;
 using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Contracts.Sessions;
+using RevitLookup.Contracts.Tools;
 using UnitSystem = RevitLookup.Contracts.Inspection.UnitSystem;
 
 namespace RevitLookup.Backend.Benchmarks;
@@ -101,6 +101,17 @@ internal sealed class ImmediateRevitThread : IRevitThread
     }
 
     /// <inheritdoc />
+    public bool TryPostInteraction(Action action)
+    {
+        return TryPost(action);
+    }
+
+    /// <inheritdoc />
+    public void CancelInteraction()
+    {
+    }
+
+    /// <inheritdoc />
     public WaitReason GetWaitReason()
     {
         return WaitReason.CommandActive;
@@ -111,7 +122,7 @@ internal sealed class ImmediateRevitThread : IRevitThread
 ///     Represents a model with one document.
 /// </summary>
 /// <param name="activeDocument">The active document.</param>
-internal sealed class SampleModel(SampleDocument activeDocument) : IRevitDocuments<SampleDocument>, IRevitObjects<SampleDocument>, IRevitParameters, IRevitValues<SampleDocument>, IRevitArguments<SampleDocument>, IRevitPreviews<SampleDocument>, IRevitActions<SampleDocument>, IRevitTransactions<SampleDocument>
+internal sealed class SampleModel(SampleDocument activeDocument) : IRevitDocuments<SampleDocument>, IRevitObjects<SampleDocument>, IRevitIdentifiers<SampleDocument>, IRevitValues, IRevitUnits<SampleDocument>, IRevitArguments<SampleDocument>, IRevitPreviews<SampleDocument>, IRevitActions<SampleDocument>, IRevitTransactions<SampleDocument>
 {
     private readonly SampleObject _object = new();
 
@@ -127,6 +138,9 @@ internal sealed class SampleModel(SampleDocument activeDocument) : IRevitDocumen
 
     /// <inheritdoc />
     public IReadOnlyList<SampleDocument> OpenDocuments { get; } = [activeDocument];
+
+    /// <inheritdoc />
+    public IReadOnlyList<IdentifierClass> Classes => [];
 
     /// <inheritdoc />
     public SampleDocument FindDocument(string documentId)
@@ -153,9 +167,9 @@ internal sealed class SampleModel(SampleDocument activeDocument) : IRevitDocumen
     }
 
     /// <inheritdoc />
-    public SampleDocument GetHostDocument(SampleDocument document)
+    public DocumentLink<SampleDocument>? FindLink(SampleDocument document)
     {
-        return document;
+        return null;
     }
 
     /// <inheritdoc />
@@ -171,15 +185,27 @@ internal sealed class SampleModel(SampleDocument activeDocument) : IRevitDocumen
     }
 
     /// <inheritdoc />
-    public object FindPathStart(string name, SampleDocument? document)
+    public ApiIdentifier Read(string className, ApiIdentifier identifier)
+    {
+        return identifier;
+    }
+
+    /// <inheritdoc />
+    public object FindObject(string path, SampleDocument? document)
     {
         return _object;
     }
 
     /// <inheritdoc />
-    public string? GetPathStart(object value)
+    public bool IsApplication(object value)
     {
-        return value is SampleDocument ? "Document" : (value as SampleElement)?.Properties.ElementId.ToString(CultureInfo.InvariantCulture);
+        return false;
+    }
+
+    /// <inheritdoc />
+    public long? GetIdentifier(object value)
+    {
+        return (value as SampleElement)?.Properties.ElementId;
     }
 
     /// <inheritdoc />
@@ -189,51 +215,27 @@ internal sealed class SampleModel(SampleDocument activeDocument) : IRevitDocumen
     }
 
     /// <inheritdoc />
-    public string? GetIdentity(object value, SampleDocument? document)
-    {
-        return GetPathStart(value);
-    }
-
-    /// <inheritdoc />
-    public IReadOnlyList<object> GetParameters(object value)
-    {
-        return [];
-    }
-
-    /// <inheritdoc />
-    public object? FindParameter(object value, string key)
-    {
-        return null;
-    }
-
-    /// <inheritdoc />
-    public InspectedMember DescribeParameter(object parameter, object owner)
-    {
-        throw new NotSupportedException();
-    }
-
-    /// <inheritdoc />
-    public object ReadParameter(object parameter, UnitSystem unitSystem)
-    {
-        throw new NotSupportedException();
-    }
-
-    /// <inheritdoc />
     public bool IsValid(object value)
     {
         return true;
     }
 
     /// <inheritdoc />
-    public IReadOnlyList<ObjectAction> GetActions(object value, SampleDocument? document)
+    public RevitActionKind? GetKind(object value)
     {
-        return [];
+        return null;
     }
 
     /// <inheritdoc />
-    public IReadOnlyList<object>? RunAction(string actionId, object value, SampleDocument? document)
+    public bool CanRun(object value, SampleDocument? document)
     {
-        return null;
+        return false;
+    }
+
+    /// <inheritdoc />
+    public IReadOnlyList<object> Run(object value, SampleDocument? document)
+    {
+        throw new NotSupportedException();
     }
 
     /// <inheritdoc />
@@ -261,7 +263,7 @@ internal sealed class SampleModel(SampleDocument activeDocument) : IRevitDocumen
     }
 
     /// <inheritdoc />
-    public ObjectPreview? ReadPreview(Descriptor? descriptor, InspectedSource<SampleDocument> source, GetPreviewRequest request)
+    public ObjectPreview? ReadPreview(Descriptor? descriptor, PreviewRequest<SampleDocument> request)
     {
         return null;
     }
@@ -279,27 +281,33 @@ internal sealed class SampleModel(SampleDocument activeDocument) : IRevitDocumen
     }
 
     /// <inheritdoc />
-    public QuantityValue? ConvertQuantity(double value, object owner, MemberInfo? member, SampleDocument? document, UnitSystem unitSystem)
+    public (double X, double Y, double Z, bool IsDirection)? GetCoordinates(object value)
     {
         return null;
     }
 
     /// <inheritdoc />
-    public QuantityValue? ConvertQuantity(Descriptor? descriptor, SampleDocument? document, UnitSystem unitSystem)
+    public object? FindSpecification(object owner, MemberInfo? member)
     {
         return null;
     }
 
     /// <inheritdoc />
-    public IReadOnlyList<QuantityValue>? ConvertCoordinates(object value, SampleDocument? document, UnitSystem unitSystem)
+    public (double Value, object Specification)? GetQuantity(Descriptor? descriptor)
     {
         return null;
     }
 
     /// <inheritdoc />
-    public ConvertNumberResult ConvertNumber(double value, SampleDocument? document, UnitSystem unitSystem)
+    public object GetSpecification(QuantityKind kind)
     {
-        throw new NotSupportedException();
+        return kind;
+    }
+
+    /// <inheritdoc />
+    public QuantityFormat GetFormat(object specification, SampleDocument? document, UnitSystem unitSystem)
+    {
+        return new QuantityFormat("mm", Accuracy: 1, HasUnit: true, static value => value * 304.8, Format: null);
     }
 
     /// <inheritdoc />
@@ -338,11 +346,5 @@ internal sealed class SampleModel(SampleDocument activeDocument) : IRevitDocumen
         call.Invoke();
 
         return [];
-    }
-
-    /// <inheritdoc />
-    public bool TryWriteParameter(object parameter, string text, out string? reason)
-    {
-        throw new NotSupportedException();
     }
 }

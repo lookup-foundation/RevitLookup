@@ -24,6 +24,19 @@ internal sealed class RevitShapesTests : DocumentTest
     private const double Tolerance = 1e-9;
 
     [Test]
+    public async Task Convert_RotatedBox_ReturnsCornersInModel()
+    {
+        // Arrange
+        var box = new BoundingBoxXYZ { Min = XYZ.Zero, Max = new XYZ(1, 2, 3), Transform = Transform.CreateRotation(XYZ.BasisZ, Math.PI) };
+
+        // Act
+        var model = RevitShapes.Convert(box);
+
+        // Assert
+        await Assert.That(new XYZ(model.Max.X, model.Max.Y, model.Max.Z).IsAlmostEqualTo(new XYZ(-1, -2, 3))).IsTrue();
+    }
+
+    [Test]
     public async Task Convert_Wall_ReturnsBoxAroundIt()
     {
         // Arrange

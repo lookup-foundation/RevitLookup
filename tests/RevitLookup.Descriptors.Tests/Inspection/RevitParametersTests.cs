@@ -12,19 +12,17 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using RevitLookup.Contracts.Inspection.Members;
-using RevitLookup.Contracts.Inspection.Values;
+using RevitLookup.Backend.Inspection.Elements;
 using RevitLookup.Inspection.Elements;
-using RevitLookup.Inspection.Values;
+using RevitLookup.Inspection.Objects;
 using TUnit.Assertions.Enums;
-using UnitSystem = RevitLookup.Contracts.Inspection.UnitSystem;
 
 namespace RevitLookup.Descriptors.Tests.Inspection;
 
 internal sealed class RevitParametersTests : DocumentTest
 {
     private readonly string _definitionFilePath = Path.Combine(Path.GetTempPath(), $"RevitLookup.Descriptors.Tests.{Guid.NewGuid()}.txt");
-    private readonly RevitParameters _parameters = new(new RevitUnits());
+    private readonly RevitParameters _parameters = new();
 
     [After(Test)]
     public void DeleteDefinitionFile()
@@ -33,14 +31,13 @@ internal sealed class RevitParametersTests : DocumentTest
     }
 
     [Test]
-    public async Task DescribeParameter_Length_HasItsGroupAndIdentifier()
+    public async Task GetDefinition_Length_HasItsGroupAndIdentifier()
     {
         // Arrange
         var wall = CreateWall();
-        var length = wall.get_Parameter(BuiltInParameter.CURVE_ELEM_LENGTH);
 
         // Act
-        var declaration = _parameters.DescribeParameter(length, wall);
+        var definition = _parameters.GetDefinition(wall.get_Parameter(BuiltInParameter.CURVE_ELEM_LENGTH));
 
         // Assert
 #if REVIT2022_OR_GREATER
@@ -48,96 +45,38 @@ internal sealed class RevitParametersTests : DocumentTest
 #else
         var expectedGroup = LabelUtils.GetLabelFor(BuiltInParameterGroup.PG_GEOMETRY);
 #endif
-        await Assert.That(declaration).IsEqualTo(new InspectedMember
-        {
-            Kind = MemberKind.Parameter,
-            Name = LabelUtils.GetLabelFor(BuiltInParameter.CURVE_ELEM_LENGTH),
-            Group = expectedGroup,
-            BuiltInParameter = nameof(BuiltInParameter.CURVE_ELEM_LENGTH),
-            DeclaringType = "Autodesk.Revit.DB.Wall",
-            ReturnType = "System.Double",
-            CanWrite = false,
-            State = MemberState.Pending
-        });
+        await Assert.That(definition).IsEqualTo(new ParameterDefinition(expectedGroup, nameof(BuiltInParameter.CURVE_ELEM_LENGTH), Guid: null, ParameterStorage.Number, typeof(double), IsReadOnly: true));
     }
 
     [Test]
-    public async Task GetParameters_Wall_StartsWithThePropertiesPalette()
+    public async Task GetVisibleParameters_Wall_ReturnsTheOrderOfThePropertiesPalette()
     {
         // Arrange
         var wall = CreateWall();
 
         // Act
-        var parameters = _parameters.GetParameters(wall).Cast<Parameter>().ToArray();
+        var visibleParameters = _parameters.GetVisibleParameters(wall);
+        var parameters = _parameters.GetParameters(wall);
 
         // Assert
-        var visibleIds = wall.GetOrderedParameters().Select(static parameter => parameter.Id).ToArray();
-
-        using (Assert.Multiple())
-        {
-            await Assert.That(parameters.Take(visibleIds.Length).Select(static parameter => parameter.Id).SequenceEqual(visibleIds)).IsTrue();
-            await Assert.That(parameters).Count().IsEqualTo(wall.Parameters.Size);
-        }
+        await Assert.That(visibleParameters.Select(_parameters.GetId)).IsEquivalentTo(wall.GetOrderedParameters().Select(static parameter => parameter.Id.ToInt64()), CollectionOrdering.Matching);
+        await Assert.That(parameters).Count().IsEqualTo(wall.Parameters.Size);
     }
 
     [Test]
-    public async Task GetParameters_CollectionsOfWall_HaveTheOrderOfTheWall()
+    public async Task GetCollectionParameters_CollectionsOfWall_ReturnsTheirItems()
     {
         // Arrange
         var wall = CreateWall();
 
         // Act
-        var parameterIds = GetIds(_parameters.GetParameters(wall));
-        var idsOfSet = GetIds(_parameters.GetParameters(wall.Parameters));
-        var idsOfMap = GetIds(_parameters.GetParameters(wall.ParametersMap));
-        var idsOfList = GetIds(_parameters.GetParameters(wall.GetOrderedParameters()));
+        var countOfSet = _parameters.GetCollectionParameters(wall.Parameters).Count;
+        var countOfMap = _parameters.GetCollectionParameters(wall.ParametersMap).Count;
+        var countOfList = _parameters.GetCollectionParameters(wall.GetOrderedParameters()).Count;
+        var countOfIds = _parameters.GetCollectionParameters(wall.GetMaterialIds(returnPaintMaterials: false)).Count;
 
         // Assert
-        using (Assert.Multiple())
-        {
-            await Assert.That(idsOfSet.SequenceEqual(parameterIds)).IsTrue();
-            await Assert.That(idsOfMap).Count().IsEqualTo(wall.ParametersMap.Size);
-            await Assert.That(idsOfMap.SequenceEqual(parameterIds.Intersect(idsOfMap))).IsTrue();
-            await Assert.That(idsOfList).Count().IsEqualTo(wall.GetOrderedParameters().Count);
-            await Assert.That(idsOfList.SequenceEqual(parameterIds.Intersect(idsOfList))).IsTrue();
-        }
-
-        static ElementId[] GetIds(IReadOnlyList<object> parameters)
-        {
-            return [.. parameters.Cast<Parameter>().Select(static parameter => parameter.Id)];
-        }
-    }
-
-    [Test]
-    public async Task GetParameters_OtherCollections_ReturnsNoParameters()
-    {
-        // Arrange
-        var wall = CreateWall();
-        var otherWall = CreateWall();
-        List<Parameter> parametersOfTwoWalls = [wall.get_Parameter(BuiltInParameter.CURVE_ELEM_LENGTH), otherWall.get_Parameter(BuiltInParameter.CURVE_ELEM_LENGTH)];
-
-        // Act
-        var parameters = _parameters.GetParameters(parametersOfTwoWalls);
-        var parametersOfIds = _parameters.GetParameters(wall.GetMaterialIds(returnPaintMaterials: false));
-
-        // Assert
-        await Assert.That(parameters).IsEmpty();
-        await Assert.That(parametersOfIds).IsEmpty();
-    }
-
-    [Test]
-    public async Task FindParameter_CollectionAndIdentifier_ReturnsParameterOfTheWall()
-    {
-        // Arrange
-        var wall = CreateWall();
-
-        // Act
-        var parameter = (Parameter?)_parameters.FindParameter(wall.ParametersMap, nameof(BuiltInParameter.CURVE_ELEM_LENGTH));
-        var missingParameter = _parameters.FindParameter(wall.ParametersMap, "No such parameter");
-
-        // Assert
-        await Assert.That(parameter!.Id).IsEqualTo(new ElementId(BuiltInParameter.CURVE_ELEM_LENGTH));
-        await Assert.That(missingParameter).IsNull();
+        await Assert.That((countOfSet, countOfMap, countOfList, countOfIds)).IsEqualTo((wall.Parameters.Size, wall.ParametersMap.Size, wall.GetOrderedParameters().Count, 0));
     }
 
     [Test]
@@ -147,7 +86,7 @@ internal sealed class RevitParametersTests : DocumentTest
         var wall = CreateWall();
 
         // Act
-        var parameter = (Parameter?)_parameters.FindParameter(wall, nameof(BuiltInParameter.CURVE_ELEM_LENGTH));
+        var parameter = (Parameter?)_parameters.FindBuiltInParameter(wall, _parameters.ParseBuiltInParameter("curve_elem_length")!);
         var namedParameter = (Parameter?)_parameters.FindParameter(wall, LabelUtils.GetLabelFor(BuiltInParameter.CURVE_ELEM_LENGTH));
         var missingParameter = _parameters.FindParameter(wall, "No such parameter");
 
@@ -161,43 +100,81 @@ internal sealed class RevitParametersTests : DocumentTest
     }
 
     [Test]
-    public async Task FindParameter_SharedParametersWithSameName_SelectsEachByGuid()
+    [Arguments("No such parameter")]
+    [Arguments("1")]
+    [Arguments("INVALID")]
+    public async Task ParseBuiltInParameter_OtherText_ReturnsNull(string name)
+    {
+        // Act
+        var builtInParameter = _parameters.ParseBuiltInParameter(name);
+
+        // Assert
+        await Assert.That(builtInParameter).IsNull();
+    }
+
+    [Test]
+    public async Task FindSharedParameter_TwoParametersWithSameName_SelectsEachByGuid()
     {
         // Arrange
         var wall = CreateWall();
         Guid[] guids = [BindSharedParameter(wall, "Fire compartment"), BindSharedParameter(wall, "Fire compartment")];
 
         // Act
-        var declarations = guids.Select(guid => _parameters.DescribeParameter(_parameters.FindParameter(wall, guid.ToString())!, wall)).ToArray();
+        var foundGuids = guids.Select(guid => _parameters.GetDefinition(_parameters.FindSharedParameter(wall, guid)!).Guid);
+        var parameters = _parameters.FindParameters(wall, "Fire compartment");
 
         // Assert
-        using (Assert.Multiple())
-        {
-            await Assert.That(declarations.Select(static declaration => declaration.Name)).IsEquivalentTo(["Fire compartment", "Fire compartment"]);
-            await Assert.That(declarations.Select(static declaration => declaration.Guid)).IsEquivalentTo(guids.Select(static guid => (Guid?)guid), CollectionOrdering.Matching);
-        }
+        await Assert.That(foundGuids).IsEquivalentTo(guids.Select(static guid => (Guid?)guid), CollectionOrdering.Matching);
+        await Assert.That(parameters).Count().IsEqualTo(2);
     }
 
     [Test]
-    public async Task ReadParameter_ParametersOfWall_HaveTheValuesOfTheProject()
+    public async Task ReadContent_ParametersOfWall_HaveTheValuesOfRevit()
     {
         // Arrange
         var wall = CreateWall();
 
         // Act
-        var length = _parameters.ReadParameter(wall.get_Parameter(BuiltInParameter.CURVE_ELEM_LENGTH), UnitSystem.Project);
-        var roomBounding = _parameters.ReadParameter(wall.get_Parameter(BuiltInParameter.WALL_ATTR_ROOM_BOUNDING), UnitSystem.Project);
-        var level = _parameters.ReadParameter(wall.get_Parameter(BuiltInParameter.WALL_BASE_CONSTRAINT), UnitSystem.Project);
-        var comments = _parameters.ReadParameter(wall.get_Parameter(BuiltInParameter.ALL_MODEL_INSTANCE_COMMENTS), UnitSystem.Project);
+        var length = _parameters.ReadContent(wall.get_Parameter(BuiltInParameter.CURVE_ELEM_LENGTH));
+        var roomBounding = _parameters.ReadContent(wall.get_Parameter(BuiltInParameter.WALL_ATTR_ROOM_BOUNDING));
+        var level = _parameters.ReadContent(wall.get_Parameter(BuiltInParameter.WALL_BASE_CONSTRAINT));
+        var comments = _parameters.ReadContent(wall.get_Parameter(BuiltInParameter.ALL_MODEL_INSTANCE_COMMENTS));
 
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(((QuantityValue)length).Text).IsEqualTo("3048 mm");
-            await Assert.That(roomBounding).IsTypeOf<EnumValue>();
-            await Assert.That(level).IsEqualTo(wall.LevelId);
-            await Assert.That(((NullValue)comments).Shape).IsEqualTo(NullShape.Text);
+            await Assert.That(length).IsEqualTo(new ParameterContent(ParameterStorage.Number, wall.get_Parameter(BuiltInParameter.CURVE_ELEM_LENGTH).AsDouble(), SpecTypeId.Length));
+            await Assert.That(roomBounding).IsEqualTo(new ParameterContent(ParameterStorage.YesNo, 1, Specification: null));
+            await Assert.That(level).IsEqualTo(new ParameterContent(ParameterStorage.ElementId, wall.LevelId, Specification: null));
+            await Assert.That(comments).IsEqualTo(new ParameterContent(ParameterStorage.Text, Value: null, Specification: null));
         }
+    }
+
+    [Test]
+    [Arguments("1500.5")]
+    [Arguments("1500,5")]
+    [Arguments("1500.5 mm")]
+    public async Task TryParseNumber_ProjectWithDecimalComma_AcceptsPointAndComma(string text)
+    {
+        // Arrange
+        var offset = CreateWall().get_Parameter(BuiltInParameter.WALL_BASE_OFFSET);
+
+        Change(() =>
+        {
+            var units = Document.GetUnits();
+            units.DigitGroupingSymbol = DigitGroupingSymbol.Dot;
+            units.DecimalSymbol = DecimalSymbol.Comma;
+            Document.SetUnits(units);
+
+            return true;
+        });
+
+        // Act
+        var isNumber = _parameters.TryParseNumber(offset, SpecTypeId.Length, text, out var number, out _);
+
+        // Assert
+        await Assert.That(isNumber).IsTrue();
+        await Assert.That(number).IsEqualTo(1500.5 / 304.8).Within(1e-9);
     }
 
     private Guid BindSharedParameter(Wall wall, string name)

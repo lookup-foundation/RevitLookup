@@ -13,6 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using System.Globalization;
+using RevitLookup.Backend.Inspection.Values;
 using ArgumentException = Autodesk.Revit.Exceptions.ArgumentException;
 
 namespace RevitLookup.Playground.Revit.Model.Units;

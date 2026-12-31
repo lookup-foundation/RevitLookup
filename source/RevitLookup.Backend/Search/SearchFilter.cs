@@ -31,7 +31,7 @@ internal sealed class SearchFilter<TDocument> where TDocument : class
     private readonly List<(ParameterCondition Condition, Func<object, ProjectValue?> ReadParameter)> _conditions = [];
     private readonly TDocument _document;
     private readonly IRevitElements<TDocument> _elements;
-    private readonly Func<object, bool>? _hasParameter;
+    private readonly Func<object, object?>? _findParameter;
     private readonly Dictionary<long, bool> _levels = [];
     private readonly FindElementsRequest _request;
 
@@ -41,13 +41,14 @@ internal sealed class SearchFilter<TDocument> where TDocument : class
     /// <param name="request">The conditions that a client sent.</param>
     /// <param name="document">The document of the elements.</param>
     /// <param name="elements">The elements of the documents.</param>
+    /// <param name="parameters">The parameters of the elements.</param>
     /// <exception cref="ContractException">A text of <see cref="FindElementsRequest.Conditions" /> isn't a comparison.</exception>
-    public SearchFilter(FindElementsRequest request, TDocument document, IRevitElements<TDocument> elements)
+    public SearchFilter(FindElementsRequest request, TDocument document, IRevitElements<TDocument> elements, ElementParameters<TDocument> parameters)
     {
         _request = request;
         _document = document;
         _elements = elements;
-        _hasParameter = request.Parameter is { } parameter ? elements.CreateParameterCheck(parameter) : null;
+        _findParameter = request.Parameter is { } parameter ? parameters.CreateSearch(parameter) : null;
 
         foreach (var text in request.Conditions)
         {
@@ -56,7 +57,7 @@ internal sealed class SearchFilter<TDocument> where TDocument : class
                 throw new ContractException(new NotFoundError { MissingPart = text });
             }
 
-            _conditions.Add((condition, elements.CreateParameterReader(condition.ParameterName)));
+            _conditions.Add((condition, parameters.CreateReader(condition.ParameterName)));
         }
     }
 
@@ -72,7 +73,7 @@ internal sealed class SearchFilter<TDocument> where TDocument : class
             return false;
         }
 
-        return _elements.FindElement(_document, elementId) is { } element && HasName(element) && (_hasParameter is null || _hasParameter.Invoke(element)) && _conditions.TrueForAll(item => IsMet(item.Condition, item.ReadParameter(element)));
+        return _elements.FindElement(_document, elementId) is { } element && HasName(element) && (_findParameter is null || _findParameter.Invoke(element) is not null) && _conditions.TrueForAll(item => IsMet(item.Condition, item.ReadParameter(element)));
     }
 
     private bool HasProperties(ElementProperties properties)

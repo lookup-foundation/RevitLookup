@@ -13,7 +13,6 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using RevitLookup.Backend.Inspection;
-using RevitLookup.Inspection.Paths;
 using RevitLookup.Sessions;
 
 namespace RevitLookup.Inspection;
@@ -63,13 +62,8 @@ internal sealed class RevitDocuments(RevitSession session, DocumentLinks links) 
     }
 
     /// <inheritdoc />
-    public Document GetHostDocument(Document document)
+    public DocumentLink<Document>? FindLink(Document document)
     {
-        while (links.Find(document) is { } link)
-        {
-            document = link.Host;
-        }
-
-        return document;
+        return links.Find(document);
     }
 }

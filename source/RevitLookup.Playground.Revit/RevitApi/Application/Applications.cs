@@ -68,8 +68,6 @@ namespace Autodesk.Revit.UI
 
         public ApplicationServices.Application Application => m_proxy.Application;
         public UIDocument? ActiveUIDocument => m_proxy.ActiveDocument is { } document ? new UIDocument(document.Object, this) : null;
-        public bool CanPostCommand(RevitCommandId commandId) => true;
-        public void PostCommand(RevitCommandId commandId) => m_proxy.PostCommand();
         public UIDocument OpenAndActivateDocument(string fileName) => throw new InvalidOperationException("The active document can't be changed during an external event.");
         public void Dispose() { }
     }

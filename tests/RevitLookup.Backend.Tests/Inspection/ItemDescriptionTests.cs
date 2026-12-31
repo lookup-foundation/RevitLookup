@@ -161,7 +161,7 @@ internal sealed class ItemDescriptionTests
     {
         // Arrange
         using var client = CreateClient(new object());
-        client.Model.PathStarts[CollectionName] = Variants.Values<SampleElement>(2)
+        client.Identifiers.Objects[CollectionName] = Variants.Values<SampleElement>(2)
             .Add(client.Document.Add(new SampleWallType { Id = 8, Name = "Wide Lines" }), "Cut")
             .Add(client.Document.Add(new SampleWallType { Id = 9, Name = "Thin Lines" }), "Projection");
 
@@ -238,7 +238,7 @@ internal sealed class ItemDescriptionTests
             .Add<SampleEdge>(static edge => new SampleEdgeDescriptor(edge))
             .Build());
 
-        client.Model.PathStarts[CollectionName] = collection;
+        client.Identifiers.Objects[CollectionName] = collection;
 
         return client;
     }

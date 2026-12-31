@@ -12,13 +12,13 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using RevitLookup.Backend.Inspection.Values;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Previews;
 using RevitLookup.Descriptors.Previews;
 using RevitLookup.Inspection.Objects;
 using RevitLookup.Inspection.Previews;
 using RevitLookup.Inspection.Values;
-using TUnit.Assertions.Enums;
 using UnitSystem = RevitLookup.Contracts.Inspection.UnitSystem;
 
 namespace RevitLookup.Descriptors.Tests.Inspection;
@@ -30,7 +30,7 @@ internal sealed class PreviewSourceExtensionsTests : DocumentTest
     /// </summary>
     private const double Tolerance = 1e-6;
 
-    private readonly QuantityConverter _converter = new RevitUnits().CreateConverter(UnitSystem.Metric, document: null);
+    private readonly QuantityConverter<Document> _converter = new(new RevitUnits(), document: null, UnitSystem.Metric);
 
     [Test]
     public async Task ToContract_Wall_ReturnsLayersInMillimeters()
@@ -49,7 +49,7 @@ internal sealed class PreviewSourceExtensionsTests : DocumentTest
 
         // Act
         var source = GetPreviewSource(wall);
-        var preview = (CompoundStructurePreview)source.ToContract(Document, "d:1", "1", _converter)!;
+        var preview = (CompoundStructurePreview)source.ToContract(Document, "d:1", _converter)!;
 
         // Assert
         var layer = preview.Layers.Single();
@@ -85,7 +85,7 @@ internal sealed class PreviewSourceExtensionsTests : DocumentTest
 
         // Act
         var source = GetPreviewSource(room);
-        var preview = (RoomBoundaryPreview)source.ToContract(Document, "d:1", "1", _converter)!;
+        var preview = (RoomBoundaryPreview)source.ToContract(Document, "d:1", _converter)!;
 
         // Assert
         var segments = preview.Loops.Single().Segments;
@@ -102,19 +102,6 @@ internal sealed class PreviewSourceExtensionsTests : DocumentTest
     }
 
     [Test]
-    public async Task ToContract_RotatedBox_ReturnsPositiveSizes()
-    {
-        // Arrange
-        var box = new BoundingBoxXYZ { Min = XYZ.Zero, Max = new XYZ(1, 2, 3), Transform = Transform.CreateRotation(XYZ.BasisZ, Math.PI) };
-
-        // Act
-        var preview = (ShapePreview)GetPreviewSource(box).ToContract(Document, "d:1", "1", _converter)!;
-
-        // Assert
-        await Assert.That(preview.Size!.Select(static size => Math.Round(size.InternalValue, 9))).IsEquivalentTo([1.0, 2.0, 3.0], CollectionOrdering.Matching);
-    }
-
-    [Test]
     public async Task ToContract_Material_ReturnsItsColor()
     {
         // Arrange
@@ -122,7 +109,7 @@ internal sealed class PreviewSourceExtensionsTests : DocumentTest
 
         // Act
         var source = GetPreviewSource(material);
-        var preview = source.ToContract(Document, "d:1", "1", _converter);
+        var preview = source.ToContract(Document, "d:1", _converter);
 
         // Assert
         using (Assert.Multiple())
@@ -154,7 +141,7 @@ internal sealed class PreviewSourceExtensionsTests : DocumentTest
 
         // Act
         var source = GetPreviewSource(sheet);
-        var preview = (SheetPreview)source.ToContract(Document, "d:1", "1", _converter)!;
+        var preview = (SheetPreview)source.ToContract(Document, "d:1", _converter)!;
 
         // Assert
         var viewport = preview.Viewports.Single();

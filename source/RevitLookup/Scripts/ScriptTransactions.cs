@@ -16,15 +16,13 @@
 using Autodesk.Revit.DB.Events;
 using RevitLookup.Backend.Scripts;
 using RevitLookup.Contracts.Scripts;
-using RevitLookup.Sessions;
 
 namespace RevitLookup.Scripts;
 
 /// <summary>
-///     Starts the transactions around a script in the documents of this Revit.
+///     Starts the transaction groups around a script in the documents of this Revit.
 /// </summary>
-/// <param name="session">The session with the open documents.</param>
-internal sealed class ScriptTransactions(RevitSession session) : IScriptTransactions<Document>
+internal sealed class ScriptTransactions : IScriptTransactions<Document>
 {
     /// <inheritdoc />
     /// <remarks>The Revit API activates a document by the path of its file.</remarks>
@@ -44,128 +42,91 @@ internal sealed class ScriptTransactions(RevitSession session) : IScriptTransact
     }
 
     /// <inheritdoc />
-    /// <remarks>Revit prohibits a transaction in a linked and in a read-only document.</remarks>
-    public ITransactionScope Start(string name, Action<FailureOutput> onFailure)
+    public bool IsReadOnly(Document document)
     {
-        var scope = new TransactionScope(onFailure);
+        return document.IsReadOnly;
+    }
 
-        try
-        {
-            foreach (var document in session.GetOpenDocuments().Where(static document => !document.IsReadOnly))
-            {
-                scope.Add(document, name);
-            }
+    /// <inheritdoc />
+    public bool HasOpenTransaction(Document document)
+    {
+        return document.IsModifiable;
+    }
 
-            return scope;
-        }
-        catch
-        {
-            scope.Dispose();
-            throw;
-        }
+    /// <inheritdoc />
+    /// <remarks>Without the forced modal handling, the script continues before Revit processes the failures of its transaction.</remarks>
+    public ITransactionGroup StartGroup(Document document, string name)
+    {
+        var group = new TransactionGroup(document, name) { IsFailureHandlingForcedModal = true };
+        group.Start();
+
+        return new ScriptTransactionGroup(group);
+    }
+
+    /// <inheritdoc />
+    public IDisposable CollectFailures(Action<FailureOutput> onFailure)
+    {
+        return new FailureSubscription(onFailure);
     }
 
     /// <summary>
-    ///     Represents the transaction groups of one script.
+    ///     Represents the transaction group of one document.
     /// </summary>
-    private sealed class TransactionScope : ITransactionScope
+    /// <param name="group">The started group.</param>
+    private sealed class ScriptTransactionGroup(TransactionGroup group) : ITransactionGroup
     {
-        private readonly HashSet<Document> _changedDocuments = [];
-        private readonly List<(Document Document, TransactionGroup Group)> _groups = [];
-        private readonly Action<FailureOutput> _onFailure;
-
-        /// <summary>
-        ///     Initializes a new instance of the <see cref="TransactionScope" /> class.
-        /// </summary>
-        /// <param name="onFailure">The method that receives the messages of Revit.</param>
-        public TransactionScope(Action<FailureOutput> onFailure)
-        {
-            _onFailure = onFailure;
-            RevitContext.Application.DocumentChanged += OnApplicationDocumentChanged;
-            RevitContext.Application.FailuresProcessing += OnApplicationFailuresProcessing;
-        }
-
         /// <inheritdoc />
-        public bool HasChanges => _changedDocuments.Count > 0;
-
-        /// <summary>
-        ///     Starts a transaction group.
-        /// </summary>
-        /// <param name="document">The document of the group.</param>
-        /// <param name="name">The name of the group.</param>
-        /// <remarks>Without the forced modal handling, the script continues before Revit processes the failures of its transaction.</remarks>
-        public void Add(Document document, string name)
+        public void Assimilate()
         {
-            var group = new TransactionGroup(document, name) { IsFailureHandlingForcedModal = true };
-            _groups.Add((document, group));
-            group.Start();
-        }
-
-        /// <inheritdoc />
-        public void Commit()
-        {
-            End(group =>
-            {
-                if (_changedDocuments.Contains(group.Document))
-                {
-                    group.Group.Assimilate();
-                }
-                else
-                {
-                    group.Group.RollBack();
-                }
-            });
+            End(group.Assimilate);
         }
 
         /// <inheritdoc />
         public void RollBack()
         {
-            End(static group => group.Group.RollBack());
+            End(group.RollBack);
         }
 
         /// <inheritdoc />
-        /// <remarks>Revit rolls back a disposed group that didn't end.</remarks>
         public void Dispose()
         {
-            RevitContext.Application.DocumentChanged -= OnApplicationDocumentChanged;
-            RevitContext.Application.FailuresProcessing -= OnApplicationFailuresProcessing;
-
-            foreach (var (_, group) in _groups)
-            {
-                group.Dispose();
-            }
+            group.Dispose();
         }
 
-        /// <summary>
-        ///     Ends the groups of the documents that the script didn't close.
-        /// </summary>
-        private void End(Action<(Document Document, TransactionGroup Group)> end)
+        private static void End(Func<TransactionStatus> end)
         {
-            const string openTransactionMessage = "The script ended before its transaction. Commit the transaction and declare it with 'using'.";
-            var groups = _groups.Where(static group => group.Document.IsValidObject).ToArray();
-
-            // A failure in the second document doesn't undo the ended group of the first one
-            if (groups.Any(static group => group.Document.IsModifiable))
-            {
-                throw new InvalidOperationException(openTransactionMessage);
-            }
-
             try
             {
-                foreach (var group in groups)
-                {
-                    end.Invoke(group);
-                }
+                end.Invoke();
             }
-            catch (Autodesk.Revit.Exceptions.InvalidOperationException)
+            catch (Autodesk.Revit.Exceptions.InvalidOperationException exception)
             {
-                throw new InvalidOperationException(openTransactionMessage);
+                throw new InvalidOperationException(exception.Message, exception);
             }
         }
+    }
 
-        private void OnApplicationDocumentChanged(object? sender, DocumentChangedEventArgs eventArgs)
+    /// <summary>
+    ///     Represents the messages of Revit about the transactions of one script.
+    /// </summary>
+    private sealed class FailureSubscription : IDisposable
+    {
+        private readonly Action<FailureOutput> _onFailure;
+
+        /// <summary>
+        ///     Initializes a new instance of the <see cref="FailureSubscription" /> class.
+        /// </summary>
+        /// <param name="onFailure">The method that receives the messages.</param>
+        public FailureSubscription(Action<FailureOutput> onFailure)
         {
-            _changedDocuments.Add(eventArgs.GetDocument());
+            _onFailure = onFailure;
+            RevitContext.Application.FailuresProcessing += OnApplicationFailuresProcessing;
+        }
+
+        /// <inheritdoc />
+        public void Dispose()
+        {
+            RevitContext.Application.FailuresProcessing -= OnApplicationFailuresProcessing;
         }
 
         /// <summary>

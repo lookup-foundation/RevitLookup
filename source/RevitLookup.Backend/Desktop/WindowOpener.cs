@@ -16,6 +16,7 @@ using Microsoft.Extensions.Logging;
 using RevitLookup.Backend.Inspection;
 using RevitLookup.Backend.Inspection.Elements;
 using RevitLookup.Backend.Inspection.Objects;
+using RevitLookup.Backend.Inspection.Paths;
 using RevitLookup.Backend.Selection;
 using RevitLookup.Backend.Sessions;
 using RevitLookup.Contracts.Errors;
@@ -29,16 +30,17 @@ namespace RevitLookup.Backend.Desktop;
 /// <typeparam name="TDocument">The type of a document.</typeparam>
 /// <param name="process">The window process.</param>
 /// <param name="documents">The documents with the active one.</param>
-/// <param name="revitObjects">The finder of the objects of Revit.</param>
+/// <param name="paths">The paths of the objects.</param>
 /// <param name="elements">The elements with the active view.</param>
 /// <param name="selection">The selection in the window of Revit.</param>
+/// <param name="picker">The picks in the active view.</param>
 /// <param name="logger">The logger of the failures.</param>
 /// <remarks>
 ///     <para>Only the Revit thread calls a method that doesn't state another thread in its remarks. The task of a method runs on the thread pool and completes after the request to the window.</para>
 ///     <para>Each request contains the document that is active during the call of the method.</para>
 ///     <para>If an object is deleted before the window process is ready, the window opens with its last content.</para>
 /// </remarks>
-internal sealed partial class WindowOpener<TDocument>(IWindowProcess process, IRevitDocuments<TDocument> documents, IRevitObjects<TDocument> revitObjects, IRevitElements<TDocument> elements, IRevitSelection<TDocument> selection, ILogger<WindowOpener<TDocument>> logger) where TDocument : class
+internal sealed partial class WindowOpener<TDocument>(IWindowProcess process, IRevitDocuments<TDocument> documents, ObjectPaths<TDocument> paths, IRevitElements<TDocument> elements, IRevitSelection<TDocument> selection, ObjectPicker<TDocument> picker, ILogger<WindowOpener<TDocument>> logger) where TDocument : class
 {
     private volatile WindowSession<TDocument>? _session;
 
@@ -101,7 +103,7 @@ internal sealed partial class WindowOpener<TDocument>(IWindowProcess process, IR
         {
             try
             {
-                if (await selection.PickAsync(kind, CancellationToken.None).ConfigureAwait(false) is { } picked)
+                if (await picker.PickAsync(kind, CancellationToken.None).ConfigureAwait(false) is { } picked)
                 {
                     await RequestWindowAsync(documentId, [picked]).ConfigureAwait(false);
                 }
@@ -194,7 +196,7 @@ internal sealed partial class WindowOpener<TDocument>(IWindowProcess process, IR
 
     private InspectedSource<TDocument> CreateSource(object value, TDocument document)
     {
-        return new InspectedSource<TDocument>(value, document, revitObjects.GetPathStart(value)!);
+        return new InspectedSource<TDocument>(value, document, paths.GetStart(value)!);
     }
 
     [LoggerMessage(LogLevel.Error, "The pick of the kind {Kind} failed")]

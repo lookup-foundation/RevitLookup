@@ -13,229 +13,131 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using System.Collections;
-using System.Globalization;
 using RevitLookup.Backend.Inspection.Elements;
-using RevitLookup.Backend.Inspection.Values;
-using RevitLookup.Contracts.Inspection.Members;
-using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Inspection.Objects;
 using RevitLookup.Inspection.Values;
-using UnitSystem = RevitLookup.Contracts.Inspection.UnitSystem;
 
 namespace RevitLookup.Inspection.Elements;
 
 /// <summary>
 ///     Represents the parameters of the elements in this Revit.
 /// </summary>
-/// <param name="units">The units of the quantities.</param>
-internal sealed class RevitParameters(RevitUnits units) : IRevitParameters
+internal sealed class RevitParameters : IRevitParameters
 {
-    private static YesNoWords Words => field ??= YesNoWords.Parse(GetYesNoLabel());
-
     /// <inheritdoc />
-    /// <remarks>The list is also empty if Revit rejects the request.</remarks>
-    public IReadOnlyList<object> GetParameters(object value)
+    public string YesNoLabel
     {
-        return value switch
+        get
         {
-            Element element => element.FindId() is null ? [] : GetAll(element),
-            _ => GetAllInCollection(value)
-        };
+#if REVIT2022_OR_GREATER
+            return LabelUtils.GetLabelForSpec(SpecTypeId.Boolean.YesNo);
+#else
+            return LabelUtils.GetLabelFor(ParameterType.YesNo);
+#endif
+        }
     }
 
     /// <inheritdoc />
-    /// <remarks>
-    ///     A path contains the identifier of a built-in parameter and the name of another one.
-    ///     If several parameters have the same name, the path of a shared parameter contains its GUID, therefore the name selects the parameter that has neither an identifier nor a GUID.
-    ///     Without such a parameter, the name selects a shared one.
-    /// </remarks>
-    public object? FindParameter(object value, string key)
+    public IReadOnlyList<object> GetVisibleParameters(object element)
     {
-        return value is Element element ? Find(element, key) : FindInCollection(value, key);
+        return ReadAll(() => ((Element)element).GetOrderedParameters());
     }
 
     /// <inheritdoc />
-    public InspectedMember DescribeParameter(object parameter, object owner)
+    public IReadOnlyList<object> GetParameters(object element)
+    {
+        return ReadAll(() => ((Element)element).Parameters.Cast<Parameter>());
+    }
+
+    /// <inheritdoc />
+    public IReadOnlyList<object> GetCollectionParameters(object value)
+    {
+        return ReadAll(() => value is ParameterSet or ParameterMap or ICollection<Parameter> ? ((IEnumerable)value).OfType<Parameter>() : []);
+    }
+
+    /// <inheritdoc />
+    public object? GetElement(object parameter)
+    {
+        return ((Parameter)parameter).Element;
+    }
+
+    /// <inheritdoc />
+    public object? ParseBuiltInParameter(string name)
+    {
+        return Enum.TryParse<BuiltInParameter>(name, ignoreCase: true, out var builtInParameter) && Enum.IsDefined(typeof(BuiltInParameter), builtInParameter) && builtInParameter is not BuiltInParameter.INVALID ? builtInParameter : null;
+    }
+
+    /// <inheritdoc />
+    public object? FindBuiltInParameter(object element, object builtInParameter)
+    {
+        return ((Element)element).get_Parameter((BuiltInParameter)builtInParameter);
+    }
+
+    /// <inheritdoc />
+    public object? FindSharedParameter(object element, Guid guid)
+    {
+        return ((Element)element).get_Parameter(guid);
+    }
+
+    /// <inheritdoc />
+    public object? FindParameter(object element, string name)
+    {
+        return ((Element)element).LookupParameter(name);
+    }
+
+    /// <inheritdoc />
+    public IReadOnlyList<object> FindParameters(object element, string name)
+    {
+        return [..((Element)element).GetParameters(name)];
+    }
+
+    /// <inheritdoc />
+    public long GetId(object parameter)
+    {
+        return ((Parameter)parameter).Id.ToInt64();
+    }
+
+    /// <inheritdoc />
+    public string GetName(object parameter)
+    {
+        return ((Parameter)parameter).Definition.Name;
+    }
+
+    /// <inheritdoc />
+    public ParameterDefinition GetDefinition(object parameter)
     {
         var elementParameter = (Parameter)parameter;
-        var element = owner as Element ?? elementParameter.Element;
         var definition = elementParameter.Definition;
 
-        return new InspectedMember
-        {
-            Kind = MemberKind.Parameter,
-            Name = definition.Name,
-            Group = GetGroupName(definition),
-            BuiltInParameter = GetIdentifier(definition),
-            Guid = GetGuid(elementParameter, element),
-            DeclaringType = element.GetType().ToString(),
-            ReturnType = GetValueType(elementParameter.StorageType).ToString(),
-            CanWrite = !elementParameter.IsReadOnly,
-            Options = IsYesNo(definition) ? [Words.Yes, Words.No] : null,
-            State = MemberState.Pending
-        };
+        return new ParameterDefinition(
+            GetGroupName(definition),
+            definition is InternalDefinition { BuiltInParameter: not BuiltInParameter.INVALID and var builtInParameter } ? builtInParameter.ToString() : null,
+            elementParameter.IsShared ? elementParameter.GUID : null,
+            GetStorage(elementParameter),
+            GetValueType(elementParameter.StorageType),
+            elementParameter.IsReadOnly);
     }
 
     /// <inheritdoc />
-    public object ReadParameter(object parameter, UnitSystem unitSystem)
+    public ParameterContent ReadContent(object parameter)
     {
         var elementParameter = (Parameter)parameter;
+        var storage = GetStorage(elementParameter);
+        var specification = storage is ParameterStorage.Number ? RevitValues.GetMeasurableSpec(elementParameter.Definition) : null;
 
-        return Read(elementParameter, units.CreateConverter(unitSystem, elementParameter.Element.Document));
+        return new ParameterContent(storage, elementParameter.HasValue ? ReadValue(elementParameter) : null, specification);
     }
 
     /// <inheritdoc />
-    /// <remarks>The text is a number in the units of the project, <c>Yes</c> or <c>No</c> in English or in the language of Revit, the ID of an element, or the text itself.</remarks>
-    public bool TryWriteParameter(object parameter, string text, out string? reason)
+    public string? GetText(object parameter)
     {
-        return TryWrite((Parameter)parameter, text, out reason);
+        return ((Parameter)parameter).AsValueString();
     }
 
-    /// <summary>
-    ///     Creates a function that finds a parameter in many elements.
-    /// </summary>
-    /// <param name="key">The name of the <see cref="BuiltInParameter" />, the GUID, or the name of the parameter.</param>
-    /// <returns>The function, which returns <see langword="null" /> if the element has no such parameter.</returns>
-    /// <remarks>Only the Revit thread calls the method and the function.</remarks>
-    public static Func<Element, Parameter?> CreateSearch(string key)
+    /// <inheritdoc />
+    public bool TryParseNumber(object parameter, object specification, string text, out double number, out string? reason)
     {
-        var isBuiltInParameter = Enum.IsDefined(typeof(BuiltInParameter), key);
-        var builtInParameter = Enum.TryParse<BuiltInParameter>(key, ignoreCase: true, out var parsedParameter) ? parsedParameter : BuiltInParameter.INVALID;
-        var hasGuid = Guid.TryParse(key, out var guid);
-
-        return FindParameter;
-
-        Parameter? FindParameter(Element element)
-        {
-            if (hasGuid)
-            {
-                return element.get_Parameter(guid);
-            }
-
-            if (isBuiltInParameter)
-            {
-                return element.get_Parameter(builtInParameter);
-            }
-
-            if (element.LookupParameter(key) is { } namedParameter)
-            {
-                return namedParameter;
-            }
-
-            if (builtInParameter is not BuiltInParameter.INVALID)
-            {
-                return element.get_Parameter(builtInParameter);
-            }
-
-            return element.Parameters
-                .Cast<Parameter>()
-                .FirstOrDefault(parameter => parameter.Definition.Name.Equals(key, StringComparison.OrdinalIgnoreCase));
-        }
-    }
-
-    private static IReadOnlyList<Parameter> GetAll(Element element)
-    {
-        try
-        {
-            var visibleParameters = element.GetOrderedParameters();
-            var visibleIds = new HashSet<ElementId>(visibleParameters.Select(static parameter => parameter.Id));
-
-            return [..visibleParameters, ..element.Parameters.Cast<Parameter>().Where(parameter => !visibleIds.Contains(parameter.Id))];
-        }
-        catch (Autodesk.Revit.Exceptions.ApplicationException)
-        {
-            // The property with the parameters shows the exception among the members of the element
-            return [];
-        }
-    }
-
-    private static IReadOnlyList<Parameter> GetAllInCollection(object collection)
-    {
-        try
-        {
-            var parameters = GetItems(collection).ToArray();
-            if (parameters is not [{ Element: { } element }, ..] || parameters.Any(parameter => !IsSame(parameter.Element, element)))
-            {
-                return [];
-            }
-
-            var parameterIds = new HashSet<ElementId>(parameters.Select(static parameter => parameter.Id));
-
-            var orderedParameters = GetAll(element).Where(parameter => parameterIds.Contains(parameter.Id)).ToArray();
-
-            return orderedParameters.Length == parameterIds.Count ? orderedParameters : [];
-        }
-        catch (Autodesk.Revit.Exceptions.ApplicationException)
-        {
-            // The request of the items returns the exception
-            return [];
-        }
-    }
-
-    private static Parameter? FindInCollection(object collection, string key)
-    {
-        return GetItems(collection).FirstOrDefault()?.Element is { } element && Find(element, key) is { } parameter && GetItems(collection).Any(item => item.Id == parameter.Id && IsSame(item.Element, element)) ? parameter : null;
-    }
-
-    private static Parameter? Find(Element element, string key)
-    {
-        var parameter = CreateSearch(key).Invoke(element);
-        if (parameter?.Definition.Name != key)
-        {
-            return parameter;
-        }
-
-        return element.GetParameters(key)
-            .Where(static namedParameter => GetIdentifier(namedParameter.Definition) is null)
-            .OrderBy(static namedParameter => namedParameter.IsShared)
-            .FirstOrDefault() ?? parameter;
-    }
-
-    private static object Read(Parameter parameter, QuantityConverter converter)
-    {
-        if (!parameter.HasValue)
-        {
-            return CreateNull(parameter.StorageType is StorageType.String ? NullShape.Text : NullShape.Object);
-        }
-
-        return parameter.StorageType switch
-        {
-            StorageType.String => parameter.AsString() ?? (object)CreateNull(NullShape.Text),
-            StorageType.Double => converter.Convert(parameter.AsDouble(), parameter.Definition) ?? (object)parameter.AsDouble(),
-            StorageType.Integer when IsYesNo(parameter.Definition) => CreateYesNo(parameter),
-            StorageType.Integer when parameter.AsValueString() is { Length: > 0 } text && !double.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out _) => new EnumValue { Name = text, Text = text },
-            StorageType.Integer => parameter.AsInteger(),
-            StorageType.ElementId => parameter.AsElementId(),
-            _ => CreateNull(NullShape.Object)
-        };
-    }
-
-    private static bool TryWrite(Parameter parameter, string text, out string? reason)
-    {
-        reason = null;
-
-        return parameter.StorageType switch
-        {
-            StorageType.String => parameter.Set(text),
-            StorageType.Double => TryWriteNumber(parameter, text, out reason),
-            StorageType.Integer when IsYesNo(parameter.Definition) && (Words.FindNumber(text) ?? YesNoWords.English.FindNumber(text)) is { } number => parameter.Set(number),
-            StorageType.Integer when int.TryParse(text, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var storedNumber) => parameter.Set(storedNumber),
-            StorageType.Integer => parameter.SetValueString(text),
-            StorageType.ElementId => long.TryParse(text, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var value) && value.ToElementId() is { } elementId && parameter.Set(elementId),
-            _ => false
-        };
-    }
-
-    private static bool TryWriteNumber(Parameter parameter, string text, out string? reason)
-    {
-        reason = null;
-
-        if (RevitValues.GetMeasurableSpec(parameter.Definition) is not { } specTypeId)
-        {
-            return double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var number) && parameter.Set(number);
-        }
-
-        var units = parameter.Element.Document.GetUnits();
+        var units = ((Parameter)parameter).Element.Document.GetUnits();
 
         if (units.DecimalSymbol is DecimalSymbol.Comma && !text.Contains(','))
         {
@@ -243,73 +145,68 @@ internal sealed class RevitParameters(RevitUnits units) : IRevitParameters
             units.DecimalSymbol = DecimalSymbol.Dot;
         }
 
-        if (UnitFormatUtils.TryParse(units, specTypeId, text, out var value, out var message))
+        var isNumber = UnitFormatUtils.TryParse(units, (ForgeTypeId)specification, text, out number, out var message);
+        reason = isNumber || string.IsNullOrEmpty(message) ? null : message;
+
+        return isNumber;
+    }
+
+    /// <inheritdoc />
+    public bool TryWrite(object parameter, object value)
+    {
+        var elementParameter = (Parameter)parameter;
+
+        return value switch
         {
-            return parameter.Set(value);
+            string text => elementParameter.Set(text),
+            double number => elementParameter.Set(number),
+            int number => elementParameter.Set(number),
+            long id => id.ToElementId() is { } elementId && elementParameter.Set(elementId),
+            _ => false
+        };
+    }
+
+    /// <inheritdoc />
+    public bool TryWriteText(object parameter, string text)
+    {
+        return ((Parameter)parameter).SetValueString(text);
+    }
+
+    private static IReadOnlyList<object> ReadAll(Func<IEnumerable<Parameter>> getParameters)
+    {
+        try
+        {
+            return [..getParameters.Invoke()];
         }
-
-        reason = string.IsNullOrEmpty(message) ? null : message;
-
-        return false;
+        catch (Autodesk.Revit.Exceptions.ApplicationException)
+        {
+            // The member with the parameters shows the exception
+            return [];
+        }
     }
 
-    private static EnumValue CreateYesNo(Parameter parameter)
+    private static object? ReadValue(Parameter parameter)
     {
-        var name = parameter.AsInteger() == 0 ? Words.No : Words.Yes;
-
-        return new EnumValue { Name = name, Text = parameter.AsValueString() is { Length: > 0 } text ? text : name };
+        return parameter.StorageType switch
+        {
+            StorageType.String => parameter.AsString(),
+            StorageType.Double => parameter.AsDouble(),
+            StorageType.Integer => parameter.AsInteger(),
+            StorageType.ElementId => parameter.AsElementId(),
+            _ => null
+        };
     }
 
-    private static bool IsYesNo(Definition definition)
+    private static ParameterStorage GetStorage(Parameter parameter)
     {
-#if REVIT2022_OR_GREATER
-        return definition.GetDataType() == SpecTypeId.Boolean.YesNo;
-#else
-        return definition.ParameterType is ParameterType.YesNo;
-#endif
-    }
-
-    private static string GetYesNoLabel()
-    {
-#if REVIT2022_OR_GREATER
-        return LabelUtils.GetLabelForSpec(SpecTypeId.Boolean.YesNo);
-#else
-        return LabelUtils.GetLabelFor(ParameterType.YesNo);
-#endif
-    }
-
-    private static IEnumerable<Parameter> GetItems(object collection)
-    {
-        return collection is ParameterSet or ParameterMap or ICollection<Parameter> ? ((IEnumerable)collection).OfType<Parameter>() : [];
-    }
-
-    private static bool IsSame(Element? element, Element other)
-    {
-        return element is not null && element.Id == other.Id && element.Document.Equals(other.Document);
-    }
-
-    private static NullValue CreateNull(NullShape shape)
-    {
-        return new NullValue { Shape = shape, Text = ValueText.Null };
-    }
-
-    private static string? GetIdentifier(Definition definition)
-    {
-        return definition is InternalDefinition { BuiltInParameter: not BuiltInParameter.INVALID and var builtInParameter } ? builtInParameter.ToString() : null;
-    }
-
-    private static Guid? GetGuid(Parameter parameter, Element element)
-    {
-        return parameter.IsShared && GetIdentifier(parameter.Definition) is null && element.GetParameters(parameter.Definition.Name).Count > 1 ? parameter.GUID : null;
-    }
-
-    private static string GetGroupName(Definition definition)
-    {
-#if REVIT2022_OR_GREATER
-        return LabelUtils.GetLabelForGroup(definition.GetGroupTypeId());
-#else
-        return LabelUtils.GetLabelFor(definition.ParameterGroup);
-#endif
+        return parameter.StorageType switch
+        {
+            StorageType.String => ParameterStorage.Text,
+            StorageType.Double => ParameterStorage.Number,
+            StorageType.Integer => IsYesNo(parameter.Definition) ? ParameterStorage.YesNo : ParameterStorage.Integer,
+            StorageType.ElementId => ParameterStorage.ElementId,
+            _ => ParameterStorage.None
+        };
     }
 
     private static Type GetValueType(StorageType storageType)
@@ -322,5 +219,23 @@ internal sealed class RevitParameters(RevitUnits units) : IRevitParameters
             StorageType.ElementId => typeof(ElementId),
             _ => typeof(object)
         };
+    }
+
+    private static bool IsYesNo(Definition definition)
+    {
+#if REVIT2022_OR_GREATER
+        return definition.GetDataType() == SpecTypeId.Boolean.YesNo;
+#else
+        return definition.ParameterType is ParameterType.YesNo;
+#endif
+    }
+
+    private static string GetGroupName(Definition definition)
+    {
+#if REVIT2022_OR_GREATER
+        return LabelUtils.GetLabelForGroup(definition.GetGroupTypeId());
+#else
+        return LabelUtils.GetLabelFor(definition.ParameterGroup);
+#endif
     }
 }

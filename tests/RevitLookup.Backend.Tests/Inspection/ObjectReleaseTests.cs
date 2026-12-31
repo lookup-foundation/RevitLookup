@@ -122,7 +122,6 @@ internal sealed class ObjectReleaseTests : IDisposable
     {
         // Arrange
         var nextDocument = _client.Model.OpenDocument("d:2");
-        _client.Model.PathStarts["Ribbon"] = new SampleRibbon();
         var ribbon = await _client.OpenAsync("Ribbon", cancellationToken);
         var firstDocumentName = await ReadDocumentNameAsync(ribbon, cancellationToken);
 
@@ -147,7 +146,6 @@ internal sealed class ObjectReleaseTests : IDisposable
     public async Task Read_MemberOfApplicationObjectAfterItsDocumentClosed_FailsWithDocumentClosed(CancellationToken cancellationToken)
     {
         // Arrange
-        _client.Model.PathStarts["Ribbon"] = new SampleRibbon();
         var tabs = await _client.OpenAsync("Ribbon.Tabs", cancellationToken);
 
         // Act
@@ -250,7 +248,7 @@ internal sealed class ObjectReleaseTests : IDisposable
     {
         var result = await _client.SendAsync(inspection => inspection.ConvertAsync(new ConvertNumberRequest { ObjectId = inspectedObject.ObjectId, Value = 1 }, cancellationToken));
 
-        return result.Angle.Text;
+        return result.Angle.Unit;
     }
 
     private static int CountReferencedLayers(IReadOnlyList<(string ObjectId, WeakReference Layer)> references)

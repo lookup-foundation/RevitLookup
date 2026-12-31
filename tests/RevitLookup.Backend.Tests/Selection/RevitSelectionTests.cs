@@ -29,11 +29,12 @@ internal sealed class RevitSelectionTests : IDisposable
 {
     private readonly InspectionClient _client = new();
     private readonly RevitSelection<SampleDocument> _selection;
-    private readonly FakeRevitSelection _window = new();
+    private readonly FakeRevitSelection _window;
 
     public RevitSelectionTests()
     {
-        _selection = ActivatorUtilities.CreateInstance<RevitSelection<SampleDocument>>(_client.Services, _window);
+        _window = _client.Selection;
+        _selection = ActivatorUtilities.CreateInstance<RevitSelection<SampleDocument>>(_client.Services);
     }
 
     [Before(Test)]
@@ -249,13 +250,18 @@ internal sealed class RevitSelectionTests : IDisposable
     public async Task Pick_Object_OpensIt(CancellationToken cancellationToken)
     {
         // Arrange
-        var layer = new SampleLayer("Brick", width: 0.4);
+        _window.PickObject = () => new InspectedSource<SampleDocument>(new SampleLayer("Brick", width: 0.4), _client.Document, "201.GetGeometryObjectFromReference()");
 
         // Act
         var response = _selection.PickAsync(new PickObjectRequest { PickKind = PickKind.Face }, cancellationToken);
-        _window.Pick.SetResult(new InspectedSource<SampleDocument>(layer, _client.Document, "201.GetGeometryObjectFromReference()"));
-        await _client.RevitThread.WaitForPostAsync(cancellationToken);
-        var result = await _client.CompleteAsync(response);
+
+        while (!response.IsCompleted)
+        {
+            _client.RevitThread.RunAll();
+            await Task.Delay(TimeSpan.FromMilliseconds(1), cancellationToken);
+        }
+
+        var result = await response;
         var description = await _client.SendAsync(inspection => inspection.DescribeAsync(new DescribeObjectsRequest { ObjectIds = [result.ObjectId!] }, cancellationToken));
 
         // Assert
@@ -270,25 +276,10 @@ internal sealed class RevitSelectionTests : IDisposable
     public async Task Pick_CanceledByPerson_ReturnsNoObject(CancellationToken cancellationToken)
     {
         // Act
-        var response = _selection.PickAsync(new PickObjectRequest { PickKind = PickKind.Edge }, cancellationToken);
-        _window.Pick.SetResult(null);
+        var result = await _client.CompleteAsync(_selection.PickAsync(new PickObjectRequest { PickKind = PickKind.Edge }, cancellationToken));
 
         // Assert
-        await Assert.That((await response).ObjectId).IsNull();
-    }
-
-    [Test]
-    public async Task Pick_CanceledByClient_ThrowsOperationCanceled(CancellationToken cancellationToken)
-    {
-        // Arrange
-        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-
-        // Act
-        var response = _selection.PickAsync(new PickObjectRequest { PickKind = PickKind.Point }, cancellation.Token);
-        await cancellation.CancelAsync();
-
-        // Assert
-        await Assert.That(async () => await response).Throws<OperationCanceledException>();
+        await Assert.That(result.ObjectId).IsNull();
     }
 
     [Test]

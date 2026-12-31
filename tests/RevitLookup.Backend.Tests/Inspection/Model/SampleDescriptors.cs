@@ -22,9 +22,10 @@ namespace RevitLookup.Backend.Tests.Inspection.Model;
 internal static class SampleDescriptors
 {
     /// <summary>
-    ///     Gets the descriptor of <see cref="SampleRule" />.
+    ///     Gets the descriptors of <see cref="SampleRule" /> and <see cref="SampleRibbonPart" />.
     /// </summary>
-    public static DescriptorMap Rules { get; } = new DescriptorMapBuilder()
+    public static DescriptorMap Revit { get; } = new DescriptorMapBuilder()
         .Add<SampleRule>(static rule => new SampleRuleDescriptor(rule))
+        .Add<SampleRibbonPart>(static part => new SampleRibbonPartDescriptor(part))
         .Build();
 }

@@ -23,7 +23,7 @@ namespace RevitLookup.Inspection.Identifiers;
 /// <summary>
 ///     Represents the identifiers of this Revit.
 /// </summary>
-internal sealed class RevitIdentifiers : IRevitIdentifiers
+internal sealed class RevitIdentifiers : IRevitIdentifiers<Document>
 {
     private readonly Lazy<IdentifierCatalog> _catalog = new(static () => new IdentifierCatalog(typeof(Document).Assembly));
 
@@ -35,7 +35,7 @@ internal sealed class RevitIdentifiers : IRevitIdentifiers
     {
         try
         {
-            var value = ReadValue($"{className}.{identifier.Name}");
+            var value = ReadValue(_catalog.Value.Find($"{className}.{identifier.Name}"));
 
             if (value is ForgeTypeId typeId)
             {
@@ -50,27 +50,15 @@ internal sealed class RevitIdentifiers : IRevitIdentifiers
         }
     }
 
-    /// <summary>
-    ///     Checks whether the API declares an identifier.
-    /// </summary>
-    /// <param name="path">The names of the class and of the identifier, for example <c>BuiltInCategory.OST_Walls</c>.</param>
-    /// <returns><see langword="true" /> if the API declares the identifier; otherwise, <see langword="false" />.</returns>
-    public bool Contains(string path)
+    /// <inheritdoc />
+    public object? FindObject(string path, Document? document)
     {
-        return _catalog.Value.Find(path) is not null;
-    }
+        if (_catalog.Value.Find(path) is not { } member)
+        {
+            return null;
+        }
 
-    /// <summary>
-    ///     Finds the object of an identifier.
-    /// </summary>
-    /// <param name="path">The names of the class and of the identifier.</param>
-    /// <param name="document">The document of the parameter or the category.</param>
-    /// <returns>The parameter without an element, the category, or the <see cref="ForgeTypeId" />.</returns>
-    /// <exception cref="ContractException">No document is open, or the document has no object for the identifier.</exception>
-    /// <remarks>Only the Revit thread calls the method.</remarks>
-    public object GetObject(string path, Document? document)
-    {
-        var value = ReadValue(path);
+        var value = ReadValue(member);
 
         if (value is ForgeTypeId typeId)
         {
@@ -99,9 +87,9 @@ internal sealed class RevitIdentifiers : IRevitIdentifiers
         }
     }
 
-    private object? ReadValue(string path)
+    private static object? ReadValue(MemberInfo? member)
     {
-        return _catalog.Value.Find(path) switch
+        return member switch
         {
             FieldInfo field => field.GetValue(null),
             PropertyInfo property => property.GetValue(null),

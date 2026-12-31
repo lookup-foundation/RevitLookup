@@ -12,6 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using Microsoft.Extensions.Time.Testing;
 using RevitLookup.Backend.Scripts;
 using RevitLookup.Backend.Tests.Inspection.Model;
 using RevitLookup.Testing.Contracts;
@@ -21,13 +22,17 @@ namespace RevitLookup.Backend.Tests.Scripts;
 [InheritsTests]
 internal sealed class FakeScriptTransactionsTests : ScriptTransactionsContract<SampleDocument>
 {
-    private readonly FakeScriptTransactions _transactions = new() { HasChanges = false };
+    private readonly FakeScriptTransactions _transactions = new(new FakeRevitElements(new FakeTimeProvider())) { HasChanges = false };
 
     protected override IScriptTransactions<SampleDocument> Transactions => _transactions;
 
+    protected override SampleDocument Document { get; } = new("d:1");
+
+    protected override bool IsChanged => _transactions.ChangedDocuments.Contains(Document);
+
     protected override void Change()
     {
-        _transactions.HasChanges = true;
+        _transactions.Change(Document);
     }
 
     protected override void Reject()
@@ -35,10 +40,18 @@ internal sealed class FakeScriptTransactionsTests : ScriptTransactionsContract<S
         _transactions.RejectionMessage = "The wall is too short.";
     }
 
-    protected override IDisposable? OpenTransaction()
+    protected override IDisposable OpenTransaction()
     {
-        _transactions.HasOpenTransaction = true;
+        _transactions.OpenTransactions.Add(Document);
 
-        return null;
+        return new SampleTransaction(_transactions, Document);
+    }
+
+    private sealed class SampleTransaction(FakeScriptTransactions transactions, SampleDocument document) : IDisposable
+    {
+        public void Dispose()
+        {
+            transactions.OpenTransactions.Remove(document);
+        }
     }
 }

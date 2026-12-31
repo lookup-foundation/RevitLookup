@@ -13,6 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using Autodesk.Revit.DB;
+using RevitLookup.Backend.Inspection.Values;
 using RevitLookup.Contracts.Inspection.Previews;
 using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Playground.Revit.Descriptors;
@@ -50,7 +51,7 @@ internal static class ModelExtensions
         /// <returns>The data, or <see langword="null" /> if no picture shows the element.</returns>
         public ObjectPreview? CreatePreview(ProjectUnits units)
         {
-            return element.PreviewSource?.ToContract(element.Document.Object, element.Document.Id, $"{element.Id}", new QuantityConverter(new Units(units)));
+            return element.PreviewSource?.ToContract(element.Document.Object, element.Document.Id, units.CreateConverter());
         }
 
         /// <summary>
@@ -87,7 +88,7 @@ internal static class ModelExtensions
         /// <returns>The number with its unit.</returns>
         public QuantityValue Convert(SampleQuantity quantity)
         {
-            return new QuantityConverter(new Units(units)).Convert(quantity.InternalValue, ProjectUnits.GetSpec(quantity.Kind));
+            return units.CreateConverter().Convert(quantity.InternalValue, ProjectUnits.GetSpec(quantity.Kind))!;
         }
 
         /// <summary>
@@ -97,7 +98,12 @@ internal static class ModelExtensions
         /// <returns>The coordinates with their unit.</returns>
         public IReadOnlyList<QuantityValue>? Convert(XYZ point)
         {
-            return new QuantityConverter(new Units(units)).Convert(point);
+            return point.IsUnitLength() ? null : units.CreateConverter().ConvertCoordinates(point.X, point.Y, point.Z);
+        }
+
+        private QuantityConverter<Document> CreateConverter()
+        {
+            return new QuantityConverter<Document>(new RevitUnits(), document: null, units == ProjectUnits.Imperial ? UnitSystem.Imperial : UnitSystem.Metric);
         }
     }
 }

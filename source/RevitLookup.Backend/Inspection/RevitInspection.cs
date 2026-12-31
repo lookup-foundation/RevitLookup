@@ -13,12 +13,12 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using LookupEngine.Abstractions.Decomposition;
+using RevitLookup.Backend.Inspection.Actions;
 using RevitLookup.Backend.Inspection.Elements;
 using RevitLookup.Backend.Inspection.Members;
 using RevitLookup.Backend.Inspection.Objects;
 using RevitLookup.Backend.Inspection.Paths;
 using RevitLookup.Backend.Inspection.Previews;
-using RevitLookup.Backend.Inspection.Values;
 using RevitLookup.Contracts.Errors;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Members;
@@ -36,12 +36,11 @@ namespace RevitLookup.Backend.Inspection;
 /// <param name="finder">The finder of the objects.</param>
 /// <param name="describer">The describer of the objects.</param>
 /// <param name="memberReader">The reader of the members.</param>
-/// <param name="revitObjects">The finder of the objects of Revit.</param>
+/// <param name="revitObjects">The objects of Revit.</param>
 /// <param name="parameters">The parameters of the objects.</param>
-/// <param name="values">The converter of the numbers.</param>
-/// <param name="previews">The drawings of the objects.</param>
+/// <param name="previewReader">The reader of the drawings.</param>
 /// <param name="actions">The commands of the objects.</param>
-internal sealed class RevitInspection<TDocument>(OpenObjects<TDocument> objects, ObjectFinder<TDocument> finder, ObjectDescriber<TDocument> describer, MemberReader<TDocument> memberReader, IRevitObjects<TDocument> revitObjects, IRevitParameters parameters, IRevitValues<TDocument> values, IRevitPreviews<TDocument> previews, IRevitActions<TDocument> actions) : IInspection where TDocument : class
+internal sealed class RevitInspection<TDocument>(OpenObjects<TDocument> objects, ObjectFinder<TDocument> finder, ObjectDescriber<TDocument> describer, MemberReader<TDocument> memberReader, IRevitObjects<TDocument> revitObjects, ElementParameters<TDocument> parameters, PreviewReader<TDocument> previewReader, ObjectActions<TDocument> actions) : IInspection where TDocument : class
 {
     /// <inheritdoc />
     public Task<InspectedObject> OpenAsync(OpenObjectRequest request, CancellationToken cancellationToken)
@@ -175,23 +174,23 @@ internal sealed class RevitInspection<TDocument>(OpenObjects<TDocument> objects,
         var source = objects.Registry.Resolve(request.ObjectId);
         var descriptor = objects.Composer.ReadObject(source.Value, source.Document).Descriptor;
 
-        yield return previews.ReadPreview(descriptor, source, request) ?? throw new ContractException(new NotFoundError { MissingPart = request.ObjectId });
+        yield return previewReader.Read(descriptor, source, request) ?? throw new ContractException(new NotFoundError { MissingPart = request.ObjectId });
     }
 
     private IEnumerable<ConvertNumberResult?> Convert(ConvertNumberRequest request)
     {
-        yield return values.ConvertNumber(request.Value, objects.Registry.Resolve(request.ObjectId).Document, request.Units);
+        yield return objects.Converter.ConvertNumber(request.Value, objects.Registry.Resolve(request.ObjectId).Document, request.Units);
     }
 
     private InspectedObject DescribeSelectedObject(string objectId, InspectedSource<TDocument> source, UnitSystem units)
     {
         FindParameters(objectId, source);
 
-        return describer.DescribeValue(objectId, source, units) with { Actions = actions.GetActions(source.Value, source.Document) };
+        return describer.DescribeValue(objectId, source, units) with { Actions = actions.GetActions(source) };
     }
 
     private void FindParameters(string objectId, InspectedSource<TDocument> source)
     {
-        objects.Registry.SetParameters(objectId, parameters.GetParameters(source.Value).Select(parameter => parameters.DescribeParameter(parameter, source.Value)).ToArray());
+        objects.Registry.SetParameters(objectId, parameters.GetParameters(source.Value).Select(parameter => parameters.Describe(parameter, source.Value)).ToArray());
     }
 }

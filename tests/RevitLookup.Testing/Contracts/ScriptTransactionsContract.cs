@@ -24,75 +24,90 @@ namespace RevitLookup.Testing.Contracts;
 internal abstract class ScriptTransactionsContract<TDocument> where TDocument : class
 {
     /// <summary>
-    ///     Gets the tested transactions with one open document.
+    ///     Gets the tested transaction groups.
     /// </summary>
     protected abstract IScriptTransactions<TDocument> Transactions { get; }
 
+    /// <summary>
+    ///     Gets the open document that the tests change.
+    /// </summary>
+    protected abstract TDocument Document { get; }
+
+    /// <summary>
+    ///     Gets a value indicating whether the document contains the change of <see cref="Change" />.
+    /// </summary>
+    protected abstract bool IsChanged { get; }
+
     [Test]
-    public async Task Commit_ChangedDocument_HasChanges()
+    [Arguments(nameof(ITransactionGroup.Assimilate), true)]
+    [Arguments(nameof(ITransactionGroup.RollBack), false)]
+    [Arguments(nameof(ITransactionGroup.Dispose), false)]
+    public async Task StartGroup_ChangedDocument_SavesChangeOnlyAfterAssimilate(string end, bool isSaved)
     {
         // Act
-        var (before, after) = Run(() =>
+        var isChanged = Run(() =>
         {
-            using var scope = Transactions.Start("check-walls", static _ => { });
-            var hasChangesBefore = scope.HasChanges;
-            Change();
-            scope.Commit();
+            using (var group = Transactions.StartGroup(Document, "check-walls"))
+            {
+                Change();
 
-            return (hasChangesBefore, scope.HasChanges);
+                switch (end)
+                {
+                    case nameof(ITransactionGroup.Assimilate):
+                        group.Assimilate();
+                        break;
+                    case nameof(ITransactionGroup.RollBack):
+                        group.RollBack();
+                        break;
+                }
+            }
+
+            return IsChanged;
         });
 
         // Assert
-        await Assert.That(before).IsFalse();
-        await Assert.That(after).IsTrue();
+        await Assert.That(isChanged).IsEqualTo(isSaved);
     }
 
     [Test]
-    public async Task Start_RejectedTransaction_ReportsItsMessage()
+    public async Task CollectFailures_RejectedTransaction_ReportsItsMessage()
     {
         // Arrange
         var failures = new List<FailureOutput>();
         Reject();
 
         // Act
-        Run(() =>
+        var messages = Run(() =>
         {
-            using var scope = Transactions.Start("check-walls", failures.Add);
+            using var subscription = Transactions.CollectFailures(failures.Add);
             Change();
-            scope.RollBack();
 
-            return scope;
+            return failures.ToArray();
         });
 
         // Assert
-        await Assert.That(failures).IsNotEmpty().And.All(static failure => failure is { IsRolledBack: true, Text.Length: > 0 });
+        await Assert.That(messages).IsNotEmpty().And.All(static failure => failure is { IsRolledBack: true, Text.Length: > 0 });
     }
 
     [Test]
-    [Arguments(true)]
-    [Arguments(false)]
-    public async Task End_OpenTransaction_ThrowsInvalidOperation(bool isCommitted)
+    public async Task HasOpenTransaction_TransactionOfScript_IsTrueUntilItsEnd()
     {
         // Act
-        var exception = Run(() =>
+        var (during, after) = Run(() =>
         {
-            using var scope = Transactions.Start("check-walls", static _ => { });
-            using var transaction = OpenTransaction();
+            bool isOpen;
 
-            try
+            using (OpenTransaction())
             {
-                (isCommitted ? (Action)scope.Commit : scope.RollBack).Invoke();
+                isOpen = Transactions.HasOpenTransaction(Document);
+            }
 
-                return null;
-            }
-            catch (Exception caughtException)
-            {
-                return caughtException;
-            }
+            return (isOpen, Transactions.HasOpenTransaction(Document));
         });
 
         // Assert
-        await Assert.That(exception).IsTypeOf<InvalidOperationException>();
+        await Assert.That(during).IsTrue();
+        await Assert.That(after).IsFalse();
     }
 
     /// <summary>
@@ -109,7 +124,7 @@ internal abstract class ScriptTransactionsContract<TDocument> where TDocument : 
     ///     Starts a transaction of a script.
     /// </summary>
     /// <returns>The object that ends the transaction.</returns>
-    protected abstract IDisposable? OpenTransaction();
+    protected abstract IDisposable OpenTransaction();
 
     /// <summary>
     ///     Calls the interface on the thread of the implementation.

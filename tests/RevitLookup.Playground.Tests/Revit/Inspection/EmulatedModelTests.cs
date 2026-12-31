@@ -27,11 +27,14 @@ internal sealed class EmulatedModelTests : RevitModelContract<Document>, IDispos
 
     public EmulatedModelTests()
     {
-        Document = _addin.Revit.Session.ActiveDocument!.Object;
+        var document = _addin.Revit.Session.ActiveDocument!;
+        Document = document.Object;
+        LinkedDocument = document.GetLinkedDocument(document.GetElements("RVT Links")[0]).Object;
     }
 
     protected override IServiceProvider Services => _addin.Services;
     protected override Document Document { get; }
+    protected override Document LinkedDocument { get; }
     protected override (long First, long Second) ElementIds => (875211, _addin.Revit.Session.ActiveDocument!.GetElements("Levels")[0].Id);
 
     public void Dispose()

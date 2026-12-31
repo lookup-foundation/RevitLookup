@@ -21,27 +21,60 @@ namespace RevitLookup.Backend.Tests.Scripts;
 /// <summary>
 ///     Represents the transaction groups of a fake Revit.
 /// </summary>
-internal sealed class FakeScriptTransactions : IScriptTransactions<SampleDocument>
+/// <param name="elements">The elements that report the changes of the scripts.</param>
+internal sealed class FakeScriptTransactions(FakeRevitElements elements) : IScriptTransactions<SampleDocument>
 {
+    private Action<FailureOutput>? _onFailure;
+
     /// <summary>
-    ///     Gets the calls in their order, for example <c>start check-walls</c>.
+    ///     Gets the calls in their order, for example <c>start d:1</c>.
     /// </summary>
     public List<string> Calls { get; } = [];
 
     /// <summary>
-    ///     Gets or sets a value indicating whether the scripts change a document.
+    ///     Gets or sets a value indicating whether the scripts change each document.
     /// </summary>
     public bool HasChanges { get; set; } = true;
 
     /// <summary>
-    ///     Gets or sets a value indicating whether the scripts don't end their transactions.
+    ///     Gets the documents with changes that no group undid.
     /// </summary>
-    public bool HasOpenTransaction { get; set; }
+    public HashSet<SampleDocument> ChangedDocuments { get; } = [];
+
+    /// <summary>
+    ///     Gets the documents that prohibit a transaction.
+    /// </summary>
+    public HashSet<SampleDocument> ReadOnlyDocuments { get; } = [];
+
+    /// <summary>
+    ///     Gets the documents with a transaction that the scripts don't end.
+    /// </summary>
+    public HashSet<SampleDocument> OpenTransactions { get; } = [];
+
+    /// <summary>
+    ///     Gets the documents with a transaction group that the scripts don't end.
+    /// </summary>
+    public HashSet<SampleDocument> OpenGroups { get; } = [];
 
     /// <summary>
     ///     Gets or sets the message of Revit that rolls back the transaction of a script.
     /// </summary>
     public string? RejectionMessage { get; set; }
+
+    /// <summary>
+    ///     Changes a document as a script does.
+    /// </summary>
+    /// <param name="document">The document.</param>
+    public void Change(SampleDocument document)
+    {
+        if (RejectionMessage is not null)
+        {
+            _onFailure?.Invoke(new FailureOutput { Text = RejectionMessage, IsRolledBack = true });
+        }
+
+        ChangedDocuments.Add(document);
+        elements.Change(document);
+    }
 
     /// <inheritdoc />
     public void Activate(SampleDocument document)
@@ -50,45 +83,80 @@ internal sealed class FakeScriptTransactions : IScriptTransactions<SampleDocumen
     }
 
     /// <inheritdoc />
-    public ITransactionScope Start(string name, Action<FailureOutput> onFailure)
+    public bool IsReadOnly(SampleDocument document)
     {
-        Calls.Add("start");
-
-        if (RejectionMessage is not null)
-        {
-            onFailure.Invoke(new FailureOutput { Text = RejectionMessage, IsRolledBack = true });
-        }
-
-        return new TransactionScope(this);
+        return ReadOnlyDocuments.Contains(document);
     }
 
-    private sealed class TransactionScope(FakeScriptTransactions transactions) : ITransactionScope
+    /// <inheritdoc />
+    public bool HasOpenTransaction(SampleDocument document)
     {
-        public bool HasChanges => transactions.HasChanges;
+        return OpenTransactions.Contains(document);
+    }
 
-        public void Commit()
+    /// <inheritdoc />
+    public ITransactionGroup StartGroup(SampleDocument document, string name)
+    {
+        Calls.Add($"start {document.Id}");
+
+        if (HasChanges)
         {
-            End("commit");
+            Change(document);
+        }
+
+        return new TransactionGroup(this, document);
+    }
+
+    /// <inheritdoc />
+    public IDisposable CollectFailures(Action<FailureOutput> onFailure)
+    {
+        _onFailure = onFailure;
+
+        return new FailureSubscription(this);
+    }
+
+    private sealed class FailureSubscription(FakeScriptTransactions transactions) : IDisposable
+    {
+        public void Dispose()
+        {
+            transactions._onFailure = null;
+        }
+    }
+
+    private sealed class TransactionGroup(FakeScriptTransactions transactions, SampleDocument document) : ITransactionGroup
+    {
+        private bool _isEnded;
+
+        public void Assimilate()
+        {
+            End("assimilate");
         }
 
         public void RollBack()
         {
             End("roll back");
+            transactions.ChangedDocuments.Remove(document);
         }
 
         public void Dispose()
         {
-            transactions.Calls.Add("end");
+            transactions.Calls.Add($"dispose {document.Id}");
+
+            if (!_isEnded)
+            {
+                transactions.ChangedDocuments.Remove(document);
+            }
         }
 
         private void End(string call)
         {
-            if (transactions.HasOpenTransaction)
+            if (transactions.OpenGroups.Contains(document))
             {
-                throw new InvalidOperationException("The transaction is open.");
+                throw new InvalidOperationException("The transaction group of the script is open.");
             }
 
-            transactions.Calls.Add(call);
+            transactions.Calls.Add($"{call} {document.Id}");
+            _isEnded = true;
         }
     }
 }

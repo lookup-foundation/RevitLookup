@@ -14,9 +14,7 @@
 
 using System.Collections;
 using System.Globalization;
-using JetBrains.Annotations;
 using RevitLookup.Backend.Geometry.Shapes;
-using RevitLookup.Backend.Inspection.Elements;
 
 namespace RevitLookup.Backend.Tests.Inspection.Model;
 
@@ -183,19 +181,14 @@ internal class SampleElement
     internal string? Mark { get; set; }
 
     /// <summary>
-    ///     Gets the parameters by their names.
-    /// </summary>
-    internal Dictionary<string, ProjectValue> Parameters { get; } = [];
-
-    /// <summary>
     ///     Gets a collection of the parameters in another order than in the Properties palette.
     /// </summary>
-    public SampleParameterSet ParameterSet => new(this, OrderedParameters.AsEnumerable().Reverse());
+    public SampleParameterSet ParameterSet => new(Parameters.AsEnumerable().Reverse());
 
     /// <summary>
     ///     Gets the parameters in the order of the Properties palette.
     /// </summary>
-    internal List<SampleParameter> OrderedParameters { get; } = [];
+    internal List<SampleParameter> Parameters { get; } = [];
 
     /// <summary>
     ///     Gets the elements that the document deletes together with this one.
@@ -204,11 +197,16 @@ internal class SampleElement
 }
 
 /// <summary>
+///     Represents the ID of an element that a member returns.
+/// </summary>
+/// <param name="Value">The number.</param>
+internal sealed record SampleElementId(long Value);
+
+/// <summary>
 ///     Represents a collection of parameters.
 /// </summary>
-/// <param name="element">The element with the parameters.</param>
 /// <param name="parameters">The parameters.</param>
-internal sealed class SampleParameterSet(SampleElement element, IEnumerable<SampleParameter> parameters) : IEnumerable
+internal sealed class SampleParameterSet(IEnumerable<SampleParameter> parameters) : IEnumerable
 {
     private readonly SampleParameter[] _parameters = parameters.ToArray();
 
@@ -217,41 +215,76 @@ internal sealed class SampleParameterSet(SampleElement element, IEnumerable<Samp
     /// </summary>
     public int Size => _parameters.Length;
 
-    /// <summary>
-    ///     Gets the element with the parameters.
-    /// </summary>
-    internal SampleElement Element => element;
-
     /// <inheritdoc />
-    public IEnumerator GetEnumerator() => _parameters.GetEnumerator();
+    public IEnumerator GetEnumerator()
+    {
+        return _parameters.GetEnumerator();
+    }
 }
 
 /// <summary>
 ///     Represents a parameter of an element.
 /// </summary>
-/// <param name="Name">The name in the language of Revit.</param>
-/// <param name="Read">The function that reads the value.</param>
-internal sealed record SampleParameter(string Name, Func<object> Read)
+/// <param name="name">The name in the language of Revit.</param>
+/// <param name="value">The text, the number, the length, the element, or <see langword="null" /> if the parameter has no value.</param>
+internal sealed class SampleParameter(string name, object? value)
 {
+    private static long _lastId;
+
+    /// <summary>
+    ///     Gets the ID.
+    /// </summary>
+    public long Id { get; } = Interlocked.Increment(ref _lastId);
+
+    /// <summary>
+    ///     Gets the name in the language of Revit.
+    /// </summary>
+    public string Name { get; } = name;
+
+    /// <summary>
+    ///     Gets or sets the value.
+    /// </summary>
+    public object? Value { get; set; } = value;
+
     /// <summary>
     ///     Gets or initializes the group in the language of Revit.
     /// </summary>
-    public string? Group { get; init; }
+    public string Group { get; init; } = string.Empty;
 
     /// <summary>
-    ///     Gets or initializes the identifier in the Revit API, or <see langword="null" /> for a shared parameter.
+    ///     Gets or initializes the identifier in the Revit API, or <see langword="null" /> for another parameter.
     /// </summary>
     public string? BuiltInParameter { get; init; }
 
     /// <summary>
-    ///     Gets or initializes the GUID that a path contains, or <see langword="null" /> if the identifier or the name is sufficient.
+    ///     Gets or initializes the GUID, or <see langword="null" /> if the parameter isn't shared.
     /// </summary>
     public Guid? Guid { get; init; }
 
     /// <summary>
-    ///     Gets or sets the text that replaces the value of <see cref="Read" />, or <see langword="null" /> for a read-only parameter.
+    ///     Gets or initializes the text that Revit shows for the number of an option.
     /// </summary>
-    public string? Text { get; set; }
+    public string? ValueText { get; init; }
+
+    /// <summary>
+    ///     Gets or initializes a value indicating whether the parameter has the values Yes and No.
+    /// </summary>
+    public bool IsYesNo { get; init; }
+
+    /// <summary>
+    ///     Gets or initializes a value indicating whether the Properties palette hides the parameter.
+    /// </summary>
+    public bool IsHidden { get; init; }
+
+    /// <summary>
+    ///     Gets or initializes a value indicating whether a person can't change the value.
+    /// </summary>
+    public bool IsReadOnly { get; init; }
+
+    /// <summary>
+    ///     Gets or initializes the action that runs before each read of the value.
+    /// </summary>
+    public Action? Reading { get; init; }
 }
 
 /// <summary>
@@ -566,18 +599,72 @@ internal sealed class SampleWall : SampleElement
 internal sealed class SampleRibbon
 {
     /// <summary>
-    ///     Gets the names of the tabs.
+    ///     Gets the tabs. Each one has a panel with two buttons.
     /// </summary>
-    public IReadOnlyList<string> Tabs { get; } = ["Architecture", "Structure"];
+    public IReadOnlyList<SampleRibbonPart> Tabs { get; } = [CreateTab("Architecture"), CreateTab("Structure")];
+
+    private static SampleRibbonPart CreateTab(string name)
+    {
+        return new SampleRibbonPart(name, [new SampleRibbonPart("Build", [new SampleRibbonPart("Wall", []), new SampleRibbonPart(null, [])])]);
+    }
 }
+
+/// <summary>
+///     Represents a tab, a panel, or a button.
+/// </summary>
+/// <param name="name">The name, or <see langword="null" /> for a button without a text.</param>
+/// <param name="items">The panels of a tab or the buttons of a panel.</param>
+internal sealed class SampleRibbonPart(string? name, IReadOnlyList<SampleRibbonPart> items)
+{
+    /// <summary>
+    ///     Gets the name.
+    /// </summary>
+    internal string? Name { get; } = name;
+
+    /// <summary>
+    ///     Gets the panels of a tab or the buttons of a panel.
+    /// </summary>
+    internal IReadOnlyList<SampleRibbonPart> Items { get; } = items;
+}
+
+/// <summary>
+///     Represents a command of the ribbon.
+/// </summary>
+/// <param name="name">The name in the API.</param>
+internal sealed class SampleCommand(string name)
+{
+    /// <summary>
+    ///     Gets the name in the API.
+    /// </summary>
+    internal string Name { get; } = name;
+}
+
+/// <summary>
+///     Represents a schema of the extensible storage.
+/// </summary>
+/// <param name="Name">The name.</param>
+/// <param name="Guid">The GUID.</param>
+internal sealed record SampleSchema(string Name, Guid Guid);
+
+/// <summary>
+///     Represents an external service.
+/// </summary>
+/// <param name="Name">The name.</param>
+internal sealed record SampleService(string Name);
 
 /// <summary>
 ///     Represents a rule that checks a model.
 /// </summary>
 /// <param name="isEnabled"><see langword="true" /> if Revit runs the rule; otherwise, <see langword="false" />.</param>
 /// <param name="summary">The explanation of the rule, or <see langword="null" />.</param>
-internal sealed class SampleRule(bool isEnabled, string? summary = null)
+/// <param name="name">The name of the rule, or <see langword="null" />.</param>
+internal sealed class SampleRule(bool isEnabled, string? summary = null, string? name = null)
 {
+    /// <summary>
+    ///     Gets the name of the rule.
+    /// </summary>
+    internal string? Name { get; } = name;
+
     /// <summary>
     ///     Gets the explanation of the rule.
     /// </summary>

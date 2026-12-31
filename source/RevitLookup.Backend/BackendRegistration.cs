@@ -20,9 +20,13 @@ using RevitLookup.Backend.Editing;
 using RevitLookup.Backend.Events;
 using RevitLookup.Backend.Geometry;
 using RevitLookup.Backend.Inspection;
+using RevitLookup.Backend.Inspection.Actions;
+using RevitLookup.Backend.Inspection.Elements;
+using RevitLookup.Backend.Inspection.EntryPoints;
 using RevitLookup.Backend.Inspection.Members;
 using RevitLookup.Backend.Inspection.Objects;
 using RevitLookup.Backend.Inspection.Paths;
+using RevitLookup.Backend.Inspection.Previews;
 using RevitLookup.Backend.Inspection.Values;
 using RevitLookup.Backend.Search;
 using RevitLookup.Backend.Selection;
@@ -65,12 +69,18 @@ internal static class BackendRegistration
         {
             services.TryAddSingleton(TimeProvider.System);
             services.AddSingleton<RevitQueue>();
+            services.AddSingleton<ObjectPicker<TDocument>>();
             services.AddSingleton<WindowOpener<TDocument>>();
             services.AddSingleton<AddinContractsFactory<TDocument>>();
 
+            services.AddSingleton<ObjectPaths<TDocument>>();
             services.AddSingleton<ObjectComposer<TDocument>>();
             services.AddSingleton<ValueConverter<TDocument>>();
+            services.AddSingleton<ElementParameters<TDocument>>();
             services.AddSingleton<ArgumentParser<TDocument>>();
+            services.AddSingleton<PreviewReader<TDocument>>();
+            services.AddSingleton<ObjectActions<TDocument>>();
+            services.AddSingleton<IRevitEntryPoints, RevitEntryPoints<TDocument>>();
 
             services.AddScoped<ObjectRegistry<TDocument>>();
             services.AddScoped(static provider => new MemberCatalog(provider.GetRequiredService<ArgumentParser<TDocument>>().GetKind));

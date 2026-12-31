@@ -27,14 +27,18 @@ namespace RevitLookup.Playground.Tests.Revit.Scripts;
 [InheritsTests]
 internal sealed class EmulatedTransactionsTests : ScriptTransactionsContract<Document>, IDisposable
 {
+    private const string ParameterName = "Mark";
+    private const string ParameterValue = "W-1";
+
     private readonly EmulatedAddin _addin = new(EmulatedAddin.RevitVersions[^1], ModelSize.Medium, TimeProvider.System, NullLoggerFactory.Instance);
 
-    public EmulatedTransactionsTests()
-    {
-        Transactions = new ScriptTransactions(new RevitSession(_addin.Revit.Session));
-    }
+    protected override IScriptTransactions<Document> Transactions { get; } = new ScriptTransactions();
 
-    protected override IScriptTransactions<Document> Transactions { get; }
+    protected override Document Document => _addin.Revit.Session.ActiveDocument!.Object;
+
+    protected override bool IsChanged => Wall.LookupParameter(ParameterName)!.AsString() == ParameterValue;
+
+    private Element Wall => _addin.Revit.Session.ActiveDocument!.Walls[0].Object;
 
     public void Dispose()
     {
@@ -48,7 +52,7 @@ internal sealed class EmulatedTransactionsTests : ScriptTransactionsContract<Doc
 
     protected override void Change()
     {
-        EmulatedModel.SetParameter(_addin.Revit.Session.ActiveDocument!.Walls[0].Id, "Mark", "W-1");
+        EmulatedModel.SetParameter(_addin.Revit.Session.ActiveDocument!.Walls[0].Id, ParameterName, ParameterValue);
     }
 
     protected override void Reject()
@@ -58,7 +62,7 @@ internal sealed class EmulatedTransactionsTests : ScriptTransactionsContract<Doc
 
     protected override IDisposable OpenTransaction()
     {
-        var transaction = new Transaction(_addin.Revit.Session.ActiveDocument!.Object, "Edit parameters");
+        var transaction = new Transaction(Document, "Edit parameters");
         transaction.Start();
 
         return transaction;

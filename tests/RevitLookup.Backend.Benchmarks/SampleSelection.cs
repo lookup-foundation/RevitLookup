@@ -40,6 +40,12 @@ internal sealed class SampleSelection : IRevitSelection<SampleDocument>
     public SelectedReferences<SampleDocument>? FindReferences(InspectedSource<SampleDocument> source) => null;
 
     /// <inheritdoc />
+    public IReadOnlyList<object>? GetReferences(object value)
+    {
+        return null;
+    }
+
+    /// <inheritdoc />
     public bool CanShow(InspectedSource<SampleDocument> source) => false;
 
     /// <inheritdoc />
@@ -49,5 +55,8 @@ internal sealed class SampleSelection : IRevitSelection<SampleDocument>
     public void Show(SelectedReferences<SampleDocument> selection) => throw new NotSupportedException();
 
     /// <inheritdoc />
-    public Task<InspectedSource<SampleDocument>?> PickAsync(PickKind kind, CancellationToken cancellationToken) => throw new NotSupportedException();
+    public InspectedSource<SampleDocument>? Pick(PickKind kind)
+    {
+        throw new NotSupportedException();
+    }
 }

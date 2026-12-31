@@ -14,6 +14,7 @@
 
 using RevitLookup.Backend.Inspection.Elements;
 using RevitLookup.Backend.Inspection.EntryPoints;
+using RevitLookup.Backend.Inspection.Paths;
 using RevitLookup.Contracts.Errors;
 using RevitLookup.Contracts.Inspection.Members;
 
@@ -24,15 +25,16 @@ namespace RevitLookup.Backend.Inspection.Objects;
 /// </summary>
 /// <typeparam name="TDocument">The type of a document.</typeparam>
 /// <param name="documents">The documents of Revit.</param>
-/// <param name="revitObjects">The finder of the objects of Revit.</param>
+/// <param name="revitObjects">The objects of Revit.</param>
 /// <param name="elements">The elements of the documents.</param>
+/// <param name="paths">The paths of the objects.</param>
 /// <param name="entryPoints">The objects that the Revit API starts from.</param>
 /// <param name="composer">The reader of the objects.</param>
 /// <remarks>
 ///     <para>The registry stores an element as its document and its ID, because Revit creates another object for the element after an undo.</para>
 ///     <para>Any thread can call a method that doesn't state the Revit thread in its remarks.</para>
 /// </remarks>
-internal sealed class ObjectRegistry<TDocument>(IRevitDocuments<TDocument> documents, IRevitObjects<TDocument> revitObjects, IRevitElements<TDocument> elements, IRevitEntryPoints entryPoints, ObjectComposer<TDocument> composer) : IDisposable where TDocument : class
+internal sealed class ObjectRegistry<TDocument>(IRevitDocuments<TDocument> documents, IRevitObjects<TDocument> revitObjects, IRevitElements<TDocument> elements, ObjectPaths<TDocument> paths, IRevitEntryPoints entryPoints, ObjectComposer<TDocument> composer) : IDisposable where TDocument : class
 {
     private readonly Lock _lock = new();
     private readonly Dictionary<string, OpenObject?> _objects = [];
@@ -274,7 +276,7 @@ internal sealed class ObjectRegistry<TDocument>(IRevitDocuments<TDocument> docum
         var placedSource = source with
         {
             Document = revitObjects.GetDocument(source.Value) ?? (entryPoints.IsApplicationObject(source.Value) ? null : source.Document),
-            Path = revitObjects.GetPathStart(source.Value) ?? source.Path
+            Path = paths.GetStart(source.Value) ?? source.Path
         };
 
         return elementId is not null && placedSource.Document is { } document

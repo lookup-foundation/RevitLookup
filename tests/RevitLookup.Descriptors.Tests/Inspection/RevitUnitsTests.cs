@@ -12,6 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using RevitLookup.Backend.Inspection.Values;
 using RevitLookup.Inspection.Values;
 using UnitSystem = RevitLookup.Contracts.Inspection.UnitSystem;
 
@@ -31,7 +32,7 @@ internal sealed class RevitUnitsTests : DocumentTest
         var parameter = CreateWall().get_Parameter(BuiltInParameter.CURVE_ELEM_LENGTH);
 
         // Act
-        var quantity = _units.CreateConverter(unitSystem, Document).Convert(parameter.AsDouble(), parameter.Definition)!;
+        var quantity = CreateConverter(unitSystem).Convert(parameter.AsDouble(), RevitValues.GetMeasurableSpec(parameter.Definition))!;
 
         // Assert
         using (Assert.Multiple())
@@ -49,7 +50,7 @@ internal sealed class RevitUnitsTests : DocumentTest
     public async Task Convert_LengthInImperialUnits_HasFeetAndFractionalInches(double feet, string expectedText)
     {
         // Act
-        var quantity = _units.CreateConverter(UnitSystem.Imperial, Document).Convert(feet, SpecTypeId.Length);
+        var quantity = CreateConverter(UnitSystem.Imperial).Convert(feet, QuantityKind.Length);
 
         // Assert
         using (Assert.Multiple())
@@ -60,40 +61,14 @@ internal sealed class RevitUnitsTests : DocumentTest
     }
 
     [Test]
-    [Arguments(UnitSystem.Metric, "30480 mm", "0 mm")]
-    [Arguments(UnitSystem.Imperial, "100' - 0\"", "0' - 0\"")]
-    public async Task Convert_Point_HasThreeLengths(UnitSystem unitSystem, string expectedCoordinate, string expectedZero)
-    {
-        // Act
-        var coordinates = _units.CreateConverter(unitSystem, Document).Convert(new XYZ(100, 0, 0))!;
-
-        // Assert
-        using (Assert.Multiple())
-        {
-            await Assert.That(coordinates.Select(static coordinate => coordinate.InternalValue)).IsEquivalentTo([100.0, 0.0, 0.0]);
-            await Assert.That(coordinates.Select(static coordinate => coordinate.Text)).IsEquivalentTo([expectedCoordinate, expectedZero, expectedZero]);
-        }
-    }
-
-    [Test]
-    public async Task Convert_UnitVector_HasNoUnit()
-    {
-        // Act
-        var coordinates = _units.CreateConverter(UnitSystem.Metric, Document).Convert(new XYZ(1, 1, 1).Normalize());
-
-        // Assert
-        await Assert.That(coordinates).IsNull();
-    }
-
-    [Test]
     public async Task Convert_AreaVolumeAndAngle_HaveUnitsOfTheSystem()
     {
         // Arrange
-        ForgeTypeId[] specTypeIds = [SpecTypeId.Area, SpecTypeId.Volume, SpecTypeId.Angle];
+        QuantityKind[] kinds = [QuantityKind.Area, QuantityKind.Volume, QuantityKind.Angle];
 
         // Act
-        var metricValues = specTypeIds.Select(specTypeId => Math.Round(_units.CreateConverter(UnitSystem.Metric, document: null).Convert(1, specTypeId).Value, 9));
-        var imperialValues = specTypeIds.Select(specTypeId => Math.Round(_units.CreateConverter(UnitSystem.Imperial, document: null).Convert(1, specTypeId).Value, 9));
+        var metricValues = kinds.Select(kind => Math.Round(CreateConverter(UnitSystem.Metric).Convert(1, kind).Value, 9));
+        var imperialValues = kinds.Select(kind => Math.Round(CreateConverter(UnitSystem.Imperial).Convert(1, kind).Value, 9));
 
         // Assert
         using (Assert.Multiple())
@@ -107,7 +82,7 @@ internal sealed class RevitUnitsTests : DocumentTest
     public async Task Update_NewUnitOfUsedQuantity_ReturnsTrueOnce()
     {
         // Arrange
-        _units.CreateConverter(UnitSystem.Project, Document).Convert(1, SpecTypeId.Length);
+        CreateConverter(UnitSystem.Project).Convert(1, QuantityKind.Length);
 
         // Act
         var isChangedBefore = _units.Update(Document);
@@ -119,6 +94,11 @@ internal sealed class RevitUnitsTests : DocumentTest
 
         // Assert
         await Assert.That((isChangedBefore, isChangedByArea, isChangedByLength, isChangedAfter)).IsEqualTo((false, false, true, false));
+    }
+
+    private QuantityConverter<Document> CreateConverter(UnitSystem unitSystem)
+    {
+        return new QuantityConverter<Document>(_units, Document, unitSystem);
     }
 
     private void SetUnit(ForgeTypeId specTypeId, ForgeTypeId unitTypeId)

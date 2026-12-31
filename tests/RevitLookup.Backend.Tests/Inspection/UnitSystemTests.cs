@@ -33,10 +33,10 @@ internal sealed class UnitSystemTests : IDisposable
     public UnitSystemTests()
     {
         var wall = _client.Document.Add(new SampleWall { Id = 42 });
-        wall.OrderedParameters.Add(new SampleParameter("Length", static () => new SampleLength(10)));
+        wall.Parameters.Add(new SampleParameter("Length", new SampleLength(10)));
         _client.Document.Add(new SampleWallType { Id = 7, Layers = { new SampleLayer("Brick", 0.5) } });
-        _client.Model.PathStarts["Height"] = new SampleLength(10);
-        _client.Model.PathStarts["Box"] = new SampleBox();
+        _client.Identifiers.Objects["Height"] = new SampleLength(10);
+        _client.Identifiers.Objects["Box"] = new SampleBox();
     }
 
     public void Dispose()
@@ -220,7 +220,7 @@ internal sealed class UnitSystemTests : IDisposable
         using (Assert.Multiple())
         {
             await Assert.That(result.Length.Text).IsEqualTo("2 ft");
-            await Assert.That(result.Angle.Text).IsEqualTo("d:1");
+            await Assert.That(result.Angle.Unit).IsEqualTo("d:1");
         }
     }
 
@@ -234,7 +234,7 @@ internal sealed class UnitSystemTests : IDisposable
         var result = await ConvertAsync("Height", cancellationToken);
 
         // Assert
-        await Assert.That(result.Angle.Text).IsEqualTo("No document");
+        await Assert.That(result.Angle.Unit).IsEqualTo("No document");
     }
 
     private async Task<ConvertNumberResult> ConvertAsync(string path, CancellationToken cancellationToken)

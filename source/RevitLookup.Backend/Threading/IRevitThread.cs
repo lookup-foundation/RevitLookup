@@ -30,6 +30,23 @@ internal interface IRevitThread
     bool TryPost(Action action);
 
     /// <summary>
+    ///     Requests one call of an action that waits for the person, for example for a pick in a view.
+    /// </summary>
+    /// <param name="action">The action to call on the Revit thread.</param>
+    /// <returns><see langword="true" /> if Revit accepted the request; otherwise, <see langword="false" />.</returns>
+    /// <remarks>
+    ///     Any thread can call the method. The method returns before the action starts.
+    ///     An action of <see cref="TryPost" /> waits until this action ends.
+    /// </remarks>
+    bool TryPostInteraction(Action action);
+
+    /// <summary>
+    ///     Ends the action of <see cref="TryPostInteraction" /> as the Esc key does.
+    /// </summary>
+    /// <remarks>Any thread can call the method.</remarks>
+    void CancelInteraction();
+
+    /// <summary>
     ///     Returns the state of Revit that prevents the start of a posted action.
     /// </summary>
     /// <returns>The reason for the wait.</returns>

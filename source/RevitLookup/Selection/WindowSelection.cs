@@ -18,17 +18,12 @@ using Microsoft.Extensions.Hosting;
 using RevitLookup.Backend.Inspection;
 using RevitLookup.Backend.Inspection.Elements;
 using RevitLookup.Backend.Inspection.Objects;
+using RevitLookup.Backend.Inspection.Paths;
 using RevitLookup.Backend.Selection;
-using RevitLookup.Backend.Threading;
 using RevitLookup.Contracts.Errors;
 using RevitLookup.Contracts.Selection;
-using RevitLookup.Descriptors.Elements;
 using RevitLookup.Inspection.Objects;
-using RevitLookup.Threading;
 using ObjectType = Autodesk.Revit.UI.Selection.ObjectType;
-#if REVIT2023_OR_GREATER
-using RevitLookup.Descriptors.Geometry;
-#endif
 
 namespace RevitLookup.Selection;
 
@@ -36,10 +31,9 @@ namespace RevitLookup.Selection;
 ///     Represents the selection in the window of this Revit.
 /// </summary>
 /// <param name="application">The application with the window.</param>
-/// <param name="revitThread">The thread that runs the picks.</param>
 /// <param name="documents">The documents of Revit.</param>
 /// <param name="elements">The elements of the documents.</param>
-/// <param name="revitObjects">The finder of the objects of Revit.</param>
+/// <param name="paths">The paths of the objects.</param>
 /// <remarks>
 ///     <para>
 ///         A selected element has its ID as the reference.
@@ -47,7 +41,7 @@ namespace RevitLookup.Selection;
 ///     </para>
 ///     <para>Before Revit 2023, the API has no event for the selection. The class compares the selection when Revit is idle.</para>
 /// </remarks>
-internal sealed class WindowSelection(UIControlledApplication application, RevitThread revitThread, IRevitDocuments<Document> documents, IRevitElements<Document> elements, IRevitObjects<Document> revitObjects) : IRevitSelection<Document>, IHostedService
+internal sealed class WindowSelection(UIControlledApplication application, IRevitDocuments<Document> documents, IRevitElements<Document> elements, ObjectPaths<Document> paths) : IRevitSelection<Document>, IHostedService
 {
     /// <summary>
     ///     The last selection of each open document.
@@ -111,20 +105,34 @@ internal sealed class WindowSelection(UIControlledApplication application, Revit
             return null;
         }
 
-        if (!document.IsLinked && elements.GetElementId(source.Value)?.ToElementId() is { } elementId)
-        {
-            return new SelectedReferences<Document>(document, [elementId]);
-        }
-
+        var references = GetReferences(source.Value) ?? [];
 #if REVIT2023_OR_GREATER
-        var references = GeometryReferences.Find(source.Value);
+        if (source.Value is Subelement subelement)
+        {
+            references = [subelement.GetReference()];
+        }
 
         if (document.IsLinked)
         {
-            (document, references) = FindLinkReferences(references, document);
+            (document, references) = FindLinkReferences(CreateReferences(references, document), document);
         }
 
         return references.Count == 0 ? null : new SelectedReferences<Document>(document, references);
+#else
+        return document.IsLinked || references.Count == 0 ? null : new SelectedReferences<Document>(document, references);
+#endif
+    }
+
+    /// <inheritdoc />
+    public IReadOnlyList<object>? GetReferences(object value)
+    {
+        if (value is Element)
+        {
+            return elements.GetElementId(value)?.ToElementId() is { } elementId ? [elementId] : [];
+        }
+
+#if REVIT2023_OR_GREATER
+        return GeometryReferences.Find(value);
 #else
         return null;
 #endif
@@ -133,7 +141,7 @@ internal sealed class WindowSelection(UIControlledApplication application, Revit
     /// <inheritdoc />
     public bool CanShow(InspectedSource<Document> source)
     {
-        return source.Document is { IsLinked: false } && ShowElementAction.CanBeInView(source.Value);
+        return source is { Document.IsLinked: false, Value: not (ElementType or Family) };
     }
 
     /// <inheritdoc />
@@ -155,50 +163,34 @@ internal sealed class WindowSelection(UIControlledApplication application, Revit
     }
 
     /// <inheritdoc />
-    /// <remarks>
-    ///     The pick runs outside <see cref="RevitQueue" />, which reports the pick as an active command to the other requests.
-    ///     The cancellation completes the task immediately. Revit ends the pick when it processes the message of the Esc key.
-    /// </remarks>
-    public async Task<InspectedSource<Document>?> PickAsync(PickKind kind, CancellationToken cancellationToken)
+    public InspectedSource<Document>? Pick(PickKind kind)
     {
-        cancellationToken.ThrowIfCancellationRequested();
-
-        var completion = new TaskCompletionSource<InspectedSource<Document>?>(TaskCreationOptions.RunContinuationsAsynchronously);
-
-        if (!revitThread.TryPostInteraction(RunPick))
+        var uiDocument = RevitContext.ActiveUiDocument ?? throw new ContractException(new DocumentClosedError());
+        var (objectType, prompt) = kind switch
         {
-            throw new InvalidOperationException("Revit rejected the external event of the pick.");
+            PickKind.Face => (ObjectType.Face, "Select a face"),
+            PickKind.Edge => (ObjectType.Edge, "Select an edge"),
+            PickKind.Point => (ObjectType.PointOnElement, "Select a point on an element"),
+            PickKind.SubElement => (ObjectType.Subelement, "Select a subelement"),
+            PickKind.LinkedElement => (ObjectType.LinkedElement, "Select a linked element"),
+            _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, message: null)
+        };
+
+        try
+        {
+            var document = uiDocument.Document;
+            var reference = uiDocument.Selection.PickObject(objectType, prompt);
+
+            return kind switch
+            {
+                PickKind.Point => reference.GlobalPoint is { } point ? new InspectedSource<Document>(point, document, $"{paths.GetStart(document.GetElement(reference))}.{nameof(Reference.GlobalPoint)}") : null,
+                PickKind.SubElement => CreateSubelementSource(document, reference),
+                _ => FindObject(document, reference)
+            };
         }
-
-        using (cancellationToken.Register(() => completion.TrySetCanceled(cancellationToken)))
+        catch (Autodesk.Revit.Exceptions.OperationCanceledException)
         {
-            return await completion.Task.ConfigureAwait(false);
-        }
-
-        void RunPick()
-        {
-            if (cancellationToken.IsCancellationRequested)
-            {
-                return;
-            }
-
-            try
-            {
-                using (cancellationToken.Register(revitThread.CancelInteraction))
-                {
-                    var picked = Pick(kind);
-
-                    // The Esc key can end the pick before the cancellation of the task
-                    if (!cancellationToken.IsCancellationRequested)
-                    {
-                        completion.TrySetResult(picked);
-                    }
-                }
-            }
-            catch (Exception exception)
-            {
-                completion.TrySetException(exception);
-            }
+            return null;
         }
     }
 
@@ -253,7 +245,7 @@ internal sealed class WindowSelection(UIControlledApplication application, Revit
 #if REVIT2023_OR_GREATER
         if (references.Any(static reference => reference is Reference))
         {
-            uiDocument.Selection.SetReferences([..references.Select(reference => reference as Reference ?? new Reference(uiDocument.Document.GetElement((ElementId)reference)))]);
+            uiDocument.Selection.SetReferences(CreateReferences(references, uiDocument.Document));
             RaiseChanged(uiDocument.Document, ReadReferences(uiDocument));
 
             return;
@@ -262,41 +254,6 @@ internal sealed class WindowSelection(UIControlledApplication application, Revit
 
         uiDocument.Selection.SetElementIds([..references.Cast<ElementId>()]);
         RaiseChanged(uiDocument.Document, ReadReferences(uiDocument));
-    }
-
-    /// <summary>
-    ///     Runs the command of Revit that asks for an object.
-    /// </summary>
-    /// <returns>The object, or <see langword="null" /> if the person pressed Esc.</returns>
-    private InspectedSource<Document>? Pick(PickKind kind)
-    {
-        var uiDocument = RevitContext.ActiveUiDocument ?? throw new ContractException(new DocumentClosedError());
-        var (objectType, prompt) = kind switch
-        {
-            PickKind.Face => (ObjectType.Face, "Select a face"),
-            PickKind.Edge => (ObjectType.Edge, "Select an edge"),
-            PickKind.Point => (ObjectType.PointOnElement, "Select a point on an element"),
-            PickKind.SubElement => (ObjectType.Subelement, "Select a subelement"),
-            PickKind.LinkedElement => (ObjectType.LinkedElement, "Select a linked element"),
-            _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, message: null)
-        };
-
-        try
-        {
-            var document = uiDocument.Document;
-            var reference = uiDocument.Selection.PickObject(objectType, prompt);
-
-            return kind switch
-            {
-                PickKind.Point => reference.GlobalPoint is { } point ? new InspectedSource<Document>(point, document, $"{revitObjects.GetPathStart(document.GetElement(reference))}.{nameof(Reference.GlobalPoint)}") : null,
-                PickKind.SubElement => CreateSubelementSource(document, reference),
-                _ => FindObject(document, reference)
-            };
-        }
-        catch (Autodesk.Revit.Exceptions.OperationCanceledException)
-        {
-            return null;
-        }
     }
 
     private InspectedSource<Document>? FindObject(Document document, Reference reference)
@@ -320,7 +277,7 @@ internal sealed class WindowSelection(UIControlledApplication application, Revit
             return CreateSource(element, document);
         }
 
-        return new InspectedSource<Document>(geometry, document, $"{revitObjects.GetPathStart(element)}.{nameof(Element.GetGeometryObjectFromReference)}()");
+        return new InspectedSource<Document>(geometry, document, $"{paths.GetStart(element)}.{nameof(Element.GetGeometryObjectFromReference)}()");
     }
 
     /// <summary>
@@ -334,7 +291,7 @@ internal sealed class WindowSelection(UIControlledApplication application, Revit
             return null;
         }
 
-        var elementPath = revitObjects.GetPathStart(subelement.Element)!;
+        var elementPath = paths.GetStart(subelement.Element)!;
         var index = subelement.Element.GetSubelements().ToList().FindIndex(sibling => sibling.UniqueId == subelement.UniqueId);
 
         return new InspectedSource<Document>(subelement, document, index < 0 ? elementPath : $"{elementPath}.{nameof(Element.GetSubelements)}()[{index}]");
@@ -342,7 +299,7 @@ internal sealed class WindowSelection(UIControlledApplication application, Revit
 
     private InspectedSource<Document>? CreateSource(Element? element, Document document)
     {
-        return element is null ? null : new InspectedSource<Document>(element, document, revitObjects.GetPathStart(element)!);
+        return element is null ? null : new InspectedSource<Document>(element, document, paths.GetStart(element)!);
     }
 #if REVIT2023_OR_GREATER
 
@@ -353,9 +310,14 @@ internal sealed class WindowSelection(UIControlledApplication application, Revit
             return (activeDocument, activeReferences);
         }
 
-        var hostDocument = documents.GetHostDocument(linkedDocument);
+        var hostDocument = paths.GetHostDocument(linkedDocument);
 
         return (hostDocument, CreateLinkReferences(references, linkedDocument, hostDocument));
+    }
+
+    private static Reference[] CreateReferences(IReadOnlyList<object> references, Document document)
+    {
+        return [..references.Select(reference => reference as Reference ?? new Reference(document.GetElement((ElementId)reference)))];
     }
 
     private static IReadOnlyList<Reference> CreateLinkReferences(IReadOnlyList<Reference> references, Document linkedDocument, Document document)

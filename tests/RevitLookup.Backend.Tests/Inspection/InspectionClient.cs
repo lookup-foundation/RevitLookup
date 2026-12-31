@@ -16,7 +16,7 @@ using LookupEngine.Abstractions.Decomposition;
 using LookupEngine.Descriptors;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
-using RevitLookup.Backend.Inspection;
+using RevitLookup.Backend.Inspection.Actions;
 using RevitLookup.Backend.Inspection.Objects;
 using RevitLookup.Backend.Selection;
 using RevitLookup.Backend.Tests.Inspection.Model;
@@ -44,11 +44,12 @@ internal sealed class InspectionClient : IDisposable
     public InspectionClient(DescriptorMap? descriptors = null)
     {
         Elements = new FakeRevitElements(TimeProvider);
+        Identifiers = new FakeRevitIdentifiers(TimeProvider);
 
         _services = new ServiceCollection()
             .AddSingleton<TimeProvider>(TimeProvider)
             .AddSingleton<IRevitThread>(RevitThread)
-            .AddFakeRevit(Model, Elements, descriptors is null ? SystemDescriptors.Default : DescriptorMap.Combine(SystemDescriptors.Default, descriptors))
+            .AddFakeRevit(Model, Elements, Identifiers, descriptors is null ? SystemDescriptors.Default : DescriptorMap.Combine(SystemDescriptors.Default, descriptors))
             .AddSingleton<IRevitActions<SampleDocument>>(Actions)
             .AddSingleton<IRevitSelection<SampleDocument>>(Selection)
             .AddBackend<SampleDocument>()
@@ -82,6 +83,11 @@ internal sealed class InspectionClient : IDisposable
     ///     Gets the elements of the documents.
     /// </summary>
     public FakeRevitElements Elements { get; }
+
+    /// <summary>
+    ///     Gets the identifiers of the API with their objects.
+    /// </summary>
+    public FakeRevitIdentifiers Identifiers { get; }
 
     /// <summary>
     ///     Gets the commands of the objects.

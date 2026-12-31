@@ -12,10 +12,8 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using System.Globalization;
 using System.Reflection;
 using LookupEngine.Abstractions.Decomposition;
-using RevitLookup.Backend.Inspection.Elements;
 using RevitLookup.Backend.Inspection.Values;
 using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Descriptors;
@@ -23,15 +21,13 @@ using RevitLookup.Descriptors.Appearance;
 using DrawingColor = System.Drawing.Color;
 using MediaColor = System.Windows.Media.Color;
 using SolidColorBrush = System.Windows.Media.SolidColorBrush;
-using UnitSystem = RevitLookup.Contracts.Inspection.UnitSystem;
 
 namespace RevitLookup.Inspection.Values;
 
 /// <summary>
 ///     Represents the values that the members in this Revit return.
 /// </summary>
-/// <param name="units">The units of the quantities.</param>
-internal sealed class RevitValues(RevitUnits units) : IRevitValues<Document>
+internal sealed class RevitValues : IRevitValues
 {
     /// <inheritdoc />
     /// <remarks>The method also converts the values of WPF and <c>System.Drawing</c>.</remarks>
@@ -39,13 +35,6 @@ internal sealed class RevitValues(RevitUnits units) : IRevitValues<Document>
     {
         return value switch
         {
-            XYZ point => new VectorValue
-            {
-                X = point.X,
-                Y = point.Y,
-                Z = point.Z,
-                Text = $"{ValueText.FormatNumber(point.X)}, {ValueText.FormatNumber(point.Y)}, {ValueText.FormatNumber(point.Z)}"
-            },
             Color { IsValid: true } color => ConvertColor(DrawingColor.FromArgb(color.Red, color.Green, color.Blue)),
             MediaColor color => ConvertColor(DrawingColor.FromArgb(color.A, color.R, color.G, color.B)),
             DrawingColor color => ConvertColor(color),
@@ -58,70 +47,28 @@ internal sealed class RevitValues(RevitUnits units) : IRevitValues<Document>
     }
 
     /// <inheritdoc />
+    public (double X, double Y, double Z, bool IsDirection)? GetCoordinates(object value)
+    {
+        return value is XYZ point ? (point.X, point.Y, point.Z, point.IsUnitLength()) : null;
+    }
+
+    /// <inheritdoc />
     /// <remarks>The Revit API states a specification only for a parameter.</remarks>
-    public QuantityValue? ConvertQuantity(double value, object owner, MemberInfo? member, Document? document, UnitSystem unitSystem)
+    public object? FindSpecification(object owner, MemberInfo? member)
     {
-        return owner is Parameter parameter && document is not null && member?.Name == nameof(Parameter.AsDouble)
-            ? units.CreateConverter(unitSystem, document).Convert(value, parameter.Definition)
-            : null;
+        return owner is Parameter parameter && member?.Name == nameof(Parameter.AsDouble) ? GetMeasurableSpec(parameter.Definition) : null;
     }
 
     /// <inheritdoc />
-    public QuantityValue? ConvertQuantity(Descriptor? descriptor, Document? document, UnitSystem unitSystem)
+    public (double Value, object Specification)? GetQuantity(Descriptor? descriptor)
     {
-        return descriptor is IDescriptorMeasurer { Quantity: var (value, specTypeId) } ? units.CreateConverter(unitSystem, document).Convert(value, specTypeId) : null;
-    }
-
-    /// <inheritdoc />
-    public IReadOnlyList<QuantityValue>? ConvertCoordinates(object value, Document? document, UnitSystem unitSystem)
-    {
-        return value is XYZ point ? units.CreateConverter(unitSystem, document).Convert(point) : null;
-    }
-
-    /// <inheritdoc />
-    public ConvertNumberResult ConvertNumber(double value, Document? document, UnitSystem unitSystem)
-    {
-        var converter = units.CreateConverter(unitSystem, document);
-
-        return new ConvertNumberResult
-        {
-            Length = converter.Convert(value, SpecTypeId.Length),
-            Area = converter.Convert(value, SpecTypeId.Area),
-            Volume = converter.Convert(value, SpecTypeId.Volume),
-            Angle = converter.Convert(value, SpecTypeId.Angle)
-        };
+        return descriptor is IDescriptorMeasurer { Quantity: var (value, specTypeId) } ? (value, specTypeId) : null;
     }
 
     /// <inheritdoc />
     public bool IsColor(Type type)
     {
         return type == typeof(Color);
-    }
-
-    /// <summary>
-    ///     Reads the value of a parameter in the units of its document.
-    /// </summary>
-    /// <param name="parameter">The parameter of an element.</param>
-    /// <returns>The value as a person sees it in Revit.</returns>
-    /// <remarks>Only the Revit thread calls the method.</remarks>
-    public static ProjectValue ReadParameter(Parameter parameter)
-    {
-        if (!parameter.HasValue)
-        {
-            return new ProjectValue(string.Empty);
-        }
-
-        return parameter.StorageType switch
-        {
-            StorageType.String => new ProjectValue(parameter.AsString() ?? string.Empty),
-            StorageType.Double => ReadNumber(parameter),
-            StorageType.Integer when parameter.AsValueString() is { Length: > 0 } text => new ProjectValue(text)
-            {
-                Number = double.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out var number) ? number : null
-            },
-            StorageType.Integer => new ProjectValue(ValueText.Format(parameter.AsInteger())) { Number = parameter.AsInteger() },
-            _ => new ProjectValue(parameter.AsValueString() ?? string.Empty)
-        };
     }
 
     /// <summary>
@@ -140,25 +87,6 @@ internal sealed class RevitValues(RevitUnits units) : IRevitValues<Document>
 #endif
 
         return isMeasurable ? specTypeId : null;
-    }
-
-    private static ProjectValue ReadNumber(Parameter parameter)
-    {
-        var value = parameter.AsDouble();
-        var text = parameter.AsValueString() ?? ValueText.FormatNumber(value);
-
-        if (GetMeasurableSpec(parameter.Definition) is not { } specTypeId)
-        {
-            return new ProjectValue(text) { Number = value };
-        }
-
-        var formatOptions = parameter.Element.Document.GetUnits().GetFormatOptions(specTypeId);
-
-        return new ProjectValue(text)
-        {
-            Number = UnitUtils.ConvertFromInternalUnits(value, formatOptions.GetUnitTypeId()),
-            Accuracy = formatOptions.Accuracy
-        };
     }
 
     private static ColorValue ConvertColor(DrawingColor color)

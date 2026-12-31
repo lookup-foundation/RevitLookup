@@ -14,11 +14,14 @@
 
 using System.Text;
 using LookupEngine.Abstractions.Decomposition;
+using RevitLookup.Backend.Geometry.Shapes;
 using RevitLookup.Backend.Tests.Inspection.Model;
 using RevitLookup.Contracts.Errors;
+using RevitLookup.Contracts.Geometry;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Previews;
 using RevitLookup.Contracts.Inspection.Values;
+using TUnit.Assertions.Enums;
 using CompoundStructureLayer = RevitLookup.Contracts.Inspection.Previews.CompoundStructureLayer;
 
 namespace RevitLookup.Backend.Tests.Inspection;
@@ -28,6 +31,7 @@ internal sealed class ObjectDetailsTests : IDisposable
     private readonly InspectionClient _client = new(new DescriptorMapBuilder()
         .Add<SampleWallType>(static wallType => new SampleWallTypeDescriptor(wallType))
         .Add<SampleImage>(static _ => new SampleImageDescriptor())
+        .Add<SampleWall>(static wall => new SampleElementDescriptor(wall))
         .Add<SampleRule>(static rule => new SampleRuleDescriptor(rule))
         .Build());
 
@@ -52,7 +56,7 @@ internal sealed class ObjectDetailsTests : IDisposable
         var wall = await _client.OpenAsync("42", cancellationToken);
 
         // Assert
-        await Assert.That(wall.Actions).IsEquivalentTo([new ObjectAction { Id = "delete", Name = "Delete", CanExecute = true, ChangesModel = true }]);
+        await Assert.That(wall.Actions.Select(static action => action.Id)).IsEquivalentTo(["select", "show", "delete"], CollectionOrdering.Matching);
     }
 
     [Test]
@@ -65,8 +69,8 @@ internal sealed class ObjectDetailsTests : IDisposable
         var result = await DescribeAsync([wall.ObjectId], cancellationToken);
 
         // Assert
-        await Assert.That(result[0].Actions).Count().IsEqualTo(1);
-        await Assert.That(_client.Actions.CheckedElements).IsEquivalentTo(new SampleElement[] { _wall, _wall });
+        await Assert.That(result[0].Actions).IsNotEmpty();
+        await Assert.That(_client.Elements.CheckedElements).IsEquivalentTo(new SampleElement[] { _wall, _wall });
     }
 
     [Test]
@@ -75,14 +79,14 @@ internal sealed class ObjectDetailsTests : IDisposable
         // Arrange
         var wall = await _client.OpenAsync("42", cancellationToken);
         var wallType = await _client.OpenAsync("7", cancellationToken);
-        _client.Actions.CheckedElements.Clear();
+        _client.Elements.CheckedElements.Clear();
 
         // Act
         var result = await DescribeAsync([wall.ObjectId, wallType.ObjectId], cancellationToken);
 
         // Assert
         await Assert.That(result.Select(static description => description.Actions.Count)).IsEquivalentTo([0, 0]);
-        await Assert.That(_client.Actions.CheckedElements).IsEmpty();
+        await Assert.That(_client.Elements.CheckedElements).IsEmpty();
     }
 
     [Test]
@@ -114,10 +118,44 @@ internal sealed class ObjectDetailsTests : IDisposable
     }
 
     [Test]
+    public async Task GetPreview_ElementWithBox_ReturnsPositiveSides(CancellationToken cancellationToken)
+    {
+        // Arrange
+        _wall.Shape = new BoxModel(new ModelVector(1, 2, 0), new ModelVector(0, 0, 3), AxisOffset: 0.1);
+        var wall = await _client.OpenAsync("42", cancellationToken);
+
+        // Act
+        var preview = await _client.SendAsync(inspection => inspection.GetPreviewAsync(new GetPreviewRequest { ObjectId = wall.ObjectId }, cancellationToken));
+
+        // Assert
+        var shape = (ShapePreview)preview;
+        using (Assert.Multiple())
+        {
+            await Assert.That(wall.PreviewKind).IsEqualTo(PreviewKind.Shape);
+            await Assert.That((shape.ShapeKind, shape.DocumentId, shape.Path)).IsEqualTo((ShapeKind.BoundingBox, "d:1", "42"));
+            await Assert.That(shape.Size!.Select(static side => side.Text)).IsEquivalentTo(["304.8 mm", "609.6 mm", "914.4 mm"], CollectionOrdering.Matching);
+        }
+    }
+
+    [Test]
+    public async Task GetPreview_ShapeWithoutSides_HasNoSize(CancellationToken cancellationToken)
+    {
+        // Arrange
+        _wall.Shape = new PointModel(new ModelVector(1, 2, 3));
+        var wall = await _client.OpenAsync("42", cancellationToken);
+
+        // Act
+        var preview = await _client.SendAsync(inspection => inspection.GetPreviewAsync(new GetPreviewRequest { ObjectId = wall.ObjectId }, cancellationToken));
+
+        // Assert
+        await Assert.That(((ShapePreview)preview).Size).IsNull();
+    }
+
+    [Test]
     public async Task GetPreview_ImageWithoutDocument_ReceivesTheLimits(CancellationToken cancellationToken)
     {
         // Arrange
-        _client.Model.PathStarts["Icon"] = new SampleImage(4000, 3000);
+        _client.Identifiers.Objects["Icon"] = new SampleImage(4000, 3000);
         _client.Model.CloseDocument(_client.Document);
         var image = await _client.OpenAsync("Icon", cancellationToken);
 
@@ -137,7 +175,7 @@ internal sealed class ObjectDetailsTests : IDisposable
     public async Task Open_Rule_ContainsItsSummary(CancellationToken cancellationToken)
     {
         // Arrange
-        _client.Model.PathStarts["Rule"] = new SampleRule(isEnabled: true, "The rule finds views with shadows.");
+        _client.Identifiers.Objects["Rule"] = new SampleRule(isEnabled: true, "The rule finds views with shadows.");
 
         // Act
         var rule = await _client.OpenAsync("Rule", cancellationToken);

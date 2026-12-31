@@ -18,6 +18,7 @@ using RevitLookup.Backend.Inspection;
 using RevitLookup.Backend.Inspection.Elements;
 using RevitLookup.Backend.Inspection.Members;
 using RevitLookup.Backend.Inspection.Objects;
+using RevitLookup.Backend.Inspection.Paths;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Contracts.Inspection.Values;
@@ -25,7 +26,7 @@ using RevitLookup.Contracts.Inspection.Values;
 namespace RevitLookup.Testing.Contracts;
 
 /// <summary>
-///     Defines the tests that the implementations of the documents, the objects, the parameters, the arguments, the commands, and the transactions of one Revit pass.
+///     Defines the tests that the implementations of the documents, the objects, the parameters, the arguments, and the transactions of one Revit pass.
 /// </summary>
 /// <typeparam name="TDocument">The type of a document.</typeparam>
 internal abstract class RevitModelContract<TDocument> where TDocument : class
@@ -44,18 +45,23 @@ internal abstract class RevitModelContract<TDocument> where TDocument : class
     protected abstract TDocument Document { get; }
 
     /// <summary>
+    ///     Gets a document that an element of the open one shows.
+    /// </summary>
+    protected abstract TDocument LinkedDocument { get; }
+
+    /// <summary>
     ///     Gets the IDs of two elements in the document.
     /// </summary>
     /// <remarks>The first element has a parameter with the name <c>Mark</c>.</remarks>
     protected abstract (long First, long Second) ElementIds { get; }
 
     private IRevitDocuments<TDocument> Documents => Services.GetRequiredService<IRevitDocuments<TDocument>>();
+    private ObjectPaths<TDocument> Paths => Services.GetRequiredService<ObjectPaths<TDocument>>();
     private IRevitObjects<TDocument> Objects => Services.GetRequiredService<IRevitObjects<TDocument>>();
     private IRevitElements<TDocument> Elements => Services.GetRequiredService<IRevitElements<TDocument>>();
-    private IRevitParameters Parameters => Services.GetRequiredService<IRevitParameters>();
+    private ElementParameters<TDocument> Parameters => Services.GetRequiredService<ElementParameters<TDocument>>();
     private IRevitArguments<TDocument> Arguments => Services.GetRequiredService<IRevitArguments<TDocument>>();
     private IRevitTransactions<TDocument> Transactions => Services.GetRequiredService<IRevitTransactions<TDocument>>();
-    private IRevitActions<TDocument> Actions => Services.GetRequiredService<IRevitActions<TDocument>>();
     private object Element => Elements.FindElement(Document, ElementIds.First)!;
 
     [Test]
@@ -108,6 +114,23 @@ internal abstract class RevitModelContract<TDocument> where TDocument : class
     }
 
     [Test]
+    public async Task FindLink_OpenAndLinkedDocument_ReturnsElementOnlyForLinkedOne()
+    {
+        // Act
+        var (openLink, link, elementDocument) = Run(() =>
+        {
+            var documentLink = Documents.FindLink(LinkedDocument);
+
+            return (Documents.FindLink(Document), documentLink, documentLink is null ? null : Objects.GetDocument(documentLink.Element));
+        });
+
+        // Assert
+        await Assert.That(openLink).IsNull();
+        await Assert.That(link?.Host).IsEqualTo(Document);
+        await Assert.That(elementDocument).IsEqualTo(Document);
+    }
+
+    [Test]
     public async Task FindElement_Id_ReturnsOnlyExistingElement()
     {
         // Act
@@ -120,19 +143,19 @@ internal abstract class RevitModelContract<TDocument> where TDocument : class
     }
 
     [Test]
-    public async Task GetPathStart_DocumentAndElement_SelectsSameObject()
+    public async Task GetStart_DocumentAndElement_SelectsSameObject()
     {
         // Act
         var (identities, foundIdentities) = Run(() =>
         {
             object[] objects = [Document, Element];
 
-            return (objects.Select(GetIdentity).ToArray(), objects.Select(value => GetIdentity(Objects.FindPathStart(Objects.GetPathStart(value)!, Document)!)).ToArray());
+            return (objects.Select(GetIdentity).ToArray(), objects.Select(value => GetIdentity(Paths.FindStart(Paths.GetStart(value)!, Document)!)).ToArray());
         });
 
         // Assert
         await Assert.That(foundIdentities).IsEquivalentTo(identities);
-        await Assert.That(Run(() => Objects.FindPathStart("Missing", Document))).IsNull();
+        await Assert.That(Run(() => Paths.FindStart("Missing", Document))).IsNull();
     }
 
     [Test]
@@ -152,9 +175,9 @@ internal abstract class RevitModelContract<TDocument> where TDocument : class
         // Act
         var (parameters, foundParameters) = Run(() =>
         {
-            var declarations = Parameters.GetParameters(Element).Select(parameter => Parameters.DescribeParameter(parameter, Element)).ToArray();
+            var declarations = Parameters.GetParameters(Element).Select(parameter => Parameters.Describe(parameter, Element)).ToArray();
 
-            return (declarations, declarations.Select(declaration => Parameters.DescribeParameter(Parameters.FindParameter(Element, declaration.BuiltInParameter ?? declaration.Guid?.ToString() ?? declaration.Name)!, Element)).ToArray());
+            return (declarations, declarations.Select(declaration => Parameters.Describe(Parameters.FindParameter(Element, declaration.BuiltInParameter ?? declaration.Guid?.ToString() ?? declaration.Name)!, Element)).ToArray());
         });
 
         // Assert
@@ -188,7 +211,7 @@ internal abstract class RevitModelContract<TDocument> where TDocument : class
         var previousText = Run(ReadMark);
 
         // Act
-        var warnings = Run(() => Transactions.RunInTransaction(Document, "Edit", () => Parameters.TryWriteParameter(Parameters.FindParameter(Element, "Mark")!, "W-12", out _) && isCommitted));
+        var warnings = Run(() => Transactions.RunInTransaction(Document, "Edit", () => Parameters.TryWrite(Parameters.FindParameter(Element, "Mark")!, "W-12", out _) && isCommitted));
 
         // Assert
         await Assert.That(warnings).IsEmpty();
@@ -232,13 +255,13 @@ internal abstract class RevitModelContract<TDocument> where TDocument : class
     }
 
     [Test]
-    public async Task GetActions_Element_ContainsDeletion()
+    public async Task CanDelete_ElementOfOpenDocument_ReturnsTrue()
     {
         // Act
-        var actions = Run(() => Actions.GetActions(Element, Document));
+        var canDelete = Run(() => Elements.CanDelete(Element));
 
         // Assert
-        await Assert.That(actions).Contains(static action => action is { Id: "delete", CanExecute: true, ChangesModel: true });
+        await Assert.That(canDelete).IsTrue();
     }
 
     /// <summary>
@@ -259,12 +282,12 @@ internal abstract class RevitModelContract<TDocument> where TDocument : class
 
     private string? GetIdentity(object value)
     {
-        return Objects.GetIdentity(value, Objects.GetDocument(value));
+        return Paths.GetIdentity(value, Objects.GetDocument(value));
     }
 
     private string ReadMark()
     {
-        return Parameters.ReadParameter(Parameters.FindParameter(Element, "Mark")!, UnitSystem.Metric) switch
+        return Parameters.Read(Parameters.FindParameter(Element, "Mark")!, UnitSystem.Metric) switch
         {
             InspectedValue value => value.Text,
             var text => $"{text}"

@@ -27,10 +27,11 @@ internal sealed class RevitScriptsTests : IDisposable
 {
     private readonly InspectionClient _client = new();
     private readonly RevitScripts<SampleDocument> _scripts;
-    private readonly FakeScriptTransactions _transactions = new();
+    private readonly FakeScriptTransactions _transactions;
 
     public RevitScriptsTests()
     {
+        _transactions = new FakeScriptTransactions(_client.Elements);
         _scripts = ActivatorUtilities.CreateInstance<RevitScripts<SampleDocument>>(_client.Services, _transactions, new ScriptReferences("2027", typeof(SampleDocument).Assembly));
     }
 
@@ -58,8 +59,8 @@ internal sealed class RevitScriptsTests : IDisposable
     }
 
     [Test]
-    [Arguments(false, "start,roll back,end")]
-    [Arguments(true, "start,commit,end")]
+    [Arguments(false, "start d:1,roll back d:1,dispose d:1")]
+    [Arguments(true, "start d:1,assimilate d:1,dispose d:1")]
     public async Task Run_ChangedModel_EndsGroupByRequest(bool shouldCommit, string expectedCalls, CancellationToken cancellationToken)
     {
         // Arrange
@@ -104,7 +105,7 @@ internal sealed class RevitScriptsTests : IDisposable
 
         using (Assert.Multiple())
         {
-            await Assert.That(string.Join(",", _transactions.Calls)).IsEqualTo("start,roll back,end");
+            await Assert.That(string.Join(",", _transactions.Calls)).IsEqualTo("start d:1,roll back d:1,dispose d:1");
             await Assert.That(outputs.Single()).IsEqualTo(new ExitOutput { ExitCode = 1, Exception = expectedException, HasUndoneChanges = true });
         }
     }
@@ -115,18 +116,18 @@ internal sealed class RevitScriptsTests : IDisposable
     public async Task Run_OpenTransaction_FailsWithUndoneChanges(bool shouldCommit, CancellationToken cancellationToken)
     {
         // Arrange
-        _transactions.HasOpenTransaction = true;
+        _transactions.OpenTransactions.Add(_client.Document);
         using var script = CompiledScript.Create("return 0;");
 
         // Act
         var outputs = await RunAsync(CreateRequest(script, shouldCommit), cancellationToken);
 
         // Assert
-        var expectedException = new ScriptException { Type = "System.InvalidOperationException", Message = "The transaction is open." };
+        var expectedException = new ScriptException { Type = "System.InvalidOperationException", Message = "The script ended before its transaction. Commit the transaction and declare it with 'using'." };
 
         using (Assert.Multiple())
         {
-            await Assert.That(string.Join(",", _transactions.Calls)).IsEqualTo("start,end");
+            await Assert.That(string.Join(",", _transactions.Calls)).IsEqualTo("start d:1,dispose d:1");
             await Assert.That(outputs.Single()).IsEqualTo(new ExitOutput { ExitCode = 1, Exception = expectedException, HasUndoneChanges = true });
         }
     }
@@ -185,7 +186,7 @@ internal sealed class RevitScriptsTests : IDisposable
         await RunAsync(CreateRequest(script) with { DocumentId = "d:2" }, cancellationToken);
 
         // Assert
-        await Assert.That(string.Join(",", _transactions.Calls)).IsEqualTo("activate d:2,start,roll back,end");
+        await Assert.That(string.Join(",", _transactions.Calls)).IsEqualTo("activate d:2,start d:1,start d:2,roll back d:1,roll back d:2,dispose d:1,dispose d:2");
     }
 
     [Test]
@@ -221,7 +222,7 @@ internal sealed class RevitScriptsTests : IDisposable
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(string.Join(",", _transactions.Calls)).IsEqualTo("start,roll back,end,start,roll back,end");
+            await Assert.That(string.Join(",", _transactions.Calls)).IsEqualTo("start d:1,roll back d:1,dispose d:1,start d:1,roll back d:1,dispose d:1");
             await Assert.That(outputs[0][0]).IsEqualTo(new TextOutput { Text = "1" });
             await Assert.That(outputs[1][0]).IsEqualTo(new TextOutput { Text = "2" });
         }
@@ -259,8 +260,8 @@ internal sealed class RevitScriptsTests : IDisposable
         await revit.WaitAsync(cancellationToken);
 
         // Assert
-        await Assert.That(_transactions.Calls[^1]).IsEqualTo("end");
-        await Assert.That(_transactions.Calls).DoesNotContain("commit");
+        await Assert.That(_transactions.Calls[^1]).IsEqualTo("dispose d:1");
+        await Assert.That(_transactions.Calls).DoesNotContain("assimilate d:1");
     }
 
     private async Task<List<ScriptOutput>> RunAsync(RunScriptRequest request, CancellationToken cancellationToken)

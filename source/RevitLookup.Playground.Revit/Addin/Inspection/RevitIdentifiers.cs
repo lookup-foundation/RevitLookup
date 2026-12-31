@@ -25,7 +25,7 @@ namespace RevitLookup.Inspection.Identifiers;
 ///     Finds the identifiers of the emulated version of Revit.
 /// </summary>
 /// <param name="revitVersion">The year of Revit.</param>
-internal sealed class RevitIdentifiers(int revitVersion) : IRevitIdentifiers
+internal sealed class RevitIdentifiers(int revitVersion) : IRevitIdentifiers<Document>
 {
     private readonly IReadOnlyList<IdentifierClass> _classes = ApiIdentifiers.GetClasses(revitVersion);
 
@@ -38,26 +38,14 @@ internal sealed class RevitIdentifiers(int revitVersion) : IRevitIdentifiers
         return Find($"{className}.{identifier.Name}") ?? identifier;
     }
 
-    /// <summary>
-    ///     Determines whether a path selects an identifier.
-    /// </summary>
-    /// <param name="path">The name of the class and the name of the identifier.</param>
-    /// <returns><see langword="true" /> if the path selects an identifier; otherwise, <see langword="false" />.</returns>
-    public bool Contains(string path)
+    /// <inheritdoc />
+    public object? FindObject(string path, Document? document)
     {
-        return Find(path) is not null;
-    }
+        if (Find(path) is not { } identifier)
+        {
+            return null;
+        }
 
-    /// <summary>
-    ///     Returns the object of an identifier.
-    /// </summary>
-    /// <param name="path">The name of the class and the name of the identifier.</param>
-    /// <param name="document">The active document, or <see langword="null" /> if no document is open.</param>
-    /// <returns>The parameter, the category, or the identifier of the type.</returns>
-    /// <exception cref="ContractException">The object requires a document, or the document has no such object.</exception>
-    public object GetObject(string path, Document? document)
-    {
-        var identifier = Find(path)!;
         if (!IsNumber(identifier))
         {
             return new ForgeTypeId(identifier.Value!);

@@ -22,8 +22,8 @@ The window and the command line are separate processes that exchange data with t
 * Export a log to the dashboard only in a development build. A release has no reference to OpenTelemetry.
 * Version the contracts. A test fixes the names of their methods and fields.
 * Never rename or remove a released method, field, kind, or enumeration value of the contracts, a command, or an option. Add the new one, mark the previous one with `[Obsolete("Use <new name>.")]`, and fill both. Only the next major version of the protocol removes it.
-* Check for a type of the Revit API only in a descriptor, in a command, or in `RevitLookup/Inspection`. `RevitLookup/Inspection` finds the elements and converts the values that have their own kind in the contracts.
-* Add a command to `RevitActions` if it requires only `RevitAPI.dll`, and to `RevitUiActions` if it requires the interface of Revit.
+* Check for a type of the Revit API only in a descriptor, in `RevitLookup/Inspection`, or in `RevitLookup/Selection`. `RevitLookup/Inspection` finds the elements and converts the values that have their own kind in the contracts.
+* Add a command of an object to `ObjectActions` in `RevitLookup.Backend`, and its call of Revit to `RevitActions` in `RevitLookup`.
 * Check the condition of a command only for the object that a person selects, never for each row of a tree.
 * A descriptor disables a member only if the member waits for the user, closes the document, changes the document, or invalidates the object.
 * `RevitLookup.Desktop`, `RevitLookup.Cli`, and `RevitLookup.Launcher` compile with Native AOT and without warnings. Use a source generator in place of reflection.
@@ -111,9 +111,9 @@ Never change the following identifiers:
 
 ## Repository map
 
-* `source/RevitLookup` — the add-in: the ribbon, the calls of the Revit API, the descriptors of `RevitAPIUI.dll`, the commands that require the interface of Revit, and the geometry in the views.
-* `source/RevitLookup.Backend` — the implementation of the contracts without the Revit API: the queue of the Revit thread, the open objects, the members, the values, the tree, the search, the selection, the changes, the model of the geometry, the events, the scripts, and the requests for the window.
-* `source/RevitLookup.Descriptors` — the descriptors of `RevitAPI.dll` and the commands of its objects, and the NuGet package with this library.
+* `source/RevitLookup` — the add-in: the ribbon, the calls of the Revit API, the descriptors of `RevitAPIUI.dll`, the calls of the commands, and the geometry in the views.
+* `source/RevitLookup.Backend` — the implementation of the contracts without the Revit API: the queue of the Revit thread, the open objects, the members, the parameters, the values, the commands of an object, the tree, the search, the selection, the changes, the model of the geometry, the events, the scripts, and the requests for the window.
+* `source/RevitLookup.Descriptors` — the descriptors of `RevitAPI.dll` and the NuGet package with this library.
 * `source/RevitLookup.Contracts` — the interfaces, the data, and the errors that the processes exchange, and their JSON.
 * `source/RevitLookup.Ipc` — the connection between the processes: the named pipe, the handshake, the start of the window process, the client and the server of the background process, the registration of a Revit in it, and the settings of the MCP server.
 * `source/RevitLookup.ServiceDefaults` — the folders of the settings and the logs, the environment of the build, the log files, the log for the dashboard of the playground, and the replacement of a file through a temporary one.
@@ -130,7 +130,7 @@ Never change the following identifiers:
 * `installer/Installer.Msi.CustomActions` — the library that Windows Installer calls to check the open Revit and to end the processes of the installed add-in.
 * `installer/Installer.Updater` — the program that installs a downloaded update after the last Revit of its version closes.
 * `tests/RevitLookup.Tests` — the settings of the ribbon.
-* `tests/RevitLookup.Backend.Tests` — the implementation of the contracts against a fake Revit: the queue of the Revit thread, the open objects, the values, the tree, the search, the selection, the changes, the geometry in the views, the events, the scripts, and the requests for the window. Also the commands of a type and the identifiers that the add-in finds in `RevitAPI.dll`.
+* `tests/RevitLookup.Backend.Tests` — the implementation of the contracts against a fake Revit: the queue of the Revit thread, the open objects, the values, the tree, the search, the selection, the changes, the geometry in the views, the events, the scripts, the commands of an object, and the requests for the window. Also the identifiers that the add-in finds in `RevitAPI.dll`.
 * `tests/RevitLookup.Backend.Benchmarks` — the time that the add-in adds to the calls of the members and to the events, and the time of the tree without the calls of the Revit API.
 * `tests/RevitLookup.Descriptors.Tests` — the descriptors, the values, the queue, and the contracts in a real Revit.
 * `tests/RevitLookup.Descriptors.Sample` — the add-in that the build pipeline compiles with the package of the descriptors. The project isn't in the solution.

@@ -14,7 +14,6 @@
 
 using LookupEngine.Abstractions.Decomposition;
 using RevitLookup.Backend.Geometry.Shapes;
-using RevitLookup.Backend.Inspection.Objects;
 using RevitLookup.Contracts.Inspection.Previews;
 
 namespace RevitLookup.Backend.Inspection.Previews;
@@ -44,13 +43,13 @@ internal interface IRevitPreviews<TDocument> where TDocument : class
     ///     Reads the data of the drawing of an object.
     /// </summary>
     /// <param name="descriptor">The descriptor of the object, or <see langword="null" /> if it has none.</param>
-    /// <param name="source">The object.</param>
-    /// <param name="request">The request with the units and the limits of an image.</param>
+    /// <param name="request">The document, the units, and the limits of an image.</param>
     /// <returns>The data, or <see langword="null" /> if the object has no drawing.</returns>
-    ObjectPreview? ReadPreview(Descriptor? descriptor, InspectedSource<TDocument> source, GetPreviewRequest request);
+    /// <remarks><see cref="ReadShape" /> returns the geometry for a drawing of <see cref="PreviewKind.Shape" />.</remarks>
+    ObjectPreview? ReadPreview(Descriptor? descriptor, PreviewRequest<TDocument> request);
 
     /// <summary>
-    ///     Copies the geometry that Revit can draw in its views.
+    ///     Copies the geometry that a drawing shows and that Revit can draw in its views.
     /// </summary>
     /// <param name="descriptor">The descriptor of the object, or <see langword="null" /> if it has none.</param>
     /// <param name="value">The object.</param>

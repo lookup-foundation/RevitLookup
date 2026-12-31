@@ -190,18 +190,18 @@ internal sealed class TreeChildrenTests : IDisposable
 
         // Act
         var objects = await _client.GetChildrenAsync(roots[^1], cancellationToken);
-        var tabs = await _client.GetChildrenAsync(objects.Rows[1], cancellationToken);
-        var buttons = await _client.GetChildrenAsync(tabs.Rows[0], cancellationToken);
-        var commands = await _client.GetChildrenAsync(objects.Rows[2], cancellationToken);
-        var rules = await _client.GetChildrenAsync(objects.Rows[3], cancellationToken);
+        var tabs = await _client.GetChildrenAsync(objects.Rows.Single(static row => row.Name == "UI components"), cancellationToken);
+        var panels = await _client.GetChildrenAsync(tabs.Rows[0], cancellationToken);
+        var commands = await _client.GetChildrenAsync(objects.Rows.Single(static row => row.Name == "Commands"), cancellationToken);
+        var rules = await _client.GetChildrenAsync(objects.Rows.Single(static row => row.Name == "Performance adviser"), cancellationToken);
 
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(objects.Rows.GetTexts()).IsEquivalentTo(["SampleColor", "UI components | 2 tabs", "Commands | 2", "Performance adviser | 2"], CollectionOrdering.Matching).Because("the class of the first object repeats its name");
-            await Assert.That(objects.Rows.Select(static row => row.ObjectId is null)).IsEquivalentTo([false, false, true, true], CollectionOrdering.Matching).Because("a group opens no object");
-            await Assert.That(tabs.Rows.GetTexts()).IsEquivalentTo(["Architecture | 1 button", "Structure | 1 button"], CollectionOrdering.Matching);
-            await Assert.That(buttons.Rows.GetTexts()).IsEquivalentTo(["Wall | SampleLayer"]);
+            await Assert.That(objects.Rows.GetTexts()).Contains("Application | SampleApplication").And.Contains("UI components | 2 tabs").And.Contains("Commands | 2").And.Contains("Performance adviser | 2 rules");
+            await Assert.That(objects.Rows.Where(static row => row.ObjectId is null).Select(static row => row.Name)).IsEquivalentTo(["Commands", "Updaters", "Schemas", "External services"]).Because("a group opens no object");
+            await Assert.That(tabs.Rows.GetTexts()).IsEquivalentTo(["Architecture | 1 panel", "Structure | 1 panel"], CollectionOrdering.Matching);
+            await Assert.That(panels.Rows.GetTexts()).IsEquivalentTo(["Build | 2 buttons"]);
             await Assert.That(commands.Rows.GetTexts()).IsEquivalentTo(["Architectural Wall", "Door"]).Because("all commands have the same class");
             await Assert.That(rules.Rows.GetTexts()).IsEquivalentTo(["Views with shadows", "Unused materials | Off"], CollectionOrdering.Matching);
         }

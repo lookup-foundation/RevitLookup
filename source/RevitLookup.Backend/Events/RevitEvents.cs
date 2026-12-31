@@ -45,7 +45,7 @@ internal sealed class RevitEvents<TDocument> : IEvents, IDisposable where TDocum
     /// </summary>
     /// <param name="queue">The queue of the Revit thread.</param>
     /// <param name="objects">The open objects of the client.</param>
-    /// <param name="revitObjects">The finder of the objects of Revit.</param>
+    /// <param name="revitObjects">The objects of Revit.</param>
     /// <param name="senders">The objects that raise the events.</param>
     /// <param name="callerFinder">The finder of the method that causes an event.</param>
     /// <param name="timeProvider">The clock of the events.</param>

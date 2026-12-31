@@ -17,27 +17,25 @@ using LookupEngine.Abstractions.Decomposition;
 namespace RevitLookup.Backend.Inspection.Objects;
 
 /// <summary>
-///     Defines a contract that finds the objects of Revit and identifies them.
+///     Defines a contract that reads the document, the number, the state, and the texts of an object of Revit.
 /// </summary>
 /// <typeparam name="TDocument">The type of a document.</typeparam>
 /// <remarks>Only the Revit thread calls the methods.</remarks>
 internal interface IRevitObjects<TDocument> where TDocument : class
 {
     /// <summary>
-    ///     Finds the object that the first name of a path selects.
-    /// </summary>
-    /// <param name="name">The ID or the unique ID of an element, the name of an object of the session, or an identifier of the API, for example <c>BuiltInCategory.OST_Walls</c>.</param>
-    /// <param name="document">The document of the path.</param>
-    /// <returns>The object, or <see langword="null" /> if the name selects none.</returns>
-    /// <exception cref="Contracts.Errors.ContractException">The document has no object for the identifier.</exception>
-    object? FindPathStart(string name, TDocument? document);
-
-    /// <summary>
-    ///     Returns the shortest path that selects an object in its document.
+    ///     Checks whether an object represents the running Revit without its user interface.
     /// </summary>
     /// <param name="value">The object.</param>
-    /// <returns>The name of the object, the ID of an element, or the path through the link of a linked document. <see langword="null" /> if only a member returns the object.</returns>
-    string? GetPathStart(object value);
+    /// <returns><see langword="true" /> if the object represents the running Revit; otherwise, <see langword="false" />.</returns>
+    bool IsApplication(object value);
+
+    /// <summary>
+    ///     Returns the number that identifies an object in its document.
+    /// </summary>
+    /// <param name="value">The object.</param>
+    /// <returns>The ID of an element or of a category, or the number of an ID. <see langword="null" /> if the Revit API doesn't number the object.</returns>
+    long? GetIdentifier(object value);
 
     /// <summary>
     ///     Returns the collection that a path selects the items of an object from.
@@ -60,15 +58,6 @@ internal interface IRevitObjects<TDocument> where TDocument : class
     /// <returns>The document, or <see langword="null" /> if the arguments contain none.</returns>
     /// <remarks>The method reads a member of the arguments. The handler of the event doesn't call it.</remarks>
     TDocument? FindEventDocument(EventArgs eventArgs);
-
-    /// <summary>
-    ///     Returns the text that is equal for all references to an object.
-    /// </summary>
-    /// <param name="value">The object.</param>
-    /// <param name="document">The document of the object.</param>
-    /// <returns>The text, or <see langword="null" /> if the Revit API doesn't identify the object.</returns>
-    /// <remarks>Two objects of the same type compare their texts.</remarks>
-    string? GetIdentity(object value, TDocument? document);
 
     /// <summary>
     ///     Checks whether an object exists in Revit.

@@ -78,6 +78,22 @@ internal abstract class RevitSelectionContract<TDocument> where TDocument : clas
     }
 
     [Test]
+    public async Task GetReferences_ElementAndOtherObject_SelectsOnlyElement()
+    {
+        // Act
+        var (path, otherReferences) = Run(() =>
+        {
+            var reference = Selection.GetReferences(Sources.Element.Value)!.Single();
+
+            return (Selection.FindObject(Sources.Element.Document!, reference)!.Path, Selection.GetReferences(new object()));
+        });
+
+        // Assert
+        await Assert.That(path).IsEqualTo(Sources.Element.Path);
+        await Assert.That(otherReferences).IsNull();
+    }
+
+    [Test]
     public async Task CanShow_ElementAndItsType_IsTrueOnlyForPlacedElement()
     {
         // Act

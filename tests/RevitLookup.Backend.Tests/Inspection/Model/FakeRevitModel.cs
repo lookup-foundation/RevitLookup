@@ -12,7 +12,6 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using System.Globalization;
 using System.Reflection;
 using System.Text;
 using LookupEngine.Abstractions.Configuration;
@@ -20,27 +19,24 @@ using LookupEngine.Abstractions.Decomposition;
 using RevitLookup.Backend.Editing;
 using RevitLookup.Backend.Geometry.Shapes;
 using RevitLookup.Backend.Inspection;
-using RevitLookup.Backend.Inspection.Elements;
 using RevitLookup.Backend.Inspection.Members;
 using RevitLookup.Backend.Inspection.Objects;
 using RevitLookup.Backend.Inspection.Previews;
 using RevitLookup.Backend.Inspection.Values;
+using RevitLookup.Backend.Tests.Events;
 using RevitLookup.Contracts.Errors;
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Contracts.Inspection.Previews;
 using RevitLookup.Contracts.Inspection.Values;
 using CompoundStructureLayer = RevitLookup.Contracts.Inspection.Previews.CompoundStructureLayer;
-using UnitSystem = RevitLookup.Contracts.Inspection.UnitSystem;
 
 namespace RevitLookup.Backend.Tests.Inspection.Model;
 
 /// <summary>
 ///     Represents a model whose elements are objects of .NET.
 /// </summary>
-internal sealed class FakeRevitModel : IRevitDocuments<SampleDocument>, IRevitObjects<SampleDocument>, IRevitParameters, IRevitValues<SampleDocument>, IRevitArguments<SampleDocument>, IRevitPreviews<SampleDocument>, IRevitTransactions<SampleDocument>
+internal sealed class FakeRevitModel : IRevitDocuments<SampleDocument>, IRevitObjects<SampleDocument>, IRevitValues, IRevitArguments<SampleDocument>, IRevitPreviews<SampleDocument>, IRevitTransactions<SampleDocument>
 {
-    private const double MillimetersInFoot = 304.8;
-
     private readonly List<SampleDocument> _documents = [];
     private readonly List<SampleDocument> _linkedDocuments = [];
 
@@ -71,11 +67,6 @@ internal sealed class FakeRevitModel : IRevitDocuments<SampleDocument>, IRevitOb
 
     /// <inheritdoc />
     public IReadOnlyList<SampleDocument> OpenDocuments => _documents;
-
-    /// <summary>
-    ///     Gets the objects of the session by their names in a path.
-    /// </summary>
-    public Dictionary<string, object> PathStarts { get; } = [];
 
     /// <inheritdoc />
     public SampleDocument? ActiveDocument => _activeDocument is { IsOpen: true } ? _activeDocument : _documents.FirstOrDefault();
@@ -154,9 +145,9 @@ internal sealed class FakeRevitModel : IRevitDocuments<SampleDocument>, IRevitOb
     }
 
     /// <inheritdoc />
-    public SampleDocument GetHostDocument(SampleDocument document)
+    public DocumentLink<SampleDocument>? FindLink(SampleDocument document)
     {
-        return document.Host is { } host ? GetHostDocument(host) : document;
+        return document.Host is { } host ? new DocumentLink<SampleDocument>(host, host.Elements[document.LinkId]) : null;
     }
 
     /// <inheritdoc />
@@ -172,29 +163,18 @@ internal sealed class FakeRevitModel : IRevitDocuments<SampleDocument>, IRevitOb
     }
 
     /// <inheritdoc />
-    public object? FindPathStart(string name, SampleDocument? document)
+    public bool IsApplication(object value)
     {
-        if (name == "Document")
-        {
-            return document;
-        }
-
-        if (PathStarts.TryGetValue(name, out var pathStart))
-        {
-            return pathStart;
-        }
-
-        return document is not null && long.TryParse(name, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var elementId) ? document.Elements.GetValueOrDefault(elementId) : null;
+        return value is SampleApplication;
     }
 
     /// <inheritdoc />
-    public string? GetPathStart(object value)
+    public long? GetIdentifier(object value)
     {
         return value switch
         {
-            SampleDocument document => GetLinkPath(document) ?? "Document",
-            SampleElement element when GetLinkPath(element.Document) is { } linkPath => $"{linkPath}.{element.Id.ToString(CultureInfo.InvariantCulture)}",
-            SampleElement element => element.Id.ToString(CultureInfo.InvariantCulture),
+            SampleElement element => element.Id,
+            SampleElementId elementId => elementId.Value,
             _ => null
         };
     }
@@ -202,61 +182,12 @@ internal sealed class FakeRevitModel : IRevitDocuments<SampleDocument>, IRevitOb
     /// <inheritdoc />
     public object GetItemSource(object value)
     {
-        return value is SampleRibbon ribbon ? ribbon.Tabs : value;
-    }
-
-    /// <inheritdoc />
-    public string? GetIdentity(object value, SampleDocument? document)
-    {
         return value switch
         {
-            SampleDocument openDocument => GetDocumentId(openDocument),
-            SampleElement element => $"{GetDocumentId(element.Document)}/{element.Id.ToString(CultureInfo.InvariantCulture)}",
-            _ => null
+            SampleRibbon ribbon => ribbon.Tabs,
+            SampleRibbonPart part => part.Items,
+            _ => value
         };
-    }
-
-    /// <inheritdoc />
-    public IReadOnlyList<object> GetParameters(object value)
-    {
-        return FindParameters(value);
-    }
-
-    /// <inheritdoc />
-    public object? FindParameter(object value, string key)
-    {
-        var parameters = FindParameters(value);
-
-        return parameters.Find(parameter => parameter.BuiltInParameter == key || parameter.Guid?.ToString() == key) ?? parameters.Find(parameter => parameter.Name == key);
-    }
-
-    /// <inheritdoc />
-    public InspectedMember DescribeParameter(object parameter, object owner)
-    {
-        var sampleParameter = (SampleParameter)parameter;
-
-        return new InspectedMember
-        {
-            Kind = MemberKind.Parameter,
-            Name = sampleParameter.Name,
-            Group = sampleParameter.Group,
-            BuiltInParameter = sampleParameter.BuiltInParameter,
-            Guid = sampleParameter.Guid,
-            DeclaringType = (owner is SampleParameterSet parameters ? parameters.Element : owner).GetType().ToString(),
-            ReturnType = "System.Object",
-            CanWrite = sampleParameter.Text is not null,
-            State = MemberState.Pending
-        };
-    }
-
-    /// <inheritdoc />
-    /// <remarks>A parameter with a <see cref="SampleLength" /> has a unit.</remarks>
-    public object ReadParameter(object parameter, UnitSystem unitSystem)
-    {
-        var sampleParameter = (SampleParameter)parameter;
-        var value = sampleParameter.Text ?? sampleParameter.Read.Invoke();
-
-        return value is SampleLength length ? ConvertLength(length.Feet, unitSystem) : value;
     }
 
     /// <inheritdoc />
@@ -290,22 +221,23 @@ internal sealed class FakeRevitModel : IRevitDocuments<SampleDocument>, IRevitOb
         {
             SampleWallTypeDescriptor => PreviewKind.CompoundStructure,
             SampleImageDescriptor => PreviewKind.Image,
+            SampleElementDescriptor { Element.Shape: not null } => PreviewKind.Shape,
             _ => null
         };
     }
 
     /// <inheritdoc />
     /// <remarks>The content of an image is the text with the limits of the request.</remarks>
-    public ObjectPreview? ReadPreview(Descriptor? descriptor, InspectedSource<SampleDocument> source, GetPreviewRequest request)
+    public ObjectPreview? ReadPreview(Descriptor? descriptor, PreviewRequest<SampleDocument> request)
     {
         return descriptor switch
         {
             SampleWallTypeDescriptor { WallType: var wallType } => new CompoundStructurePreview
             {
-                Layers = wallType.Layers.ConvertAll(layer => new CompoundStructureLayer { Function = layer.Name, WidthMillimeters = layer.Width * MillimetersInFoot, Width = ConvertLength(layer.Width, request.Units) }),
-                Width = ConvertLength(wallType.Layers.Sum(static layer => layer.Width), request.Units)
+                Layers = wallType.Layers.ConvertAll(layer => new CompoundStructureLayer { Function = layer.Name, WidthMillimeters = layer.Width * FakeRevitUnits.MillimetersInFoot, Width = request.Quantities.Convert(layer.Width, QuantityKind.Length) }),
+                Width = request.Quantities.Convert(wallType.Layers.Sum(static layer => layer.Width), QuantityKind.Length)
             },
-            SampleImageDescriptor => new ImagePreview { MediaType = "image/png", Content = Encoding.UTF8.GetBytes($"{request.MaxWidthPixels} × {request.MaxHeightPixels}") },
+            SampleImageDescriptor => new ImagePreview { MediaType = "image/png", Content = Encoding.UTF8.GetBytes($"{request.Limits.MaxWidthPixels} × {request.Limits.MaxHeightPixels}") },
             _ => null
         };
     }
@@ -322,37 +254,27 @@ internal sealed class FakeRevitModel : IRevitDocuments<SampleDocument>, IRevitOb
         return value switch
         {
             SampleColor => new ColorValue { Hex = "#336699", Text = "#336699" },
-            SamplePoint point => new VectorValue { X = point.X, Y = point.Y, Z = point.Z, Text = $"{point.X}, {point.Y}, {point.Z}" },
             _ => null
         };
     }
 
     /// <inheritdoc />
-    public QuantityValue? ConvertQuantity(double value, object owner, MemberInfo? member, SampleDocument? document, UnitSystem unitSystem)
+    /// <remarks>The vector (1, 0, 0) is a direction.</remarks>
+    public (double X, double Y, double Z, bool IsDirection)? GetCoordinates(object value)
     {
-        return owner is SampleLength ? ConvertLength(value, unitSystem) : null;
+        return value is SamplePoint point ? (point.X, point.Y, point.Z, point == new SamplePoint(1, 0, 0)) : null;
     }
 
     /// <inheritdoc />
-    public QuantityValue? ConvertQuantity(Descriptor? descriptor, SampleDocument? document, UnitSystem unitSystem)
+    public object? FindSpecification(object owner, MemberInfo? member)
     {
-        return descriptor is SampleEdgeDescriptor edge ? ConvertLength(edge.Feet, unitSystem) : null;
+        return owner is SampleLength ? QuantityKind.Length : null;
     }
 
     /// <inheritdoc />
-    /// <remarks>The direction (1, 0, 0) has no unit.</remarks>
-    public IReadOnlyList<QuantityValue>? ConvertCoordinates(object value, SampleDocument? document, UnitSystem unitSystem)
+    public (double Value, object Specification)? GetQuantity(Descriptor? descriptor)
     {
-        return value is SamplePoint point && point != new SamplePoint(1, 0, 0) ? [ConvertLength(point.X, unitSystem), ConvertLength(point.Y, unitSystem), ConvertLength(point.Z, unitSystem)] : null;
-    }
-
-    /// <inheritdoc />
-    /// <remarks>Each quantity is a length. The text of the angle is the name of the document.</remarks>
-    public ConvertNumberResult ConvertNumber(double value, SampleDocument? document, UnitSystem unitSystem)
-    {
-        var length = ConvertLength(value, unitSystem);
-
-        return new ConvertNumberResult { Length = length, Area = length, Volume = length, Angle = length with { Text = document?.Id ?? "No document" } };
+        return descriptor is SampleEdgeDescriptor edge ? (edge.Feet, QuantityKind.Length) : null;
     }
 
     /// <inheritdoc />
@@ -376,7 +298,7 @@ internal sealed class FakeRevitModel : IRevitDocuments<SampleDocument>, IRevitOb
     /// <inheritdoc />
     public object? ParseArgument(string text, Type type, SampleDocument? document)
     {
-        return type == typeof(SampleElement) ? FindPathStart(text, document) : null;
+        return type == typeof(SampleElement) && ArgumentText.ParseId(text) is { } elementId ? document?.Elements.GetValueOrDefault(elementId) : null;
     }
 
     /// <inheritdoc />
@@ -390,7 +312,7 @@ internal sealed class FakeRevitModel : IRevitDocuments<SampleDocument>, IRevitOb
     {
         TransactionNames.Add(name);
         var elements = document.Elements.ToArray();
-        var texts = elements.SelectMany(static element => element.Value.OrderedParameters).Select(static parameter => (Parameter: parameter, parameter.Text)).ToArray();
+        var values = elements.SelectMany(static element => element.Value.Parameters).Select(static parameter => (Parameter: parameter, parameter.Value)).ToArray();
         var isCommitted = false;
 
         try
@@ -407,24 +329,9 @@ internal sealed class FakeRevitModel : IRevitDocuments<SampleDocument>, IRevitOb
             {
                 document.Elements.Clear();
                 Array.ForEach(elements, element => document.Elements.Add(element.Key, element.Value));
-                Array.ForEach(texts, static text => text.Parameter.Text = text.Text);
+                Array.ForEach(values, static value => value.Parameter.Value = value.Value);
             }
         }
-    }
-
-    /// <inheritdoc />
-    /// <remarks>A parameter accepts each text except an empty one. Revit states no reason for a text of spaces.</remarks>
-    public bool TryWriteParameter(object parameter, string text, out string? reason)
-    {
-        reason = text.Length == 0 ? "The value is missing." : null;
-        var isValid = text.Trim().Length > 0;
-
-        if (isValid)
-        {
-            ((SampleParameter)parameter).Text = text;
-        }
-
-        return isValid;
     }
 
     private bool Run(SampleDocument document, Func<bool> call)
@@ -440,35 +347,6 @@ internal sealed class FakeRevitModel : IRevitDocuments<SampleDocument>, IRevitOb
         }
 
         return isCommitted;
-    }
-
-    private static List<SampleParameter> FindParameters(object value)
-    {
-        return value switch
-        {
-            SampleElement element => element.OrderedParameters,
-            SampleParameterSet parameters => parameters.Element.OrderedParameters,
-            _ => []
-        };
-    }
-
-    private static string? GetLinkPath(SampleDocument? document)
-    {
-        if (document?.Host is not { } host)
-        {
-            return null;
-        }
-
-        var link = $"{document.LinkId.ToString(CultureInfo.InvariantCulture)}.GetLinkDocument()";
-
-        return GetLinkPath(host) is { } hostPath ? $"{hostPath}.{link}" : link;
-    }
-
-    private static QuantityValue ConvertLength(double feet, UnitSystem unitSystem)
-    {
-        var (value, unit) = unitSystem is UnitSystem.Imperial ? (feet, "ft") : (feet * MillimetersInFoot, "mm");
-
-        return new QuantityValue { Value = value, Unit = unit, InternalValue = feet, Text = $"{value.ToString("G15", CultureInfo.InvariantCulture)} {unit}" };
     }
 }
 
@@ -510,6 +388,21 @@ internal sealed class SampleEdgeDescriptor(SampleEdge edge) : Descriptor
 }
 
 /// <summary>
+///     Describes a tab, a panel, or a button by its name.
+/// </summary>
+internal sealed class SampleRibbonPartDescriptor : Descriptor
+{
+    /// <summary>
+    ///     Initializes a new instance of the <see cref="SampleRibbonPartDescriptor" /> class.
+    /// </summary>
+    /// <param name="part">The part of the ribbon.</param>
+    public SampleRibbonPartDescriptor(SampleRibbonPart part)
+    {
+        Name = part.Name;
+    }
+}
+
+/// <summary>
 ///     Describes a rule, which has a text in the tree.
 /// </summary>
 /// <param name="rule">The rule.</param>
@@ -530,3 +423,15 @@ internal sealed class SampleRuleDescriptor(SampleRule rule) : Descriptor
 ///     Describes an image, which has a drawing.
 /// </summary>
 internal sealed class SampleImageDescriptor : Descriptor;
+
+/// <summary>
+///     Describes an element whose drawing is its shape.
+/// </summary>
+/// <param name="element">The element.</param>
+internal sealed class SampleElementDescriptor(SampleElement element) : Descriptor
+{
+    /// <summary>
+    ///     Gets the element.
+    /// </summary>
+    public SampleElement Element { get; } = element;
+}

@@ -20,14 +20,15 @@ namespace RevitLookup.Descriptors.Tests.Inspection;
 
 internal sealed class RevitValuesTests : DocumentTest
 {
-    private readonly RevitValues _values = new(new RevitUnits());
+    private readonly RevitValues _values = new();
 
     [Test]
     public async Task ConvertValue_ValuesWithTheirOwnKind_HaveTheirTexts()
     {
         using (Assert.Multiple())
         {
-            await Assert.That(_values.ConvertValue(new XYZ(0, -1, 0.5))).IsEqualTo(new VectorValue { X = 0, Y = -1, Z = 0.5, Text = "0, -1, 0.5" });
+            await Assert.That(_values.GetCoordinates(new XYZ(0, -1, 0.5))).IsEqualTo((0, -1, 0.5, false));
+            await Assert.That(_values.GetCoordinates(new XYZ(1, 1, 1).Normalize())!.Value.IsDirection).IsTrue();
             await Assert.That(_values.ConvertValue(new Color(228, 226, 220))).IsEqualTo(new ColorValue { Hex = "#E4E2DC", Text = "#E4E2DC" });
             await Assert.That(_values.ConvertValue(DrawingColor.FromArgb(228, 226, 220))).IsEqualTo(new ColorValue { Hex = "#E4E2DC", Text = "#E4E2DC" });
             await Assert.That(_values.ConvertValue(DrawingColor.FromArgb(128, 228, 226, 220))).IsEqualTo(new ColorValue { Hex = "#80E4E2DC", Text = "#80E4E2DC" });

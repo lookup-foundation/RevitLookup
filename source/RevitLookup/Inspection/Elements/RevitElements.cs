@@ -18,7 +18,6 @@ using Microsoft.Extensions.Hosting;
 using RevitLookup.Backend.Inspection.Elements;
 using RevitLookup.Descriptors.Elements;
 using RevitLookup.Inspection.Objects;
-using RevitLookup.Inspection.Values;
 
 namespace RevitLookup.Inspection.Elements;
 
@@ -179,20 +178,9 @@ internal sealed class RevitElements(ControlledApplication application) : IRevitE
     }
 
     /// <inheritdoc />
-    /// <remarks>If two parameters have the same name, the function reads the one that <see cref="Element.LookupParameter" /> returns.</remarks>
-    public Func<object, ProjectValue?> CreateParameterReader(string name)
+    public bool CanDelete(object element)
     {
-        var findParameter = RevitParameters.CreateSearch(name);
-
-        return element => findParameter.Invoke((Element)element) is { } parameter ? RevitValues.ReadParameter(parameter) : null;
-    }
-
-    /// <inheritdoc />
-    public Func<object, bool> CreateParameterCheck(string name)
-    {
-        var findParameter = RevitParameters.CreateSearch(name);
-
-        return element => findParameter.Invoke((Element)element) is not null;
+        return element is Element { IsValidObject: true, Document: { IsLinked: false, IsReadOnly: false } } validElement && DocumentValidation.CanDeleteElement(validElement.Document, validElement.Id);
     }
 
     /// <inheritdoc />

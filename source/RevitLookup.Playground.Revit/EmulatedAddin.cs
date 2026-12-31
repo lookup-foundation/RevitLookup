@@ -20,6 +20,7 @@ using RevitLookup.Backend;
 using RevitLookup.Backend.Connections;
 using RevitLookup.Backend.Desktop;
 using RevitLookup.Backend.Inspection.Objects;
+using RevitLookup.Backend.Inspection.Paths;
 using RevitLookup.Backend.Threading;
 using RevitLookup.Contracts;
 using RevitLookup.Ipc.Connections;
@@ -138,8 +139,9 @@ internal sealed class EmulatedAddin : IDisposable
     public Task OpenWindowAsync(params IEnumerable<object> values)
     {
         var revitObjects = _host.Services.GetRequiredService<IRevitObjects<Document>>();
+        var paths = _host.Services.GetRequiredService<ObjectPaths<Document>>();
 
-        return Revit.Run(() => Window.OpenAsync([..values.Select(value => new InspectedSource<Document>(value, revitObjects.GetDocument(value), revitObjects.GetPathStart(value) ?? string.Empty))]));
+        return Revit.Run(() => Window.OpenAsync([..values.Select(value => new InspectedSource<Document>(value, revitObjects.GetDocument(value), paths.GetStart(value) ?? string.Empty))]));
     }
 
     /// <summary>
