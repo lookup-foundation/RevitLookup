@@ -201,7 +201,7 @@ internal sealed class ConnectedDesktop : IDisposable
     }
 
     /// <summary>
-    ///     Changes the units of the project and waits until the windows receive the notification about them.
+    ///     Changes the units of the active project and waits until the windows receive the notification about them.
     /// </summary>
     /// <param name="units">The units.</param>
     /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
@@ -215,7 +215,7 @@ internal sealed class ConnectedDesktop : IDisposable
 
         try
         {
-            Addin.Revit.Units = units;
+            Addin.Revit.ChangeUnits(units);
             await completion.Task.WaitAsync(cancellationToken);
             Settle();
         }

@@ -13,8 +13,10 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.VisualTree;
+using LookupFoundation.UI.Avalonia.Controls;
 
 namespace RevitLookup.Playground.Revit.ControlPanel;
 
@@ -31,9 +33,13 @@ internal sealed partial class DocumentsView : UserControl
         InitializeComponent();
     }
 
-    // The button disappears together with the project, and the focus remains on the tile
+    // The button disappears together with the project, and the focus moves to the next project
     private void OnCloseButtonClick(object? sender, RoutedEventArgs eventArgs)
     {
-        ((Button)sender!).GetVisualParent()!.GetVisualChildren().OfType<Button>().First().Focus();
+        var button = (Button)sender!;
+        var buttons = OpenDocuments.GetVisualDescendants().OfType<Button>().Where(static descendant => descendant is not SettingsCard).ToArray();
+        var index = buttons.IndexOf(button);
+        var nextButton = buttons.ElementAtOrDefault(index + 1) ?? buttons.ElementAtOrDefault(index - 1) ?? OpenProject.GetVisualDescendants().OfType<Button>().First();
+        nextButton.Focus(button.Classes.Contains(":focus-visible") ? NavigationMethod.Tab : NavigationMethod.Pointer);
     }
 }

@@ -200,7 +200,7 @@ internal sealed class EventGeneratorTests
         // Arrange
         using var addin = CreateAddin();
         var generator = new EventGenerator(addin.Revit, addin.Events.ArgumentTypes, Seed);
-        addin.Revit.IsDocumentOpen = false;
+        addin.Revit.CloseDocument(addin.Revit.Session.ActiveDocument!);
 
         // Act
         var names = Enumerable.Range(0, 1_000).Select(_ => generator.Create(addin.Events.ArgumentTypes.Keys.ToHashSet())!.Name).ToHashSet();

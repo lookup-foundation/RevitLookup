@@ -20,6 +20,7 @@ using RevitLookup.Desktop.Sessions;
 using RevitLookup.Desktop.Workspace;
 using RevitLookup.Playground.Revit.Editing;
 using RevitLookup.Playground.Revit.Events;
+using RevitLookup.Playground.Revit.Model.Elements;
 using TUnit.Assertions.Enums;
 using TUnit.Core.Executors;
 
@@ -57,13 +58,13 @@ internal sealed class EventRecorderTests
     public async Task Record_DocumentOpenedAfterStart_ShowsItsChange(CancellationToken cancellationToken)
     {
         // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, prepare: static desktop => desktop.Addin.Revit.IsDocumentOpen = false);
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, prepare: static desktop => desktop.Addin.Revit.CloseDocument(desktop.Addin.Revit.Session.ActiveDocument!));
         var window = await desktop.RequestWindowAsync(cancellationToken);
         window.Open(Section.Revit);
         var events = await window.RecordEventsAsync(desktop, cancellationToken);
 
         // Act
-        desktop.Addin.Revit.IsDocumentOpen = true;
+        desktop.Addin.Revit.OpenDocument(ModelSize.Medium);
         ModelCommands.RenumberDoors(desktop.Addin.Revit);
         await window.WaitForEventsAsync(count: 3, cancellationToken);
 
@@ -175,7 +176,7 @@ internal sealed class EventRecorderTests
         recorder.RowsChanged += (_, _) => updateCount++;
 
         // Act
-        desktop.Addin.Selection.Select([desktop.Addin.Revit.Session.Document!.GetElements("Walls")[0]]);
+        desktop.Addin.Selection.Select([desktop.Addin.Revit.Session.ActiveDocument!.GetElements("Walls")[0]]);
         await window.WaitAsync(() => updateCount == 1, cancellationToken);
 
         for (var save = 0; save < 50; save++)

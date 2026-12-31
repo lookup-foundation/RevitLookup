@@ -51,7 +51,7 @@ internal sealed class EmulatedSearchTests
     {
         // Arrange
         using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
-        var expectedCount = connection.Addin.Revit.Session.Document!.Walls.Count(static wall => wall.LengthMillimeters > 5000);
+        var expectedCount = connection.Addin.Revit.Session.ActiveDocument!.Walls.Count(static wall => wall.LengthMillimeters > 5000);
 
         // Act
         var result = await connection.Client.Search.FindAsync(new FindElementsRequest { Category = "Walls", Conditions = [condition], Skip = 0, Take = 1 }, cancellationToken);
@@ -165,7 +165,7 @@ internal sealed class EmulatedSearchTests
     {
         // Arrange
         using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
-        connection.Addin.Revit.IsDocumentOpen = false;
+        connection.Addin.Revit.CloseDocument(connection.Addin.Revit.Session.ActiveDocument!);
 
         // Act
         var error = await ContractAssertions.AssertRejectedAsync(() => connection.Client.Search.FindAsync(new FindElementsRequest { Conditions = [], Skip = 0, Take = 1 }, cancellationToken));

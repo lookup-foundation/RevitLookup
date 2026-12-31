@@ -19,6 +19,7 @@ using RevitLookup.Desktop.Inspector.Comparison;
 using RevitLookup.Desktop.Inspector.Members;
 using RevitLookup.Desktop.Windows;
 using RevitLookup.Playground.Revit.Editing;
+using RevitLookup.Playground.Revit.Model.Elements;
 using TUnit.Core.Executors;
 
 namespace RevitLookup.Desktop.Tests.Inspector.Members;
@@ -96,8 +97,8 @@ internal sealed class MemberCountTests
         var window = await OpenAsync(desktop, objectCount, cancellationToken);
 
         // Act
-        desktop.Addin.Revit.IsNewProjectOpen = true;
-        desktop.Addin.Revit.IsDocumentOpen = false;
+        desktop.Addin.Revit.OpenDocument(ModelSize.Empty);
+        desktop.Addin.Revit.CloseDocument(desktop.Addin.Revit.Session.Documents[0]);
         window.Press(PhysicalKey.F5);
         await WaitForMessageAsync(window, cancellationToken);
 

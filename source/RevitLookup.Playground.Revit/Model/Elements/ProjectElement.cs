@@ -306,7 +306,7 @@ internal sealed class ProjectElement : SampleElement
     /// <inheritdoc />
     public override Randomizer CreateRandom(string memberName)
     {
-        return SampleRandom.Create($"{Id}/{memberName}");
+        return Document.CreateRandom($"{Id}/{memberName}");
     }
 
     /// <inheritdoc />

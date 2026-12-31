@@ -19,53 +19,36 @@ using RevitLookup.Playground.Revit.Model.Elements;
 namespace RevitLookup.Playground.Revit.ControlPanel;
 
 /// <summary>
-///     Represents a project that a person opens, activates, and closes.
+///     Represents an open project that a person activates and closes.
 /// </summary>
-/// <param name="commandName">The name of the command that opens the project.</param>
-internal sealed partial class ProjectViewModel(string commandName) : ObservableObject
+/// <param name="document">The document of the project.</param>
+internal sealed partial class ProjectViewModel(SampleDocument document) : ObservableObject
 {
     /// <summary>
-    ///     Gets the name of the open project, or the name of the command that opens it.
+    ///     Gets the document of the project.
     /// </summary>
-    public string Name => DocumentName ?? commandName;
+    public SampleDocument Document => document;
 
     /// <summary>
-    ///     Gets the size of the project, or <see langword="null" /> if the project is closed.
+    ///     Gets the name of the project.
+    /// </summary>
+    public string Name => document.Name;
+
+    /// <summary>
+    ///     Gets the size of the project.
+    /// </summary>
+    public ModelSize Size => document.Project.Size;
+
+    /// <summary>
+    ///     Gets the text about the size of the project.
+    /// </summary>
+    public string SizeText => Size is ModelSize.Empty ? "Empty project" : CountElements(Size);
+
+    /// <summary>
+    ///     Gets or sets a value indicating whether the project is the active document.
     /// </summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsOpen), nameof(SizeText), nameof(StateText))]
-    public partial ModelSize? Size { get; private set; }
-
-    /// <summary>
-    ///     Gets a value indicating whether the project is the active document.
-    /// </summary>
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(StateText))]
-    public partial bool IsActive { get; private set; }
-
-    /// <summary>
-    ///     Gets a value indicating whether the project is open.
-    /// </summary>
-    public bool IsOpen => Size is not null;
-
-    /// <summary>
-    ///     Gets the text about the size of the open project.
-    /// </summary>
-    public string SizeText => Size switch
-    {
-        null => string.Empty,
-        ModelSize.Empty => "Empty project",
-        { } size => CountElements(size)
-    };
-
-    /// <summary>
-    ///     Gets the text about the size and the state of the open project.
-    /// </summary>
-    public string StateText => IsActive ? $"{SizeText}, active" : SizeText;
-
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(Name))]
-    private partial string? DocumentName { get; set; }
+    public partial bool IsActive { get; set; }
 
     /// <summary>
     ///     Returns the text with the number of the model elements in a project.
@@ -75,18 +58,5 @@ internal sealed partial class ProjectViewModel(string commandName) : ObservableO
     public static string CountElements(ModelSize size)
     {
         return string.Create(CultureInfo.InvariantCulture, $"{SampleCategory.GetModelElementCount(size):N0} elements");
-    }
-
-    /// <summary>
-    ///     Shows the state of a document.
-    /// </summary>
-    /// <param name="document">The open document, or <see langword="null" /> if the project is closed.</param>
-    /// <param name="size">The size of the document.</param>
-    /// <param name="isActive"><see langword="true" /> if the document is active; otherwise, <see langword="false" />.</param>
-    public void Update(SampleDocument? document, ModelSize size, bool isActive)
-    {
-        DocumentName = document?.Name;
-        Size = document is null ? null : size;
-        IsActive = isActive;
     }
 }

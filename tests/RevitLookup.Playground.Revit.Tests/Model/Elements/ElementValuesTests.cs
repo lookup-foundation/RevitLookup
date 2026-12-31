@@ -24,7 +24,7 @@ namespace RevitLookup.Playground.Revit.Tests.Model.Elements;
 
 internal sealed class ElementValuesTests
 {
-    private readonly SampleDocument _document = new SampleSession(2027, ModelSize.Medium).Document!;
+    private readonly SampleDocument _document = new SampleSession(2027).OpenDocument(ModelSize.Medium);
 
     [Test]
     public async Task Read_AnotherOrder_ReturnsSameValues()
@@ -42,10 +42,11 @@ internal sealed class ElementValuesTests
 
         static IEnumerable<(string Path, Func<string> ReadValue)> CreateReaders()
         {
-            var session = new SampleSession(2027, ModelSize.Medium);
+            var session = new SampleSession(2027);
+            var document = session.OpenDocument(ModelSize.Medium);
 
             return SampleCategory.All
-                .SelectMany(category => session.Document!.GetElements(category.Name).Take(elementsInCategory).Concat(session.Document.GetElementTypes(category.Name).Take(elementsInCategory)))
+                .SelectMany(category => document.GetElements(category.Name).Take(elementsInCategory).Concat(document.GetElementTypes(category.Name).Take(elementsInCategory)))
                 .SelectMany(element => element.Object.GetType().GetProperties()
                     .Where(static property => property.GetIndexParameters().Length == 0)
                     .Select(property => ($"{element.Id}.{property.Name}", (Func<string>)(() => ReadText(session, element.Object, property)))));

@@ -62,10 +62,10 @@ internal sealed class EmulatedEventsTests
         // Arrange
         using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
         var events = await SubscribeAsync(connection, [DocumentChanged], cancellationToken);
-        var doors = connection.Addin.Revit.Session.Document!.GetElements("Doors").Take(24).ToArray();
+        var doors = connection.Addin.Revit.Session.ActiveDocument!.GetElements("Doors").Take(24).ToArray();
 
         // Act
-        connection.Addin.Revit.Session.Commit(new ModelTransaction { Document = connection.Addin.Revit.Session.Document!, Name = "Renumber doors", ModifiedElements = doors, CalledFrom = "DoorTools.RenumberCommand.Execute" });
+        connection.Addin.Revit.Session.Commit(new ModelTransaction { Document = connection.Addin.Revit.Session.ActiveDocument!, Name = "Renumber doors", ModifiedElements = doors, CalledFrom = "DoorTools.RenumberCommand.Execute" });
         var recordedEvent = await events.ReadAsync(cancellationToken);
         var arguments = await connection.Client.Inspection.DescribeAsync(new DescribeObjectsRequest { ObjectIds = [recordedEvent.ObjectId] }, cancellationToken);
         var members = await connection.ReadAsync(recordedEvent.ObjectId, cancellationToken, "GetModifiedElementIds", "GetTransactionNames");
@@ -88,7 +88,7 @@ internal sealed class EmulatedEventsTests
         // Arrange
         using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
         var revit = connection.Addin.Revit;
-        var document = revit.Session.Document!;
+        var document = revit.Session.ActiveDocument!;
         var wall = document.GetElements("Walls")[0];
         var elementCount = document.Elements.Count();
         ModelCommands.Delete(revit, [wall]);
@@ -119,8 +119,8 @@ internal sealed class EmulatedEventsTests
         var events = await SubscribeAsync(connection, [SelectionChanged, DocumentClosed], cancellationToken);
 
         // Act
-        connection.Addin.Selection.Select([connection.Addin.Revit.Session.Document!.ActiveView]);
-        connection.Addin.Revit.IsDocumentOpen = false;
+        connection.Addin.Selection.Select([connection.Addin.Revit.Session.ActiveDocument!.ActiveView]);
+        connection.Addin.Revit.CloseDocument(connection.Addin.Revit.Session.ActiveDocument!);
         string[] names = [(await events.ReadAsync(cancellationToken)).Name, (await events.ReadAsync(cancellationToken)).Name, (await events.ReadAsync(cancellationToken)).Name];
 
         // Assert
@@ -206,7 +206,7 @@ internal sealed class EmulatedEventsTests
         var events = await SubscribeAsync(connection, [SelectionChanged], cancellationToken);
 
         // Act
-        connection.Addin.Selection.Select(connection.Addin.Revit.Session.Document!.GetElements("Doors").Take(3));
+        connection.Addin.Selection.Select(connection.Addin.Revit.Session.ActiveDocument!.GetElements("Doors").Take(3));
         connection.Addin.Selection.Select([]);
         var selected = await connection.ReadAsync((await events.ReadAsync(cancellationToken)).ObjectId, cancellationToken, "GetReferences");
         var cleared = await connection.ReadAsync((await events.ReadAsync(cancellationToken)).ObjectId, cancellationToken, "GetReferences");
@@ -265,7 +265,7 @@ internal sealed class EmulatedEventsTests
         var recordedEvent = await events.ReadAsync(cancellationToken);
 
         // Act
-        connection.Addin.Revit.IsDocumentOpen = false;
+        connection.Addin.Revit.CloseDocument(connection.Addin.Revit.Session.ActiveDocument!);
         var error = await ContractAssertions.AssertRejectedAsync(() => connection.ReadAsync(recordedEvent.ObjectId, cancellationToken, "Status"));
 
         // Assert

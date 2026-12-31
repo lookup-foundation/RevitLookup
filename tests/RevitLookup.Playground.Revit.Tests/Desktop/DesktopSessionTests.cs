@@ -18,7 +18,9 @@ using RevitLookup.Contracts.Sessions;
 using RevitLookup.Playground.Revit.Desktop;
 using RevitLookup.Playground.Revit.Model.Elements;
 using RevitLookup.Playground.Revit.Model.Session;
+using RevitLookup.Playground.Revit.Model.Units;
 using RevitLookup.Playground.Revit.Sessions;
+using TUnit.Assertions.Enums;
 
 namespace RevitLookup.Playground.Revit.Tests.Desktop;
 
@@ -33,7 +35,7 @@ internal sealed class DesktopSessionTests
         var windowRequest = ObserveWindowRequest(session);
 
         // Act
-        await session.Addin.OpenWindowAsync(session.Addin.Revit.Session.Document!.Object);
+        await session.Addin.OpenWindowAsync(session.Addin.Revit.Session.ActiveDocument!.Object);
         var request = await windowRequest;
 
         // Assert
@@ -85,7 +87,7 @@ internal sealed class DesktopSessionTests
         using var process = Process.GetProcessById(session.ProcessId!.Value);
 
         // Act
-        session.Restart(2023, ModelSize.Empty);
+        session.Restart(2023);
         await process.WaitForExitAsync(cancellationToken);
         await session.Addin.OpenWindowAsync();
 
@@ -94,7 +96,6 @@ internal sealed class DesktopSessionTests
         {
             await Assert.That(session.IsWindowOpen).IsTrue();
             await Assert.That(session.Addin.Revit.Session.RevitVersion).IsEqualTo(2023);
-            await Assert.That(session.Addin.Revit.ModelSize).IsEqualTo(ModelSize.Empty);
             await Assert.That(session.Addin.Revit.Delay).IsEqualTo(TimeSpan.FromMilliseconds(1));
             await Assert.That(session.Addin.Revit.Session.MemberDelay).IsEqualTo(memberDelay);
             await Assert.That(session.Addin.Revit.ThemeOption).IsEqualTo(ThemeOption.Light);
@@ -104,6 +105,36 @@ internal sealed class DesktopSessionTests
             await Assert.That(session.Addin.Revit.Session.ShouldCancelSaves).IsTrue();
             await Assert.That(session.Addin.Revit.Session.ShouldFailExports).IsTrue();
             await Assert.That(session.Addin.Revit.ShouldFailDrawing).IsTrue();
+        }
+    }
+
+    [Test]
+    public async Task Restart_OtherVersion_OpensSameProjects(CancellationToken cancellationToken)
+    {
+        // Arrange
+        await using var emulator = new TestEmulator();
+        var session = emulator.Session;
+        var closedProject = session.Addin.Revit.OpenDocument(ModelSize.Empty);
+        session.Addin.Revit.OpenDocument(ModelSize.Empty);
+        session.Addin.Revit.OpenDocument(ModelSize.Large);
+        session.Addin.Revit.CloseDocument(closedProject);
+        session.Addin.Revit.ActivateDocument(session.Addin.Revit.Session.Documents[1]);
+        session.Addin.Revit.ChangeUnits(ProjectUnits.Imperial);
+
+        // Act
+        session.Restart(2023);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(session.Addin.Revit.Session.Documents.Select(static document => (document.Name, document.Project.Size, document.Units))).IsEquivalentTo(
+            [
+                ("Snowdon Towers Sample Architectural.rvt", ModelSize.Medium, ProjectUnits.Metric),
+                ("Project2", ModelSize.Empty, ProjectUnits.Imperial),
+                ("Riverside Office Tower.rvt", ModelSize.Large, ProjectUnits.Metric)
+            ], CollectionOrdering.Matching);
+            await Assert.That(session.Addin.Revit.Session.ActiveDocument?.Name).IsEqualTo("Project2");
+            await Assert.That(session.Addin.Revit.CanUndo).IsFalse().Because("a restart of Revit clears the list of changes");
         }
     }
 

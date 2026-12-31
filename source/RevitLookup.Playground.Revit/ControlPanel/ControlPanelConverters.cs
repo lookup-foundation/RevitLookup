@@ -46,11 +46,10 @@ internal static class ControlPanelConverters
     public static readonly IValueConverter ModelSizeToContent = new FuncValueConverter<ModelSize, string>(static modelSize => modelSize is ModelSize.Empty ? "No building elements" : ProjectViewModel.CountElements(modelSize));
 
     /// <summary>
-    ///     Converts the <see cref="ModelSize" /> of an open project to its icon, and <see langword="null" /> to the icon of the command that opens the project.
+    ///     Converts a <see cref="ModelSize" /> to its icon.
     /// </summary>
-    public static readonly IValueConverter ModelSizeToIcon = new FuncValueConverter<ModelSize?, Symbol>(static modelSize => modelSize switch
+    public static readonly IValueConverter ModelSizeToIcon = new FuncValueConverter<ModelSize, Symbol>(static modelSize => modelSize switch
     {
-        null => Symbol.Add,
         ModelSize.Empty => Symbol.DocumentOnePage,
         ModelSize.Large => Symbol.City,
         _ => Symbol.Building

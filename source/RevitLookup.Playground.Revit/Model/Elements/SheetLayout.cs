@@ -142,7 +142,7 @@ internal static class SheetLayout
 
     private static Randomizer CreateRandom(SampleElement sheet)
     {
-        return SampleRandom.Create($"{sheet.Category.Name}/{sheet.Index}");
+        return sheet.Document.CreateRandom($"{sheet.Category.Name}/{sheet.Index}");
     }
 
     /// <summary>

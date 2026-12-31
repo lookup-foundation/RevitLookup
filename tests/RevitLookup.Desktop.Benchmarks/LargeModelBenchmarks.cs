@@ -76,7 +76,7 @@ public class LargeModelBenchmarks
     [Benchmark]
     public int OpenDocument()
     {
-        return new SampleSession(2027, ModelSize.Large).Document!.GetElements("Walls").Count;
+        return new SampleSession(2027).OpenDocument(ModelSize.Large).GetElements("Walls").Count;
     }
 
     /// <summary>
@@ -99,7 +99,7 @@ public class LargeModelBenchmarks
     [Benchmark]
     public int ReadRows()
     {
-        return _session.Document!.GetElements("Doors").Take(ElementCount).Sum(static door => door.Title.Length + door.Description.Length);
+        return _session.ActiveDocument!.GetElements("Doors").Take(ElementCount).Sum(static door => door.Title.Length + door.Description.Length);
     }
 
     /// <summary>
@@ -109,7 +109,7 @@ public class LargeModelBenchmarks
     [Benchmark(OperationsPerInvoke = ElementCount)]
     public int OpenElements()
     {
-        var document = _session.Document!;
+        var document = _session.ActiveDocument!;
         var category = document.GetElements("Walls")[0].Category;
 
         return Enumerable.Range(0, ElementCount).Sum(index =>

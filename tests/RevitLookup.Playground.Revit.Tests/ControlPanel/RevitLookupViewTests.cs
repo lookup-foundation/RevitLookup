@@ -251,7 +251,11 @@ internal sealed class RevitLookupViewTests : IAsyncDisposable
     public async Task InspectSampleObject_Click_OpensFirstSample(bool isDocumentOpen, CancellationToken cancellationToken)
     {
         // Arrange
-        Session.Addin.Revit.IsDocumentOpen = isDocumentOpen;
+        if (!isDocumentOpen)
+        {
+            Session.Addin.Revit.CloseDocument(Session.Addin.Revit.Session.ActiveDocument!);
+        }
+
         var requests = ObserveRequests();
         Window.ShowTab("RevitLookup");
 

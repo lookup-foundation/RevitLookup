@@ -23,6 +23,7 @@ using RevitLookup.Desktop.Sections;
 using RevitLookup.Desktop.Sessions;
 using RevitLookup.Desktop.Tests.Explorer;
 using RevitLookup.Desktop.Windows;
+using RevitLookup.Playground.Revit.Model.Elements;
 using TUnit.Core.Executors;
 
 namespace RevitLookup.Desktop.Tests.Reference;
@@ -47,7 +48,7 @@ internal sealed class IdentifierElementsTests
         await window.WaitAsync(() => window.ViewModel.Section is Section.Model && window.Explorer.SelectedObjects.Count > 0, cancellationToken);
 
         // Assert
-        var doors = desktop.Addin.Revit.Session.Document!.GetElements("Doors");
+        var doors = desktop.Addin.Revit.Session.ActiveDocument!.GetElements("Doors");
         await Assert.That(button.Content).IsEqualTo($"Show {doors.Count:N0} Elements in the Model");
         await Assert.That(window.SelectedElementIds).IsEquivalentTo(doors.Select(static door => (long?)door.Id));
     }
@@ -126,7 +127,7 @@ internal sealed class IdentifierElementsTests
         // Assert
         await Assert.That(skeletonCount).IsEqualTo(1);
         await Assert.That(selectedName).IsEqualTo("OST_Doors");
-        await Assert.That(window.Reference.Elements.Count).IsEqualTo(desktop.Addin.Revit.Session.Document!.GetElements("Doors").Count);
+        await Assert.That(window.Reference.Elements.Count).IsEqualTo(desktop.Addin.Revit.Session.ActiveDocument!.GetElements("Doors").Count);
         await Assert.That(desktop.Requests.Count("search/find")).IsEqualTo(requestCount + 1).Because("the selection of another row cancels the reading of the previous number");
     }
 
@@ -191,7 +192,7 @@ internal sealed class IdentifierElementsTests
         window.Reference.SelectedRow = window.GetIdentifier("BuiltInCategory.OST_Walls");
         await window.WaitForElementsAsync(cancellationToken);
         var button = FindButton(window)!;
-        desktop.Addin.Revit.IsDocumentOpen = false;
+        desktop.Addin.Revit.CloseDocument(desktop.Addin.Revit.Session.ActiveDocument!);
 
         // Act
         button.Command!.Execute(null);
@@ -233,18 +234,18 @@ internal sealed class IdentifierElementsTests
     public async Task Details_DocumentOpensAndCloses_FollowDocument(CancellationToken cancellationToken)
     {
         // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, prepare: static desktop => desktop.Addin.Revit.IsDocumentOpen = false);
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, prepare: static desktop => desktop.Addin.Revit.CloseDocument(desktop.Addin.Revit.Session.ActiveDocument!));
         var window = await desktop.RequestWindowAsync(cancellationToken);
         await window.OpenReferenceAsync(cancellationToken);
         window.Reference.SelectedRow = window.GetIdentifier("BuiltInCategory.OST_Doors");
 
         // Act
         var before = FindButton(window);
-        desktop.Addin.Revit.IsDocumentOpen = true;
+        desktop.Addin.Revit.OpenDocument(ModelSize.Medium);
         await window.WaitAsync(() => FindButton(window) is not null, cancellationToken);
         var content = FindButton(window)!.Content;
-        var doorCount = desktop.Addin.Revit.Session.Document!.GetElements("Doors").Count;
-        desktop.Addin.Revit.IsDocumentOpen = false;
+        var doorCount = desktop.Addin.Revit.Session.ActiveDocument!.GetElements("Doors").Count;
+        desktop.Addin.Revit.CloseDocument(desktop.Addin.Revit.Session.ActiveDocument!);
         await window.WaitAsync(() => FindButton(window) is null, cancellationToken);
 
         // Assert

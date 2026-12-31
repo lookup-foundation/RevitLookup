@@ -76,7 +76,7 @@ internal sealed class EventsViewTests
 
         // Assert
         var elements = events.Arguments.Content!.Members.Single(member => member.Name is "GetModifiedElementIds()");
-        var doorCount = desktop.Addin.Revit.Session.Document!.GetElements("Doors").GroupBy(static door => door.Level).First().Count();
+        var doorCount = desktop.Addin.Revit.Session.ActiveDocument!.GetElements("Doors").GroupBy(static door => door.Level).First().Count();
 
         using (Assert.Multiple())
         {
@@ -208,7 +208,7 @@ internal sealed class EventsViewTests
         var window = await desktop.RequestWindowAsync(cancellationToken);
         window.Open(Section.Model);
         var events = await window.RecordEventsAsync(desktop, cancellationToken);
-        desktop.Addin.Revit.IsDocumentOpen = false;
+        desktop.Addin.Revit.CloseDocument(desktop.Addin.Revit.Session.ActiveDocument!);
         await window.WaitForEventsAsync(count: 1, cancellationToken);
 
         // Act
@@ -357,7 +357,7 @@ internal sealed class EventsViewTests
         await window.WaitAsync(() => desktop.GetService<EventRecorder>().Rows.Count == 2, cancellationToken);
 
         // Act
-        desktop.Addin.Revit.IsDocumentOpen = false;
+        desktop.Addin.Revit.CloseDocument(desktop.Addin.Revit.Session.ActiveDocument!);
         window.Open(Section.Revit);
         window.BottomPanel.OpenTab = BottomPanelTab.Events;
         await window.WaitForEventsAsync(count: 3, cancellationToken);

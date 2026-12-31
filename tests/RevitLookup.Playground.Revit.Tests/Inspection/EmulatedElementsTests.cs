@@ -32,8 +32,8 @@ internal sealed class EmulatedElementsTests : RevitElementsContract<Document>, I
     {
         var session = _addin.Revit.Session;
         Elements = new RevitElements(new UIControlledApplication(session).ControlledApplication, new RevitSession(session));
-        Document = session.Document!.Object;
-        var wall = session.Document.Walls[0];
+        Document = session.ActiveDocument!.Object;
+        var wall = session.ActiveDocument.Walls[0];
         Wall = (wall.Id, wall.UniqueId);
     }
 
@@ -53,7 +53,7 @@ internal sealed class EmulatedElementsTests : RevitElementsContract<Document>, I
 
     protected override void Close()
     {
-        _addin.Revit.TryRun(_addin.Revit.Session.CloseDocument);
+        _addin.Revit.CloseDocument(_addin.Revit.Session.ActiveDocument!);
     }
 
     protected override long GetElementId(object element)

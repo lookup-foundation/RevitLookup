@@ -49,7 +49,7 @@ internal sealed class RowFinderTests
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider);
-        var panel = desktop.Addin.Revit.Session.Document!.GetElements("Curtain Panels")[^1];
+        var panel = desktop.Addin.Revit.Session.ActiveDocument!.GetElements("Curtain Panels")[^1];
         var window = await desktop.RequestWindowAsync(cancellationToken);
         window.Explorer.Grouping = grouping;
         await window.Explorer.LoadCommand.ExecutionTask!.WaitAsync(cancellationToken);
@@ -146,7 +146,7 @@ internal sealed class RowFinderTests
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider);
 
         // Act
-        var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Addin.Revit.Session.Document!.GetElements(category)[index]);
+        var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Addin.Revit.Session.ActiveDocument!.GetElements(category)[index]);
         await window.WaitForObjectAsync(cancellationToken);
 
         // Assert
@@ -163,7 +163,7 @@ internal sealed class RowFinderTests
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider);
-        var document = desktop.Addin.Revit.Session.Document!;
+        var document = desktop.Addin.Revit.Session.ActiveDocument!;
 
         // Act
         var window = await desktop.RequestWindowAsync(cancellationToken, document);
@@ -178,7 +178,7 @@ internal sealed class RowFinderTests
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider);
-        var link = desktop.Addin.Revit.Session.Document!.GetElements("RVT Links")[0];
+        var link = desktop.Addin.Revit.Session.ActiveDocument!.GetElements("RVT Links")[0];
         var window = await desktop.RequestWindowAsync(cancellationToken);
         await window.WaitForRowsAsync(cancellationToken);
 
@@ -204,7 +204,7 @@ internal sealed class RowFinderTests
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider);
-        var document = desktop.Addin.Revit.Session.Document!;
+        var document = desktop.Addin.Revit.Session.ActiveDocument!;
         var link = document.GetElements("RVT Links")[0];
         var linkedWall = document.GetLinkedDocument(link).GetElements("Walls")[0];
         var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[1]);
@@ -294,7 +294,7 @@ internal sealed class RowFinderTests
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider);
-        desktop.Addin.Revit.IsNewProjectOpen = true;
+        desktop.Addin.Revit.OpenDocument(ModelSize.Empty);
         var document = desktop.Addin.Revit.Session.Documents[index];
 
         // Act
@@ -312,7 +312,7 @@ internal sealed class RowFinderTests
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider);
-        desktop.Addin.Revit.IsNewProjectOpen = true;
+        desktop.Addin.Revit.OpenDocument(ModelSize.Empty);
         var documents = desktop.Addin.Revit.Session.Documents;
         var window = await desktop.RequestWindowAsync(cancellationToken);
         var roots = new List<ExplorerRow>();
@@ -436,7 +436,7 @@ internal sealed class RowFinderTests
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider);
-        var levels = desktop.Addin.Revit.Session.Document!.GetElements("Levels").ToArray();
+        var levels = desktop.Addin.Revit.Session.ActiveDocument!.GetElements("Levels").ToArray();
         var window = await desktop.RequestWindowAsync(cancellationToken);
         await window.WaitForRowsAsync(cancellationToken);
         await window.ExpandAsync(window.FindRow("Levels"), cancellationToken);
@@ -514,7 +514,7 @@ internal sealed class RowFinderTests
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider);
         desktop.Addin.Revit.Session.MemberDelay = new SlowMembers(SlowMemberDuration, "Width");
-        var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Addin.Revit.Session.Document!);
+        var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Addin.Revit.Session.ActiveDocument!);
         window.Resize(window.MinWidth, window.MinHeight);
         await window.WaitForObjectAsync(cancellationToken);
         desktop.Addin.Revit.Delay = RequestDelay;
@@ -560,7 +560,7 @@ internal sealed class RowFinderTests
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider, isDirect: true);
-        var nextWall = desktop.Addin.Revit.Session.Document!.GetElements("Walls")[^1];
+        var nextWall = desktop.Addin.Revit.Session.ActiveDocument!.GetElements("Walls")[^1];
         DirectRequests.Current!.Duration = RequestDelay;
         var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0]);
         await AdvanceAsync(window, () => window.Members.Count > 0, cancellationToken);
@@ -585,7 +585,7 @@ internal sealed class RowFinderTests
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider, isDirect: true);
         var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0]);
         await window.WaitForMembersAsync(cancellationToken);
-        await desktop.RequestWindowAsync(cancellationToken, desktop.Addin.Revit.Session.Document!.GetElements("Doors")[0]);
+        await desktop.RequestWindowAsync(cancellationToken, desktop.Addin.Revit.Session.ActiveDocument!.GetElements("Doors")[0]);
         await window.WaitForMembersAsync(cancellationToken);
         window.Explorer.Grouping = TreeGrouping.Class;
         await window.Explorer.LoadCommand.ExecutionTask!.WaitAsync(cancellationToken);
@@ -612,7 +612,7 @@ internal sealed class RowFinderTests
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider);
-        var doors = desktop.Addin.Revit.Session.Document!.GetElements("Doors").GroupBy(static door => door.Level).First().ToArray();
+        var doors = desktop.Addin.Revit.Session.ActiveDocument!.GetElements("Doors").GroupBy(static door => door.Level).First().ToArray();
         var window = await desktop.RequestWindowAsync(cancellationToken);
         window.Explorer.Grouping = grouping;
         await window.Explorer.LoadCommand.ExecutionTask!.WaitAsync(cancellationToken);
@@ -638,7 +638,7 @@ internal sealed class RowFinderTests
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider);
-        SampleElement[] elements = [desktop.Addin.Revit.Session.Document!.GetElements("Doors")[1], desktop.Walls[7]];
+        SampleElement[] elements = [desktop.Addin.Revit.Session.ActiveDocument!.GetElements("Doors")[1], desktop.Walls[7]];
         var window = await desktop.RequestWindowAsync(cancellationToken);
         await window.WaitForRowsAsync(cancellationToken);
 
@@ -658,7 +658,7 @@ internal sealed class RowFinderTests
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider);
-        var panels = desktop.Addin.Revit.Session.Document!.GetElements("Curtain Panels").GroupBy(panel => panel.Name).First().ToArray();
+        var panels = desktop.Addin.Revit.Session.ActiveDocument!.GetElements("Curtain Panels").GroupBy(panel => panel.Name).First().ToArray();
         var window = await desktop.RequestWindowAsync(cancellationToken, panels[0]);
         await window.WaitForObjectAsync(cancellationToken);
         var pageCount = desktop.Requests!.Count("tree/getChildren");
@@ -677,7 +677,7 @@ internal sealed class RowFinderTests
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, modelSize: ModelSize.Large, timeProvider: _timeProvider);
-        var panels = desktop.Addin.Revit.Session.Document!.GetElements("Curtain Panels").GroupBy(panel => panel.Name).First().ToArray();
+        var panels = desktop.Addin.Revit.Session.ActiveDocument!.GetElements("Curtain Panels").GroupBy(panel => panel.Name).First().ToArray();
         var elements = panels.Where((_, index) => index % ExplorerReader.PageSize == 0).Take(RowFinder.PageLimit + 1).ToArray();
 
         // Act, Assert
@@ -689,7 +689,7 @@ internal sealed class RowFinderTests
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, modelSize: ModelSize.Large, timeProvider: _timeProvider);
-        var elements = desktop.Addin.Revit.Session.Document!.GetElements("Curtain Panels").GroupBy(panel => panel.Name).First().Take(RowFinder.ObjectLimit + 1).ToArray();
+        var elements = desktop.Addin.Revit.Session.ActiveDocument!.GetElements("Curtain Panels").GroupBy(panel => panel.Name).First().Take(RowFinder.ObjectLimit + 1).ToArray();
 
         // Act, Assert
         await FollowInPartsAsync(desktop, elements, ExplorerReader.PageSize, elements[2 * ExplorerReader.PageSize], cancellationToken);
@@ -727,7 +727,7 @@ internal sealed class RowFinderTests
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider);
-        var panels = desktop.Addin.Revit.Session.Document!.GetElements("Curtain Panels").Take(3 * ExplorerReader.PageSize).ToArray();
+        var panels = desktop.Addin.Revit.Session.ActiveDocument!.GetElements("Curtain Panels").Take(3 * ExplorerReader.PageSize).ToArray();
         var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0]);
         await window.WaitForObjectAsync(cancellationToken);
         var states = new List<(bool IsSet, int SelectedRowCount)> { GetState() };
@@ -759,8 +759,7 @@ internal sealed class RowFinderTests
         await window.WaitForObjectAsync(cancellationToken);
 
         // Act
-        desktop.Addin.Revit.IsNewProjectOpen = true;
-        var level = desktop.Addin.Revit.Session.NewProject!.GetElements("Levels")[0];
+        var level = desktop.Addin.Revit.OpenDocument(ModelSize.Empty).GetElements("Levels")[0];
         await desktop.RequestWindowAsync(cancellationToken, level);
         await window.WaitAsync(() => window.Explorer.Tree.SelectedRows is [{ Object.Element.ElementId: var elementId }] && elementId == level.Id, cancellationToken);
 

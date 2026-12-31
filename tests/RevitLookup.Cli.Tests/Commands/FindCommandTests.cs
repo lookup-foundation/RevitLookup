@@ -112,7 +112,7 @@ internal sealed class FindCommandTests
         // Arrange
         using var table = new TestTable();
         var revit = await table.OpenRevitAsync(processId: 100, cancellationToken);
-        revit.Addin.Revit.IsDocumentOpen = false;
+        revit.Addin.Revit.CloseDocument(revit.Addin.Revit.Session.ActiveDocument!);
 
         // Act
         var result = await table.RunAsync(["find", "Brick"], cancellationToken);

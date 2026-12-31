@@ -46,7 +46,7 @@ internal sealed class ExplorerViewTests
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var name = desktop.Walls[0].Name;
         var window = await desktop.RequestWindowAsync(cancellationToken);
-        var document = desktop.Addin.Revit.Session.Document!;
+        var document = desktop.Addin.Revit.Session.ActiveDocument!;
         var expectedCount = document.Elements.Concat(document.ElementTypes).Count(element => element.Name == name);
 
         // Act
@@ -62,14 +62,14 @@ internal sealed class ExplorerViewTests
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, modelSize: ModelSize.Large);
-        var elementCount = desktop.Addin.Revit.Session.Document!.Elements.Count();
+        var elementCount = desktop.Addin.Revit.Session.ActiveDocument!.Elements.Count();
         var window = await desktop.RequestWindowAsync(cancellationToken);
         await window.WaitForRowsAsync(cancellationToken);
-        desktop.Addin.Revit.IsDocumentOpen = false;
+        desktop.Addin.Revit.CloseDocument(desktop.Addin.Revit.Session.ActiveDocument!);
         await window.WaitAsync(() => !window.Explorer.HasDocument, cancellationToken);
 
         // Act
-        desktop.Addin.Revit.IsDocumentOpen = true;
+        desktop.Addin.Revit.OpenDocument(ModelSize.Medium);
         await window.WaitAsync(() => window.Explorer.HasDocument, cancellationToken);
         await window.WaitForRowsAsync(cancellationToken);
 
@@ -85,7 +85,7 @@ internal sealed class ExplorerViewTests
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-        var walls = desktop.Addin.Revit.Session.Document!.GetElements("Walls");
+        var walls = desktop.Addin.Revit.Session.ActiveDocument!.GetElements("Walls");
         var window = await desktop.RequestWindowAsync(cancellationToken, walls[0]);
         await window.WaitAsync(() => window.Explorer.SelectedObjects.Count > 0, cancellationToken);
         var session = desktop.GetService<RevitSession>();
@@ -108,7 +108,7 @@ internal sealed class ExplorerViewTests
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-        var walls = desktop.Addin.Revit.Session.Document!.GetElements("Walls");
+        var walls = desktop.Addin.Revit.Session.ActiveDocument!.GetElements("Walls");
         var window = await desktop.RequestWindowAsync(cancellationToken);
         var session = desktop.GetService<RevitSession>();
         window.Close();
@@ -240,7 +240,7 @@ internal sealed class ExplorerViewTests
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-        var wall = desktop.Addin.Revit.Session.Document!.GetElements("Walls")[0];
+        var wall = desktop.Addin.Revit.Session.ActiveDocument!.GetElements("Walls")[0];
         var window = await desktop.RequestWindowAsync(cancellationToken, wall);
         await window.WaitAsync(() => window.Explorer.SelectedObjects.Count > 0, cancellationToken);
 
@@ -299,7 +299,7 @@ internal sealed class ExplorerViewTests
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var window = await desktop.RequestWindowAsync(cancellationToken);
-        var document = desktop.Addin.Revit.Session.Document!;
+        var document = desktop.Addin.Revit.Session.ActiveDocument!;
         SampleElement[] elements = [document.GetElements("Doors")[1], document.GetElements("Rooms")[3], document.GetElements("Walls")[7]];
         await window.Clipboard!.SetTextAsync($"{elements[0].Id}\r\n{elements[1].UniqueId}\r\n{elements[2].Id}\r\n");
 
@@ -399,7 +399,7 @@ internal sealed class ExplorerViewTests
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var window = await desktop.RequestWindowAsync(cancellationToken);
-        var wall = desktop.Addin.Revit.Session.Document!.GetElements("Walls")[0];
+        var wall = desktop.Addin.Revit.Session.ActiveDocument!.GetElements("Walls")[0];
 
         // Act
         await window.SearchAsync($"{wall.Id}.WallType", cancellationToken);
@@ -439,7 +439,7 @@ internal sealed class ExplorerViewTests
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-        var walls = desktop.Addin.Revit.Session.Document!.GetElements("Walls");
+        var walls = desktop.Addin.Revit.Session.ActiveDocument!.GetElements("Walls");
         var window = await desktop.RequestWindowAsync(cancellationToken, walls[0]);
         await window.WaitAsync(() => window.Explorer.SelectedObjects.Count > 0, cancellationToken);
         var session = desktop.GetService<RevitSession>();
@@ -485,7 +485,7 @@ internal sealed class ExplorerViewTests
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-        var wall = desktop.Addin.Revit.Session.Document!.GetElements("Walls")[0];
+        var wall = desktop.Addin.Revit.Session.ActiveDocument!.GetElements("Walls")[0];
         var window = await desktop.RequestWindowAsync(cancellationToken);
         await window.WaitForRowsAsync(cancellationToken);
         window.Explorer.IsFollowing = false;
@@ -533,17 +533,17 @@ internal sealed class ExplorerViewTests
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-        var wall = desktop.Addin.Revit.Session.Document!.GetElements("Walls")[0];
+        var wall = desktop.Addin.Revit.Session.ActiveDocument!.GetElements("Walls")[0];
         var window = await desktop.RequestWindowAsync(cancellationToken, wall);
         await window.WaitForRowsAsync(cancellationToken);
 
         // Act
-        desktop.Addin.Revit.IsDocumentOpen = false;
+        desktop.Addin.Revit.CloseDocument(desktop.Addin.Revit.Session.ActiveDocument!);
         await window.WaitAsync(() => !window.Explorer.HasDocument, cancellationToken);
         var headers = window.FindVisible<EmptyState>().Select(emptyState => emptyState.Header).ToArray();
         var islandCount = window.FindIslands().Count;
         await window.WaitAsync(() => window.Explorer.SelectedObjects.Count == 0, cancellationToken);
-        desktop.Addin.Revit.IsDocumentOpen = true;
+        desktop.Addin.Revit.OpenDocument(ModelSize.Medium);
         await window.WaitForRowsAsync(cancellationToken);
 
         // Assert
@@ -565,9 +565,9 @@ internal sealed class ExplorerViewTests
         var emptyStates = new List<string?>();
 
         // Act
-        desktop.Addin.Revit.IsNewProjectOpen = true;
+        var project = desktop.Addin.Revit.OpenDocument(ModelSize.Empty);
         await WaitForDocumentsAsync(2);
-        desktop.Addin.Revit.IsNewProjectOpen = false;
+        desktop.Addin.Revit.CloseDocument(project);
         await WaitForDocumentsAsync(1);
 
         // Assert
@@ -593,7 +593,7 @@ internal sealed class ExplorerViewTests
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: new FakeTimeProvider());
-        var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Addin.Revit.Session.Document!.GetElements("Levels")[1]);
+        var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Addin.Revit.Session.ActiveDocument!.GetElements("Levels")[1]);
         await window.WaitForRowsAsync(cancellationToken);
         await window.WaitAsync(() => window.Explorer.Tree.SelectedRows.Count == 1, cancellationToken);
         var selectionCounts = new HashSet<int>();
@@ -645,7 +645,7 @@ internal sealed class ExplorerViewTests
     public async Task ShowSection_ClosedDocument_ShowsApplicationWithItsEntryPoints(CancellationToken cancellationToken)
     {
         // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, prepare: static desktop => desktop.Addin.Revit.IsDocumentOpen = false);
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, prepare: static desktop => desktop.Addin.Revit.CloseDocument(desktop.Addin.Revit.Session.ActiveDocument!));
         var window = await desktop.RequestWindowAsync(cancellationToken);
         var button = window.FindVisible<Button>().Single(button => button.Content is "Show the Application");
 
@@ -801,7 +801,7 @@ internal sealed class ExplorerViewTests
         await window.ExpandAsync(branch, cancellationToken);
         await window.SelectAsync(branch.Children[1], cancellationToken);
         await window.SelectAsync(branch.Children[2], cancellationToken, RawInputModifiers.Control);
-        var document = desktop.Addin.Revit.Session.Document!;
+        var document = desktop.Addin.Revit.Session.ActiveDocument!;
         var count = branch.Children.Length;
         var elements = branch.Children[1..3].Select(desktop.FindElement).ToArray();
         ModelCommands.Delete(desktop.Addin.Revit, [elements[0]]);

@@ -117,7 +117,7 @@
     <Style Selector="Button.tile:pointerover Border.tile, ListBox.tiles ListBoxItem:pointerover Border.tile">
         <Setter Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}" />
     </Style>
-    <Style Selector="ListBox.tiles ListBoxItem:selected Border.tile, Border.tile.active">
+    <Style Selector="ListBox.tiles ListBoxItem:selected Border.tile">
         <Setter Property="BorderBrush" Value="{DynamicResource AccentFillColorDefaultBrush}" />
     </Style>
 

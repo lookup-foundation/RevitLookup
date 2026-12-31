@@ -28,14 +28,16 @@ using InvalidOperationException = Autodesk.Revit.Exceptions.InvalidOperationExce
 
 namespace RevitLookup.Playground.Revit.Tests.Model.Building;
 
-internal sealed class BuildingLayoutTests
+[Arguments(1)]
+[Arguments(2)]
+internal sealed class BuildingLayoutTests(int projectNumber)
 {
     /// <summary>
     ///     The difference in meters and square meters that the sums of the coordinates cause.
     /// </summary>
     private const double Tolerance = 1e-6;
 
-    private readonly SampleDocument _document = new SampleSession(2027, ModelSize.Medium).Document!;
+    private readonly SampleDocument _document = new SampleSession(2027).OpenDocument(SampleProject.Create(ModelSize.Medium, projectNumber));
 
     [Test]
     [Arguments("Walls", 15)]

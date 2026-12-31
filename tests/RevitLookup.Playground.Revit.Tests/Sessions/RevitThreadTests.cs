@@ -30,7 +30,7 @@ internal sealed class RevitThreadTests : IDisposable
 
     public RevitThreadTests()
     {
-        _revit = new EmulatedRevit(2027, ModelSize.Empty, _timeProvider);
+        _revit = new EmulatedRevit(2027, _timeProvider);
         _queue = new RevitQueue(new RevitThread(_revit, _timeProvider), _timeProvider);
     }
 

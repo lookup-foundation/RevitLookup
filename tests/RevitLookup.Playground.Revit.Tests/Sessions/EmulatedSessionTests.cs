@@ -12,6 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using System.Runtime.CompilerServices;
 using System.Threading.Channels;
 using Microsoft.Extensions.Logging.Abstractions;
 using RevitLookup.Contracts.Connections;
@@ -19,6 +20,7 @@ using RevitLookup.Contracts.Errors;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Contracts.Sessions;
+using RevitLookup.Playground.Revit.Editing;
 using RevitLookup.Playground.Revit.Model.Elements;
 using RevitLookup.Playground.Revit.Sessions;
 
@@ -125,19 +127,20 @@ internal sealed class EmulatedSessionTests
     }
 
     [Test]
-    public async Task StateChanged_NewProjectActivated_MarksItsDocument(CancellationToken cancellationToken)
+    public async Task StateChanged_DocumentActivatedAndClosed_MarksActiveDocument(CancellationToken cancellationToken)
     {
         // Arrange
         using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
-        connection.Addin.Revit.IsNewProjectOpen = true;
+        var project = connection.Addin.Revit.OpenDocument(ModelSize.Empty);
+        connection.Addin.Revit.ActivateDocument(connection.Addin.Revit.Session.Documents[0]);
         var states = Channel.CreateUnbounded<SessionState>();
         connection.Client.Session.StateChanged += (_, state) => states.Writer.TryWrite(state);
 
         // Act
-        connection.Addin.Revit.IsNewProjectActive = true;
+        connection.Addin.Revit.ActivateDocument(project);
         var activatedState = await ReadStateAsync(static state => state.Documents.Any(static document => document is { Name: "Project1", IsActive: true }));
         var openedDocument = await connection.OpenAsync("Document", cancellationToken);
-        connection.Addin.Revit.IsNewProjectOpen = false;
+        connection.Addin.Revit.CloseDocument(project);
         var closedState = await ReadStateAsync(static state => state.Documents.Count == 1);
 
         // Assert
@@ -162,20 +165,44 @@ internal sealed class EmulatedSessionTests
     }
 
     [Test]
-    public async Task IsDocumentOpen_OpenedAgain_HasNextIdentifier(CancellationToken cancellationToken)
+    public async Task OpenDocument_AfterClose_HasNextIdentifier(CancellationToken cancellationToken)
     {
         // Arrange
         using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
         var document = await connection.OpenAsync("Document", cancellationToken);
 
         // Act
-        connection.Addin.Revit.IsDocumentOpen = false;
-        connection.Addin.Revit.IsDocumentOpen = true;
+        connection.Addin.Revit.CloseDocument(connection.Addin.Revit.Session.ActiveDocument!);
+        connection.Addin.Revit.OpenDocument(ModelSize.Medium);
         var error = await ContractAssertions.AssertRejectedAsync(() => connection.Client.Inspection.DescribeAsync(new DescribeObjectsRequest { ObjectIds = [document.ObjectId] }, cancellationToken));
 
         // Assert
-        await Assert.That(connection.Addin.Revit.Session.Document!.Id).IsEqualTo("d:2");
+        await Assert.That(connection.Addin.Revit.Session.ActiveDocument!.Id).IsEqualTo("d:2");
         await Assert.That(error).IsEqualTo(new DocumentClosedError());
+    }
+
+    [Test]
+    public async Task CloseDocument_LargeProject_FreesItsMemory(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
+        var walls = connection.Addin.Revit.Session.ActiveDocument!.Walls;
+
+        // Act
+        var project = await UseLargeProjectAsync(connection, cancellationToken);
+
+        // The add-in references the document of the last quantity and of the last selection until the next ones
+        var wall = await connection.OpenAsync($"{walls[0].Id}", cancellationToken);
+        await connection.ReadAsync(wall.ObjectId, cancellationToken, "Orientation");
+        connection.Addin.Selection.Select([walls[1]]);
+        await Task.Yield();
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        GC.Collect();
+
+        // Assert
+        await Assert.That(project.IsAlive).IsFalse();
+        await Assert.That(connection.Addin.Revit.Session.Documents).Count().IsEqualTo(1);
     }
 
     [Test]
@@ -187,7 +214,7 @@ internal sealed class EmulatedSessionTests
         connection.Client.Session.WindowRequested += (_, request) => windowRequest.TrySetResult(request);
 
         // Act
-        await connection.Addin.OpenWindowAsync(connection.Addin.Revit.Session.Document!.Object);
+        await connection.Addin.OpenWindowAsync(connection.Addin.Revit.Session.ActiveDocument!.Object);
         var request = await windowRequest.Task.WaitAsync(cancellationToken);
         var result = await connection.Client.Inspection.DescribeAsync(new DescribeObjectsRequest { ObjectIds = request.ObjectIds }, cancellationToken);
 
@@ -219,14 +246,30 @@ internal sealed class EmulatedSessionTests
         }
     }
 
+    // A variable of the test would reference the document until its end
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static async Task<WeakReference> UseLargeProjectAsync(EmulatedConnection connection, CancellationToken cancellationToken)
+    {
+        var document = connection.Addin.Revit.OpenDocument(ModelSize.Large);
+        var groups = await connection.GetGroupsAsync(cancellationToken, documentIndex: 1);
+        await connection.GetChildrenAsync(groups.Single(static row => row.Name == "Levels"), cancellationToken);
+        var wall = await connection.OpenAsync($"{document.Walls[0].Id}", cancellationToken);
+        await connection.ReadAsync(wall.ObjectId, cancellationToken);
+        connection.Addin.Selection.Select([document.Walls[0]]);
+        ModelCommands.RenumberDoors(connection.Addin.Revit);
+        connection.Addin.Revit.CloseDocument(document);
+
+        return new WeakReference(document);
+    }
+
     public static IEnumerable<Func<(Action<EmulatedRevit> Change, SessionState ExpectedState)>> StateChanges()
     {
         OpenDocument[] documents = [new() { Id = "d:1", Name = "Snowdon Towers Sample Architectural.rvt", IsActive = true }];
 
         yield return () => (static revit => revit.IsDialogOpen = true, new SessionState { Documents = documents, WaitReason = WaitReason.DialogOpen, Theme = RevitTheme.Light });
         yield return () => (static revit => revit.IsCommandActive = true, new SessionState { Documents = documents, WaitReason = WaitReason.CommandActive, Theme = RevitTheme.Light });
-        yield return () => (static revit => revit.IsDocumentOpen = false, new SessionState { Documents = [], Theme = RevitTheme.Light });
-        yield return () => (static revit => revit.IsNewProjectOpen = true, new SessionState { Documents = [..documents, new OpenDocument { Id = "d:2", Name = "Project1", IsActive = false }], Theme = RevitTheme.Light });
+        yield return () => (static revit => revit.CloseDocument(revit.Session.ActiveDocument!), new SessionState { Documents = [], Theme = RevitTheme.Light });
+        yield return () => (static revit => revit.OpenDocument(ModelSize.Empty), new SessionState { Documents = [documents[0] with { IsActive = false }, new OpenDocument { Id = "d:2", Name = "Project1", IsActive = true }], Theme = RevitTheme.Light });
         yield return () => (static revit => revit.ThemeOption = ThemeOption.Dark, new SessionState { Documents = documents, Theme = RevitTheme.Dark });
         yield return () => (static revit => revit.SystemTheme = RevitTheme.Dark, new SessionState { Documents = documents, Theme = RevitTheme.Dark });
     }

@@ -157,7 +157,7 @@ internal class SampleElement(SampleDocument document, SampleCategory category, i
     /// <returns>The generator. The values don't depend on the order in which a client reads the members and the elements.</returns>
     public virtual Randomizer CreateRandom(string memberName)
     {
-        return SampleRandom.Create($"{category.Name}/{index}/{memberName}");
+        return document.CreateRandom($"{category.Name}/{index}/{memberName}");
     }
 
     /// <summary>

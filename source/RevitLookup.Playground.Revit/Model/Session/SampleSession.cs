@@ -17,7 +17,6 @@ using Autodesk.Revit.UI;
 using Autodesk.Revit.UI.Selection;
 using RevitLookup.Geometry.Rendering;
 using RevitLookup.Playground.Revit.Model.Elements;
-using RevitLookup.Playground.Revit.Model.Units;
 using Application = Autodesk.Revit.ApplicationServices.Application;
 
 namespace RevitLookup.Playground.Revit.Model.Session;
@@ -32,15 +31,12 @@ internal sealed class SampleSession
     /// </summary>
     public const int MainWindowHandle = 1_312_466;
 
-    private const string FileName = "Snowdon Towers Sample Architectural.rvt";
-
     /// <summary>
     ///     The shortest time that a timer measures. The default resolution of a timer in Windows is 15.6 ms.
     /// </summary>
     private static readonly TimeSpan TimerResolution = TimeSpan.FromMilliseconds(16);
 
     private readonly List<SampleDocument> _documents = [];
-    private readonly ModelSize _modelSize;
     private int _documentCount;
     private long _waitEnd;
 
@@ -48,16 +44,11 @@ internal sealed class SampleSession
     ///     Initializes a new instance of the <see cref="SampleSession" /> class.
     /// </summary>
     /// <param name="revitVersion">The year in the name of the version.</param>
-    /// <param name="modelSize">The size of the document.</param>
-    public SampleSession(int revitVersion, ModelSize modelSize)
+    public SampleSession(int revitVersion)
     {
         RevitVersion = revitVersion;
-        _modelSize = modelSize;
-
         Application = new Application(this);
         UiApplication = new UIApplication(this);
-
-        OpenDocument();
     }
 
     /// <summary>
@@ -71,14 +62,19 @@ internal sealed class SampleSession
     public event EventHandler<TransactionFailures>? FailuresProcessing;
 
     /// <summary>
+    ///     Occurs after a document opens.
+    /// </summary>
+    public event EventHandler? DocumentOpened;
+
+    /// <summary>
     ///     Occurs after a document closes.
     /// </summary>
     public event EventHandler? DocumentClosed;
 
     /// <summary>
-    ///     Occurs after a change of <see cref="Selection" />.
+    ///     Occurs after a change of the selection in a document.
     /// </summary>
-    public event EventHandler? SelectionChanged;
+    public event EventHandler<SampleDocument>? SelectionChanged;
 
     /// <summary>
     ///     Occurs after an add-in starts a command.
@@ -101,27 +97,12 @@ internal sealed class SampleSession
     public UIApplication UiApplication { get; }
 
     /// <summary>
-    ///     Gets the document with the model, or <see langword="null" /> if a person closed it.
+    ///     Gets or sets the document with the active view, or <see langword="null" /> if no document is open.
     /// </summary>
-    public SampleDocument? Document { get; private set; }
+    public SampleDocument? ActiveDocument { get; set; }
 
     /// <summary>
-    ///     Gets the new project that is open together with <see cref="Document" />, or <see langword="null" /> if a person closed it.
-    /// </summary>
-    public SampleDocument? NewProject { get; private set; }
-
-    /// <summary>
-    ///     Gets or sets a value indicating whether a person activated <see cref="NewProject" />.
-    /// </summary>
-    public bool IsNewProjectActive { get; set; }
-
-    /// <summary>
-    ///     Gets the document with the active view, or <see langword="null" /> if no document is open.
-    /// </summary>
-    public SampleDocument? ActiveDocument => IsNewProjectActive ? NewProject : Document ?? NewProject;
-
-    /// <summary>
-    ///     Gets the open documents without the documents of the links.
+    ///     Gets the open documents without the documents of the links, in the order of their opening.
     /// </summary>
     public IReadOnlyList<SampleDocument> Documents => _documents;
 
@@ -131,19 +112,9 @@ internal sealed class SampleSession
     public EventHandlers Handlers { get; } = new();
 
     /// <summary>
-    ///     Gets the selected objects and their document.
-    /// </summary>
-    public (SampleDocument? Document, IReadOnlyList<Reference> References) Selection { get; private set; } = (null, []);
-
-    /// <summary>
     ///     Gets or sets the function that waits until a person picks an object. It returns <see langword="null" /> if the person cancels the pick.
     /// </summary>
     public Func<ObjectType, Reference?> PickObject { get; set; } = static _ => null;
-
-    /// <summary>
-    ///     Gets the transactions that a person can undo, in the order of their end.
-    /// </summary>
-    public List<ModelTransaction> Transactions { get; } = [];
 
     /// <summary>
     ///     Gets the shapes that the views contain in addition to the model.
@@ -154,19 +125,6 @@ internal sealed class SampleSession
     ///     Gets or sets a value indicating whether the drawing of each shape in the views fails.
     /// </summary>
     public bool ShouldFailDrawing { get; set; }
-
-    /// <summary>
-    ///     Gets or sets the units of the documents.
-    /// </summary>
-    public ProjectUnits Units
-    {
-        get;
-        set
-        {
-            field = value;
-            _documents.ForEach(document => document.Units = value);
-        }
-    } = ProjectUnits.Metric;
 
     /// <summary>
     ///     Gets or sets the time that Revit needs to read a member.
@@ -231,12 +189,12 @@ internal sealed class SampleSession
     /// </summary>
     /// <param name="document">The document with the objects.</param>
     /// <param name="references">The references to the objects.</param>
-    public void Select(SampleDocument? document, IReadOnlyList<Reference> references)
+    public void Select(SampleDocument document, IReadOnlyList<Reference> references)
     {
-        if (document != Selection.Document || !references.Select(GetKey).SequenceEqual(Selection.References.Select(GetKey)))
+        if (!references.Select(GetKey).SequenceEqual(document.Selection.Select(GetKey)))
         {
-            Selection = (document, references);
-            SelectionChanged?.Invoke(this, EventArgs.Empty);
+            document.Selection = references;
+            SelectionChanged?.Invoke(this, document);
         }
 
         static (SampleElement, string, SampleElement?) GetKey(Reference reference)
@@ -269,38 +227,46 @@ internal sealed class SampleSession
     }
 
     /// <summary>
-    ///     Opens the document.
+    ///     Opens a project with the first name that no open document has, and activates it.
     /// </summary>
-    public void OpenDocument()
+    /// <param name="size">The size of the model.</param>
+    /// <returns>The document.</returns>
+    public SampleDocument OpenDocument(ModelSize size)
     {
-        Document = Open(_modelSize is ModelSize.Empty ? "Project1" : FileName, _modelSize);
+        return OpenDocument(Enumerable.InfiniteSequence(1, 1).Select(number => SampleProject.Create(size, number)).First(project => _documents.All(document => document.Name != project.Name)));
     }
 
     /// <summary>
-    ///     Closes the document.
+    ///     Opens a project and activates it.
     /// </summary>
-    public void CloseDocument()
+    /// <param name="project">The project.</param>
+    /// <returns>The document.</returns>
+    public SampleDocument OpenDocument(SampleProject project)
     {
-        Close(Document);
-        Document = null;
+        var document = new SampleDocument($"d:{++_documentCount}", project, this);
+        _documents.Add(document);
+        ActiveDocument = document;
+        DocumentOpened?.Invoke(this, EventArgs.Empty);
+
+        return document;
     }
 
     /// <summary>
-    ///     Opens a new project without elements.
+    ///     Closes a document. If the document is active, the last one of <see cref="Documents" /> becomes active.
     /// </summary>
-    public void OpenNewProject()
+    /// <param name="document">The open document.</param>
+    public void CloseDocument(SampleDocument document)
     {
-        NewProject = Open(_modelSize is ModelSize.Empty ? "Project2" : "Project1", ModelSize.Empty);
-    }
+        document.IsClosed = true;
+        _documents.Remove(document);
 
-    /// <summary>
-    ///     Closes the new project.
-    /// </summary>
-    public void CloseNewProject()
-    {
-        Close(NewProject);
-        NewProject = null;
-        IsNewProjectActive = false;
+        if (document == ActiveDocument)
+        {
+            ActiveDocument = _documents.LastOrDefault();
+        }
+
+        DocumentClosed?.Invoke(this, EventArgs.Empty);
+        Select(document, []);
     }
 
     /// <summary>
@@ -330,20 +296,20 @@ internal sealed class SampleSession
     {
         if (transaction.Undo is not null)
         {
-            Transactions.Add(transaction);
+            transaction.Document.Transactions.Add(transaction);
         }
 
         TransactionCommitted?.Invoke(this, transaction);
-        RemoveMissingReferences();
+        Select(transaction.Document, [.. transaction.Document.Selection.Where(static reference => reference.m_proxy is { Element.IsDeleted: false, Link: null or { IsDeleted: false } })]);
     }
 
     /// <summary>
     ///     Undoes a transaction.
     /// </summary>
-    /// <param name="transaction">The last one of <see cref="Transactions" /> in its document.</param>
+    /// <param name="transaction">The last one of <see cref="SampleDocument.Transactions" />.</param>
     public void Undo(ModelTransaction transaction)
     {
-        Transactions.Remove(transaction);
+        transaction.Document.Transactions.Remove(transaction);
         transaction.Undo!.Invoke();
         Commit(new ModelTransaction { Name = transaction.Name, Document = transaction.Document, AddedElements = transaction.DeletedElements, ModifiedElements = transaction.ModifiedElements, IsUndone = true });
     }
@@ -383,30 +349,5 @@ internal sealed class SampleSession
         {
             spinWait.SpinOnce(sleep1Threshold: -1);
         }
-    }
-
-    private SampleDocument Open(string name, ModelSize modelSize)
-    {
-        var document = new SampleDocument($"d:{++_documentCount}", name, modelSize, this) { Units = Units };
-        _documents.Add(document);
-
-        return document;
-    }
-
-    private void Close(SampleDocument? document)
-    {
-        if (document is not null)
-        {
-            document.IsClosed = true;
-            _documents.Remove(document);
-            Transactions.RemoveAll(transaction => transaction.Document == document);
-            DocumentClosed?.Invoke(this, EventArgs.Empty);
-            RemoveMissingReferences();
-        }
-    }
-
-    private void RemoveMissingReferences()
-    {
-        Select(Selection.Document, [.. Selection.References.Where(static reference => reference.m_proxy is { Element: { IsDeleted: false, Document.IsValid: true }, Link: null or { IsDeleted: false } })]);
     }
 }

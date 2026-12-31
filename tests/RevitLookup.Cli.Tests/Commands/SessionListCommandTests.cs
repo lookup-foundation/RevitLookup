@@ -16,6 +16,7 @@ using System.Text.Json;
 using RevitLookup.Cli.Tests.Background;
 using RevitLookup.Contracts.Background;
 using RevitLookup.Contracts.Sessions;
+using RevitLookup.Playground.Revit.Model.Elements;
 
 namespace RevitLookup.Cli.Tests.Commands;
 
@@ -135,10 +136,9 @@ internal sealed class SessionListCommandTests
         // Arrange
         using var table = new TestTable();
         var revit = await table.OpenRevitAsync(processId: 100, cancellationToken);
-        revit.Addin.Revit.IsNewProjectOpen = true;
+        revit.Addin.Revit.OpenDocument(ModelSize.Empty);
 
         // Act
-        revit.Addin.Revit.IsNewProjectActive = true;
         await TestTable.WaitForSessionsAsync(table.RevitVersion, static sessions => sessions[0].Documents is [_, { IsActive: true }], cancellationToken);
         var result = await table.RunAsync(["session", "list"], cancellationToken);
         var json = await table.RunAsync(["session", "list", "--json", "documents"], cancellationToken);
@@ -159,7 +159,7 @@ internal sealed class SessionListCommandTests
         var revit = await table.OpenRevitAsync(processId: 100, cancellationToken);
 
         // Act
-        revit.Addin.Revit.IsDocumentOpen = false;
+        revit.Addin.Revit.CloseDocument(revit.Addin.Revit.Session.ActiveDocument!);
         await TestTable.WaitForSessionsAsync(table.RevitVersion, static sessions => sessions[0].Documents.Count == 0, cancellationToken);
         var result = await table.RunAsync(["session", "list", "--json", "documents"], cancellationToken);
 

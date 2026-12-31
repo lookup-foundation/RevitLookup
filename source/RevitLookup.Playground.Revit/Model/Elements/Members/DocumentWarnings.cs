@@ -36,7 +36,7 @@ internal static class DocumentWarnings
     /// <returns>The warnings, or an empty list for a new project.</returns>
     public static IList<FailureMessage> Create(SampleDocument document)
     {
-        var random = SampleRandom.Create($"{document.Name}/Warnings");
+        var random = document.CreateRandom($"{document.Name}/Warnings");
         var count = document.Walls.Count == 0 ? 0 : random.Int(5, 15);
 
         return

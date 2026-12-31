@@ -33,6 +33,7 @@ using RevitLookup.Desktop.Tests.Explorer;
 using RevitLookup.Desktop.Tests.Inspector;
 using RevitLookup.Desktop.Tests.Inspector.Details;
 using RevitLookup.Desktop.Windows;
+using RevitLookup.Playground.Revit.Model.Elements;
 using RevitLookup.Playground.Revit.Model.Units;
 using TUnit.Assertions.Enums;
 using TUnit.Core.Executors;
@@ -201,9 +202,9 @@ internal sealed class GeometryPreviewTests
         var window = await desktop.ShowDoorAsync(cancellationToken);
 
         // Act
-        desktop.Addin.Revit.IsDocumentOpen = false;
+        desktop.Addin.Revit.CloseDocument(desktop.Addin.Revit.Session.ActiveDocument!);
         await desktop.WaitForShapesAsync(0, cancellationToken);
-        desktop.Addin.Revit.IsDocumentOpen = true;
+        desktop.Addin.Revit.OpenDocument(ModelSize.Medium);
         ConnectedDesktop.Settle();
 
         // Assert

@@ -87,7 +87,6 @@ internal sealed class RevitViewTests : IAsyncDisposable
         {
             await Assert.That(Session.Addin.Revit).IsNotSameReferenceAs(revit);
             await Assert.That(Session.Addin.Revit.Session.RevitVersion).IsEqualTo(revit.Session.RevitVersion);
-            await Assert.That(Session.Addin.Revit.ModelSize).IsEqualTo(revit.ModelSize);
             await Assert.That(isDialogOpen).IsFalse();
         }
     }
