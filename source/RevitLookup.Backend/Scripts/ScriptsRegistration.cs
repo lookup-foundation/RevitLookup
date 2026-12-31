@@ -34,7 +34,7 @@ internal static class ScriptsRegistration
         /// <typeparam name="TDocument">The type of a document.</typeparam>
         /// <param name="references">The Revit API of the scripts.</param>
         /// <returns>The <see cref="IServiceCollection" /> for chaining.</returns>
-        /// <remarks>The host also registers <see cref="IRevitTransactions{TDocument}" />.</remarks>
+        /// <remarks>The host also registers <see cref="IScriptTransactions{TDocument}" />.</remarks>
         public IServiceCollection AddScripts<TDocument>(ScriptReferences references) where TDocument : class
         {
             services.AddSingleton(references);

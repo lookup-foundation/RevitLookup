@@ -18,11 +18,11 @@ using RevitLookup.Backend.Tests.Inspection.Model;
 namespace RevitLookup.Backend.Tests.Scripts;
 
 [InheritsTests]
-internal sealed class FakeRevitTransactionsTests : RevitTransactionsContract<SampleDocument>
+internal sealed class FakeScriptTransactionsTests : ScriptTransactionsContract<SampleDocument>
 {
-    private readonly FakeRevitTransactions _transactions = new() { HasChanges = false };
+    private readonly FakeScriptTransactions _transactions = new() { HasChanges = false };
 
-    protected override IRevitTransactions<SampleDocument> Transactions => _transactions;
+    protected override IScriptTransactions<SampleDocument> Transactions => _transactions;
 
     protected override void Change()
     {

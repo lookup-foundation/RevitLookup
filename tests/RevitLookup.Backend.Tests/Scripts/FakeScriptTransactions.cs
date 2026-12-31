@@ -21,7 +21,7 @@ namespace RevitLookup.Backend.Tests.Scripts;
 /// <summary>
 ///     Represents the transaction groups of a fake Revit.
 /// </summary>
-internal sealed class FakeRevitTransactions : IRevitTransactions<SampleDocument>
+internal sealed class FakeScriptTransactions : IScriptTransactions<SampleDocument>
 {
     /// <summary>
     ///     Gets the calls in their order, for example <c>start check-walls</c>.
@@ -62,7 +62,7 @@ internal sealed class FakeRevitTransactions : IRevitTransactions<SampleDocument>
         return new TransactionScope(this);
     }
 
-    private sealed class TransactionScope(FakeRevitTransactions transactions) : ITransactionScope
+    private sealed class TransactionScope(FakeScriptTransactions transactions) : ITransactionScope
     {
         public bool HasChanges => transactions.HasChanges;
 

@@ -21,7 +21,7 @@ namespace RevitLookup.Backend.Scripts;
 /// </summary>
 /// <typeparam name="TDocument">The type of a document.</typeparam>
 /// <remarks>Only the Revit thread calls the methods.</remarks>
-internal interface IRevitTransactions<in TDocument> where TDocument : class
+internal interface IScriptTransactions<in TDocument> where TDocument : class
 {
     /// <summary>
     ///     Activates an open document.

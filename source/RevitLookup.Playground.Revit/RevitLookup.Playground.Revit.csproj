@@ -63,7 +63,7 @@
         <Compile Include="..\RevitLookup\Inspection\Paths\*.cs" LinkBase="Addin"/>
         <Compile Include="..\RevitLookup\Inspection\Values\*.cs" Exclude="..\RevitLookup\Inspection\Values\RevitImages.cs" LinkBase="Addin"/>
         <Compile Include="..\RevitLookup\Geometry\Rendering\RevitViews.cs" LinkBase="Addin"/>
-        <Compile Include="..\RevitLookup\Scripts\RevitTransactions.cs" LinkBase="Addin"/>
+        <Compile Include="..\RevitLookup\Scripts\ScriptTransactions.cs" LinkBase="Addin"/>
         <Compile Include="..\RevitLookup\Selection\*.cs" LinkBase="Addin"/>
         <Compile Include="..\RevitLookup.Descriptors\Actions\*.cs" LinkBase="Addin"/>
         <Compile Include="..\RevitLookup.Descriptors\Previews\*.cs" LinkBase="Addin"/>

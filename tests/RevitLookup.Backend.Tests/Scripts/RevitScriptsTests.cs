@@ -28,7 +28,7 @@ internal sealed class RevitScriptsTests : IDisposable
 {
     private readonly InspectionClient _client = new();
     private readonly RevitScripts<SampleDocument> _scripts;
-    private readonly FakeRevitTransactions _transactions = new();
+    private readonly FakeScriptTransactions _transactions = new();
 
     public RevitScriptsTests()
     {

@@ -18,15 +18,15 @@ using RevitLookup.Contracts.Scripts;
 namespace RevitLookup.Backend.Tests.Scripts;
 
 /// <summary>
-///     Defines the tests that each implementation of <see cref="IRevitTransactions{TDocument}" /> passes.
+///     Defines the tests that each implementation of <see cref="IScriptTransactions{TDocument}" /> passes.
 /// </summary>
 /// <typeparam name="TDocument">The type of a document.</typeparam>
-internal abstract class RevitTransactionsContract<TDocument> where TDocument : class
+internal abstract class ScriptTransactionsContract<TDocument> where TDocument : class
 {
     /// <summary>
     ///     Gets the tested transactions with one open document.
     /// </summary>
-    protected abstract IRevitTransactions<TDocument> Transactions { get; }
+    protected abstract IScriptTransactions<TDocument> Transactions { get; }
 
     [Test]
     public async Task Commit_ChangedDocument_HasChanges()

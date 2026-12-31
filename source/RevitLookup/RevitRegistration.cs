@@ -85,7 +85,7 @@ internal static class RevitRegistration
             services.AddSingleton<IEventCallerFinder>(new AddinCallFinder(typeof(Document).Assembly));
 
 #if REVIT2025_OR_GREATER
-            services.AddSingleton<IRevitTransactions<Document>, RevitTransactions>();
+            services.AddSingleton<IScriptTransactions<Document>, ScriptTransactions>();
             services.AddScripts<Document>(new ScriptReferences(application.ControlledApplication.VersionNumber, typeof(Document).Assembly, typeof(UIApplication).Assembly));
 
 #endif

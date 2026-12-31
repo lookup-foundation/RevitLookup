@@ -29,7 +29,7 @@ namespace RevitLookup.Backend.Scripts;
 /// <param name="transactions">The transactions around the scripts.</param>
 /// <param name="references">The Revit API of the scripts.</param>
 /// <remarks>A script is one step of the queue. Revit doesn't process the input of the person during the script.</remarks>
-internal sealed class RevitScripts<TDocument>(OpenObjects<TDocument> objects, MemberReader<TDocument> memberReader, IRevitTransactions<TDocument> transactions, ScriptReferences references) : IScripts, IDisposable where TDocument : class
+internal sealed class RevitScripts<TDocument>(OpenObjects<TDocument> objects, MemberReader<TDocument> memberReader, IScriptTransactions<TDocument> transactions, ScriptReferences references) : IScripts, IDisposable where TDocument : class
 {
     private readonly CancellationTokenSource _connection = new();
 

@@ -21,10 +21,10 @@ using RevitLookup.Sessions;
 namespace RevitLookup.Scripts;
 
 /// <summary>
-///     Starts the transactions in the documents of this Revit.
+///     Starts the transactions around a script in the documents of this Revit.
 /// </summary>
 /// <param name="session">The session with the open documents.</param>
-internal sealed class RevitTransactions(RevitSession session) : IRevitTransactions<Document>
+internal sealed class ScriptTransactions(RevitSession session) : IScriptTransactions<Document>
 {
     /// <inheritdoc />
     /// <remarks>The Revit API activates a document by the path of its file.</remarks>

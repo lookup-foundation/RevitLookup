@@ -102,7 +102,7 @@ internal static class EmulatedRevitRegistration
 
             if (EmulatedSession.GetCapabilities(revitVersion).Contains(RevitCapability.Scripts))
             {
-                services.AddSingleton<IRevitTransactions<Document>, RevitTransactions>();
+                services.AddSingleton<IScriptTransactions<Document>, ScriptTransactions>();
                 services.AddScripts<Document>(new ScriptReferences($"{revitVersion}", typeof(EmulatedModel).Assembly));
             }
 
