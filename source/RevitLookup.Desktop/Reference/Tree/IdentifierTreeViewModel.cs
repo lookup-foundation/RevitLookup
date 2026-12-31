@@ -176,7 +176,7 @@ internal sealed partial class IdentifierTreeViewModel : ObservableObject, ITreeS
 
     partial void OnIdentifierChanged(IdentifierRow? value)
     {
-        // A person already sees the row that they click, and a scroll during the click cancels the menu of a class at the top of the tree
+        // A scroll during a click cancels the menu of the row
         MarkRow(shouldReveal: FindMarkedNode() != Tree.SelectedNode);
     }
 
@@ -207,7 +207,6 @@ internal sealed partial class IdentifierTreeViewModel : ObservableObject, ITreeS
         HasNoMatches = !search.IsEmpty && Tree.Nodes.Count == 0;
         Branch = Tree.FindBranch(_branchName) ?? _completeTree.FindBranch(_branchName);
 
-        // The rows of the search start at the top
         MarkRow(shouldReveal: search.IsEmpty);
 
         if (previousTree != _completeTree)

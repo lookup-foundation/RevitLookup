@@ -73,7 +73,7 @@ internal static partial class WindowBackdrop
         Update(window);
     }
 
-    // The system applies the effect after the request and can apply another one, for example a plain transparency
+    // The system can apply another effect, for example a plain transparency
     private static void Update(Window window)
     {
         var level = window.ActualTransparencyLevel;

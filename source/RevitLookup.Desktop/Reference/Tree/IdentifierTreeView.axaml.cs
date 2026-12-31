@@ -84,7 +84,6 @@ internal sealed partial class IdentifierTreeView : UserControl, ITreeView
         };
     }
 
-    // The next layout adds the rows of a class that the view model expanded for this row
     private void OnViewModelRowRevealed(object? sender, int row)
     {
         Dispatcher.UIThread.Post(() => Tree.RowsPresenter?.BringIntoView(row), DispatcherPriority.Loaded);
@@ -126,7 +125,6 @@ internal sealed partial class IdentifierTreeView : UserControl, ITreeView
         }
     }
 
-    // The application logs an exception of the clipboard
     private async void Copy(string text)
     {
         await this.CopyAsync(text);

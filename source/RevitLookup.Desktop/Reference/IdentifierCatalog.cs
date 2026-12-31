@@ -112,7 +112,6 @@ internal sealed partial class IdentifierCatalog(ITools tools, RevitRequests requ
         }
         catch (Exception exception) when (exception is ConnectionLostException or IOException or ObjectDisposedException)
         {
-            // The window closes together with the connection
             return;
         }
         catch (RemoteRpcException exception)

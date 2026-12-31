@@ -70,7 +70,6 @@ internal static class JournalOptions
 
     private static string? FindLine(FileInfo journal)
     {
-        // Another Revit can write its journal at the same time
         using var stream = new FileStream(journal.FullName, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
         using var reader = new StreamReader(stream, Encoding.Latin1);
 

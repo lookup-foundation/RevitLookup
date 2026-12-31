@@ -260,7 +260,6 @@ internal abstract partial class InspectorStep : ObservableObject, IDisposable
     {
         State = StepState.Preparing;
 
-        // A step that was open before opens at its last scroll position
         if (!HasContent)
         {
             _visibleRange = ..rowCount;
@@ -704,14 +703,12 @@ internal abstract partial class InspectorStep : ObservableObject, IDisposable
             SelectVisibleRows();
         }
 
-        // The view reports the visible rows only after the step opens
         if (State is StepState.Preparing)
         {
             ReadVisibleRows();
         }
     }
 
-    // The commands act only on the rows that a person sees
     private void SelectVisibleRows()
     {
         var selectedRows = SelectedRows.ToHashSet();

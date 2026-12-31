@@ -238,7 +238,6 @@ internal sealed partial class MainViewModel : ObservableObject, IDisposable
 
     private void OnEventsOpened(object? sender, IReadOnlyList<InspectorTarget> path)
     {
-        // The section Model has no list of members without a document
         Section = Section is Section.Application || !GetWorkspace(Section.Model).Explorer.HasDocument ? Section.Application : Section.Model;
         GetWorkspace(Section).Inspector.OpenPath(path);
     }

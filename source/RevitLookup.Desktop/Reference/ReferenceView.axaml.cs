@@ -81,7 +81,6 @@ internal sealed partial class ReferenceView : UserControl
         UpdateValueWidth();
     }
 
-    // The numbers and the type IDs have separate widths, and each one remains after a person changes it
     private void UpdateValueWidth()
     {
         if (_hasNumberWidth == ViewModel.HasOnlyNumbers)
@@ -131,7 +130,6 @@ internal sealed partial class ReferenceView : UserControl
                 ShowRows();
                 break;
             case nameof(ReferenceViewModel.OpenIdentifier) when Layout.FocusedPart is not SectionPart.LeftPane:
-                // The focused control hides after this event, and the next one is visible after the layout
                 Dispatcher.UIThread.Post(FocusContent, DispatcherPriority.Loaded);
                 break;
             case nameof(ReferenceViewModel.IsInspecting):
@@ -148,7 +146,6 @@ internal sealed partial class ReferenceView : UserControl
         }
     }
 
-    // The table moves the selection to the next row after Enter and copies the whole row after Ctrl+C
     private void OnTableKeyDownPreview(object? sender, KeyEventArgs eventArgs)
     {
         switch (eventArgs.KeyModifiers, eventArgs.Key)
@@ -167,7 +164,6 @@ internal sealed partial class ReferenceView : UserControl
     {
         var isRow = eventArgs.Source is Visual source && source.FindAncestorOfType<DataGridRow>(includeSelf: true) is not null;
 
-        // The keyboard opens the menu of the table for the selected rows
         if ((isRow || eventArgs.Source == Table) && SelectedRows is { Length: > 0 } rows)
         {
             eventArgs.Handled = true;
@@ -185,7 +181,6 @@ internal sealed partial class ReferenceView : UserControl
         ];
     }
 
-    // The application logs an exception of the clipboard
     private async void Copy(string text)
     {
         await this.CopyAsync(text);

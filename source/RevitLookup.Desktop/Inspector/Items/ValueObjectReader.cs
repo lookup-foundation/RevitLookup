@@ -75,7 +75,6 @@ internal sealed class ValueObjectReader(ValuesTarget target, ObjectReader object
         return [..rows];
     }
 
-    // If Revit can't read one object, the base class repeats the request for the parts of the rows
     private async Task ReadContentAsync(IReadOnlyList<ItemRow> rows, CancellationToken cancellationToken)
     {
         var receivedObjects = new List<(string ObjectId, string? Identity)>();
@@ -107,7 +106,6 @@ internal sealed class ValueObjectReader(ValuesTarget target, ObjectReader object
     {
         receivedObjects.AddRange(values.Where(static value => value is ObjectValue or ImageValue).Select(static value => (value!.ObjectId!, (value as ObjectValue)?.Identity)));
 
-        // One portion of the Revit thread responds to several requests
         string[] collectionIds = [..values.OfType<CollectionValue>().Select(static value => value.ObjectId)];
         var requests = collectionIds.Select(collectionId => objectReader.GetItemsAsync(collectionId, cancellationToken)).ToArray();
         await ((Task)Task.WhenAll(requests)).ConfigureAwait(ConfigureAwaitOptions.ContinueOnCapturedContext | ConfigureAwaitOptions.SuppressThrowing);

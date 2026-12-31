@@ -53,7 +53,6 @@ internal sealed class EventReader(EventArgumentsReader argumentsReader, RevitSes
             var description = await argumentsReader.DescribeAsync(row.Event.ObjectId, cancellationToken);
             var values = await argumentsReader.ReadAsync(row.Event.ObjectId, row.Arguments.Paths, cancellationToken);
 
-            // Another window can read the same row, and a person can clear the list during the reading
             if (row.IsUnread)
             {
                 row.Show(description, values, session.State.Documents is [var document] ? document.Name : null);

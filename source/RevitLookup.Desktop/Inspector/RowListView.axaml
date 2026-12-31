@@ -77,7 +77,6 @@
             <Setter Property="MinHeight" Value="32" />
             <Setter Property="Height" Value="32" />
         </Style>
-        <!-- The field shows the reason of a rejected change under the text -->
         <Style Selector="ListBox.rows ListBoxItem.edited">
             <Setter Property="Height" Value="NaN" />
         </Style>
@@ -99,7 +98,6 @@
             <Setter Property="Height" Value="12" />
         </Style>
 
-        <!-- Only the row that a person uses creates its buttons -->
         <Style Selector="ContentControl.actions">
             <Setter Property="ContentTemplate" Value="{StaticResource NoActions}" />
         </Style>

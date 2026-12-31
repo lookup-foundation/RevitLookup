@@ -64,7 +64,7 @@ internal sealed class TerminalFolders(Func<IEnumerable<string?>> readPaths)
         return OperatingSystem.IsWindows() ? $"{programName}.exe" : programName;
     }
 
-    // The process has the variable of the moment when Revit started. An installer changes the values of the computer and the user.
+    // The process has the variable of the moment when Revit started
     private static IEnumerable<string?> ReadPaths()
     {
         return OperatingSystem.IsWindows()

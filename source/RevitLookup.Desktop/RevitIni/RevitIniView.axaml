@@ -174,7 +174,6 @@
                         </ContextMenu>
                     </DataGrid.ContextMenu>
                     <DataGrid.Columns>
-                        <!-- The width fits the header with the icon of the sorting -->
                         <DataGridTemplateColumn
                             Width="95"
                             MinWidth="95"
@@ -232,7 +231,6 @@
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
-                        <!-- The smallest width fits the header with the icon of the sorting -->
                         <DataGridTemplateColumn
                             Width="*"
                             MinWidth="80"
@@ -264,7 +262,7 @@
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellEditingTemplate>
                         </DataGridTemplateColumn>
-                        <!-- The width fits 75 percent of the default values in the file of the emulator, and the smallest one fits the header. A path is longer than the column. -->
+                        <!-- The width fits 75 percent of the default values in the file of the emulator, and the smallest one fits the header -->
                         <DataGridTemplateColumn
                             Width="115"
                             MinWidth="90"
@@ -282,7 +280,6 @@
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
-                        <!-- The width fits both buttons before they appear under the pointer -->
                         <DataGridTemplateColumn
                             Width="76"
                             MinWidth="76"

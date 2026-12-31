@@ -8,7 +8,6 @@
     x:DataType="events:EventArgumentsViewModel">
 
     <UserControl.Resources>
-        <!-- The arguments of the previous event are visible during the delay of the bars -->
         <x:TimeSpan x:Key="SkeletonDelay">0:0:0</x:TimeSpan>
     </UserControl.Resources>
 
@@ -20,13 +19,12 @@
             <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
         </Style>
 
-        <!-- The text of a button without a background starts on the line of the other values -->
         <Style Selector="ItemsControl.items Button">
             <Setter Property="Padding" Value="0,2" />
             <Setter Property="Background" Value="Transparent" />
         </Style>
 
-        <!-- The longest name of DocumentChanged, "GetModifiedElementIds()", is 154 wide. If less than 148 remain for the value, it is below the name. -->
+        <!-- The longest name of DocumentChanged, "GetModifiedElementIds()", is 154 wide -->
         <Style Selector="Panel.name">
             <Setter Property="DockPanel.Dock" Value="Left" />
             <Setter Property="Width" Value="159" />

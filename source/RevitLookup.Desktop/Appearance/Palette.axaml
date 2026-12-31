@@ -4,7 +4,6 @@
 
     <!-- No designer preview: the file contains only brushes -->
 
-    <!-- An island is lighter than the window in the light theme and darker in the dark one -->
     <ResourceDictionary.ThemeDictionaries>
         <ResourceDictionary x:Key="Default">
             <StaticResource x:Key="WindowFillBrush" ResourceKey="SolidBackgroundFillColorSecondaryBrush" />

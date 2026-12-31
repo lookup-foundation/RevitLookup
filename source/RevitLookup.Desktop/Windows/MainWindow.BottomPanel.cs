@@ -50,7 +50,6 @@ internal sealed partial class MainWindow
         }
     }
 
-    // The panel gives its height to the section when the window becomes lower
     private void LimitPanel()
     {
         if (SectionArea.Bounds.Height > 0)

@@ -188,7 +188,6 @@ internal sealed partial class DetailsViewModel : ObservableObject, IDisposable
     /// <remarks>The description of the previous step disappears at once, because the list shows the next one.</remarks>
     public void Show(InspectorStep? step)
     {
-        // A person returns to the step without a second request
         if (_step is not null && _visibleDescription is { IsComplete: true } && _visibleDescription.Source == ((object?)_row ?? _step))
         {
             _descriptions.AddOrUpdate(_step, _visibleDescription);
@@ -247,7 +246,6 @@ internal sealed partial class DetailsViewModel : ObservableObject, IDisposable
 
     private async Task<DetailsSupplement> ReadAfterDelayAsync(DetailsDescription description, CancellationToken cancellationToken)
     {
-        // A person can select the next row within the delay, but a change of the units applies to the same row
         if (description.Source != _visibleDescription?.Source || description.Subject!.UnitsRevision == _visibleDescription?.Subject?.UnitsRevision)
         {
             await Task.Delay(RequestDelay, _timeProvider, cancellationToken);
@@ -368,13 +366,11 @@ internal sealed partial class DetailsViewModel : ObservableObject, IDisposable
     {
         ReadCommand.Cancel();
 
-        // The preparation of the next step continues while the previous one is visible
         if (_preparation is not null && _preparation.Step == _step && _preparation.Subject != subject)
         {
             CancelPreparation();
         }
 
-        // A complete description or the description of another row is replaced, an incomplete one is only continued
         if (_nextDescription is null or { IsComplete: true } || source != _nextDescription.Source)
         {
             _updates.Start();
@@ -442,12 +438,10 @@ internal sealed partial class DetailsViewModel : ObservableObject, IDisposable
 
         if (isEmpty)
         {
-            // The first content of an empty pane replaces nothing
             _updates.SkipInterval();
         }
         else
         {
-            // The next complete description replaces the empty pane at once
             _updates.Start();
         }
     }
@@ -476,7 +470,6 @@ internal sealed partial class DetailsViewModel : ObservableObject, IDisposable
         Picture = value?.Picture switch
         {
             ShapePicture picture when _geometryOptions.Find(picture.Kind) is { } options => new GeometryPreviewViewModel(picture, options, Shapes, _logger),
-            // The next wall usually has the same type as the previous one
             PendingPicture { Kind: PreviewKind.CompoundStructure } picture => picture with { LayerCount = _lastLayerCount },
             var picture => picture
         };
@@ -498,7 +491,6 @@ internal sealed partial class DetailsViewModel : ObservableObject, IDisposable
         _updates.Stop();
         CancelPreparation();
 
-        // The next opening of the pane repeats a request that the closing cancels
         if (ReadCommand.IsRunning)
         {
             ReadCommand.Cancel();

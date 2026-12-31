@@ -70,7 +70,6 @@ internal sealed class ArgumentInput : TextInput
             Options = parameter switch
             {
                 { IsCollection: true } or { Options: null } => null,
-                // The default value of flags can be a combination without a separate name
                 { DefaultValue: { } defaultValue, Options: var options } when !options.Contains(defaultValue) => [defaultValue, ..options],
                 _ => parameter.Options
             },
@@ -113,7 +112,6 @@ internal sealed class ArgumentInput : TextInput
 
         var namedDocuments = NumberNames(openDocuments);
 
-        // An empty text selects the document of the object
         var ownDocument = Array.Find(namedDocuments, document => document.Id == documentId) ?? new OpenDocument { Id = string.Empty, Name = "Document of the object", IsActive = false };
         OpenDocument[] documents = [ownDocument, ..namedDocuments.Where(document => document != ownDocument)];
 

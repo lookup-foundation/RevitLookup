@@ -142,7 +142,6 @@ internal sealed partial class ProfilerViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(IsEmpty));
     }
 
-    // Revit on .NET Framework doesn't measure the memory, and a member without a size is always at the end
     private IOrderedEnumerable<MemberRow> SortRows(IEnumerable<MemberRow> rows)
     {
         return SortColumn switch

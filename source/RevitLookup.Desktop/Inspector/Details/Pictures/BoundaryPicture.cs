@@ -31,7 +31,6 @@ internal sealed record BoundaryPicture(IReadOnlyList<OutlineLoop> Loops) : Pictu
     /// <returns>The <see cref="BoundaryPicture" />, or <see langword="null" /> if no loop has an area.</returns>
     public static BoundaryPicture? Create(RoomBoundaryPreview preview)
     {
-        // The end of a segment is the start of the next one
         if (!preview.Loops.Any(static loop => loop.Segments.SelectMany(static segment => segment.Points.SkipLast(1)).Count() > 2))
         {
             return null;

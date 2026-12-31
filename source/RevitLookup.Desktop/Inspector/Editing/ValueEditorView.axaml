@@ -7,10 +7,7 @@
     Margin="-11,0,0,0">
 
     <UserControl.Resources>
-        <!--
-            The field fits into a row of the list, whose height without the margins is 28 pixels.
-            The text of the field is in the place of the value: the margin of the view is the padding and the border of the field.
-        -->
+        <!-- The field fits into a row of the list, whose height without the margins is 28 pixels -->
         <x:Double x:Key="TextControlThemeMinHeight">28</x:Double>
         <x:Double x:Key="TextControlThemeMinWidth">0</x:Double>
         <Thickness x:Key="TextControlThemePadding">10,4,6,4</Thickness>

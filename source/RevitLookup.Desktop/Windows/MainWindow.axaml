@@ -48,7 +48,6 @@
             <Setter Property="Background" Value="Transparent" />
         </Style>
         <Style Selector="DrawerPage#Drawer /template/ ToggleButton#PART_CompactPaneToggle">
-            <!-- The rows of the pane are 4 apart: the button and each item of the menu have a margin of 2 on the side of the next row -->
             <Setter Property="Margin" Value="4,4,4,2" />
             <Setter Property="ToolTip.Placement" Value="Right" />
         </Style>
@@ -64,11 +63,9 @@
         <Style Selector="ui|NavigationMenu ui|InfoBadge">
             <Setter Property="IsVisible" Value="False" />
         </Style>
-        <!-- The badge is above the icon -->
         <Style Selector="ui|NavigationMenu ListBoxItem ContentControl">
             <Setter Property="ClipToBounds" Value="False" />
         </Style>
-        <!-- About is the last section -->
         <Style Selector="ui|NavigationMenu.update ListBox#PART_FooterItemsList ListBoxItem:nth-last-child(1)">
             <Setter Property="ToolTip.Tip" Value="{Binding #Drawer.((windows:MainViewModel)DataContext).UpdateTip}" />
         </Style>
@@ -89,7 +86,6 @@
                 <ui:SymbolIcon Symbol="Navigation" />
             </DrawerPage.DrawerIcon>
             <DrawerPage.Drawer>
-                <!-- The fill of the last item is 4 above the edge of the window: an item has a margin of 2 below its fill -->
                 <ui:NavigationMenu
                     x:Name="SectionMenu"
                     Classes.update="{Binding HasUpdate}"
@@ -165,7 +161,6 @@
                 Margin="0,0,4,0">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="*" />
-                    <!-- Without the status bar, the lower edge of the window has the same distance to the islands as the right edge -->
                     <RowDefinition Height="Auto" MinHeight="4" />
                 </Grid.RowDefinitions>
 
@@ -200,7 +195,6 @@
             </Grid>
         </DrawerPage>
 
-        <!-- A dialog covers the whole window -->
         <ContentPresenter x:Name="DialogHost" />
     </Panel>
 

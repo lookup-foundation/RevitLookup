@@ -89,7 +89,6 @@ internal sealed partial class McpPage : UserControl
             return;
         }
 
-        // The nearest folder opens if the file is missing or has no associated program
         var folder = file.Directory!;
         while (!folder.Exists)
         {

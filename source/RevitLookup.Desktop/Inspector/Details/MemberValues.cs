@@ -234,7 +234,6 @@ internal static class MemberValues
         };
     }
 
-    // The declared type is often a base class, and a cast in the code requires the class of the object
     private static IEnumerable<NamedValue> CreateClass(DetailsSupplement? supplement, int? decimalDigitCount)
     {
         return supplement switch
@@ -274,7 +273,6 @@ internal static class MemberValues
         return collection.ItemCount > collection.FirstItems.Count ? $"{items}, …" : items;
     }
 
-    // A parameter belongs to an element, and no class declares it
     private static IEnumerable<NamedValue> CreateDeclaration(InspectedMember member)
     {
         return member.Kind is MemberKind.Parameter

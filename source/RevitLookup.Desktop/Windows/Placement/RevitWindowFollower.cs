@@ -32,7 +32,6 @@ namespace RevitLookup.Desktop.Windows.Placement;
 [SupportedOSPlatform(RevitWindow.Platform)]
 internal sealed class RevitWindowFollower : IDisposable
 {
-    // Windows calls a static method, and the hook identifies the instance
     private static readonly Dictionary<HWINEVENTHOOK, RevitWindowFollower> Followers = [];
 
     private readonly HWINEVENTHOOK _foregroundHook;
@@ -94,7 +93,7 @@ internal sealed class RevitWindowFollower : IDisposable
             return;
         }
 
-        // A window after a topmost one becomes topmost. The top of the other windows is right below the topmost ones.
+        // A window after a topmost one becomes topmost
         var windowAbove = PInvoke.GetWindow(_mainWindow, GET_WINDOW_CMD.GW_HWNDPREV);
         var insertAfter = windowAbove.IsNull || IsTopmost(windowAbove) ? HWND.HWND_TOP : windowAbove;
         PInvoke.SetWindowPos(_window, insertAfter, X: 0, Y: 0, cx: 0, cy: 0, SET_WINDOW_POS_FLAGS.SWP_NOMOVE | SET_WINDOW_POS_FLAGS.SWP_NOSIZE | SET_WINDOW_POS_FLAGS.SWP_NOACTIVATE);

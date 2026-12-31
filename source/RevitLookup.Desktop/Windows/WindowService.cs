@@ -130,7 +130,6 @@ internal sealed partial class WindowService(
 
     private void Show(WindowRequest request)
     {
-        // The document can close between the command and its request
         var documentId = request.DocumentId is { } requestedId && !session.IsClosed(requestedId) ? requestedId : null;
         var openWindow = FindWindow(documentId, hasObjects: request.ObjectIds.Count > 0) ?? CreateWindow();
         openWindow.ViewModel.Document.Id ??= documentId;
@@ -142,7 +141,6 @@ internal sealed partial class WindowService(
         }
 
         BringToFront(openWindow.Window);
-        // Windows can reject the activation
         MoveToStart(openWindow);
         AssignActiveDocument();
         LogWindowShown(logger, request.ObjectIds.Count);
@@ -182,7 +180,7 @@ internal sealed partial class WindowService(
         PlaceAboveRevit(openWindow);
     }
 
-    // Windows activates a window only for the active process, and a topmost window is in front without an activation
+    // Windows activates a window only for the active process
     private static void BringToFront(Window window)
     {
         if (window.WindowState is WindowState.Minimized)
@@ -272,7 +270,6 @@ internal sealed partial class WindowService(
         }
     }
 
-    // The windows close one after another, and only the first of them finds the one that was active last
     private void SaveLastPlacement()
     {
         if (!_isShuttingDown && _windows.Find(static window => window.Window.IsVisible && !window.ViewModel.IsPinned) is { } openWindow)

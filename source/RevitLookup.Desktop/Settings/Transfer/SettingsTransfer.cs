@@ -126,7 +126,6 @@ internal sealed partial class SettingsTransfer(ProductFolders folders, RevitSess
             .Where(static folder => HasWpfSettings(folder.Path))
             .Select(static folder => new SettingsSource(folder.Path, folder.RevitVersion, IsWpf: true, GetChangeTime(folder.Path, WpfFileNames)));
 
-        // RevitLookup with WPF windows writes its files each time Revit closes, also without a change
         return sources
             .Concat(wpfSources)
             .OrderBy(static source => source.IsWpf)

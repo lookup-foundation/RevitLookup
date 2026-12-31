@@ -41,7 +41,6 @@ internal static class PendingContentExtensions
         /// <remarks>The bars appear at once if the previous content was visible during their delay.</remarks>
         public void ShowBars(InspectorStep? step, Control bars)
         {
-            // A bar reads its delay when it becomes visible
             if (step is { IsDelayed: true })
             {
                 view.Resources[DelayKey] = TimeSpan.Zero;

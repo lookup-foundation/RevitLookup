@@ -139,7 +139,6 @@
                         Binding="{Binding Module.Version}"
                         CustomSortComparer="{x:Static modules:ModuleRow.VersionComparer}"
                         Header="Version" />
-                    <!-- The width fits the header with the icon of the sorting. The name of a load context can contain a whole path. -->
                     <DataGridTextColumn
                         Width="131"
                         x:DataType="modules:ModuleRow"

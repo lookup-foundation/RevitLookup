@@ -87,7 +87,6 @@
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="1" />
-                <!-- The minimum is the same as the one of the details -->
                 <ColumnDefinition Width="372" MinWidth="170" />
             </Grid.ColumnDefinitions>
             <DataGrid
@@ -111,10 +110,6 @@
                     </ContextMenu>
                 </DataGrid.ContextMenu>
                 <DataGrid.Columns>
-                    <!--
-                        The smallest widths fit the headers with the icon of the sorting, and the time fits completely.
-                        In a narrow table, the caller becomes narrower before the event.
-                    -->
                     <DataGridTextColumn
                         Width="112"
                         MinWidth="112"
@@ -154,7 +149,6 @@
                         </DataGridTemplateColumn.CellTemplate>
                     </DataGridTemplateColumn>
                     <!--
-                        Only the arguments of the visible events are known, therefore the table can't sort them.
                         The average texts of the arguments and a caller are 453 and 211 wide with the padding of a cell.
                         The sum of the proportion is a power of two: the widths have no rounding error, and the cells of a column are equal in each row.
                     -->

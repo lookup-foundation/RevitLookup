@@ -212,7 +212,6 @@ internal sealed partial class EventRow : InspectorRow
         return Comparer<EventRow>.Create((left, right) => StringComparer.OrdinalIgnoreCase.Compare(select(left), select(right)) is var result and not 0 ? result : right.Event.RaisedAt.CompareTo(left.Event.RaisedAt));
     }
 
-    // The text of a single item replaces the number of the items
     private static string? GetText(InspectedValue? value)
     {
         return value switch

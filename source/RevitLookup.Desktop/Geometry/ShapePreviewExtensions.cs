@@ -52,7 +52,6 @@ internal static class ShapePreviewExtensions
                 ShapeKind.BoundingBox when points is [var minimum, var maximum] => new BoxGeometry3D(minimum, maximum),
                 ShapeKind.Solid when triangles.Count > 0 || lines.Length > 0 => new SolidGeometry3D(points, triangles, lines) { Scale = (style?.ScalePercent ?? 100) / 100d },
                 ShapeKind.Face or ShapeKind.Mesh when triangles.Count > 0 => new MeshGeometry3D(points, triangles) { Extrusion = style?.ExtrusionMillimeters ?? 0 },
-                // The data of a surface with too many triangles contains only the edges of the box around it
                 ShapeKind.Face or ShapeKind.Mesh when lines.Length > 0 => new SolidGeometry3D([], [], lines),
                 ShapeKind.Curve or ShapeKind.CurveLoop when lines.Length > 0 => new CurveGeometry3D(lines) { Diameter = style?.DiameterMillimeters },
                 ShapeKind.Point when points.Length > 0 => new PointGeometry3D { AxisLength = AxisLengthRatio * (style?.AxisLengthMillimeters ?? 1) },

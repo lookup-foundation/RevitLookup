@@ -21,7 +21,6 @@
     <!--
         TreeDataGrid reads the item type of an ItemsSource collection with reflection.
         The window sets the Model property, which doesn't run this code.
-        The compiler still analyzes the code of the window for this warning.
     -->
     <ItemGroup>
         <IlcArg Include="--nowarn:IL2075"/>

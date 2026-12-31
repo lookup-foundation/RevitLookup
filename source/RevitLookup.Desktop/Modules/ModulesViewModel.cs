@@ -156,7 +156,6 @@ internal sealed partial class ModulesViewModel : SectionViewModel
         }
         catch (Exception exception) when (exception is ConnectionLostException or IOException or ObjectDisposedException)
         {
-            // The window closes together with the connection
         }
     }
 
@@ -179,7 +178,6 @@ internal sealed partial class ModulesViewModel : SectionViewModel
 
     private void ShowModules(IReadOnlyList<ModuleRow> modules)
     {
-        // The same rows preserve the scroll position and the selection
         if (modules.SequenceEqual(_modules))
         {
             return;

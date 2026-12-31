@@ -111,7 +111,6 @@ internal sealed class ComparisonCopier(ItemsTarget set, ObjectTable table, Compa
                 texts.Add(await ReadTextAsync(comparison, row, member, cancellationToken));
             }
 
-            // A spreadsheet divides the pasted text into cells by the tabs and by the line breaks
             lines.Add(string.Join('\t', texts.Select(text => text.ReplaceLineEndings(" ").Replace('\t', ' '))));
         }
 
@@ -123,7 +122,6 @@ internal sealed class ComparisonCopier(ItemsTarget set, ObjectTable table, Compa
         var value = comparison.Find(row.Index, member.Values.Key);
         var text = value?.CompleteText ?? string.Empty;
 
-        // The comparison contains only the start of a long text
         return value?.Member.Value is TextValue { IsCut: true } longText ? await objectReader.ReadTextAsync(row.ObjectId, member.Path, longText.FullLength, cancellationToken) ?? text : text;
     }
 

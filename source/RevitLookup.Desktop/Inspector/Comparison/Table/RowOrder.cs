@@ -82,7 +82,6 @@ internal sealed record RowOrder(MemberKey? Member, bool IsDescending)
             return ranks;
         }
 
-        // The number of the different values is often much smaller than the number of the objects
         var shareRanks = new int?[member.Shares.Count];
         var sortedShares = Enumerable.Range(0, member.Shares.Count).Where(index => HasText(member.Shares[index])).OrderBy(index => GetNumber(member.Shares[index])).ThenBy(index => GetText(member.Shares[index]), StringComparer.OrdinalIgnoreCase);
 
@@ -105,7 +104,6 @@ internal sealed record RowOrder(MemberKey? Member, bool IsDescending)
         return share.Member.Value is not (null or NullValue or VoidValue or InvalidElementIdValue);
     }
 
-    // The texts follow the numbers
     private static double GetNumber(ValueShare share)
     {
         return share.Member.Value switch

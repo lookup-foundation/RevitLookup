@@ -97,7 +97,6 @@ internal sealed class ApplicationAppearance(SettingsFile<GeneralSettings> settin
         }
     }
 
-    // Avalonia replaces the default variant with the theme of the system
     private ThemeVariant GetSystemTheme()
     {
         return session.State.Theme switch

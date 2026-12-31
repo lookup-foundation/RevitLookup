@@ -119,7 +119,6 @@ internal sealed partial class EventRecorder : ObservableObject
             {
                 await AddAsync(ReadReceivedEvents());
 
-                // One update for each event of a burst occupies the user interface thread and delays the input
                 await Task.Delay(UpdateInterval, _timeProvider, cancellationToken);
             }
         }
@@ -190,7 +189,6 @@ internal sealed partial class EventRecorder : ObservableObject
         }
     }
 
-    // The requests follow one after another, because the last one determines the subscription
     private async Task SubscribeAsync()
     {
         _isSubscribing = true;
@@ -274,7 +272,6 @@ internal sealed partial class EventRecorder : ObservableObject
         return arguments;
     }
 
-    // The arguments of an event always have the same class, and Revit returns its members also during a command
     private async Task<EventMembers> ReadDeclarationsAsync(RecordedEvent revitEvent)
     {
         if (_arguments.TryGetValue(revitEvent.Name, out var knownArguments))

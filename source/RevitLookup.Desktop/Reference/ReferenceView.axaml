@@ -111,11 +111,7 @@
                     ContextRequested="OnTableContextRequested"
                     DoubleTapped="OnTableDoubleTapped">
                     <DataGrid.Columns>
-                        <!--
-                            The average texts of Name, Label, and Value are 201, 127, and 217 wide with the padding of a cell. The table contains the 9,910 identifiers of Revit 2027.
-                            The sum of the proportion is a power of two: the widths have no rounding error, and the cells of a column are equal in each row.
-                            The smallest widths of Name, Class, and Label fit the headers with the icon of the sorting.
-                        -->
+                        <!-- The average texts of Name, Label, and Value are 201, 127, and 217 wide with the padding of a cell -->
                         <DataGridTemplateColumn
                             Width="3*"
                             MinWidth="81"
@@ -159,7 +155,7 @@
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
-                        <!-- The longest number of BuiltInParameter is 61 wide, and the padding of a cell is 24. The view sets another width for a class with numbers. -->
+                        <!-- The longest number of BuiltInParameter is 61 wide, and the padding of a cell is 24 -->
                         <DataGridTemplateColumn
                             Width="3*"
                             MinWidth="85"

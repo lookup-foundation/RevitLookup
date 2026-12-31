@@ -136,7 +136,6 @@ internal sealed partial class EventFilterViewModel : ObservableObject, IDisposab
 
     private void Select(EventName name, bool isSelected)
     {
-        // The selection of the settings also sets the options
         if (_settings.Current.ExcludedEvents.Contains(name.FullName) == isSelected)
         {
             Select([name.FullName], isSelected);

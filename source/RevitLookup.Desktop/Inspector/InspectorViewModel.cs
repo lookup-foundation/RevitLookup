@@ -719,7 +719,6 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
         }
         catch (Exception exception) when (exception is ConnectionLostException or ObjectDisposedException)
         {
-            // The window closes together with the connection
         }
         catch (RemoteRpcException exception)
         {
@@ -755,13 +754,11 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
         return path.Select(step => step.Target).LastOrDefault(IsInTree)?.ObjectIds ?? [];
     }
 
-    // The tree shows the objects, but neither the value of a member nor a part of a set
     private static bool IsInTree(InspectorTarget target)
     {
         return target is not (CollectionTarget or ParametersTarget or ValuesTarget or SelectionTarget { IsFiltered: true });
     }
 
-    // The table searches objects
     private bool HasMemberSearch(InspectorStep step)
     {
         return step is MembersStep { HasKinds: true } || step is ComparisonStep { HasKinds: true } && Comparison.Layout is not ComparisonLayout.Table;
@@ -810,7 +807,6 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
         Show([..path.SkipLast(1), ApplyLayout(path[^1])], Task.CompletedTask, isNavigation: true);
     }
 
-    // The list of a collection shows its items, and the other layouts compare them
     private InspectorStep ApplyLayout(InspectorStep step)
     {
         return step is ItemsStep && Comparison.Layout is not ComparisonLayout.List || step is ComparisonStep { Target: ItemsTarget { HasObjectList: true } } && Comparison.Layout is ComparisonLayout.List ? CreateStep(step.Target) : step;
@@ -837,7 +833,6 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
 
         if (isNavigation)
         {
-            // The tree sends its request before the values of the object
             Navigated?.Invoke(this, EventArgs.Empty);
         }
 
@@ -880,7 +875,6 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
         _replacement = null;
         _replacementStart = null;
 
-        // The search box of the previous object accepts the text of the next one
         if (previousStep.SearchText != start.SearchText)
         {
             nextStep.SearchText = previousStep.SearchText;
@@ -888,7 +882,6 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
 
         ShowRequestedPath(delay.IsCancellationRequested);
 
-        // The hidden members would delay the requests of the tree
         async Task PrepareHiddenRowsAsync()
         {
             await pause.WaitAsync(waiting.Token);

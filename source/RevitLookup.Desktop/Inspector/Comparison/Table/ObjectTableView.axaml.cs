@@ -62,7 +62,6 @@ internal sealed partial class ObjectTableView : UserControl
         InitializeComponent();
         DataTemplates.AddRange(new ContentTemplates());
 
-        // The step sorts the numbers by their values, and the table only shows the order
         _columns = new MemberColumns(Objects, _rows);
         _columns.NameColumn.CustomSortComparer = System.Collections.Comparer.Default;
         Objects.ItemsSource = _rows;
@@ -141,7 +140,6 @@ internal sealed partial class ObjectTableView : UserControl
         _visibleRange = null;
         _columns.UpdateNameWidth(_step.Objects);
 
-        // The focused row can be absent from the new rows
         if (hasFocus)
         {
             Objects.Focus();
@@ -307,7 +305,6 @@ internal sealed partial class ObjectTableView : UserControl
         Inspector.Comparison.MoveColumn(column.Member.Values.Key, _columns.FindPrevious(column)?.Member.Values.Key);
     }
 
-    // The click of a button has no modifiers, and the release of the pointer before it has them
     private void OnPointerReleasedPreview(object? sender, PointerReleasedEventArgs eventArgs)
     {
         _isNewWindowClick = eventArgs.KeyModifiers is KeyModifiers.Control;
@@ -381,7 +378,6 @@ internal sealed partial class ObjectTableView : UserControl
         await CommandMenu.ShowAsync(Objects, eventArgs, inspector.DescribeSelectionAsync(), menu.CreateGroups);
     }
 
-    // The application logs an exception of the clipboard
     private async void Copy(CopyFormat? format)
     {
         await this.CopyAsync(await Inspector!.CreateCopyTextAsync(format));

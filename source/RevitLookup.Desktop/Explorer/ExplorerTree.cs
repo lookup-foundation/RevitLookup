@@ -134,7 +134,6 @@ internal sealed class ExplorerTree : IDisposable
         var remainingPages = pages.ToList();
         var isChanged = true;
 
-        // The rows of one page can be above the rows of another one
         while (isChanged)
         {
             var parents = LoadedRows.DistinctBy(row => row.Content!.RowId).ToDictionary(row => row.Content!.RowId);
@@ -382,7 +381,6 @@ internal sealed class ExplorerTree : IDisposable
             }
 
             Selection.EndBatchUpdate();
-            // A click with Shift selects the rows between this one and the clicked one
             Selection.RangeAnchorIndex = Selection.SelectedIndex;
         });
     }
@@ -650,7 +648,6 @@ internal sealed class ExplorerTree : IDisposable
     /// </summary>
     private void RestoreExpansions(ExplorerRow parent)
     {
-        // The source also expands each branch above an expanded row
         if (!HasVisibleChildren(parent))
         {
             return;

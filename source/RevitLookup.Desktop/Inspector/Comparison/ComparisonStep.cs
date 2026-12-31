@@ -300,7 +300,6 @@ internal sealed partial class ComparisonStep : InspectorStep
         SelectedRow = null;
         OnPropertyChanged(nameof(Layout));
 
-        // The table searches objects, and the other layouts search members
         if (SearchText.Length > 0 && wasObjectSearch != _isObjectSearch)
         {
             SearchText = string.Empty;
@@ -336,7 +335,6 @@ internal sealed partial class ComparisonStep : InspectorStep
         base.Start();
         FindRequestedVariant();
 
-        // The window can show the step before all values arrive
         if (IsLoaded && CanCancel)
         {
             _updates.Report(isComplete: false);
@@ -348,7 +346,6 @@ internal sealed partial class ComparisonStep : InspectorStep
     {
         _isReadingAll = false;
 
-        // The response to the active request would replace the complete previous values
         if (_reader.Comparison.ReadCount == 0)
         {
             ReadQueue([]);
@@ -360,7 +357,6 @@ internal sealed partial class ComparisonStep : InspectorStep
 
         ReadQueue([.._queue.Where(static row => !row.IsUnread)]);
 
-        // A person sees the values that arrived before the cancellation
         _updates.Update();
     }
 
@@ -398,7 +394,6 @@ internal sealed partial class ComparisonStep : InspectorStep
     {
         RemoveTargetValues();
 
-        // A set without quantities has the same values in each unit
         if (Failure is not null || !_reader.HasUnreadRows && !_reader.Comparison.HasQuantities)
         {
             return;
@@ -570,7 +565,6 @@ internal sealed partial class ComparisonStep : InspectorStep
     /// <param name="value">The value.</param>
     public void FilterByValue(ComparedRow member, ValueShare value)
     {
-        // The table shows the previous values of the objects that Revit hasn't read again
         var comparison = Comparison.Find(member.Values.Key)!.Shares.Contains(value) ? Comparison : _previousComparison!;
         var shareIndex = comparison.Find(member.Values.Key)!.Shares.Index().First(share => share.Item == value).Index;
 
@@ -724,7 +718,6 @@ internal sealed partial class ComparisonStep : InspectorStep
         }
     }
 
-    // The filter excludes the members without a request, and a comparison without them requires one reading
     private void ReadAdditionalMembers()
     {
         if (!_reader.Comparison.Contains(ComparedMembers) && _rows.Length > 0 && Failure is null)
@@ -736,7 +729,6 @@ internal sealed partial class ComparisonStep : InspectorStep
 
     private void ReadValuesAgain()
     {
-        // A canceled reading remains canceled, and the table reads its visible objects without the queue
         _reader.Stop();
         ReadQueue([.._queue.Union(_rows.Where(static row => !row.IsUnread))]);
         MarkValuesUnread();
@@ -764,7 +756,6 @@ internal sealed partial class ComparisonStep : InspectorStep
         return new ObjectComparison(_rows.Length) { Filter = ComparedMembers };
     }
 
-    // The next window reads the current values
     private void RemoveTargetValues()
     {
         if (Target is SelectionTarget { Comparison: not null } selection)
@@ -873,7 +864,6 @@ internal sealed partial class ComparisonStep : InspectorStep
         }
     }
 
-    // The next step reads the values again if this step shows the previous ones
     private ObjectComparison? FindCurrentComparison(ObjectComparison comparison)
     {
         return comparison == _reader.Comparison ? comparison : null;
@@ -901,7 +891,6 @@ internal sealed partial class ComparisonStep : InspectorStep
         var objects = await _objectReader.WriteAsync([..changes.DistinctBy(change => change.Row.ObjectId).Select(change => new MemberChange { ObjectId = change.Row.ObjectId, MemberPath = member.Path, Value = change.Text })], cancellationToken);
         _openObjects.Release(objects.Select(item => item.Members[0].Value?.ObjectId).OfType<string>());
 
-        // A collection can contain an object twice
         var membersById = objects.ToDictionary(item => item.ObjectId, item => item.Members[0]);
         var changedMembers = _rows.Where(row => membersById.ContainsKey(row.ObjectId)).ToDictionary(row => row.Index, row => membersById[row.ObjectId]);
         ShowChange(member, changedMembers);
@@ -930,7 +919,6 @@ internal sealed partial class ComparisonStep : InspectorStep
 
     private void ShowValues()
     {
-        // The objects of a collection are unknown until the first response
         if (_firstValues is null)
         {
             return;
@@ -942,7 +930,6 @@ internal sealed partial class ComparisonStep : InspectorStep
             return;
         }
 
-        // After a cancellation without a response, the previous values remain
         if (_reader.Comparison.ReadCount > 0 || !IsLoaded && !_reader.HasUnreadRows || _rows.All(static row => !row.IsUnread))
         {
             ReplaceComparison();
@@ -955,7 +942,6 @@ internal sealed partial class ComparisonStep : InspectorStep
             _firstValues?.TrySetResult();
         }
 
-        // The objects move only once, because a person can read the table before the end
         if (!_reader.HasUnreadRows)
         {
             _previousComparison = null;
@@ -969,7 +955,6 @@ internal sealed partial class ComparisonStep : InspectorStep
         FindRequestedVariant();
     }
 
-    // Only the table has rows of objects
     private void FindRequestedVariant()
     {
         if (IsVisible && Layout is ComparisonLayout.Table && _requestedVariant is { } variant && ItemRow.FindVariant(_rows, variant) is { } row)
@@ -998,7 +983,6 @@ internal sealed partial class ComparisonStep : InspectorStep
 
         var hasSameRows = Comparison.ObjectCount == _reader.Comparison.ObjectCount;
 
-        // The table shows neither two units together nor the value of an object that has another index now
         if (_hasOutdatedQuantities || !hasSameRows)
         {
             _previousComparison = null;
@@ -1071,7 +1055,6 @@ internal sealed partial class ComparisonStep : InspectorStep
     {
         return Layout switch
         {
-            // The filter contains the members of the hidden columns, and a board of charts describes the members without a chart
             ComparisonLayout.Table or ComparisonLayout.Charts => true,
             _ => _comparisonOptions.HasCommonValues || member.Values.IsDifferent || member.IsPinned
         };

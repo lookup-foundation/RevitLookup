@@ -85,7 +85,6 @@ internal sealed class ComparedCell : Decorator
         Update();
     }
 
-    // A reading in the background updates the cells, and the field preserves the text of the person
     private void ShowEditor(ValueEditor editor)
     {
         if (Child is not ValueEditorView view || view.DataContext != editor)

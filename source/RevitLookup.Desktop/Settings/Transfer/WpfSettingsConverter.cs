@@ -44,7 +44,6 @@ internal static class WpfSettingsConverter
         ["Dark"] = WindowTheme.Dark
     };
 
-    // The list of the effects shows Tabbed with the name Blur
     private static readonly Dictionary<string, WindowBackground> Backgrounds = new(StringComparer.OrdinalIgnoreCase)
     {
         ["None"] = WindowBackground.Solid,

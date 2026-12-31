@@ -67,7 +67,6 @@ internal static class DocumentationPage
     {
         if (name.StartsWith("Autodesk.Revit.", StringComparison.Ordinal))
         {
-            // The hash is the name of a file, and its strength has no meaning here
             var page = new Guid(MD5.HashData(Encoding.UTF8.GetBytes(documentationId)));
 
             return new Uri($"https://www.revitapidocs.com/{GetRelease(revitVersion)}/{page}.htm");
@@ -78,7 +77,6 @@ internal static class DocumentationPage
         return isDocumented ? new Uri($"https://learn.microsoft.com/dotnet/api/{name.Replace('`', '-').ToLowerInvariant()}") : null;
     }
 
-    // The site describes Revit 2021 only with its update 2021.1
     private static string GetRelease(string revitVersion)
     {
         return revitVersion is "2021" ? "2021.1" : revitVersion;
@@ -96,7 +94,6 @@ internal static class DocumentationPage
         };
     }
 
-    // A page describes the definition of a generic type, for example List`1
     private static string GetDefinition(string typeName)
     {
         var name = typeName is ReflectedType ? typeof(Type).FullName! : typeName;

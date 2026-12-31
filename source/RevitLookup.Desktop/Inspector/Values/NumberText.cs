@@ -137,7 +137,6 @@ internal static class NumberText
 
         var roundedValue = decimal.Round(value, count, MidpointRounding.AwayFromZero);
 
-        // A number below the range of the decimal type is also zero here
         if (roundedValue == 0 && double.Parse(number, NumberStyles.Float, CultureInfo.InvariantCulture) is not 0 and var smallNumber)
         {
             return smallNumber.ToString($"G{Math.Max(count, 1)}", CultureInfo.InvariantCulture);

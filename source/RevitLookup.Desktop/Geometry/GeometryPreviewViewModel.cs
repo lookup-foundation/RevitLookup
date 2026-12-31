@@ -93,7 +93,6 @@ internal sealed partial class GeometryPreviewViewModel : ObservableObject, IDisp
         _shapes.PropertyChanged -= OnShapesPropertyChanged;
     }
 
-    // The choice can change during a request, and the last one counts
     [RelayCommand]
     private async Task ApplyAsync()
     {
@@ -105,7 +104,6 @@ internal sealed partial class GeometryPreviewViewModel : ObservableObject, IDisp
             }
             catch (Exception exception) when (exception is ConnectionLostException or ObjectDisposedException or OperationCanceledException)
             {
-                // The window closes together with the connection
             }
             catch (RemoteRpcException exception)
             {

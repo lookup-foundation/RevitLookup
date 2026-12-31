@@ -157,7 +157,6 @@ internal sealed partial class WpfSettingsFile
 
     private void ReadValues()
     {
-        // Another program can write or replace the file during the read
         using var stream = new FileStream(_filePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
         using var textReader = new StreamReader(stream);
 

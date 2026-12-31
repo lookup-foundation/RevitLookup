@@ -46,7 +46,6 @@ internal sealed partial class SettingsView : UserControl
         ((SettingsViewModel)DataContext!).SelectedPage = (SettingsPageViewModel)eventArgs.Item!;
     }
 
-    // The list always shows the open page
     private void OnPageCollapsed(object? sender, RoutedEventArgs eventArgs)
     {
         if (eventArgs.Source is TreeViewItem { DataContext: SettingsPageViewModel page } && DataContext is SettingsViewModel viewModel && page.Children.Contains(viewModel.SelectedPage))

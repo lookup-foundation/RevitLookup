@@ -166,7 +166,6 @@ internal static class ValueFormatter
         return member.IsEnumerator ? DisabledEnumerator : Disabled;
     }
 
-    // A text of spaces without quotation marks looks like an empty cell
     private static TextValue ConvertText(Contracts.Inspection.Values.TextValue value)
     {
         var text = value.Length > value.Text.Length ? $"{value.Text}…" : value.Text;
@@ -184,7 +183,6 @@ internal static class ValueFormatter
         };
     }
 
-    // The notation of some units contains no separate number, for example feet and fractional inches
     private static FormattedValue FormatQuantity(Contracts.Inspection.Values.QuantityValue quantity, string text)
     {
         var unit = $" {quantity.Unit}";

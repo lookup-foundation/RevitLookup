@@ -410,7 +410,6 @@ internal sealed class ObjectReader(IInspection inspection, IEditing editing, ITo
         var result = await requests.SendAsync(token => editing.WriteAsync(request, token), cancellationToken);
         openObjects.Add(result.Objects.SelectMany(item => item.Members).Select(member => member.Value?.ObjectId).OfType<string>().ToArray());
 
-        // The response contains the units of the project
         return generalSettings.Current.UnitSystem is not UnitSystem.Project && result.Objects.Any(item => item.Members.Any(member => member.Value is QuantityValue))
             ? await ReadQuantitiesAsync([..changes.Select(change => change.ObjectId)], changes[0].MemberPath, CancellationToken.None)
             : result.Objects;

@@ -88,7 +88,6 @@ internal sealed class RevitWindow(RevitSession session) : IRevitWindow
         }
         catch (Exception exception) when (exception is ArgumentException or InvalidOperationException)
         {
-            // Revit closed, and the end of the connection follows
             return HWND.Null;
         }
     }

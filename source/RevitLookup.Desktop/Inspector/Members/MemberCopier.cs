@@ -130,13 +130,12 @@ internal sealed class MemberCopier(CopiedObject owner, IReadOnlyList<MemberRow> 
     /// <returns>The expression, or <see langword="null" /> if the member has none.</returns>
     public CodeExpression? GetCode(MemberRow row)
     {
-        // The name finds only the first of the parameters with the same name
         var isUnknown = row.Declaration is { Kind: MemberKind.Parameter, BuiltInParameter: null, Guid: null } && members.Any(member => member != row && member.IsParameter && member.Name == row.Name);
 
         return isUnknown ? null : CodeExpression.CreateMember(owner.Code, owner.Content, row.Declaration, isHidden: FindFirst(row) != row);
     }
 
-    // A path of a member contains only a name. Revit prefers the members that an empty filter selects, and then a derived class and a method without parameters
+    // Revit selects a member by its name in the same order
     private MemberRow FindFirst(MemberRow row)
     {
         var candidates = members.Where(member => member.Path == row.Path).ToArray();

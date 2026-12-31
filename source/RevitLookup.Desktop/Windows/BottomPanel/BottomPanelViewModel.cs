@@ -124,7 +124,6 @@ internal sealed partial class BottomPanelViewModel(EventsViewModel events, Setti
         return profiler;
     }
 
-    // Only an open profiler sorts the members after each change of their list
     private void CloseProfilers()
     {
         foreach (var profiler in _profilers.Values)

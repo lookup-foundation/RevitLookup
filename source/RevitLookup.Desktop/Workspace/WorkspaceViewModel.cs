@@ -185,7 +185,6 @@ internal abstract partial class WorkspaceViewModel : SectionViewModel
                 OpenSelectedObjects();
                 break;
             case nameof(ExplorerViewModel.SelectedObjects) when !IsReadingList && MissingCount != UnreadableCount:
-                // The list shows why Revit didn't return an object, or its values after the undo of a deletion
                 _isRefreshingList = true;
                 Inspector.Refresh();
                 _isRefreshingList = false;
@@ -208,7 +207,6 @@ internal abstract partial class WorkspaceViewModel : SectionViewModel
         }
     }
 
-    // A refresh of the tree and an object that the list opened don't replace the path
     private void OpenSelectedObjects()
     {
         if (Explorer.ObjectIds.SequenceEqual(Inspector.ObjectIds))
@@ -249,7 +247,6 @@ internal abstract partial class WorkspaceViewModel : SectionViewModel
         }
     }
 
-    // After a successful reading, the commands of the tree require the objects that Revit didn't return before
     private void OnInspectorRefreshed(object? sender, EventArgs eventArgs)
     {
         if (MissingCount > 0 && !_isRefreshingList)
@@ -280,7 +277,6 @@ internal abstract partial class WorkspaceViewModel : SectionViewModel
     {
         var hasNextRow = await Explorer.SelectNextRowAsync(deletion);
 
-        // The tree finds only a deletion of its selected objects. The items of a collection and a large set require a refresh
         if (deletion.IsCompletedSuccessfully && !hasNextRow && (!Explorer.IsObservingObjects || Inspector.CurrentStep?.Target.ObjectIds.SequenceEqual(Explorer.ObjectIds) is not true))
         {
             Inspector.Refresh();

@@ -46,7 +46,6 @@ internal sealed record OptionsPicture : Picture
     /// <returns>The <see cref="OptionsPicture" />, or <see langword="null" /> if the value isn't one of the names.</returns>
     public static OptionsPicture? Create(IReadOnlyList<string> options, InspectedValue value)
     {
-        // The text of several flags lists their names
         var currentOptions = value is EnumValue enumeration ? enumeration.Name.Split(", ") : [value.Text];
         if (!currentOptions.All(options.Contains))
         {

@@ -76,7 +76,6 @@ internal sealed partial class ChartsView : UserControl
 
         _step.PropertyChanged += OnStepPropertyChanged;
 
-        // The extent of the new cards limits the offset
         Scroll.UpdateLayout();
         Scroll.Offset = new Vector(0, _step.Charts.ScrollOffset);
     }
@@ -101,7 +100,6 @@ internal sealed partial class ChartsView : UserControl
         Lines.ItemsSource = _step?.Rows.OfType<ChartCard>().Chunk(ColumnCount).Select(cards => new ChartLine { Cards = cards, ColumnCount = ColumnCount }).ToArray();
     }
 
-    // The tree knows the contents of a branch before Revit returns the values, and their card would be under the bars
     private void UpdateVisibility()
     {
         this.ShowBars(_step, PendingCards);
@@ -123,7 +121,6 @@ internal sealed partial class ChartsView : UserControl
 
     private void OnTitleClick(object? sender, RoutedEventArgs eventArgs)
     {
-        // The pane describes the member of the card
         if (eventArgs.Source is Button { DataContext: ChartCard })
         {
             Inspector?.Details.IsVisibleInWideWindow = true;

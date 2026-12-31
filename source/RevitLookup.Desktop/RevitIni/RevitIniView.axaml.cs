@@ -151,7 +151,6 @@ internal sealed partial class RevitIniView : UserControl
         var row = GetRow(sender);
         ViewModel.SetIsEnabled([row], checkBox.IsChecked is true);
 
-        // After a failed change the file has the previous state
         checkBox.SetCurrentValue(CheckBox.IsCheckedProperty, row.State.IsEnabled);
     }
 
@@ -170,7 +169,7 @@ internal sealed partial class RevitIniView : UserControl
         var row = (EntryRow)eventArgs.Row.DataContext!;
         var value = ((TextBox)eventArgs.EditingElement).Text ?? string.Empty;
 
-        // The change can add rows of another program, which the table accepts only after the end of the edit
+        // The table accepts new rows only after the end of the edit
         Dispatcher.UIThread.Post(() => ViewModel.SetValue(row, value));
     }
 

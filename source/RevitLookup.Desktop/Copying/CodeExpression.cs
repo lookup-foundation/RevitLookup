@@ -123,7 +123,6 @@ internal sealed record CodeExpression
     /// <returns>The expression, or <see langword="null" /> if the compiler doesn't know that the type is a collection.</returns>
     public CodeExpression? CreateItem(int index, InspectedObject? collection)
     {
-        // LINQ accepts only the collection, and its enumerator returns the same items
         if (EnumeratedCollection is not null)
         {
             return EnumeratedCollection.CreateItem(index, collection: null);
@@ -147,7 +146,6 @@ internal sealed record CodeExpression
 
         var target = collection is null || collection.Type == Type ? this : Cast(collection.Type);
 
-        // The items of an old collection can have different types, and only the base type of all objects is safe for each of them
         return target.Type is ObjectType ? null : new CodeExpression($"{target.Text}.Cast<object>().ElementAt({position})", ObjectType);
     }
 
@@ -172,7 +170,6 @@ internal sealed record CodeExpression
         return IsCompatible(inspectedObject) ? Cast(inspectedObject.Type) : null;
     }
 
-    // An element of a linked document has the ID of the link before its own ID, for example 731204.GetLinkDocument().850211
     private static CodeExpression? CreateElement(string path, string revitVersion)
     {
         if (!ValuePath.TryParse(path, out var valuePath))
@@ -227,7 +224,7 @@ internal sealed record CodeExpression
         return new CodeExpression($"(({TypeName.FormatCode(type)}){Text})", type);
     }
 
-    // The base classes of an object contain no interfaces. The name of an interface starts with I
+    // The base classes of an object contain no interfaces
     private bool IsCompatible(InspectedObject inspectedObject)
     {
         return Type is ObjectType || inspectedObject.BaseTypes.Contains(Type) || Type == $"System.Nullable`1[{inspectedObject.Type}]" || TypeName.Shorten(Type) is ['I', >= 'A' and <= 'Z', ..];

@@ -155,7 +155,6 @@ internal sealed class Distribution
         return numbers.Zip(numbers.Skip(1), (number, nextNumber) => nextNumber - number).Min();
     }
 
-    // Only a rounding results in equal texts, and Revit rounds the fractions of an inch
     private (string? Text, ArraySegment<int> ShareIndexes)[] GroupEqualTexts()
     {
         if (_decimalDigitCount is null && Numbers?.InchDenominator is null || !_member.Shares.Any(share => share.HasDigits))

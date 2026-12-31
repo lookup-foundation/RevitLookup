@@ -87,7 +87,6 @@ internal sealed partial class MemberEvaluationView : UserControl
         }
     }
 
-    // The fields of another member appear after the layout
     private void FocusRequestedArgument()
     {
         if (_call is { RequestedArgument: { } argument } call)

@@ -10,7 +10,6 @@
     x:DataType="geometry:GeometryPreviewViewModel">
 
     <StackPanel Spacing="8">
-        <!-- The text of the button without a background starts on the line of the picture: the padding of the button is 8, and its border is 1 -->
         <Border
             Classes="picture"
             Height="208"
