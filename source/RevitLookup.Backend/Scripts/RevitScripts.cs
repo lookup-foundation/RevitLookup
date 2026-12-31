@@ -13,6 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using RevitLookup.Backend.Inspection;
+using RevitLookup.Backend.Inspection.Elements;
 using RevitLookup.Backend.Inspection.Members;
 using RevitLookup.Backend.Inspection.Objects;
 using RevitLookup.Backend.Inspection.Paths;
@@ -29,12 +30,13 @@ namespace RevitLookup.Backend.Scripts;
 /// <param name="objects">The objects of the client.</param>
 /// <param name="memberReader">The reader of the members that the scripts print.</param>
 /// <param name="documents">The documents of Revit.</param>
+/// <param name="elements">The elements that report the changes of the documents.</param>
 /// <param name="revitObjects">The objects of Revit.</param>
 /// <param name="paths">The paths of the objects.</param>
-/// <param name="transactions">The transactions around the scripts.</param>
+/// <param name="transactions">The transaction groups around the scripts.</param>
 /// <param name="references">The Revit API of the scripts.</param>
 /// <remarks>A script is one step of the queue. Revit doesn't process the input of the person during the script.</remarks>
-internal sealed class RevitScripts<TDocument>(OpenObjects<TDocument> objects, MemberReader<TDocument> memberReader, IRevitDocuments<TDocument> documents, IRevitObjects<TDocument> revitObjects, ObjectPaths<TDocument> paths, IScriptTransactions<TDocument> transactions, ScriptReferences references) : IScripts, IDisposable where TDocument : class
+internal sealed class RevitScripts<TDocument>(OpenObjects<TDocument> objects, MemberReader<TDocument> memberReader, IRevitDocuments<TDocument> documents, IRevitElements<TDocument> elements, IRevitObjects<TDocument> revitObjects, ObjectPaths<TDocument> paths, IScriptTransactions<TDocument> transactions, ScriptReferences references) : IScripts, IDisposable where TDocument : class
 {
     private readonly CancellationTokenSource _connection = new();
 
@@ -73,13 +75,14 @@ internal sealed class RevitScripts<TDocument>(OpenObjects<TDocument> objects, Me
         var dumper = new ObjectDumper<TDocument>(objects, memberReader, documents, revitObjects, paths, request.MaxItemCount, request.MaxTextLength);
         var program = new ScriptProgram(output, dumper.Read, references.Assemblies);
 
-        using var scope = transactions.Start(Path.GetFileNameWithoutExtension(request.AssemblyPath), output.Write);
+        using var scope = new ScriptTransactionScope<TDocument>(transactions, documents, elements, output.Write);
+        scope.Start(Path.GetFileNameWithoutExtension(request.AssemblyPath));
         var exit = program.Run(request.AssemblyPath, request.Arguments, cancellationToken);
 
         yield return End(scope, exit, request.ShouldCommit && exit.Exception is null && !cancellationToken.IsCancellationRequested);
     }
 
-    private static ExitOutput End(ITransactionScope scope, ExitOutput exit, bool shouldCommit)
+    private static ExitOutput End(ScriptTransactionScope<TDocument> scope, ExitOutput exit, bool shouldCommit)
     {
         try
         {
