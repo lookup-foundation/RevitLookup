@@ -498,4 +498,22 @@ internal sealed class OpenObjectTests : IDisposable
         // Assert
         await Assert.That(declaredMembers.Members).IsEquivalentTo(describedMembers.Members);
     }
+
+    [Test]
+    public async Task GetMembers_TypeWithoutDescription_ReturnsTheSameDeclaredMembers(CancellationToken cancellationToken)
+    {
+        // Arrange
+        _client.Identifiers.Objects["Types"] = new[] { typeof(SampleRoom) };
+        var types = await _client.OpenAsync("Types", cancellationToken);
+        var items = await _client.SendAsync(inspection => inspection.GetItemsAsync(new GetItemsRequest { ObjectId = types.ObjectId }, cancellationToken));
+        var request = new GetMembersRequest { ObjectId = items.ObjectIds[0], Filter = new MemberFilter { IncludeUnsupported = true } };
+
+        // Act
+        var declaredMembers = await _client.Inspection.GetMembersAsync(request, cancellationToken);
+        await _client.SendAsync(inspection => inspection.DescribeAsync(new DescribeObjectsRequest { ObjectIds = [request.ObjectId] }, cancellationToken));
+        var describedMembers = await _client.Inspection.GetMembersAsync(request, cancellationToken);
+
+        // Assert
+        await Assert.That(declaredMembers.Members).IsEquivalentTo(describedMembers.Members);
+    }
 }

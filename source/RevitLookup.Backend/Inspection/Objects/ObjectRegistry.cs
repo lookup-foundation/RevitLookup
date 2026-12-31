@@ -85,7 +85,7 @@ internal sealed class ObjectRegistry<TDocument>(IRevitDocuments<TDocument> docum
     /// <param name="objectId">The identifier of the object.</param>
     /// <returns>The object that Revit contains at this moment. An object without a document has the active one.</returns>
     /// <exception cref="ContractException">The identifier isn't valid, the model doesn't contain the element, or the document is closed.</exception>
-    /// <remarks>Only the Revit thread calls the method.</remarks>
+    /// <remarks>Only the Revit thread calls the method. A request that reads the object calls <see cref="ObjectBatch{TDocument}.Resolve" />.</remarks>
     public InspectedSource<TDocument> Resolve(string objectId)
     {
         var openObject = Find(objectId);
@@ -104,7 +104,7 @@ internal sealed class ObjectRegistry<TDocument>(IRevitDocuments<TDocument> docum
             return source with { Value = element };
         }
 
-        EnsureExists(source);
+        EnsureValid(source);
 
         if (source is { Document: null, Value: EventArgs eventArgs } && revitObjects.FindEventDocument(eventArgs) is { } document)
         {
@@ -121,18 +121,13 @@ internal sealed class ObjectRegistry<TDocument>(IRevitDocuments<TDocument> docum
     }
 
     /// <summary>
-    ///     Checks that Revit contains the object of a request.
+    ///     Checks that Revit contains an object of an open document.
     /// </summary>
     /// <param name="source">The object.</param>
-    /// <exception cref="ContractException">The document of the object is closed, or Revit deleted the object.</exception>
-    /// <remarks>Between two portions, the person can delete the object and close its document. Only the Revit thread calls the method.</remarks>
-    public void EnsureExists(InspectedSource<TDocument> source)
+    /// <exception cref="ContractException">Revit deleted the object.</exception>
+    /// <remarks>Only the Revit thread calls the method.</remarks>
+    public void EnsureValid(InspectedSource<TDocument> source)
     {
-        if (source.Document is not null)
-        {
-            documents.EnsureOpen(source.Document);
-        }
-
         if (!revitObjects.IsValid(source.Value))
         {
             throw new ContractException(new ObjectDeletedError { ObjectIds = [] });

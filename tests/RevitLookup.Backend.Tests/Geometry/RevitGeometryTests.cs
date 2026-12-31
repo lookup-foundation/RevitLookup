@@ -230,6 +230,20 @@ internal sealed class RevitGeometryTests : IDisposable
     }
 
     [Test]
+    public async Task Hide_DrawnShape_RefreshesViews(CancellationToken cancellationToken)
+    {
+        // Arrange
+        var wall = await DrawAsync(await OpenAsync("201", cancellationToken), BlueStyle, cancellationToken);
+        _views.RefreshedDocumentIds.Clear();
+
+        // Act
+        await RunAsync(_geometry.HideAsync(new HideShapesRequest { ShapeIds = [wall.ShapeId] }, cancellationToken));
+
+        // Assert
+        await Assert.That(_views.RefreshedDocumentIds).IsEquivalentTo(["d:1"]);
+    }
+
+    [Test]
     public async Task Hide_UnknownShape_RaisesNoChange(CancellationToken cancellationToken)
     {
         // Act

@@ -48,7 +48,16 @@ internal sealed class SampleDocument(string id)
     /// <summary>
     ///     Gets the elements by their IDs.
     /// </summary>
-    public Dictionary<long, SampleElement> Elements { get; } = [];
+    /// <exception cref="ObjectDisposedException">The document is closed.</exception>
+    public Dictionary<long, SampleElement> Elements
+    {
+        get
+        {
+            ObjectDisposedException.ThrowIf(!IsOpen, this);
+
+            return field;
+        }
+    } = [];
 
     /// <summary>
     ///     Gets or initializes the document with the link, or <see langword="null" /> if the document isn't linked.
@@ -188,7 +197,16 @@ internal class SampleElement
     /// <summary>
     ///     Gets the parameters in the order of the Properties palette.
     /// </summary>
-    internal List<SampleParameter> Parameters { get; } = [];
+    /// <exception cref="ObjectDisposedException">The document is closed.</exception>
+    internal List<SampleParameter> Parameters
+    {
+        get
+        {
+            ObjectDisposedException.ThrowIf(Document is { IsOpen: false }, this);
+
+            return field;
+        }
+    } = [];
 
     /// <summary>
     ///     Gets the elements that the document deletes together with this one.
@@ -339,6 +357,46 @@ internal sealed class SampleView : SampleElement
     ///     Gets the IDs of the elements that the view shows, or <see langword="null" /> if the view shows none.
     /// </summary>
     internal List<long>? VisibleElements { get; init; }
+}
+
+/// <summary>
+///     Represents a room, whose members share their names with others.
+/// </summary>
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
+internal sealed class SampleRoom : SampleElement
+{
+    /// <summary>
+    ///     An event that is raised after a room receives another number.
+    /// </summary>
+    public static event EventHandler? Renumbered;
+
+    /// <summary>
+    ///     Gets the name of the element with the number of the room.
+    /// </summary>
+    public new string Name => $"{base.Name} {Number}";
+
+    /// <summary>
+    ///     Gets or sets the number of the room.
+    /// </summary>
+    public string Number
+    {
+        get;
+        set
+        {
+            field = value;
+            Renumbered?.Invoke(this, EventArgs.Empty);
+        }
+    } = string.Empty;
+
+    /// <summary>
+    ///     Returns the text of the room.
+    /// </summary>
+    /// <param name="format">The format of the text.</param>
+    /// <returns>The formatted text.</returns>
+    public string ToString(string format)
+    {
+        return string.Format(CultureInfo.InvariantCulture, format, Name);
+    }
 }
 
 /// <summary>

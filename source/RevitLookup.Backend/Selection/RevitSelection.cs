@@ -69,13 +69,13 @@ internal sealed class RevitSelection<TDocument> : ISelection, IDisposable where 
     /// <remarks>If the list is empty, Revit clears the selection of the active document.</remarks>
     public Task SelectAsync(SelectObjectsRequest request, CancellationToken cancellationToken)
     {
-        return _objects.RunAsync(request.ObjectIds, _ => Apply(request.ObjectIds, static _ => true, _selection.Select), cancellationToken);
+        return _objects.RunAsync(request.ObjectIds, batch => Apply(request.ObjectIds, static _ => true, _selection.Select, batch), cancellationToken);
     }
 
     /// <inheritdoc />
     public Task ShowAsync(ShowObjectsRequest request, CancellationToken cancellationToken)
     {
-        return _objects.RunAsync(request.ObjectIds, _ => Apply(request.ObjectIds, _selection.CanShow, _selection.Show), cancellationToken);
+        return _objects.RunAsync(request.ObjectIds, batch => Apply(request.ObjectIds, _selection.CanShow, _selection.Show, batch), cancellationToken);
     }
 
     /// <inheritdoc />
@@ -135,7 +135,7 @@ internal sealed class RevitSelection<TDocument> : ISelection, IDisposable where 
 
     private IEnumerable<PickObjectResult?> Open(InspectedSource<TDocument> source, ObjectBatch<TDocument> batch)
     {
-        _objects.Registry.EnsureExists(source);
+        batch.Use(source);
 
         yield return new PickObjectResult { ObjectId = batch.Add(source) };
     }
@@ -144,7 +144,7 @@ internal sealed class RevitSelection<TDocument> : ISelection, IDisposable where 
     {
         foreach (var source in sources)
         {
-            _objects.Registry.EnsureExists(source);
+            batch.Use(source);
         }
 
         yield return new SelectionState { DocumentId = documentId, ObjectIds = [..sources.Select(batch.Add)] };
@@ -153,11 +153,10 @@ internal sealed class RevitSelection<TDocument> : ISelection, IDisposable where 
     private IEnumerable<SelectionState?> Read(string documentId, SelectedReferences<TDocument> selection, ObjectBatch<TDocument> batch)
     {
         var objectIds = new List<string>(selection.References.Count);
+        batch.Use(selection.Document);
 
         foreach (var reference in selection.References)
         {
-            _documents.EnsureOpen(selection.Document);
-
             if (_selection.FindObject(selection.Document, reference) is { } source)
             {
                 objectIds.Add(batch.Add(source));
@@ -174,13 +173,13 @@ internal sealed class RevitSelection<TDocument> : ISelection, IDisposable where 
     /// </summary>
     /// <returns>The steps of the request. The last step returns the identifiers of the objects.</returns>
     /// <exception cref="ContractException">Revit can't select or show one of the objects. The selection doesn't change.</exception>
-    private IEnumerable<IReadOnlyList<string>?> Apply(IReadOnlyList<string> objectIds, Func<InspectedSource<TDocument>, bool> canApply, Action<SelectedReferences<TDocument>> apply)
+    private IEnumerable<IReadOnlyList<string>?> Apply(IReadOnlyList<string> objectIds, Func<InspectedSource<TDocument>, bool> canApply, Action<SelectedReferences<TDocument>> apply, ObjectBatch<TDocument> batch)
     {
         var selections = new List<(InspectedSource<TDocument> Source, SelectedReferences<TDocument> References)>();
 
         foreach (var objectId in objectIds)
         {
-            var source = _objects.Registry.Resolve(objectId);
+            var source = batch.Resolve(objectId);
             var references = canApply.Invoke(source) ? _selection.FindReferences(source) : null;
             selections.Add((source, references ?? throw new ContractException(new NotFoundError { MissingPart = objectId })));
             yield return null;
@@ -195,7 +194,6 @@ internal sealed class RevitSelection<TDocument> : ISelection, IDisposable where 
         {
             foreach (var documentSelections in selections.GroupBy(static selection => selection.References.Document))
             {
-                _documents.EnsureOpen(documentSelections.Key);
                 _sentSources = [..documentSelections.Select(static selection => selection.Source)];
                 apply.Invoke(new SelectedReferences<TDocument>(documentSelections.Key, [..documentSelections.SelectMany(static selection => selection.References.References)]));
             }

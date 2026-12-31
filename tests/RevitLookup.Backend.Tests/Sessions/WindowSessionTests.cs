@@ -57,7 +57,7 @@ internal sealed class WindowSessionTests : IDisposable
         _client.Session.WindowRequested += (_, request) => completion.TrySetResult(request);
 
         // Act
-        var objectIds = await _addin.CompleteAsync(_session.OpenAsync([_addin.Objects.CreateSource(wall, _addin.Document)], cancellationToken));
+        var objectIds = await _addin.CompleteAsync(_session.OpenAsync(_ => [_addin.Objects.CreateSource(wall, _addin.Document)], cancellationToken));
         _session.RequestWindow(_addin.Document.Id, objectIds);
         var windowRequest = await completion.Task.WaitAsync(cancellationToken);
 

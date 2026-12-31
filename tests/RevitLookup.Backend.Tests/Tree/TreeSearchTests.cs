@@ -12,6 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using System.Runtime.CompilerServices;
 using RevitLookup.Backend.Tests.Inspection.Model;
 using RevitLookup.Contracts.Tree;
 using TUnit.Assertions.Enums;
@@ -254,5 +255,41 @@ internal sealed class TreeSearchTests : IDisposable
 
         // Assert
         await Assert.That(types.Rows.Select(static row => row.Name)).IsEquivalentTo(["Curtain Wall"]);
+    }
+
+    [Test]
+    public async Task CloseDocument_FoundElements_ReleasesDocument(CancellationToken cancellationToken)
+    {
+        // Arrange
+        var reference = OpenSecondDocument();
+        await _client.FindAsync("Grid A", cancellationToken);
+
+        // The test continues on the stack of the finished request, which refers to the document
+        await Task.Yield();
+
+        // Act
+        CloseSecondDocument();
+
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        GC.Collect();
+
+        // Assert
+        await Assert.That(reference.IsAlive).IsFalse();
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private WeakReference OpenSecondDocument()
+    {
+        var document = _client.Connection.Model.OpenDocument("d:2");
+        document.Add(new SampleElement { Id = 1, Name = "Grid A" });
+
+        return new WeakReference(document);
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private void CloseSecondDocument()
+    {
+        _client.Connection.Model.CloseDocument(_client.Connection.Model.FindDocument("d:2")!);
     }
 }

@@ -51,7 +51,7 @@ internal sealed class RevitInspection<TDocument>(OpenObjects<TDocument> objects,
     /// <inheritdoc />
     public Task<DescribeObjectsResult> DescribeAsync(DescribeObjectsRequest request, CancellationToken cancellationToken)
     {
-        return objects.RunAsync(request.ObjectIds, _ => Describe(request), cancellationToken);
+        return objects.RunAsync(request.ObjectIds, batch => Describe(request, batch), cancellationToken);
     }
 
     /// <inheritdoc />
@@ -97,13 +97,13 @@ internal sealed class RevitInspection<TDocument>(OpenObjects<TDocument> objects,
     /// <inheritdoc />
     public Task<ObjectPreview> GetPreviewAsync(GetPreviewRequest request, CancellationToken cancellationToken)
     {
-        return objects.RunAsync([request.ObjectId], _ => GetPreview(request), cancellationToken);
+        return objects.RunAsync([request.ObjectId], batch => GetPreview(request, batch), cancellationToken);
     }
 
     /// <inheritdoc />
     public Task<ConvertNumberResult> ConvertAsync(ConvertNumberRequest request, CancellationToken cancellationToken)
     {
-        return objects.RunAsync([request.ObjectId], _ => Convert(request), cancellationToken);
+        return objects.RunAsync([request.ObjectId], batch => Convert(request, batch), cancellationToken);
     }
 
     /// <inheritdoc />
@@ -116,20 +116,20 @@ internal sealed class RevitInspection<TDocument>(OpenObjects<TDocument> objects,
 
     private IEnumerable<InspectedObject?> Open(OpenObjectRequest request, ObjectBatch<TDocument> batch)
     {
-        foreach (var foundSource in finder.Find(request.Path, request.DocumentId))
+        foreach (var foundSource in finder.Find(request.Path, request.DocumentId, batch))
         {
             var source = foundSource is null ? null : objects.Converter.StoreItems(foundSource);
             yield return source is null ? null : DescribeSelectedObject(batch.Add(source), source, request.Units);
         }
     }
 
-    private IEnumerable<DescribeObjectsResult?> Describe(DescribeObjectsRequest request)
+    private IEnumerable<DescribeObjectsResult?> Describe(DescribeObjectsRequest request, ObjectBatch<TDocument> batch)
     {
         var descriptions = new List<InspectedObject>(request.ObjectIds.Count);
 
         foreach (var objectId in request.ObjectIds)
         {
-            var source = objects.Registry.Resolve(objectId);
+            var source = batch.Resolve(objectId);
 
             descriptions.Add(request.ObjectIds.Count == 1 ? DescribeSelectedObject(objectId, source, request.Units) : describer.DescribeValue(objectId, source, request.Units));
             yield return null;
@@ -140,7 +140,7 @@ internal sealed class RevitInspection<TDocument>(OpenObjects<TDocument> objects,
 
     private IEnumerable<GetItemsResult?> GetItems(GetItemsRequest request, ObjectBatch<TDocument> batch)
     {
-        var source = objects.Registry.Resolve(request.ObjectId);
+        var source = batch.Resolve(request.ObjectId);
 
         // A change of the model between two portions invalidates an open enumerator
         var items = objects.Converter.GetItems(source).ToList();
@@ -149,8 +149,6 @@ internal sealed class RevitInspection<TDocument>(OpenObjects<TDocument> objects,
 
         foreach (var item in objects.CreateItems(items, source))
         {
-            objects.Registry.EnsureExists(source);
-
             if (revitObjects.IsValid(item.Value))
             {
                 objectIds.Add(batch.Add(item));
@@ -169,17 +167,17 @@ internal sealed class RevitInspection<TDocument>(OpenObjects<TDocument> objects,
         yield return memberReader.Evaluate(request, batch);
     }
 
-    private IEnumerable<ObjectPreview?> GetPreview(GetPreviewRequest request)
+    private IEnumerable<ObjectPreview?> GetPreview(GetPreviewRequest request, ObjectBatch<TDocument> batch)
     {
-        var source = objects.Registry.Resolve(request.ObjectId);
+        var source = batch.Resolve(request.ObjectId);
         var descriptor = objects.Composer.ReadObject(source.Value, source.Document).Descriptor;
 
         yield return previewReader.Read(descriptor, source, request) ?? throw new ContractException(new NotFoundError { MissingPart = request.ObjectId });
     }
 
-    private IEnumerable<ConvertNumberResult?> Convert(ConvertNumberRequest request)
+    private IEnumerable<ConvertNumberResult?> Convert(ConvertNumberRequest request, ObjectBatch<TDocument> batch)
     {
-        yield return objects.Converter.ConvertNumber(request.Value, objects.Registry.Resolve(request.ObjectId).Document, request.Units);
+        yield return objects.Converter.ConvertNumber(request.Value, batch.Resolve(request.ObjectId).Document, request.Units);
     }
 
     private InspectedObject DescribeSelectedObject(string objectId, InspectedSource<TDocument> source, UnitSystem units)

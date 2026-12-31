@@ -88,13 +88,18 @@ internal sealed class TreeSearch<TDocument>(TreeFinder<TDocument> finder, RowFac
 
     private IEnumerable<object?> AddRows(int number, string[] parts, IReadOnlyList<ElementIndex<TDocument>> indexes, RowPage<TDocument> page)
     {
+        foreach (var index in indexes)
+        {
+            page.Batch.Use(index.Document);
+        }
+
         var result = _lastResult;
         var isLastResult = result is not null && result.Text == _texts[number] && result.Documents.Select(static matches => matches.Index).SequenceEqual(indexes);
 
         if (!isLastResult)
         {
             var changeCount = _changeCount;
-            foreach (var foundResult in finder.Find(_texts[number], indexes))
+            foreach (var foundResult in finder.Find(_texts[number], indexes, page.Batch))
             {
                 yield return null;
                 result = foundResult;
@@ -191,8 +196,6 @@ internal sealed class TreeSearch<TDocument>(TreeFinder<TDocument> finder, RowFac
     {
         foreach (var entry in page.Select(entries))
         {
-            documents.EnsureOpen(index.Document);
-
             if (rows.CreateElement(entry, index, rowId, parentName: string.Empty, page.Batch) is { } row)
             {
                 page.Add(row);

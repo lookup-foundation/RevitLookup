@@ -286,11 +286,14 @@ internal sealed class WindowOpenerTests : IDisposable
     }
 
     [Test]
-    public async Task OpenActiveView_ClosedDocument_RequestsLastContent(CancellationToken cancellationToken)
+    [Arguments(nameof(WindowOpener<>.OpenSelectionAsync))]
+    [Arguments(nameof(WindowOpener<>.OpenActiveViewAsync))]
+    public async Task Open_ClosedDocument_RequestsLastContent(string methodName, CancellationToken cancellationToken)
     {
         // Arrange
         var document = OpenDocument();
-        var request = _opener.OpenActiveViewAsync();
+        _selection.Change(document, 201);
+        var request = methodName is nameof(WindowOpener<>.OpenSelectionAsync) ? _opener.OpenSelectionAsync() : _opener.OpenActiveViewAsync();
         await _revitThread.WaitForPostAsync(cancellationToken);
 
         // Act

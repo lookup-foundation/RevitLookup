@@ -90,7 +90,7 @@ internal sealed class MemberReader<TDocument>(IRevitObjects<TDocument> revitObje
                 continue;
             }
 
-            var source = registry.Resolve(objectId);
+            var source = batch.Resolve(objectId);
             if (source.Exception is { } exception)
             {
                 members.AddRange(paths?.Select(path => CreateUnknownMember(typeof(object), path[^1].ToString()) with { State = MemberState.Failed, Exception = exception.ToMemberException() }) ?? []);
@@ -122,7 +122,6 @@ internal sealed class MemberReader<TDocument>(IRevitObjects<TDocument> revitObje
             {
                 if (member.State is EngineState.Pending && !IsTimeOver())
                 {
-                    registry.EnsureExists(source);
                     composer.Evaluate(member);
                     isMemberRead = true;
                 }
@@ -138,7 +137,6 @@ internal sealed class MemberReader<TDocument>(IRevitObjects<TDocument> revitObje
                     continue;
                 }
 
-                registry.EnsureExists(source);
                 isMemberRead = true;
                 yield return ReadParameter(parameter, source, format, batch);
             }
@@ -157,14 +155,12 @@ internal sealed class MemberReader<TDocument>(IRevitObjects<TDocument> revitObje
                     continue;
                 }
 
-                registry.EnsureExists(source);
                 var parameterKey = PathStep.FindParameterKey(path);
                 var reader = new PathReader<TDocument>(revitObjects, elements, objectPaths, composer, members, parameterKey is null ? path : [..path.Take(path.Count - 2)]);
 
                 while (reader.ReadNext())
                 {
                     yield return null;
-                    registry.EnsureExists(source);
                 }
 
                 isMemberRead = true;
@@ -182,7 +178,6 @@ internal sealed class MemberReader<TDocument>(IRevitObjects<TDocument> revitObje
                     while (reader.ReadNext())
                     {
                         yield return null;
-                        registry.EnsureExists(source);
                     }
                 }
 
@@ -207,7 +202,7 @@ internal sealed class MemberReader<TDocument>(IRevitObjects<TDocument> revitObje
     /// <exception cref="ContractException">The object has no such member, the text of an argument is wrong, or Revit rolled back the transaction.</exception>
     public InspectedMember Evaluate(EvaluateMemberRequest request, ObjectBatch<TDocument> batch)
     {
-        var source = registry.Resolve(request.ObjectId);
+        var source = batch.Resolve(request.ObjectId);
         var format = new ValueFormat(request.MaxItemCount, request.MaxTextLength, request.Units);
         var members = new MemberList<TDocument>(composer, source);
         var member = members.Find(request.MemberName, request.ParameterTypes) ?? throw new ContractException(new NotFoundError { MissingPart = request.MemberName });

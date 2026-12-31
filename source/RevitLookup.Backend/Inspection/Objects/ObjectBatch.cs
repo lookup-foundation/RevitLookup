@@ -12,25 +12,109 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using RevitLookup.Contracts.Errors;
+
 namespace RevitLookup.Backend.Inspection.Objects;
 
 /// <summary>
-///     Represents the objects that one request opens.
+///     Represents the documents and the objects that one request reads, and the objects that it opens.
 /// </summary>
 /// <typeparam name="TDocument">The type of a document.</typeparam>
 /// <param name="registry">The registry that contains the objects.</param>
-internal sealed class ObjectBatch<TDocument>(ObjectRegistry<TDocument> registry) where TDocument : class
+/// <param name="documents">The documents of Revit.</param>
+/// <remarks>
+///     <para>Between two portions, the person can delete an object and close its document. <see cref="OpenObjects{TDocument}" /> calls <see cref="EnsureExists" /> before each step.</para>
+///     <para>Only the Revit thread calls the methods. Any thread can call <see cref="Release" />.</para>
+/// </remarks>
+internal sealed class ObjectBatch<TDocument>(ObjectRegistry<TDocument> registry, IRevitDocuments<TDocument> documents) where TDocument : class
 {
+    private readonly List<TDocument> _documents = [];
     private readonly Lock _lock = new();
     private readonly List<string> _objectIds = [];
     private bool _isReleased;
+    private InspectedSource<TDocument>? _source;
+
+    /// <summary>
+    ///     Finds an open object that the request reads.
+    /// </summary>
+    /// <param name="objectId">The identifier of the object.</param>
+    /// <returns>The object that Revit contains at this moment.</returns>
+    /// <exception cref="ContractException">The identifier isn't valid, the model doesn't contain the element, or the document is closed.</exception>
+    public InspectedSource<TDocument> Resolve(string objectId)
+    {
+        var source = registry.Resolve(objectId);
+        Use(source);
+
+        return source;
+    }
+
+    /// <summary>
+    ///     Finds an open document that the request reads.
+    /// </summary>
+    /// <param name="documentId">The identifier of the document, or <see langword="null" /> for the active document.</param>
+    /// <returns>The document.</returns>
+    /// <exception cref="ContractException">The document is closed.</exception>
+    public TDocument FindDocument(string? documentId)
+    {
+        var document = (documentId is null ? documents.ActiveDocument : documents.FindDocument(documentId)) ?? throw new ContractException(new DocumentClosedError());
+        Use(document);
+
+        return document;
+    }
+
+    /// <summary>
+    ///     Adds an object from another place than <see cref="Resolve" />.
+    /// </summary>
+    /// <param name="source">The object that the request reads until the next object.</param>
+    /// <exception cref="ContractException">The document of the object is closed, or Revit deleted the object.</exception>
+    public void Use(InspectedSource<TDocument> source)
+    {
+        if (source.Document is not null)
+        {
+            Use(source.Document);
+        }
+
+        registry.EnsureValid(source);
+        _source = source;
+    }
+
+    /// <summary>
+    ///     Adds a document from another place than <see cref="FindDocument" />.
+    /// </summary>
+    /// <param name="document">The document that the request reads until the last step.</param>
+    /// <exception cref="ContractException">The document is closed.</exception>
+    public void Use(TDocument document)
+    {
+        EnsureOpen(document);
+
+        if (!_documents.Contains(document))
+        {
+            _documents.Add(document);
+        }
+    }
+
+    /// <summary>
+    ///     Checks that Revit contains the documents and the object that the next step reads.
+    /// </summary>
+    /// <exception cref="ContractException">A document is closed, or Revit deleted the object.</exception>
+    public void EnsureExists()
+    {
+        foreach (var document in _documents)
+        {
+            EnsureOpen(document);
+        }
+
+        if (_source is not null)
+        {
+            registry.EnsureValid(_source);
+        }
+    }
 
     /// <summary>
     ///     Opens an object.
     /// </summary>
     /// <param name="source">The object.</param>
     /// <returns>The identifier of the object.</returns>
-    /// <remarks>Only the Revit thread calls the method.</remarks>
     public string Add(InspectedSource<TDocument> source)
     {
         var objectId = registry.Add(source);
@@ -60,6 +144,14 @@ internal sealed class ObjectBatch<TDocument>(ObjectRegistry<TDocument> registry)
         {
             _isReleased = true;
             registry.Release(_objectIds);
+        }
+    }
+
+    private void EnsureOpen(TDocument document)
+    {
+        if (!documents.IsOpen(document))
+        {
+            throw new ContractException(new DocumentClosedError());
         }
     }
 }
