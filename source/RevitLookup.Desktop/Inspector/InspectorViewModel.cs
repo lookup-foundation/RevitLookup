@@ -60,7 +60,6 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     private readonly SettingsFile<PinnedMembers> _pinnedMembers;
     private readonly RevitSession _session;
     private readonly MemberTimes _memberTimes;
-    private readonly SynchronizationContext _synchronizationContext = SynchronizationContext.Current ?? new SynchronizationContext();
     private readonly TerminalProgram _terminalProgram;
     private readonly TimeProvider _timeProvider;
 
@@ -982,11 +981,6 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
 
     private void OnSessionModelChanged(object? sender, EventArgs eventArgs)
     {
-        _synchronizationContext.Post(_ => MarkOutdated(), null);
-    }
-
-    private void MarkOutdated()
-    {
         foreach (var step in Path.Union(RequestedPath))
         {
             step.MarkOutdated();
@@ -995,18 +989,15 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
 
     private void OnSessionStateChanged(object? sender, EventArgs eventArgs)
     {
-        _synchronizationContext.Post(_ => Details.Call?.UpdateDocuments(), null);
+        Details.Call?.UpdateDocuments();
     }
 
     private void OnSessionUnitsChanged(object? sender, EventArgs eventArgs)
     {
-        _synchronizationContext.Post(_ =>
+        if (_unitSystem is UnitSystem.Project)
         {
-            if (_unitSystem is UnitSystem.Project)
-            {
-                ReadQuantities();
-            }
-        }, null);
+            ReadQuantities();
+        }
     }
 
     private void ReadQuantities()

@@ -17,6 +17,7 @@ using LookupFoundation.UI.Avalonia.Playground;
 using LookupFoundation.UI.Avalonia.Playground.ViewModels;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using RevitLookup.Desktop.About.Software;
 using RevitLookup.Playground.Gallery.Emulators;
 using RevitLookup.Playground.Gallery.ViewModels;
 using RevitLookup.Playground.Gallery.Views;
@@ -40,6 +41,7 @@ internal sealed partial class App : PlaygroundApplication
     {
         builder.Services.AddScoped<PlaygroundViewModel, GalleryViewModel>();
         builder.Services.AddEmulators();
+        builder.Services.AddSoftwareList();
         builder.Services.AddGalleryViews();
         builder.Services.AddGalleryViewModels();
     }

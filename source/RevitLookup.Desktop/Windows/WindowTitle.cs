@@ -27,7 +27,6 @@ internal sealed partial class WindowTitle : ObservableObject, IDisposable
 {
     private readonly WindowDocument _document;
     private readonly RevitSession _session;
-    private readonly SynchronizationContext _synchronizationContext = SynchronizationContext.Current ?? new SynchronizationContext();
     private InspectorStep? _step;
 
     /// <summary>
@@ -126,6 +125,6 @@ internal sealed partial class WindowTitle : ObservableObject, IDisposable
 
     private void OnSessionStateChanged(object? sender, EventArgs eventArgs)
     {
-        _synchronizationContext.Post(_ => Update(), null);
+        Update();
     }
 }

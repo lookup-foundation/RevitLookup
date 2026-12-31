@@ -34,7 +34,6 @@ internal sealed partial class WaitTime : ObservableObject, IDisposable
     private static readonly TimeSpan UpdateInterval = TimeSpan.FromSeconds(1);
 
     private readonly RevitSession _session;
-    private readonly SynchronizationContext _synchronizationContext = SynchronizationContext.Current ?? new SynchronizationContext();
     private readonly TimeProvider _timeProvider;
     private readonly ITimer _timer;
     private long? _startTimestamp;
@@ -43,12 +42,13 @@ internal sealed partial class WaitTime : ObservableObject, IDisposable
     ///     Initializes a new instance of the <see cref="WaitTime" /> class.
     /// </summary>
     /// <param name="session">The session with the state of Revit.</param>
+    /// <param name="synchronizationContext">The user interface thread, which receives the updates of the text from the thread of the timer.</param>
     /// <param name="timeProvider">The clock that measures the time.</param>
-    public WaitTime(RevitSession session, TimeProvider timeProvider)
+    public WaitTime(RevitSession session, SynchronizationContext synchronizationContext, TimeProvider timeProvider)
     {
         _session = session;
         _timeProvider = timeProvider;
-        _timer = timeProvider.CreateTimer(_ => _synchronizationContext.Post(_ => UpdateMessage(), null), null, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
+        _timer = timeProvider.CreateTimer(_ => synchronizationContext.Post(_ => UpdateMessage(), null), null, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
 
         UpdateStart();
         session.StateChanged += OnSessionStateChanged;
@@ -70,7 +70,7 @@ internal sealed partial class WaitTime : ObservableObject, IDisposable
 
     private void OnSessionStateChanged(object? sender, EventArgs eventArgs)
     {
-        _synchronizationContext.Post(_ => UpdateStart(), null);
+        UpdateStart();
     }
 
     private void UpdateStart()

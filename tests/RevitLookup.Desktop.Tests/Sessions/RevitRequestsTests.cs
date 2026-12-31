@@ -24,9 +24,9 @@ internal sealed class RevitRequestsTests
     public async Task SendAsync_ClosedConnectionAfterCancellation_IsCanceled()
     {
         // Arrange
-        var session = new RevitSession();
+        var session = new RevitSession(new ImmediateSynchronizationContext());
         session.Update(new SessionState { Documents = [], BackgroundColor = "#FFFFFF" });
-        using var requests = new RevitRequests(session, new SynchronizationContext());
+        using var requests = new RevitRequests(session);
         using var cancellation = new CancellationTokenSource();
         var response = new TaskCompletionSource<bool>();
         var request = requests.SendAsync(_ => response.Task, cancellation.Token);

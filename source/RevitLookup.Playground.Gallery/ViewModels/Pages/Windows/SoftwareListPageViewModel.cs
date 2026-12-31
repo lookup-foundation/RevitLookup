@@ -14,20 +14,19 @@
 
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using LookupFoundation.UI.Avalonia.Controls;
 using RevitLookup.Desktop.About.Software;
 
 namespace RevitLookup.Playground.Gallery.ViewModels.Pages.Windows;
 
 /// <summary>
-///     Represents the page of <see cref="SoftwareListView" />.
+///     Represents the page of <see cref="SoftwareListDialog" />.
 /// </summary>
-/// <param name="dialogService">The dialogs of the gallery.</param>
-internal sealed partial class SoftwareListPageViewModel(IContentDialogService dialogService) : ObservableObject
+/// <param name="dialog">The dialog with the third-party software.</param>
+internal sealed partial class SoftwareListPageViewModel(SoftwareListDialog dialog) : ObservableObject
 {
     [RelayCommand]
     private Task ShowAsync()
     {
-        return dialogService.ShowAsync(SoftwareListView.CreateDialog());
+        return dialog.ShowAsync();
     }
 }

@@ -27,6 +27,15 @@ namespace RevitLookup.Desktop.Settings.CommandLine;
 internal sealed partial class Terminal(TerminalFolders folders, Action<ProcessStartInfo> start, ILogger<Terminal> logger)
 {
     /// <summary>
+    ///     Initializes a new instance of the <see cref="Terminal" /> class that starts the programs of the computer.
+    /// </summary>
+    /// <param name="folders">The folders in which the terminal finds programs.</param>
+    /// <param name="logger">The logger of the failures.</param>
+    public Terminal(TerminalFolders folders, ILogger<Terminal> logger) : this(folders, static program => Process.Start(program)?.Dispose(), logger)
+    {
+    }
+
+    /// <summary>
     ///     Opens Windows Terminal, or Windows PowerShell on a computer without it.
     /// </summary>
     /// <exception cref="Win32Exception">Windows rejects the start of both programs.</exception>

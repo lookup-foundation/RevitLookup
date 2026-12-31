@@ -12,7 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-namespace RevitLookup.Desktop.Tests.About.Updates;
+namespace RevitLookup.Desktop.Testing.Headless;
 
 /// <summary>
 ///     Runs a posted call on the thread of the caller.

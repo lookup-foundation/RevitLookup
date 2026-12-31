@@ -24,7 +24,6 @@ namespace RevitLookup.Desktop.Sessions;
 internal sealed class RevitRequests : IDisposable
 {
     private readonly RevitSession _session;
-    private readonly SynchronizationContext _synchronizationContext;
     private TaskCompletionSource _availability = new();
     private int _pendingCount;
     private int _timedOutCount;
@@ -33,11 +32,9 @@ internal sealed class RevitRequests : IDisposable
     ///     Initializes a new instance of the <see cref="RevitRequests" /> class.
     /// </summary>
     /// <param name="session">The session with the state of Revit.</param>
-    /// <param name="synchronizationContext">The user interface thread.</param>
-    public RevitRequests(RevitSession session, SynchronizationContext synchronizationContext)
+    public RevitRequests(RevitSession session)
     {
         _session = session;
-        _synchronizationContext = synchronizationContext;
         session.StateChanged += OnSessionStateChanged;
     }
 
@@ -129,11 +126,6 @@ internal sealed class RevitRequests : IDisposable
     }
 
     private void OnSessionStateChanged(object? sender, EventArgs eventArgs)
-    {
-        _synchronizationContext.Post(_ => UpdateAvailability(), null);
-    }
-
-    private void UpdateAvailability()
     {
         if (_session.State.WaitReason is null)
         {

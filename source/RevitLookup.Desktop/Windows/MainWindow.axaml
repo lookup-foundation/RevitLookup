@@ -184,9 +184,7 @@
                         BorderThickness="1"
                         ClipToBounds="True"
                         CornerRadius="{DynamicResource OverlayCornerRadius}"
-                        IsVisible="{Binding IsOpen}">
-                        <bottomPanel:BottomPanelView />
-                    </Border>
+                        IsVisible="{Binding IsOpen}" />
                 </Grid>
                 <windows:StatusBarView Grid.Row="1" Height="{StaticResource StatusBarHeight}" IsVisible="{Binding IsAvailable}" />
             </Grid>

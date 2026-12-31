@@ -16,6 +16,8 @@
 using RevitLookup.Contracts.Selection;
 using RevitLookup.Contracts.Sessions;
 using RevitLookup.Desktop.Sessions;
+using TUnit.Assertions.Enums;
+using TUnit.Core.Executors;
 
 namespace RevitLookup.Desktop.Tests.Sessions;
 
@@ -24,7 +26,7 @@ internal sealed class RevitSessionTests
     private const string FirstDocumentId = "d:1";
     private const string SecondDocumentId = "d:2";
 
-    private readonly RevitSession _session = new();
+    private readonly RevitSession _session = new(new ImmediateSynchronizationContext());
 
     [Test]
     public async Task IsClosed_DocumentDisappearsFromState_ReturnsTrue()
@@ -101,6 +103,63 @@ internal sealed class RevitSessionTests
         await Assert.That(_session.GetSelection(FirstDocumentId)).IsEmpty();
     }
 
+    [Test]
+    [TestExecutor<SeparateThreadTestExecutor>]
+    public async Task Update_NotificationsFromOtherThread_RaisesEachEventInOrderWithItsState()
+    {
+        // Arrange
+        var session = new RevitSession(SynchronizationContext.Current!);
+        var threadId = Environment.CurrentManagedThreadId;
+        var events = new List<string>();
+        session.StateChanged += (_, _) => AddEvent($"{session.State.Documents.Count} documents");
+        session.SelectionChanged += (_, documentId) => AddEvent($"selection {session.GetSelection(documentId)[0]}");
+        session.ModelChanged += (_, _) => AddEvent("model");
+        session.UnitsChanged += (_, _) => AddEvent("units");
+
+        // Act
+        await Task.Run(() =>
+        {
+            session.Update(CreateState(FirstDocumentId));
+            session.Update(new SelectionState { DocumentId = FirstDocumentId, ObjectIds = ["o:1"] });
+            session.Update(new SelectionState { DocumentId = FirstDocumentId, ObjectIds = ["o:2"] });
+            session.ReportModelChange();
+            session.ReportUnitsChange();
+            session.Update(CreateState(FirstDocumentId, SecondDocumentId));
+            session.Update(CreateState());
+        });
+        // An ended task continues the test before the posted events
+        await Task.Yield();
+
+        // Assert
+        await Assert.That(events).IsEquivalentTo(["1 documents", "selection o:1", "selection o:2", "model", "units", "2 documents", "0 documents"], CollectionOrdering.Matching);
+
+        void AddEvent(string text) => events.Add(Environment.CurrentManagedThreadId == threadId ? text : "other thread");
+    }
+
+    [Test]
+    [TestExecutor<SeparateThreadTestExecutor>]
+    public async Task RequestWindow_StateWaitsForUserInterfaceThread_ArrivesAfterState()
+    {
+        // Arrange
+        var session = new RevitSession(SynchronizationContext.Current!);
+        var request = new WindowRequest { DocumentId = FirstDocumentId, ObjectIds = [] };
+
+        // Act
+        Task.Run(() =>
+        {
+            session.Update(CreateState(FirstDocumentId));
+            session.RequestWindow(request);
+        }).GetAwaiter().GetResult();
+        var isRequestEarly = session.WindowRequests.TryRead(out _);
+        await Task.Yield();
+
+        // Assert
+        await Assert.That(isRequestEarly).IsFalse();
+        await Assert.That(session.State.Documents[0].Id).IsEqualTo(FirstDocumentId);
+        await Assert.That(session.WindowRequests.TryRead(out var receivedRequest)).IsTrue();
+        await Assert.That(receivedRequest).IsEqualTo(request);
+    }
+
     private void Initialize(params string[] documentIds)
     {
         _session.Initialize(new InitializeResult
@@ -117,7 +176,12 @@ internal sealed class RevitSessionTests
 
     private void Update(params string[] documentIds)
     {
-        _session.Update(new SessionState { Documents = CreateDocuments(documentIds), BackgroundColor = "#FFFFFF" });
+        _session.Update(CreateState(documentIds));
+    }
+
+    private static SessionState CreateState(params string[] documentIds)
+    {
+        return new SessionState { Documents = CreateDocuments(documentIds), BackgroundColor = "#FFFFFF" };
     }
 
     private static OpenDocument[] CreateDocuments(string[] documentIds)

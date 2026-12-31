@@ -12,6 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using Microsoft.Extensions.Options;
 using RevitLookup.Desktop.Settings.CommandLine;
 using RevitLookup.ServiceDefaults.Folders;
 using TUnit.Assertions.Enums;
@@ -50,10 +51,10 @@ internal sealed class LauncherFoldersTests
 
     [Test]
     [RunOn(OS.Windows)]
-    public async Task Create_Release_ReturnsFoldersOfInstaller()
+    public async Task Paths_Release_ReturnsFoldersOfInstaller()
     {
         // Act
-        var folders = LauncherFolders.Create(new ProductFolderOptions());
+        var folders = new LauncherFolders(Options.Create(new ProductFolderOptions()));
 
         // Assert
         await Assert.That(folders.Paths).IsEquivalentTo(

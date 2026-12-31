@@ -26,6 +26,7 @@ using ProMarkdown.Controls;
 using RevitLookup.Contracts.Updates;
 using RevitLookup.Desktop.About;
 using RevitLookup.Desktop.About.Releases;
+using RevitLookup.Desktop.About.Software;
 using RevitLookup.Desktop.Sections;
 using RevitLookup.Desktop.Tests.Inspector;
 using RevitLookup.Desktop.Tests.Menus;
@@ -451,11 +452,13 @@ internal sealed class AboutViewTests : IDisposable
         // Act
         Click(window, "SoftwareButton");
         var dialogs = window.FindVisible<ContentDialog>().ToArray();
+        var software = window.FindVisible<SoftwareListView>().Single().FindVisible<HyperlinkButton>().Select(static link => link.Content).ToArray();
         window.FindVisible<Button>().Single(static button => button.Name is "PART_CloseButton").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         ConnectedDesktop.Settle();
 
         // Assert
         await Assert.That(dialogs).HasSingleItem();
+        await Assert.That(software).Contains("Avalonia");
         await Assert.That(window.FindVisible<ContentDialog>()).IsEmpty();
     }
 

@@ -15,6 +15,7 @@
 using System.ComponentModel;
 using Avalonia.Controls;
 using CommunityToolkit.Mvvm.ComponentModel;
+using LookupFoundation.UI.Avalonia.Navigation;
 using RevitLookup.Desktop.Events;
 using RevitLookup.Desktop.Profiler;
 
@@ -26,14 +27,25 @@ namespace RevitLookup.Desktop.Windows.BottomPanel;
 /// <remarks>The profiler of each section has a separate view, therefore its table has the same position after the return to the section.</remarks>
 internal sealed partial class BottomPanelView : UserControl
 {
+    private readonly INavigationPageFactory? _viewFactory;
     private BottomPanelViewModel? _viewModel;
 
     /// <summary>
     ///     Initializes a new instance of the <see cref="BottomPanelView" /> class.
     /// </summary>
+    [UsedImplicitly(Reason = "Avalonia previewer")]
     public BottomPanelView()
     {
         InitializeComponent();
+    }
+
+    /// <summary>
+    ///     Initializes a new instance of the <see cref="BottomPanelView" /> class.
+    /// </summary>
+    /// <param name="viewFactory">The factory of the views of the tabs.</param>
+    public BottomPanelView(INavigationPageFactory viewFactory) : this()
+    {
+        _viewFactory = viewFactory;
     }
 
     /// <inheritdoc />
@@ -57,7 +69,9 @@ internal sealed partial class BottomPanelView : UserControl
 
         if (content is not null && !Views.Children.Any(view => view.DataContext == content))
         {
-            Views.Children.Add(content is EventsViewModel ? new EventsView { DataContext = content } : new ProfilerView { DataContext = content });
+            var view = _viewFactory!.Create(content is EventsViewModel ? typeof(EventsView) : typeof(ProfilerView));
+            view.DataContext = content;
+            Views.Children.Add(view);
         }
 
         foreach (var view in Views.Children)

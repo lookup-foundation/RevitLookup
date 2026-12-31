@@ -12,11 +12,8 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using System.Diagnostics;
 using System.Text.Json.Serialization.Metadata;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
 using RevitLookup.Desktop.Sections;
 using RevitLookup.Desktop.Sessions;
 using RevitLookup.Desktop.Settings.CommandLine;
@@ -25,7 +22,6 @@ using RevitLookup.Desktop.Settings.Geometry;
 using RevitLookup.Desktop.Settings.Mcp;
 using RevitLookup.Desktop.Settings.Mcp.Clients;
 using RevitLookup.Desktop.Settings.Shortcuts;
-using RevitLookup.ServiceDefaults.Folders;
 
 namespace RevitLookup.Desktop.Settings;
 
@@ -61,10 +57,10 @@ internal static class SettingsRegistration
             services.AddSingleton<McpServerSettingsFile>();
             services.AddScoped<SettingsPageViewModel, McpPageViewModel>();
 
-            services.AddSingleton(static provider => LauncherFolders.Create(provider.GetRequiredService<IOptions<ProductFolderOptions>>().Value));
+            services.AddSingleton<LauncherFolders>();
             services.AddSingleton(TerminalFolders.CurrentUser);
             services.AddSingleton<TerminalProgram>();
-            services.AddSingleton(static provider => new Terminal(provider.GetRequiredService<TerminalFolders>(), static program => Process.Start(program)?.Dispose(), provider.GetRequiredService<ILogger<Terminal>>()));
+            services.AddSingleton<Terminal>();
             services.AddScoped<SettingsPageViewModel, CommandLinePageViewModel>();
 
             services.AddScoped<SettingsPageViewModel, ShortcutsPageViewModel>();

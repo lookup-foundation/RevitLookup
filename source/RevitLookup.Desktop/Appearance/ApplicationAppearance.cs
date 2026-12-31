@@ -119,6 +119,6 @@ internal sealed class ApplicationAppearance(SettingsFile<GeneralSettings> settin
 
     private void OnSessionStateChanged(object? sender, EventArgs eventArgs)
     {
-        Dispatcher.UIThread.Post(Apply);
+        Apply();
     }
 }

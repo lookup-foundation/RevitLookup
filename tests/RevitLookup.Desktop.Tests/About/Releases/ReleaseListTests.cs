@@ -17,6 +17,7 @@ using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.Media;
+using Avalonia.Threading;
 using Avalonia.VisualTree;
 using LookupFoundation.UI.Avalonia.Controls;
 using LookupFoundation.UI.Avalonia.Markdown;
@@ -27,6 +28,7 @@ using RevitLookup.Contracts.Sessions;
 using RevitLookup.Contracts.Updates;
 using RevitLookup.Desktop.About;
 using RevitLookup.Desktop.About.Releases;
+using RevitLookup.Desktop.About.Software;
 using RevitLookup.Desktop.About.Updates;
 using RevitLookup.Desktop.Inspector;
 using RevitLookup.Desktop.Sessions;
@@ -171,13 +173,14 @@ internal sealed class ReleaseListTests
 
         private OpenList(FakeUpdates updates, UpdateMonitor monitor)
         {
-            var session = new RevitSession();
+            var synchronizationContext = SynchronizationContext.Current!;
+            var session = new RevitSession(synchronizationContext);
             session.Initialize(new InitializeResult { ProtocolVersion = "1.0", ProductVersion = "1.1.0", RevitVersion = "2027", Language = "en-US", Capabilities = [], Documents = [], BackgroundColor = "#FFFFFF" }, processId: null);
 
             _updates = updates;
-            _update = new UpdateViewModel(monitor, session, _timeProvider);
+            _update = new UpdateViewModel(monitor, session, synchronizationContext, _timeProvider);
             About = new AboutViewModel(session, _update, Options.Create(new ProductFolderOptions { RoamingDataPath = "Roaming", LocalDataPath = "Local" }));
-            Window = new Window { FontFamily = new FontFamily("fonts:Inter#Inter"), Content = new AboutView(About, new ContentDialogService()), Width = 1000, Height = 900 };
+            Window = new Window { FontFamily = new FontFamily("fonts:Inter#Inter"), Content = new AboutView(About, new SoftwareListDialog(new SoftwareListViewModel(), new ContentDialogService())), Width = 1000, Height = 900 };
         }
 
         public AboutViewModel About { get; }
@@ -192,9 +195,10 @@ internal sealed class ReleaseListTests
         {
             var updates = new FakeUpdates();
             updates.Report(new UpdateState { Stage = UpdateStage.Latest, Releases = releases });
-            var monitor = new UpdateMonitor(updates, NullLogger<UpdateMonitor>.Instance);
+            var monitor = new UpdateMonitor(updates, SynchronizationContext.Current!, NullLogger<UpdateMonitor>.Instance);
             await monitor.StartAsync(cancellationToken);
             await monitor.ExecuteTask!;
+            Dispatcher.UIThread.RunJobs();
 
             var list = new OpenList(updates, monitor);
             list.Window.Show();

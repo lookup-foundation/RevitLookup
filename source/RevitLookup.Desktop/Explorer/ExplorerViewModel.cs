@@ -63,7 +63,6 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     private readonly Section _section;
     private readonly ISelection _selection;
     private readonly RevitSession _session;
-    private readonly SynchronizationContext _synchronizationContext = SynchronizationContext.Current ?? new SynchronizationContext();
     private readonly TerminalProgram _terminalProgram;
     private readonly TimeProvider _timeProvider;
     private readonly TreeUpdates _updates;
@@ -1848,18 +1847,15 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
 
     private void OnSessionStateChanged(object? sender, EventArgs eventArgs)
     {
-        _synchronizationContext.Post(_ => UpdateDocuments(), null);
+        UpdateDocuments();
     }
 
     private void OnSessionSelectionChanged(object? sender, string documentId)
     {
-        _synchronizationContext.Post(_ =>
+        if (documentId == _document.Id)
         {
-            if (documentId == _document.Id)
-            {
-                FollowRevit();
-            }
-        }, null);
+            FollowRevit();
+        }
     }
 
     private void OnDocumentPropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)
@@ -1886,7 +1882,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
 
     private void OnSessionModelChanged(object? sender, EventArgs eventArgs)
     {
-        _synchronizationContext.Post(_ => _updates.Report(), null);
+        _updates.Report();
     }
 
     private void UpdateDocuments()

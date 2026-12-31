@@ -22,16 +22,16 @@ namespace RevitLookup.Desktop.About.Updates;
 ///     Represents the update of RevitLookup for all windows of the process.
 /// </summary>
 /// <param name="updates">The contract of the add-in.</param>
+/// <param name="synchronizationContext">The user interface thread, which receives the state from the thread of the connection.</param>
 /// <param name="logger">The logger of the failed requests.</param>
-internal sealed partial class UpdateMonitor(IUpdates updates, ILogger<UpdateMonitor> logger) : BackgroundService
+/// <remarks>The state changes on the user interface thread.</remarks>
+internal sealed partial class UpdateMonitor(IUpdates updates, SynchronizationContext synchronizationContext, ILogger<UpdateMonitor> logger) : BackgroundService
 {
-    private readonly Lock _lock = new();
     private bool _hasState;
 
     /// <summary>
     ///     An event that is raised when <see cref="State" /> changes.
     /// </summary>
-    /// <remarks>The thread of the connection raises the event.</remarks>
     public event EventHandler? StateChanged;
 
     /// <summary>
@@ -104,7 +104,11 @@ internal sealed partial class UpdateMonitor(IUpdates updates, ILogger<UpdateMoni
     /// <inheritdoc />
     protected override Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        return SendAsync(async cancellationToken => Update(await updates.GetStateAsync(cancellationToken), isFirst: true), stoppingToken);
+        return SendAsync(async cancellationToken =>
+        {
+            var state = await updates.GetStateAsync(cancellationToken);
+            synchronizationContext.Post(_ => Initialize(state), null);
+        }, stoppingToken);
     }
 
     private async Task SendAsync(Func<CancellationToken, Task> send, CancellationToken cancellationToken)
@@ -125,35 +129,35 @@ internal sealed partial class UpdateMonitor(IUpdates updates, ILogger<UpdateMoni
     private void ReportFailure(Exception exception)
     {
         LogRequestFailed(exception);
-        Update(State with { Stage = UpdateStage.Failed, Failure = new UpdateFailure { Step = UpdateStep.Check, Cause = UpdateFailureCause.BackgroundProcess, CanRetry = true } });
+        synchronizationContext.Post(_ => Update(State with { Stage = UpdateStage.Failed, Failure = new UpdateFailure { Step = UpdateStep.Check, Cause = UpdateFailureCause.BackgroundProcess, CanRetry = true } }), null);
     }
 
-    private void Update(UpdateState state, bool isFirst = false)
+    private void Initialize(UpdateState state)
     {
-        lock (_lock)
+        // An event before the first response is newer than this response
+        if (!_hasState)
         {
-            // An event that arrived before the first response is newer
-            if (isFirst && _hasState)
-            {
-                return;
-            }
-
-            _hasState = true;
-            State = state;
-            OfferedRelease = state switch
-            {
-                { Stage: UpdateStage.Checking } => OfferedRelease,
-                { Stage: UpdateStage.Available or UpdateStage.Ready } or { Failure.Step: UpdateStep.Download or UpdateStep.Installation } => state.Release,
-                _ => null
-            };
+            Update(state);
         }
+    }
+
+    private void Update(UpdateState state)
+    {
+        _hasState = true;
+        State = state;
+        OfferedRelease = state switch
+        {
+            { Stage: UpdateStage.Checking } => OfferedRelease,
+            { Stage: UpdateStage.Available or UpdateStage.Ready } or { Failure.Step: UpdateStep.Download or UpdateStep.Installation } => state.Release,
+            _ => null
+        };
 
         StateChanged?.Invoke(this, EventArgs.Empty);
     }
 
     private void OnUpdatesStateChanged(object? sender, UpdateState state)
     {
-        Update(state);
+        synchronizationContext.Post(_ => Update(state), null);
     }
 
     [LoggerMessage(LogLevel.Warning, "A request for the update of RevitLookup failed")]

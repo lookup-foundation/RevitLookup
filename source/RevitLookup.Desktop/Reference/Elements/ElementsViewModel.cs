@@ -38,7 +38,6 @@ internal sealed partial class ElementsViewModel : ObservableObject, IDisposable
     private readonly RevitRequests _requests;
     private readonly ISearch _search;
     private readonly RevitSession _session;
-    private readonly SynchronizationContext _synchronizationContext = SynchronizationContext.Current ?? new SynchronizationContext();
     private readonly TimeProvider _timeProvider;
     private IReadOnlyList<string> _documentIds;
 
@@ -312,12 +311,12 @@ internal sealed partial class ElementsViewModel : ObservableObject, IDisposable
 
     private void OnSessionModelChanged(object? sender, EventArgs eventArgs)
     {
-        _synchronizationContext.Post(_ => _counts.Clear(), null);
+        _counts.Clear();
     }
 
     private void OnSessionStateChanged(object? sender, EventArgs eventArgs)
     {
-        _synchronizationContext.Post(_ => UpdateDocuments(), null);
+        UpdateDocuments();
     }
 
     [LoggerMessage(LogLevel.Warning, "The search for the elements of an identifier failed")]

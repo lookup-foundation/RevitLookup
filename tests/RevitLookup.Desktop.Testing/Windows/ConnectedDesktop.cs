@@ -79,6 +79,9 @@ internal sealed class ConnectedDesktop : IDisposable
         builder.Services.Replace(ServiceDescriptor.Singleton(new LauncherFolders([LauncherPath])));
         builder.Services.Replace(ServiceDescriptor.Singleton(new TerminalFolders(() => [TerminalPath])));
 
+        // The product starts the host in a job with the default priority, and a test runs with a higher one
+        builder.Services.Replace(ServiceDescriptor.Singleton<SynchronizationContext>(new AvaloniaSynchronizationContext(DispatcherPriority.Default)));
+
         DirectRequests.Current = isDirect ? new DirectRequests(Addin, timeProvider) : null;
         if (DirectRequests.Current is { } requests)
         {
@@ -328,8 +331,19 @@ internal sealed class ConnectedDesktop : IDisposable
     /// <remarks>The test must start the window process with a <see cref="FakeTimeProvider" />.</remarks>
     public async Task ReportWaitAsync(CancellationToken cancellationToken)
     {
-        await Polling.WaitUntilAsync(() => Addin.IsWaiting(requestCount: 1), cancellationToken);
-        ((FakeTimeProvider)_timeProvider).Advance(RevitQueue.WaitNoticeTime);
+        var queue = Addin.Services.GetRequiredService<RevitQueue>();
+
+        await Polling.WaitUntilAsync(() =>
+        {
+            // The window can cancel the waiting request during the advance. The time of the next request starts after it
+            if (queue.WaitReason is null && Addin.IsWaiting(requestCount: 1))
+            {
+                ((FakeTimeProvider)_timeProvider).Advance(RevitQueue.WaitNoticeTime);
+            }
+
+            return queue.WaitReason is not null;
+        }, cancellationToken);
+
         await Polling.WaitUntilAsync(() => GetService<RevitSession>().State.WaitReason is not null, cancellationToken);
         Settle();
     }
@@ -416,9 +430,10 @@ internal sealed class ConnectedDesktop : IDisposable
     /// <summary>
     ///     Closes the connection as Revit does at its end.
     /// </summary>
+    /// <remarks>The window sends no request until the connection ends.</remarks>
     public void CloseRevit()
     {
-        Requests!.Dispose();
+        Task.Run(CloseStreamAsync).GetAwaiter().GetResult();
     }
 
     /// <summary>
@@ -471,8 +486,27 @@ internal sealed class ConnectedDesktop : IDisposable
         }
 
         // StreamJsonRpc ends the pending requests during its disposal only on a thread without a synchronization context
-        Task.Run(() => _host.StopAsync()).GetAwaiter().GetResult();
+        Task.Run(StopConnectionAsync).GetAwaiter().GetResult();
         Dispatcher.UIThread.RunJobs();
+    }
+
+    private async Task CloseStreamAsync()
+    {
+        await SendLastRequestAsync();
+        await Requests!.DisposeAsync();
+        await GetService<AddinConnection>().Client.Completion;
+    }
+
+    private async Task StopConnectionAsync()
+    {
+        await SendLastRequestAsync().ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+        await _host.StopAsync();
+    }
+
+    private async Task SendLastRequestAsync()
+    {
+        // StreamJsonRpc forgets the failed task of a request that waits for its transmission at the end of the connection: https://github.com/microsoft/vs-streamjsonrpc/issues/1613. After the response to the last request none of them waits
+        await GetService<AddinConnection>().Client.Inspection.ReleaseAsync(new ReleaseObjectsRequest { ObjectIds = [] }, CancellationToken.None);
     }
 
     private async Task WaitForStateAsync(Func<SessionState, bool> condition, CancellationToken cancellationToken)

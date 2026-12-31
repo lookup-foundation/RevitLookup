@@ -329,7 +329,7 @@ internal sealed partial class WindowService(
 
     private void OnSessionStateChanged(object? sender, EventArgs eventArgs)
     {
-        Dispatcher.UIThread.Post(UpdateDocuments);
+        UpdateDocuments();
     }
 
     private void OnPinnedViewModelPropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)

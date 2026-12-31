@@ -171,9 +171,11 @@ internal sealed class EmulatedAddin : IDisposable
     /// <returns><see langword="true" /> if Revit sends no response before the clock advances or a person closes the dialog; otherwise, <see langword="false" />.</returns>
     public bool IsWaiting(int requestCount)
     {
+        // The state is read before the number, because a request can end before the dialog opens
+        var isBlocked = _thread.IsWaiting;
         var queuedCount = _queue.RequestCount;
 
-        return queuedCount >= requestCount && (queuedCount is 0 || _thread.IsWaiting);
+        return queuedCount >= requestCount && (queuedCount is 0 || isBlocked);
     }
 
     /// <summary>
