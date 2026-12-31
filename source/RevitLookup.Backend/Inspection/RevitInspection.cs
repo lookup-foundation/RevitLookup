@@ -28,41 +28,27 @@ namespace RevitLookup.Backend.Inspection;
 ///     Represents the objects that one client reads.
 /// </summary>
 /// <typeparam name="TDocument">The type of a document.</typeparam>
-internal sealed class RevitInspection<TDocument> : IInspection, IDisposable where TDocument : class
+/// <param name="objects">The open objects of the client.</param>
+/// <param name="memberReader">The reader of the members.</param>
+internal sealed class RevitInspection<TDocument>(OpenObjects<TDocument> objects, MemberReader<TDocument> memberReader) : IInspection where TDocument : class
 {
-    private readonly MemberReader<TDocument> _memberReader;
-    private readonly IRevitModel<TDocument> _model;
-    private readonly OpenObjects<TDocument> _objects;
-
-    /// <summary>
-    ///     Initializes a new instance of the <see cref="RevitInspection{TDocument}" /> class.
-    /// </summary>
-    /// <param name="objects">The open objects of the client. The inspection disposes them.</param>
-    /// <param name="timeProvider">The clock of the time limits.</param>
-    public RevitInspection(OpenObjects<TDocument> objects, TimeProvider timeProvider)
-    {
-        _objects = objects;
-        _model = objects.Model;
-        _memberReader = new MemberReader<TDocument>(objects.Model, objects.Composer, objects.Registry, objects.Catalog, timeProvider);
-    }
-
     /// <inheritdoc />
     public Task<InspectedObject> OpenAsync(OpenObjectRequest request, CancellationToken cancellationToken)
     {
-        return _objects.RunAsync(batch => Open(request, batch), cancellationToken);
+        return objects.RunAsync(batch => Open(request, batch), cancellationToken);
     }
 
     /// <inheritdoc />
     public Task<DescribeObjectsResult> DescribeAsync(DescribeObjectsRequest request, CancellationToken cancellationToken)
     {
-        return _objects.RunAsync(request.ObjectIds, _ => Describe(request), cancellationToken);
+        return objects.RunAsync(request.ObjectIds, _ => Describe(request), cancellationToken);
     }
 
     /// <inheritdoc />
     /// <remarks>The result contains no deleted elements.</remarks>
     public Task<GetItemsResult> GetItemsAsync(GetItemsRequest request, CancellationToken cancellationToken)
     {
-        return _objects.RunAsync([request.ObjectId], batch => GetItems(request, batch), cancellationToken);
+        return objects.RunAsync([request.ObjectId], batch => GetItems(request, batch), cancellationToken);
     }
 
     /// <inheritdoc />
@@ -80,8 +66,8 @@ internal sealed class RevitInspection<TDocument> : IInspection, IDisposable wher
             ObjectId = request.ObjectId,
             Members =
             [
-                .._objects.Catalog.GetMembers(_objects.Registry.GetObjectType(request.ObjectId), request.Filter),
-                .._objects.Registry.GetParameters(request.ObjectId)
+                ..objects.Catalog.GetMembers(objects.Registry.GetObjectType(request.ObjectId), request.Filter),
+                ..objects.Registry.GetParameters(request.ObjectId)
             ]
         });
     }
@@ -89,82 +75,75 @@ internal sealed class RevitInspection<TDocument> : IInspection, IDisposable wher
     /// <inheritdoc />
     public Task<ReadMembersResult> ReadMembersAsync(ReadMembersRequest request, CancellationToken cancellationToken)
     {
-        return _objects.RunAsync(request.ObjectIds, batch => _memberReader.Read(request, batch), cancellationToken);
+        return objects.RunAsync(request.ObjectIds, batch => memberReader.Read(request, batch), cancellationToken);
     }
 
     /// <inheritdoc />
     public Task<InspectedMember> EvaluateAsync(EvaluateMemberRequest request, CancellationToken cancellationToken)
     {
-        return _objects.RunAsync([request.ObjectId], batch => Evaluate(request, batch), cancellationToken);
+        return objects.RunAsync([request.ObjectId], batch => Evaluate(request, batch), cancellationToken);
     }
 
     /// <inheritdoc />
     public Task<ObjectPreview> GetPreviewAsync(GetPreviewRequest request, CancellationToken cancellationToken)
     {
-        return _objects.RunAsync([request.ObjectId], _ => GetPreview(request), cancellationToken);
+        return objects.RunAsync([request.ObjectId], _ => GetPreview(request), cancellationToken);
     }
 
     /// <inheritdoc />
     public Task<ConvertNumberResult> ConvertAsync(ConvertNumberRequest request, CancellationToken cancellationToken)
     {
-        return _objects.RunAsync([request.ObjectId], _ => Convert(request), cancellationToken);
+        return objects.RunAsync([request.ObjectId], _ => Convert(request), cancellationToken);
     }
 
     /// <inheritdoc />
     public Task ReleaseAsync(ReleaseObjectsRequest request, CancellationToken cancellationToken)
     {
-        _objects.Registry.Release(request.ObjectIds);
+        objects.Registry.Release(request.ObjectIds);
 
         return Task.CompletedTask;
     }
 
-    /// <inheritdoc />
-    /// <remarks>The inspection releases every object.</remarks>
-    public void Dispose()
-    {
-        _objects.Dispose();
-    }
-
     private IEnumerable<InspectedObject?> Open(OpenObjectRequest request, ObjectBatch<TDocument> batch)
     {
-        foreach (var foundSource in _objects.Find(request.Path, request.DocumentId))
+        foreach (var foundSource in objects.Find(request.Path, request.DocumentId))
         {
             // The first request of the items returns the ones that the description counts
-            var source = foundSource is null ? null : _objects.Converter.StoreItems(foundSource);
+            var source = foundSource is null ? null : objects.Converter.StoreItems(foundSource);
             yield return source is null ? null : DescribeSelectedObject(batch.Add(source), source, request.Units);
         }
     }
 
     private IEnumerable<DescribeObjectsResult?> Describe(DescribeObjectsRequest request)
     {
-        var objects = new List<InspectedObject>(request.ObjectIds.Count);
+        var descriptions = new List<InspectedObject>(request.ObjectIds.Count);
 
         foreach (var objectId in request.ObjectIds)
         {
-            var source = _objects.Registry.Resolve(objectId);
+            var source = objects.Registry.Resolve(objectId);
 
             // A person selects one object, and a list describes several ones
-            objects.Add(request.ObjectIds.Count == 1 ? DescribeSelectedObject(objectId, source, request.Units) : _objects.DescribeValue(objectId, source, request.Units));
+            descriptions.Add(request.ObjectIds.Count == 1 ? DescribeSelectedObject(objectId, source, request.Units) : objects.DescribeValue(objectId, source, request.Units));
             yield return null;
         }
 
-        yield return new DescribeObjectsResult { Objects = objects };
+        yield return new DescribeObjectsResult { Objects = descriptions };
     }
 
     private IEnumerable<GetItemsResult?> GetItems(GetItemsRequest request, ObjectBatch<TDocument> batch)
     {
-        var source = _objects.Registry.Resolve(request.ObjectId);
+        var source = objects.Registry.Resolve(request.ObjectId);
 
         // A change of the model between two portions invalidates an open enumerator
-        var items = _objects.Converter.GetItems(source).ToList();
-        _objects.Registry.ReleaseItems(request.ObjectId);
+        var items = objects.Converter.GetItems(source).ToList();
+        objects.Registry.ReleaseItems(request.ObjectId);
         var objectIds = new List<string>(items.Count);
 
-        foreach (var item in _objects.CreateItems(items, source))
+        foreach (var item in objects.CreateItems(items, source))
         {
-            _model.EnsureExists(source);
+            objects.Model.EnsureExists(source);
 
-            if (_model.IsValid(item.Value))
+            if (objects.Model.IsValid(item.Value))
             {
                 objectIds.Add(batch.Add(item));
             }
@@ -179,31 +158,31 @@ internal sealed class RevitInspection<TDocument> : IInspection, IDisposable wher
 
     private IEnumerable<InspectedMember?> Evaluate(EvaluateMemberRequest request, ObjectBatch<TDocument> batch)
     {
-        yield return _memberReader.Evaluate(request, batch);
+        yield return memberReader.Evaluate(request, batch);
     }
 
     private IEnumerable<ObjectPreview?> GetPreview(GetPreviewRequest request)
     {
-        var source = _objects.Registry.Resolve(request.ObjectId);
-        var descriptor = _objects.Composer.ReadObject(source.Value, source.Document).Descriptor;
+        var source = objects.Registry.Resolve(request.ObjectId);
+        var descriptor = objects.Composer.ReadObject(source.Value, source.Document).Descriptor;
 
-        yield return _model.ReadPreview(descriptor, source, request) ?? throw new ContractException(new NotFoundError { MissingPart = request.ObjectId });
+        yield return objects.Model.ReadPreview(descriptor, source, request) ?? throw new ContractException(new NotFoundError { MissingPart = request.ObjectId });
     }
 
     private IEnumerable<ConvertNumberResult?> Convert(ConvertNumberRequest request)
     {
-        yield return _model.ConvertNumber(request.Value, _objects.Registry.Resolve(request.ObjectId).Document, request.Units);
+        yield return objects.Model.ConvertNumber(request.Value, objects.Registry.Resolve(request.ObjectId).Document, request.Units);
     }
 
     private InspectedObject DescribeSelectedObject(string objectId, InspectedSource<TDocument> source, UnitSystem units)
     {
         FindParameters(objectId, source);
 
-        return _objects.DescribeValue(objectId, source, units) with { Actions = _model.GetActions(source.Value, source.Document) };
+        return objects.DescribeValue(objectId, source, units) with { Actions = objects.Model.GetActions(source.Value, source.Document) };
     }
 
     private void FindParameters(string objectId, InspectedSource<TDocument> source)
     {
-        _objects.Registry.SetParameters(objectId, _model.GetParameters(source.Value).Select(parameter => _model.DescribeParameter(parameter, source.Value)).ToArray());
+        objects.Registry.SetParameters(objectId, objects.Model.GetParameters(source.Value).Select(parameter => objects.Model.DescribeParameter(parameter, source.Value)).ToArray());
     }
 }

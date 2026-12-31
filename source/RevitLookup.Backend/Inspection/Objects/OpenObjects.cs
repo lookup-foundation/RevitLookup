@@ -37,24 +37,27 @@ internal sealed class OpenObjects<TDocument> : IDisposable where TDocument : cla
     private const string SelectionStart = "Selection";
 
     private readonly RevitQueue _queue;
-    private readonly IRevitSelection<TDocument>? _selection;
+    private readonly IRevitSelection<TDocument> _selection;
 
     /// <summary>
     ///     Initializes a new instance of the <see cref="OpenObjects{TDocument}" /> class.
     /// </summary>
     /// <param name="queue">The queue of the Revit thread.</param>
     /// <param name="model">The model that finds the objects.</param>
-    /// <param name="selection">The selection in the window of Revit, or <see langword="null" /> if no path starts with it.</param>
-    /// <param name="wait">The function that blocks the thread before the reading of a member, or <see langword="null" /> for no wait. <see cref="ObjectComposer{TDocument}" /> describes it.</param>
-    public OpenObjects(RevitQueue queue, IRevitModel<TDocument> model, IRevitSelection<TDocument>? selection = null, Func<string, TimeSpan>? wait = null)
+    /// <param name="selection">The selection in the window of Revit.</param>
+    /// <param name="composer">The reader of the objects.</param>
+    /// <param name="converter">The converter of the values.</param>
+    /// <param name="registry">The objects with the identifiers that the client received.</param>
+    /// <param name="catalog">The members of the types that the client opened.</param>
+    public OpenObjects(RevitQueue queue, IRevitModel<TDocument> model, IRevitSelection<TDocument> selection, ObjectComposer<TDocument> composer, ValueConverter<TDocument> converter, ObjectRegistry<TDocument> registry, MemberCatalog catalog)
     {
         _queue = queue;
         _selection = selection;
         Model = model;
-        Composer = new ObjectComposer<TDocument>(model.Descriptors, wait);
-        Converter = new ValueConverter<TDocument>(model, Composer);
-        Registry = new ObjectRegistry<TDocument>(model, Composer);
-        Catalog = new MemberCatalog(new ArgumentParser<TDocument>(model).GetKind);
+        Composer = composer;
+        Converter = converter;
+        Registry = registry;
+        Catalog = catalog;
         Model.DocumentClosed += OnModelDocumentClosed;
     }
 
@@ -392,11 +395,9 @@ internal sealed class OpenObjects<TDocument> : IDisposable where TDocument : cla
     }
 
     /// <inheritdoc />
-    /// <remarks>The client loses every object.</remarks>
     public void Dispose()
     {
         Model.DocumentClosed -= OnModelDocumentClosed;
-        Registry.Dispose();
     }
 
     /// <summary>
@@ -422,7 +423,7 @@ internal sealed class OpenObjects<TDocument> : IDisposable where TDocument : cla
 
     private List<object>? FindSelection(TDocument? document)
     {
-        return document is not null && _selection?.GetSelection(document) is { } references
+        return document is not null && _selection.GetSelection(document) is { } references
             ? [..references.References.Select(reference => _selection.FindObject(document, reference)?.Value).OfType<object>()]
             : null;
     }

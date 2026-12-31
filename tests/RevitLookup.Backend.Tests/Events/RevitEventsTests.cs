@@ -41,7 +41,7 @@ internal sealed class RevitEventsTests : IDisposable
     public RevitEventsTests()
     {
         _senders = new FakeEventSenders(_client.Model);
-        _events = new RevitEvents<SampleDocument>(_client.Objects, _senders, new AddinCallFinder(typeof(RecordedEvent).Assembly).FindCaller, _client.TimeProvider);
+        _events = new RevitEvents<SampleDocument>(_client.Objects, _senders, new AddinCallFinder(typeof(RecordedEvent).Assembly), _client.TimeProvider);
         _events.Raised += (_, recordedEvent) => _recordedEvents.Writer.TryWrite(recordedEvent);
     }
 
@@ -217,7 +217,7 @@ internal sealed class RevitEventsTests : IDisposable
     {
         // Arrange
         var (addinStream, clientStream) = FullDuplexStream.CreatePair();
-        using var server = AddinServer.Open(addinStream, new AddinContracts { Session = new FakeSession(), Events = _events }, NullLogger.Instance);
+        using var server = AddinServer.Open(addinStream, new AddinContracts { Session = new FakeSession(), Events = _events, Owner = _events }, NullLogger.Instance);
         using var client = AddinClient.Open(clientStream, NullLogger.Instance);
         var request = client.Events.SubscribeAsync(new SubscribeRequest { Names = [DocumentChanged, Idling] }, cancellationToken);
         await WaitForPostAsync(cancellationToken);

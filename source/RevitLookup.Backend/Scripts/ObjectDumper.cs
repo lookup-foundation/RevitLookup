@@ -28,12 +28,13 @@ namespace RevitLookup.Backend.Scripts;
 /// </summary>
 /// <typeparam name="TDocument">The type of a document.</typeparam>
 /// <param name="objects">The objects of the client that started the script.</param>
+/// <param name="memberReader">The reader of the members.</param>
 /// <param name="maxItemCount">The maximum number of items of a collection.</param>
 /// <param name="maxTextLength">The maximum number of characters in a text if the script selects no members.</param>
 /// <remarks>Only the Revit thread calls the methods.</remarks>
-internal sealed class ObjectDumper<TDocument>(OpenObjects<TDocument> objects, int maxItemCount, int maxTextLength) where TDocument : class
+internal sealed class ObjectDumper<TDocument>(OpenObjects<TDocument> objects, MemberReader<TDocument> memberReader, int maxItemCount, int maxTextLength) where TDocument : class
 {
-    private readonly MemberReader<TDocument> _memberReader = new(objects.Model, objects.Composer, objects.Registry, new MemberCatalog(new ArgumentParser<TDocument>(objects.Model).GetKind), TimeProvider.System);
+    private readonly MemberReader<TDocument> _memberReader = memberReader.WithEmptyCatalog();
 
     /// <summary>
     ///     Reads an object and its members.

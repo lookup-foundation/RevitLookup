@@ -27,11 +27,10 @@ namespace RevitLookup.Backend.Editing;
 /// </summary>
 /// <typeparam name="TDocument">The type of a document.</typeparam>
 /// <param name="objects">The open objects of the client.</param>
+/// <param name="argumentParser">The parser of the new values.</param>
 /// <remarks>Only the Revit thread runs the steps.</remarks>
-internal sealed class MemberWriter<TDocument>(OpenObjects<TDocument> objects) where TDocument : class
+internal sealed class MemberWriter<TDocument>(OpenObjects<TDocument> objects, ArgumentParser<TDocument> argumentParser) where TDocument : class
 {
-    private readonly ArgumentParser<TDocument> _argumentParser = new(objects.Model);
-
     /// <summary>
     ///     Finds the member of a change.
     /// </summary>
@@ -95,7 +94,7 @@ internal sealed class MemberWriter<TDocument>(OpenObjects<TDocument> objects) wh
 
         MemberAssignment<TDocument> Create(Type type, Action<object?> write)
         {
-            return _argumentParser.TryParse(text, type, owner.Document, out var value)
+            return argumentParser.TryParse(text, type, owner.Document, out var value)
                 ? new MemberAssignment<TDocument>(owner, declaration.Name, () => write.Invoke(value))
                 : throw RejectedChange.CreateException(RejectedChange.DescribeInvalidValue(text, declaration.Name));
         }

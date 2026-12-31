@@ -22,7 +22,7 @@ namespace RevitLookup.Playground.Revit.Tests.Events;
 [InheritsTests]
 internal sealed class EmulatedEventSendersTests : RevitEventSendersContract, IDisposable
 {
-    private readonly EmulatedAddin _addin = new(EmulatedAddin.RevitVersions[^1], ModelSize.Medium, TimeProvider.System, NullLogger.Instance);
+    private readonly EmulatedAddin _addin = new(EmulatedAddin.RevitVersions[^1], ModelSize.Medium, TimeProvider.System, NullLoggerFactory.Instance);
 
     public EmulatedEventSendersTests()
     {

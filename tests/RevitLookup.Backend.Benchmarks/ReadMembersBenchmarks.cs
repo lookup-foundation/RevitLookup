@@ -15,8 +15,9 @@
 using BenchmarkDotNet.Attributes;
 using LookupEngine;
 using LookupEngine.Abstractions;
+using LookupEngine.Abstractions.Decomposition;
+using Microsoft.Extensions.DependencyInjection;
 using RevitLookup.Backend.Inspection;
-using RevitLookup.Backend.Inspection.Objects;
 using RevitLookup.Backend.Threading;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Members;
@@ -44,10 +45,12 @@ namespace RevitLookup.Backend.Benchmarks;
 [MemoryDiagnoser]
 public class ReadMembersBenchmarks
 {
-    private readonly SampleModel _model = new(new SampleDocument());
     private readonly object _object = new SampleObject();
-    private readonly RevitQueue _queue = new(new ImmediateRevitThread(), TimeProvider.System);
-    private RevitInspection<SampleDocument> _inspection = null!;
+    private readonly ServiceProvider _services = new ServiceCollection().AddSampleRevit(new SampleDocument()).AddBackend<SampleDocument>().BuildServiceProvider();
+    private IServiceScope _connection = null!;
+    private DescriptorMap _descriptors = null!;
+    private IInspection _inspection = null!;
+    private RevitQueue _queue = null!;
     private ReadMembersRequest _request = null!;
 
     /// <summary>
@@ -56,7 +59,10 @@ public class ReadMembersBenchmarks
     [GlobalSetup]
     public async Task OpenAsync()
     {
-        _inspection = new RevitInspection<SampleDocument>(new OpenObjects<SampleDocument>(_queue, _model), TimeProvider.System);
+        _connection = _services.CreateScope();
+        _descriptors = _services.GetRequiredService<IRevitModel<SampleDocument>>().Descriptors;
+        _inspection = _connection.ServiceProvider.GetRequiredService<IInspection>();
+        _queue = _services.GetRequiredService<RevitQueue>();
         var description = await _inspection.OpenAsync(new OpenObjectRequest { Path = "Object" }, CancellationToken.None);
 
         _request = new ReadMembersRequest
@@ -74,8 +80,8 @@ public class ReadMembersBenchmarks
     [GlobalCleanup]
     public void Release()
     {
-        _inspection.Dispose();
-        _queue.Dispose();
+        _connection.Dispose();
+        _services.Dispose();
     }
 
     /// <summary>
@@ -86,7 +92,7 @@ public class ReadMembersBenchmarks
     {
         return LookupComposer.DecomposeMembers(_object, new DecomposeOptions
         {
-            Descriptors = _model.Descriptors,
+            Descriptors = _descriptors,
             EnableExtensions = true,
             EnableRedirection = true,
             MaxItems = 0

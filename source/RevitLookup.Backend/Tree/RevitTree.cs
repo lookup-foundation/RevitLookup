@@ -44,15 +44,18 @@ internal sealed class RevitTree<TDocument> : ITree, IDisposable where TDocument 
     /// <param name="objects">The open objects of the client.</param>
     /// <param name="elements">The elements of the documents.</param>
     /// <param name="entryPoints">The objects that the Revit API starts from.</param>
-    public RevitTree(OpenObjects<TDocument> objects, IRevitElements<TDocument> elements, IRevitEntryPoints entryPoints)
+    /// <param name="rows">The factory of the rows.</param>
+    /// <param name="branches">The finder of the rows above an object.</param>
+    /// <param name="search">The searches of the client.</param>
+    public RevitTree(OpenObjects<TDocument> objects, IRevitElements<TDocument> elements, IRevitEntryPoints entryPoints, RowFactory<TDocument> rows, BranchFinder<TDocument> branches, TreeSearch<TDocument> search)
     {
         _objects = objects;
         _model = objects.Model;
         _elements = elements;
         _entryPoints = entryPoints;
-        _rows = new RowFactory<TDocument>(objects, elements);
-        _branches = new BranchFinder<TDocument>(_model, elements, entryPoints);
-        _search = new TreeSearch<TDocument>(objects, new TreeFinder<TDocument>(objects, elements, entryPoints), _rows, entryPoints);
+        _rows = rows;
+        _branches = branches;
+        _search = search;
 
         _elements.DocumentChanged += OnElementsDocumentChanged;
         _model.DocumentClosed += OnModelDocumentClosed;

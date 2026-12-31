@@ -765,7 +765,7 @@ internal sealed class AboutViewTests : IDisposable
 
     private Task<ConnectedDesktop> StartAsync(CancellationToken cancellationToken)
     {
-        return ConnectedDesktop.StartAsync(cancellationToken, addin: new EmulatedAddin(revitVersion: 2027, ModelSize.Empty, TimeProvider.System, NullLogger.Instance, _updates));
+        return ConnectedDesktop.StartAsync(cancellationToken, addin: new EmulatedAddin(revitVersion: 2027, ModelSize.Empty, TimeProvider.System, NullLoggerFactory.Instance, _updates));
     }
 
     private static StackPanel FindFirstVersion(MainWindow window)

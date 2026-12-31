@@ -26,7 +26,7 @@ internal sealed class ArgumentParserTests : IDisposable
     private const string ElementIdError = "Enter the ID of an element.";
     private const string PointError = "Enter three numbers with commas between them, for example 0, 0, 1.";
 
-    private readonly EmulatedAddin _addin = new(EmulatedAddin.RevitVersions[^1], ModelSize.Medium, TimeProvider.System, NullLogger.Instance);
+    private readonly EmulatedAddin _addin = new(EmulatedAddin.RevitVersions[^1], ModelSize.Medium, TimeProvider.System, NullLoggerFactory.Instance);
     private readonly ArgumentParser<Document> _parser;
 
     public ArgumentParserTests()

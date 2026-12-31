@@ -26,7 +26,7 @@ namespace RevitLookup.Playground.Revit.Tests.Scripts;
 [InheritsTests]
 internal sealed class EmulatedTransactionsTests : RevitTransactionsContract<Document>, IDisposable
 {
-    private readonly EmulatedAddin _addin = new(EmulatedAddin.RevitVersions[^1], ModelSize.Medium, TimeProvider.System, NullLogger.Instance);
+    private readonly EmulatedAddin _addin = new(EmulatedAddin.RevitVersions[^1], ModelSize.Medium, TimeProvider.System, NullLoggerFactory.Instance);
 
     public EmulatedTransactionsTests()
     {

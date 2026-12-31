@@ -24,15 +24,16 @@ namespace RevitLookup.Contracts.Background;
 /// </summary>
 public sealed class TableServer : IDisposable
 {
-    private readonly IClientConnector _connector;
     private readonly JsonRpc _rpc;
+    private readonly ISessionTable _table;
 
     // The generator of StreamJsonRpc replaces Attach only if the type of the receiver is JsonRpc
-    private TableServer(JsonRpc rpc, Task completion)
+    private TableServer(JsonRpc rpc, Func<IClientConnector, ISessionTable> createTable, Task close)
     {
         _rpc = rpc;
-        _connector = rpc.Attach<IClientConnector>();
-        Completion = completion;
+        var connector = rpc.Attach<IClientConnector>();
+        _table = createTable.Invoke(connector);
+        Completion = CompleteAsync(close);
     }
 
     /// <summary>
@@ -57,8 +58,8 @@ public sealed class TableServer : IDisposable
         ArgumentNullException.ThrowIfNull(logger);
 
         var rpc = new ContractRpc(stream, logger);
-        var server = new TableServer(rpc, rpc.WaitForCloseAsync());
-        AddinServer.AddContract(rpc, createTable(server._connector));
+        var server = new TableServer(rpc, createTable, rpc.WaitForCloseAsync());
+        AddinServer.AddContract(rpc, server._table);
         AddinServer.AddContract(rpc, updates);
         rpc.StartListening();
 
@@ -69,5 +70,12 @@ public sealed class TableServer : IDisposable
     public void Dispose()
     {
         _rpc.Dispose();
+    }
+
+    private async Task CompleteAsync(Task close)
+    {
+        await close.ConfigureAwait(false);
+
+        (_table as IDisposable)?.Dispose();
     }
 }

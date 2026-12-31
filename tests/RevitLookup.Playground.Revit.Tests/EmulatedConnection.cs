@@ -63,7 +63,7 @@ internal sealed class EmulatedConnection : IDisposable
     public static async Task<EmulatedConnection> OpenAsync(CancellationToken cancellationToken, int revitVersion = 2027, ModelSize modelSize = ModelSize.Medium, TimeProvider? clock = null)
     {
         var timeProvider = new FakeTimeProvider(new DateTimeOffset(2026, 12, 28, 9, 30, 0, TimeSpan.Zero));
-        var addin = new EmulatedAddin(revitVersion, modelSize, clock ?? timeProvider, NullLogger.Instance);
+        var addin = new EmulatedAddin(revitVersion, modelSize, clock ?? timeProvider, NullLoggerFactory.Instance);
         var client = AddinClient.Open(addin.Connect(), NullLogger.Instance);
         await client.InitializeAsync(cancellationToken);
 

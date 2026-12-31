@@ -256,7 +256,6 @@ public sealed partial class SessionRegistration(string executablePath, ISession 
     ///     Receives the requests of the background process.
     /// </summary>
     /// <param name="registration">The registration that owns the connections of the clients.</param>
-    /// <remarks>When a connection ends, it disposes this object. The registration then connects again.</remarks>
     private sealed class ClientConnector(SessionRegistration registration) : IClientConnector
     {
         /// <inheritdoc />

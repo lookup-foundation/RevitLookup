@@ -22,7 +22,7 @@ namespace RevitLookup.Backend.Events;
 ///     Finds the method of an add-in that called Revit.
 /// </summary>
 /// <param name="apiAssembly">The assembly of the Revit API. An add-in references it and has another folder.</param>
-internal sealed class AddinCallFinder(Assembly apiAssembly)
+internal sealed class AddinCallFinder(Assembly apiAssembly) : IEventCallerFinder
 {
     // The table doesn't prevent the unload of a script
     private readonly ConditionalWeakTable<Assembly, StrongBox<bool>> _addins = new();

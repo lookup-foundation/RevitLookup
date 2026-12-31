@@ -35,7 +35,7 @@ internal sealed class DesktopHostTests
     public async Task CreateBuilder_ValidatedServices_ResolveWindowWithEachSection(CancellationToken cancellationToken)
     {
         // Arrange
-        using var addin = new EmulatedAddin(revitVersion: 2027, ModelSize.Empty, TimeProvider.System, NullLogger.Instance);
+        using var addin = new EmulatedAddin(revitVersion: 2027, ModelSize.Empty, TimeProvider.System, NullLoggerFactory.Instance);
         var builder = DesktopHost.CreateBuilder(_ => Task.FromResult(addin.Connect()), Environments.Production);
         builder.Services.Replace(ServiceDescriptor.Singleton(new ProductFolders { RoamingPath = "Roaming", LocalPath = "Local", WpfPath = "Wpf" }));
         await using var services = builder.Services.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true });

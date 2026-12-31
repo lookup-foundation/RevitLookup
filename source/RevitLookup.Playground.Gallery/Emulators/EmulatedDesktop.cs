@@ -44,11 +44,11 @@ internal sealed class EmulatedDesktop : IDisposable
     /// </summary>
     /// <param name="revitVersion">The year of Revit.</param>
     /// <param name="modelSize">The size of the open model.</param>
-    /// <param name="logger">The <see cref="ILogger" /> of the emulated add-in.</param>
+    /// <param name="loggerFactory">The factory of the loggers of the emulated add-in.</param>
     /// <param name="updates">The updates of RevitLookup, or <see langword="null" /> for an add-in that doesn't connect to GitHub.</param>
-    public EmulatedDesktop(int revitVersion, ModelSize modelSize, ILogger logger, EmulatedUpdates? updates = null)
+    public EmulatedDesktop(int revitVersion, ModelSize modelSize, ILoggerFactory loggerFactory, EmulatedUpdates? updates = null)
     {
-        Addin = new EmulatedAddin(revitVersion, modelSize, TimeProvider.System, logger, updates);
+        Addin = new EmulatedAddin(revitVersion, modelSize, TimeProvider.System, loggerFactory, updates);
 
         var (roamingPath, localPath) = (GetPath("Roaming"), GetPath("Local"));
         var builder = DesktopHost.CreateBuilder(_ => Task.FromResult(Addin.Connect()), Environments.Production);

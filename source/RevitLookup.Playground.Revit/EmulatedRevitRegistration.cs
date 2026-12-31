@@ -1,0 +1,117 @@
+// Copyright (c) Lookup Foundation and Contributors
+// 
+// Permission to use, copy, modify, and distribute this software in
+// object code form for any purpose and without fee is hereby granted,
+// provided that the above copyright notice appears in all copies and
+// that both that copyright notice and the limited warranty and
+// restricted rights notice below appear in all supporting
+// documentation.
+// 
+// THIS PROGRAM IS PROVIDED "AS IS" AND WITH ALL FAULTS.
+// NO IMPLIED WARRANTY OF MERCHANTABILITY OR FITNESS FOR A PARTICULAR USE IS PROVIDED.
+// THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
+// UNINTERRUPTED OR ERROR FREE.
+
+using Autodesk.Revit.UI;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using RevitLookup.Backend.Events;
+using RevitLookup.Backend.Geometry;
+using RevitLookup.Backend.Inspection;
+using RevitLookup.Backend.Inspection.Elements;
+using RevitLookup.Backend.Inspection.EntryPoints;
+using RevitLookup.Backend.Inspection.Identifiers;
+using RevitLookup.Backend.Inspection.Objects;
+using RevitLookup.Backend.Scripts;
+using RevitLookup.Backend.Selection;
+using RevitLookup.Backend.Threading;
+using RevitLookup.Contracts.Sessions;
+using RevitLookup.Contracts.Tools;
+using RevitLookup.Geometry.Rendering;
+using RevitLookup.Inspection;
+using RevitLookup.Inspection.Elements;
+using RevitLookup.Inspection.EntryPoints;
+using RevitLookup.Inspection.Identifiers;
+using RevitLookup.Inspection.Values;
+using RevitLookup.Playground.Revit.Events;
+using RevitLookup.Playground.Revit.Model.Session;
+using RevitLookup.Playground.Revit.Samples;
+using RevitLookup.Playground.Revit.Scripts;
+using RevitLookup.Playground.Revit.Selection;
+using RevitLookup.Playground.Revit.Sessions;
+using RevitLookup.Playground.Revit.Tools;
+using RevitLookup.Scripts;
+using RevitLookup.Selection;
+using RevitLookup.Sessions;
+using RevitLookup.Threading;
+
+namespace RevitLookup.Playground.Revit;
+
+/// <summary>
+///     Contains extension members for <see cref="IServiceCollection" /> to add the emulated Revit.
+/// </summary>
+internal static class EmulatedRevitRegistration
+{
+    /// <summary>
+    ///     Defines extensions for <see cref="IServiceCollection" />.
+    /// </summary>
+    /// <param name="services">The <see cref="IServiceCollection" /> to add the services to.</param>
+    extension(IServiceCollection services)
+    {
+        /// <summary>
+        ///     Adds the emulated Revit to the specified <see cref="IServiceCollection" />.
+        /// </summary>
+        /// <param name="revitVersion">The year in the name of the version.</param>
+        /// <param name="productVersion">The version of the installed RevitLookup.</param>
+        /// <returns>The <see cref="IServiceCollection" /> for chaining.</returns>
+        /// <remarks>The method replaces two services of <see cref="Backend.BackendRegistration" />: the tools with the modules of the emulated version, and the reader of the objects with the delay of the members.</remarks>
+        public IServiceCollection AddEmulatedRevit(int revitVersion, string productVersion)
+        {
+            // Emulator
+            services.AddSingleton(provider => new EmulatedRevit(revitVersion, provider.GetRequiredService<TimeProvider>()));
+            services.AddSingleton<SampleSession>(static provider => provider.GetRequiredService<EmulatedRevit>().Session);
+            services.AddSingleton<EmulatedSelection>();
+            services.AddSingleton<EmulatedEvents>();
+            services.AddSingleton<IRevitEventSenders>(static provider => provider.GetRequiredService<EmulatedEvents>());
+            services.AddSingleton<IEventCallerFinder>(static provider => provider.GetRequiredService<EmulatedEvents>());
+
+            // Application
+            services.AddSingleton(static provider => new UIControlledApplication(provider.GetRequiredService<SampleSession>()));
+            services.AddSingleton(static provider => provider.GetRequiredService<UIControlledApplication>().ControlledApplication);
+            services.AddSingleton<RevitThread>();
+            services.AddSingleton<IRevitThread>(static provider => provider.GetRequiredService<RevitThread>());
+            services.AddSingleton<RevitSession>();
+            services.AddSingleton(provider => ActivatorUtilities.CreateInstance<EmulatedSession>(provider, productVersion));
+            services.AddSingleton<ISession>(static provider => provider.GetRequiredService<EmulatedSession>());
+
+            // Model
+            services.AddSingleton<RevitUnits>();
+            services.AddSingleton(new RevitIdentifiers(revitVersion));
+            services.AddSingleton<IRevitIdentifiers>(static provider => provider.GetRequiredService<RevitIdentifiers>());
+            services.AddSingleton<RunningRevit>();
+            services.AddSingleton<RevitEntryPoints>();
+            services.AddSingleton<SampleEntryPoints>();
+            services.AddSingleton<IRevitEntryPoints>(static provider => provider.GetRequiredService<SampleEntryPoints>());
+            services.AddSingleton<RevitModel>();
+            services.AddSingleton<IRevitModel<Document>>(static provider => provider.GetRequiredService<RevitModel>());
+            services.AddSingleton<IRevitActions<Document>>(static provider => provider.GetRequiredService<RevitModel>());
+            services.AddSingleton<IRevitElements<Document>, RevitElements>();
+            services.AddSingleton<IRevitSelection<Document>, WindowSelection>();
+            services.AddSingleton<IRevitViews<Document>, RevitViews>();
+            services.Replace(ServiceDescriptor.Singleton(static provider => new ObjectComposer<Document>(provider.GetRequiredService<RevitModel>().Descriptors, provider.GetRequiredService<SampleSession>().WaitForMember)));
+
+            // Tools
+            services.AddSingleton(_ => new RevitFolders(revitVersion));
+            services.Replace(ServiceDescriptor.Scoped<ITools>(provider => ActivatorUtilities.CreateInstance<EmulatedTools>(provider, productVersion)));
+
+            // Scripts
+            if (EmulatedSession.GetCapabilities(revitVersion).Contains(RevitCapability.Scripts))
+            {
+                services.AddSingleton<IRevitTransactions<Document>, RevitTransactions>();
+                services.AddScripts<Document>(new ScriptReferences($"{revitVersion}", typeof(EmulatedModel).Assembly));
+            }
+
+            return services;
+        }
+    }
+}

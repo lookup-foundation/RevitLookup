@@ -26,46 +26,31 @@ namespace RevitLookup.Backend.Editing;
 ///     Changes the documents of this Revit.
 /// </summary>
 /// <typeparam name="TDocument">The type of a document.</typeparam>
+/// <param name="objects">The open objects of the client.</param>
+/// <param name="memberReader">The reader of the changed members.</param>
+/// <param name="memberWriter">The finder of the changed members.</param>
 /// <remarks>The step with the transaction also creates the response. A client repeats a request after a timeout, and a dialog of Revit between two steps would run the transaction twice.</remarks>
-internal sealed class RevitEditing<TDocument> : IEditing where TDocument : class
+internal sealed class RevitEditing<TDocument>(OpenObjects<TDocument> objects, MemberReader<TDocument> memberReader, MemberWriter<TDocument> memberWriter) : IEditing where TDocument : class
 {
-    private readonly MemberReader<TDocument> _memberReader;
-    private readonly MemberWriter<TDocument> _memberWriter;
-    private readonly IRevitModel<TDocument> _model;
-    private readonly OpenObjects<TDocument> _objects;
-
-    /// <summary>
-    ///     Initializes a new instance of the <see cref="RevitEditing{TDocument}" /> class.
-    /// </summary>
-    /// <param name="objects">The open objects of the client.</param>
-    /// <param name="timeProvider">The clock that measures the members.</param>
-    public RevitEditing(OpenObjects<TDocument> objects, TimeProvider timeProvider)
-    {
-        _objects = objects;
-        _model = objects.Model;
-        _memberWriter = new MemberWriter<TDocument>(objects);
-        _memberReader = new MemberReader<TDocument>(objects.Model, objects.Composer, objects.Registry, objects.Catalog, timeProvider);
-    }
-
     /// <inheritdoc />
     /// <exception cref="ContractException">The objects belong to several documents, or Revit rejected one value.</exception>
     public Task<WriteMembersResult> WriteAsync(WriteMembersRequest request, CancellationToken cancellationToken)
     {
-        return _objects.RunAsync([..request.Changes.Select(static change => change.ObjectId)], batch => Write(request, batch), cancellationToken);
+        return objects.RunAsync([..request.Changes.Select(static change => change.ObjectId)], batch => Write(request, batch), cancellationToken);
     }
 
     /// <inheritdoc />
     /// <exception cref="ContractException">An object isn't an element, the elements belong to several documents, or Revit rejected the deletion.</exception>
     public Task<DeleteElementsResult> DeleteAsync(DeleteElementsRequest request, CancellationToken cancellationToken)
     {
-        return _objects.RunAsync(request.ObjectIds, _ => Delete(request), cancellationToken);
+        return objects.RunAsync(request.ObjectIds, _ => Delete(request), cancellationToken);
     }
 
     private IEnumerable<WriteMembersResult?> Write(WriteMembersRequest request, ObjectBatch<TDocument> batch)
     {
         var assignments = new List<MemberAssignment<TDocument>>(request.Changes.Count);
 
-        foreach (var step in request.Changes.SelectMany(_memberWriter.Find))
+        foreach (var step in request.Changes.SelectMany(memberWriter.Find))
         {
             if (step is not null)
             {
@@ -88,15 +73,15 @@ internal sealed class RevitEditing<TDocument> : IEditing where TDocument : class
 
         foreach (var objectId in request.ObjectIds)
         {
-            var source = _objects.Registry.Resolve(objectId);
+            var source = objects.Registry.Resolve(objectId);
             sources.Add(source);
-            elementIds.Add(_model.GetElementId(source.Value) ?? throw new ContractException(new NotFoundError { MissingPart = objectId }));
+            elementIds.Add(objects.Model.GetElementId(source.Value) ?? throw new ContractException(new NotFoundError { MissingPart = objectId }));
             yield return null;
         }
 
-        var name = sources is [var element] ? $"Delete {_model.GetElementName(element.Value)}" : "Delete Selection";
+        var name = sources is [var element] ? $"Delete {objects.Model.GetElementName(element.Value)}" : "Delete Selection";
         var deletedCount = 0;
-        var warnings = Commit(sources, name, document => deletedCount = _model.DeleteElements(document, elementIds));
+        var warnings = Commit(sources, name, document => deletedCount = objects.Model.DeleteElements(document, elementIds));
 
         yield return new DeleteElementsResult { DeletedCount = deletedCount, Warnings = warnings };
     }
@@ -105,7 +90,7 @@ internal sealed class RevitEditing<TDocument> : IEditing where TDocument : class
     {
         foreach (var source in sources)
         {
-            _model.EnsureExists(source);
+            objects.Model.EnsureExists(source);
         }
 
         var documents = sources.Select(static source => source.Document).Distinct().ToArray();
@@ -113,7 +98,7 @@ internal sealed class RevitEditing<TDocument> : IEditing where TDocument : class
         return documents switch
         {
             [] => [],
-            [{ } document] => _model.RunInTransaction(document, name, () => Run(document, change)),
+            [{ } document] => objects.Model.RunInTransaction(document, name, () => Run(document, change)),
             [null] => throw new ContractException(new DocumentClosedError()),
             _ => throw RejectedChange.CreateException("The objects belong to different documents. Change the objects of one document at a time.")
         };
@@ -149,7 +134,7 @@ internal sealed class RevitEditing<TDocument> : IEditing where TDocument : class
                 MaxTextLength = request.MaxTextLength,
                 TimeLimitMilliseconds = int.MaxValue
             })
-            .Select(readRequest => _memberReader.Read(readRequest, batch).Last()!.Objects[0])
+            .Select(readRequest => memberReader.Read(readRequest, batch).Last()!.Objects[0])
             .ToArray();
     }
 }

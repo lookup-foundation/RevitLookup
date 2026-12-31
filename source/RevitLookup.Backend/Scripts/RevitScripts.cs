@@ -12,7 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using System.Reflection;
+using RevitLookup.Backend.Inspection.Members;
 using RevitLookup.Backend.Inspection.Objects;
 using RevitLookup.Contracts.Errors;
 using RevitLookup.Contracts.Scripts;
@@ -25,11 +25,11 @@ namespace RevitLookup.Backend.Scripts;
 /// </summary>
 /// <typeparam name="TDocument">The type of a document.</typeparam>
 /// <param name="objects">The objects of the client.</param>
+/// <param name="memberReader">The reader of the members that the scripts print.</param>
 /// <param name="transactions">The transactions around the scripts.</param>
-/// <param name="revitVersion">The year in the name of the Revit version.</param>
-/// <param name="revitAssemblies">The assemblies of the Revit API in this process.</param>
+/// <param name="references">The Revit API of the scripts.</param>
 /// <remarks>A script is one step of the queue. Revit doesn't process the input of the person during the script.</remarks>
-internal sealed class RevitScripts<TDocument>(OpenObjects<TDocument> objects, IRevitTransactions<TDocument> transactions, string revitVersion, params IReadOnlyList<Assembly> revitAssemblies) : IScripts, IDisposable where TDocument : class
+internal sealed class RevitScripts<TDocument>(OpenObjects<TDocument> objects, MemberReader<TDocument> memberReader, IRevitTransactions<TDocument> transactions, ScriptReferences references) : IScripts, IDisposable where TDocument : class
 {
     private readonly CancellationTokenSource _connection = new();
 
@@ -39,8 +39,8 @@ internal sealed class RevitScripts<TDocument>(OpenObjects<TDocument> objects, IR
         return Task.FromResult(new GetReferencesResult
         {
             TargetFramework = $"net{Environment.Version.Major}.0{(OperatingSystem.IsWindows() ? "-windows" : "")}",
-            RevitVersion = revitVersion,
-            AssemblyPaths = [..revitAssemblies.Select(static assembly => assembly.Location)],
+            RevitVersion = references.RevitVersion,
+            AssemblyPaths = [..references.Assemblies.Select(static assembly => assembly.Location)],
             DumpSource = ScriptProgram.DumpSource
         });
     }
@@ -65,8 +65,8 @@ internal sealed class RevitScripts<TDocument>(OpenObjects<TDocument> objects, IR
             transactions.Activate(objects.Model.FindDocument(documentId) ?? throw new ContractException(new DocumentClosedError()));
         }
 
-        var dumper = new ObjectDumper<TDocument>(objects, request.MaxItemCount, request.MaxTextLength);
-        var program = new ScriptProgram(output, dumper.Read, revitAssemblies);
+        var dumper = new ObjectDumper<TDocument>(objects, memberReader, request.MaxItemCount, request.MaxTextLength);
+        var program = new ScriptProgram(output, dumper.Read, references.Assemblies);
 
         using var scope = transactions.Start(Path.GetFileNameWithoutExtension(request.AssemblyPath), output.Write);
         var exit = program.Run(request.AssemblyPath, request.Arguments, cancellationToken);

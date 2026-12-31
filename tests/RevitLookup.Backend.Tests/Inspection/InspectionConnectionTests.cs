@@ -12,8 +12,10 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Nerdbank.Streams;
+using RevitLookup.Backend.Inspection.Objects;
 using RevitLookup.Backend.Tests.Inspection.Model;
 using RevitLookup.Contracts.Connections;
 using RevitLookup.Contracts.Errors;
@@ -27,13 +29,16 @@ internal sealed class InspectionConnectionTests : IDisposable
 {
     private readonly InspectionClient _addin = new();
     private readonly AddinClient _client;
+    private readonly ObjectRegistry<SampleDocument> _objects;
     private readonly AddinServer _server;
     private readonly SampleWall _wall;
 
     public InspectionConnectionTests()
     {
         var (addinStream, clientStream) = FullDuplexStream.CreatePair();
-        _server = AddinServer.Open(addinStream, new AddinContracts { Session = new FakeSession(), Inspection = _addin.Inspection }, NullLogger.Instance);
+        var connection = _addin.Connect();
+        _objects = connection.ServiceProvider.GetRequiredService<ObjectRegistry<SampleDocument>>();
+        _server = AddinServer.Open(addinStream, new AddinContracts { Session = new FakeSession(), Inspection = connection.ServiceProvider.GetRequiredService<IInspection>(), Owner = connection }, NullLogger.Instance);
         _client = AddinClient.Open(clientStream, NullLogger.Instance);
         _wall = _addin.Document.Add(new SampleWall { Id = 42, Name = "Partition" });
     }
@@ -106,7 +111,7 @@ internal sealed class InspectionConnectionTests : IDisposable
 
     private async Task WaitForReleaseAsync(CancellationToken cancellationToken)
     {
-        while (_addin.Objects.Registry.Count > 0)
+        while (_objects.Count > 0)
         {
             await Task.Delay(TimeSpan.FromMilliseconds(1), cancellationToken);
         }

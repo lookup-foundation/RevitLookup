@@ -20,7 +20,6 @@ using RevitLookup.Backend.Selection;
 using RevitLookup.Backend.Sessions;
 using RevitLookup.Contracts.Errors;
 using RevitLookup.Contracts.Selection;
-using RevitLookup.Contracts.Sessions;
 
 namespace RevitLookup.Backend.Desktop;
 
@@ -38,23 +37,18 @@ namespace RevitLookup.Backend.Desktop;
 ///     <para>Each request contains the document that is active during the call of the method.</para>
 ///     <para>If an object is deleted before the window process is ready, the window opens with its last content.</para>
 /// </remarks>
-internal sealed partial class WindowOpener<TDocument>(IWindowProcess process, IRevitModel<TDocument> model, IRevitElements<TDocument> elements, IRevitSelection<TDocument> selection, ILogger logger) where TDocument : class
+internal sealed partial class WindowOpener<TDocument>(IWindowProcess process, IRevitModel<TDocument> model, IRevitElements<TDocument> elements, IRevitSelection<TDocument> selection, ILogger<WindowOpener<TDocument>> logger) where TDocument : class
 {
     private volatile WindowSession<TDocument>? _session;
 
     /// <summary>
-    ///     Creates the session of a new connection to the window process.
+    ///     Connects the commands to a window process.
     /// </summary>
-    /// <param name="session">The state of this Revit.</param>
-    /// <param name="objects">The open objects of the connection.</param>
-    /// <returns>The session that receives the next requests.</returns>
+    /// <param name="session">The session of the connection, which receives the next requests.</param>
     /// <remarks>Any thread can call the method.</remarks>
-    public ISession CreateSession(ISession session, OpenObjects<TDocument> objects)
+    public void Connect(WindowSession<TDocument> session)
     {
-        var windowSession = new WindowSession<TDocument>(session, objects);
-        _session = windowSession;
-
-        return windowSession;
+        _session = session;
     }
 
     /// <summary>

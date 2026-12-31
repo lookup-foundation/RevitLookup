@@ -30,11 +30,11 @@ public sealed class AddinServer : IDisposable
     private readonly ContractRpc _rpc;
     private readonly HandshakeSession _session;
 
-    private AddinServer(ContractRpc rpc, HandshakeSession session)
+    private AddinServer(ContractRpc rpc, HandshakeSession session, IDisposable? owner)
     {
         _rpc = rpc;
         _session = session;
-        Completion = rpc.WaitForCloseAsync();
+        Completion = CompleteAsync(owner);
     }
 
     /// <summary>
@@ -59,7 +59,7 @@ public sealed class AddinServer : IDisposable
     /// <param name="logger">The logger of the connection.</param>
     /// <returns>The open connection.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="stream" />, <paramref name="contracts" />, or <paramref name="logger" /> is <see langword="null" />.</exception>
-    /// <remarks>The connection disposes the stream. When the connection ends, it disposes each implementation of <see cref="IDisposable" />.</remarks>
+    /// <remarks>The connection disposes the stream. When the connection ends, it disposes <see cref="AddinContracts.Owner" />.</remarks>
     public static AddinServer Open(Stream stream, AddinContracts contracts, ILogger logger)
     {
         ArgumentNullException.ThrowIfNull(stream);
@@ -81,7 +81,7 @@ public sealed class AddinServer : IDisposable
         AddContract(rpc, contracts.Scripts);
         AddContract(rpc, contracts.Updates);
 
-        var server = new AddinServer(rpc, session);
+        var server = new AddinServer(rpc, session, contracts.Owner);
         rpc.StartListening();
 
         return server;
@@ -92,6 +92,13 @@ public sealed class AddinServer : IDisposable
     public void Dispose()
     {
         _rpc.Dispose();
+    }
+
+    private async Task CompleteAsync(IDisposable? owner)
+    {
+        await _rpc.WaitForCloseAsync().ConfigureAwait(false);
+
+        owner?.Dispose();
     }
 
     /// <summary>
@@ -105,7 +112,7 @@ public sealed class AddinServer : IDisposable
     {
         if (implementation is not null)
         {
-            rpc.AddLocalRpcTarget(RpcTargetMetadata.FromShape<TContract>(), implementation, new JsonRpcTargetOptions { DisposeOnDisconnect = true });
+            rpc.AddLocalRpcTarget(RpcTargetMetadata.FromShape<TContract>(), implementation, options: null);
         }
     }
 #else
@@ -113,7 +120,7 @@ public sealed class AddinServer : IDisposable
     {
         if (implementation is not null)
         {
-            rpc.AddLocalRpcTarget(RpcTargetMetadata.FromInterface(typeof(TContract)), implementation, new JsonRpcTargetOptions { DisposeOnDisconnect = true });
+            rpc.AddLocalRpcTarget(RpcTargetMetadata.FromInterface(typeof(TContract)), implementation, options: null);
         }
     }
 #endif

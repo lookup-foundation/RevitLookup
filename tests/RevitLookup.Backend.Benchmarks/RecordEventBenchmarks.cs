@@ -14,9 +14,9 @@
 
 using System.Runtime.CompilerServices;
 using BenchmarkDotNet.Attributes;
+using Microsoft.Extensions.DependencyInjection;
 using RevitLookup.Backend.Events;
 using RevitLookup.Backend.Inspection.Objects;
-using RevitLookup.Backend.Threading;
 using RevitLookup.Contracts.Events;
 
 namespace RevitLookup.Backend.Benchmarks;
@@ -42,11 +42,10 @@ namespace RevitLookup.Backend.Benchmarks;
 [MemoryDiagnoser]
 public class RecordEventBenchmarks
 {
-    private readonly RevitQueue _queue = new(new ImmediateRevitThread(), TimeProvider.System);
     private readonly SampleEventSender _sender = new();
     private int _callCount;
-    private RevitEvents<SampleDocument> _events = null!;
-    private OpenObjects<SampleDocument> _objects = null!;
+    private IServiceScope _connection = null!;
+    private ServiceProvider _services = null!;
 
     /// <summary>
     ///     Gets or sets the number of the methods between Revit and the handler.
@@ -60,11 +59,19 @@ public class RecordEventBenchmarks
     [GlobalSetup]
     public async Task SubscribeAsync()
     {
-        _objects = new OpenObjects<SampleDocument>(_queue, new SampleModel(new SampleDocument()));
-        _events = new RevitEvents<SampleDocument>(_objects, _sender, new AddinCallFinder(typeof(RecordedEvent).Assembly).FindCaller, TimeProvider.System);
-        _events.Raised += (_, recordedEvent) => _objects.Registry.Release([recordedEvent.ObjectId]);
-        var result = await _events.GetNamesAsync(CancellationToken.None);
-        await _events.SubscribeAsync(new SubscribeRequest { Names = result.Names }, CancellationToken.None);
+        _services = new ServiceCollection()
+            .AddSampleRevit(new SampleDocument())
+            .AddSingleton<IRevitEventSenders>(_sender)
+            .AddSingleton<IEventCallerFinder>(new AddinCallFinder(typeof(RecordedEvent).Assembly))
+            .AddBackend<SampleDocument>()
+            .BuildServiceProvider();
+
+        _connection = _services.CreateScope();
+        var registry = _connection.ServiceProvider.GetRequiredService<ObjectRegistry<SampleDocument>>();
+        var events = _connection.ServiceProvider.GetRequiredService<IEvents>();
+        events.Raised += (_, recordedEvent) => registry.Release([recordedEvent.ObjectId]);
+        var result = await events.GetNamesAsync(CancellationToken.None);
+        await events.SubscribeAsync(new SubscribeRequest { Names = result.Names }, CancellationToken.None);
     }
 
     /// <summary>
@@ -73,9 +80,8 @@ public class RecordEventBenchmarks
     [GlobalCleanup]
     public void Unsubscribe()
     {
-        _events.Dispose();
-        _objects.Dispose();
-        _queue.Dispose();
+        _connection.Dispose();
+        _services.Dispose();
     }
 
     /// <summary>

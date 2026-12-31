@@ -42,7 +42,7 @@ internal sealed partial class RevitGeometry<TDocument> : IGeometry, IDisposable 
     /// <param name="objects">The objects that the client opened.</param>
     /// <param name="views">The views of Revit.</param>
     /// <param name="logger">The logger of the failures.</param>
-    public RevitGeometry(OpenObjects<TDocument> objects, IRevitViews<TDocument> views, ILogger logger)
+    public RevitGeometry(OpenObjects<TDocument> objects, IRevitViews<TDocument> views, ILogger<RevitGeometry<TDocument>> logger)
     {
         _objects = objects;
         _views = views;

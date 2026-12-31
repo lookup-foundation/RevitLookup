@@ -34,16 +34,25 @@ namespace RevitLookup.Backend.Inspection.Members;
 /// <typeparam name="TDocument">The type of a document.</typeparam>
 /// <param name="model">The model that recognizes the exceptions of Revit.</param>
 /// <param name="composer">The reader of the objects.</param>
+/// <param name="converter">The converter of the values.</param>
+/// <param name="argumentParser">The parser of the arguments.</param>
 /// <param name="registry">The open objects.</param>
 /// <param name="catalog">The declared members of the types.</param>
 /// <param name="timeProvider">The clock of the time limit.</param>
 /// <remarks>Only the Revit thread runs the steps.</remarks>
-internal sealed class MemberReader<TDocument>(IRevitModel<TDocument> model, ObjectComposer<TDocument> composer, ObjectRegistry<TDocument> registry, MemberCatalog catalog, TimeProvider timeProvider) where TDocument : class
+internal sealed class MemberReader<TDocument>(IRevitModel<TDocument> model, ObjectComposer<TDocument> composer, ValueConverter<TDocument> converter, ArgumentParser<TDocument> argumentParser, ObjectRegistry<TDocument> registry, MemberCatalog catalog, TimeProvider timeProvider) where TDocument : class
 {
     private const string TransactionName = "Evaluate member";
 
-    private readonly ArgumentParser<TDocument> _argumentParser = new(model);
-    private readonly ValueConverter<TDocument> _converter = new(model, composer);
+    /// <summary>
+    ///     Creates a reader with an empty catalog.
+    /// </summary>
+    /// <returns>The reader, which adds no type to the catalog of this one.</returns>
+    /// <remarks>A catalog prevents the unload of its types, for example of the types that a script declares.</remarks>
+    public MemberReader<TDocument> WithEmptyCatalog()
+    {
+        return new MemberReader<TDocument>(model, composer, converter, argumentParser, registry, new MemberCatalog(argumentParser.GetKind), timeProvider);
+    }
 
     /// <summary>
     ///     Reads the members of a request, one member in each step.
@@ -260,7 +269,7 @@ internal sealed class MemberReader<TDocument>(IRevitModel<TDocument> model, Obje
             return declaration with
             {
                 State = MemberState.Evaluated,
-                Value = _converter.Convert(member.Value, member.MemberInfo, pathStep, owner, format, batch),
+                Value = converter.Convert(member.Value, member.MemberInfo, pathStep, owner, format, batch),
                 ComputationMilliseconds = isCalled ? member.ComputationTime : null,
                 AllocatedBytes = isCalled ? member.AllocatedBytes : null
             };
@@ -288,7 +297,7 @@ internal sealed class MemberReader<TDocument>(IRevitModel<TDocument> model, Obje
             return declaration with
             {
                 State = MemberState.Evaluated,
-                Value = value as InspectedValue ?? _converter.Convert(composer.ReadValue(value, owner.Document), member: null, CreateParameterStep(declaration, owner.Value), owner, format, batch),
+                Value = value as InspectedValue ?? converter.Convert(composer.ReadValue(value, owner.Document), member: null, CreateParameterStep(declaration, owner.Value), owner, format, batch),
                 ComputationMilliseconds = computationTime,
                 AllocatedBytes = allocatedBytes
             };
@@ -386,7 +395,7 @@ internal sealed class MemberReader<TDocument>(IRevitModel<TDocument> model, Obje
             }
 
             var arguments = new object?[parameters.Length];
-            var wrongParameter = Array.Find(parameters, parameter => !_argumentParser.TryParse(texts[parameter.Position], parameter, source.Document, out arguments[parameter.Position]));
+            var wrongParameter = Array.Find(parameters, parameter => !argumentParser.TryParse(texts[parameter.Position], parameter, source.Document, out arguments[parameter.Position]));
 
             if (wrongParameter is null)
             {
@@ -398,7 +407,7 @@ internal sealed class MemberReader<TDocument>(IRevitModel<TDocument> model, Obje
                 throw new ContractException(new InvalidArgumentError
                 {
                     ParameterName = wrongParameter.Name ?? string.Empty,
-                    Message = _argumentParser.DescribeError(texts[wrongParameter.Position], wrongParameter.ParameterType, source.Document)
+                    Message = argumentParser.DescribeError(texts[wrongParameter.Position], wrongParameter.ParameterType, source.Document)
                 });
             }
         }

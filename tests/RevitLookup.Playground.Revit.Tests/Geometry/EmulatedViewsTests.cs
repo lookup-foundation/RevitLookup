@@ -25,7 +25,7 @@ namespace RevitLookup.Playground.Revit.Tests.Geometry;
 [InheritsTests]
 internal sealed class EmulatedViewsTests : RevitViewsContract<Document>, IDisposable
 {
-    private readonly EmulatedAddin _addin = new(EmulatedAddin.RevitVersions[^1], ModelSize.Medium, TimeProvider.System, NullLogger.Instance);
+    private readonly EmulatedAddin _addin = new(EmulatedAddin.RevitVersions[^1], ModelSize.Medium, TimeProvider.System, NullLoggerFactory.Instance);
 
     public EmulatedViewsTests()
     {

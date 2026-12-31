@@ -92,7 +92,7 @@ public class TreeBenchmarks
         _session = HeadlessUnitTestSession.StartNew(typeof(HeadlessApplication));
         _session.Dispatch(async () =>
         {
-            _addin = new EmulatedAddin(revitVersion: 2027, ModelSize.Large, TimeProvider.System, NullLogger.Instance);
+            _addin = new EmulatedAddin(revitVersion: 2027, ModelSize.Large, TimeProvider.System, NullLoggerFactory.Instance);
             _host = SampleHost.Create(_path, _addin);
             await _host.StartAsync();
 

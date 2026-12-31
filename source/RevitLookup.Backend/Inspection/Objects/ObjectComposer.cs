@@ -28,7 +28,7 @@ namespace RevitLookup.Backend.Inspection.Objects;
 /// <param name="descriptors">The descriptors of the types.</param>
 /// <param name="wait">The function that blocks the thread before the reading of a member with the specified name and returns the time of the wait, or <see langword="null" /> for no wait.</param>
 /// <remarks>Only <see cref="Evaluate" /> evaluates a member.</remarks>
-internal sealed class ObjectComposer<TDocument>(DescriptorMap descriptors, Func<string, TimeSpan>? wait) where TDocument : class
+internal sealed class ObjectComposer<TDocument>(DescriptorMap descriptors, Func<string, TimeSpan>? wait = null) where TDocument : class
 {
     private readonly MethodEvaluationPolicy _evaluationPolicy = new() { EvaluatedFilter = static (method, declaringType) => method.IsRead(declaringType) };
 

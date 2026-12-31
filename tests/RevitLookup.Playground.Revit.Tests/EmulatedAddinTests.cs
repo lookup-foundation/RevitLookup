@@ -15,6 +15,7 @@
 using Microsoft.Extensions.Logging.Abstractions;
 using Nerdbank.Streams;
 using RevitLookup.Contracts.Connections;
+using RevitLookup.Contracts.Geometry;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Contracts.Inspection.Values;
@@ -33,7 +34,7 @@ internal sealed class EmulatedAddinTests
     public async Task Contracts_NamedPipe_ShowSampleModel(CancellationToken cancellationToken)
     {
         // Arrange
-        using var addin = new EmulatedAddin(2027, ModelSize.Medium, TimeProvider.System, NullLogger.Instance);
+        using var addin = new EmulatedAddin(2027, ModelSize.Medium, TimeProvider.System, NullLoggerFactory.Instance);
         var pipeName = $"RevitLookup.Tests.{Guid.NewGuid():N}";
         await using var serverPipe = PipeServer.Create(pipeName);
         var connection = serverPipe.WaitForConnectionAsync(cancellationToken);
@@ -66,7 +67,7 @@ internal sealed class EmulatedAddinTests
     public async Task CreateCommandContracts_TwoCommands_HaveSeparateObjects(CancellationToken cancellationToken)
     {
         // Arrange
-        using var addin = new EmulatedAddin(2027, ModelSize.Medium, TimeProvider.System, NullLogger.Instance);
+        using var addin = new EmulatedAddin(2027, ModelSize.Medium, TimeProvider.System, NullLoggerFactory.Instance);
         var firstCommand = addin.CreateCommandContracts();
         var secondCommand = addin.CreateCommandContracts();
 
@@ -84,7 +85,7 @@ internal sealed class EmulatedAddinTests
     public async Task Contracts_SecondConnection_ShowSampleModel(CancellationToken cancellationToken)
     {
         // Arrange
-        using var addin = new EmulatedAddin(2027, ModelSize.Medium, TimeProvider.System, NullLogger.Instance);
+        using var addin = new EmulatedAddin(2027, ModelSize.Medium, TimeProvider.System, NullLoggerFactory.Instance);
         var windowRequest = new TaskCompletionSource<WindowRequest>(TaskCreationOptions.RunContinuationsAsynchronously);
 
         var (firstServer, firstClient) = Connect(addin);
@@ -111,10 +112,67 @@ internal sealed class EmulatedAddinTests
         }
     }
 
+    [Test]
+    public async Task Connection_AnotherClientCloses_RespondsWithItsObjects(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var addin = new EmulatedAddin(2027, ModelSize.Medium, TimeProvider.System, NullLoggerFactory.Instance);
+        var (closedServer, closedClient) = Connect(addin);
+        var (server, client) = Connect(addin);
+        await DrawWallAsync(closedClient, cancellationToken);
+        var wall = await DrawWallAsync(client, cancellationToken);
+
+        // Act
+        closedClient.Dispose();
+        await closedServer.Completion.WaitAsync(cancellationToken);
+        var descriptions = await client.Inspection.DescribeAsync(new DescribeObjectsRequest { ObjectIds = [wall.ObjectId] }, cancellationToken);
+
+        // Assert
+        using (server)
+        using (client)
+        using (Assert.Multiple())
+        {
+            await Assert.That(descriptions.Objects[0].Element).IsEqualTo(wall.Element);
+            await Assert.That(addin.Revit.Session.Shapes).HasSingleItem().Because("Revit removes the shapes of a closed connection before it responds to the next request");
+        }
+    }
+
+    [Test]
+    public async Task CreateContracts_LatestRevit_ImplementsEveryContractOfClient()
+    {
+        // Arrange
+        using var addin = new EmulatedAddin(EmulatedAddin.RevitVersions[^1], ModelSize.Medium, TimeProvider.System, NullLoggerFactory.Instance);
+
+        // Act
+        var windowContracts = addin.CreateWindowContracts();
+        var commandContracts = addin.CreateCommandContracts();
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(FindMissingContracts(windowContracts)).IsEmpty();
+            await Assert.That(FindMissingContracts(commandContracts)).IsEquivalentTo([nameof(AddinContracts.Geometry), nameof(AddinContracts.Updates)]);
+        }
+    }
+
     private static (AddinServer Server, AddinClient Client) Connect(EmulatedAddin addin)
     {
         var (addinStream, clientStream) = FullDuplexStream.CreatePair();
 
         return (AddinServer.Open(addinStream, addin.CreateWindowContracts(), NullLogger.Instance), AddinClient.Open(clientStream, NullLogger.Instance));
+    }
+
+    private static async Task<InspectedObject> DrawWallAsync(AddinClient client, CancellationToken cancellationToken)
+    {
+        await client.InitializeAsync(cancellationToken);
+        var wall = await client.Inspection.OpenAsync(new OpenObjectRequest { Path = Wall }, cancellationToken);
+        await client.Geometry.DrawAsync(new DrawShapeRequest { ObjectId = wall.ObjectId, Style = new ShapeStyle { Color = "#FF8800", TransparencyPercent = 40 } }, cancellationToken);
+
+        return wall;
+    }
+
+    private static IReadOnlyList<string> FindMissingContracts(AddinContracts contracts)
+    {
+        return [..typeof(AddinContracts).GetProperties().Where(property => property.GetValue(contracts) is null).Select(static property => property.Name)];
     }
 }

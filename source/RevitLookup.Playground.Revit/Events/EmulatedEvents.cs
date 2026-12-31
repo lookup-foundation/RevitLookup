@@ -25,7 +25,7 @@ namespace RevitLookup.Playground.Revit.Events;
 /// <summary>
 ///     Raises the events of the emulated Revit.
 /// </summary>
-internal sealed class EmulatedEvents : IRevitEventSenders
+internal sealed class EmulatedEvents : IRevitEventSenders, IEventCallerFinder
 {
     private const string DocumentClosed = "Autodesk.Revit.ApplicationServices.Application.DocumentClosed";
     private const string DocumentOpened = "Autodesk.Revit.ApplicationServices.Application.DocumentOpened";
@@ -88,10 +88,7 @@ internal sealed class EmulatedEvents : IRevitEventSenders
     /// </summary>
     public IReadOnlySet<string> SubscribedNames => _revit.Run(() => ArgumentTypes.Keys.Where(name => FindHandlers(name).Handlers?.GetInvocationList().Any(static handler => handler.Target is EventSubscription) is true).ToFrozenSet());
 
-    /// <summary>
-    ///     Returns the method of the add-in that causes the current event.
-    /// </summary>
-    /// <returns>The full name of the method, or <see langword="null" /> if Revit causes the event.</returns>
+    /// <inheritdoc />
     public string? FindCaller()
     {
         return _caller;

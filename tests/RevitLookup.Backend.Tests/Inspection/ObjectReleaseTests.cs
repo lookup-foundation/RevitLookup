@@ -13,6 +13,8 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using System.Runtime.CompilerServices;
+using Microsoft.Extensions.DependencyInjection;
+using RevitLookup.Backend.Inspection.Objects;
 using RevitLookup.Backend.Tests.Inspection.Model;
 using RevitLookup.Contracts.Errors;
 using RevitLookup.Contracts.Inspection;
@@ -199,7 +201,7 @@ internal sealed class ObjectReleaseTests : IDisposable
                 _client.Model.CloseDocument(link);
                 break;
             case ReleaseCause.ClosedConnection:
-                _client.Inspection.Dispose();
+                _client.Disconnect();
                 break;
         }
 
@@ -212,7 +214,7 @@ internal sealed class ObjectReleaseTests : IDisposable
     }
 
     [Test]
-    public async Task Dispose_Inspection_IsCollectedWhileRevitRuns()
+    public async Task Dispose_ClosedConnection_IsCollectedWhileRevitRuns()
     {
         // Act
         var reference = OpenAndDispose();
@@ -228,9 +230,9 @@ internal sealed class ObjectReleaseTests : IDisposable
         [MethodImpl(MethodImplOptions.NoInlining)]
         WeakReference OpenAndDispose()
         {
-            using var inspection = new RevitLookup.Backend.Inspection.RevitInspection<SampleDocument>(new RevitLookup.Backend.Inspection.Objects.OpenObjects<SampleDocument>(new RevitLookup.Backend.Threading.RevitQueue(_client.RevitThread, _client.TimeProvider), _client.Model), _client.TimeProvider);
+            using var connection = _client.Connect();
 
-            return new WeakReference(inspection);
+            return new WeakReference(connection.ServiceProvider.GetRequiredService<OpenObjects<SampleDocument>>());
         }
     }
 

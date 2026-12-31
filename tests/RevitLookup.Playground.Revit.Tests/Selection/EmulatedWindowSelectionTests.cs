@@ -27,7 +27,7 @@ namespace RevitLookup.Playground.Revit.Tests.Selection;
 [InheritsTests]
 internal sealed class EmulatedWindowSelectionTests : RevitSelectionContract<Document>, IDisposable
 {
-    private readonly EmulatedAddin _addin = new(EmulatedAddin.RevitVersions[^1], ModelSize.Medium, TimeProvider.System, NullLogger.Instance);
+    private readonly EmulatedAddin _addin = new(EmulatedAddin.RevitVersions[^1], ModelSize.Medium, TimeProvider.System, NullLoggerFactory.Instance);
 
     public EmulatedWindowSelectionTests()
     {
