@@ -25,6 +25,7 @@ using RevitLookup.Desktop.Settings.General;
 using RevitLookup.Desktop.Tests.Inspector;
 using RevitLookup.Desktop.Tests.Settings;
 using RevitLookup.Playground.Revit.Sessions;
+using TUnit.Assertions.Enums;
 using TUnit.Core.Executors;
 
 namespace RevitLookup.Desktop.Tests.Geometry.Options;
@@ -93,6 +94,44 @@ internal sealed class ShapeOptionsViewTests
             return (backgroundSwitch, view.FindVisible<GeometryView>().Single(), backgroundSwitch.SelectedIndex);
         }
     }
+
+    [Test]
+    [MatrixDataSource]
+    public async Task Preview_EachOpening_HasEachColorOfItsTheme([Matrix(WindowTheme.Light, WindowTheme.Dark)] WindowTheme windowTheme, [Matrix(ThemeOption.Light, ThemeOption.Dark)] ThemeOption revitTheme, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, prepare: desktop => desktop.Addin.Revit.ThemeOption = revitTheme);
+        desktop.GetService<SettingsFile<GeneralSettings>>().Update(settings => settings with { Theme = windowTheme });
+        var window = await desktop.OpenPictureAsync(desktop.Door, cancellationToken);
+        var button = window.FindVisible<Button>().Single(static button => ToolTip.GetTip(button) is "Graphic Display Options");
+        var index = revitTheme is ThemeOption.Dark ? 1 : 0;
+
+        // Act
+        window.Click(button);
+        var colors = window.PreviewColors;
+        var backgroundSwitch = window.FindVisible<ShapeOptionsView>().Single().FindVisible<Segmented>().Single();
+        backgroundSwitch.SelectedIndex = 1 - index;
+        ConnectedDesktop.Settle();
+        backgroundSwitch.SelectedIndex = index;
+        ConnectedDesktop.Settle();
+        var colorsAfterReturn = window.PreviewColors;
+        button.Flyout!.Hide();
+        ConnectedDesktop.Settle();
+        window.Click(button);
+
+        // Assert
+        var expectedTheme = ColorSet.All[index].Theme;
+        var expectedParts = desktop.GetOptions(ShapeKind.BoundingBox).GetColors(ColorSet.All[index]).Parts.Where(static part => part is { HasColor: true, IsVisible: true });
+        using (Assert.Multiple())
+        {
+            await Assert.That(colors.First(static color => color.Property is "Border.Background").Color).IsEqualTo(window.FindColor("FlyoutPresenterBackground", expectedTheme));
+            await Assert.That(colors).Contains(("GeometryView.LineBrush", window.FindColor("TextFillColorPrimaryBrush", expectedTheme)));
+            await Assert.That(colors).IsEquivalentTo(colorsAfterReturn, CollectionOrdering.Matching);
+            await Assert.That(colors).IsEquivalentTo(window.PreviewColors, CollectionOrdering.Matching);
+            await Assert.That(expectedParts).All(part => colors.Any(color => color.Property.StartsWith("GeometryView.", StringComparison.Ordinal) && color.Color == part.Color));
+        }
+    }
+
     [Test]
     public async Task Preview_BackgroundOfRevitChanges_HasItsColors(CancellationToken cancellationToken)
     {

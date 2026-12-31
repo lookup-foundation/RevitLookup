@@ -12,8 +12,13 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
+using Avalonia.Media;
+using Avalonia.Styling;
+using Avalonia.VisualTree;
+using LookupFoundation.UI.Avalonia.Inspection;
 using RevitLookup.Backend.Geometry.Shapes;
 using RevitLookup.Contracts.Geometry;
 using RevitLookup.Desktop.Geometry;
@@ -127,5 +132,42 @@ internal static class ShapeExtensions
         ///     Gets the text on the button with the number of the shapes.
         /// </summary>
         public string? ShapesText => window.ShapesButton?.FindVisible<TextBlock>().Single(static textBlock => textBlock.Text?.EndsWith("in Revit", StringComparison.Ordinal) is true).Text;
+
+        /// <summary>
+        ///     Gets the colors of each control in the visible preview of the options, from the outer control to the inner one.
+        /// </summary>
+        public IReadOnlyList<(string Property, Color Color)> PreviewColors
+        {
+            get
+            {
+                var scope = window.FindVisible<GeometryView>().Select(static view => view.FindAncestorOfType<ThemeVariantScope>()).OfType<ThemeVariantScope>().Single();
+
+                return
+                [
+                    ..
+                    from control in scope.GetVisualDescendants()
+                    from property in AvaloniaPropertyRegistry.Instance.GetRegistered(control)
+                    let color = control.GetValue(property) switch
+                    {
+                        Color value => value,
+                        ISolidColorBrush brush => brush.Color,
+                        _ => (Color?)null
+                    }
+                    where color is not null
+                    select ($"{control.GetType().Name}.{property.Name}", color.Value)
+                ];
+            }
+        }
+
+        /// <summary>
+        ///     Finds the color of a brush of the window for a theme.
+        /// </summary>
+        /// <param name="key">The resource key of the brush.</param>
+        /// <param name="theme">The theme.</param>
+        /// <returns>The color.</returns>
+        public Color FindColor(string key, ThemeVariant theme)
+        {
+            return window.TryFindResource(key, theme, out var brush) ? ((ISolidColorBrush)brush!).Color : throw new KeyNotFoundException(key);
+        }
     }
 }
