@@ -13,6 +13,8 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using Microsoft.Extensions.DependencyInjection;
+using RevitLookup.Desktop.Events;
+using RevitLookup.Desktop.Profiler;
 using RevitLookup.Desktop.Settings;
 
 namespace RevitLookup.Desktop.Windows.BottomPanel;
@@ -29,7 +31,7 @@ internal static class BottomPanelRegistration
     extension(IServiceCollection services)
     {
         /// <summary>
-        ///     Adds the panel at the bottom to the specified <see cref="IServiceCollection" />.
+        ///     Adds the panel at the bottom and the views of its tabs to the specified <see cref="IServiceCollection" />.
         /// </summary>
         /// <returns>The <see cref="IServiceCollection" /> for chaining.</returns>
         /// <remarks>The sections of a window have the same panel. The size of the panel is the same in all windows.</remarks>
@@ -37,6 +39,9 @@ internal static class BottomPanelRegistration
         {
             services.AddSettingsFile("BottomPanel.json", SettingsJsonContext.Default.BottomPanelSettings);
             services.AddScoped<BottomPanelViewModel>();
+            services.AddScoped<BottomPanelView>();
+            services.AddTransient<EventsView>();
+            services.AddTransient<ProfilerView>();
 
             return services;
         }

@@ -28,6 +28,7 @@ using RevitLookup.Contracts.Sessions;
 using RevitLookup.Contracts.Updates;
 using RevitLookup.Desktop.About;
 using RevitLookup.Desktop.About.Releases;
+using RevitLookup.Desktop.About.Software;
 using RevitLookup.Desktop.About.Updates;
 using RevitLookup.Desktop.Inspector;
 using RevitLookup.Desktop.Sessions;
@@ -179,7 +180,7 @@ internal sealed class ReleaseListTests
             _updates = updates;
             _update = new UpdateViewModel(monitor, session, synchronizationContext, _timeProvider);
             About = new AboutViewModel(session, _update, Options.Create(new ProductFolderOptions { RoamingDataPath = "Roaming", LocalDataPath = "Local" }));
-            Window = new Window { FontFamily = new FontFamily("fonts:Inter#Inter"), Content = new AboutView(About, new ContentDialogService()), Width = 1000, Height = 900 };
+            Window = new Window { FontFamily = new FontFamily("fonts:Inter#Inter"), Content = new AboutView(About, new SoftwareListDialog(new SoftwareListViewModel(), new ContentDialogService())), Width = 1000, Height = 900 };
         }
 
         public AboutViewModel About { get; }

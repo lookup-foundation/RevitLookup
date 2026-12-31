@@ -13,6 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using Microsoft.Extensions.DependencyInjection;
+using RevitLookup.Desktop.About.Software;
 using RevitLookup.Desktop.Sections;
 
 namespace RevitLookup.Desktop.About;
@@ -29,12 +30,15 @@ internal static class AboutRegistration
     extension(IServiceCollection services)
     {
         /// <summary>
-        ///     Adds the section with the versions and the releases to the specified <see cref="IServiceCollection" />.
+        ///     Adds the section with the versions, the releases, and the third-party software to the specified <see cref="IServiceCollection" />.
         /// </summary>
         /// <returns>The <see cref="IServiceCollection" /> for chaining.</returns>
         public IServiceCollection AddAbout()
         {
-            return services.AddSection<AboutView, AboutViewModel>();
+            services.AddSoftwareList();
+            services.AddSection<AboutView, AboutViewModel>();
+
+            return services;
         }
     }
 }

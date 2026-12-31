@@ -20,6 +20,7 @@ using Avalonia.VisualTree;
 using LookupFoundation.UI.Avalonia.Controls;
 using LookupFoundation.UI.Avalonia.Navigation;
 using RevitLookup.Desktop.Sections;
+using RevitLookup.Desktop.Windows.BottomPanel;
 
 namespace RevitLookup.Desktop.Windows;
 
@@ -50,10 +51,12 @@ internal sealed partial class MainWindow : Window
     ///     Initializes a new instance of the <see cref="MainWindow" /> class.
     /// </summary>
     /// <param name="viewModel">The view model.</param>
+    /// <param name="bottomPanel">The view of the panel at the bottom.</param>
     /// <param name="viewFactory">The factory of the sections.</param>
     /// <param name="dialogService">The dialogs of the window.</param>
-    public MainWindow(MainViewModel viewModel, INavigationPageFactory viewFactory, IContentDialogService dialogService) : this()
+    public MainWindow(MainViewModel viewModel, BottomPanelView bottomPanel, INavigationPageFactory viewFactory, IContentDialogService dialogService) : this()
     {
+        PanelIsland.Child = bottomPanel;
         DataContext = viewModel;
         _viewModel = viewModel;
         _viewFactory = viewFactory;

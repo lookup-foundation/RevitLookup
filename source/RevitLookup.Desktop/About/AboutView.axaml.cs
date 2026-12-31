@@ -17,7 +17,6 @@ using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.Input;
-using LookupFoundation.UI.Avalonia.Controls;
 using RevitLookup.Desktop.About.Software;
 using RevitLookup.Desktop.Menus;
 
@@ -28,7 +27,7 @@ namespace RevitLookup.Desktop.About;
 /// </summary>
 internal sealed partial class AboutView : UserControl
 {
-    private readonly IContentDialogService? _dialogService;
+    private readonly SoftwareListDialog? _softwareDialog;
 
     /// <summary>
     ///     Initializes a new instance of the <see cref="AboutView" /> class.
@@ -43,11 +42,11 @@ internal sealed partial class AboutView : UserControl
     ///     Initializes a new instance of the <see cref="AboutView" /> class.
     /// </summary>
     /// <param name="viewModel">The view model.</param>
-    /// <param name="dialogService">The dialogs of the window.</param>
-    public AboutView(AboutViewModel viewModel, IContentDialogService dialogService) : this()
+    /// <param name="softwareDialog">The dialog with the third-party software.</param>
+    public AboutView(AboutViewModel viewModel, SoftwareListDialog softwareDialog) : this()
     {
         DataContext = viewModel;
-        _dialogService = dialogService;
+        _softwareDialog = softwareDialog;
     }
 
     private bool CanShowNextRelease()
@@ -102,6 +101,6 @@ internal sealed partial class AboutView : UserControl
 
     private void OnSoftwareClick(object? sender, RoutedEventArgs eventArgs)
     {
-        _ = _dialogService!.ShowAsync(SoftwareListView.CreateDialog());
+        _ = _softwareDialog!.ShowAsync();
     }
 }

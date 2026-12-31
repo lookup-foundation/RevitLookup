@@ -12,6 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using Microsoft.Extensions.Options;
 using RevitLookup.ServiceDefaults.Folders;
 
 namespace RevitLookup.Desktop.Settings.CommandLine;
@@ -23,34 +24,21 @@ namespace RevitLookup.Desktop.Settings.CommandLine;
 internal sealed class LauncherFolders(IReadOnlyList<string> paths)
 {
     /// <summary>
-    ///     Gets the folders in the order of the search.
+    ///     Initializes a new instance of the <see cref="LauncherFolders" /> class with the folders of an installation for the current user and of an installation for all users.
     /// </summary>
-    public IReadOnlyList<string> Paths { get; } = paths;
-
-    /// <summary>
-    ///     Creates the folders of an installation for the current user and of an installation for all users.
-    /// </summary>
-    /// <param name="options">The options with the name of the product folder.</param>
-    /// <returns>The folders, or an empty list on an operating system without an installer.</returns>
+    /// <param name="productFolder">The options with the name of the product folder.</param>
     /// <remarks>
     ///     The folder of the user is the first one, because the launcher also prefers the versions of the user.
     ///     A development build has another product folder and doesn't find the launcher of a release.
     /// </remarks>
-    public static LauncherFolders Create(ProductFolderOptions options)
+    public LauncherFolders(IOptions<ProductFolderOptions> productFolder) : this(GetInstallationPaths(productFolder.Value))
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return new LauncherFolders([]);
-        }
-
-        var productPath = Path.Combine(ProductFolderOptions.CompanyFolderName, options.Name);
-
-        return new LauncherFolders(
-        [
-            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", productPath),
-            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), productPath)
-        ]);
     }
+
+    /// <summary>
+    ///     Gets the folders in the order of the search. An operating system without an installer has no folders.
+    /// </summary>
+    public IReadOnlyList<string> Paths { get; } = paths;
 
     /// <summary>
     ///     Finds the installed launcher.
@@ -61,5 +49,21 @@ internal sealed class LauncherFolders(IReadOnlyList<string> paths)
         return Paths
             .Select(static path => Path.Combine(path, TerminalFolders.GetFileName(TerminalFolders.ProgramName)))
             .FirstOrDefault(File.Exists);
+    }
+
+    private static string[] GetInstallationPaths(ProductFolderOptions options)
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            return [];
+        }
+
+        var productPath = Path.Combine(ProductFolderOptions.CompanyFolderName, options.Name);
+
+        return
+        [
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", productPath),
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), productPath)
+        ];
     }
 }
