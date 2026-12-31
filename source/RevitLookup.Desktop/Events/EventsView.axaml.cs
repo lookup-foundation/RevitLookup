@@ -65,7 +65,7 @@ internal sealed partial class EventsView : UserControl
     /// <inheritdoc />
     protected override Size MeasureOverride(Size availableSize)
     {
-        LimitArguments(availableSize.Width);
+        LimitArgumentsWidth(availableSize.Width);
 
         return base.MeasureOverride(availableSize);
     }
@@ -110,7 +110,7 @@ internal sealed partial class EventsView : UserControl
         }
     }
 
-    private void LimitArguments(double width)
+    private void LimitArgumentsWidth(double width)
     {
         if (!double.IsFinite(width))
         {

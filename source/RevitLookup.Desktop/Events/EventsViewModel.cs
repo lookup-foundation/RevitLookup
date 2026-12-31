@@ -194,7 +194,7 @@ internal sealed partial class EventsViewModel : ObservableObject, IDisposable
         Rows = new ObservableCollection<EventRow>(_recorder.Rows.Where(IsFound));
         SelectedRow = selectedRow is not null && Rows.Contains(selectedRow) ? selectedRow : Rows.FirstOrDefault();
 
-        ReadFoundRows();
+        ReadRowsForSearch();
         NotifyEmpty();
     }
 
@@ -219,7 +219,7 @@ internal sealed partial class EventsViewModel : ObservableObject, IDisposable
         _reader.SetVisibleRows(_visibleRows.Count > 0 && SelectedRow is { } selectedRow ? [.. _visibleRows.Union([selectedRow])] : _visibleRows);
     }
 
-    private void ReadFoundRows()
+    private void ReadRowsForSearch()
     {
         _reader.SetQueue(SearchText.Length == 0 ? [] : _recorder.Rows.Where(row => row.IsUnread && _recorder.IsSelected(row)).ToArray());
     }
@@ -277,7 +277,7 @@ internal sealed partial class EventsViewModel : ObservableObject, IDisposable
 
         if (SearchText.Length > 0)
         {
-            ReadFoundRows();
+            ReadRowsForSearch();
         }
     }
 

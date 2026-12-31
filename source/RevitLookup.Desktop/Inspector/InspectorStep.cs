@@ -700,7 +700,7 @@ internal abstract partial class InspectorStep : ObservableObject, IDisposable
     {
         if (SelectedRows.Count > 1)
         {
-            SelectVisibleRows();
+            DeselectHiddenRows();
         }
 
         if (State is StepState.Preparing)
@@ -709,7 +709,7 @@ internal abstract partial class InspectorStep : ObservableObject, IDisposable
         }
     }
 
-    private void SelectVisibleRows()
+    private void DeselectHiddenRows()
     {
         var selectedRows = SelectedRows.ToHashSet();
         var visibleRows = Rows.Where(selectedRows.Contains).ToArray();

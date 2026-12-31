@@ -46,11 +46,11 @@ internal sealed partial class MainWindow
             bottom.MinHeight = panel.IsOpen ? MinIslandHeight : 0;
             bottom.Height = new GridLength(panel.IsOpen ? panel.Height : 0);
 
-            LimitPanel();
+            LimitPanelHeight();
         }
     }
 
-    private void LimitPanel()
+    private void LimitPanelHeight()
     {
         if (SectionArea.Bounds.Height > 0)
         {
@@ -73,7 +73,7 @@ internal sealed partial class MainWindow
 
     private void OnSectionAreaSizeChanged(object? sender, SizeChangedEventArgs eventArgs)
     {
-        LimitPanel();
+        LimitPanelHeight();
     }
 
     private void OnPanelSplitterDragCompleted(object? sender, VectorEventArgs eventArgs)

@@ -253,7 +253,7 @@ internal sealed partial class SectionLayout : ContentControl
         if (change.Property == BoundsProperty)
         {
             UpdateIsNarrow();
-            LimitIslands();
+            LimitIslandWidths();
         }
         else if (change.Property == IsRightPaneVisibleProperty)
         {
@@ -308,10 +308,10 @@ internal sealed partial class SectionLayout : ContentControl
         _leftIsland?.SetIsVisible(LeftPane is not null);
         _rightIsland?.SetIsVisible(RightPane is not null && IsRightPaneVisible);
 
-        LimitIslands();
+        LimitIslandWidths();
     }
 
-    private void LimitIslands()
+    private void LimitIslandWidths()
     {
         if (_leftIsland is null || _rightIsland is null || _contentColumn is null || Bounds.Width <= 0)
         {
