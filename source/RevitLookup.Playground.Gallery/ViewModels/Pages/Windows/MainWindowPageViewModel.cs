@@ -17,9 +17,9 @@ using CommunityToolkit.Mvvm.Input;
 using RevitLookup.Desktop.Sections;
 using RevitLookup.Desktop.Windows;
 using RevitLookup.Playground.Gallery.Emulators;
-using RevitLookup.Playground.Revit;
+using RevitLookup.Playground.Revit.Model;
 using RevitLookup.Playground.Revit.Model.Elements;
-using RevitLookup.Playground.Revit.Model.Session;
+using RevitLookup.Playground.Revit.Model.Sessions;
 
 namespace RevitLookup.Playground.Gallery.ViewModels.Pages.Windows;
 

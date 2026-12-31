@@ -30,7 +30,7 @@ using RevitLookup.Desktop.Tests.Inspector;
 using RevitLookup.Desktop.Tests.Inspector.Comparison;
 using RevitLookup.Desktop.Tests.Inspector.Details;
 using RevitLookup.Desktop.Windows;
-using RevitLookup.Playground.Revit.Editing;
+using RevitLookup.Playground.Revit.Model.Editing;
 using RevitLookup.Playground.Revit.Model.Elements;
 using TUnit.Core.Executors;
 
@@ -447,7 +447,7 @@ internal sealed class WorkspaceViewTests
         window.Open(Section.Model);
 
         // Assert
-        await Assert.That(typeInRevit).IsEqualTo("RevitLookup.Playground.Revit.Inspection.RunningRevit");
+        await Assert.That(typeInRevit).IsEqualTo("RevitLookup.Playground.Revit.Model.Inspection.RunningRevit");
         await Assert.That(window.Inspector.Path.Single().Target.Name).IsEqualTo($"Wall {GetWalls(desktop)[0].Id}");
     }
 

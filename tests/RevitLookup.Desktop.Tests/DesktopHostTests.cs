@@ -21,7 +21,7 @@ using RevitLookup.Contracts.Folders;
 using RevitLookup.Desktop.Sections;
 using RevitLookup.Desktop.Sessions;
 using RevitLookup.Desktop.Windows;
-using RevitLookup.Playground.Revit;
+using RevitLookup.Playground.Revit.Model;
 using RevitLookup.Playground.Revit.Model.Elements;
 using TUnit.Core.Executors;
 

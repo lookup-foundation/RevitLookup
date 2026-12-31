@@ -13,9 +13,9 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using Autodesk.Revit.DB;
-using RevitLookup.Playground.Revit.Inspection;
 using RevitLookup.Playground.Revit.Model.Elements;
-using RevitLookup.Playground.Revit.Model.Session;
+using RevitLookup.Playground.Revit.Model.Inspection;
+using RevitLookup.Playground.Revit.Model.Sessions;
 
 namespace RevitLookup.Playground.Tests.Revit.Inspection;
 

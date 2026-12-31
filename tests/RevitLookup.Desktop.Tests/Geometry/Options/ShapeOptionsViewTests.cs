@@ -24,7 +24,7 @@ using RevitLookup.Desktop.Settings;
 using RevitLookup.Desktop.Settings.General;
 using RevitLookup.Desktop.Tests.Inspector;
 using RevitLookup.Desktop.Tests.Settings;
-using RevitLookup.Playground.Revit.Sessions;
+using RevitLookup.Playground.Revit.Model.Sessions;
 using TUnit.Core.Executors;
 
 namespace RevitLookup.Desktop.Tests.Geometry.Options;

@@ -18,7 +18,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
 using RevitLookup.Cli.Background;
 using RevitLookup.Contracts.Background;
-using RevitLookup.Playground.Revit;
+using RevitLookup.Playground.Revit.Model;
 using RevitLookup.Playground.Revit.Model.Elements;
 using TUnit.Assertions.Enums;
 

@@ -19,7 +19,7 @@ using Microsoft.Extensions.Time.Testing;
 using RevitLookup.Desktop.Inspector.Comparison;
 using RevitLookup.Desktop.Inspector.Members;
 using RevitLookup.Desktop.Windows;
-using RevitLookup.Playground.Revit.Editing;
+using RevitLookup.Playground.Revit.Model.Editing;
 using RevitLookup.Playground.Revit.Model.Elements;
 using TUnit.Core.Executors;
 

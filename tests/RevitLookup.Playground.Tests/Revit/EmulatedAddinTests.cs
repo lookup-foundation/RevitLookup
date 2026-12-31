@@ -17,7 +17,7 @@ using Nerdbank.Streams;
 using RevitLookup.Contracts.Connections;
 using RevitLookup.Contracts.Geometry;
 using RevitLookup.Contracts.Inspection;
-using RevitLookup.Playground.Revit;
+using RevitLookup.Playground.Revit.Model;
 using RevitLookup.Playground.Revit.Model.Elements;
 
 namespace RevitLookup.Playground.Tests.Revit;

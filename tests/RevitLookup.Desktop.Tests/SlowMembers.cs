@@ -12,7 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using RevitLookup.Playground.Revit.Model.Session;
+using RevitLookup.Playground.Revit.Model.Sessions;
 
 namespace RevitLookup.Desktop.Tests;
 

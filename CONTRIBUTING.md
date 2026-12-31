@@ -394,7 +394,7 @@ In the playground, a script reads and changes the generated model through the `E
 2. Save the following script as `check-walls.cs`:
 
    ```csharp
-   using RevitLookup.Playground.Revit.Scripts;
+   using RevitLookup.Playground.Revit.Model.Scripts;
 
    var walls = EmulatedModel.GetElements("Walls");
    walls.Dump("Name", "Width");
@@ -552,7 +552,7 @@ var releases = GitHubReleases.Create(server.Address);
 A test of the window connects to the emulated Revit in the same process:
 
 ```csharp
-var addin = new EmulatedAddin(2027, ModelSize.Medium, TimeProvider.System, NullLogger.Instance);
+using var addin = new EmulatedAddin(2027, ModelSize.Medium, TimeProvider.System, NullLoggerFactory.Instance);
 using var client = AddinClient.Open(addin.Connect(), NullLogger.Instance);
 await client.InitializeAsync(cancellationToken);
 
@@ -636,11 +636,11 @@ To add a version of Revit:
 2. Add the same configurations to `Configurations` in [RevitLookup.csproj](source/RevitLookup/RevitLookup.csproj), [RevitLookup.Descriptors.csproj](source/RevitLookup.Descriptors/RevitLookup.Descriptors.csproj), [RevitLookup.Tests.csproj](tests/RevitLookup.Tests/RevitLookup.Tests.csproj), [RevitLookup.Descriptors.Tests.csproj](tests/RevitLookup.Descriptors.Tests/RevitLookup.Descriptors.Tests.csproj), and [RevitLookup.Descriptors.Sample.csproj](tests/RevitLookup.Descriptors.Sample/RevitLookup.Descriptors.Sample.csproj).
 3. Add the versions of `Nice3point.Revit.Toolkit` and `Nice3point.TUnit.Revit` to [Directory.Packages.props](Directory.Packages.props), and the version of the Revit API to `RevitApi` in [RevitLookup.Backend.Tests.csproj](tests/RevitLookup.Backend.Tests/RevitLookup.Backend.Tests.csproj) and [RevitLookup.Desktop.Tests.csproj](tests/RevitLookup.Desktop.Tests/RevitLookup.Desktop.Tests.csproj).
 4. Add the version of the add-in to `Build:Versions` and a new GUID to `Installer:UpgradeCodes` in [build/appsettings.json](build/appsettings.json).
-5. Add the version to `RevitVersions` in [EmulatedAddin.cs](source/RevitLookup.Playground.Revit/EmulatedAddin.cs) and to `GetRevitVersions` in [RevitModules.cs](source/RevitLookup.Playground.Revit/Tools/RevitModules.cs).
-6. Change `lastVersion` in [ExportRevitIdentifiers.cs](source/RevitLookup.Playground.Revit/RevitApi/ExportRevitIdentifiers.cs), compile the solution for each version of Revit, and write the parameters, the categories, the units, and the specifications of the playground again:
+5. Add the version to `RevitVersions` in [EmulatedAddin.cs](source/RevitLookup.Playground.Revit.Model/EmulatedAddin.cs) and to `GetRevitVersions` in [RevitModules.cs](source/RevitLookup.Playground.Revit.Model/Tools/RevitModules.cs).
+6. Change `lastVersion` in [ExportRevitIdentifiers.cs](source/RevitLookup.Playground.Revit.Model/RevitApi/ExportRevitIdentifiers.cs), compile the solution for each version of Revit, and write the parameters, the categories, the units, and the specifications of the playground again:
 
    ```shell
-   dotnet run source/RevitLookup.Playground.Revit/RevitApi/ExportRevitIdentifiers.cs
+   dotnet run source/RevitLookup.Playground.Revit.Model/RevitApi/ExportRevitIdentifiers.cs
    ```
 
 7. After the first release for this version of Revit, [register its WinGet package](.agents/skills/revitlookup-winget-publishing/SKILL.md).

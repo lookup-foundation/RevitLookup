@@ -19,7 +19,7 @@
         <ProjectReference Include="..\RevitLookup.Contracts\RevitLookup.Contracts.csproj"/>
         <ProjectReference Include="..\RevitLookup.Desktop\RevitLookup.Desktop.csproj"/>
         <ProjectReference Include="..\RevitLookup.Playground.GitHub\RevitLookup.Playground.GitHub.csproj"/>
-        <ProjectReference Include="..\RevitLookup.Playground.Revit\RevitLookup.Playground.Revit.csproj"/>
+        <ProjectReference Include="..\RevitLookup.Playground.Revit.Model\RevitLookup.Playground.Revit.Model.csproj"/>
     </ItemGroup>
 
     <ItemGroup>

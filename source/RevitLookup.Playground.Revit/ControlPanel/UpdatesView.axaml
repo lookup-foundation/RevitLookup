@@ -7,7 +7,7 @@
     xmlns:settings="using:RevitLookup.Playground.GitHub.Settings"
     xmlns:system="using:System"
     xmlns:ui="https://github.com/lookup-foundation"
-    xmlns:updates="using:RevitLookup.Playground.Revit.Updates"
+    xmlns:updates="using:RevitLookup.Playground.Revit.Model.Updates"
     x:DataType="controlPanel:UpdatesViewModel">
 
     <UserControl.Resources>

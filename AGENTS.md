@@ -8,8 +8,8 @@ The window and the command line are separate processes that exchange data with t
 
 * Only `RevitLookup` and `RevitLookup.Descriptors` reference `RevitAPI.dll`. Only `RevitLookup` references `RevitAPIUI.dll`.
 * No project references WPF. The exception is `RevitLookup`, for the images of the ribbon and the descriptors of its types.
-* `RevitLookup` references `RevitLookup.Backend`, `RevitLookup.Descriptors`, and `RevitLookup.Contracts`. `RevitLookup.Backend`, `RevitLookup.Desktop`, `RevitLookup.Cli`, `RevitLookup.Playground`, and `RevitLookup.Playground.GitHub` reference only `RevitLookup.Contracts`. `RevitLookup.Playground.Revit` also references `RevitLookup.Backend` and `RevitLookup.Playground.GitHub`. `RevitLookup.Playground.Gallery` references `RevitLookup.Desktop` and `RevitLookup.Playground.Revit` with its references. The descriptors, the contracts, and `RevitLookup.Launcher` reference no project of the solution.
-* Write the logic behind the contracts in `RevitLookup.Backend`. A call of the Revit API is a method of an interface in this library. `RevitLookup` and `RevitLookup.Playground.Revit` implement the interface and contain no order, limit, state, or text of a result.
+* `RevitLookup` references `RevitLookup.Backend`, `RevitLookup.Descriptors`, and `RevitLookup.Contracts`. `RevitLookup.Backend`, `RevitLookup.Desktop`, `RevitLookup.Cli`, `RevitLookup.Playground`, and `RevitLookup.Playground.GitHub` reference only `RevitLookup.Contracts`. `RevitLookup.Playground.Revit.Model` references `RevitLookup.Backend` and `RevitLookup.Contracts`. `RevitLookup.Playground.Revit` references `RevitLookup.Playground.Revit.Model` with its references and `RevitLookup.Playground.GitHub`. `RevitLookup.Playground.Gallery` references `RevitLookup.Desktop`, `RevitLookup.Playground.GitHub`, and `RevitLookup.Playground.Revit.Model` with its references. The descriptors, the contracts, and `RevitLookup.Launcher` reference no project of the solution.
+* Write the logic behind the contracts in `RevitLookup.Backend`. A call of the Revit API is a method of an interface in this library. `RevitLookup` and `RevitLookup.Playground.Revit.Model` implement the interface and contain no order, limit, state, or text of a result.
 * Every object of the Revit API remains in the Revit process. The other processes receive names, texts, numbers, and the identifiers of open objects.
 * Call the Revit API only on the Revit thread, through the single queue of the add-in.
 * Never open a transaction to read a member.
@@ -121,7 +121,8 @@ Never change the following identifiers:
 * `source/RevitLookup.Playground` — the Aspire host that starts the emulators, the gallery, and each installed Revit with the add-in, and shows their logs in one dashboard.
 * `source/RevitLookup.Playground.Gallery` — the gallery of LookupFoundation UI with the pages for the controls and the dialogs of the window, and the emulated Revit that starts for these pages.
 * `source/RevitLookup.Playground.GitHub` — the HTTP server that replaces GitHub: the releases with their files, and the route that changes them.
-* `source/RevitLookup.Playground.Revit` — the emulator of Revit: the sample classes in the namespaces of the Revit API, the generated model behind them, and the control panel that starts the window process.
+* `source/RevitLookup.Playground.Revit` — the program of the emulator: the control panel and the start of the window process and the background process.
+* `source/RevitLookup.Playground.Revit.Model` — the emulated Revit: the sample classes in the namespaces of the Revit API, the generated model behind them, their descriptors, and the implementation of the interfaces of the backend.
 * `installer/Installer.Msi` — the features, the folders, and the dialogs of the MSI packages.
 * `installer/Installer.Msi.Abstractions` — the manifest that the build pipeline writes and the installer project reads, and the names of the packages and of the custom actions.
 * `installer/Installer.Msi.CustomActions` — the library that Windows Installer calls to check the open Revit and to end the processes of the installed add-in.

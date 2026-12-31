@@ -58,6 +58,7 @@
         <InternalsVisibleTo Include="RevitLookup.Playground.Gallery"/>
         <InternalsVisibleTo Include="RevitLookup.Playground.GitHub"/>
         <InternalsVisibleTo Include="RevitLookup.Playground.Revit"/>
+        <InternalsVisibleTo Include="RevitLookup.Playground.Revit.Model"/>
         <InternalsVisibleTo Include="RevitLookup.Cli"/>
         <InternalsVisibleTo Include="RevitLookup.Cli.Tests"/>
         <InternalsVisibleTo Include="Installer.Updater"/>

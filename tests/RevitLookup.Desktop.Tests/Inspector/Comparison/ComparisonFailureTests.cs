@@ -24,7 +24,7 @@ using RevitLookup.Desktop.Inspector.Comparison;
 using RevitLookup.Desktop.Inspector.Items;
 using RevitLookup.Desktop.Tests.Explorer;
 using RevitLookup.Desktop.Windows;
-using RevitLookup.Playground.Revit.Editing;
+using RevitLookup.Playground.Revit.Model.Editing;
 using RevitLookup.Playground.Revit.Model.Elements;
 using TUnit.Assertions.Enums;
 using TUnit.Core.Executors;

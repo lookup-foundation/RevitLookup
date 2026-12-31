@@ -17,7 +17,7 @@ using Avalonia.Threading;
 using Microsoft.Extensions.Time.Testing;
 using Microsoft.VisualStudio.Threading;
 using RevitLookup.Contracts.Errors;
-using RevitLookup.Playground.Revit;
+using RevitLookup.Playground.Revit.Model;
 using StreamJsonRpc;
 using StreamJsonRpc.Protocol;
 

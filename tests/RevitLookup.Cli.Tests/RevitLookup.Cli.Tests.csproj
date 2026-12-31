@@ -19,7 +19,8 @@
     <ItemGroup>
         <ProjectReference Include="..\..\source\RevitLookup.Cli\RevitLookup.Cli.csproj"/>
         <ProjectReference Include="..\..\source\RevitLookup.Launcher\RevitLookup.Launcher.csproj"/>
-        <ProjectReference Include="..\..\source\RevitLookup.Playground.Revit\RevitLookup.Playground.Revit.csproj"/>
+        <ProjectReference Include="..\..\source\RevitLookup.Playground.GitHub\RevitLookup.Playground.GitHub.csproj"/>
+        <ProjectReference Include="..\..\source\RevitLookup.Playground.Revit.Model\RevitLookup.Playground.Revit.Model.csproj"/>
     </ItemGroup>
 
 </Project>

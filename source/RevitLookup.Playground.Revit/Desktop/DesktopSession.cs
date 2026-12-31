@@ -17,10 +17,11 @@ using RevitLookup.Backend.Desktop;
 using RevitLookup.Contracts.Connections;
 using RevitLookup.Contracts.Desktop;
 using RevitLookup.Contracts.Updates.Releases;
+using RevitLookup.Playground.GitHub.Releases;
+using RevitLookup.Playground.Revit.Model;
 using RevitLookup.Playground.Revit.Model.Elements;
-using RevitLookup.Playground.Revit.Model.Session;
-using RevitLookup.Playground.Revit.Sessions;
-using RevitLookup.Playground.Revit.Updates;
+using RevitLookup.Playground.Revit.Model.Sessions;
+using RevitLookup.Playground.Revit.Model.Updates;
 
 namespace RevitLookup.Playground.Revit.Desktop;
 
@@ -54,7 +55,7 @@ internal sealed class DesktopSession : IDisposable
         _windowSettings = windowSettings;
         _loggerFactory = loggerFactory;
 
-        Updates = new EmulatedUpdates(EmulatedAddin.RevitVersions[^1], releases, timeProvider, loggerFactory.CreateLogger<EmulatedUpdates>());
+        Updates = new EmulatedUpdates(EmulatedAddin.RevitVersions[^1], ReleaseCatalog.FirstVersion, releases, timeProvider, loggerFactory.CreateLogger<EmulatedUpdates>());
         (Addin, _launcher) = StartRevit(EmulatedAddin.RevitVersions[^1], ModelSize.Medium);
     }
 

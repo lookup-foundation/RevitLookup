@@ -15,7 +15,7 @@
 using Microsoft.Extensions.Logging.Abstractions;
 using RevitLookup.Backend.Events;
 using RevitLookup.Backend.Tests.Events;
-using RevitLookup.Playground.Revit;
+using RevitLookup.Playground.Revit.Model;
 using RevitLookup.Playground.Revit.Model.Elements;
 
 namespace RevitLookup.Playground.Tests.Revit.Events;

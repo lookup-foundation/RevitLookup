@@ -21,7 +21,7 @@ using RevitLookup.Contracts.Tree;
 using RevitLookup.Desktop.Explorer;
 using RevitLookup.Desktop.Tests.Menus;
 using RevitLookup.Desktop.Windows;
-using RevitLookup.Playground.Revit.Editing;
+using RevitLookup.Playground.Revit.Model.Editing;
 using TUnit.Assertions.Enums;
 using TUnit.Core.Executors;
 

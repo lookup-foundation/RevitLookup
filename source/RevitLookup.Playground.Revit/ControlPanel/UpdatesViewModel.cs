@@ -19,6 +19,7 @@ using RevitLookup.Contracts.Updates.Releases;
 using RevitLookup.Playground.GitHub.Releases;
 using RevitLookup.Playground.GitHub.Settings;
 using RevitLookup.Playground.Revit.Desktop;
+using RevitLookup.Playground.Revit.Model.Updates;
 using RevitLookup.Playground.Revit.Updates;
 
 namespace RevitLookup.Playground.Revit.ControlPanel;

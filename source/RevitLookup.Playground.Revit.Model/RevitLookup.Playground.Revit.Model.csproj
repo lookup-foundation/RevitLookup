@@ -1,0 +1,47 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <TargetFramework>net11.0</TargetFramework>
+        <!--
+            The generator of UnitsNet.Modular runs in each project that receives the package.
+            The consumers find the assembly of the package in the output folder of this project.
+        -->
+        <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Bogus"/>
+        <PackageReference Include="LookupEngine"/>
+        <PackageReference Include="Microsoft.Extensions.Hosting"/>
+        <PackageReference Include="StreamJsonRpc"/>
+        <PackageReference Include="UnitsNet.Modular" PrivateAssets="all"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\RevitLookup.Backend\RevitLookup.Backend.csproj"/>
+        <ProjectReference Include="..\RevitLookup.Contracts\RevitLookup.Contracts.csproj"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <Compile Remove="RevitApi\ExportRevitIdentifiers.cs"/>
+        <None Include="RevitApi\ExportRevitIdentifiers.cs"/>
+        <EmbeddedResource Include="RevitApi\RevitIdentifiers.json" LogicalName="RevitIdentifiers.json"/>
+    </ItemGroup>
+
+    <!-- Global usings -->
+    <ItemGroup>
+        <Using Include="Autodesk.Revit.DB"/>
+        <Using Include="LookupEngine.Abstractions.Configuration"/>
+        <Using Include="LookupEngine.Abstractions.Decomposition"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <InternalsVisibleTo Include="RevitLookup.Cli.Tests"/>
+        <InternalsVisibleTo Include="RevitLookup.Desktop.Benchmarks"/>
+        <InternalsVisibleTo Include="RevitLookup.Desktop.Tests"/>
+        <InternalsVisibleTo Include="RevitLookup.Playground.Gallery"/>
+        <InternalsVisibleTo Include="RevitLookup.Playground.Revit"/>
+        <InternalsVisibleTo Include="RevitLookup.Playground.Tests"/>
+    </ItemGroup>
+
+</Project>

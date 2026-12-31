@@ -16,8 +16,8 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using RevitLookup.Contracts.Sessions;
 using RevitLookup.Playground.Revit.Desktop;
-using RevitLookup.Playground.Revit.Model.Session;
-using RevitLookup.Playground.Revit.Sessions;
+using RevitLookup.Playground.Revit.Model;
+using RevitLookup.Playground.Revit.Model.Sessions;
 
 namespace RevitLookup.Playground.Revit.ControlPanel;
 

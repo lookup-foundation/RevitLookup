@@ -18,10 +18,10 @@ using RevitLookup.Backend.Inspection.Previews;
 using RevitLookup.Backend.Inspection.Values;
 using RevitLookup.Contracts.Inspection.Previews;
 using RevitLookup.Contracts.Inspection.Values;
-using RevitLookup.Playground.Revit.Descriptors;
-using RevitLookup.Playground.Revit.Inspection;
+using RevitLookup.Playground.Revit.Model.Descriptors;
 using RevitLookup.Playground.Revit.Model.Elements;
-using RevitLookup.Playground.Revit.Model.Session;
+using RevitLookup.Playground.Revit.Model.Inspection;
+using RevitLookup.Playground.Revit.Model.Sessions;
 using RevitLookup.Playground.Revit.Model.Units;
 using UnitSystem = RevitLookup.Contracts.Inspection.UnitSystem;
 

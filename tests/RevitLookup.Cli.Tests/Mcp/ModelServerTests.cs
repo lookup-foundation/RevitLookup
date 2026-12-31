@@ -188,7 +188,7 @@ internal sealed class ModelServerTests
         var revit = await table.OpenRevitAsync(processId: 100, cancellationToken);
         await using var agent = await TestAgent.ConnectAsync(table.RevitVersion, cancellationToken);
         using var script = new ScriptFile("""
-                                          using RevitLookup.Playground.Revit.Scripts;
+                                          using RevitLookup.Playground.Revit.Model.Scripts;
                                           EmulatedModel.SetParameter(875267, "Comments", args[0]);
                                           Console.WriteLine("Written");
                                           Console.Error.WriteLine(args[1]);
@@ -224,7 +224,7 @@ internal sealed class ModelServerTests
         await table.OpenRevitAsync(processId: 100, cancellationToken);
         await using var agent = await TestAgent.ConnectAsync(table.RevitVersion, cancellationToken);
         agent.IsChangeConfirmed = isConfirmed;
-        using var script = new ScriptFile("""RevitLookup.Playground.Revit.Scripts.EmulatedModel.SetParameter(875267, "Comments", "Checked");""");
+        using var script = new ScriptFile("""RevitLookup.Playground.Revit.Model.Scripts.EmulatedModel.SetParameter(875267, "Comments", "Checked");""");
 
         // Act
         await agent.CallAsync("run", $$"""{ "script": "{{JsonEncodedText.Encode(script.Path)}}", "commit": true }""", cancellationToken);
@@ -282,7 +282,7 @@ internal sealed class ModelServerTests
         await table.OpenRevitAsync(processId: 100, cancellationToken);
         await using var agent = await TestAgent.ConnectAsync(table.RevitVersion, cancellationToken);
         const string code = """
-                            using RevitLookup.Playground.Revit.Scripts;
+                            using RevitLookup.Playground.Revit.Model.Scripts;
                             EmulatedModel.SetParameter(875267, "Comments", args[0]);
                             Console.WriteLine("Written");
                             """;

@@ -19,8 +19,8 @@ using LookupFoundation.UI.Avalonia.Icons;
 using RevitLookup.Contracts.Updates.Installation;
 using RevitLookup.Playground.GitHub.Settings;
 using RevitLookup.Playground.Revit.Model.Elements;
-using RevitLookup.Playground.Revit.Sessions;
-using RevitLookup.Playground.Revit.Updates;
+using RevitLookup.Playground.Revit.Model.Sessions;
+using RevitLookup.Playground.Revit.Model.Updates;
 
 namespace RevitLookup.Playground.Revit.ControlPanel;
 

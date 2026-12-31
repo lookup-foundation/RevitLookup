@@ -18,9 +18,9 @@ using RevitLookup.Desktop.Events;
 using RevitLookup.Desktop.Sections;
 using RevitLookup.Desktop.Sessions;
 using RevitLookup.Desktop.Windows.BottomPanel;
-using RevitLookup.Playground.Revit.Editing;
-using RevitLookup.Playground.Revit.Events;
+using RevitLookup.Playground.Revit.Model.Editing;
 using RevitLookup.Playground.Revit.Model.Elements;
+using RevitLookup.Playground.Revit.Model.Events;
 using TUnit.Assertions.Enums;
 using TUnit.Core.Executors;
 

@@ -9,46 +9,25 @@
     <ItemGroup>
         <PackageReference Include="Avalonia.Desktop"/>
         <PackageReference Include="Avalonia.Fonts.Inter"/>
-        <PackageReference Include="Bogus"/>
         <PackageReference Include="CommunityToolkit.Mvvm"/>
-        <PackageReference Include="LookupEngine"/>
         <PackageReference Include="LookupFoundation.UI.Avalonia"/>
         <PackageReference Include="Microsoft.Extensions.Hosting"/>
-        <PackageReference Include="StreamJsonRpc"/>
-        <PackageReference Include="UnitsNet.Modular" PrivateAssets="all"/>
     </ItemGroup>
 
     <ItemGroup>
-        <ProjectReference Include="..\RevitLookup.Backend\RevitLookup.Backend.csproj"/>
-        <ProjectReference Include="..\RevitLookup.Contracts\RevitLookup.Contracts.csproj"/>
         <ProjectReference Include="..\RevitLookup.Playground.GitHub\RevitLookup.Playground.GitHub.csproj"/>
+        <ProjectReference Include="..\RevitLookup.Playground.Revit.Model\RevitLookup.Playground.Revit.Model.csproj"/>
         <ProjectReference Include="..\RevitLookup.Cli\RevitLookup.Cli.csproj" OutputItemType="CliAssembly" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true" UndefineProperties="TargetFramework"/>
         <ProjectReference Include="..\RevitLookup.Desktop\RevitLookup.Desktop.csproj" OutputItemType="DesktopAssembly" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true" UndefineProperties="TargetFramework"/>
-    </ItemGroup>
-
-    <ItemGroup>
-        <Compile Remove="RevitApi\ExportRevitIdentifiers.cs"/>
-        <None Include="RevitApi\ExportRevitIdentifiers.cs"/>
-        <EmbeddedResource Include="RevitApi\RevitIdentifiers.json" LogicalName="RevitIdentifiers.json"/>
     </ItemGroup>
 
     <ItemGroup>
         <AvaloniaResource Include="..\..\brand\ProductIcon.ico" Link="Assets\ProductIcon.ico"/>
     </ItemGroup>
 
-    <!-- Global usings -->
-    <ItemGroup>
-        <Using Include="Autodesk.Revit.DB"/>
-        <Using Include="LookupEngine.Abstractions.Configuration"/>
-        <Using Include="LookupEngine.Abstractions.Decomposition"/>
-    </ItemGroup>
-
     <ItemGroup>
         <InternalsVisibleTo Include="RevitLookup.Desktop.Benchmarks"/>
-        <InternalsVisibleTo Include="RevitLookup.Desktop.Tests"/>
-        <InternalsVisibleTo Include="RevitLookup.Playground.Gallery"/>
         <InternalsVisibleTo Include="RevitLookup.Playground.Tests"/>
-        <InternalsVisibleTo Include="RevitLookup.Cli.Tests"/>
     </ItemGroup>
 
     <Target Name="IncludeExecutables" BeforeTargets="AssignTargetPaths" DependsOnTargets="ResolveProjectReferences">

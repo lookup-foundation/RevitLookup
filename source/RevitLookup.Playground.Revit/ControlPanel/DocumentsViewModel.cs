@@ -18,10 +18,11 @@ using CommunityToolkit.Mvvm.Input;
 using RevitLookup.Contracts.Errors;
 using RevitLookup.Contracts.Selection;
 using RevitLookup.Playground.Revit.Desktop;
-using RevitLookup.Playground.Revit.Editing;
-using RevitLookup.Playground.Revit.Events;
+using RevitLookup.Playground.Revit.Model;
+using RevitLookup.Playground.Revit.Model.Editing;
 using RevitLookup.Playground.Revit.Model.Elements;
-using RevitLookup.Playground.Revit.Model.Session;
+using RevitLookup.Playground.Revit.Model.Events;
+using RevitLookup.Playground.Revit.Model.Sessions;
 using RevitLookup.Playground.Revit.Model.Units;
 
 namespace RevitLookup.Playground.Revit.ControlPanel;
