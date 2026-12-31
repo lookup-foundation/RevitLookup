@@ -104,9 +104,10 @@ internal sealed class ReleaseSelectionTests
         var update = await ReleaseSelection.FindLatestAsync(_source, CreateProduct(2021, InstallationKind.SingleUser), cancellationToken);
 
         // Assert
+        (string, string?)[] expectedReleases = [("2027.1.0", "2021.6.0"), ("2027.0.5", null), ("2027.0.4", "2021.5.4")];
         using (Assert.Multiple())
         {
-            await Assert.That(update!.Releases.Select(static release => (release.Name, release.Version))).IsEquivalentTo([("2027.1.0", "2021.6.0"), ("2027.0.5", null), ("2027.0.4", "2021.5.4")], CollectionOrdering.Matching);
+            await Assert.That(update!.Releases.Select(static release => (release.Name, release.Version))).IsEquivalentTo(expectedReleases, CollectionOrdering.Matching);
             await Assert.That(update.Releases.Select(static release => release.Notes)).IsEquivalentTo(["The notes of 2027.1.0", "The notes of 2027.0.5", "The notes of 2027.0.4"], CollectionOrdering.Matching);
             await Assert.That(update.Releases.Count(static release => release.DownloadUrl is not null)).IsEqualTo(1).Because("RevitLookup installs only the latest release");
         }
@@ -161,7 +162,8 @@ internal sealed class ReleaseSelectionTests
         var update = await ReleaseSelection.FindLatestAsync(_source, new InstalledProduct(new ReleaseVersion(1, 0, 0, IsPreview: false), InstallationKind.SingleUser), cancellationToken);
 
         // Assert
-        await Assert.That(update!.Releases.Select(static release => (release.Name, release.Version))).IsEquivalentTo([("1.1.0", "1.1.0"), ("0.9.0", null)], CollectionOrdering.Matching);
+        (string, string?)[] expectedReleases = [("1.1.0", "1.1.0"), ("0.9.0", null)];
+        await Assert.That(update!.Releases.Select(static release => (release.Name, release.Version))).IsEquivalentTo(expectedReleases, CollectionOrdering.Matching);
     }
 
     [Test]

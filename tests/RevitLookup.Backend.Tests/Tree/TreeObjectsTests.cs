@@ -142,6 +142,6 @@ internal sealed class TreeObjectsTests : IDisposable
     {
         var descriptions = await _client.Connection.CompleteAsync(_client.Connection.Inspection.DescribeAsync(new DescribeObjectsRequest { ObjectIds = objectIds }, cancellationToken));
 
-        return [..descriptions.Objects.Select(static item => item.Path!)];
+        return [..descriptions.Objects.Select(static item => item.Path)];
     }
 }

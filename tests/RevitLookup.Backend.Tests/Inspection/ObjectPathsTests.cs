@@ -78,7 +78,7 @@ internal sealed class ObjectPathsTests : IDisposable
         {
             await Assert.That(identity).IsNotNull();
             await Assert.That(_paths.GetIdentity(wall, otherDocument)).IsEqualTo(identity).Because("an element has its own document");
-            await Assert.That(_paths.GetIdentity(new SampleElementId(42), otherDocument)).IsNotEqualTo(identity);
+            await Assert.That(_paths.GetIdentity(new SampleElementId(42), otherDocument)).IsNotEqualTo(identity!);
             await Assert.That(_paths.GetIdentity(new SampleElementId(42), document: null)).IsNull();
         }
     }

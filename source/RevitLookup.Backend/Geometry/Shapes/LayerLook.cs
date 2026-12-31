@@ -38,7 +38,7 @@ internal readonly record struct LayerLook(byte Red, byte Green, byte Blue, doubl
     public static LayerLook FromStyle(ShapeStyle style, ShapeLayer layer)
     {
         var color = FindPart(style, layer.ColorPart)?.Color ?? style.Color;
-        if (color.Length != 7 || color[0] != '#' || !int.TryParse(color.Substring(1), NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out var channels))
+        if (color is not ['#', .. { Length: 6 } digits] || !int.TryParse(digits, NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out var channels))
         {
             throw new ContractException(new InvalidArgumentError { ParameterName = nameof(ShapeStyle.Color), Message = "Enter a color, for example #0078D4." });
         }

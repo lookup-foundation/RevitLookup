@@ -59,7 +59,9 @@ internal sealed class ExposedTools : IDisposable
         {
             Refresh();
             var name = request.Params.Name;
-            if (Collection.TryGetPrimitive(name, out _) || !_tools.Any(tool => tool.ProtocolTool.Name == name))
+            // The lock protects the changes of the collection, and the list of all tools never changes
+            // ReSharper disable once InconsistentlySynchronizedField
+            if (Collection.TryGetPrimitive(name, out _) || _tools.All(tool => tool.ProtocolTool.Name != name))
             {
                 return await next(request, cancellationToken);
             }

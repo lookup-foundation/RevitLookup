@@ -108,8 +108,6 @@ internal sealed class SampleDocument(string id)
 /// <param name="document">The document of the event, or <see langword="null" /> if the arguments contain none.</param>
 internal sealed class SampleEventArgs(SampleDocument? document = null) : EventArgs
 {
-    private int _readCount;
-
     /// <summary>
     ///     Gets the document of the event.
     /// </summary>
@@ -117,7 +115,7 @@ internal sealed class SampleEventArgs(SampleDocument? document = null) : EventAr
     {
         get
         {
-            _readCount++;
+            ReadCount++;
 
             return document;
         }
@@ -131,7 +129,7 @@ internal sealed class SampleEventArgs(SampleDocument? document = null) : EventAr
     /// <summary>
     ///     Gets the number of the calls of the members.
     /// </summary>
-    internal int ReadCount => _readCount;
+    internal int ReadCount { get; private set; }
 }
 
 /// <summary>

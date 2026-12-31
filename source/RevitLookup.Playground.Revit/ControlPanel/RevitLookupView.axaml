@@ -14,6 +14,8 @@
             Description="Open the add-in and control its window"
             State="{Binding StateText}">
             <controlPanel:PageHeader.Picture>
+                <!-- The project links the icon from the folder of the brand -->
+                <!-- ReSharper disable once Xaml.PathError -->
                 <Image
                     Width="64"
                     Height="64"

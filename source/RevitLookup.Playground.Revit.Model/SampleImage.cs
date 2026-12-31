@@ -48,10 +48,10 @@ internal sealed class SampleImage(int width, int height)
     public ImagePreview CreatePreview(int maxWidth, int maxHeight)
     {
         var scale = Math.Min(1, Math.Min(maxWidth / (double)Width, maxHeight / (double)Height));
-        var width = Math.Max((int)Math.Round(Width * scale), 1);
-        var height = Math.Max((int)Math.Round(Height * scale), 1);
+        var previewWidth = Math.Max((int)Math.Round(Width * scale), 1);
+        var previewHeight = Math.Max((int)Math.Round(Height * scale), 1);
 
-        return new ImagePreview { MediaType = "image/png", Content = PngFile.Create(width, height, GetColor) };
+        return new ImagePreview { MediaType = "image/png", Content = PngFile.Create(previewWidth, previewHeight, GetColor) };
     }
 
     private static uint GetColor(double x, double y)

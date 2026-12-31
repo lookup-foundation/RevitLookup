@@ -45,7 +45,7 @@ internal sealed class ScriptRunner(IScripts scripts, ResponseStyle style, TextWr
 
         try
         {
-            await foreach (var item in scripts.RunAsync(request, cancellationToken).WithCancellation(cancellationToken))
+            await foreach (var item in scripts.RunAsync(request, cancellationToken))
             {
                 switch (item)
                 {

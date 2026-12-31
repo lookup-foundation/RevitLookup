@@ -28,6 +28,7 @@ internal sealed class WorksetTableDescriptor(WorksetTable worksetTable) : Descri
         configuration.Member(nameof(WorksetTable.GetWorkset))
             .When(static parameters => parameters.Length == 1 && parameters[0].ParameterType == typeof(WorksetId))
             .Resolve(ResolveGetWorkset);
+
         return;
 
         IVariant ResolveGetWorkset(Document context)

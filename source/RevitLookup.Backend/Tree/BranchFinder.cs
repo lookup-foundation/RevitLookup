@@ -74,7 +74,7 @@ internal sealed class BranchFinder<TDocument>(IRevitDocuments<TDocument> documen
             return AddEntryPoints(source.Path, indexes.Count, rows);
         }
 
-        if (indexes.FirstOrDefault(index => index.Document.Equals(document)) is not { } index)
+        if (indexes.FirstOrDefault(documentIndex => documentIndex.Document.Equals(document)) is not { } index)
         {
             return [];
         }

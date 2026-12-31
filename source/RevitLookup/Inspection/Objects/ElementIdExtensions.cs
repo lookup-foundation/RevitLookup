@@ -66,6 +66,7 @@ internal static class ElementIdExtensions
         /// </summary>
         /// <returns>The ID, or <see langword="null" /> if this version of Revit has no ID with the number.</returns>
         /// <remarks>Before Revit 2024, an ID has 32 bits.</remarks>
+        // ReSharper disable once ReturnTypeCanBeNotNullable
         public ElementId? ToElementId()
         {
 #if REVIT2024_OR_GREATER

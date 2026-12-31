@@ -27,7 +27,6 @@ internal sealed class LayerBuffer(ShapeLayer layer) : IDisposable
     private readonly List<PrimitiveBuffer> _buffers = [];
     private EffectInstance? _effect;
     private bool _isEffectOutdated = true;
-    private LayerLook _look;
     private VertexFormat? _vertexFormat;
 
     /// <summary>
@@ -40,11 +39,11 @@ internal sealed class LayerBuffer(ShapeLayer layer) : IDisposable
     /// </summary>
     public LayerLook Look
     {
-        get => _look;
+        get;
         set
         {
-            _isEffectOutdated |= value != _look;
-            _look = value;
+            _isEffectOutdated |= value != field;
+            field = value;
         }
     }
 

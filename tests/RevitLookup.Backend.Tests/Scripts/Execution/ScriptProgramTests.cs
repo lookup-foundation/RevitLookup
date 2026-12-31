@@ -234,7 +234,7 @@ internal sealed class ScriptProgramTests
         Task<ExitOutput>? run = null;
 
         // Act
-        await foreach (var _ in RunAsync(script, [], cancellationToken, onStarted: task => run = task).WithCancellation(cancellationToken))
+        await foreach (var _ in RunAsync(script, [], cancellationToken, onStarted: task => run = task))
         {
             break;
         }

@@ -35,7 +35,7 @@
                                 <Button
                                     Classes="tile"
                                     AutomationProperties.Name="{Binding Converter={x:Static controlPanel:ControlPanelConverters.ModelSizeToText}}"
-                                    Command="{Binding $parent[controlPanel:DocumentsView].((controlPanel:DocumentsViewModel)DataContext).OpenProjectCommand}"
+                                    Command="{Binding $parent[controlPanel:DocumentsView].((controlPanel:DocumentsViewModel)DataContext)?.OpenProjectCommand}"
                                     CommandParameter="{Binding}">
                                     <StackPanel Spacing="8">
                                         <Border Classes="tile" Height="80">
@@ -66,7 +66,7 @@
                             <ui:SettingsCard
                                 Header="{Binding Name}"
                                 Description="{Binding SizeText}"
-                                Command="{Binding $parent[controlPanel:DocumentsView].((controlPanel:DocumentsViewModel)DataContext).ActivateProjectCommand}"
+                                Command="{Binding $parent[controlPanel:DocumentsView].((controlPanel:DocumentsViewModel)DataContext)?.ActivateProjectCommand}"
                                 CommandParameter="{Binding}"
                                 IsActionIconVisible="False"
                                 IsClickEnabled="{Binding !IsActive}">
@@ -78,7 +78,7 @@
                                     <Button
                                         Classes="subtle icon"
                                         AutomationProperties.Name="{Binding Name, StringFormat='Close {0}'}"
-                                        Command="{Binding $parent[controlPanel:DocumentsView].((controlPanel:DocumentsViewModel)DataContext).CloseProjectCommand}"
+                                        Command="{Binding $parent[controlPanel:DocumentsView].((controlPanel:DocumentsViewModel)DataContext)?.CloseProjectCommand}"
                                         CommandParameter="{Binding}"
                                         ToolTip.Tip="Close"
                                         Click="OnCloseButtonClick">

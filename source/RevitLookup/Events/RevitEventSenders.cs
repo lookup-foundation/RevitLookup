@@ -56,7 +56,7 @@ internal sealed class RevitEventSenders : IRevitEventSenders, IDisposable
                 return [];
             }
 
-            _applications ??= [RevitContext.UiApplication, RevitContext.Application];
+            _applications ??= [RevitContext.UiApplication, RevitApiContext.Application];
 
             return [.._applications, .._session.GetOpenDocuments()];
         }

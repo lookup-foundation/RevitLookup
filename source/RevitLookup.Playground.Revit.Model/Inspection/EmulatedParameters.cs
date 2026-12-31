@@ -51,7 +51,7 @@ internal sealed class EmulatedParameters : IRevitParameters
     }
 
     /// <inheritdoc />
-    public object? GetElement(object parameter)
+    public object GetElement(object parameter)
     {
         return ((Parameter)parameter).Element;
     }

@@ -74,7 +74,7 @@ internal sealed partial class ControlPanelWindow : Window
 
         Dispatcher.UIThread.Post(() =>
         {
-            if (FocusManager!.GetFocusedElement() is not null || !control.IsAttachedToVisualTree())
+            if (FocusManager.GetFocusedElement() is not null || !control.IsAttachedToVisualTree())
             {
                 return;
             }

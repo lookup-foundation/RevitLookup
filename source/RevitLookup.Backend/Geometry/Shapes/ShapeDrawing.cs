@@ -147,7 +147,7 @@ internal sealed class ShapeDrawing(IReadOnlyList<ShapeLayer> layers, ModelVector
 
     private static ShapeDrawing CreateSolid(SolidModel solid, double scale)
     {
-        var factor = scale == 1 ? (solid.Size + solid.Gap) / solid.Size : scale;
+        var factor = scale is 1 ? (solid.Size + solid.Gap) / solid.Size : scale;
         ShapeLayer[] layers =
         [
             new(ShapePart.Surface, isSurface: true, CreateFaces),

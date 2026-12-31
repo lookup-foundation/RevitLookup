@@ -109,13 +109,14 @@ internal sealed class OpenModel(RevitConnector connector, ResponseStyle style)
     public async Task<ModelResponse> GetAsync(ObjectQuery query, CancellationToken cancellationToken)
     {
         using var revit = await ConnectAsync(query.Selection, cancellationToken);
+        var documentId = revit.DocumentId;
         var members = new MemberReader(revit.Client, query.Limit, style);
-        var values = await Task.WhenAll(query.Paths.Select(path => members.ReadPathAsync(InspectionPath.Normalize(path), revit.DocumentId, cancellationToken)));
+        var values = await Task.WhenAll(query.Paths.Select(path => members.ReadPathAsync(InspectionPath.Normalize(path), documentId, cancellationToken)));
         var messages = values.SelectMany(value => value.Value is CollectionValue { ItemCount: var itemCount } ? GetCountMessages(Math.Min(itemCount, query.Limit), itemCount, "items").Select(message => $"{value.Path}: {message}") : []);
 
         if (query.Fields is { } fields)
         {
-            var objects = await Task.WhenAll(values.Select(value => members.GetObjectsAsync(value, revit.DocumentId, cancellationToken)));
+            var objects = await Task.WhenAll(values.Select(value => members.GetObjectsAsync(value, documentId, cancellationToken)));
 
             return new ModelResponse(await members.FormatJsonAsync([..objects.SelectMany(static items => items)], fields, cancellationToken), [..revit.Messages, ..messages]);
         }
@@ -138,9 +139,10 @@ internal sealed class OpenModel(RevitConnector connector, ResponseStyle style)
     public async Task<ModelResponse> SetAsync(ParameterAssignment assignment, CancellationToken cancellationToken)
     {
         using var revit = await ConnectAsync(assignment.Selection, cancellationToken);
-        var elements = await Task.WhenAll(assignment.ElementIds.Distinct().Select(id => revit.Client.Inspection.OpenAsync(new OpenObjectRequest { Path = InspectionPath.Normalize(id), DocumentId = revit.DocumentId }, cancellationToken)));
+        var (client, documentId) = (revit.Client, revit.DocumentId);
+        var elements = await Task.WhenAll(assignment.ElementIds.Distinct().Select(id => client.Inspection.OpenAsync(new OpenObjectRequest { Path = InspectionPath.Normalize(id), DocumentId = documentId }, cancellationToken)));
 
-        var result = await revit.Client.Editing.WriteAsync(new WriteMembersRequest
+        var result = await client.Editing.WriteAsync(new WriteMembersRequest
         {
             Changes = [..elements.SelectMany(_ => assignment.Values, static (element, value) => new MemberChange { ObjectId = element.ObjectId, MemberPath = InspectionPath.CreateParameterPath(value.Key), Value = value.Value })],
             MaxItemCount = 0,
@@ -262,9 +264,9 @@ internal sealed class OpenModel(RevitConnector connector, ResponseStyle style)
             return sessions is [var onlySession] ? onlySession : throw CreateException($"Several Revit sessions are open. Select one with {style.Session}.");
         }
 
-        if (sessions.FirstOrDefault(session => $"{session.ProcessId}" == id) is { } session)
+        if (sessions.FirstOrDefault(session => $"{session.ProcessId}" == id) is { } selectedSession)
         {
-            return session;
+            return selectedSession;
         }
 
         return sessions.Where(openSession => openSession.RevitVersion == id).ToArray() switch

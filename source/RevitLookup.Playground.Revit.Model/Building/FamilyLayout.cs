@@ -42,7 +42,7 @@ internal static class FamilyLayout
         var (first, second) = BuildingLayout.GetPosition(index);
         var (corner, angle) = instance.Category.Name switch
         {
-            "Lighting Fixtures" => (new PlanPoint(1.2 + 2.4 * (index % 17), 1.5 + 3 * (index / 17 % 8)), 0),
+            "Lighting Fixtures" => (GetLampCorner(index), 0),
             "Parking" => (new PlanPoint(2.7 * (index % 15), index / 15 % 2 == 0 ? 0.5 : 17.5), 0),
             "Planting" => (new PlanPoint(-10 + first * 62, (index % 2 == 0 ? -9 : 27) + second * 6), 0),
             _ => (new PlanPoint(BuildingLayout.Snap(0.5 + first * (BuildingLayout.Width - 4)), BuildingLayout.Snap(0.5 + second * (BuildingLayout.Depth - 4))), GetAngle(instance, random))
@@ -52,6 +52,16 @@ internal static class FamilyLayout
         var motion = new PlanMotion(angle, corner.X - points.Min(static point => point.X), corner.Y - points.Min(static point => point.Y));
 
         return Create(region.Move(motion), elevation + bottom, height, angle);
+    }
+
+    /// <summary>
+    ///     Returns the corner of a lamp in the rows of the ceiling.
+    /// </summary>
+    private static PlanPoint GetLampCorner(int index)
+    {
+        var (column, row) = (index % 17, index / 17 % 8);
+
+        return new PlanPoint(1.2 + 2.4 * column, 1.5 + 3 * row);
     }
 
     /// <summary>

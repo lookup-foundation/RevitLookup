@@ -54,6 +54,8 @@ internal static class ValueText
             float number => number.ToString("R", CultureInfo.InvariantCulture),
             DateTime or DateTimeOffset => ((IFormattable)value).ToString(DateFormat, CultureInfo.InvariantCulture),
             IFormattable formattable => formattable.ToString(format: null, CultureInfo.InvariantCulture),
+            // An override of ToString can return null
+            // ReSharper disable once NullCoalescingConditionIsAlwaysNotNullAccordingToAPIContract
             _ => value.ToString() ?? string.Empty
         };
     }

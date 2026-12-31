@@ -60,6 +60,7 @@ internal sealed class EmulatedScriptTransactionsTests : ScriptTransactionsContra
 
             return string.Join(", ", walls.Select(static wall => wall.Mark));
         });
+
         _addin.Revit.Undo();
 
         // Assert

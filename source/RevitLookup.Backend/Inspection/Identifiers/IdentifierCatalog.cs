@@ -55,7 +55,7 @@ internal sealed class IdentifierCatalog
     /// <returns>The field of an enumeration, the property of the type <c>ForgeTypeId</c>, or <see langword="null" /> if the API doesn't declare the identifier.</returns>
     public MemberInfo? Find(string path)
     {
-        return _members.TryGetValue(path, out var member) ? member : null;
+        return _members.GetValueOrDefault(path);
     }
 
     private IdentifierClass ReadEnumeration(Assembly assembly, string name)

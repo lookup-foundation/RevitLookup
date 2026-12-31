@@ -99,7 +99,7 @@ internal sealed class RevitScripts<TDocument>(OpenObjects<TDocument> objects, Me
         }
         catch (InvalidOperationException exception)
         {
-            return exit with
+            return new ExitOutput
             {
                 ExitCode = ScriptProgram.FailureExitCode,
                 Exception = exit.Exception ?? new ScriptException { Type = exception.GetType().ToString(), Message = exception.Message },

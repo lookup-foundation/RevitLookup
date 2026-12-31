@@ -124,6 +124,8 @@ internal class SampleElement(SampleDocument document, SampleCategory category, i
     /// <summary>
     ///     Gets the mark, or <see langword="null" /> if the element has none.
     /// </summary>
+    // A transaction finds the changed marks by the name of the parameter
+    // ReSharper disable once ExplicitCallerInfoArgument
     public string? Mark => Read(OriginalMark, SampleParameter.MarkKey);
 
     /// <summary>

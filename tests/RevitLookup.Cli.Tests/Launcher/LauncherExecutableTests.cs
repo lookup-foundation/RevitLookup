@@ -31,8 +31,8 @@ internal sealed class LauncherExecutableTests
     [Test]
     [Arguments("--help")]
     [Arguments("session", "list", "--json", "name")]
-    [Arguments("find", "Кирпич \"Ziegel\"", "--category", "C:\\folder with spaces\\")]
-    [Arguments("find", "", "\\\"", "a\\\\b", "%PATH%", "^&|<>", "*")]
+    [Arguments("find", "Кирпич \"Ziegel\"", "--category", @"C:\folder with spaces\")]
+    [Arguments("find", "", "\\\"", @"a\\b", "%PATH%", "^&|<>", "*")]
     [Arguments("get", "1")]
     [Arguments("get", "875267.Width")]
     public async Task Run_AnyCommand_HasResultOfLatestProgram(string[] arguments, CancellationToken cancellationToken)
@@ -40,7 +40,7 @@ internal sealed class LauncherExecutableTests
         // Arrange
         using var table = new TestTable();
         await table.OpenRevitAsync(processId: 100, cancellationToken);
-        string[] command = arguments[0] is "find" or "get" ? [..arguments, "--session", table.RevitVersion] : arguments;
+        var command = arguments[0] is "find" or "get" ? [..arguments, "--session", table.RevitVersion] : arguments;
 
         // Act
         var program = await CliExecutable.RunAsync(command, cancellationToken);

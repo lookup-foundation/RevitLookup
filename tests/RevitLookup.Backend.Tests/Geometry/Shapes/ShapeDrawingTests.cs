@@ -143,6 +143,7 @@ internal sealed class ShapeDrawingTests
                 (top[0], top[1]), (top[1], top[2]), (top[2], top[0]), (top[2], top[3]), (top[3], top[0]), (top[0], top[2]),
                 (bottom[0], top[0]), (bottom[1], top[1]), (bottom[2], top[2]), (bottom[3], top[3])
             ]);
+
             await Assert.That(GetLayer(drawing, ShapePart.Normals).GetArrows()).IsEquivalentTo(bottom.Select(static corner => (corner with { Z = 0.6 }, corner with { Z = 1.6 })));
         }
     }
@@ -170,6 +171,7 @@ internal sealed class ShapeDrawingTests
                 new ModelVector(2 + 2 * factor, 2 - 2 * factor, 1 + factor),
                 new ModelVector(2 - 2 * factor, 2 - 2 * factor, 1 + factor)
             ], CollectionOrdering.Matching);
+
             await Assert.That(edges.Select(static line => (line.End - line.Start).Length)).IsEquivalentTo([4 * factor, 4 * factor, 3 * factor]);
             await Assert.That(drawing.Min).IsEqualTo(new ModelVector(2 - 2 * factor, 2 - 2 * factor, 1 - factor));
             await Assert.That(drawing.Max).IsEqualTo(new ModelVector(2 + 2 * factor, 2 + 2 * factor, 1 + factor));

@@ -34,9 +34,11 @@ internal sealed class EntityDescriptor(Entity entity) : Descriptor, IDescriptorC
         configuration.Member(nameof(Entity.Get))
             .When(static parameters => parameters.Length == 1 && parameters[0].ParameterType == typeof(string))
             .Resolve(ResolveGet);
+
         configuration.Member(nameof(Entity.Get))
             .When(static parameters => parameters.Length == 2 && parameters[0].ParameterType == typeof(string) && parameters[1].ParameterType == typeof(ForgeTypeId))
             .Resolve(ResolveGetWithUnit);
+
         return;
 
         IVariant ResolveGet()

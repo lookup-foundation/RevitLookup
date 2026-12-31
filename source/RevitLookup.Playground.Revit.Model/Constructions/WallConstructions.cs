@@ -213,7 +213,7 @@ internal static class WallConstructions
         var use = core.Length > 1 ? "Acoustic Partition" : "Partition";
         var name = $"Interior - {FormatWidth(layers)}mm {use}{(hasFinish ? $" with {finish.Name}" : string.Empty)}{(rating is null ? string.Empty : $" ({rating}-hr)")}";
 
-        return new Construction(name, layers) { FireRatingHours = rating };
+        return new Construction(name, layers);
     }
 
     private static Construction CreateBlockwork(Randomizer random)
@@ -236,7 +236,7 @@ internal static class WallConstructions
         {
             0 => new Construction($"Interior - Concrete {concrete:0}mm", [new ConstructionLayer(Structure, CastConcrete, concrete)]),
             1 => new Construction($"Interior - CLT {timber:0}mm", [new ConstructionLayer(Structure, CrossLaminatedTimber, timber), board]),
-            2 => CreateNamed("Interior - Shaft Wall {0}mm (2-hr)", [new ConstructionLayer(ExteriorFinish, "Gypsum Shaft Liner", 25.4), new ConstructionLayer(Structure, MetalStud, stud), board, board]) with { FireRatingHours = 2 },
+            2 => CreateNamed("Interior - Shaft Wall {0}mm (2-hr)", [new ConstructionLayer(ExteriorFinish, "Gypsum Shaft Liner", 25.4), new ConstructionLayer(Structure, MetalStud, stud), board, board]),
             _ => CreateNamed("Interior - Glazed Partition {0}mm", [new ConstructionLayer(Structure, random.ArrayElement(["Glass, Clear Glazing", "Glass, Frosted"]), random.ArrayElement([10d, 12, 15]))])
         };
     }

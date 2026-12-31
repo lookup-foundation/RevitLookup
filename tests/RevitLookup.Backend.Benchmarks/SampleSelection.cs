@@ -73,7 +73,7 @@ internal sealed class SampleSelection : IRevitSelection<SampleDocument>
     }
 
     /// <inheritdoc />
-    public InspectedSource<SampleDocument>? Pick(PickKind kind)
+    public InspectedSource<SampleDocument> Pick(PickKind kind)
     {
         throw new NotSupportedException();
     }

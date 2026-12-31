@@ -55,6 +55,7 @@ internal sealed class ToolListSubscription : IAsyncDisposable
                 Method = RequestMethods.SubscriptionsListen,
                 Params = JsonSerializer.SerializeToNode(new SubscriptionsListenRequestParams { Notifications = new SubscriptionsListenNotifications { ToolsListChanged = true } }, McpJsonUtilities.DefaultOptions)
             }, subscription._stop.Token);
+
             await subscription.WaitAsync(cancellationToken);
         }
 

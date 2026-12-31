@@ -38,6 +38,8 @@ internal sealed class EventSubscription
         Event = revitEvent;
         Sender = sender;
         _record = record;
+        // .NET declares the type of the handler as nullable, and .NET Framework does not
+        // ReSharper disable once RedundantSuppressNullableWarningExpression
         _handler = Delegate.CreateDelegate(revitEvent.Declaration.EventHandlerType!, this, HandlerMethod);
         revitEvent.Declaration.AddEventHandler(sender, _handler);
     }

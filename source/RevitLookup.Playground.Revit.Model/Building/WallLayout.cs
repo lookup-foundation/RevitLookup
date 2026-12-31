@@ -83,7 +83,7 @@ internal static class WallLayout
         var thickness = GetThickness(wall) / Math.Cos(wall.SlantAngle);
         var height = wall.TopMeters - wall.BaseMeters;
 
-        var tilt = !wall.IsExterior && !wall.IsArc && random.Bool(AngledShare) ? random.Int(1, 17) * 5 * Degree : 0;
+        var tilt = wall is { IsExterior: false, IsArc: false } && random.Bool(AngledShare) ? random.Int(1, 17) * 5 * Degree : 0;
         var rotation = new PlanMotion(side * PlanMotion.QuarterTurn + tilt, 0, 0);
         var (region, axis) = wall.IsArc ? CreateArc(random, thickness) : CreateLine(length, thickness);
 
@@ -92,6 +92,7 @@ internal static class WallLayout
         var corner = wall.IsExterior ? GetFacadeCorner(part, size, side, thickness, random)
             : tilt > 0 ? GetFreeCorner(part, size, random)
             : GetPartitionCorner(part, size, side, random);
+
         var motion = (rotation with { X = corner.X - size.Minimum.X, Y = corner.Y - size.Minimum.Y }).Then(part.Motion);
 
         return CreateGeometry(wall, region, axis, thickness, height, motion);

@@ -79,7 +79,7 @@ internal sealed class LayerGeometryTests
     private static LayerGeometry CreateGrid(int sideCount, int primitiveSize)
     {
         var rowLength = sideCount + 1;
-        var vertices = Enumerable.Range(0, rowLength * rowLength).Select(index => new ModelVector(index % rowLength, index / rowLength, 0));
+        var vertices = Enumerable.Range(0, rowLength * rowLength).Select(index => (Row: index / rowLength, Column: index % rowLength)).Select(static cell => new ModelVector(cell.Column, cell.Row, 0));
         var corners = Enumerable.Range(0, rowLength * rowLength).Where(index => index % rowLength < sideCount && index / rowLength < sideCount);
         var indices = corners.SelectMany(corner => new[] { corner, corner + 1, corner + rowLength }.Take(primitiveSize));
 

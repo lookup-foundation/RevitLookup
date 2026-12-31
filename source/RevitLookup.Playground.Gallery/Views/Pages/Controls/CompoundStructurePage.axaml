@@ -19,7 +19,7 @@
                 Header="Compound structure"
                 Description="A compound structure shows its cross section and a row for each layer. Select a row to open its material."
                 XamlCode="{x:Static viewModels:CompoundStructurePageViewModel.Xaml}">
-                <pictures:CompoundStructureView DataContext="{Binding Picture}" MaterialCommand="{Binding $parent[UserControl].((viewModels:CompoundStructurePageViewModel)DataContext).OpenCommand}" />
+                <pictures:CompoundStructureView DataContext="{Binding Picture}" MaterialCommand="{Binding $parent[UserControl].((viewModels:CompoundStructurePageViewModel)DataContext)?.OpenCommand}" />
                 <controls:ControlExample.Options>
                     <StackPanel Spacing="4">
                         <Label Content="Construction" Target="ConstructionBox" />
@@ -40,7 +40,7 @@
                 Description="The details show the same layers with a smaller width. A long name ends with an ellipsis, and its tooltip shows the complete name."
                 XamlCode="{x:Static viewModels:CompoundStructurePageViewModel.NarrowXaml}">
                 <Panel Width="{x:Static viewModels:ExampleWidth.DefaultDetails}" HorizontalAlignment="Left">
-                    <pictures:CompoundStructureView DataContext="{Binding Picture}" MaterialCommand="{Binding $parent[UserControl].((viewModels:CompoundStructurePageViewModel)DataContext).OpenCommand}" />
+                    <pictures:CompoundStructureView DataContext="{Binding Picture}" MaterialCommand="{Binding $parent[UserControl].((viewModels:CompoundStructurePageViewModel)DataContext)?.OpenCommand}" />
                 </Panel>
             </controls:ControlExample>
         </StackPanel>

@@ -143,6 +143,6 @@ internal sealed record SampleCategory(string Name, BuiltInCategory Identifier, i
     /// <returns>The index of the type.</returns>
     public int GetTypeIndex(int index)
     {
-        return SelectType is not null ? SelectType(index) : index % 3 == 0 ? 0 : index * 7 % 13 * TypeNames.Count / 13;
+        return SelectType?.Invoke(index) ?? (index % 3 == 0 ? 0 : index * 7 % 13 * TypeNames.Count / 13);
     }
 }

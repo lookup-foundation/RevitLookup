@@ -35,8 +35,9 @@ internal sealed class ModelServerTests
         var tools = await agent.Client.ListToolsAsync(cancellationToken: cancellationToken);
 
         // Assert
-        var hints = tools.OrderBy(static tool => tool.Name).Select(static tool => (tool.Name, tool.ProtocolTool.Annotations?.ReadOnlyHint, tool.ProtocolTool.Annotations?.DestructiveHint));
-        await Assert.That(hints).IsEquivalentTo([("find", true, null), ("get", true, null), ("run", false, true), ("sessions", true, null), ("set", (bool?)false, (bool?)true)]);
+        (string, bool?, bool?)[] expectedHints = [("find", true, null), ("get", true, null), ("run", false, true), ("sessions", true, null), ("set", false, true)];
+        var hints = tools.OrderBy(static tool => tool.Name, StringComparer.Ordinal).Select(static tool => (tool.Name, tool.ProtocolTool.Annotations?.ReadOnlyHint, tool.ProtocolTool.Annotations?.DestructiveHint));
+        await Assert.That(hints).IsEquivalentTo(expectedHints);
     }
 
     [Test]

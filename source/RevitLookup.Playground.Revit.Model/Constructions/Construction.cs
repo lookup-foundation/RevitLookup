@@ -29,11 +29,6 @@ internal sealed record Construction(string Name, IReadOnlyList<ConstructionLayer
     public ConstructionKind Kind { get; init; }
 
     /// <summary>
-    ///     Gets or initializes the hours for which the type resists a fire, or <see langword="null" /> if it has no rating.
-    /// </summary>
-    public int? FireRatingHours { get; init; }
-
-    /// <summary>
     ///     Gets or initializes the thickness in millimeters. A stacked wall has the thickness of its lower member.
     /// </summary>
     public double WidthMillimeters { get; init; } = Math.Round(Layers.Sum(static layer => layer.WidthMillimeters), 3);

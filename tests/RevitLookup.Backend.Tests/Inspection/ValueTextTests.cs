@@ -72,7 +72,7 @@ internal sealed class ValueTextTests
             await Assert.That(text).IsEqualTo(expectedText);
             await Assert.That(isParsed).IsTrue();
             await Assert.That((DateTime)argument!).IsEqualTo(date);
-            await Assert.That(((DateTime)argument!).Kind).IsEqualTo(kind);
+            await Assert.That(((DateTime)argument).Kind).IsEqualTo(kind);
         }
     }
 
