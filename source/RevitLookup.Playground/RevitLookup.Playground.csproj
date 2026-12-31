@@ -22,4 +22,8 @@
         <ProjectReference Include="..\RevitLookup.Contracts\RevitLookup.Contracts.csproj"/>
     </ItemGroup>
 
+    <ItemGroup>
+        <InternalsVisibleTo Include="RevitLookup.Playground.Tests"/>
+    </ItemGroup>
+
 </Project>

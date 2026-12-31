@@ -12,6 +12,9 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using Aspire.Hosting.Dotnet;
+using RevitLookup.Playground.Emulator;
+
 namespace RevitLookup.Playground.Addins;
 
 /// <summary>
@@ -32,12 +35,13 @@ internal static class RevitAddinRegistration
         ///     Adds a resource for each installed version of Revit to the specified <see cref="IDistributedApplicationBuilder" />.
         /// </summary>
         /// <param name="installations">The installed versions of Revit.</param>
+        /// <param name="gitHub">The emulated GitHub that receives the requests of the add-in.</param>
         /// <returns>The <see cref="IDistributedApplicationBuilder" /> for chaining.</returns>
         /// <remarks>
         ///     A resource starts only from the dashboard.
         ///     It builds the add-in for its version of Revit, copies the add-in to the add-ins of the user, and starts Revit.
         /// </remarks>
-        public IDistributedApplicationBuilder AddRevitAddins(IEnumerable<RevitInstallation> installations)
+        public IDistributedApplicationBuilder AddRevitAddins(IEnumerable<RevitInstallation> installations, IResourceBuilder<DotnetProjectResource> gitHub)
         {
             var project = Sourcy.DotNet.Projects.RevitLookup;
 
@@ -45,6 +49,7 @@ internal static class RevitAddinRegistration
             {
                 builder.AddExecutable($"{ResourceNamePrefix}{installation.Version}", DotnetCommand, project.DirectoryName!, "run", "--project", project.FullName, "--configuration", installation.Configuration)
                     .WithOtlpExporter(OtlpProtocol.HttpProtobuf)
+                    .WithGitHubEmulator(gitHub)
                     .WithExplicitStart();
             }
 

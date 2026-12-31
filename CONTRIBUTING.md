@@ -261,7 +261,7 @@ The next check offers version 1.1.0 again.
 `RevitLookup.Playground.GitHub` is the emulated server with the routes of GitHub.
 The emulator sends its requests to the server with the same class as the released RevitLookup.
 Without the dashboard, the server runs in the process of the emulator.
-The dashboard starts it as a separate process and passes its address in the variable `GitHub__Address`.
+The dashboard starts it as a separate process and passes its address to each Revit in the variable `GitHub__Address`.
 A released RevitLookup ignores this variable.
 
 The **Updates** tab changes the server and the installed RevitLookup.
@@ -491,6 +491,12 @@ Only a development build sends its log to the dashboard.
 
 Every Revit from the dashboard stores the settings and the logs in the folder of a [development build](#running-the-window-without-revit).
 The background process of an installed RevitLookup is separate from the one of the dashboard.
+
+Two background processes send their requests to the real GitHub:
+
+- A process of the same version that started before the Revit of the dashboard.
+  It ends after five minutes without a request.
+- A process that a command line in a separate terminal starts.
 
 ## Tests
 

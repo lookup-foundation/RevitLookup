@@ -14,6 +14,7 @@
 
 using System.Collections;
 using RevitLookup.Playground.Revit.Model.Elements;
+using RevitLookup.Playground.Revit.Model.Elements.Members;
 
 namespace Autodesk.Revit.DB;
 
@@ -73,8 +74,8 @@ public sealed class FilteredElementCollector : IEnumerable<Element>, IDisposable
 
     public FilteredElementCollector(Document document, ElementId viewId)
     {
-        var view = document.m_proxy.FindElement(viewId.Value);
-        m_proxy = document.m_proxy.Elements.Where(element => element.Level?.Name == view?.Name);
+        var level = document.m_proxy.FindElement(viewId.Value) is { } view ? ViewValues.FindLevel(view) : null;
+        m_proxy = level is null ? [] : document.m_proxy.Elements.Where(element => element.Level?.Name == level.Name);
     }
 
     public static bool IsViewValidForElementIteration(Document document, ElementId viewId) => document.m_proxy.FindElement(viewId.Value)?.Category.Identifier is BuiltInCategory.OST_Views;
