@@ -70,7 +70,7 @@ public sealed class CreateInstallersModule(IOptions<BuildOptions> buildOptions, 
     /// <param name="contentPath">The path to the published add-in relative to the directory of the manifest.</param>
     /// <param name="executables">The output directories of the launcher and of the custom actions.</param>
     /// <param name="outputDirectory">The absolute path to the output directory of the packages.</param>
-    internal static InstallerManifest CreateManifest(AddinVersion addin, Guid upgradeCode, string contentPath, PublishNativeExecutablesResult executables, string outputDirectory)
+    private static InstallerManifest CreateManifest(AddinVersion addin, Guid upgradeCode, string contentPath, PublishNativeExecutablesResult executables, string outputDirectory)
     {
         return new InstallerManifest
         {
@@ -110,11 +110,12 @@ public sealed class CreateInstallersModule(IOptions<BuildOptions> buildOptions, 
     private static async Task BuildPackagesAsync(IModuleContext context, WixInstallation wix, FilePath manifestFile, CancellationToken cancellationToken)
     {
         var installerProject = new FilePath(Projects.Installer_Msi.FullName);
-        var builderFile = installerProject.Folder!
+        var outputDirectory = installerProject.Folder!
             .GetFolder("bin")
-            .GetFolder("Release")
-            .GetFolder("net11.0-windows")
-            .GetFile($"{installerProject.NameWithoutExtension}.exe");
+            .GetFolder("Release");
+
+        var builderFile = outputDirectory.FindFile(file => file.Name == $"{installerProject.NameWithoutExtension}.exe")
+            ?? throw new InvalidOperationException($"Cannot create the installer. The directory '{outputDirectory.Path}' has no compiled project '{installerProject.NameWithoutExtension}'. Compile the solution in the Release configuration.");
 
         await context.Shell.RunAsync(
             builderFile.Path,

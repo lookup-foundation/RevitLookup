@@ -1,3 +1,5 @@
+using System.IO.Compression;
+using System.Reflection.PortableExecutable;
 using Build.Pipeline.Compilation.Revit;
 using Build.Pipeline.Signing;
 using Build.Pipeline.Signing.Vault;
@@ -42,7 +44,10 @@ public sealed class PackNuGetPackageModule(IOptions<BuildOptions> buildOptions, 
             await context.RunSubModuleAsync(addin.Configuration, token => context.Tools.DotNet.PackAsync(CreateOptions(project, addin, version, packageFolder), cancellationToken: token), cancellationToken);
 
             var package = packageFolder.GetFile($"{project.NameWithoutExtension}.{version}.nupkg");
-            DescriptorsPackage.Read(package.Path).Verify(version, addin.RevitVersion, isSigned);
+            if (isSigned)
+            {
+                await VerifySignatureAsync(package, $"{project.NameWithoutExtension}.dll", cancellationToken);
+            }
 
             packages.Add(package);
             context.Summary.KeyValue("Artifacts", "NuGet package", package.Path);
@@ -58,7 +63,7 @@ public sealed class PackNuGetPackageModule(IOptions<BuildOptions> buildOptions, 
     ///     The property <c>NoBuild</c> selects the compiled library.
     ///     The option <c>--no-build</c> also skips the restore, and the assets file on the disk belongs to the last compiled configuration.
     /// </remarks>
-    internal static DotNetPackOptions CreateOptions(FilePath project, AddinVersion addin, string version, FolderPath packageFolder)
+    private static DotNetPackOptions CreateOptions(FilePath project, AddinVersion addin, string version, FolderPath packageFolder)
     {
         return new DotNetPackOptions
         {
@@ -71,5 +76,25 @@ public sealed class PackNuGetPackageModule(IOptions<BuildOptions> buildOptions, 
                 ("PackageVersion", version)
             ]
         };
+    }
+
+    /// <summary>
+    ///     Verifies that the library in the package has an Authenticode signature.
+    /// </summary>
+    /// <remarks>A feed accepts each version once. A package without the signature can't be replaced.</remarks>
+    /// <exception cref="InvalidOperationException">The library has no signature.</exception>
+    private static async Task VerifySignatureAsync(FilePath package, string libraryName, CancellationToken cancellationToken)
+    {
+        await using var archive = await ZipFile.OpenReadAsync(package.Path, cancellationToken);
+        await using var library = await archive.Entries.Single(entry => entry.Name == libraryName).OpenAsync(cancellationToken);
+        using var libraryContent = new MemoryStream();
+        await library.CopyToAsync(libraryContent, cancellationToken);
+        libraryContent.Position = 0;
+
+        using var assembly = new PEReader(libraryContent);
+        if (assembly.PEHeaders.PEHeader!.CertificateTableDirectory.Size == 0)
+        {
+            throw new InvalidOperationException($"Cannot pack the descriptors. The library in '{package.Name}' has no signature. Check that the pack command takes the library that the signing step signed.");
+        }
     }
 }

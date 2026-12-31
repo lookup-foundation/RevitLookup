@@ -43,7 +43,7 @@ public sealed class IncludeExecutablesModule : Module<PublishedAddin[]>
     ///     Copies the files of a published executable without the debug symbols.
     /// </summary>
     /// <exception cref="InvalidOperationException">The source has no files, or the destination contains files of another build.</exception>
-    internal static async Task CopyAsync(FolderPath source, FolderPath destination, CancellationToken cancellationToken)
+    private static async Task CopyAsync(FolderPath source, FolderPath destination, CancellationToken cancellationToken)
     {
         var files = source
             .GetFiles(file => file.Extension != ".pdb")

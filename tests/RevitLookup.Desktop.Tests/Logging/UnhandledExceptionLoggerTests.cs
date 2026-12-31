@@ -24,7 +24,7 @@ internal sealed class UnhandledExceptionLoggerTests
     public async Task Start_FailedTaskWithoutObserver_WritesException(CancellationToken cancellationToken)
     {
         // Arrange
-        var folders = new ProductFolders { RoamingPath = Path.GetTempPath(), LocalPath = Path.Combine(Path.GetTempPath(), "RevitLookup.Desktop.Tests", Guid.NewGuid().ToString("N")), WpfPath = Path.GetTempPath() };
+        var folders = new ProductFolders { RoamingPath = Path.GetTempPath(), LocalPath = Path.Combine(Path.GetTempPath(), "RevitLookup.Desktop.Tests", Guid.NewGuid().ToString("N")) };
         var message = $"The comparison {Guid.NewGuid():N} has no members.";
         using var provider = new FileLoggerProvider(folders, TimeProvider.System);
         using var factory = LoggerFactory.Create(builder => builder.AddProvider(provider));

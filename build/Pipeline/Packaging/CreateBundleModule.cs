@@ -65,7 +65,7 @@ public sealed class CreateBundleModule(IOptions<BuildOptions> buildOptions, IOpt
     /// <param name="version">The version of the release.</param>
     /// <param name="addins">The versions of the add-in that the bundle contains.</param>
     /// <param name="vendor">The vendor details.</param>
-    internal static void WriteManifest(string path, string version, IEnumerable<AddinVersion> addins, BundleOptions vendor)
+    private static void WriteManifest(string path, string version, IEnumerable<AddinVersion> addins, BundleOptions vendor)
     {
         BuilderUtils.Build<PackageContentsBuilder>(builder =>
         {

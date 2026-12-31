@@ -41,7 +41,7 @@ internal sealed class ControlPanelThemeTests : IDisposable
 
     public ControlPanelThemeTests()
     {
-        _folders = new ProductFolders { RoamingPath = Path.Combine(_path, "Roaming"), LocalPath = Path.Combine(_path, "Local"), WpfPath = Path.Combine(_path, "Wpf") };
+        _folders = new ProductFolders { RoamingPath = Path.Combine(_path, "Roaming"), LocalPath = Path.Combine(_path, "Local") };
         _session = new DesktopSession("RevitLookup.Desktop", "RevitLookup.Desktop.Tests", new WindowSettings(_folders.RoamingPath), GitHubReleases.Create(_server.Address), TimeProvider.System, NullLoggerFactory.Instance);
     }
 
@@ -124,7 +124,7 @@ internal sealed class ControlPanelThemeTests : IDisposable
         using var panel = new OpenPanel(_session, _server);
         foreach (var version in (int[])[2025, 2026])
         {
-            var path = Path.Combine(ProductFolders.GetSettingsPath(_folders.RoamingPath, $"{version}"), GeneralSettings.FileName);
+            var path = Path.Combine(_folders.GetSettingsPath($"{version}"), GeneralSettings.FileName);
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
             File.WriteAllText(path, $$"""{ "theme": "light", "decimalDigitCount": {{version - 2020}} }""");
             File.SetLastWriteTimeUtc(path, new DateTime(2026, 1, version == latestVersion ? 2 : 1, 0, 0, 0, DateTimeKind.Utc));

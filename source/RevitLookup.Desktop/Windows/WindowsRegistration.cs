@@ -38,7 +38,7 @@ internal static class WindowsRegistration
         /// <returns>The <see cref="IServiceCollection" /> for chaining.</returns>
         public IServiceCollection AddWindows()
         {
-            services.AddSettingsFile(WindowPlacement.FileName, SettingsJsonContext.Default.WindowPlacement);
+            services.AddSettingsFile("Window.json", SettingsJsonContext.Default.WindowPlacement);
             services.AddSingleton<WindowPlacer>();
             services.AddRevitWindow();
 

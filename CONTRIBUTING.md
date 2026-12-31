@@ -100,12 +100,12 @@ The compiler treats a warning as an error.
 The [build pipeline](build/Program.cs) is the console project that the workflow runs.
 Each argument adds a stage:
 
-| Argument  | Runs                                                                                                                                                         |
-|-----------|--------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `compile` | The compilation of the solution for every version of Revit. A run without arguments runs this stage.                                                         |
-| `test`    | The tests of the solution.                                                                                                                                   |
-| `pack`    | The compilation, the tests, and the [packages](#installers-and-the-autodesk-bundle) with their tests. This stage requires Windows.                           |
-| `publish` | The stage `pack`, the signatures, and the publication on GitHub, WinGet, and GitHub Packages. Only the [workflow of the release](#releases) runs this stage. |
+| Argument  | Runs                                                                                                                                                                     |
+|-----------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `compile` | The compilation of the solution for every version of Revit. A run without arguments runs this stage.                                                                     |
+| `test`    | The tests of the solution.                                                                                                                                               |
+| `pack`    | The compilation and the [packages](#installers-and-the-autodesk-bundle) with their tests. This stage requires Windows.                                                   |
+| `publish` | The stages `test` and `pack`, the signatures, and the publication on GitHub, WinGet, and GitHub Packages. Only the [workflow of the release](#releases) runs this stage. |
 
 Before you request a review, run the checks of the [Compile solution](.github/workflows/Compile.yml) workflow:
 
@@ -119,7 +119,7 @@ On Windows, it also runs the stage `pack` and uploads the packages to the page o
 ### Installers and the Autodesk bundle
 
 You need Windows and the [tools of Native AOT](#prerequisites).
-The following command compiles the solution, runs the tests, and creates the packages:
+The following command compiles the solution, creates the packages, and tests them:
 
 ```shell
 dotnet run --project build -c Release -- pack
@@ -227,19 +227,9 @@ A released RevitLookup ignores this variable.
 To run the emulated and the installed Revit from one place, use the [dashboard](#running-revit-from-the-dashboard).
 
 At the first start for a version of Revit, the window takes its most recently changed settings of another version.
-If no version has them, it takes the settings of RevitLookup with WPF windows.
 The files `General.json`, `Geometry.json`, and `MemberList.json` determine the time of the last change.
-RevitLookup with WPF windows writes its files each time Revit closes.
-To check the transfer in the playground:
-
-1. Close the playground.
-2. Delete the folder of each version of Revit in the preceding folder of the settings.
-3. Copy the folder `<version of Revit>` from `%AppData%\RevitLookup` to `%AppData%\RevitLookup.Playground`.
-   On Linux, copy it to `~/.config/RevitLookup.Playground`.
-4. Start the playground, select this version of Revit, and open the window.
-
+To check the transfer in the playground, change a setting in one version of Revit and open the window of a version without a folder.
 The log of the window contains the path of the source.
-To check the transfer between two versions of Revit, change a setting in one version and open the window of a version without a folder.
 If you change the theme in the playground, the window follows Revit again.
 
 The **RevitLookup** tab has the commands of the ribbon with the same icons and texts.

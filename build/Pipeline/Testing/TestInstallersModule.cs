@@ -12,7 +12,7 @@ namespace Build.Pipeline.Testing;
 ///     Represents the pipeline step that creates and installs the MSI packages of the installer tests.
 /// </summary>
 /// <remarks>
-///     The packages require the WiX Toolset and the published custom actions, therefore the step runs after the tests of the solution and only on Windows.
+///     The packages require the WiX Toolset and the published custom actions, therefore the step runs only on Windows.
 ///     The <see cref="CustomActionsVariable" /> environment variable passes the custom actions to the tests.
 /// </remarks>
 [DependsOn<PublishNativeExecutablesModule>]

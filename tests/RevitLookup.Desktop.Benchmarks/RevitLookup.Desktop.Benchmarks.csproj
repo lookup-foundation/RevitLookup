@@ -19,8 +19,6 @@
     <ItemGroup>
         <Compile Include="..\RevitLookup.Desktop.Tests\HeadlessApplication.cs" LinkBase="Headless"/>
         <Compile Include="..\RevitLookup.Desktop.Tests\UnlimitedDoubleClick.cs" LinkBase="Headless"/>
-        <Compile Include="..\RevitLookup.Desktop.Tests\Settings\Transfer\WpfFolder.cs" LinkBase="Settings\Transfer"/>
-        <None Include="..\RevitLookup.Desktop.Tests\Settings\Transfer\WpfSettings\**\*.json" LinkBase="Settings\Transfer\WpfSettings" CopyToOutputDirectory="PreserveNewest"/>
     </ItemGroup>
 
 </Project>

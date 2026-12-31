@@ -54,7 +54,7 @@ internal sealed partial class SettingsFile<TSettings>(string fileName, JsonTypeI
         private set;
     }
 
-    private string FilePath => Path.Combine(ProductFolders.GetSettingsPath(folders.RoamingPath, session.RevitVersion), fileName);
+    private string FilePath => Path.Combine(folders.GetSettingsPath(session.RevitVersion), fileName);
 
     /// <summary>
     ///     Changes the settings and writes them to the file.
@@ -217,7 +217,7 @@ internal sealed partial class SettingsFile<TSettings>(string fileName, JsonTypeI
 
     private void WriteFields(JsonObject fields)
     {
-        JsonObjectFile.Write(FilePath, fields, overwrite: true);
+        JsonObjectFile.Write(FilePath, fields);
     }
 
     private JsonObject SerializeFields(TSettings settings)

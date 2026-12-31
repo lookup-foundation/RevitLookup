@@ -189,7 +189,7 @@ internal sealed class ReleaseListTests
 
             _updates = updates;
             _update = new UpdateViewModel(monitor, session, _timeProvider);
-            About = new AboutViewModel(session, _update, new ProductFolders { RoamingPath = "Roaming", LocalPath = "Local", WpfPath = "Wpf" });
+            About = new AboutViewModel(session, _update, new ProductFolders { RoamingPath = "Roaming", LocalPath = "Local" });
             Window = new Window { FontFamily = new FontFamily("fonts:Inter#Inter"), Content = new AboutView(About, new ContentDialogService()), Width = 1000, Height = 900 };
         }
 

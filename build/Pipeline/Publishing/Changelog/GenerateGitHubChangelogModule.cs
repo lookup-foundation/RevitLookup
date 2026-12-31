@@ -25,7 +25,7 @@ public sealed class GenerateGitHubChangelogModule : Module<string>
     /// <param name="changelog">The release notes.</param>
     /// <param name="versioning">The versions of the release.</param>
     /// <param name="repository">The owner and the name of the repository, separated by a slash.</param>
-    internal static string AppendCompareUrl(string changelog, ResolveVersioningResult versioning, string repository)
+    private static string AppendCompareUrl(string changelog, ResolveVersioningResult versioning, string repository)
     {
         if (versioning.PreviousVersion is null || changelog.Contains("Full changelog", StringComparison.OrdinalIgnoreCase))
         {

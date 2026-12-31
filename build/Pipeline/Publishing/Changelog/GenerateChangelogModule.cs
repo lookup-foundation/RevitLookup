@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using Build.Pipeline.Versioning;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -18,6 +19,8 @@ namespace Build.Pipeline.Publishing.Changelog;
 [DependsOn<ResolveVersioningModule>]
 public sealed partial class GenerateChangelogModule(IOptions<PublishOptions> publishOptions) : Module<string>
 {
+    private const string HeadingPrefix = "# ";
+
     /// <inheritdoc />
     protected override async Task<string> ExecuteAsync(IModuleContext context, CancellationToken cancellationToken)
     {
@@ -28,7 +31,7 @@ public sealed partial class GenerateChangelogModule(IOptions<PublishOptions> pub
         var changelogFile = repository.Root.GetFile(publishOptions.Value.ChangelogFile);
         var changelog = await changelogFile.ReadAsync(cancellationToken);
 
-        var section = ChangelogSection.Find(changelog, versioning.Version);
+        var section = FindSection(changelog, versioning.Version);
         if (section is not null)
         {
             return section;
@@ -42,6 +45,28 @@ public sealed partial class GenerateChangelogModule(IOptions<PublishOptions> pub
         LogSectionNotFound(context.Logger, versioning.Version);
 
         return await GenerateReleaseNotesAsync(context, versioning);
+    }
+
+    /// <summary>
+    ///     Finds the text below the first-level heading that contains the specified version.
+    /// </summary>
+    /// <param name="changelog">The content of the changelog.</param>
+    /// <param name="version">The version of the release.</param>
+    /// <returns>The text before the next first-level heading, or <see langword="null" /> if the changelog has no heading of the version or the section is empty.</returns>
+    /// <example>The version <c>2027.0.4</c> matches the heading <c># **2027.0.4**</c> and does not match <c># **2027.0.4-preview.1**</c>.</example>
+    private static string? FindSection(string changelog, string version)
+    {
+        var headingPattern = $@"(?<![\w.-]){Regex.Escape(version)}(?![\w.-])";
+        var section = changelog
+            .ReplaceLineEndings("\n")
+            .Split('\n')
+            .SkipWhile(line => !line.StartsWith(HeadingPrefix, StringComparison.Ordinal) || !Regex.IsMatch(line, headingPattern))
+            .Skip(1)
+            .TakeWhile(line => !line.StartsWith(HeadingPrefix, StringComparison.Ordinal));
+
+        var text = string.Join('\n', section).Trim();
+
+        return text.Length > 0 ? text : null;
     }
 
     /// <summary>

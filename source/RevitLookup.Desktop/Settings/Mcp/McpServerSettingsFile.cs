@@ -53,7 +53,7 @@ internal sealed partial class McpServerSettingsFile(ProductFolders folders, ILog
             var disabledTools = settings.DisabledTools.Where(name => name != toolName);
             var changedSettings = settings with { DisabledTools = isEnabled ? [..disabledTools] : [..disabledTools, toolName] };
 
-            JsonObjectFile.Write(_path, JsonSerializer.SerializeToNode(changedSettings, SettingsJsonContext.Default.McpServerSettings)!.AsObject(), overwrite: true);
+            JsonObjectFile.Write(_path, JsonSerializer.SerializeToNode(changedSettings, SettingsJsonContext.Default.McpServerSettings)!.AsObject());
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {

@@ -41,8 +41,7 @@ internal static class JsonObjectFile
     /// </summary>
     /// <param name="path">The path of the file.</param>
     /// <param name="fields">The object.</param>
-    /// <param name="overwrite"><see langword="true" /> to replace an existing file; <see langword="false" /> to throw an <see cref="IOException" /> for it.</param>
-    public static void Write(string path, JsonObject fields, bool overwrite)
+    public static void Write(string path, JsonObject fields)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
 
@@ -56,7 +55,7 @@ internal static class JsonObjectFile
                 fields.WriteTo(writer);
             }
 
-            File.Move(temporaryPath, path, overwrite);
+            File.Move(temporaryPath, path, overwrite: true);
         }
         finally
         {
