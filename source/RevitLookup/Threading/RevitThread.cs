@@ -46,7 +46,7 @@ internal sealed partial class RevitThread(nint mainWindowHandle) : IRevitThread
             return false;
         }
 
-        // Revit runs the event after the next message of its window. A window without input receives none.
+        // Revit runs the event after the next message of its window, and a window without input receives none
         PostMessage(mainWindowHandle, NullMessage, 0, 0);
 
         return true;

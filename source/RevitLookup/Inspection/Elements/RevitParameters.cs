@@ -88,7 +88,6 @@ internal static class RevitParameters
     /// <returns>The parameter, or <see langword="null" /> if the object isn't a collection of parameters or has no such parameter.</returns>
     public static Parameter? FindInCollection(object collection, string key)
     {
-        // The element finds a parameter by its identifier without a comparison of the names
         return GetItems(collection).FirstOrDefault()?.Element is { } element && Find(element, key) is { } parameter && GetItems(collection).Any(item => item.Id == parameter.Id && IsSame(item.Element, element)) ? parameter : null;
     }
 
@@ -137,7 +136,6 @@ internal static class RevitParameters
                 return element.get_Parameter(guid);
             }
 
-            // The exact name of an identifier requires no search in the names of the element
             if (isBuiltInParameter)
             {
                 return element.get_Parameter(builtInParameter);
@@ -202,7 +200,6 @@ internal static class RevitParameters
             StorageType.String => parameter.AsString() ?? (object)CreateNull(NullShape.Text),
             StorageType.Double => converter.Convert(parameter.AsDouble(), parameter.Definition) ?? (object)parameter.AsDouble(),
             StorageType.Integer when IsYesNo(parameter.Definition) => CreateYesNo(parameter),
-            // The text of a list isn't a number
             StorageType.Integer when parameter.AsValueString() is { Length: > 0 } text && !double.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out _) => new EnumValue { Name = text, Text = text },
             StorageType.Integer => parameter.AsInteger(),
             StorageType.ElementId => parameter.AsElementId(),
@@ -244,7 +241,6 @@ internal static class RevitParameters
 
         var units = parameter.Element.Document.GetUnits();
 
-        // The values of the contract have a decimal point also in a project with a decimal comma
         if (units.DecimalSymbol is DecimalSymbol.Comma && !text.Contains(','))
         {
             units.DigitGroupingSymbol = DigitGroupingSymbol.Comma;

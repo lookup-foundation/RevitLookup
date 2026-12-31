@@ -179,7 +179,6 @@ internal static class PreviewSourceExtensions
             return (new UV(box.Min.X, box.Min.Y), new UV(box.Max.X, box.Max.Y));
         }
 
-        // A sheet without a title block has the bounds of its views
         var outline = sheet.Outline;
 
         return (outline.Min, outline.Max);

@@ -196,7 +196,7 @@ internal sealed class RevitSession : ISession
 
     private void OnApplicationDocumentClosing(object? sender, DocumentClosingEventArgs eventArgs)
     {
-        // The arguments of the next event contain only the identifier, because the document doesn't exist
+        // The arguments of DocumentClosed contain only the identifier
         _closingDocuments[eventArgs.DocumentId] = _openDocuments.Find(openDocument => openDocument.Document.Equals(eventArgs.Document)).Id;
     }
 
@@ -215,7 +215,7 @@ internal sealed class RevitSession : ISession
     {
         var state = ReadState();
 
-        // Revit also raises the event for another view of the same document, and it raises none for a change of the background in its options
+        // Revit raises no event for a change of the background in its options
         if (state.BackgroundColor != _state.Current.BackgroundColor || !state.Documents.SequenceEqual(_state.Current.Documents))
         {
             UpdateState();
@@ -226,7 +226,6 @@ internal sealed class RevitSession : ISession
     {
         if (status is RevitAPIEventStatus.Succeeded)
         {
-            // A nested document already has an identifier when the person opens it
             var id = GetDocumentId(document);
             _nestedDocuments.RemoveAll(nestedDocument => nestedDocument.Id == id);
             _openDocuments.Add((id, document));
@@ -245,7 +244,6 @@ internal sealed class RevitSession : ISession
     /// <remarks>Only the Revit thread calls the method.</remarks>
     private SessionState ReadState()
     {
-        // Since Revit 2024, the property returns the color of the current theme of the views
         using var colorOptions = ColorOptions.GetColorOptions();
         var background = colorOptions.BackgroundColor;
 

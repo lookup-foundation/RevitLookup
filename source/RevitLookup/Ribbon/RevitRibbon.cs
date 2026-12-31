@@ -54,13 +54,12 @@ internal sealed partial class RevitRibbon(UIControlledApplication application, R
         AddCommand<PickSubelementCommand>(button, "Pick Subelement", "Subelement", "Select a subelement in the view to see its properties and methods.");
         AddCommand<PickLinkedElementCommand>(button, "Pick Linked Element", "LinkedElement", "Select a linked element to see its properties and methods.");
 
-        // A click on the button runs its first command, whatever command of the menu ran last
         button.IsSynchronizedWithCurrentItem = false;
 
         UpdateModifyTab();
         settings.Changed += (_, _) => UpdateModifyTabEvent.Raise();
 
-        // After this event, the ribbon contains the commands of every add-in, and one of them can have the same shortcut
+        // After this event, the ribbon contains the commands of every add-in
         application.ControlledApplication.ApplicationInitialized += (_, _) => selectionButton.TryAddShortcuts(SelectionShortcut);
     }
 
@@ -87,7 +86,7 @@ internal sealed partial class RevitRibbon(UIControlledApplication application, R
         var command = button.AddPushButton<TCommand>(text);
         command.SetToolTip(toolTip);
 
-        // Before Revit 2024, the only theme is light. Later, the extension replaces the name of the theme.
+        // Since Revit 2024, the extension replaces the name of the theme
         command.SetImage($"/RevitLookup;component/Ribbon/Icons/{iconName}16-Light.png");
         command.SetLargeImage($"/RevitLookup;component/Ribbon/Icons/{iconName}32-Light.png");
 

@@ -57,7 +57,6 @@ internal sealed class RevitModel(RevitSession session, IRevitEntryPoints entryPo
 
     private readonly DocumentLinks _links = new(session);
 
-    // The table doesn't prevent the unload of the types that a script declares
     private readonly ConditionalWeakTable<Type, Func<object, bool>> _validityChecks = new();
 
     /// <inheritdoc />
@@ -244,7 +243,6 @@ internal sealed class RevitModel(RevitSession session, IRevitEntryPoints entryPo
     /// <inheritdoc />
     public bool IsValid(object value)
     {
-        // The parameter itself has no property that reports a deleted element
         if (value is Parameter { Element: { } element })
         {
             return element.IsValidObject;
@@ -288,7 +286,6 @@ internal sealed class RevitModel(RevitSession session, IRevitEntryPoints entryPo
     {
         return (descriptor as IDescriptorPreviewer)?.GetPreviewSource() switch
         {
-            // An image of the ribbon belongs to no document
             ImageSource image => RevitImages.CreatePreview(image.Image, request.MaxWidthPixels, request.MaxHeightPixels),
             { } previewSource when source.Document is { } document => previewSource.ToContract(document, session.GetDocumentId(document), source.Path, units.CreateConverter(request.Units, document)),
             _ => null
