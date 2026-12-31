@@ -394,13 +394,14 @@ internal sealed class RowFinderTests
 
         await Polling.WaitUntilAsync(() =>
         {
-            _timeProvider.Advance(RequestDelay);
+            AdvanceToResponse(desktop);
             ConnectedDesktop.Settle();
 
             return desktop.Windows is [{ ViewModel.Explorer: { IsFindingRows: true, Tree.HasFirstLevel: true } }];
         }, cancellationToken);
 
         var window = desktop.Windows[0];
+        await window.WaitAsync(() => desktop.Addin.IsWaiting(requestCount: 1), cancellationToken);
         var rowsBeforeReload = window.Explorer.Tree.SelectedRows;
 
         // Act
@@ -508,7 +509,7 @@ internal sealed class RowFinderTests
 
         // Act
         desktop.Addin.Selection.Select([desktop.Walls[0]]);
-        await AdvanceAsync(window, () => window.OpenedObject?.Element?.ElementId == desktop.Walls[0].Id && !window.Explorer.IsFindingRows, cancellationToken);
+        await AdvanceAsync(desktop, window, () => window.OpenedObject?.Element?.ElementId == desktop.Walls[0].Id && !window.Explorer.IsFindingRows, cancellationToken);
 
         // Assert
         await Assert.That(_timeProvider.GetUtcNow() - startTime).IsLessThan(SlowMemberDuration).Because("the member ends after the requests of the tree");
@@ -524,12 +525,12 @@ internal sealed class RowFinderTests
         var nextWall = desktop.Addin.Revit.Session.ActiveDocument!.GetElements("Walls")[^1];
         DirectRequests.Current!.Duration = RequestDelay;
         var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0]);
-        await AdvanceAsync(window, () => window.Members.Count > 0, cancellationToken);
+        await AdvanceAsync(desktop, window, () => window.Members.Count > 0, cancellationToken);
         window.Inspector.Cancel();
 
         // Act
         desktop.Addin.Selection.Select([nextWall]);
-        await AdvanceAsync(window, () => window.Explorer.Tree.SelectedRows is [{ Object.Element: { } element }] && element.ElementId == nextWall.Id, cancellationToken);
+        await AdvanceAsync(desktop, window, () => window.Explorer.Tree.SelectedRows is [{ Object.Element: { } element }] && element.ElementId == nextWall.Id, cancellationToken);
 
         // Assert
         using (Assert.Multiple())
@@ -725,15 +726,27 @@ internal sealed class RowFinderTests
         return [..elements.Select(element => (long?)element.Id)];
     }
 
-    private Task AdvanceAsync(MainWindow window, Func<bool> condition, CancellationToken cancellationToken)
+    private Task AdvanceAsync(ConnectedDesktop desktop, MainWindow window, Func<bool> condition, CancellationToken cancellationToken)
     {
         return window.WaitAsync(() =>
         {
             var isCompleted = condition.Invoke();
-            _timeProvider.Advance(isCompleted ? TimeSpan.Zero : RequestDelay);
+            if (!isCompleted)
+            {
+                AdvanceToResponse(desktop);
+            }
 
             return isCompleted;
         }, cancellationToken);
+    }
+
+    private void AdvanceToResponse(ConnectedDesktop desktop)
+    {
+        // The emulated Revit can start the delay of a request after the advance
+        if (desktop.Addin.IsWaiting(requestCount: 0))
+        {
+            _timeProvider.Advance(RequestDelay);
+        }
     }
 
     private static async Task PickAsync(ConnectedDesktop desktop, MainWindow window, PickKind kind, CancellationToken cancellationToken)

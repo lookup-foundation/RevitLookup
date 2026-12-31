@@ -285,7 +285,7 @@ internal sealed class ExplorerViewTests
         // Act
         explorer.SearchText = "Wall";
         timeProvider.Advance(ExplorerViewModel.SearchDelay);
-        ConnectedDesktop.Settle();
+        await window.WaitAsync(() => desktop.Addin.IsWaiting(requestCount: 1), cancellationToken);
         var previousSearch = explorer.LoadCommand.ExecutionTask!;
         explorer.SearchText = "Door";
         await previousSearch.WaitAsync(cancellationToken);
