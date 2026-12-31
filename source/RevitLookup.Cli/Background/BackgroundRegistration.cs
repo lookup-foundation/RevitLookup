@@ -15,7 +15,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using RevitLookup.Contracts.Background;
-using RevitLookup.Contracts.Updates;
+using RevitLookup.Updates;
 
 namespace RevitLookup.Cli.Background;
 

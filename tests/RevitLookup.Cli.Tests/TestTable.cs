@@ -17,16 +17,17 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
+using RevitLookup.Channel.Background;
 using RevitLookup.Cli.Background;
 using RevitLookup.Cli.Commands;
 using RevitLookup.Cli.Sessions;
 using RevitLookup.Contracts.Background;
-using RevitLookup.Contracts.Updates;
-using RevitLookup.Contracts.Updates.Installation;
 using RevitLookup.Playground.GitHub.Releases;
 using RevitLookup.ServiceDefaults;
 using RevitLookup.ServiceDefaults.Folders;
 using RevitLookup.Testing.Timing;
+using RevitLookup.Updates;
+using RevitLookup.Updates.Installation;
 
 namespace RevitLookup.Cli.Tests;
 

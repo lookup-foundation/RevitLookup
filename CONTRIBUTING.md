@@ -514,7 +514,7 @@ To run the tests of one class, name the class in the filter:
 dotnet test --treenode-filter "/*/*/RevitQueueTests/*"
 ```
 
-The tests of the contracts start the real window process.
+The tests of the channel start the real window process.
 On Linux, this process requires a display.
 On a server, run the tests in a virtual display:
 
@@ -522,7 +522,7 @@ On a server, run the tests in a virtual display:
 xvfb-run --auto-servernum dotnet test
 ```
 
-On Windows, the tests of the backend and of the contracts run a second time on .NET Framework, which Revit 2021–2024 use.
+On Windows, the tests of the backend, the contracts, and the channel run a second time on .NET Framework, which Revit 2021–2024 use.
 
 Write a helper of several test projects in [RevitLookup.Testing](tests/RevitLookup.Testing).
 If the helper requires the window, write it in [RevitLookup.Desktop.Testing](tests/RevitLookup.Desktop.Testing).
@@ -540,7 +540,16 @@ Their base classes are in [Contracts](tests/RevitLookup.Testing/Contracts), and 
 
 ### Tests of the contracts
 
-`RevitLookup.Contracts.Tests` checks the names and the JSON of the [contracts](source/RevitLookup.Contracts) and starts the real window process.
+`RevitLookup.Contracts.Tests` checks the names and the JSON of the [contracts](source/RevitLookup.Contracts).
+
+### Tests of the channel
+
+`RevitLookup.Channel.Tests` checks the [connection](source/RevitLookup.Channel) between the processes and starts the real window process.
+
+### Tests of the update
+
+`RevitLookup.Updates.Tests` checks the [update](source/RevitLookup.Updates) without a connection to GitHub.
+`TestUpdate` replaces the open Revit, the check of the signature, and the updater.
 
 ### Tests of the command line
 

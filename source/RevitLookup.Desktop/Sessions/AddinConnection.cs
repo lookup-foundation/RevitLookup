@@ -15,7 +15,7 @@
 using System.IO.Pipes;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
-using RevitLookup.Contracts.Connections;
+using RevitLookup.Channel.Connections;
 using Windows.Win32;
 
 namespace RevitLookup.Desktop.Sessions;

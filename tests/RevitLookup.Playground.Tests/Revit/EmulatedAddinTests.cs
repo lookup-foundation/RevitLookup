@@ -14,7 +14,8 @@
 
 using Microsoft.Extensions.Logging.Abstractions;
 using Nerdbank.Streams;
-using RevitLookup.Contracts.Connections;
+using RevitLookup.Channel.Connections;
+using RevitLookup.Contracts;
 using RevitLookup.Contracts.Geometry;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Playground.Revit;

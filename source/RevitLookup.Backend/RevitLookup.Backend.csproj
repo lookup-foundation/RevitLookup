@@ -6,13 +6,16 @@
     </PropertyGroup>
 
     <ItemGroup>
+        <Compile Remove="Scripts\Execution\Dump.cs"/>
         <Compile Remove="Scripts\**" Condition="!$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net8.0'))"/>
+        <EmbeddedResource Include="Scripts\Execution\Dump.cs" LogicalName="Dump.cs"/>
     </ItemGroup>
 
     <ItemGroup>
         <PackageReference Include="LookupEngine"/>
         <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions"/>
         <PackageReference Include="Microsoft.Extensions.Logging.Abstractions"/>
+        <PackageReference Include="Microsoft.Bcl.TimeProvider" Condition="!$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net8.0'))"/>
     </ItemGroup>
 
     <ItemGroup>

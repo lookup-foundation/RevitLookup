@@ -46,7 +46,7 @@ internal sealed partial class EventRecorder : ObservableObject
     private readonly ILogger<EventRecorder> _logger;
     private readonly ObjectReader _objectReader;
     private readonly OpenObjects _openObjects;
-    private readonly Channel<RecordedEvent> _receivedEvents = Channel.CreateUnbounded<RecordedEvent>(new UnboundedChannelOptions { SingleReader = true });
+    private readonly Channel<RecordedEvent> _receivedEvents = System.Threading.Channels.Channel.CreateUnbounded<RecordedEvent>(new UnboundedChannelOptions { SingleReader = true });
     private readonly RevitRequests _requests;
     private readonly List<EventRow> _rows = [];
     private readonly RevitSession _session;

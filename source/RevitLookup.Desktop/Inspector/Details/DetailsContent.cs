@@ -24,6 +24,7 @@ using RevitLookup.Desktop.Inspector.Comparison.Charts;
 using RevitLookup.Desktop.Inspector.Details.Pictures;
 using RevitLookup.Desktop.Inspector.Members;
 using RevitLookup.Desktop.Inspector.Values;
+using TypeName = RevitLookup.Desktop.Inspector.Members.TypeName;
 
 namespace RevitLookup.Desktop.Inspector.Details;
 

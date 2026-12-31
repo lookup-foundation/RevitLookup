@@ -1,8 +1,9 @@
 using System.Diagnostics;
 using System.Security.Cryptography;
 using Microsoft.Extensions.Logging;
-using RevitLookup.Contracts.Updates;
-using RevitLookup.Contracts.Updates.Installation;
+using RevitLookup.Channel.Updates;
+using RevitLookup.Updates.Installation;
+using RevitLookup.Updates.Signatures;
 
 namespace Installer.Updater;
 

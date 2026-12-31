@@ -13,10 +13,13 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using Microsoft.Extensions.Logging;
+using RevitLookup.Channel.Updates;
 using RevitLookup.Contracts.Updates;
-using RevitLookup.Contracts.Updates.Installation;
-using RevitLookup.Contracts.Updates.Releases;
 using RevitLookup.Playground.GitHub.Releases;
+using RevitLookup.Updates;
+using RevitLookup.Updates.Installation;
+using RevitLookup.Updates.Releases;
+using RevitLookup.Updates.Signatures;
 
 namespace RevitLookup.Playground.Revit.Updates;
 

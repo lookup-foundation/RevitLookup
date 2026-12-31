@@ -1,7 +1,8 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
-using RevitLookup.Contracts.Updates.Installation;
 using RevitLookup.ServiceDefaults;
+using RevitLookup.Updates.Installation;
+using RevitLookup.Updates.Signatures;
 
 namespace Installer.Updater;
 

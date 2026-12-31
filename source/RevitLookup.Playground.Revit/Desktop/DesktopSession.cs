@@ -13,15 +13,15 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using Microsoft.Extensions.Logging;
-using RevitLookup.Backend.Desktop;
-using RevitLookup.Contracts.Connections;
-using RevitLookup.Contracts.Desktop;
-using RevitLookup.Contracts.Updates.Releases;
+using RevitLookup.Channel.Desktop;
+using RevitLookup.Contracts;
+using RevitLookup.Desktop;
 using RevitLookup.Playground.Revit.Model.Elements;
 using RevitLookup.Playground.Revit.Model.Session;
 using RevitLookup.Playground.Revit.Sessions;
 using RevitLookup.Playground.Revit.Updates;
 using RevitLookup.ServiceDefaults.Folders;
+using RevitLookup.Updates.Releases;
 
 namespace RevitLookup.Playground.Revit.Desktop;
 

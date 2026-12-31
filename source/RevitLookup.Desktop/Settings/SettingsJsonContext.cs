@@ -13,7 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using System.Text.Json.Serialization;
-using RevitLookup.Contracts.Mcp;
+using RevitLookup.Channel.Mcp;
 using RevitLookup.Desktop.Events;
 using RevitLookup.Desktop.Geometry.Options;
 using RevitLookup.Desktop.Inspector.Comparison;

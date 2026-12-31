@@ -20,6 +20,7 @@ using RevitLookup.Contracts.Updates;
 using RevitLookup.Desktop.About.Updates;
 using RevitLookup.Desktop.Inspector;
 using RevitLookup.Desktop.Sessions;
+using RevitLookup.Testing.Updates;
 using TUnit.Assertions.Enums;
 
 namespace RevitLookup.Desktop.Tests.About.Updates;

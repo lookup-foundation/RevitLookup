@@ -14,12 +14,12 @@
 
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using RevitLookup.Contracts.Updates.Installation;
-using RevitLookup.Contracts.Updates.Releases;
 using RevitLookup.Playground.GitHub.Releases;
 using RevitLookup.Playground.GitHub.Settings;
 using RevitLookup.Playground.Revit.Desktop;
 using RevitLookup.Playground.Revit.Updates;
+using RevitLookup.Updates.Installation;
+using RevitLookup.Updates.Releases;
 
 namespace RevitLookup.Playground.Revit.ControlPanel;
 

@@ -24,7 +24,6 @@ using LookupFoundation.UI.Avalonia.Navigation;
 using Microsoft.Extensions.Logging.Abstractions;
 using ProMarkdown.Controls;
 using RevitLookup.Contracts.Updates;
-using RevitLookup.Contracts.Updates.Releases;
 using RevitLookup.Desktop.About;
 using RevitLookup.Desktop.About.Releases;
 using RevitLookup.Desktop.Sections;
@@ -37,6 +36,7 @@ using RevitLookup.Playground.Revit;
 using RevitLookup.Playground.Revit.Model.Elements;
 using RevitLookup.Playground.Revit.Updates;
 using RevitLookup.Testing.Timing;
+using RevitLookup.Updates.Releases;
 using TUnit.Assertions.Enums;
 using TUnit.Core.Executors;
 

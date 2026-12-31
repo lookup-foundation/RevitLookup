@@ -13,7 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using Microsoft.Extensions.Hosting;
-using RevitLookup.Contracts.Background;
+using RevitLookup.Channel.Background;
 
 namespace RevitLookup.Background;
 

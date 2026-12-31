@@ -23,6 +23,7 @@ using RevitLookup.Desktop.Inspector;
 using RevitLookup.Desktop.Sessions;
 using RevitLookup.Desktop.Tests.About.Updates;
 using RevitLookup.ServiceDefaults.Folders;
+using RevitLookup.Testing.Updates;
 using TUnit.Assertions.Enums;
 
 namespace RevitLookup.Desktop.Tests.About;

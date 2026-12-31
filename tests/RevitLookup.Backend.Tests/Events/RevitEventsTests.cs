@@ -19,7 +19,8 @@ using Nerdbank.Streams;
 using RevitLookup.Backend.Events;
 using RevitLookup.Backend.Tests.Inspection;
 using RevitLookup.Backend.Tests.Inspection.Model;
-using RevitLookup.Contracts.Connections;
+using RevitLookup.Channel.Connections;
+using RevitLookup.Contracts;
 using RevitLookup.Contracts.Errors;
 using RevitLookup.Contracts.Events;
 using RevitLookup.Contracts.Inspection;
@@ -38,7 +39,7 @@ internal sealed class RevitEventsTests : IDisposable
 
     private readonly InspectionClient _client = new();
     private readonly RevitEvents<SampleDocument> _events;
-    private readonly Channel<RecordedEvent> _recordedEvents = Channel.CreateUnbounded<RecordedEvent>();
+    private readonly Channel<RecordedEvent> _recordedEvents = System.Threading.Channels.Channel.CreateUnbounded<RecordedEvent>();
     private readonly FakeEventSenders _senders;
 
     public RevitEventsTests()

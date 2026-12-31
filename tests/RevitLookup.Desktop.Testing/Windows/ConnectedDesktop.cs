@@ -24,7 +24,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
 using RevitLookup.Backend.Sessions;
 using RevitLookup.Backend.Threading;
-using RevitLookup.Contracts.Connections;
+using RevitLookup.Contracts;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Sessions;
 using RevitLookup.Contracts.Tree;

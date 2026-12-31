@@ -15,7 +15,7 @@
 using System.ComponentModel;
 using System.Diagnostics;
 using RevitLookup.Cli.Updates;
-using RevitLookup.Contracts.Updates.Installation;
+using RevitLookup.Updates.Installation;
 
 namespace RevitLookup.Cli.Tests.Updates;
 

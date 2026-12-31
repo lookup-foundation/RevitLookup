@@ -14,9 +14,10 @@
 
 using System.IO.Pipes;
 using Microsoft.Extensions.Logging.Abstractions;
+using RevitLookup.Channel.Background;
+using RevitLookup.Channel.Pipes;
 using RevitLookup.Cli.Background;
 using RevitLookup.Contracts.Background;
-using RevitLookup.Contracts.Pipes;
 
 namespace RevitLookup.Cli.Tests;
 

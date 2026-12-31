@@ -12,7 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using RevitLookup.Contracts.Connections;
+using RevitLookup.Channel.Connections;
 using RevitLookup.Contracts.Sessions;
 
 namespace RevitLookup.Cli.Sessions;

@@ -13,7 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using Microsoft.Extensions.Hosting;
-using RevitLookup.Contracts.Desktop;
+using RevitLookup.Channel.Desktop;
 
 namespace RevitLookup.Desktop;
 

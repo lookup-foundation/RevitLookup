@@ -45,7 +45,7 @@ public sealed class ContractException : LocalRpcException
     /// </summary>
     /// <param name="code">The code of the response.</param>
     /// <returns>The type of the error, or <see langword="null" /> if the contracts don't define the code.</returns>
-    internal static Type? FindErrorType(int code)
+    public static Type? FindErrorType(int code)
     {
         return (ContractErrorCode)code switch
         {

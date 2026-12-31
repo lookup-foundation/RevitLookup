@@ -21,7 +21,7 @@ namespace RevitLookup.Contracts.Inspection.Values;
 ///     Selects the type of a value by its kind.
 /// </summary>
 /// <remarks>The type of an unknown kind is <see cref="UnknownValue" />.</remarks>
-internal sealed class InspectedValueClassifier : JsonTypeClassifierFactory<InspectedValue>
+public sealed class InspectedValueClassifier : JsonTypeClassifierFactory<InspectedValue>
 {
     /// <inheritdoc />
     public override JsonTypeClassifier CreateJsonClassifier(JsonTypeClassifierContext context, JsonSerializerOptions options)

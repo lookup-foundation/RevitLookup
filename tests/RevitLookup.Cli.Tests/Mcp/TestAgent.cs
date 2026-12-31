@@ -17,9 +17,9 @@ using System.Text.Json;
 using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
+using RevitLookup.Channel.Mcp;
 using RevitLookup.Cli.Mcp;
 using RevitLookup.Cli.Sessions;
-using RevitLookup.Contracts.Mcp;
 using RevitLookup.ServiceDefaults;
 using RevitLookup.ServiceDefaults.Folders;
 

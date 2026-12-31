@@ -13,7 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using System.Diagnostics;
-using RevitLookup.Contracts.Updates.Installation;
+using RevitLookup.Updates.Installation;
 
 namespace RevitLookup.Cli.Updates;
 

@@ -20,6 +20,7 @@ using RevitLookup.Contracts.Tree;
 using RevitLookup.Desktop.Copying;
 using RevitLookup.Desktop.Inspector.Comparison;
 using RevitLookup.Desktop.Inspector.Members;
+using TypeName = RevitLookup.Desktop.Inspector.Members.TypeName;
 
 namespace RevitLookup.Desktop.Inspector;
 

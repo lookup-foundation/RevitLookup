@@ -17,6 +17,7 @@ using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Desktop.Inspector.Members;
 using RevitLookup.Desktop.Inspector.Paths;
+using TypeName = RevitLookup.Desktop.Inspector.Members.TypeName;
 
 namespace RevitLookup.Desktop.Copying;
 

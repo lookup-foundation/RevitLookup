@@ -10,6 +10,7 @@
     </ItemGroup>
 
     <ItemGroup>
+        <ProjectReference Include="..\..\source\RevitLookup.Channel\RevitLookup.Channel.csproj"/>
         <ProjectReference Include="..\..\source\RevitLookup.Contracts\RevitLookup.Contracts.csproj"/>
     </ItemGroup>
 

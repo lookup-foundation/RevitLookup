@@ -3,7 +3,7 @@
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:controlPanel="using:RevitLookup.Playground.Revit.ControlPanel"
-    xmlns:installation="using:RevitLookup.Contracts.Updates.Installation"
+    xmlns:installation="using:RevitLookup.Updates.Installation"
     xmlns:settings="using:RevitLookup.Playground.GitHub.Settings"
     xmlns:system="using:System"
     xmlns:ui="https://github.com/lookup-foundation"

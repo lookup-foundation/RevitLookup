@@ -17,7 +17,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using LookupFoundation.UI.Avalonia.Icons;
 using RevitLookup.Backend.Desktop;
-using RevitLookup.Contracts.Desktop;
+using RevitLookup.Channel.Desktop;
 using RevitLookup.Contracts.Selection;
 using RevitLookup.Playground.Revit.Desktop;
 
