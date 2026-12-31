@@ -47,7 +47,7 @@ internal static class EventsExtensions
         /// <returns>The button, or <see langword="null" /> if it is hidden.</returns>
         public ToggleButton? FindTab(string name)
         {
-            return window.FindVisible<StatusBarView>().Single().FindVisible<ToggleButton>().SingleOrDefault(button => button.FindVisible<TextBlock>().Any(text => text.Text == name));
+            return window.FindVisible<StatusBarView>().SelectMany(static statusBar => statusBar.FindVisible<ToggleButton>()).SingleOrDefault(button => button.FindVisible<TextBlock>().Any(text => text.Text == name));
         }
 
         /// <summary>

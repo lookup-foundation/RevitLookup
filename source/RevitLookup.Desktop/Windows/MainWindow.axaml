@@ -78,7 +78,13 @@
     </Window.Styles>
 
     <Panel>
-        <Grid RowDefinitions="*,Auto">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="*" />
+                <!-- Without the status bar, the lower edge of the window has the same distance to the islands as the right edge -->
+                <RowDefinition Height="Auto" MinHeight="4" />
+            </Grid.RowDefinitions>
+
             <DrawerPage
                 x:Name="Drawer"
                 Background="Transparent"
@@ -191,7 +197,12 @@
                     </Border>
                 </Grid>
             </DrawerPage>
-            <windows:StatusBarView Grid.Row="1" Height="{StaticResource StatusBarHeight}" DataContext="{Binding BottomPanel}" />
+            <windows:StatusBarView
+                x:DataType="bottomPanel:BottomPanelViewModel"
+                Grid.Row="1"
+                Height="{StaticResource StatusBarHeight}"
+                DataContext="{Binding BottomPanel, DataType=windows:MainViewModel}"
+                IsVisible="{Binding IsAvailable}" />
         </Grid>
 
         <!-- A dialog covers the whole window -->

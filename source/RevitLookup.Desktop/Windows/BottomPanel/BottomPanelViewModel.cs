@@ -21,7 +21,7 @@ using RevitLookup.Desktop.Settings;
 namespace RevitLookup.Desktop.Windows.BottomPanel;
 
 /// <summary>
-///     Represents the panel at the bottom, which is the same in the sections of one window.
+///     Represents the panel at the bottom, which the sections of one window with an inspector have in common.
 /// </summary>
 /// <param name="events">The events of Revit.</param>
 /// <param name="settings">The size that a person selected.</param>
@@ -33,6 +33,14 @@ internal sealed partial class BottomPanelViewModel(EventsViewModel events, Setti
     ///     Gets the events of Revit.
     /// </summary>
     public EventsViewModel Events { get; } = events;
+
+    /// <summary>
+    ///     Gets or sets a value indicating whether the visible section has the status bar and the panel.
+    /// </summary>
+    /// <remarks>The open tab is visible again after the return to a section with the panel.</remarks>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsOpen))]
+    public partial bool IsAvailable { get; set; }
 
     /// <summary>
     ///     Gets or sets the open objects whose members the visible section shows, or <see langword="null" /> if the section shows no members.
@@ -63,7 +71,7 @@ internal sealed partial class BottomPanelViewModel(EventsViewModel events, Setti
     /// <summary>
     ///     Gets a value indicating whether the panel is visible.
     /// </summary>
-    public bool IsOpen => OpenTab is BottomPanelTab.Events || (OpenTab is BottomPanelTab.Profiler && HasMembers);
+    public bool IsOpen => IsAvailable && (OpenTab is BottomPanelTab.Events || (OpenTab is BottomPanelTab.Profiler && HasMembers));
 
     /// <summary>
     ///     Gets or sets a value indicating whether the panel shows the events.

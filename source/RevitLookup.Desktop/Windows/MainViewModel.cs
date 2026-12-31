@@ -62,7 +62,7 @@ internal sealed partial class MainViewModel : ObservableObject, IDisposable
         _windowService = windowService;
 
         BottomPanel = bottomPanel;
-        BottomPanel.Inspector = _sections[Section].VisibleInspector;
+        UpdateBottomPanel();
         WaitTime = waitTime;
         Title = CreateTitle();
         GetWorkspace(Section.Model).Explorer.SectionFound += OnSectionFound;
@@ -225,16 +225,22 @@ internal sealed partial class MainViewModel : ObservableObject, IDisposable
         GetWorkspace(Section).Inspector.OpenPath(path);
     }
 
+    private void UpdateBottomPanel()
+    {
+        BottomPanel.IsAvailable = _sections[Section].HasInspector;
+        BottomPanel.Inspector = _sections[Section].VisibleInspector;
+    }
+
     partial void OnSectionChanged(Section value)
     {
-        BottomPanel.Inspector = _sections[value].VisibleInspector;
+        UpdateBottomPanel();
     }
 
     private void OnSectionPropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)
     {
         if (eventArgs.PropertyName is nameof(SectionViewModel.VisibleInspector) && sender == _sections[Section])
         {
-            BottomPanel.Inspector = _sections[Section].VisibleInspector;
+            UpdateBottomPanel();
         }
     }
 

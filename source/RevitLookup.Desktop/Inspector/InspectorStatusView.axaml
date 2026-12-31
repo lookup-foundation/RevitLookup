@@ -8,8 +8,9 @@
     xmlns:ui="https://github.com/lookup-foundation"
     x:DataType="inspector:InspectorViewModel">
 
+    <!-- The text ends 16 from the edge of the window, the same as the icon of Events at the left: the margin is 4, and the spacing before the last button is 12, also while the button is hidden -->
     <StackPanel
-        Margin="0,0,12,0"
+        Margin="0,0,4,0"
         HorizontalAlignment="Right"
         Orientation="Horizontal"
         Spacing="12">
@@ -35,12 +36,14 @@
                     <Panel>
                         <Button
                             Classes="subtle"
+                            Padding="11,3"
                             Command="{Binding $parent[inspector:InspectorStatusView].((inspector:InspectorViewModel)DataContext)?.CancelCommand}"
                             Content="Cancel"
                             IsVisible="{Binding IsReading}"
                             ToolTip.Tip="Cancel (Esc)" />
                         <Button
                             Classes="subtle"
+                            Padding="11,3"
                             Command="{Binding $parent[inspector:InspectorStatusView].((inspector:InspectorViewModel)DataContext)?.ReadAllCommand}"
                             Content="Read All"
                             IsVisible="{Binding CanReadAll}" />

@@ -140,6 +140,9 @@ internal sealed partial class ReferenceViewModel : SectionViewModel, IDisposable
     public bool HasMembers => IsInspecting && Failure is null;
 
     /// <inheritdoc />
+    public override bool HasInspector => true;
+
+    /// <inheritdoc />
     public override InspectorViewModel? VisibleInspector => HasMembers ? Inspector : null;
 
     /// <summary>
