@@ -179,14 +179,12 @@ internal sealed partial class RowListView : UserControl
         _isUpdatingRows = false;
         _visibleRange = null;
 
-        // The focused row can be absent from the new rows
         if (hasFocus)
         {
             List.Focus();
         }
     }
 
-    // An assignment to the property of the list deselects the other rows
     private void Select(IReadOnlyList<InspectorRow> rows, InspectorRow? mainRow)
     {
         _isUpdatingRows = true;
@@ -222,7 +220,6 @@ internal sealed partial class RowListView : UserControl
             return;
         }
 
-        // The extent of the new rows limits the offset
         scrollViewer.Offset = default;
         List.UpdateLayout();
         scrollViewer.Offset = new Vector(0, offset);
@@ -242,7 +239,6 @@ internal sealed partial class RowListView : UserControl
         var nameStart = RowStart + IconWidth;
         var textWidth = Bounds.Width - nameStart - GapWidth - RowEnd;
 
-        // A narrower list gives the names and the values the same share as the list with a sufficient width
         var sharedWidth = Math.Min(Math.Floor(textWidth * MinNameWidth / SufficientTextWidth), MinNameWidth);
         var maxWidth = Math.Max(textWidth - MinValueWidth, sharedWidth);
         var width = _chosenNameWidth ?? Math.Clamp(_longestNameWidth, MinNameWidth, MaxNameWidth);
@@ -309,13 +305,11 @@ internal sealed partial class RowListView : UserControl
         Select(List.Selection.SelectedItems.OfType<InspectorRow>().ToArray(), List.SelectedItem as InspectorRow);
     }
 
-    // A click changes neither the previous object nor its selection while Revit reads the next one
     private void OnPointerPressedPreview(object? sender, PointerPressedEventArgs eventArgs)
     {
         eventArgs.Handled = IsReplaced() && eventArgs.Source is Visual source && FindRow(source) is not null;
     }
 
-    // The click of a button has no modifiers, and the release of the pointer before it has them
     private void OnPointerReleasedPreview(object? sender, PointerReleasedEventArgs eventArgs)
     {
         _isNewWindowClick = eventArgs.KeyModifiers is KeyModifiers.Control;
@@ -364,7 +358,6 @@ internal sealed partial class RowListView : UserControl
         await CommandMenu.ShowAsync(List, eventArgs, inspector.DescribeSelectionAsync(), menu.CreateGroups);
     }
 
-    // The application logs an exception of the clipboard
     private async void Copy(CopyFormat? format)
     {
         await this.CopyAsync(await Inspector!.CreateCopyTextAsync(format));
@@ -439,7 +432,6 @@ internal sealed partial class RowListView : UserControl
         return _step is { State: StepState.Replaced };
     }
 
-    // The other keys act on the requested object or on the window
     private static bool IsKeyOfRows(KeyEventArgs eventArgs)
     {
         return (eventArgs.KeyModifiers, eventArgs.Key) is (_, Key.Enter or Key.Space or Key.F8 or Key.Up or Key.Down or Key.PageUp or Key.PageDown or Key.Home or Key.End) or (KeyModifiers.Control, Key.A or Key.C);

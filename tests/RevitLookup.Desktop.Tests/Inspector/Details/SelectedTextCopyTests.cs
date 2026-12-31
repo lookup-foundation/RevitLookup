@@ -121,7 +121,6 @@ internal sealed class SelectedTextCopyTests
         await Assert.That(FindLabels(window.FindVisible<IdentifierView>().Single())).IsEmpty();
     }
 
-    // The key of a value and the text of a button describe the text or the action beside them
     private static IReadOnlyList<string> FindLabels(Control pane)
     {
         return

@@ -56,7 +56,6 @@ internal sealed class WallOpenings
             }
         }
 
-        // The openings start from different walls
         SampleWall? FindWall(SampleFamilyInstance opening)
         {
             return Enumerable.Range(0, walls.Count).Select(offset => walls[(opening.Index * 3 + offset) % walls.Count]).FirstOrDefault(wall => OpeningLayout.CanContain(wall, opening) && GetFreeLength(wall) >= GetRequiredLength(opening));

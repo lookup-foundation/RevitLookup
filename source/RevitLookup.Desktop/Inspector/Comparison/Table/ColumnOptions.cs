@@ -91,7 +91,6 @@ internal sealed record ColumnOptions
             var index = columns.FindIndex(column => column.Values.Key == move.Member);
             var previousIndex = columns.FindIndex(column => column.Values.Key == move.PreviousMember);
 
-            // A set can have only one of the two members
             if (index < 0 || previousIndex < 0 && move.PreviousMember is not null)
             {
                 continue;

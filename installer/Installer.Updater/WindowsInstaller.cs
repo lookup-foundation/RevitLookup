@@ -55,7 +55,6 @@ internal sealed class WindowsInstaller : IWindowsInstaller
 
         InstallerMethods.MsiSetInternalUI(INSTALLUILEVEL.INSTALLUILEVEL_NONE | INSTALLUILEVEL.INSTALLUILEVEL_UACONLY);
 
-        // A rejected log doesn't stop the installation
         InstallerMethods.MsiEnableLog(INSTALLLOGMODE.INSTALLLOGMODE_VERBOSE, logPath, 0);
 
         return (int)InstallerMethods.MsiInstallProduct(packagePath, "REBOOT=ReallySuppress");

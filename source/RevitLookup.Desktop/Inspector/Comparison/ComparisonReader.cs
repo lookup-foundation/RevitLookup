@@ -95,7 +95,6 @@ internal sealed class ComparisonReader(ObjectReader objectReader, TimeProvider t
     /// </returns>
     public async Task<IReadOnlyList<InspectedObject>> DescribeAsync(IReadOnlyList<ItemRow> rows, bool includesUnread, CancellationToken cancellationToken)
     {
-        // The reading of the values continues independently, and it requires the state of the rows
         var unreadRows = includesUnread ? rows.Where(row => row.Item is null).Select(row => new ItemRow(row.Index, row.ObjectId, content: null, static (_, _) => { })).ToArray() : [];
         await new ItemReader(objectReader, timeProvider).ReadUnreadAsync(unreadRows, cancellationToken);
         var descriptions = unreadRows.Where(row => row.Item is not null).ToDictionary(row => row.Index, row => row.Item!);
@@ -109,7 +108,6 @@ internal sealed class ComparisonReader(ObjectReader objectReader, TimeProvider t
         var timer = new ResponseTimer(timeProvider);
         await ReadReadableAsync(rows, portion => ReadContentAsync(portion, timer, cancellationToken));
 
-        // The response contains only the objects that fit into the time limit, and the names of the other ones are useless
         var readCount = rows.Count(row => !row.IsUnread);
         _portionSize = readCount < rows.Count || timer.Elapsed > ObjectReader.PortionTime ? Math.Max(readCount, 1) : Math.Max(rows.Count * 2, _portionSize);
     }
@@ -125,7 +123,6 @@ internal sealed class ComparisonReader(ObjectReader objectReader, TimeProvider t
         var comparison = Comparison;
         var descriptions = rows.Zip(await objectReader.DescribeAsync([..rows.Select(row => row.ObjectId)], cancellationToken, timer)).ToArray();
 
-        // A variant with an exception has no members
         foreach (var (row, variant) in descriptions.Where(item => item.Second.Exception is not null && comparison == Comparison))
         {
             row.Show(variant, objectReader.DecimalDigitCount);
@@ -147,7 +144,6 @@ internal sealed class ComparisonReader(ObjectReader objectReader, TimeProvider t
             var publicMembers = results[position].Members;
             var instanceMembers = additionalResults?[position].Members ?? [];
 
-            // The next request reads an object without values together with the following ones
             if (position > 0 && (HasNoValues(publicMembers) || HasNoValues(instanceMembers)))
             {
                 continue;
@@ -158,7 +154,6 @@ internal sealed class ComparisonReader(ObjectReader objectReader, TimeProvider t
                 await CompleteAsync(objectIds[position], instanceMembers, timer, cancellationToken),
                 await ReadStaticMembersAsync(additionalMembers, objects[position].Object.Type, objectIds[position], cancellationToken));
 
-            // The units or the model changed after the request
             if (comparison == Comparison)
             {
                 Show(objects[position].Row, objects[position].Object, members);
@@ -183,7 +178,6 @@ internal sealed class ComparisonReader(ObjectReader objectReader, TimeProvider t
         return additionalMembers;
     }
 
-    // The value of a static member is the same for each object of a class
     private async Task<IReadOnlyList<InspectedMember>> ReadStaticMembersAsync(AdditionalMembers additionalMembers, string type, string objectId, CancellationToken cancellationToken)
     {
         if (additionalMembers.StaticPaths.Count == 0)

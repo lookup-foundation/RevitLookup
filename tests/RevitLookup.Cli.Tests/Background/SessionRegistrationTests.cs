@@ -110,7 +110,6 @@ internal sealed class SessionRegistrationTests
         using var process = Process.GetProcessById(processId);
         process.Kill();
 
-        // The clock of the test moves faster than a process ends, and three failed connections to it stop the restarts
         await process.WaitForExitAsync(cancellationToken);
     }
 }

@@ -60,7 +60,7 @@ internal sealed partial class RevitRibbon(UIControlledApplication application, R
         UpdateModifyTab();
         settings.Changed += (_, _) => UpdateModifyTabEvent.Raise();
 
-        // After this event, the ribbon contains the commands of every add-in, and one of them can have the same shortcut
+        // After this event, the ribbon contains the commands of every add-in
         application.ControlledApplication.ApplicationInitialized += (_, _) => selectionButton.TryAddShortcuts(SelectionShortcut);
     }
 

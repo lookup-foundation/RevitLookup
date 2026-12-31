@@ -102,7 +102,6 @@ internal sealed class InstalledAddin(string directory)
         }
         catch (InvalidOperationException)
         {
-            // The process already ended
             return true;
         }
         catch (Win32Exception)

@@ -77,15 +77,12 @@ internal static class WallLayout
         var side = random.Int(0, 3);
         if (length > (side % 2 == 0 ? part.Width : part.Depth))
         {
-            // The next side is longer
             side = (side + 1) % 4;
         }
 
-        // A horizontal section of an inclined wall is wider than the wall
         var thickness = GetThickness(wall) / Math.Cos(wall.SlantAngle);
         var height = wall.TopMeters - wall.BaseMeters;
 
-        // An arc turns its exterior side with it, and an inclined partition stands inside the building
         var tilt = !wall.IsExterior && !wall.IsArc && random.Bool(AngledShare) ? random.Int(1, 17) * 5 * Degree : 0;
         var rotation = new PlanMotion(side * PlanMotion.QuarterTurn + tilt, 0, 0);
         var (region, axis) = wall.IsArc ? CreateArc(random, thickness) : CreateLine(length, thickness);
@@ -163,7 +160,6 @@ internal static class WallLayout
     {
         var corner = GetFreeCorner(part, size, random);
 
-        // The inner side of an arc touches the building
         return side switch
         {
             0 => corner with { Y = thickness - size.Size.Y },

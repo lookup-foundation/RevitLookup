@@ -8,7 +8,6 @@
     x:DataType="explorer:ExplorerViewModel">
 
     <UserControl.Resources>
-        <!-- A row of the tree is as high as a row of the other lists in the window -->
         <x:Double x:Key="TableViewRowMinHeight">32</x:Double>
 
         <!-- With the margin of the tree, the fill of a row has the same distance to both sides of the island -->
@@ -46,7 +45,6 @@
             IsVisible="{Binding HasGrouping}"
             SelectedIndex="{Binding GroupingIndex}">
             <ui:Segmented.Styles>
-                <!-- The names fit into the narrowest island, where the panel gives each of them its own width -->
                 <Style Selector="ui|SegmentedItem">
                     <Setter Property="Padding" Value="3,0" />
                 </Style>

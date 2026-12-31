@@ -49,7 +49,6 @@ internal sealed class ItemReader(ObjectReader objectReader, TimeProvider timePro
         var timer = new ResponseTimer(timeProvider);
         await ReadReadableAsync(rows, portion => ReadContentAsync(portion, timer, cancellationToken));
 
-        // The description of objects has no time limit in Revit, and the number of the objects limits the time
         _portionSize = timer.Elapsed > ObjectReader.PortionTime ? Math.Max(rows.Count / 2, 1) : Math.Max(rows.Count * 2, _portionSize);
     }
 

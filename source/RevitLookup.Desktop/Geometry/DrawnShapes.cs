@@ -180,7 +180,6 @@ internal sealed partial class DrawnShapes : ObservableObject, IDisposable
         {
             await _requests.SendAsync(token => _geometry.HideAsync(new HideShapesRequest { ShapeIds = shapeIds }, token), _stopping.Token);
 
-            // A new look for a hidden shape makes it visible again
             Shapes = Shapes.Where(shape => !shapeIds.Contains(shape.ShapeId)).ToArray();
         });
     }
@@ -193,7 +192,6 @@ internal sealed partial class DrawnShapes : ObservableObject, IDisposable
         }
     }
 
-    // One request at a time contains the last look, and the queue of Revit doesn't receive the previous ones
     [RelayCommand]
     private async Task UpdateLooksAsync()
     {
@@ -209,13 +207,11 @@ internal sealed partial class DrawnShapes : ObservableObject, IDisposable
         }
         catch (Exception exception) when (IsConnectionClosed(exception))
         {
-            // The window closes together with the connection
         }
     }
 
     private async Task UpdateLookAsync(string shapeId)
     {
-        // A person can hide the shape while the request waits for the previous one
         if (Shapes.FirstOrDefault(shape => shape.ShapeId == shapeId) is not { } shape || !HasPreviousLook(shape) || _options.Find(shape.ShapeKind) is not { } options)
         {
             return;
@@ -268,7 +264,6 @@ internal sealed partial class DrawnShapes : ObservableObject, IDisposable
         return Color.TryParse(state.BackgroundColor, out var background) ? ColorSet.Select(background) : ColorSet.Light;
     }
 
-    // A request follows the previous one, because the last one determines the views
     private async Task RunInOrderAsync(Func<Task> run)
     {
         await _order.WaitAsync(_stopping.Token);

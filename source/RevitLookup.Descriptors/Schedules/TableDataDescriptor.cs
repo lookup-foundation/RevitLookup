@@ -31,7 +31,7 @@ internal sealed class TableDataDescriptor(TableData tableData) : Descriptor, IDe
 
         IVariant ResolveIsValidZoomLevel()
         {
-            // Revit has no member that returns the range, therefore the search ends after a sequence of invalid levels
+            // Revit has no member that returns the range of the zoom levels
             const int maximumInvalidSequence = 50;
 
             var variants = Variants.Values<bool>(512);

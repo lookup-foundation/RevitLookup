@@ -16,7 +16,6 @@
         <ILLinkTreatWarningsAsErrors>true</ILLinkTreatWarningsAsErrors>
     </PropertyGroup>
 
-    <!-- A release finds the installed versions only in the registry. Only the release pipeline sets the property to Production. -->
     <PropertyGroup>
         <Environment Condition="'$(Environment)' == ''">Development</Environment>
         <DefineConstants>$(DefineConstants);ENVIRONMENT_$(Environment.ToUpperInvariant())</DefineConstants>

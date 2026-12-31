@@ -9,7 +9,6 @@
         <Configurations>$(Configurations);Release.R21;Release.R22;Release.R23;Release.R24;Release.R25;Release.R26;Release.R27</Configurations>
     </PropertyGroup>
 
-    <!-- The command line finds the year of its Revit in the major version of the add-in -->
     <PropertyGroup>
         <VersionPrefix>$(RevitVersion).0.0</VersionPrefix>
     </PropertyGroup>
@@ -68,11 +67,6 @@
         <InternalsVisibleTo Include="RevitLookup.Tests"/>
     </ItemGroup>
 
-    <!--
-        The add-in starts the window from the Desktop folder and the background process from the Cli folder.
-        The background process starts the updater from the Updater folder.
-        The pipeline publishes the add-in without the programs and adds the native executables to the folders.
-    -->
     <PropertyGroup>
         <DesktopProject>..\RevitLookup.Desktop\RevitLookup.Desktop.csproj</DesktopProject>
         <CliProject>..\RevitLookup.Cli\RevitLookup.Cli.csproj</CliProject>

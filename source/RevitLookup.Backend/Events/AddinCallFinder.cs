@@ -24,7 +24,6 @@ namespace RevitLookup.Backend.Events;
 /// <param name="apiAssembly">The assembly of the Revit API. An add-in references it and has another folder.</param>
 internal sealed class AddinCallFinder(Assembly apiAssembly) : IEventCallerFinder
 {
-    // The table doesn't prevent the unload of a script
     private readonly ConditionalWeakTable<Assembly, StrongBox<bool>> _addins = new();
     private readonly string? _apiName = apiAssembly.GetName().Name;
     private readonly string? _revitDirectory = Path.GetDirectoryName(apiAssembly.Location);

@@ -88,7 +88,6 @@ internal class ElementDescriptor : Descriptor, IDescriptorConfigurator, IDescrip
         configuration.Member(nameof(Element.GetEntity)).Resolve(ResolveGetEntity);
         configuration.Member(nameof(Element.GetPhaseStatus)).Resolve(() => Variants.ForPhases(_element.Document, _element.GetPhaseStatus));
         configuration.Member("Geometry").Resolve(ResolveGeometry);
-        // C# declares only one indexed property with a name in a class
         configuration.Extension("BoundingBox").Register(ResolveBoundingBox);
         configuration.Extension(nameof(JoinGeometryUtils.GetJoinedElements)).Register(() => JoinGeometryUtils.GetJoinedElements(_element.Document, _element));
         configuration.Extension(nameof(WorksharingUtils.GetCheckoutStatus)).Register(() => WorksharingUtils.GetCheckoutStatus(_element.Document, _element.Id));

@@ -162,11 +162,9 @@ internal static class RenderHelper
                 var currentEnd = i * segmentVerticesCount + (j + 1) % segmentVerticesCount;
                 var nextEnd = (i + 1) * segmentVerticesCount + (j + 1) % segmentVerticesCount;
 
-                // First triangle
                 indexStream.AddLine(new IndexLine(currentStart, nextStart));
                 indexStream.AddLine(new IndexLine(nextStart, nextEnd));
 
-                // Second triangle
                 indexStream.AddLine(new IndexLine(nextEnd, currentEnd));
                 indexStream.AddLine(new IndexLine(currentEnd, currentStart));
             }
@@ -225,10 +223,8 @@ internal static class RenderHelper
                 var currentEnd = i * segmentVerticesCount + (j + 1) % segmentVerticesCount;
                 var nextEnd = (i + 1) * segmentVerticesCount + (j + 1) % segmentVerticesCount;
 
-                // First triangle
                 indexStream.AddTriangle(new IndexTriangle(currentStart, nextStart, nextEnd));
 
-                // Second triangle
                 indexStream.AddTriangle(new IndexTriangle(nextEnd, currentEnd, currentStart));
             }
         }
@@ -405,12 +401,12 @@ internal static class RenderHelper
 
         int[] triangles =
         [
-            0, 1, 2, 2, 3, 0, // bottom face
-            4, 5, 6, 6, 7, 4, // top face
-            0, 4, 5, 5, 1, 0, // front face
-            1, 5, 6, 6, 2, 1, // right face
-            2, 6, 7, 7, 3, 2, // back face
-            3, 7, 4, 4, 0, 3 // left face
+            0, 1, 2, 2, 3, 0,
+            4, 5, 6, 6, 7, 4,
+            0, 4, 5, 5, 1, 0,
+            1, 5, 6, 6, 2, 1,
+            2, 6, 7, 7, 3, 2,
+            3, 7, 4, 4, 0, 3
         ];
 
         buffer.VertexBufferCount = corners.Length;
@@ -471,9 +467,9 @@ internal static class RenderHelper
 
         int[] edges =
         [
-            0, 1, 1, 2, 2, 3, 3, 0, // bottom face
-            4, 5, 5, 6, 6, 7, 7, 4, // top face
-            0, 4, 1, 5, 2, 6, 3, 7 // vertical edges
+            0, 1, 1, 2, 2, 3, 3, 0,
+            4, 5, 5, 6, 6, 7, 7, 4,
+            0, 4, 1, 5, 2, 6, 3, 7
         ];
 
         buffer.VertexBufferCount = corners.Length;

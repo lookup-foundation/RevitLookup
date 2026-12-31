@@ -7,7 +7,6 @@
     x:DataType="tree:IdentifierTreeViewModel">
 
     <UserControl.Resources>
-        <!-- The rows and their margins are the same as in the tree of the elements -->
         <x:Double x:Key="TableViewRowMinHeight">32</x:Double>
         <Thickness x:Key="TreeViewItemPresenterMargin">4,2,8,2</Thickness>
 

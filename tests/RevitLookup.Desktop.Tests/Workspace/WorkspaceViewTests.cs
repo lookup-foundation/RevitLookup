@@ -305,7 +305,6 @@ internal sealed class WorkspaceViewTests
         await window.WaitForMembersAsync(cancellationToken);
         FocusPart(window, part);
 
-        // Each response contains another identifier of the object
         var treeReadings = new HashSet<TreeRow?> { rows[1].Content };
         var listReadings = new HashSet<string>();
         rows[1].PropertyChanged += (_, _) => treeReadings.Add(rows[1].Content);
@@ -493,7 +492,6 @@ internal sealed class WorkspaceViewTests
         await Assert.That(rows).All(row => row.IsLoaded);
         await Assert.That(openObjects.Count).IsEqualTo(count);
 
-        // The selected branch is open, and the refresh also reads its objects again
         async Task RefreshLevelsAsync()
         {
             await window.WaitForSetAsync(rows.Length, cancellationToken);

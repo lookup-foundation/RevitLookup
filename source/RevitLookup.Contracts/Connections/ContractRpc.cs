@@ -72,7 +72,7 @@ internal sealed class ContractRpc : JsonRpc
         }
         catch when (message is JsonRpcRequest { IsNotification: true })
         {
-            // No code awaits the notification of an event, and the trace event TraceEvents.TransmissionFailed contains the exception
+            // The trace event TraceEvents.TransmissionFailed contains the exception
         }
     }
 

@@ -48,7 +48,6 @@ internal sealed partial class CopyConfirmation(TimeProvider timeProvider) : Obse
         }
         catch (OperationCanceledException)
         {
-            // The next copy started the time again
         }
     }
 }

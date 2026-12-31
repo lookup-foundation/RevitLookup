@@ -47,7 +47,6 @@ internal static partial class ShapeAppearance
 
         view.SurfaceOpacity = 1 - style.TransparencyPercent / 100d;
         view.SurfaceColor = FindColor(ShapePart.Surface);
-        // The edges of the box around a surface with too many triangles have the color of its mesh
         view.EdgeColor = FindColor(FindPart(ShapePart.Edges) is null ? ShapePart.Mesh : ShapePart.Edges);
         view.MeshColor = FindColor(ShapePart.Mesh);
         view.NormalColor = FindColor(ShapePart.Normals);

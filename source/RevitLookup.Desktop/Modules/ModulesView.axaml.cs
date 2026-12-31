@@ -99,7 +99,6 @@ internal sealed partial class ModulesView : UserControl
         Refresh();
     }
 
-    // The panel of details shows the path if the table is narrow
     private void OnTableSizeChanged(object? sender, SizeChangedEventArgs eventArgs)
     {
         Table.Columns[^1].IsVisible = eventArgs.NewSize.Width >= WidthWithPath;

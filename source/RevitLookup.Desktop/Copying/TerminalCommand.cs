@@ -34,7 +34,6 @@ internal static partial class TerminalCommand
         return arguments.Length == 0 ? string.Empty : $"{TerminalFolders.ProgramName} get {string.Join(' ', arguments)}";
     }
 
-    // The program also accepts a key between apostrophes, which need no escape character in a terminal
     private static string FormatArgument(string path)
     {
         return TerminalProgram.Quote(QuotationMarkPattern.Replace(path, static match => match.Value switch

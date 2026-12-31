@@ -119,7 +119,6 @@ internal sealed partial class ScriptBuild : IDisposable
 
         if (!isSuccessful)
         {
-            // A 'global.json' in the folder of the script can request an SDK that isn't installed
             throw CreateSdkException($"{Environment.NewLine}{version.Trim()}");
         }
 

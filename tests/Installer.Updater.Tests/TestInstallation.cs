@@ -60,7 +60,6 @@ internal sealed class TestInstallation : ISignatureVerifier, IWindowsInstaller, 
     /// <returns>The updater.</returns>
     public UpdateInstaller CreateInstaller()
     {
-        // No process has the largest identifier, therefore the background process already ended
         var commandLine = new UpdaterCommandLine(int.MaxValue, RevitVersion, PackagePath, _sha256);
 
         return new UpdateInstaller(commandLine, this, this, () => IsRevitOpen, NullLogger.Instance);

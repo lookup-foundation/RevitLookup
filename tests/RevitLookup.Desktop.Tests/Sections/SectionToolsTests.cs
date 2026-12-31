@@ -128,7 +128,6 @@ internal sealed class SectionToolsTests
         }
     }
 
-    // With the open menu of the sections, the header is too narrow for the text box
     private static async Task<MainWindow> RequestNarrowWindowAsync(ConnectedDesktop desktop, CancellationToken cancellationToken)
     {
         var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0]);

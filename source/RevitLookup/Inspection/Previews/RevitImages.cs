@@ -61,7 +61,6 @@ internal static class RevitImages
 
         if (scale < 1)
         {
-            // The result has at least one pixel in each direction
             bitmap = new TransformedBitmap(bitmap, new ScaleTransform(Math.Max(scale, 1 / width), Math.Max(scale, 1 / height)));
         }
 

@@ -162,7 +162,6 @@ internal sealed partial class UpdateService(InstalledProduct product, UpdateStor
             return record;
         }
 
-        // After a successful installation, a person can install an earlier version
         if (result is { ExitCode: 0 } || ReleaseVersion.TryParse(version, out var releaseVersion) && releaseVersion.CompareTo(product.Version) <= 0)
         {
             LogInstalled(version);
@@ -206,7 +205,6 @@ internal sealed partial class UpdateService(InstalledProduct product, UpdateStor
         {
             LogStepFailed(UpdateStep.Check, exception);
 
-            // The installation of a verified installer needs no connection
             return await HasPackageAsync().ConfigureAwait(false) ? CreateReadyState() : CreateFailedState(UpdateStep.Check, exception);
         }
 

@@ -42,7 +42,6 @@ internal static class TypeName
                     name.Length = identifierStart;
                     break;
                 case '`':
-                    // The number of the type arguments
                     while (position < fullName.Length && char.IsDigit(fullName[position]))
                     {
                         position++;
@@ -50,7 +49,6 @@ internal static class TypeName
 
                     break;
                 case '[' when fullName[position] is ']' or ',':
-                    // The brackets of an array contain only commas
                     var arrayEnd = fullName.IndexOf(']', position) + 1;
                     name.Append(fullName, position - 1, arrayEnd - position + 1);
                     position = arrayEnd;
@@ -67,7 +65,6 @@ internal static class TypeName
                     name.Append('>');
                     break;
                 case '&':
-                    // C# writes a reference before the parameter and not in its type
                     break;
                 default:
                     name.Append(character);

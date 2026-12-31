@@ -65,7 +65,6 @@ internal sealed class ParameterDescriptor : Descriptor, IDescriptorConfigurator
 
         Color ResolveAsColor()
         {
-            // The lowest byte is red
             var value = _parameter.AsInteger();
             return new Color((byte)value, (byte)(value >> 8), (byte)(value >> 16));
         }

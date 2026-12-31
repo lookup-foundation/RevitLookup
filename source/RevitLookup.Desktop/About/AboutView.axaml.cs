@@ -55,7 +55,7 @@ internal sealed partial class AboutView : UserControl
         return DataContext is AboutViewModel { HasNextRelease: true };
     }
 
-    // The text of a release can take longer than a frame, therefore the input of the person and the visible text precede it
+    // The text of a release can take longer than a frame
     [RelayCommand(CanExecute = nameof(CanShowNextRelease))]
     private async Task ShowNextReleaseAsync()
     {
@@ -63,7 +63,6 @@ internal sealed partial class AboutView : UserControl
         ((AboutViewModel)DataContext!).ShowNextRelease();
     }
 
-    // A new release above the viewport doesn't move the text that the person reads
     private void OnReleasePrepared(object? sender, ContainerPreparedEventArgs eventArgs)
     {
         NotesView.RegisterAnchorCandidate(eventArgs.Container);
@@ -74,7 +73,6 @@ internal sealed partial class AboutView : UserControl
         NotesView.UnregisterAnchorCandidate(eventArgs.Container);
     }
 
-    // The placeholders of all releases have the same height, and the list clips the last one
     private void OnReleaseSkeletonSizeChanged(object? sender, SizeChangedEventArgs eventArgs)
     {
         if (ReleaseSkeleton.ContainerFromIndex(0) is not { Bounds.Height: > 0 and var releaseHeight })

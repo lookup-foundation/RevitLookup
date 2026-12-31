@@ -48,7 +48,6 @@ internal sealed class MemberCountTests
         await WaitForMessageAsync(window, cancellationToken);
         var countDuringMessage = GetCountText(window);
         desktop.Addin.Revit.IsDialogOpen = false;
-        // The message moves up when the bar above it closes
         await window.WaitAsync(() => !window.FindVisible<InfoBar>().Any(), cancellationToken);
         ConnectedDesktop.Settle();
         await TryAgainAsync(window, cancellationToken);

@@ -2,7 +2,6 @@
 
     <PropertyGroup>
         <OutputType>Exe</OutputType>
-        <!-- The runtime of Revit 2027 -->
         <TargetFramework>net10.0</TargetFramework>
     </PropertyGroup>
 
@@ -15,7 +14,6 @@
         <ProjectReference Include="..\..\source\RevitLookup.Backend\RevitLookup.Backend.csproj"/>
     </ItemGroup>
 
-    <!-- The drawing of the released version is the baseline -->
     <ItemGroup>
         <Compile Include="..\RevitLookup.Backend.Tests\Geometry\Released\*.cs" Exclude="..\RevitLookup.Backend.Tests\Geometry\Released\*Tests.cs" LinkBase="Released"/>
     </ItemGroup>

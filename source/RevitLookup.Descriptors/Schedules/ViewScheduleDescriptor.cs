@@ -98,7 +98,6 @@ internal sealed class ViewScheduleDescriptor(ViewSchedule viewSchedule) : Elemen
 
         IVariant ResolveGetScheduleInstances()
         {
-            // The index -1 returns the instances of the schedule without a split
             const int entireSchedule = -1;
 
             var indexes = Enumerable.Range(entireSchedule, viewSchedule.GetSegmentCount() + 1).ToArray();

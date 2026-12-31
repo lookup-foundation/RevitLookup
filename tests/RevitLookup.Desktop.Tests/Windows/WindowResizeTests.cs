@@ -153,7 +153,6 @@ internal sealed class WindowResizeTests
         var places = ReadPlaces(window);
         var movements = new List<string>();
 
-        // A line of cards rounds the place and the width of its last card separately
         var maxMovement = content is WindowContent.ComparisonCharts ? 2 : 1;
 
         // Act
@@ -162,7 +161,6 @@ internal sealed class WindowResizeTests
             Arrange(window, width, MinHeight);
             var nextPlaces = ReadPlaces(window);
 
-            // At this width, the details appear beside the content, or the values of the open details move beside their names
             if (width != breakpoint)
             {
                 movements.AddRange(nextPlaces.Where(place => places.TryGetValue(place.Key, out var start) && (place.Value - start < -Tolerance || place.Value - start > maxMovement + Tolerance)).Select(place => $"{place.Key.Text} at {width}: {places[place.Key]} to {place.Value}"));
@@ -198,7 +196,6 @@ internal sealed class WindowResizeTests
         await Assert.That(cutPrompts.Select(static text => text.Text)).IsEmpty();
     }
 
-    // The clock stops after the preparation. During the resize, no pause of the window ends and no response of Revit arrives.
     private async Task<MainWindow> RequestWindowAsync(ConnectedDesktop desktop, WindowContent content, CancellationToken cancellationToken)
     {
         desktop.Addin.Revit.Delay = TimeSpan.FromMilliseconds(1);
@@ -329,7 +326,6 @@ internal sealed class WindowResizeTests
     {
         await window.RecordEventsAsync(desktop, cancellationToken);
 
-        // The details would change the content above the panel at another width
         window.Resize(MaxWidth, MinHeight);
         window.Press(PhysicalKey.F4);
         desktop.Addin.Events.SaveDocument(isCanceled: false);
@@ -337,8 +333,6 @@ internal sealed class WindowResizeTests
         await window.WaitForEventsAsync(count: 4, cancellationToken);
     }
 
-    // During a resize, a person sees the result of one layout pass for each size.
-    // The window receives the size in a job with the highest priority.
     private static void Arrange(MainWindow window, int width, int height)
     {
         window.Width = width;
@@ -374,7 +368,6 @@ internal sealed class WindowResizeTests
         return window.FindVisible<TextBlock>().Where(text => !string.IsNullOrEmpty(text.VisibleText) && text.Bounds.Width > 0 && IsInsideViewport(text, window));
     }
 
-    // A list also creates rows outside its visible part, and their number depends on the previous size
     private static bool IsInsideViewport(TextBlock text, MainWindow window)
     {
         var place = window.GetPlace(text);

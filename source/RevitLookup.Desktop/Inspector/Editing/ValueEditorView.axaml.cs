@@ -141,7 +141,6 @@ internal sealed partial class ValueEditorView : UserControl
             case Key.Escape:
                 _editor?.Cancel();
                 break;
-            // These keys move the selection of the rows
             case Key.Up or Key.Down or Key.PageUp or Key.PageDown or Key.Home or Key.End:
                 break;
             default:
@@ -151,7 +150,6 @@ internal sealed partial class ValueEditorView : UserControl
         eventArgs.Handled = true;
     }
 
-    // The menu of the text box and the list of the names also take the focus. A field outside the visible part of the list has no visual parent.
     private void OnLostFocus(object? sender, FocusChangedEventArgs eventArgs)
     {
         if (_owner is not null && TextField.ContextFlyout is not { IsOpen: true } && !OptionField.IsDropDownOpen)

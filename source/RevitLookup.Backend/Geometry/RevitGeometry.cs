@@ -90,7 +90,6 @@ internal sealed partial class RevitGeometry<TDocument> : IGeometry, IDisposable 
 
     private IEnumerable<DrawShapeResult?> Draw(DrawShapeRequest request)
     {
-        // The identifier of a shape is valid after the release of the object
         var openShape = _shapes.Find(shape => shape.ObjectId == request.ObjectId);
         var shape = openShape ?? OpenShape(request.ObjectId);
 
@@ -150,7 +149,6 @@ internal sealed partial class RevitGeometry<TDocument> : IGeometry, IDisposable 
             return new ObjectShape($"s:{++_lastShapeNumber}", _describer.Describe(objectId, source), document, viewDocument, _documents.GetDocumentId(document), model);
         }
 
-        // The model can change between two requests
         openShape.SetGeometry(model);
 
         return openShape;

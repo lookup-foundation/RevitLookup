@@ -72,7 +72,6 @@ internal sealed class BranchFinder<TDocument>(IRevitDocuments<TDocument> documen
             return AddEntryPoints(source.Path, indexes.Count, rows);
         }
 
-        // A linked document has no row, and the model can contain no link to it
         if (indexes.FirstOrDefault(index => index.Document.Equals(document)) is not { } index)
         {
             return [];

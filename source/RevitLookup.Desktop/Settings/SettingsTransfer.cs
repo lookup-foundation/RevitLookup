@@ -110,7 +110,6 @@ internal sealed partial class SettingsTransfer(ProductFolders folders, RevitSess
                 continue;
             }
 
-            // The window process of another Revit reads only complete files
             var temporaryPath = $"{targetFilePath}.{Environment.ProcessId}.tmp";
             File.Copy(sourceFilePath, temporaryPath, overwrite: true);
             File.Move(temporaryPath, targetFilePath, overwrite: true);

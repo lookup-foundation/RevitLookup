@@ -209,7 +209,6 @@ internal sealed partial class ElementsViewModel : ObservableObject, IDisposable
         }
         catch (Exception exception) when (exception is ConnectionLostException or IOException or ObjectDisposedException)
         {
-            // The window closes together with the connection
         }
         catch (RemoteRpcException exception)
         {
@@ -242,7 +241,6 @@ internal sealed partial class ElementsViewModel : ObservableObject, IDisposable
 
             if (cancellationToken.IsCancellationRequested)
             {
-                // A response can arrive after the cancellation, and its objects have no owner then
                 _openObjects.Add(objectIds);
                 _openObjects.Release(objectIds);
                 return;
@@ -261,7 +259,6 @@ internal sealed partial class ElementsViewModel : ObservableObject, IDisposable
         }
         catch (Exception exception) when (exception is ConnectionLostException or IOException or ObjectDisposedException)
         {
-            // The window closes together with the connection
         }
         catch (RemoteRpcException exception)
         {
@@ -283,7 +280,6 @@ internal sealed partial class ElementsViewModel : ObservableObject, IDisposable
         };
     }
 
-    // The visible number remains until a person refreshes the section or selects another identifier
     private IReadOnlyList<string> GetDocumentIds()
     {
         return [.._session.State.Documents.Select(static document => document.Id)];

@@ -74,7 +74,6 @@ internal sealed partial class ValuesPageViewModel(EmulatedDesktop desktop) : Obs
             await ReadAsync(wall, "Rotate")
         ];
 
-        // A state of a later protocol
         Members = [.. members.Append(members[0] with { State = MemberState.UnknownFutureValue }).Select(static member => new MemberContent(member, OpenCommand, DecimalDigitCount: null))];
     }
 

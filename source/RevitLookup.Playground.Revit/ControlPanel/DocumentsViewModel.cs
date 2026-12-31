@@ -431,7 +431,6 @@ internal sealed partial class DocumentsViewModel : ObservableObject, IDisposable
             return (availableOptions, availableOptions.FirstOrDefault(option => option.Find(document).SequenceEqual(SelectedElements)));
         });
 
-        // A list with other options has no selected item until the next assignment
         if (!options.SequenceEqual(Selections))
         {
             Selections = options;

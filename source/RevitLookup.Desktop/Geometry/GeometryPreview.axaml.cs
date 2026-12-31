@@ -29,7 +29,6 @@ internal sealed partial class GeometryPreview : UserControl
         InitializeComponent();
     }
 
-    // A change of the first set is visible in the model
     private void OnOptionsOpening(object? sender, EventArgs eventArgs)
     {
         ((GeometryPreviewViewModel)DataContext!).Options.Choice.Reset();

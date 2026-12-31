@@ -48,7 +48,6 @@ internal sealed partial class McpServerSettingsFile(ProductFolders folders, ILog
     {
         try
         {
-            // A window of another version of Revit changes the same file
             var settings = ReadForChange();
             var disabledTools = settings.DisabledTools.Where(name => name != toolName);
             var changedSettings = settings with { DisabledTools = isEnabled ? [..disabledTools] : [..disabledTools, toolName] };
@@ -62,7 +61,6 @@ internal sealed partial class McpServerSettingsFile(ProductFolders folders, ILog
         }
     }
 
-    // The choices in an unavailable file are unknown, therefore only a missing and a damaged file have a replacement
     private McpServerSettings ReadForChange()
     {
         try

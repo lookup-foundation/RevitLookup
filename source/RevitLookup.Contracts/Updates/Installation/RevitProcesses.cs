@@ -90,7 +90,6 @@ internal sealed class RevitProcesses(string revitVersion, Func<IEnumerable<int>>
         }
         catch (ArgumentException)
         {
-            // The process ended before its add-in closed the connection
             return null;
         }
     }

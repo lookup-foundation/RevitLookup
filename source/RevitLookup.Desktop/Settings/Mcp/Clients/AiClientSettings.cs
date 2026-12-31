@@ -34,7 +34,6 @@ internal sealed partial class AiClientSettings(AiClientFolders folders, Launcher
     private const int HandleDiskFull = unchecked((int)0x80070027);
     private const int DiskFull = unchecked((int)0x80070070);
 
-    // A replacement of invalid bytes changes the settings of another server
     private static readonly UTF8Encoding StrictEncoding = new(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);
 
     /// <summary>
@@ -135,7 +134,6 @@ internal sealed partial class AiClientSettings(AiClientFolders folders, Launcher
     {
         try
         {
-            // A move over a symbolic link replaces the link, not its target
             var path = File.Exists(client.SettingsPath) ? File.ResolveLinkTarget(client.SettingsPath, returnFinalTarget: true)?.FullName ?? client.SettingsPath : client.SettingsPath;
 
             return action(path);
@@ -179,7 +177,6 @@ internal sealed partial class AiClientSettings(AiClientFolders folders, Launcher
 
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
 
-        // The client reads the previous or the changed file, never a part of it. The copy has the permissions of the file.
         var temporaryPath = $"{path}.{Environment.ProcessId}.tmp";
         try
         {

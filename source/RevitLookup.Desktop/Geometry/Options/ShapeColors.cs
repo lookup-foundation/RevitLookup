@@ -66,7 +66,6 @@ internal sealed partial class ShapeColors : ObservableObject
     {
         var style = _definition.CreateStyle(_shape.Settings, _colorSet);
 
-        // The equality of a record compares the reference of a list
         if (style with { Parts = Style.Parts } != Style || !style.Parts!.SequenceEqual(Style.Parts!))
         {
             Style = style;

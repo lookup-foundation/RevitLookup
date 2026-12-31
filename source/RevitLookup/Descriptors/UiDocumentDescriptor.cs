@@ -25,7 +25,6 @@ internal sealed class UiDocumentDescriptor : Descriptor, IDescriptorConfigurator
     {
         configuration.Member(nameof(UIDocument.Dispose)).Disable();
 
-        // Revit closes the document and asks the user to save the changes
         configuration.Member(nameof(UIDocument.SaveAndClose)).Disable();
     }
 }

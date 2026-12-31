@@ -382,7 +382,6 @@ internal sealed class McpPageTests
             window.Press(PhysicalKey.Escape);
             Click(FindMenuButton("Cursor"));
 
-            // A headless window opens no file
             var item = window.FindVisible<MenuItem>().Single(item => item.Header is string header && header == command);
             item.Click += OnItemClick;
             Click(item);

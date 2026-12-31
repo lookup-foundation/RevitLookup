@@ -49,7 +49,6 @@ internal sealed class RevitValues(RevitUnits units) : IRevitValues<Document>
             Color { IsValid: true } color => ConvertColor(DrawingColor.FromArgb(color.Red, color.Green, color.Blue)),
             MediaColor color => ConvertColor(DrawingColor.FromArgb(color.A, color.R, color.G, color.B)),
             DrawingColor color => ConvertColor(color),
-            // Only the thread that created a brush reads it before Freeze()
             SolidColorBrush brush when brush.CheckAccess() => ConvertBrush(brush),
             ForgeTypeId typeId => new ForgeTypeIdValue { Id = typeId.TypeId, Label = GetLabel(typeId), Text = typeId.TypeId },
             ElementId elementId when elementId == ElementId.InvalidElementId => new InvalidElementIdValue { Text = elementId.ToString() },
@@ -116,7 +115,6 @@ internal sealed class RevitValues(RevitUnits units) : IRevitValues<Document>
         {
             StorageType.String => new ProjectValue(parameter.AsString() ?? string.Empty),
             StorageType.Double => ReadNumber(parameter),
-            // The text of a list or of a check box isn't a number
             StorageType.Integer when parameter.AsValueString() is { Length: > 0 } text => new ProjectValue(text)
             {
                 Number = double.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out var number) ? number : null

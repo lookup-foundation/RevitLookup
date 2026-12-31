@@ -46,7 +46,6 @@ internal static class TreeDataGridExtensions
             }
         }
 
-        // The parents at the top of the tree clip the rows under them
         private bool IsCompletelyVisible(Control cell)
         {
             return tree is { Scroll: ScrollViewer scrollViewer, RowsPresenter: { } rows }

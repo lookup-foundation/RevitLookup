@@ -54,7 +54,6 @@ internal sealed partial class SettingsViewModel : SectionViewModel
             field = value ?? field;
             Path = parent is null ? [field] : [parent, field];
 
-            // A person who hides the pages below a page opens this page
             if (!field.Children.Contains(previousPage))
             {
                 (parent ?? field).IsExpanded = true;

@@ -37,20 +37,17 @@ internal static class RevitUiDescriptors
     ///     Gets the map of the types of <c>RevitAPIUI.dll</c>, the ribbon, WPF, and the images of <c>System.Drawing</c>.
     /// </summary>
     public static DescriptorMap Default { get; } = new DescriptorMapBuilder()
-        // Application
         .Add<UIApplication>(static _ => new UiApplicationDescriptor())
         .Add<UIDocument>(static _ => new UiDocumentDescriptor())
         .Add<Autodesk.Revit.UI.Selection.Selection>(static _ => new SelectionDescriptor())
         .Add<RevitCommandId>(static commandId => new RevitCommandIdDescriptor(commandId))
 
-        // Ribbon
         .Add<RibbonItem>(static item => new RibbonItemDescriptor(item))
         .Add<RibbonPanel>(static panel => new RibbonPanelDescriptor(panel))
         .Add<WindowsRibbonItem>(static item => new RibbonItemDescriptor(item))
         .Add<WindowsRibbonPanel>(static panel => new RibbonPanelDescriptor(panel))
         .Add<WindowsRibbonTab>(static tab => new RibbonTabDescriptor(tab))
 
-        // WPF
         .Add<DependencyObject>(static dependencyObject => new DependencyObjectDescriptor(dependencyObject))
         .Add<UIElement>(static _ => new UiElementDescriptor())
         .Add<MediaColor>(static color => new MediaColorDescriptor(color))

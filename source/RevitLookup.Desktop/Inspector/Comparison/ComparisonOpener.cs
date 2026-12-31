@@ -37,7 +37,6 @@ internal sealed class ComparisonOpener(ItemsTarget set, ObjectReader objectReade
     /// <returns>The content of the step.</returns>
     public ObjectTarget CreateObject(ItemRow row)
     {
-        // Only the objects of a collection have a path
         var isCollection = set is CollectionTarget;
 
         return new ObjectTarget
@@ -67,7 +66,6 @@ internal sealed class ComparisonOpener(ItemsTarget set, ObjectReader objectReade
                 return new ObjectTarget { ObjectId = row.ObjectId, Name = InspectorTarget.GetName(item) };
         }
 
-        // The objects of a part can have more common members than the whole set
         var canReuse = comparison is { HasOtherMembers: false } && rows.All(row => comparison.IsRead(row.Index));
 
         return new SelectionTarget
@@ -110,7 +108,6 @@ internal sealed class ComparisonOpener(ItemsTarget set, ObjectReader objectReade
     /// <returns>The content of the step.</returns>
     public static SelectionTarget CreateParameters(IReadOnlyList<ItemRow> rows, ComparedRow member, IReadOnlySet<MemberKey> parameters, ObjectComparison? comparison)
     {
-        // The elements of a part can have more common parameters than the whole set
         var canReuse = comparison is not null && (!comparison.HasOtherMembers || comparison.ObjectCount == rows.Count);
 
         return new SelectionTarget
@@ -145,7 +142,6 @@ internal sealed class ComparisonOpener(ItemsTarget set, ObjectReader objectReade
                 return new HashSet<MemberKey>();
             }
 
-            // Revit finds the parameters of a collection when it describes the collection
             await objectReader.DescribeAsync([collectionId], cancellationToken);
 
             return (await objectReader.GetParametersAsync(collectionId, cancellationToken)).Select(ComparedMember.CreateKey).ToHashSet();

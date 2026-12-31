@@ -177,7 +177,6 @@
                 IsVisible="{Binding Content?.Summary, Converter={x:Static ObjectConverters.IsNotNull}}"
                 Text="{Binding Content?.Summary}"
                 TextWrapping="Wrap" />
-            <!-- The fields precede the texts that change after the evaluation -->
             <ContentControl
                 Classes="inset"
                 HorizontalContentAlignment="Stretch"

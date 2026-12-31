@@ -68,7 +68,7 @@ internal sealed partial class TreeSearchBox : TextBox
         eventArgs.Handled = true;
     }
 
-    // A text box with one line ignores the text after the first line break, and a column of a spreadsheet has one value in each line
+    // A text box with one line ignores the text after the first line break
     private async void OnPastingFromClipboard(object? sender, RoutedEventArgs eventArgs)
     {
         eventArgs.Handled = true;

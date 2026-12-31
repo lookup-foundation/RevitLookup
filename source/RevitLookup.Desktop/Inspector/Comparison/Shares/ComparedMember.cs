@@ -124,7 +124,6 @@ internal sealed class ComparedMember
         var key = ValueKey.Create(member);
         if (!_shareIndexes.TryGetValue(key, out var shareIndex))
         {
-            // Each response contains other instances of the same names
             shareIndex = AddShare(key, new ValueShare(Declaration with { State = member.State, Value = member.Value, Exception = member.Exception }));
         }
 

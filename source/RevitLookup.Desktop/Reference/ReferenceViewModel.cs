@@ -330,7 +330,6 @@ internal sealed partial class ReferenceViewModel : SectionViewModel, IDisposable
         }
         catch (Exception exception) when (exception is ConnectionLostException or IOException or ObjectDisposedException)
         {
-            // The window closes together with the connection
             return;
         }
         catch (RemoteRpcException exception)
@@ -396,7 +395,6 @@ internal sealed partial class ReferenceViewModel : SectionViewModel, IDisposable
         StartCounting();
     }
 
-    // Revit processes the requests one after another, and the values of the visible members precede the number of the elements
     private void StartCounting()
     {
         if (Inspector.Details.IsVisible && Failure is null && !Inspector.CanCancel)

@@ -267,7 +267,6 @@ internal sealed class OpenModel(RevitConnector connector, ResponseStyle style)
             return session;
         }
 
-        // The version is unique if one Revit is open
         return sessions.Where(openSession => openSession.RevitVersion == id).ToArray() switch
         {
             [var onlySession] => onlySession,

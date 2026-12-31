@@ -122,7 +122,6 @@ internal sealed class PictureColorsTests
         await Assert.That(FindFirstLine(middleRow)).Contains(picture.EdgeColor!.Value);
         await Assert.That(FindFirstLine(middleRow.Reverse())).Contains(picture.EdgeColor!.Value);
 
-        // The edges of a line are blended with the background and with the surface
         Color[] FindFirstLine(IEnumerable<Color> pixels) => pixels.SkipWhile(color => color == background).Take(3).ToArray();
     }
 

@@ -74,7 +74,6 @@ internal sealed class RevitThread(EmulatedRevit revit, TimeProvider timeProvider
             await _delay;
         }
 
-        // A dialog or a command opens during the delay
         while (!await Task.Run(() => revit.TryRun(action)))
         {
             await revit.Ready;

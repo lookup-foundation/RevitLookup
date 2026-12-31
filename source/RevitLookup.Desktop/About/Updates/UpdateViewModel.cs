@@ -194,7 +194,6 @@ internal sealed partial class UpdateViewModel : ObservableObject, IDisposable
         };
     }
 
-    // The releases of a failed search are those of the last successful one
     private string AppendLastCheck(string description)
     {
         return LastCheck is null ? description : $"{description}{Environment.NewLine}Last check: {LastCheck}";

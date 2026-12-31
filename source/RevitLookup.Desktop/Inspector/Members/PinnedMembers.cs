@@ -47,7 +47,6 @@ internal sealed record PinnedMembers
         return new PinnedMembers { Members = otherMembers.Length < Members.Count ? otherMembers : [.. Members, member.Key] };
     }
 
-    // Elements of different classes have the same parameter. The file can contain its name instead of its path
     private static bool IsMatch(MemberKey key, DeclaredRow member)
     {
         return key == member.Key || member.IsParameter && key.Kind == member.Key.Kind && (key.Title == member.Key.Title || key.Title == member.Declaration.Name);

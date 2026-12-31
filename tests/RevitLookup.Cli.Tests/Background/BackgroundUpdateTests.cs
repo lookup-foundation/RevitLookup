@@ -62,7 +62,6 @@ internal sealed class BackgroundUpdateTests : ISignatureVerifier, IRevitProcesse
         var updates = firstRevit.Registration.Updates;
         var firstSearch = await WaitForStageAsync(updates, UpdateStage.Available, cancellationToken);
 
-        // Each Revit starts a search, and a download has no effect during it
         var secondRevit = await table.OpenRevitAsync(processId: 200, cancellationToken);
         await WaitForStageAsync(updates, UpdateStage.Available, cancellationToken, firstSearch.CheckedAt);
         await updates.DownloadAsync(cancellationToken);

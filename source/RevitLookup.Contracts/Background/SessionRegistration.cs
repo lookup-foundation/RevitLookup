@@ -142,7 +142,7 @@ public sealed partial class SessionRegistration(string executablePath, ISession 
             }
             catch (TimeoutException)
             {
-                // The process stops. The next one waits for its end
+                // The process stops, and the next one waits for its end
             }
         }
 
@@ -166,7 +166,6 @@ public sealed partial class SessionRegistration(string executablePath, ISession 
 
     private async Task RegisterAsync(Stream pipe, CancellationToken cancellationToken)
     {
-        // The first pass of the loop writes the row, and each change of the session repeats it
         var changes = new SemaphoreSlim(initialCount: 1);
         IReadOnlyList<OpenDocument>? documents = null;
 
@@ -187,7 +186,6 @@ public sealed partial class SessionRegistration(string executablePath, ISession 
                 await change.ConfigureAwait(false);
                 var state = await ReadStateAsync(cancellationToken).ConfigureAwait(false);
 
-                // The session also reports the theme and the waits of Revit
                 if (documents is not null && documents.SequenceEqual(state.Documents))
                 {
                     continue;

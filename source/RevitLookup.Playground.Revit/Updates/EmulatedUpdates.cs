@@ -188,7 +188,6 @@ internal sealed class EmulatedUpdates : ISignatureVerifier, IRevitProcesses, IUp
         service.StateChanged += OnServiceStateChanged;
         using var registration = service.InstallationStarted.Register(() => ended.TrySetResult());
 
-        // The service waits only for the end of Revit after a person requests the installation
         if (service.GetStateAsync(CancellationToken.None).Result.Stage is UpdateStage.Waiting)
         {
             _exit.SetResult();
@@ -222,7 +221,6 @@ internal sealed class EmulatedUpdates : ISignatureVerifier, IRevitProcesses, IUp
                 CreateStore(revitVersion).WriteResult(new InstallationResult { ExitCode = InstallationErrorCode });
                 break;
             default:
-                // The content of an emulated installer is zeros, therefore the version comes from its name
                 ReleaseVersion.TryParse(Path.GetFileName(packagePath).Split('-')[1], out var version);
                 ChangeInstalledProduct(revitVersion, GetInstalledProduct(revitVersion) with { Version = version });
                 CreateStore(revitVersion).WriteResult(new InstallationResult { ExitCode = 0 });
@@ -238,14 +236,12 @@ internal sealed class EmulatedUpdates : ISignatureVerifier, IRevitProcesses, IUp
             await installation;
         }
 
-        // A later restart replaced the Revit that waited for the installation
         if (relay == _relay)
         {
             StartService();
         }
     }
 
-    // The product does the same at the start of the background process and at the registration of the first Revit
     private void StartService()
     {
         _service = new UpdateService(InstalledProduct, CreateStore(_revitVersion), _releases, this, this, this, _timeProvider, _logger);

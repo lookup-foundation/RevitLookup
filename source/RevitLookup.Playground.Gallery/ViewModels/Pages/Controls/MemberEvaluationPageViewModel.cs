@@ -80,7 +80,6 @@ internal sealed partial class MemberEvaluationPageViewModel : ObservableObject, 
             return;
         }
 
-        // Revit returns the parameters of the members after their names
         var chosenMember = Member == Members.FirstOrDefault() ? null : Member;
         Members = [.. _inspector.Rows.OfType<MemberRow>().Where(static member => member.Call is not null).OrderByDescending(static member => member.Call!.Arguments.Count)];
         Member = Members.Contains(chosenMember) ? chosenMember : Members.FirstOrDefault();

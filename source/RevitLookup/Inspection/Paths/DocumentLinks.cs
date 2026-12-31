@@ -71,7 +71,6 @@ internal sealed class DocumentLinks(RevitSession session)
 
             foreach (var link in collector.OfClass(typeof(RevitLinkInstance)).Cast<RevitLinkInstance>())
             {
-                // An unloaded link has no document
                 if (link.GetLinkDocument() is not { } linkedDocument)
                 {
                     continue;
@@ -82,7 +81,6 @@ internal sealed class DocumentLinks(RevitSession session)
                     return new DocumentLink(document, host, link.Id);
                 }
 
-                // A linked document can contain further links
                 if (!linkedDocuments.Exists(linkedDocument.Equals))
                 {
                     linkedDocuments.Add(linkedDocument);

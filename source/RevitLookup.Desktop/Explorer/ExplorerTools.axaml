@@ -13,7 +13,6 @@
         CornerRadius="{DynamicResource ControlCornerRadius}"
         IsVisible="{Binding HasRevitSelection}">
         <Border.Resources>
-            <!-- The buttons and the padding of the group are as high as the search button -->
             <x:Double x:Key="IconButtonSize">28</x:Double>
         </Border.Resources>
         <StackPanel Orientation="Horizontal" Spacing="2">

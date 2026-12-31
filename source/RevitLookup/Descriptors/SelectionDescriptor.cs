@@ -24,7 +24,6 @@ internal sealed class SelectionDescriptor : Descriptor, IDescriptorConfigurator
     {
         configuration.Member(nameof(Autodesk.Revit.UI.Selection.Selection.Dispose)).Disable();
 
-        // Revit waits for the user to pick in the active view
         configuration.Member(nameof(Autodesk.Revit.UI.Selection.Selection.PickPoint)).Disable();
         configuration.Member(nameof(Autodesk.Revit.UI.Selection.Selection.PickElementsByRectangle)).Disable();
     }

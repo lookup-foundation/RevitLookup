@@ -56,7 +56,6 @@ internal sealed partial class App : Avalonia.Application
         base.OnFrameworkInitializationCompleted();
     }
 
-    // The next command in Revit starts another process
     private static async Task RunWindowsAsync(IClassicDesktopStyleApplicationLifetime desktop, ILogger logger, CancellationToken cancellationToken)
     {
         try

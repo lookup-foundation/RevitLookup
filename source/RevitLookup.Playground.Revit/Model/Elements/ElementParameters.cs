@@ -70,7 +70,6 @@ internal static class ElementParameters
 
     private static IEnumerable<SampleParameter> CreateWallParameters(SampleWall wall)
     {
-        // The faces of an inclined wall are higher than the wall
         var areaSquareMeters = wall.LengthMillimeters * wall.HeightMillimeters / 1_000_000 / Math.Cos(wall.SlantAngle);
 
         yield return CreateQuantity(wall, "Length", BuiltInParameter.CURVE_ELEM_LENGTH, FromMillimeters(wall.LengthMillimeters), isReadOnly: true);

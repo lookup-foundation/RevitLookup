@@ -51,7 +51,6 @@ internal sealed class CodeExpressionTests
         expressions.RemoveWhere(static expression => expression.Contains(SampleNamespace)); // Revit has no such classes
 
         // Assert
-        // The sample classes have the members of the last version, and the previous ones lack some of them
         var errors = new RevitApiReference(revitVersion).Compile([..expressions]).Where(error => revitVersion is LastRevitVersion || !UnknownMemberErrors.Any(error.Contains));
 
         using (Assert.Multiple())

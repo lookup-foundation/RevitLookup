@@ -79,7 +79,6 @@ internal sealed class ScriptProgram(ScriptOutputBuffer output, Func<object?, IRe
 
         void Print(object? value, string[] memberPaths)
         {
-            // The Revit API accepts only the calls of the Revit thread
             if (Environment.CurrentManagedThreadId != scriptThreadId)
             {
                 output.Write($"Dump prints an object only on the thread of the script.{Environment.NewLine}", isError: true);
@@ -134,7 +133,7 @@ internal sealed class ScriptProgram(ScriptOutputBuffer output, Func<object?, IRe
     {
         object?[] parameters = entryPoint.GetParameters().Length == 0 ? [] : [arguments];
 
-        // A program has no synchronization context. The context of Revit blocks a script that waits for a task.
+        // The synchronization context of Revit blocks a script that waits for a task
         SynchronizationContext.SetSynchronizationContext(null);
 
         if (FindAsyncMethod(entryPoint) is not { } asyncMethod)

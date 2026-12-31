@@ -74,7 +74,6 @@ internal sealed class FileLoggerProvider : ILoggerProvider
     {
         lock (_lock)
         {
-            // A connection writes its last record from another thread
             if (_isDisposed)
             {
                 return;
@@ -92,7 +91,6 @@ internal sealed class FileLoggerProvider : ILoggerProvider
             }
             catch (Exception fileException) when (fileException is IOException or UnauthorizedAccessException)
             {
-                // The next record opens the file again
                 _writer = null;
             }
         }

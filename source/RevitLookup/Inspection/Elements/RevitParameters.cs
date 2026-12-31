@@ -112,7 +112,6 @@ internal sealed class RevitParameters(RevitUnits units) : IRevitParameters
                 return element.get_Parameter(guid);
             }
 
-            // The exact name of an identifier requires no search in the names of the element
             if (isBuiltInParameter)
             {
                 return element.get_Parameter(builtInParameter);
@@ -204,7 +203,6 @@ internal sealed class RevitParameters(RevitUnits units) : IRevitParameters
             StorageType.String => parameter.AsString() ?? (object)CreateNull(NullShape.Text),
             StorageType.Double => converter.Convert(parameter.AsDouble(), parameter.Definition) ?? (object)parameter.AsDouble(),
             StorageType.Integer when IsYesNo(parameter.Definition) => CreateYesNo(parameter),
-            // The text of a list isn't a number
             StorageType.Integer when parameter.AsValueString() is { Length: > 0 } text && !double.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out _) => new EnumValue { Name = text, Text = text },
             StorageType.Integer => parameter.AsInteger(),
             StorageType.ElementId => parameter.AsElementId(),
@@ -239,7 +237,6 @@ internal sealed class RevitParameters(RevitUnits units) : IRevitParameters
 
         var units = parameter.Element.Document.GetUnits();
 
-        // The values of the contract have a decimal point also in a project with a decimal comma
         if (units.DecimalSymbol is DecimalSymbol.Comma && !text.Contains(','))
         {
             units.DigitGroupingSymbol = DigitGroupingSymbol.Comma;

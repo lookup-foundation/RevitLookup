@@ -99,7 +99,6 @@
                         <Setter Property="Foreground" Value="{DynamicResource TextFillColorDisabledBrush}" />
                     </Style>
 
-                    <!-- Only the open list shows the icons, and the names in it start on one line -->
                     <Style Selector="Panel.kind">
                         <Setter Property="IsVisible" Value="False" />
                     </Style>

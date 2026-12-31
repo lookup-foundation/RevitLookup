@@ -30,7 +30,6 @@ internal static class JsonObjectFile
     /// <exception cref="JsonException">The content isn't a JSON object, or two fields of an object have the same name.</exception>
     public static JsonObject Read(string path)
     {
-        // Another process can replace the file during the read
         using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
 
         return JsonNode.Parse(stream, documentOptions: new JsonDocumentOptions { AllowDuplicateProperties = false }) as JsonObject ?? throw new JsonException("The content must be a JSON object.");
@@ -45,7 +44,6 @@ internal static class JsonObjectFile
     {
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
 
-        // The move creates the complete file in one step. The previous file remains if the process ends during the write.
         var temporaryPath = $"{path}.{Environment.ProcessId}.tmp";
         try
         {

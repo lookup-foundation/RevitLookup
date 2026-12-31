@@ -95,10 +95,8 @@ internal sealed partial class SettingsFile<TSettings>(string fileName, JsonTypeI
     {
         try
         {
-            // Windows reports the changes of an existing folder
             var directory = Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!);
 
-            // Another process writes a temporary file and gives it the name of the settings
             _watcher = new FileSystemWatcher(directory.FullName, fileName);
             _watcher.Created += OnWatcherFileChanged;
             _watcher.Changed += OnWatcherFileChanged;
@@ -131,7 +129,7 @@ internal sealed partial class SettingsFile<TSettings>(string fileName, JsonTypeI
             return;
         }
 
-        // The file also changes after a write of this process. Two records with equal lists aren't equal, but their fields are.
+        // Two records with equal lists aren't equal
         if (!JsonNode.DeepEquals(SerializeFields(settings), SerializeFields(Current)))
         {
             Current = settings;

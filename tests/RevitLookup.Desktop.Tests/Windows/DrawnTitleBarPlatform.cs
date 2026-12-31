@@ -46,7 +46,6 @@ internal class DrawnTitleBarPlatform : DispatchProxy
     /// <remarks>The headless session restores the platform after the test.</remarks>
     public static void Use()
     {
-        // The reference assembly of Avalonia doesn't declare the members of the locator
         dynamic locator = typeof(AvaloniaLocator).GetProperty("CurrentMutable")!.GetValue(null)!;
         object platform = locator.GetService(typeof(IWindowingPlatform));
 

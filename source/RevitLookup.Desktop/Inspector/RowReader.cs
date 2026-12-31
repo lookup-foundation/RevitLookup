@@ -212,7 +212,6 @@ internal abstract class RowReader<TRow> where TRow : InspectorRow
             return;
         }
 
-        // The time limit of a request can leave visible rows without content
         do
         {
             unreadCount = rows.Length;
@@ -231,7 +230,6 @@ internal abstract class RowReader<TRow> where TRow : InspectorRow
             await ReadAsync(run, rows, run.Token);
             run.Free(rows);
 
-            // The response can lack a row that became visible after the request
             if (!run.IsCanceled)
             {
                 ReadVisibleRows(run);

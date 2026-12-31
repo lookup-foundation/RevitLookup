@@ -156,7 +156,6 @@ internal sealed partial class RevitLookupViewModel : ObservableObject, IDisposab
             selection.PickChanged -= OnPickChanged;
         }
 
-        // The command picks the object without a click in the view
         void OnPickChanged(object? sender, EventArgs eventArgs)
         {
             selection.CompletePick(isCanceled: false);
@@ -176,7 +175,6 @@ internal sealed partial class RevitLookupViewModel : ObservableObject, IDisposab
         var addin = _session.Addin;
         await addin.Revit.Run(() => openAsync.Invoke(addin.Window));
 
-        // Revit can start again before the window process connects
         if (_session.Addin == addin)
         {
             RefreshProcess();

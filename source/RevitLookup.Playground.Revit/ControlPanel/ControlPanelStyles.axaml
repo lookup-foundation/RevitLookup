@@ -31,13 +31,11 @@
         </ResourceDictionary>
     </Styles.Resources>
 
-    <!-- The header of a card states what the switch turns on -->
     <Style Selector="ui|SettingsCard ToggleSwitch">
         <Setter Property="OnContent" Value="{x:Null}" />
         <Setter Property="OffContent" Value="{x:Null}" />
     </Style>
 
-    <!-- A person sees which delays and errors are on -->
     <Style Selector="ui|SettingsCard.on">
         <Setter Property="Background" Value="{DynamicResource SystemFillColorCautionBackgroundBrush}" />
     </Style>
@@ -56,7 +54,6 @@
         <Setter Property="Margin" Value="20,8,20,16" />
     </Style>
 
-    <!-- The tiles have a header as the cards, and the focus rectangle is outside a tile -->
     <Style Selector="ui|SettingsGroup.tiles">
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="BorderThickness" Value="0" />

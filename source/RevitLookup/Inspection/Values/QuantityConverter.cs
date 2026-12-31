@@ -101,7 +101,6 @@ internal sealed class QuantityConverter(Units units, Dictionary<string, UnitForm
             Value = convertedValue,
             Unit = symbol ?? LabelUtils.GetLabelForUnit(unitTypeId),
             InternalValue = value,
-            // A unit without a symbol has its own notation, for example feet and fractional inches
             Text = symbol is null ? UnitFormatUtils.Format(units, specTypeId, value, forEditing: false) : ValueText.FormatQuantity(convertedValue, symbol)
         };
     }

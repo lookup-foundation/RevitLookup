@@ -8,7 +8,6 @@
     xmlns:ui="https://github.com/lookup-foundation"
     x:DataType="inspector:InspectorViewModel">
 
-    <!-- The text ends 16 from the border of the last island, the same as the icon of Events at the left: the margin is 4, and the spacing before the last button is 12, also while the button is hidden -->
     <StackPanel
         Margin="0,0,4,0"
         HorizontalAlignment="Right"

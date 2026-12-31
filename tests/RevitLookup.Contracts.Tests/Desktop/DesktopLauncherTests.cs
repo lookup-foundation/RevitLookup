@@ -199,7 +199,6 @@ internal sealed class DesktopLauncherTests
 
     private static async Task RestartAsync(DesktopLauncher launcher, CancellationToken cancellationToken)
     {
-        // The add-in receives the end of a killed process after a delay
         var previousProcessId = launcher.ProcessId;
         while (launcher.ProcessId == previousProcessId)
         {

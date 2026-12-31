@@ -33,7 +33,7 @@ internal sealed partial class ProfilerView : UserControl
     {
         InitializeComponent();
 
-        // The view model sorts the members. A comparer without differences preserves their order, and a header with a comparer shows the direction.
+        // A comparer without differences preserves the order of the view model, and the header shows the direction
         foreach (var column in Table.Columns)
         {
             column.CustomSortComparer = Comparer<object>.Create(static (_, _) => 0);
@@ -84,7 +84,6 @@ internal sealed partial class ProfilerView : UserControl
         }
     }
 
-    // The table selects the next row with Enter
     private void OnTableKeyDownPreview(object? sender, KeyEventArgs eventArgs)
     {
         if (eventArgs is { Key: Key.Enter, KeyModifiers: KeyModifiers.None })

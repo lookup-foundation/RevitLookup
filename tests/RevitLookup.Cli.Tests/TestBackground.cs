@@ -64,7 +64,6 @@ internal sealed class TestBackground : IAsyncDisposable
             {
                 await using var pipe = nextPipe;
 
-                // Without a second pipe, the end of a connection rejects a client that waits for the next one
                 nextPipe = PipeServer.Create(pipeName, NamedPipeServerStream.MaxAllowedServerInstances);
                 await pipe.WaitForConnectionAsync(_stop.Token);
 

@@ -277,7 +277,6 @@ internal sealed class ObjectRegistry<TDocument>(IRevitDocuments<TDocument> docum
             Path = revitObjects.GetPathStart(source.Value) ?? source.Path
         };
 
-        // The element itself isn't stored
         return elementId is not null && placedSource.Document is { } document
             ? new OpenObject(source.Type, elementId, placedSource with { Value = document, IsRedirectable = false })
             : new OpenObject(source.Type, ElementId: null, placedSource);

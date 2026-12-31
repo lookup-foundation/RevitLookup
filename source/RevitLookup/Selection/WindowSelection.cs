@@ -171,7 +171,6 @@ internal sealed class WindowSelection : IRevitSelection<Document>
 
         void RunPick()
         {
-            // The client can cancel the pick before Revit starts it
             if (cancellationToken.IsCancellationRequested)
             {
                 return;

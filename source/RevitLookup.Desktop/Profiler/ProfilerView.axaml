@@ -24,7 +24,6 @@
             Sorting="OnTableSorting"
             Tapped="OnTableTapped">
             <DataGrid.Columns>
-                <!-- The table is 606 wide in the smallest window with the open menu. The half of the rest beside the other columns is 183 wide, and it fits 90 percent of the names of a wall. -->
                 <DataGridTemplateColumn
                     Width="*"
                     CanUserSort="True"
@@ -40,7 +39,6 @@
                         </DataTemplate>
                     </DataGridTemplateColumn.CellTemplate>
                 </DataGridTemplateColumn>
-                <!-- The smallest width fits the header with the icon of the sorting -->
                 <DataGridTemplateColumn
                     Width="*"
                     MinWidth="134"

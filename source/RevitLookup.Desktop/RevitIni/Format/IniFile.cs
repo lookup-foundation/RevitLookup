@@ -37,7 +37,6 @@ internal sealed class IniFile(string path)
     {
         try
         {
-            // Another program can replace the file during the reading. A program that writes to the file blocks the reading.
             using var stream = new FileStream(Path, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete);
             var content = new byte[stream.Length];
             stream.ReadExactly(content);
@@ -96,7 +95,7 @@ internal sealed class IniFile(string path)
 
     private static void Replace(string path, byte[] content)
     {
-        // Revit can read the file at any time. The move replaces the whole file at once, and the copy has the permissions of the file.
+        // The copy has the permissions of the file
         var temporaryPath = $"{path}.{Environment.ProcessId}.tmp";
         try
         {

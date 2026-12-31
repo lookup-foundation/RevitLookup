@@ -17,7 +17,6 @@
         <Style Selector="ui|SymbolIcon.muted">
             <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
         </Style>
-        <!-- The names of the columns are on one line, with a chart and without it -->
         <Style Selector="DataGridColumnHeader">
             <Setter Property="VerticalContentAlignment" Value="Top" />
         </Style>
@@ -31,7 +30,6 @@
         <Style Selector="table|ComparedCell > editing|ValueEditorView">
             <Setter Property="Padding" Value="0,3" />
         </Style>
-        <!-- The rows have one height, therefore an icon in the field replaces the text under it -->
         <Style Selector="editing|ValueEditorView TextBox /template/ DataValidationErrors, editing|ValueEditorView ComboBox /template/ DataValidationErrors">
             <Setter Property="Theme" Value="{DynamicResource TooltipDataValidationErrors}" />
         </Style>

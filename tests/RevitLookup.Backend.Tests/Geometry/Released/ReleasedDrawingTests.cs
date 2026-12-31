@@ -190,7 +190,6 @@ internal sealed class ReleasedDrawingTests
         }
     }
 
-    // The released grid draws every line twice if the extrusion is 0, therefore the comparison ignores repeated lines and lines without a length
     private static async Task AssertEqualAsync(ShapeLayer layer, RenderingBufferStorage[] releasedBuffers)
     {
         var geometry = layer.CreateGeometry();

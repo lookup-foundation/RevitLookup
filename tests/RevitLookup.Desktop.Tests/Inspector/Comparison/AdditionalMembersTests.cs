@@ -135,13 +135,11 @@ internal sealed class AdditionalMembersTests
         return window;
     }
 
-    // A path finds an event before the private field of the event, and the name of an explicit implementation is a path of several members
     private static bool HasPath(MemberKey member)
     {
         return member is not { Kind: MemberKind.Field, Title: "HandledEvent" or "UnhandledEvent" or "StaticEvent" } && !member.Title.Contains('.');
     }
 
-    // A comparison contains neither a disabled member nor MemberwiseClone(), whose value is another object after each call
     private static MemberKey[] GetMembers(MainWindow window)
     {
         return [..window.Inspector.CurrentStep!.Rows.OfType<DeclaredRow>().Where(static row => row.Declaration is { State: not MemberState.Disabled, Name: not "MemberwiseClone" }).Select(static row => row.Key)];

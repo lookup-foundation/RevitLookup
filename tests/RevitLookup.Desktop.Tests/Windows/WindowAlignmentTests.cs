@@ -401,7 +401,6 @@ internal sealed class WindowAlignmentTests
         return window.Layout.FindVisible<Control>().Where(control => control is Button or ComboBox or TextBox && window.GetPlace(control).Bottom <= islandTop).ToArray();
     }
 
-    // The window draws its buttons beside its content, and not inside it
     private static Button[] FindWindowButtons(MainWindow window)
     {
         return ((Control)window.GetVisualParent()!).FindVisible<Button>().Where(button => button.FindAncestorOfType<MainWindow>() is null).ToArray();

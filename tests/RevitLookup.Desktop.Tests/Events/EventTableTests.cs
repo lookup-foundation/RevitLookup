@@ -238,7 +238,6 @@ internal sealed class EventTableTests
         var window = await RecordEventsAsync(desktop, count: 60, cancellationToken);
         window.ClickHeader(header);
 
-        // The place of each new event is outside the visible rows
         var middleRow = ReadRows(window)[37];
         window.BottomTable.ScrollIntoView(middleRow, column: null);
         ConnectedDesktop.Settle();

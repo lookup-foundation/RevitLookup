@@ -59,7 +59,7 @@ internal static class ScriptBuildLock
         }
         catch (AbandonedMutexException)
         {
-            // The process of the other command ended during its build. This thread owns the mutex
+            // This thread owns the mutex after the end of the other process
         }
 
         try
@@ -74,7 +74,6 @@ internal static class ScriptBuildLock
 
     private static string CreateName(string scriptPath)
     {
-        // Windows finds the same file for each case of the letters
         var path = OperatingSystem.IsWindows() ? scriptPath.ToUpperInvariant() : scriptPath;
 
         return $"RevitLookup.{Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(path)))}";

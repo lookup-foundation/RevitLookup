@@ -25,7 +25,6 @@
         <ProjectReference Include="..\RevitLookup.Backend\RevitLookup.Backend.csproj"/>
         <ProjectReference Include="..\RevitLookup.Contracts\RevitLookup.Contracts.csproj"/>
         <ProjectReference Include="..\RevitLookup.Playground.GitHub\RevitLookup.Playground.GitHub.csproj"/>
-        <!-- The emulator starts the executables -->
         <ProjectReference Include="..\RevitLookup.Cli\RevitLookup.Cli.csproj" OutputItemType="CliAssembly" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true" UndefineProperties="TargetFramework"/>
         <ProjectReference Include="..\RevitLookup.Desktop\RevitLookup.Desktop.csproj" OutputItemType="DesktopAssembly" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true" UndefineProperties="TargetFramework"/>
     </ItemGroup>
@@ -36,7 +35,6 @@
         <EmbeddedResource Include="RevitApi\RevitIdentifiers.json" LogicalName="RevitIdentifiers.json"/>
     </ItemGroup>
 
-    <!-- The control panel has the colors, the styles, and the pictures of the window -->
     <ItemGroup>
         <AvaloniaResource Include="..\RevitLookup.Desktop\Assets\ProductIcon.ico" Link="Assets\ProductIcon.ico"/>
         <AvaloniaXaml Include="..\RevitLookup.Desktop\Appearance\Controls.axaml" Link="Appearance\Controls.axaml"/>
@@ -45,7 +43,6 @@
         <Compile Include="..\RevitLookup.Desktop\Settings\General\ThemePreview.axaml.cs" Link="Appearance\ThemePreview.axaml.cs"/>
     </ItemGroup>
 
-    <!-- The same code of the add-in reads the sample classes. A file that doesn't compile against them stops the build. -->
     <ItemGroup>
         <Compile Include="..\RevitLookup\Descriptors\Commands\RevitCommandIdDescriptor.cs" LinkBase="Addin"/>
         <Compile Include="..\RevitLookup\Descriptors\Commands\RunInRevitAction.cs" LinkBase="Addin"/>
@@ -131,7 +128,6 @@
         <InternalsVisibleTo Include="RevitLookup.Cli.Tests"/>
     </ItemGroup>
 
-    <!-- The add-in has the executables in the same folders -->
     <Target Name="IncludeExecutables" BeforeTargets="AssignTargetPaths" DependsOnTargets="ResolveProjectReferences">
         <PropertyGroup>
             <DesktopOutputPath>@(DesktopAssembly->'%(RootDir)%(Directory)')</DesktopOutputPath>

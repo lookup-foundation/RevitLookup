@@ -32,7 +32,6 @@ internal static class ReleaseEndpoints
 
     private const int MaximumPageSize = 100;
 
-    // The progress of a download changes in each percent
     private const int PartCount = 100;
 
     /// <summary>

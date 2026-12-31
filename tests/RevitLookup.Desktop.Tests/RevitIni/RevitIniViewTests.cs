@@ -533,7 +533,6 @@ internal sealed class RevitIniViewTests
         viewModel.SelectedRow = FindRow(window, "BackgroundColor");
         ConnectedDesktop.Settle();
 
-        // The message draws its icon over a circle, which the measurement of the corner doesn't find
         var messageTexts = window.FindVisible<InfoBar>().Single().GetVisualDescendants().OfType<TextBlock>().Select(static text => text.Text).ToArray();
         var texts = TextContrast.Measure(window).Where(text => !text.IsIcon || !messageTexts.Contains(text.Text)).ToArray();
 

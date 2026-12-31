@@ -244,7 +244,6 @@ internal sealed class ControlPanelWindowTests : IAsyncDisposable
         ViewModel.Updates.InstalledVersion = ViewModel.Updates.Versions[1];
         Window.ShowTab(tabName);
 
-        // A list has one stop, and the arrow keys change its selection
         var expectedControls = Window.FindVisible<Control>()
             .Where(static control => control is Button or ComboBox or ToggleSwitch or ListBox or Segmented or SelectableTextBlock && control.IsEffectivelyEnabled && control.TemplatedParent is null)
             .Where(static control => control is not SettingsCard { IsClickEnabled: false })

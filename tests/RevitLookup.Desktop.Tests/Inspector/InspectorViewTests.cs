@@ -161,7 +161,6 @@ internal sealed class InspectorViewTests
         var memberTimes = desktop.GetService<MemberTimes>();
         foreach (var member in window.Members.Where(static member => member.Name != "Flipped"))
         {
-            // The computer of the test can delay the reading of each member
             memberTimes.Record(member.Key, member.Key.Kind is MemberKind.Method ? methodMilliseconds : 1);
         }
 
@@ -876,7 +875,6 @@ internal sealed class InspectorViewTests
         await Assert.That(countOfWall).IsGreaterThan(1);
         await Assert.That(CountValues()).IsBetween(countOfWall - 5, countOfWall + 5).Because("the walls have almost the same number of values with an identifier");
 
-        // The tree has the page of each wall
         int CountValues() => openObjects.Count - window.Explorer.Tree.LoadedRows.Count(row => row.Content!.ObjectId is not null);
     }
 

@@ -33,7 +33,6 @@ namespace RevitLookup.Playground.Revit.Tools;
 /// <remarks>The class of the add-in, <see cref="RevitTools{TDocument}" />, reads the identifiers and runs the commands.</remarks>
 internal sealed class EmulatedTools(EmulatedRevit revit, OpenObjects<Document> objects, IRevitActions<Document> actions, RevitIdentifiers identifiers, RevitFolders folders, string productVersion) : ITools
 {
-    // The configuration creates its files at the first request
     private RevitTools<Document> Tools => field ??= new RevitTools<Document>(objects, actions, identifiers, folders.GetConfiguration());
 
     /// <inheritdoc />

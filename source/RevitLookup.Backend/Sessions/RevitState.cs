@@ -65,7 +65,7 @@ internal sealed class RevitState
     {
         SessionState state;
 
-        // Another thread can raise a later state during the call, so the last raised state is the current one
+        // Another thread can raise a later state during the call
         do
         {
             state = Current;

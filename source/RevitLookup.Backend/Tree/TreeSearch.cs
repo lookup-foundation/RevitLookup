@@ -100,7 +100,6 @@ internal sealed class TreeSearch<TDocument>(TreeFinder<TDocument> finder, RowFac
                 result = foundResult;
             }
 
-            // A document can change between two portions of the search
             _lastResult = changeCount == _changeCount ? result : null;
         }
 

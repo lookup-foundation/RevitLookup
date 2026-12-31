@@ -29,7 +29,6 @@ internal static class Program
     [STAThread]
     public static void Main(string[] args)
     {
-        // The window of a document hides instead of closing, and it would block the exit
         BuildAvaloniaApp().StartWithClassicDesktopLifetime(args, ShutdownMode.OnMainWindowClose);
     }
 

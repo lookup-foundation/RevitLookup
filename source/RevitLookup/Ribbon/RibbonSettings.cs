@@ -46,7 +46,6 @@ internal sealed partial class RibbonSettings : IDisposable
         {
             var directory = Directory.CreateDirectory(Path.GetDirectoryName(filePath)!);
 
-            // The window writes a temporary file and gives it the name of the settings
             _watcher = new FileSystemWatcher(directory.FullName, Path.GetFileName(filePath));
             _watcher.Created += OnWatcherFileChanged;
             _watcher.Changed += OnWatcherFileChanged;
@@ -93,7 +92,6 @@ internal sealed partial class RibbonSettings : IDisposable
     {
         try
         {
-            // The window can replace the file during the read
             using var stream = new FileStream(_filePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
             using var settings = JsonDocument.Parse(stream);
 

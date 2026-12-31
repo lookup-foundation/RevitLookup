@@ -33,7 +33,6 @@ internal sealed partial class DocumentsView : UserControl
         InitializeComponent();
     }
 
-    // The button disappears together with the project, and the focus moves to the next project
     private void OnCloseButtonClick(object? sender, RoutedEventArgs eventArgs)
     {
         var button = (Button)sender!;

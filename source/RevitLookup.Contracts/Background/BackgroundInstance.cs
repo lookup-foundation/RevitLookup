@@ -65,7 +65,6 @@ public sealed class BackgroundInstance : IDisposable
         }
         catch (UnauthorizedAccessException)
         {
-            // An elevated Revit started the other process
             return null;
         }
 
@@ -78,7 +77,6 @@ public sealed class BackgroundInstance : IDisposable
         }
         catch (AbandonedMutexException)
         {
-            // The other process ended. This thread owns the mutex
             return new BackgroundInstance(mutex);
         }
 

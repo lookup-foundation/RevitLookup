@@ -237,7 +237,6 @@ internal sealed partial class RevitIniViewModel : SectionViewModel, IDisposable
         }
         catch (Exception exception) when (exception is ConnectionLostException or IOException or ObjectDisposedException)
         {
-            // The window closes together with the connection
             return;
         }
 

@@ -102,7 +102,6 @@ internal sealed partial class ChartBoard(ComparisonStep step, int barCount) : Ob
         {
             var partition = new Partition(member, member.Values.Shares.Count, member.Values.GetShareIndex);
 
-            // A histogram has the average and the sum of its member, and another member can't replace them
             if (!member.Distribution.HasRanges && partitions.Find(other => HasSameGroups(partition, other)) is { } samePartition)
             {
                 samePartition.SameMembers.Add(member.Name);
@@ -196,7 +195,6 @@ internal sealed partial class ChartBoard(ComparisonStep step, int barCount) : Ob
             var sums = GetGroupSums(groups, measure);
             var indexes = Enumerable.Range(0, groups.Count).OrderByDescending(index => sums[index]).ToArray();
 
-            // One more branch takes the same place as the bar of the other branches
             var visibleCount = groups.Count - 1 <= barCount ? groups.Count : barCount;
             var bars = indexes.Take(visibleCount).Select(index => new ChartBar { Name = groups[index].Name, Value = sums[index], Open = _ => step.OpenBranch(groups[index]) }).ToList();
 
@@ -262,7 +260,6 @@ internal sealed partial class ChartBoard(ComparisonStep step, int barCount) : Ob
         return new ValueGroup { Text = "null", ObjectCount = shares.Sum(share => share.Item.ObjectCount), ShareIndexes = [..shares.Select(share => share.Index)] };
     }
 
-    // The card remains in the window while its chart changes
     private ChartCard ShowSummary(string name, ChartSummary summary)
     {
         if (_summaryCards.TryGetValue(name, out var card))
@@ -285,7 +282,6 @@ internal sealed partial class ChartBoard(ComparisonStep step, int barCount) : Ob
         return new Partition(Member: null, groups.Count, index => groupIndexes[index]);
     }
 
-    // The set starts with the objects of the branches in the order of the tree
     private int[] CreateGroupIndexes(IReadOnlyList<ObjectGroup> groups)
     {
         var groupIndexes = new int[step.Comparison.ObjectCount];
@@ -318,7 +314,6 @@ internal sealed partial class ChartBoard(ComparisonStep step, int barCount) : Ob
             }
         }
 
-        // Two groups of one member can belong to the same group of the other one
         var knownIndexes = otherIndexes.OfType<int>().ToArray();
 
         return knownIndexes.Distinct().Count() == knownIndexes.Length;

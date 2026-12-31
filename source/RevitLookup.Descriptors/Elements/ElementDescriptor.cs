@@ -153,7 +153,6 @@ internal class ElementDescriptor : Descriptor, IDescriptorConfigurator, IDescrip
             var variants = Variants.Values<BoundingBoxXYZ>(2).Add(() => _element.get_BoundingBox(null), "Model");
             var activeView = _element.Document.ActiveView;
 
-            // Without a view, the method returns the box of the model
             return activeView is null ? variants : variants.Add(() => _element.get_BoundingBox(activeView), "Active view");
         }
     }

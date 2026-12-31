@@ -26,7 +26,6 @@ internal sealed class RevitLinkTypeDescriptor(RevitLinkType linkType) : ElementD
         configuration.Member(nameof(RevitLinkType.Reload)).Defer();
         configuration.Member(nameof(RevitLinkType.IsLoaded)).Resolve(() => RevitLinkType.IsLoaded(linkType.Document, linkType.Id));
 
-        // Revit removes the local unload of the link and requires a document without an open transaction
         configuration.Member(nameof(RevitLinkType.RevertLocalUnloadStatus)).Disable();
     }
 }

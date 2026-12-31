@@ -79,7 +79,6 @@ internal sealed class RevitArguments : IRevitArguments<Document>
 
     private static double[] ParseCoordinates(string text)
     {
-        // Revit writes the coordinates of a point in parentheses
         var parts = (text is ['(', .., ')'] ? text[1..^1] : text).Split(',');
         var coordinates = new double[parts.Length];
 

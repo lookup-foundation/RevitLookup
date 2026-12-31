@@ -80,7 +80,6 @@ internal sealed class RowFinder(ExplorerTree tree, ExplorerReader reader, RevitS
             {
                 foundRows = await FindBranchAsync(foundRows, branch, cancellationToken);
 
-                // The tree marks the rows of a large set only through its branch
                 if (foundRows.Rows.Count > 0 || objectIds.Count > ObjectLimit)
                 {
                     return foundRows;
@@ -151,7 +150,6 @@ internal sealed class RowFinder(ExplorerTree tree, ExplorerReader reader, RevitS
 
     private async Task<FoundRows> FindBranchAsync(FoundRows foundRows, ExplorerBranch branch, CancellationToken cancellationToken)
     {
-        // Revit returns the rows above an object, and the branch is one of them
         if (foundRows.Grouping is { } grouping && !GetLoadedIds().Contains(branch.RowIds[0]) && branch.ObjectIds is [var objectId, ..])
         {
             await ReadBranchesAsync(foundRows with { ObjectIds = [objectId] }, grouping, cancellationToken);

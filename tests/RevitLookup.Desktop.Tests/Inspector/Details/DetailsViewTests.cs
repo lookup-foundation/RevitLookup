@@ -774,7 +774,6 @@ internal sealed class DetailsViewTests
         var door = GetDocument(desktop).GetElements("Doors").First(door => ((FamilyInstance)door.Object).Room?.Id == room.ObjectId);
         var window = await OpenAsync(desktop, door, cancellationToken);
 
-        // The event about the change comes after the request
         ModelCommands.Delete(desktop.Addin.Revit, [room]);
 
         // Act

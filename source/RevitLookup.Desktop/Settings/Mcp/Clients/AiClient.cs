@@ -115,8 +115,6 @@ internal sealed record AiClient
                 Format = new JsonFormat { HasType = true },
                 RequiresRestart = true
             },
-
-            // Google Antigravity has its folders in the folder of Gemini CLI
             new AiClient
             {
                 Name = "Gemini CLI",
@@ -160,8 +158,6 @@ internal sealed record AiClient
                 InstallationPaths = [folders.Kiro],
                 Format = new JsonFormat()
             },
-
-            // Visual Studio 2022 and 2026 have a folder for each installation
             new AiClient
             {
                 Name = "Visual Studio",
@@ -169,8 +165,6 @@ internal sealed record AiClient
                 InstallationPaths = [Path.Combine(folders.VisualStudio, "17.0_*"), Path.Combine(folders.VisualStudio, "18.0_*")],
                 Format = new JsonFormat { ServersProperty = "servers", HasType = true }
             },
-
-            // Both applications read one file
             new AiClient
             {
                 Name = "Visual Studio Code and GitHub Copilot CLI",

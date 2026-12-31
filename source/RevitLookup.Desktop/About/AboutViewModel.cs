@@ -164,7 +164,6 @@ internal sealed partial class AboutViewModel : SectionViewModel, IDisposable
     {
         var publishedReleases = Update.State.Releases ?? [];
 
-        // The view draws a new entry again
         Release[] releases = [.. publishedReleases.Select(publishedRelease => _releases.FirstOrDefault(release => release.Name == publishedRelease.Name && release.Notes == publishedRelease.Notes) ?? new Release(publishedRelease))];
         var installedRelease = publishedReleases.FirstOrDefault(release => release.Version == _session.ProductVersion);
 
@@ -177,7 +176,6 @@ internal sealed partial class AboutViewModel : SectionViewModel, IDisposable
 
         var visibleCount = Math.Max(Releases.Count, Array.FindLastIndex(releases, release => Releases.Any(visibleRelease => visibleRelease.Name == release.Name)) + 1);
 
-        // The view requests a release only after a change of its layout
         if (!HasNextRelease)
         {
             visibleCount++;

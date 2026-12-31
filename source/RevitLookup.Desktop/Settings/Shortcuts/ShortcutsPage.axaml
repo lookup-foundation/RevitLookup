@@ -31,7 +31,6 @@
                     <ui:SettingsGroup.ItemTemplate>
                         <DataTemplate x:DataType="shortcuts:Shortcut">
                             <ui:SettingsCard Classes="inline" Header="{Binding Name}">
-                                <!-- An icon without a symbol is an empty place before the name -->
                                 <ui:SettingsCard.HeaderIcon>
                                     <ui:SymbolIcon Width="20" Symbol="{Binding Icon}" />
                                 </ui:SettingsCard.HeaderIcon>

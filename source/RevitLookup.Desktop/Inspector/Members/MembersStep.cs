@@ -172,7 +172,6 @@ internal sealed partial class MembersStep : InspectorStep
 
     private IEnumerable<MemberRow> ListedMembers => HasKinds ? _members.Where(_options.Kinds[0].Contains) : _members;
 
-    // The list of one kind contains only the members of this kind
     private bool HasItemRows => SelectedKind.Kind is null;
 
     /// <summary>
@@ -194,7 +193,6 @@ internal sealed partial class MembersStep : InspectorStep
 
         members = members.Where(SelectedKind.Contains).ToArray();
 
-        // The request of the visible rows also contains the fast rows of the queue
         _memberReader.SetQueue(_memberReader.Sort(members.Where(member => member.IsUnread && CanRead(member))).ToArray());
 
         Show([.. CreateRows(members), .. CreateItemRows()]);
@@ -277,7 +275,6 @@ internal sealed partial class MembersStep : InspectorStep
     /// <inheritdoc />
     public override void ReadQuantities()
     {
-        // The active requests return the previous units
         _memberReader.Stop();
         _items.MarkQuantitiesUnread();
 
@@ -584,7 +581,6 @@ internal sealed partial class MembersStep : InspectorStep
         _memberReader.Description = LoadObjectAsync(cancellationToken);
         await Task.WhenAll(members, _memberReader.Description);
 
-        // Revit finds the extensions of a type and the parameters of an element when it reads the object
         if (!_members.Any(member => member.Key.Kind is MemberKind.Extension) || InspectedObject is { Element: not null } && !_members.Any(member => member.IsParameter))
         {
             ShowMembers(await _objectReader.GetMembersAsync(_objectId, cancellationToken));
@@ -674,7 +670,6 @@ internal sealed partial class MembersStep : InspectorStep
         var timer = new ResponseTimer(_timeProvider);
         var inspectedObject = (await _objectReader.DescribeAsync([_objectId], cancellationToken, timer))[0];
         _memberTimes.ResponseTime = timer.Elapsed;
-        // The active requests have the size for the previous response time
         _memberReader.Resplit();
         InspectedObject = inspectedObject;
 
@@ -711,7 +706,6 @@ internal sealed partial class MembersStep : InspectorStep
             Fail(exception);
         }
 
-        // The list remains open if the value opened in a new window
         if (State is StepState.Open && Failure is null)
         {
             ReadVisibleRows();
@@ -722,7 +716,6 @@ internal sealed partial class MembersStep : InspectorStep
     {
         var knownMembers = _members.GroupBy(member => member.Key).ToDictionary(group => group.Key, group => new Queue<MemberRow>(group));
 
-        // The declaration doesn't contain the changes of a descriptor before Revit reads the first object of the type
         _members = members.Select(member => knownMembers.TryGetValue(member.Key, out var rows) && rows.TryPeek(out var row) && row.Declaration.State == member.State ? rows.Dequeue() : new MemberRow(this, member)).ToArray();
         _openObjects.Release(knownMembers.Values.SelectMany(rows => rows).Select(member => member.Member.Value?.ObjectId).OfType<string>().ToArray());
 
@@ -798,7 +791,6 @@ internal sealed partial class MembersStep : InspectorStep
             member.IsPinned = !member.IsPinned;
         }
 
-        // The list of an element contains only the pinned parameters
         if (HasKinds && changedMembers.Any(member => member is { IsParameter: true, Member.State: MemberState.Evaluated or MemberState.Failed }))
         {
             UpdateSummary();
@@ -837,7 +829,6 @@ internal sealed partial class MembersStep : InspectorStep
         return _isPreparingHiddenRows ? !_memberReader.IsSlow(member) : _memberReader.IsFast(member);
     }
 
-    // The next object replaces the step in the state Replaced, and its last content remains until then
     private void UpdateVisibleSummary()
     {
         if (State is StepState.Open or StepState.Paused && Failure is null)

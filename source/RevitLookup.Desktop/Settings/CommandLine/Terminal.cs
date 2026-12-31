@@ -45,7 +45,6 @@ internal sealed partial class Terminal(TerminalFolders folders, Action<ProcessSt
 
     private void Start(string programName)
     {
-        // The window has the variable PATH of the moment when Revit started
         start(new ProcessStartInfo(programName)
         {
             Environment = { [TerminalFolders.VariableName] = folders.PathVariable },

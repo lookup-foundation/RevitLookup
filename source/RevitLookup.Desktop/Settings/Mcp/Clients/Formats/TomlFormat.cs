@@ -133,7 +133,6 @@ internal sealed class TomlFormat : IClientFormat
         return table.Items.FirstOrDefault(item => GetPath(item.Key) is [var name] && name == key);
     }
 
-    // The entry is a table with its nested tables, dotted keys, or an inline table
     private static IEnumerable<SyntaxNode> FindServerNodes(DocumentSyntax document)
     {
         var rootItems = document.KeyValues.Where(static item => IsServer(GetPath(item.Key)));

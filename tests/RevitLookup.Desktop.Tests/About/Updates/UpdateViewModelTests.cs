@@ -50,7 +50,6 @@ internal sealed class UpdateViewModelTests : IDisposable
         var session = new RevitSession();
         session.Initialize(new InitializeResult { ProtocolVersion = "1.0", ProductVersion = "2027.0.4", RevitVersion = "2027", Language = "en-US", Capabilities = [], Documents = [], BackgroundColor = "#FFFFFF" }, processId: null);
 
-        // The posted calls run immediately
         SynchronizationContext.SetSynchronizationContext(new ImmediateSynchronizationContext());
         _monitor = new UpdateMonitor(_updates, NullLogger<UpdateMonitor>.Instance);
         _viewModel = new UpdateViewModel(_monitor, session, _timeProvider);

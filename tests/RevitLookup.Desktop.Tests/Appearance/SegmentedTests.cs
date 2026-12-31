@@ -78,7 +78,6 @@ internal sealed class SegmentedTests
         }
     }
 
-    // A stretched control distributes the remainder of its width, one pixel to each of the first segments
     private static async Task AssertEqualSegmentsAsync(Segmented control)
     {
         var segments = control.FindVisible<SegmentedItem>().ToArray();

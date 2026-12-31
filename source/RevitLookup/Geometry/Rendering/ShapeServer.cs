@@ -99,7 +99,7 @@ internal sealed class ShapeServer : IDirectContext3DServer, IViewShape
         }
         catch (Autodesk.Revit.Exceptions.ArgumentException)
         {
-            // Revit can refuse to remove a server that an open document used. A hidden server draws nothing
+            // Revit can refuse to remove a server that an open document used
         }
     }
 

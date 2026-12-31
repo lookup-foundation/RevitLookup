@@ -100,10 +100,8 @@ internal sealed partial class McpPageViewModel(AiClientSettings settings, McpSer
             tool.Refresh(disabledTools);
         }
 
-        // An installation or a removal of RevitLookup changes the path of the program
         OnPropertyChanged(nameof(Configuration));
 
-        // The same list preserves the focus and the open menu
         if (!clients.SequenceEqual(Clients))
         {
             Clients = clients;

@@ -229,9 +229,7 @@ internal sealed record DetailsContent
     {
         return inspectedObject switch
         {
-            // The description of an element is its ID, which the path of the object contains
             { Element: not null } => [],
-            // The description of a variant is its name
             { Key: not null, Value: { } value } => value is CollectionValue ? [] : MemberValues.CreateValue(value, DetailsSupplement.Empty, decimalDigitCount),
             { Description: { Length: > 0 } description } => [MemberValues.CreateRounded("Value", description, NumberText.RoundEnd(inspectedObject.Quantity, description, decimalDigitCount))],
             _ => []

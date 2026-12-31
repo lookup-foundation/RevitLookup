@@ -78,7 +78,6 @@ internal sealed class ObjectDescriptions(IInspection inspection, SettingsFile<Ge
         return request;
     }
 
-    // A later call requires the current state of the model
     private async Task ForgetAsync(SharedRequest request)
     {
         await Task.Yield();
@@ -89,7 +88,6 @@ internal sealed class ObjectDescriptions(IInspection inspection, SettingsFile<Ge
         }
     }
 
-    // The log of the connection contains the error of a request that Revit rejects after the cancellation
     private static async Task EndAsync(SharedRequest request)
     {
         // A fast response can arrive before the second call of the turn

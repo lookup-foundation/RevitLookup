@@ -65,7 +65,7 @@ internal sealed partial class EventsView : UserControl
     /// <inheritdoc />
     protected override Size MeasureOverride(Size availableSize)
     {
-        LimitArguments(availableSize.Width);
+        LimitArgumentsWidth(availableSize.Width);
 
         return base.MeasureOverride(availableSize);
     }
@@ -110,8 +110,7 @@ internal sealed partial class EventsView : UserControl
         }
     }
 
-    // In a narrow panel, the arguments give their width to the table until a person changes it
-    private void LimitArguments(double width)
+    private void LimitArgumentsWidth(double width)
     {
         if (!double.IsFinite(width))
         {
@@ -132,13 +131,11 @@ internal sealed partial class EventsView : UserControl
     {
         ViewModel?.OpenSearchCommand.Execute(null);
 
-        // The first layout after the opening makes the text box visible
         UpdateLayout();
         SearchBox.Focus();
         SearchBox.SelectAll();
     }
 
-    // The rows of the view model are in the order from the newest event to the oldest one
     private void ReportSorting()
     {
         var descriptors = Table.SortingModel.Descriptors;
@@ -182,7 +179,6 @@ internal sealed partial class EventsView : UserControl
         }
     }
 
-    // The table selects the next row with Enter
     private void OnTableKeyDownPreview(object? sender, KeyEventArgs eventArgs)
     {
         if (eventArgs is { Key: Key.Enter, KeyModifiers: KeyModifiers.None })
@@ -215,7 +211,6 @@ internal sealed partial class EventsView : UserControl
         eventArgs.Handled = true;
     }
 
-    // An empty search closes. The menu of the text box also takes the focus, and it pastes into the open search.
     private void OnSearchBoxLostFocus(object? sender, FocusChangedEventArgs eventArgs)
     {
         if (string.IsNullOrEmpty(SearchBox.Text) && SearchBox.ContextFlyout is not { IsOpen: true })

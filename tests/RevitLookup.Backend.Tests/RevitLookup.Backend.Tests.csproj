@@ -3,11 +3,9 @@
     <PropertyGroup>
         <OutputType>Exe</OutputType>
         <TargetFrameworks>net11.0</TargetFrameworks>
-        <!-- Revit 2021-2024 load the library on .NET Framework -->
         <TargetFrameworks Condition="$([MSBuild]::IsOSPlatform('Windows'))">$(TargetFrameworks);net48</TargetFrameworks>
     </PropertyGroup>
 
-    <!-- The library for .NET Framework runs no scripts -->
     <ItemGroup>
         <Compile Remove="Scripts\**" Condition="'$(TargetFramework)' == 'net48'"/>
         <Compile Include="..\RevitLookup.Contracts.Tests\Scripts\CompiledScript.cs" LinkBase="Scripts" Condition="'$(TargetFramework)' != 'net48'"/>

@@ -51,7 +51,6 @@ internal sealed class TerminalCommandTests
         await Assert.That(command).IsEqualTo("revitlookup get \"850211.Width\" \"850211.WallType\"");
     }
 
-    // A doubled quotation mark and a character after a backtick are one character in PowerShell
     private static string ReadString(string text)
     {
         var characters = new List<char>();

@@ -63,7 +63,6 @@ internal sealed class MainWindowTests
         window.Open(section);
 
         // Assert
-        // The cell of a table and a path trim a long text
         var texts = window.FindVisible<TextBlock>().Where(text => !string.IsNullOrEmpty(text.VisibleText) && text.FindAncestorOfType<DataGridCell>() is null).ToArray();
         var contentWidth = window.FindIslands()[window.Layout.LeftPane is null ? 0 : 1].Width;
 
@@ -356,7 +355,6 @@ internal sealed class MainWindowTests
         window.Open(section);
 
         // Assert
-        // A stack panel and a grid put a text beside the icon
         var iconButtons = window.FindVisible<Button>().Where(button => button is not (SettingsCard or RepeatButton) && button.Content is not (null or string or StackPanel or Grid)).ToArray();
 
         await Assert.That(iconButtons).IsNotEmpty();

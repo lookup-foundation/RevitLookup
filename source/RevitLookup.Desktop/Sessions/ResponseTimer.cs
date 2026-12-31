@@ -39,7 +39,7 @@ internal sealed class ResponseTimer(TimeProvider timeProvider)
     public async Task<TResult> MeasureAsync<TResult>(Task<TResult> request)
     {
         var startTimestamp = timeProvider.GetTimestamp();
-        // The code after await waits for the user interface thread. The synchronous continuation runs on the thread that completes the request.
+        // The code after await waits for the user interface thread
         var responseTime = request.ContinueWith(_ => timeProvider.GetElapsedTime(startTimestamp), CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
         var response = await request;
         Elapsed += await responseTime;

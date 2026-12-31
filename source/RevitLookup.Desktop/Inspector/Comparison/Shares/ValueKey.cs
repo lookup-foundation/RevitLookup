@@ -58,8 +58,6 @@ internal readonly record struct ValueKey(MemberState State, Type? ValueType, str
         };
     }
 
-    // A double has up to 15 digits of precision, and the calculations of Revit change the digits after them
-    // https://learn.microsoft.com/dotnet/fundamentals/runtime-libraries/system-double
     private static string FormatNumber(double number)
     {
         return number.ToString("G15", CultureInfo.InvariantCulture);

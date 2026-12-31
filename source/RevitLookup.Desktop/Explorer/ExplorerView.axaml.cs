@@ -146,13 +146,11 @@ internal sealed partial class ExplorerView : UserControl, ITreeView
         };
     }
 
-    // The next layout adds the rows of a branch that the view model expanded for this row
     private void OnViewModelRowRevealed(object? sender, int row)
     {
         Dispatcher.UIThread.Post(() => Tree.RowsPresenter?.BringIntoView(row), DispatcherPriority.Loaded);
     }
 
-    // The control has the offset of the previous rows until the next layout
     private void OnViewModelSearchShown(object? sender, bool isResult)
     {
         if (Tree.Scroll is not ScrollViewer scrollViewer)
@@ -169,12 +167,10 @@ internal sealed partial class ExplorerView : UserControl, ITreeView
             return;
         }
 
-        // The extent of the new rows limits the offset
         Tree.UpdateLayout();
         scrollViewer.Offset = new Vector(0, tree.SuspendedOffset.Value);
         tree.SuspendedOffset = null;
 
-        // A search without matches hides the tree, and an invisible control can't receive the focus from the search box
         if (_window?.FocusManager?.GetFocusedElement() is null)
         {
             FocusTree();
@@ -190,7 +186,6 @@ internal sealed partial class ExplorerView : UserControl, ITreeView
         }
     }
 
-    // The row with the focus can move or disappear, and the next key acts on the selected row or on the same place
     private void RestoreFocus()
     {
         var focusedRow = _focusedRow!;
@@ -224,7 +219,6 @@ internal sealed partial class ExplorerView : UserControl, ITreeView
         }
     }
 
-    // A click on a parent at the top of the tree scrolls to its own place, and the clicked control has no row after that
     private void OnTreeTapped(object? sender, TappedEventArgs eventArgs)
     {
         if (eventArgs.Source is Control source && source.FindAncestorOfType<ToggleButton>(includeSelf: true) is null && source.FindAncestorOfType<TreeDataGridRow>(includeSelf: true) is not null && _viewModel!.Tree.SelectedRows is [var row])
@@ -292,7 +286,6 @@ internal sealed partial class ExplorerView : UserControl, ITreeView
         ];
     }
 
-    // The application logs an exception of the clipboard
     private async void Copy(CopyFormat? format)
     {
         await this.CopyAsync(await _viewModel!.CreateCopyTextAsync(format));

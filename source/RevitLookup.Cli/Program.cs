@@ -20,7 +20,6 @@ var consoleEncoding = Console.OutputEncoding;
 
 if (OperatingSystem.IsWindows())
 {
-    // The default code page of a console has no signs for the names of many models
     Console.OutputEncoding = Encoding.UTF8;
 }
 

@@ -53,7 +53,6 @@ internal static partial class EditedMemberExtensions
         public IReadOnlyList<string>? EditedOptions => member switch
         {
             { ReturnType: BooleanType } => BooleanOptions,
-            // A combination of flags has no separate name
             { Options: { } options, Value: not EnumValue } => options,
             { Options: { } options, Value: EnumValue value } when options.Contains(value.Name) => options,
             _ => null
@@ -90,7 +89,6 @@ internal static partial class EditedMemberExtensions
         }
     }
 
-    // The text of an element ends with its ID, for example "Interior - Partition, ID6515"
     private static string? FindElementId(string text)
     {
         return ElementIdPattern.Match(text) is { Success: true } match ? match.Groups["id"].Value : null;

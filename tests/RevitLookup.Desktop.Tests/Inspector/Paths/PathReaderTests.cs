@@ -38,7 +38,6 @@ internal sealed class PathReaderTests
         // Act
         await walk.VisitAsync(async rows =>
         {
-            // Each call of a static method of a unique identifier returns another one
             foreach (var row in rows.Where(row => row is not MemberRow { Key: { DeclaringType: "System.Guid", Kind: MemberKind.Method } }))
             {
                 if (await walk.CopyAsync(CopyFormat.Path, row) is not [var text])

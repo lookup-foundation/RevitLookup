@@ -85,7 +85,6 @@ internal sealed class BuildingLayoutTests(int projectNumber)
         var differences = _document.Elements
             .Where(static element => element.Geometry?.Solid is not null)
             .SelectMany(static element => element.Geometry!.Solid!.Faces.Where(static face => face.Circle is null).Select(face => (element.Title, face.Name, Difference: Math.Abs(GetArea(face) - face.Area))))
-            // The lines of a drawing cut the segments of an arc off a flat end
             .Where(static face => face.Difference > Tolerance && face.Name is not ("Top" or "Bottom"));
 
         // Assert
@@ -163,7 +162,6 @@ internal sealed class BuildingLayoutTests(int projectNumber)
 
         static bool IsSameDirection(XYZ orientation, SpacePoint normal)
         {
-            // The faces of an inclined wall have an inclined normal
             var direction = (normal with { Z = 0 }).Normalize();
 
             return Math.Abs(orientation.X - direction.X) < Tolerance && Math.Abs(orientation.Y - direction.Y) < Tolerance;

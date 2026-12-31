@@ -168,7 +168,6 @@ internal sealed partial class EmulatedWindow : IDisposable
         ((MainViewModel)window.DataContext!).Section = _section;
     }
 
-    // The settings of the window select its theme, and the window has one application with the gallery
     private void ShowTheme()
     {
         var theme = _appearanceService.ActualThemeVariant == ThemeVariant.Dark ? WindowTheme.Dark : WindowTheme.Light;

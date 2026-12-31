@@ -257,7 +257,6 @@ internal sealed class ItemList : IDisposable
     /// </summary>
     public void MarkQuantitiesUnread()
     {
-        // The active requests return the previous units
         _itemReader.Stop();
 
         foreach (var row in Rows)

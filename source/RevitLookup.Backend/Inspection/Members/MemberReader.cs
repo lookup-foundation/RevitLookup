@@ -92,7 +92,6 @@ internal sealed class MemberReader<TDocument>(IRevitObjects<TDocument> revitObje
             var source = registry.Resolve(objectId);
             if (source.Exception is { } exception)
             {
-                // The object doesn't exist, therefore each of its members fails for the same reason
                 members.AddRange(paths?.Select(path => CreateUnknownMember(typeof(object), path[^1].ToString()) with { State = MemberState.Failed, Exception = exception.ToMemberException() }) ?? []);
                 yield return null;
                 continue;
@@ -247,7 +246,6 @@ internal sealed class MemberReader<TDocument>(IRevitObjects<TDocument> revitObje
     {
         var declaration = catalog.Describe(member, type);
 
-        // The value of a disabled member is the exception of its descriptor
         if (member is { State: EngineState.Failed or EngineState.Disabled, Value.RawValue: Exception exception })
         {
             return transactions.IsTransactionRequired(exception)

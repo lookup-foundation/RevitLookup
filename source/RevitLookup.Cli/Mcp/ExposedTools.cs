@@ -78,10 +78,8 @@ internal sealed class ExposedTools : IDisposable
     {
         try
         {
-            // Windows reports the changes of an existing folder
             Directory.CreateDirectory(folder);
 
-            // The window writes a temporary file and gives it the name of the settings
             var watcher = new FileSystemWatcher(folder, McpServerSettings.FileName);
             watcher.Created += OnWatcherFileChanged;
             watcher.Changed += OnWatcherFileChanged;
@@ -93,7 +91,6 @@ internal sealed class ExposedTools : IDisposable
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            // Each call also reads the settings
             return null;
         }
     }

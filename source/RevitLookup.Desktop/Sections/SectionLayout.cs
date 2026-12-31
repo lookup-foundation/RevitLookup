@@ -253,7 +253,7 @@ internal sealed partial class SectionLayout : ContentControl
         if (change.Property == BoundsProperty)
         {
             UpdateIsNarrow();
-            LimitIslands();
+            LimitIslandWidths();
         }
         else if (change.Property == IsRightPaneVisibleProperty)
         {
@@ -308,11 +308,10 @@ internal sealed partial class SectionLayout : ContentControl
         _leftIsland?.SetIsVisible(LeftPane is not null);
         _rightIsland?.SetIsVisible(RightPane is not null && IsRightPaneVisible);
 
-        LimitIslands();
+        LimitIslandWidths();
     }
 
-    // The islands at the sides give their width to the content when the window becomes narrower
-    private void LimitIslands()
+    private void LimitIslandWidths()
     {
         if (_leftIsland is null || _rightIsland is null || _contentColumn is null || Bounds.Width <= 0)
         {
@@ -337,7 +336,6 @@ internal sealed partial class SectionLayout : ContentControl
         }
     }
 
-    // A width with a fraction of a pixel moves the texts of an island back and forth during a resize
     private void ShareWidth(Island left, Island right, double width)
     {
         var share = LayoutHelper.RoundLayoutValue(width * left.ChosenWidth / (left.ChosenWidth + right.ChosenWidth), LayoutHelper.GetLayoutScale(this));

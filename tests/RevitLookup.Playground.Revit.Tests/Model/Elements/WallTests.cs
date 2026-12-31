@@ -108,7 +108,6 @@ internal sealed class WallTests
             var axis = wall.Geometry!.Axis!;
             var direction = (axis.End - axis.Start).Normalize();
             var orientation = GetOrientation(wall);
-            // The exterior side is at the left of the location line, and a flip exchanges the sides
             var sign = ((Wall)wall.Object).Flipped ? -1 : 1;
 
             return Math.Abs(orientation.X + sign * direction.Y) < Tolerance && Math.Abs(orientation.Y - sign * direction.X) < Tolerance;

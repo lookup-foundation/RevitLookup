@@ -26,7 +26,7 @@
             </ui:SettingsGroup.Header>
             <ThemeVariantScope RequestedThemeVariant="{Binding Shape.Choice.Set.Theme}">
                 <ThemeVariantScope.Styles>
-                    <!-- Avalonia 12.2.2: if the theme of a scope has a binding, a DynamicResource of an attribute can return the brush of the light theme when the page opens. A style returns the brush of the scope -->
+                    <!-- Avalonia 12.2.2: a DynamicResource of an attribute can return the brush of the light theme if the theme of the scope has a binding -->
                     <Style Selector="Border.island">
                         <Setter Property="Background" Value="{DynamicResource IslandFillBrush}" />
                     </Style>
@@ -35,7 +35,6 @@
                     </Style>
                 </ThemeVariantScope.Styles>
 
-                <!-- The fill of the group is transparent, and the other theme needs its own island behind it -->
                 <Border Classes="island" CornerRadius="{DynamicResource OverlayCornerRadius}">
                     <Border Classes="group" CornerRadius="{DynamicResource OverlayCornerRadius}">
                         <inspection:GeometryView

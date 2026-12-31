@@ -81,7 +81,6 @@
                 Text="Show" />
             <CheckBox Content="Fields" IsChecked="{Binding Options.HasFields}" />
             <CheckBox Content="Inherited from Object" IsChecked="{Binding Options.HasRootMembers}" />
-            <!-- A method with parameters has no value to compare -->
             <CheckBox
                 Content="Methods with parameters"
                 IsChecked="{Binding Options.HasMethodsWithParameters}"

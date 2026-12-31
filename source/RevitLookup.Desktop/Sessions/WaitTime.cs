@@ -73,7 +73,6 @@ internal sealed partial class WaitTime : ObservableObject, IDisposable
         _synchronizationContext.Post(_ => UpdateStart(), null);
     }
 
-    // A command can open a dialog, and the waiting continues
     private void UpdateStart()
     {
         var isWaiting = _session.State.WaitReason is not null;

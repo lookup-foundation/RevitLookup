@@ -42,7 +42,7 @@ internal sealed class ApplicationDescriptor : Descriptor, IDescriptorConfigurato
         configuration.Extension(nameof(LabelUtils.GetStructuralSectionShapeName)).Register(() => Variants.ForEnum<StructuralSectionShape, string>(LabelUtils.GetStructuralSectionShapeName));
         configuration.Extension(nameof(MacroManager.GetMacroManager)).Register(() => MacroManager.GetMacroManager(_application));
 #if REVIT2026_OR_GREATER
-        // Revit 2026.3 introduced the method. The lambda limits the failure of an earlier update to this extension.
+        // Revit 2026.3 introduced the method, and the lambda limits the failure of an earlier update to this extension
         configuration.Extension(nameof(ModelPathUtils.GetAllCloudRegions)).Register(() => ModelPathUtils.GetAllCloudRegions());
         configuration.Extension(nameof(LabelUtils.GetFailureSeverityName)).Register(() => Variants.ForEnum<FailureSeverity, string>(LabelUtils.GetFailureSeverityName));
 #endif

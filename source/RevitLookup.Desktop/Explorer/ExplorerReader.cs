@@ -128,7 +128,6 @@ internal sealed class ExplorerReader(Section section, WindowDocument document, I
 
         try
         {
-            // The set starts with the objects of the groups
             foreach (var row in rows.OrderBy(row => row.ObjectId is not null))
             {
                 var result = await ReadObjectsAsync(row, cancellationToken);
@@ -248,7 +247,6 @@ internal sealed class ExplorerReader(Section section, WindowDocument document, I
 
         var rows = await SelectRowsAsync(page.Rows, cancellationToken);
 
-        // The running Revit is at the end of the result
         if (rows.Count == 0 && page.TotalCount > PageSize)
         {
             var lastPage = await FindPageAsync(text, page.TotalCount - PageSize, cancellationToken);
@@ -293,7 +291,6 @@ internal sealed class ExplorerReader(Section section, WindowDocument document, I
             }
         }
 
-        // One element that Revit can't read fails the whole request
         var objects = new List<InspectedObject>();
 
         foreach (var objectId in objectIds)
@@ -309,7 +306,6 @@ internal sealed class ExplorerReader(Section section, WindowDocument document, I
         return ReadPageAsync(token => tree.FindAsync(new FindRowsRequest { Text = text, Skip = skip, Take = PageSize }, token), cancellationToken);
     }
 
-    // Revit can respond after the cancellation, and the objects of this response have no owner
     private async Task<TreeRows> ReadPageAsync(Func<CancellationToken, Task<TreeRows>> read, CancellationToken cancellationToken)
     {
         var page = await requests.SendAsync(read, cancellationToken);

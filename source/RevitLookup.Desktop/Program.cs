@@ -40,14 +40,12 @@ internal static class Program
 
         try
         {
-            // The add-in creates the pipe before it starts the window process
             DesktopHost.Start(async cancellationToken => await PipeClient.ConnectAsync(pipeName, TimeSpan.FromSeconds(10), cancellationToken));
 
             return BuildAvaloniaApp().StartWithClassicDesktopLifetime([], ShutdownMode.OnExplicitShutdown);
         }
         catch (Exception exception) when (exception is ConnectionLostException or IOException)
         {
-            // Revit closed during the handshake
             return 0;
         }
         catch (Exception exception)

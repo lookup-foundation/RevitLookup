@@ -240,7 +240,6 @@ internal sealed class ValueEditingTests
         await window.WaitForMembersAsync(cancellationToken);
         var member = window.GetMember("CrossSection");
 
-        // The names open inside the window of a test, and a row at the edge of the list scrolls together with them
         window.Inspector.CurrentStep!.SearchText = member.Name;
         window.Select(member.Name);
 
