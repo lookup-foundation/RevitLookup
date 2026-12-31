@@ -13,6 +13,8 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 
+using Autodesk.Revit.DB.Architecture;
+
 namespace RevitLookup.Playground.Revit.Descriptors;
 
 /// <summary>
@@ -26,7 +28,6 @@ internal static class ElementDescriptors
     public static DescriptorMap Default { get; } = new DescriptorMapBuilder()
         .Add<Element>(static element => Describe(element, members =>
         {
-            members.Member(nameof(Element.GetDependentElements)).Resolve(() => element.GetDependentElements(null));
             members.Member(nameof(Element.GetMaterialArea)).Resolve(() => SampleVariants.Create([.. element.GetMaterialIds(returnPaintMaterials: false)], materialId => element.Document.GetElement(materialId).Name, materialId => element.GetMaterialArea(materialId, usePaintMaterial: false)));
             members.Member("Geometry").Resolve(() => Variants.Values<GeometryElement>(2)
                 .Add(() => element[new Options()], "Active view")
@@ -44,11 +45,9 @@ internal static class ElementDescriptors
         .Add<Wall>(static wall => Describe(wall, members => members.Extension("IsJoinAllowedAtEnd").Register(() => SampleVariants.CreateForEnds(end => WallUtils.IsWallJoinAllowedAtEnd(wall, end))), () => FindStructure(wall)))
         .Add<HostObjAttributes>(static hostType => Describe(hostType, findPreview: hostType.GetCompoundStructure))
         .Add<CompoundStructure>(static structure => new SampleDescriptor { FindPreview = () => structure })
-        .Add<CompoundStructureLayer>(static layer => new SampleDescriptor($"{layer.Function}"))
-        .Add<SpatialElement>(static spatialElement => Describe(spatialElement, findPreview: () => spatialElement.Area > 0 ? spatialElement : null))
-        .Add<BoundarySegment>(static segment => new SampleDescriptor($"ID{segment.ElementId}") { Quantity = (segment.GetCurve().Length, SpecTypeId.Length) })
+        .Add<Room>(static room => Describe(room, findPreview: () => room))
         .Add<Material>(static material => Describe(material, findPreview: () => material.Color))
-        .Add<ViewSheet>(static sheet => Describe(sheet, findPreview: () => sheet.IsPlaceholder ? null : sheet))
+        .Add<ViewSheet>(static sheet => Describe(sheet, findPreview: () => sheet))
         .Add<ElementId>(static elementId => new ElementIdDescriptor(elementId))
         .Add<Category>(static category => new SampleDescriptor(category.Name))
         .Add<Parameter>(static parameter => new SampleDescriptor(parameter.Definition.Name, parameter.IsShared ? $"{parameter.GUID}" : $"{((InternalDefinition)parameter.Definition).BuiltInParameter}"))

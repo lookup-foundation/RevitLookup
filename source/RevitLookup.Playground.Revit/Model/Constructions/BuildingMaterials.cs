@@ -12,8 +12,6 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using System.Collections.Frozen;
-
 namespace RevitLookup.Playground.Revit.Model.Constructions;
 
 /// <summary>
@@ -187,16 +185,4 @@ internal static class BuildingMaterials
         .. RalColors.Take(20).Select(static color => new BuildingMaterial($"Paint, {color.Name}", color.Color)),
         .. RalColors.Skip(20).Select(static color => new BuildingMaterial($"Powder Coat, {color.Name}", color.Color))
     ];
-
-    private static readonly FrozenDictionary<string, BuildingMaterial> MaterialsByName = All.ToFrozenDictionary(static material => material.Name);
-
-    /// <summary>
-    ///     Finds a material by its name.
-    /// </summary>
-    /// <param name="name">The name of the material.</param>
-    /// <returns>The material.</returns>
-    public static BuildingMaterial Get(string name)
-    {
-        return MaterialsByName[name];
-    }
 }

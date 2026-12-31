@@ -12,6 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using Microsoft.Extensions.Hosting;
 using RevitLookup.Backend.Sessions;
 using RevitLookup.Backend.Threading;
 using RevitLookup.Contracts.Sessions;
@@ -22,7 +23,7 @@ namespace RevitLookup.Playground.Revit.Sessions;
 /// <summary>
 ///     Represents the versions, the capabilities, and the state of the emulated Revit.
 /// </summary>
-internal sealed class EmulatedSession : ISession
+internal sealed class EmulatedSession : ISession, IHostedService
 {
     private readonly string _productVersion;
     private readonly EmulatedRevit _revit;
@@ -39,9 +40,6 @@ internal sealed class EmulatedSession : ISession
         _productVersion = productVersion;
         _revit = revit;
         _state = new RevitState(queue, revit.Run(ReadState));
-
-        revit.StateChanged += OnRevitStateChanged;
-        revit.UnitsChanged += (_, document) => UnitsChanged?.Invoke(this, CreateDocument(document));
     }
 
     /// <inheritdoc />
@@ -60,6 +58,24 @@ internal sealed class EmulatedSession : ISession
     {
         add { }
         remove { }
+    }
+
+    /// <inheritdoc />
+    public Task StartAsync(CancellationToken cancellationToken)
+    {
+        _revit.StateChanged += OnRevitStateChanged;
+        _revit.UnitsChanged += OnRevitUnitsChanged;
+
+        return Task.CompletedTask;
+    }
+
+    /// <inheritdoc />
+    public Task StopAsync(CancellationToken cancellationToken)
+    {
+        _revit.StateChanged -= OnRevitStateChanged;
+        _revit.UnitsChanged -= OnRevitUnitsChanged;
+
+        return Task.CompletedTask;
     }
 
     /// <inheritdoc />
@@ -122,6 +138,11 @@ internal sealed class EmulatedSession : ISession
         {
             _state.Update(state);
         }
+    }
+
+    private void OnRevitUnitsChanged(object? sender, SampleDocument document)
+    {
+        UnitsChanged?.Invoke(this, CreateDocument(document));
     }
 
     private SessionState ReadState()

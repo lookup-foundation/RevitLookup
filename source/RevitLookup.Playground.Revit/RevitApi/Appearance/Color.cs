@@ -15,7 +15,7 @@
 namespace Autodesk.Revit.DB;
 
 /// <summary>A color of a material, a category, or a pattern.</summary>
-public class Color : APIObject
+public class Color
 {
     internal readonly byte[]? m_proxy;
 

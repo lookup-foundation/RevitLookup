@@ -23,7 +23,7 @@ namespace RevitLookup.Desktop.Tests.Inspector;
 /// </summary>
 /// <param name="getItems">The function that returns the objects during each request. An element of the sample model represents its object.</param>
 /// <remarks>Each reading of the object returns the current objects.</remarks>
-internal sealed class ItemSource(Func<IEnumerable<object>> getItems) : APIObject, IEnumerable
+internal sealed class ItemSource(Func<IEnumerable<object>> getItems) : IEnumerable
 {
     /// <summary>
     ///     Gets the same objects as the value of a member.

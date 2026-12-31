@@ -4,7 +4,6 @@
         <OutputType>WinExe</OutputType>
         <TargetFramework>net11.0</TargetFramework>
         <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
-        <DefineConstants>$(DefineConstants);REVIT2022_OR_GREATER;REVIT2023_OR_GREATER;REVIT2024_OR_GREATER;REVIT2025_OR_GREATER</DefineConstants>
     </PropertyGroup>
 
     <ItemGroup>
@@ -40,31 +39,11 @@
         <AvaloniaResource Include="..\..\brand\ProductIcon.ico" Link="Assets\ProductIcon.ico"/>
     </ItemGroup>
 
-    <ItemGroup>
-        <Compile Include="..\RevitLookup\Desktop\WindowProcess.cs" LinkBase="Addin"/>
-        <Compile Include="..\RevitLookup\Editing\*.cs" LinkBase="Addin"/>
-        <Compile Include="..\RevitLookup\Inspection\DocumentLinks.cs" LinkBase="Addin"/>
-        <Compile Include="..\RevitLookup\Inspection\RevitDocuments.cs" LinkBase="Addin"/>
-        <Compile Include="..\RevitLookup\Inspection\Elements\*.cs" LinkBase="Addin"/>
-        <Compile Include="..\RevitLookup\Inspection\EntryPoints\*.cs" LinkBase="Addin"/>
-        <Compile Include="..\RevitLookup\Inspection\Members\*.cs" LinkBase="Addin"/>
-        <Compile Include="..\RevitLookup\Inspection\Objects\*.cs" LinkBase="Addin"/>
-        <Compile Include="..\RevitLookup\Inspection\Previews\*.cs" Exclude="..\RevitLookup\Inspection\Previews\RevitImages.cs" LinkBase="Addin"/>
-        <Compile Include="..\RevitLookup\Inspection\Values\*.cs" LinkBase="Addin"/>
-        <Compile Include="..\RevitLookup\Geometry\Rendering\RevitViews.cs" LinkBase="Addin"/>
-        <Compile Include="..\RevitLookup\Scripts\ScriptTransactions.cs" LinkBase="Addin"/>
-        <Compile Include="..\RevitLookup\Selection\*.cs" Exclude="..\RevitLookup\Selection\GeometryReferences.cs" LinkBase="Addin"/>
-        <Compile Include="..\RevitLookup.Descriptors\Previews\*.cs" LinkBase="Addin"/>
-        <Compile Include="..\RevitLookup.Descriptors\IDescriptorAnnotator.cs" LinkBase="Addin"/>
-        <Compile Include="..\RevitLookup.Descriptors\IDescriptorMeasurer.cs" LinkBase="Addin"/>
-    </ItemGroup>
-
     <!-- Global usings -->
     <ItemGroup>
         <Using Include="Autodesk.Revit.DB"/>
         <Using Include="LookupEngine.Abstractions.Configuration"/>
         <Using Include="LookupEngine.Abstractions.Decomposition"/>
-        <Using Include="Nice3point.Revit.Toolkit"/>
     </ItemGroup>
 
     <ItemGroup>

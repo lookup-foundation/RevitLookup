@@ -12,7 +12,6 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using Autodesk.Revit.UI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using RevitLookup.Backend.Editing;
@@ -32,18 +31,10 @@ using RevitLookup.Backend.Selection;
 using RevitLookup.Backend.Threading;
 using RevitLookup.Contracts.Sessions;
 using RevitLookup.Contracts.Tools;
-using RevitLookup.Editing;
-using RevitLookup.Geometry.Rendering;
-using RevitLookup.Inspection;
-using RevitLookup.Inspection.Elements;
-using RevitLookup.Inspection.EntryPoints;
-using RevitLookup.Inspection.Identifiers;
-using RevitLookup.Inspection.Members;
-using RevitLookup.Inspection.Objects;
-using RevitLookup.Inspection.Previews;
-using RevitLookup.Inspection.Values;
 using RevitLookup.Playground.Revit.Descriptors;
+using RevitLookup.Playground.Revit.Editing;
 using RevitLookup.Playground.Revit.Events;
+using RevitLookup.Playground.Revit.Geometry.Rendering;
 using RevitLookup.Playground.Revit.Inspection;
 using RevitLookup.Playground.Revit.Model.Session;
 using RevitLookup.Playground.Revit.Samples;
@@ -51,10 +42,6 @@ using RevitLookup.Playground.Revit.Scripts;
 using RevitLookup.Playground.Revit.Selection;
 using RevitLookup.Playground.Revit.Sessions;
 using RevitLookup.Playground.Revit.Tools;
-using RevitLookup.Scripts;
-using RevitLookup.Selection;
-using RevitLookup.Sessions;
-using RevitLookup.Threading;
 
 namespace RevitLookup.Playground.Revit;
 
@@ -80,44 +67,41 @@ internal static class EmulatedRevitRegistration
         {
             services.AddSingleton(provider => new EmulatedRevit(revitVersion, provider.GetRequiredService<TimeProvider>()));
             services.AddSingleton<SampleSession>(static provider => provider.GetRequiredService<EmulatedRevit>().Session);
+            services.AddSingleton<EmulatedThread>();
+            services.AddSingleton<IRevitThread>(static provider => provider.GetRequiredService<EmulatedThread>());
+
+            services.AddSingleton(provider => ActivatorUtilities.CreateInstance<EmulatedSession>(provider, productVersion));
+            services.AddSingleton<ISession>(static provider => provider.GetRequiredService<EmulatedSession>());
+            services.AddHostedService(static provider => provider.GetRequiredService<EmulatedSession>());
+            services.AddSingleton<EmulatedElements>();
+            services.AddSingleton<IRevitElements<Document>>(static provider => provider.GetRequiredService<EmulatedElements>());
+            services.AddHostedService(static provider => provider.GetRequiredService<EmulatedElements>());
+            services.AddSingleton<EmulatedReferences>();
+            services.AddSingleton<IRevitSelection<Document>>(static provider => provider.GetRequiredService<EmulatedReferences>());
+            services.AddHostedService(static provider => provider.GetRequiredService<EmulatedReferences>());
             services.AddSingleton<EmulatedSelection>();
+            services.AddHostedService(static provider => provider.GetRequiredService<EmulatedSelection>());
             services.AddSingleton<EmulatedEvents>();
             services.AddSingleton<IRevitEventSenders>(static provider => provider.GetRequiredService<EmulatedEvents>());
             services.AddSingleton<IEventCallerFinder>(static provider => provider.GetRequiredService<EmulatedEvents>());
+            services.AddHostedService(static provider => provider.GetRequiredService<EmulatedEvents>());
 
-            services.AddSingleton(static provider => new UIControlledApplication(provider.GetRequiredService<SampleSession>()));
-            services.AddSingleton(static provider => provider.GetRequiredService<UIControlledApplication>().ControlledApplication);
-            services.AddSingleton<RevitThread>();
-            services.AddSingleton<IRevitThread>(static provider => provider.GetRequiredService<RevitThread>());
-            services.AddSingleton<RevitSession>();
-            services.AddSingleton(provider => ActivatorUtilities.CreateInstance<EmulatedSession>(provider, productVersion));
-            services.AddSingleton<ISession>(static provider => provider.GetRequiredService<EmulatedSession>());
-
-            services.AddSingleton<RevitUnits>();
-            services.AddSingleton<IRevitUnits<Document>>(static provider => provider.GetRequiredService<RevitUnits>());
-            services.AddSingleton<IRevitIdentifiers<Document>>(new RevitIdentifiers(revitVersion));
-            services.AddSingleton<RunningRevit>();
-            services.AddSingleton<IRevitRegistries, RevitRegistries>();
+            services.AddSingleton<IRevitUnits<Document>, EmulatedUnits>();
+            services.AddSingleton<IRevitIdentifiers<Document>>(new EmulatedIdentifiers(revitVersion));
+            services.AddSingleton<IRevitRegistries, EmulatedRegistries>();
             services.AddSingleton<RevitEntryPoints<Document>>();
             services.AddSingleton<SampleEntryPoints>();
             services.Replace(ServiceDescriptor.Singleton<IRevitEntryPoints>(static provider => provider.GetRequiredService<SampleEntryPoints>()));
-            services.AddSingleton<DocumentLinks>();
-            services.AddSingleton<IRevitDocuments<Document>, RevitDocuments>();
-            services.AddSingleton<RevitElements>();
-            services.AddSingleton<IRevitElements<Document>>(static provider => provider.GetRequiredService<RevitElements>());
-            services.AddHostedService(static provider => provider.GetRequiredService<RevitElements>());
-            services.AddSingleton<IRevitObjects<Document>, RevitObjects>();
-            services.AddSingleton<IRevitParameters, RevitParameters>();
-            services.AddSingleton<IRevitValues, RevitValues>();
-            services.AddSingleton<IRevitArguments<Document>, RevitArguments>();
-            services.AddSingleton<IRevitPreviews<Document>, RevitPreviews>();
+            services.AddSingleton<IRevitDocuments<Document>, EmulatedDocuments>();
+            services.AddSingleton<IRevitObjects<Document>, EmulatedObjects>();
+            services.AddSingleton<IRevitParameters, EmulatedParameters>();
+            services.AddSingleton<IRevitValues, EmulatedValues>();
+            services.AddSingleton<IRevitArguments<Document>, EmulatedArguments>();
+            services.AddSingleton<IRevitPreviews<Document>, EmulatedPreviews>();
             services.AddSingleton<IRevitActions<Document>, EmulatedActions>();
-            services.AddSingleton<IRevitTransactions<Document>, RevitTransactions>();
+            services.AddSingleton<IRevitTransactions<Document>, EmulatedTransactions>();
             services.AddSingleton(SampleDescriptors.Default);
-            services.AddSingleton<WindowSelection>();
-            services.AddSingleton<IRevitSelection<Document>>(static provider => provider.GetRequiredService<WindowSelection>());
-            services.AddHostedService(static provider => provider.GetRequiredService<WindowSelection>());
-            services.AddSingleton<IRevitViews<Document>, RevitViews>();
+            services.AddSingleton<IRevitViews<Document>, EmulatedViews>();
             services.Replace(ServiceDescriptor.Singleton(static provider => new ObjectComposer<Document>(provider.GetRequiredService<DescriptorMap>(), provider.GetRequiredService<SampleSession>().WaitForMember)));
 
             services.AddSingleton(_ => new RevitFolders(revitVersion));
@@ -125,7 +109,7 @@ internal static class EmulatedRevitRegistration
 
             if (EmulatedSession.GetCapabilities(revitVersion).Contains(RevitCapability.Scripts))
             {
-                services.AddSingleton<IScriptTransactions<Document>, ScriptTransactions>();
+                services.AddSingleton<IScriptTransactions<Document>, EmulatedScriptTransactions>();
                 services.AddScripts<Document>(new ScriptReferences($"{revitVersion}", typeof(EmulatedModel).Assembly));
             }
 

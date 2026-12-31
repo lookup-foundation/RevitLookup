@@ -286,7 +286,12 @@ internal sealed class FakeRevitModel : IRevitDocuments<SampleDocument>, IRevitOb
     /// <inheritdoc />
     public ArgumentKind GetArgumentKind(Type type)
     {
-        return type == typeof(SampleElement) ? ArgumentKind.ElementId : ArgumentKind.Unsupported;
+        return type switch
+        {
+            _ when type == typeof(SampleElement) => ArgumentKind.ElementId,
+            _ when type == typeof(SamplePoint) => ArgumentKind.Vector,
+            _ => ArgumentKind.Unsupported
+        };
     }
 
     /// <inheritdoc />
@@ -298,7 +303,12 @@ internal sealed class FakeRevitModel : IRevitDocuments<SampleDocument>, IRevitOb
     /// <inheritdoc />
     public object? ParseArgument(string text, Type type, SampleDocument? document)
     {
-        return type == typeof(SampleElement) && ArgumentText.ParseId(text) is { } elementId ? document?.Elements.GetValueOrDefault(elementId) : null;
+        return GetArgumentKind(type) switch
+        {
+            ArgumentKind.ElementId when ArgumentText.ParseId(text) is { } elementId => document?.Elements.GetValueOrDefault(elementId),
+            ArgumentKind.Vector when ArgumentText.ParseCoordinates(text) is [var x, var y, var z] => new SamplePoint(x, y, z),
+            _ => null
+        };
     }
 
     /// <inheritdoc />

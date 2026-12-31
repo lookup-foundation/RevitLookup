@@ -533,7 +533,7 @@ If the helper requires the window, write it in [RevitLookup.Desktop.Testing](tes
 A test calls `RunIdle` of the fake Revit thread to run one portion of the requests, and it moves the clock with `FakeTimeProvider`.
 The tests of the identifiers read `RevitAPI.dll` of every supported version from its NuGet package.
 
-The fake Revit and the emulated Revit pass the same tests.
+The fake Revit, the emulated Revit, and a real one pass the same tests.
 Their base classes are in [Contracts](tests/RevitLookup.Testing/Contracts), and a class with the attribute `[InheritsTests]` runs them for one implementation.
 
 `RevitLookup.Tests` checks the logic that only the add-in has, for example the settings of the ribbon.

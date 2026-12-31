@@ -13,7 +13,6 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using System.Windows.Media.Imaging;
-using Autodesk.Revit.DB;
 using Bogus;
 using RevitLookup.Playground.Revit.Model;
 
@@ -52,5 +51,5 @@ public class ObjectSample : ColorSample
     public XYZ Vector { get; }
     public XYZ Point { get; }
     public UV SurfacePoint { get; }
-    public BitmapSource Image { get; } = new BitmapImage(new SampleImage(64, 32));
+    public BitmapImage Image { get; } = new(new SampleImage(64, 32));
 }

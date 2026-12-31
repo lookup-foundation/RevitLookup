@@ -29,11 +29,8 @@ public abstract class Curve : GeometryObject
     }
 
     public double Length => SampleGeometry.ToFeet(m_proxy.Curve.Length);
-    public bool IsBound => true;
-    public bool IsCyclic => m_proxy.Curve.Circle is not null;
     public Reference? Reference => m_proxy.Element is null ? null : new Reference(m_proxy.Element, this);
     public XYZ GetEndPoint(int index) => SampleGeometry.CreatePoint(index == 0 ? m_proxy.Curve.Start : m_proxy.Curve.End);
-    public IList<XYZ> Tessellate() => [.. m_proxy.Curve.Points.Select(SampleGeometry.CreatePoint)];
 
     internal static Curve Create(SpaceCurve curve, SampleElement? element)
     {
@@ -60,7 +57,7 @@ public class Arc : Curve
 }
 
 /// <summary>The curves of a boundary.</summary>
-public class CurveLoop : IEnumerable<Curve>, IDisposable
+public class CurveLoop : IEnumerable<Curve>
 {
     internal readonly IReadOnlyList<SpaceCurve> m_proxy;
 
@@ -73,11 +70,10 @@ public class CurveLoop : IEnumerable<Curve>, IDisposable
     public bool IsOpen() => false;
     public IEnumerator<Curve> GetEnumerator() => m_proxy.Select(static curve => Curve.Create(curve, element: null)).GetEnumerator();
     IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
-    public void Dispose() { }
 }
 
 /// <summary>The place of an element in the model.</summary>
-public class Location : APIObject
+public class Location
 {
     internal readonly SampleElement m_proxy;
 

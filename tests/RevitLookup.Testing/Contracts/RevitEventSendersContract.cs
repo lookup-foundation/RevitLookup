@@ -19,7 +19,7 @@ namespace RevitLookup.Testing.Contracts;
 /// <summary>
 ///     Defines the tests that each implementation of <see cref="IRevitEventSenders" /> passes.
 /// </summary>
-internal abstract class RevitEventSendersContract
+internal abstract class RevitEventSendersContract : RevitContract
 {
     /// <summary>
     ///     Gets the tested senders with one open document.

@@ -71,11 +71,10 @@ internal static partial class ApiIdentifiers
     ///     Returns the label of an identifier.
     /// </summary>
     /// <param name="typeId">The identifier. The version after the name doesn't change the label.</param>
-    /// <returns>The label.</returns>
-    /// <exception cref="Autodesk.Revit.Exceptions.ArgumentException">No class contains the identifier.</exception>
+    /// <returns>The label, or the text of an identifier that no class contains.</returns>
     public static string GetLabel(ForgeTypeId typeId)
     {
-        return TypeLabels.GetValueOrDefault(typeId.TypeId.Split('-')[0]) ?? throw new Autodesk.Revit.Exceptions.ArgumentException("The identifier has no label.");
+        return TypeLabels.GetValueOrDefault(typeId.TypeId.Split('-')[0]) ?? typeId.TypeId;
     }
 
     /// <summary>

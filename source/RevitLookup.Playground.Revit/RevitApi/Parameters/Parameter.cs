@@ -21,7 +21,7 @@ using InvalidOperationException = Autodesk.Revit.Exceptions.InvalidOperationExce
 namespace Autodesk.Revit.DB;
 
 /// <summary>A parameter of an element.</summary>
-public class Parameter : APIObject
+public class Parameter
 {
     internal readonly SampleParameter m_proxy;
 
@@ -34,14 +34,11 @@ public class Parameter : APIObject
     public Element Element => m_proxy.Element?.Object!;
     public Definition Definition => m_proxy.Element is { IsDeleted: true } ? throw new InvalidObjectException() : new InternalDefinition(m_proxy);
     public Guid GUID => m_proxy.Guid ?? throw new InvalidOperationException("This parameter is not a shared parameter.");
-    public bool HasValue => m_proxy.ValueText is not null;
     public bool IsShared => m_proxy.Guid is not null;
     public StorageType StorageType => m_proxy.StorageType;
     public bool IsReadOnly => m_proxy.IsReadOnly;
     public double AsDouble() => m_proxy.Value is SampleQuantity quantity ? quantity.InternalValue : 0;
-    public int AsInteger() => m_proxy.Value is int number ? number : 0;
     public string? AsString() => m_proxy.Value as string;
-    public string? AsValueString() => m_proxy.ValueText;
     public bool Set(string value) => m_proxy.Write(StorageType.String, value);
     public bool Set(int value) => m_proxy.Write(StorageType.Integer, value);
     public bool Set(double value) => m_proxy.Write(StorageType.Double, m_proxy.Value is SampleQuantity quantity ? quantity with { InternalValue = value } : value);
@@ -62,7 +59,7 @@ public class Parameter : APIObject
         }
 
         return m_proxy.Value is SampleQuantity { Kind: var kind }
-               && m_proxy.Element!.Document.Units.TryParse(valueString, ProjectUnits.GetSpec(kind), out var value)
+               && m_proxy.Element!.Document.Units.TryParse(valueString, kind, out var value)
                && Set(value);
     }
 }
@@ -93,7 +90,7 @@ public class InternalDefinition : Definition
 }
 
 /// <summary>The parameters of an element.</summary>
-public class ParameterSet : APIObject, IEnumerable
+public class ParameterSet : IEnumerable
 {
     internal readonly IReadOnlyList<SampleParameter> m_proxy;
 
@@ -104,10 +101,4 @@ public class ParameterSet : APIObject, IEnumerable
 
     public int Size => m_proxy.Count;
     public IEnumerator GetEnumerator() => m_proxy.Select(static parameter => parameter.Object).GetEnumerator();
-}
-
-/// <summary>The parameters of an element with their names.</summary>
-public abstract class ParameterMap : IEnumerable
-{
-    public abstract IEnumerator GetEnumerator();
 }

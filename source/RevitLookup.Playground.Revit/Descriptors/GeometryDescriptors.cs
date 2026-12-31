@@ -12,6 +12,9 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using RevitLookup.Backend.Inspection.Values;
+using RevitLookup.Playground.Revit.Model.Units;
+
 namespace RevitLookup.Playground.Revit.Descriptors;
 
 /// <summary>
@@ -28,14 +31,14 @@ internal static class GeometryDescriptors
         .Add<Reference>(static reference => new SampleDescriptor($"{reference.ElementReferenceType}"))
         .Add<Curve>(static curve => new SampleDescriptor
         {
-            Quantity = curve.IsBound || curve.IsCyclic ? (curve.Length, SpecTypeId.Length) : null,
-            FindPreview = () => curve.IsBound || curve.IsCyclic ? curve : null,
+            Quantity = new SampleQuantity(curve.Length, QuantityKind.Length),
+            FindPreview = () => curve,
             ConfigureMembers = members => members.Member(nameof(Curve.GetEndPoint)).Resolve(() => SampleVariants.CreateForEnds(curve.GetEndPoint))
         })
-        .Add<CurveLoop>(static curveLoop => new SampleCollectionDescriptor(curveLoop) { Quantity = (curveLoop.GetExactLength(), SpecTypeId.Length), FindPreview = () => curveLoop })
-        .Add<Solid>(static solid => new SampleDescriptor { Quantity = (solid.Volume, SpecTypeId.Volume), FindPreview = () => solid })
-        .Add<Face>(static face => new SampleDescriptor { Quantity = (face.Area, SpecTypeId.Area), FindPreview = () => face })
-        .Add<Edge>(static edge => new SampleDescriptor { Quantity = (edge.ApproximateLength, SpecTypeId.Length), FindPreview = () => edge })
+        .Add<CurveLoop>(static curveLoop => new SampleCollectionDescriptor(curveLoop) { Quantity = new SampleQuantity(curveLoop.GetExactLength(), QuantityKind.Length), FindPreview = () => curveLoop })
+        .Add<Solid>(static solid => new SampleDescriptor { Quantity = new SampleQuantity(solid.Volume, QuantityKind.Volume), FindPreview = () => solid })
+        .Add<Face>(static face => new SampleDescriptor { Quantity = new SampleQuantity(face.Area, QuantityKind.Area), FindPreview = () => face })
+        .Add<Edge>(static edge => new SampleDescriptor { Quantity = new SampleQuantity(edge.ApproximateLength, QuantityKind.Length), FindPreview = () => edge })
         .Add<Mesh>(static mesh => new SampleDescriptor { FindPreview = () => mesh })
         .Build();
 }

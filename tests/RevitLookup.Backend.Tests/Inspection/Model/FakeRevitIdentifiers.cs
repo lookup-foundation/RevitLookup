@@ -14,6 +14,7 @@
 
 using Microsoft.Extensions.Time.Testing;
 using RevitLookup.Backend.Inspection.Identifiers;
+using RevitLookup.Contracts.Errors;
 using RevitLookup.Contracts.Tools;
 
 namespace RevitLookup.Backend.Tests.Inspection.Model;
@@ -61,6 +62,6 @@ internal sealed class FakeRevitIdentifiers(FakeTimeProvider timeProvider) : IRev
     /// <inheritdoc />
     public object? FindObject(string path, SampleDocument? document)
     {
-        return Objects.GetValueOrDefault(path);
+        return document is null && path.StartsWith("BuiltIn", StringComparison.Ordinal) ? throw new ContractException(new DocumentClosedError()) : Objects.GetValueOrDefault(path);
     }
 }

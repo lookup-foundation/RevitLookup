@@ -15,7 +15,7 @@
 namespace Autodesk.Revit.DB;
 
 /// <summary>The selection of the geometry of an element.</summary>
-public class Options : APIObject
+public class Options
 {
     internal (ViewDetailLevel DetailLevel, bool ComputeReferences) m_proxy = (ViewDetailLevel.Medium, false);
 

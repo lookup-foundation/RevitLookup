@@ -28,7 +28,6 @@ internal static class SampleDescriptors
     ///     Gets the map of the classes of .NET and of the emulated Revit.
     /// </summary>
     public static DescriptorMap Default { get; } = DescriptorMap.Combine(SystemDescriptors.Default, ElementDescriptors.Default, GeometryDescriptors.Default, ApplicationDescriptors.Default, new DescriptorMapBuilder()
-        .Add<IDisposable>(static _ => new SampleDescriptor())
         .Add<EnumerableSample>(static sample => new SampleCollectionDescriptor(sample, sample.Name))
         .Add<MethodSample>(static sample => new SampleDescriptor
         {

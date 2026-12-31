@@ -14,7 +14,6 @@
 
 using Bogus;
 using RevitLookup.Playground.Revit.Model.Elements.Members;
-using RevitLookup.Playground.Revit.Model.Geometry;
 
 namespace RevitLookup.Playground.Revit.Model.Elements;
 
@@ -178,16 +177,4 @@ internal static class SheetLayout
 /// <param name="Y">The distance from the bottom of the sheet in millimeters.</param>
 /// <param name="Width">The width in millimeters.</param>
 /// <param name="Height">The height in millimeters.</param>
-internal sealed record SheetPlace(SampleElement Sheet, SampleElement View, double X, double Y, double Width, double Height)
-{
-    /// <summary>
-    ///     Creates the limits of the place.
-    /// </summary>
-    /// <returns>The limits in feet.</returns>
-    public Outline CreateOutline()
-    {
-        return new Outline(CreatePoint(X, Y), CreatePoint(X + Width, Y + Height));
-
-        static XYZ CreatePoint(double x, double y) => SampleGeometry.CreatePoint(new SpacePoint(x / 1000, y / 1000, 0));
-    }
-}
+internal sealed record SheetPlace(SampleElement Sheet, SampleElement View, double X, double Y, double Width, double Height);

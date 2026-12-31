@@ -16,8 +16,10 @@ using System.Collections.Frozen;
 using Autodesk.Revit.ApplicationServices;
 using Autodesk.Revit.DB.Events;
 using Autodesk.Revit.UI;
+using Microsoft.Extensions.Hosting;
 using RevitLookup.Backend.Events;
 using RevitLookup.Playground.Revit.Model.Elements;
+using RevitLookup.Playground.Revit.Model.Session;
 using RevitLookup.Playground.Revit.Sessions;
 
 namespace RevitLookup.Playground.Revit.Events;
@@ -25,7 +27,7 @@ namespace RevitLookup.Playground.Revit.Events;
 /// <summary>
 ///     Raises the events of the emulated Revit.
 /// </summary>
-internal sealed class EmulatedEvents : IRevitEventSenders, IEventCallerFinder
+internal sealed class EmulatedEvents : IRevitEventSenders, IEventCallerFinder, IHostedService
 {
     private const string DocumentClosed = "Autodesk.Revit.ApplicationServices.Application.DocumentClosed";
     private const string DocumentOpened = "Autodesk.Revit.ApplicationServices.Application.DocumentOpened";
@@ -59,13 +61,6 @@ internal sealed class EmulatedEvents : IRevitEventSenders, IEventCallerFinder
         _revit = revit;
         Events = [.. SenderTypes.SelectMany(RevitEvent.GetEvents).Where(revitEvent => FirstVersions.GetValueOrDefault(revitEvent.Name) <= revit.Session.RevitVersion)];
         ArgumentTypes = new OrderedDictionary<string, Type>(Events.Select(static revitEvent => KeyValuePair.Create(revitEvent.Name, revitEvent.Declaration.EventHandlerType!.GenericTypeArguments[0])));
-
-        revit.StateChanged += (_, _) => Changed?.Invoke(this, EventArgs.Empty);
-        revit.Session.DocumentOpened += (_, _) => Raise(new EmulatedEvent(DocumentOpened));
-        revit.Session.DocumentClosed += (_, _) => Raise(new EmulatedEvent(DocumentClosed) { Values = static memberName => memberName is "DocumentId" ? 1 : null });
-        revit.Session.FailuresProcessing += OnSessionFailuresProcessing;
-        revit.Session.TransactionCommitted += (_, transaction) => Raise(EmulatedEvent.CreateDocumentChanged(transaction));
-        revit.Session.SelectionChanged += OnSessionSelectionChanged;
     }
 
     /// <inheritdoc />
@@ -86,6 +81,32 @@ internal sealed class EmulatedEvents : IRevitEventSenders, IEventCallerFinder
     ///     Gets the names of the events that the clients receive.
     /// </summary>
     public IReadOnlySet<string> SubscribedNames => _revit.Run(() => ArgumentTypes.Keys.Where(name => FindHandlers(name).Handlers?.GetInvocationList().Any(static handler => handler.Target is EventSubscription) is true).ToFrozenSet());
+
+    /// <inheritdoc />
+    public Task StartAsync(CancellationToken cancellationToken)
+    {
+        _revit.StateChanged += OnRevitStateChanged;
+        _revit.Session.DocumentOpened += OnSessionDocumentOpened;
+        _revit.Session.DocumentClosed += OnSessionDocumentClosed;
+        _revit.Session.FailuresProcessing += OnSessionFailuresProcessing;
+        _revit.Session.TransactionCommitted += OnSessionTransactionCommitted;
+        _revit.Session.SelectionChanged += OnSessionSelectionChanged;
+
+        return Task.CompletedTask;
+    }
+
+    /// <inheritdoc />
+    public Task StopAsync(CancellationToken cancellationToken)
+    {
+        _revit.StateChanged -= OnRevitStateChanged;
+        _revit.Session.DocumentOpened -= OnSessionDocumentOpened;
+        _revit.Session.DocumentClosed -= OnSessionDocumentClosed;
+        _revit.Session.FailuresProcessing -= OnSessionFailuresProcessing;
+        _revit.Session.TransactionCommitted -= OnSessionTransactionCommitted;
+        _revit.Session.SelectionChanged -= OnSessionSelectionChanged;
+
+        return Task.CompletedTask;
+    }
 
     /// <inheritdoc />
     public string? FindCaller()
@@ -149,12 +170,32 @@ internal sealed class EmulatedEvents : IRevitEventSenders, IEventCallerFinder
         };
     }
 
-    private void OnSessionFailuresProcessing(object? sender, TransactionFailures failures)
+    private void OnRevitStateChanged(object? sender, EventArgs eventArgs)
+    {
+        Changed?.Invoke(this, EventArgs.Empty);
+    }
+
+    private void OnSessionDocumentOpened(object? sender, EventArgs eventArgs)
+    {
+        Raise(new EmulatedEvent(DocumentOpened));
+    }
+
+    private void OnSessionDocumentClosed(object? sender, EventArgs eventArgs)
+    {
+        Raise(new EmulatedEvent(DocumentClosed) { Values = static memberName => memberName is "DocumentId" ? 1 : null });
+    }
+
+    private void OnSessionTransactionCommitted(object? sender, ModelTransaction transaction)
+    {
+        Raise(EmulatedEvent.CreateDocumentChanged(transaction));
+    }
+
+    private void OnSessionFailuresProcessing(object? sender, SampleTransaction transaction)
     {
         Raise(new EmulatedEvent(FailuresProcessing)
         {
-            CalledFrom = failures.Transaction.CalledFrom,
-            Values = memberName => memberName is "GetFailuresAccessor" ? new FailuresAccessor(failures) : null
+            CalledFrom = transaction.CalledFrom,
+            Values = memberName => memberName is "GetFailuresAccessor" ? new FailuresAccessor(transaction) : null
         });
     }
 

@@ -15,10 +15,9 @@
 using Autodesk.Revit.DB;
 using Microsoft.Extensions.Logging.Abstractions;
 using RevitLookup.Backend.Geometry;
-using RevitLookup.Geometry.Rendering;
 using RevitLookup.Playground.Revit;
+using RevitLookup.Playground.Revit.Geometry.Rendering;
 using RevitLookup.Playground.Revit.Model.Elements;
-using RevitLookup.Sessions;
 using RevitLookup.Testing.Contracts;
 
 namespace RevitLookup.Playground.Tests.Revit.Geometry;
@@ -31,7 +30,7 @@ internal sealed class EmulatedViewsTests : RevitViewsContract<Document>, IDispos
     public EmulatedViewsTests()
     {
         var document = _addin.Revit.Session.ActiveDocument!;
-        Views = new RevitViews(new RevitSession(_addin.Revit.Session));
+        Views = new EmulatedViews(_addin.Revit.Session);
         Documents = (document.Object, document.GetLinkedDocument(document.GetElements("RVT Links")[0]).Object);
     }
 

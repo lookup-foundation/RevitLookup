@@ -12,7 +12,6 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using System.Collections.ObjectModel;
 using Autodesk.Windows;
 
 namespace RevitLookup.Playground.Revit.Model.Session;
@@ -22,8 +21,6 @@ namespace RevitLookup.Playground.Revit.Model.Session;
 /// </summary>
 internal static class SampleRibbon
 {
-    private const int LargeButtonCount = 3;
-
     private static readonly TabContent[] Content =
     [
         new("Architecture", [new("Build", ["Wall", "Door", "Window", "Component", "Column", "Roof", "Ceiling", "Floor", "Curtain System", "Curtain Grid", "Mullion"]), new("Circulation", ["Railing", "Ramp", "Stair"]), new("Model", ["Model Text", "Model Line", "Model Group"]), new("Room & Area", ["Room", "Room Separator", "Tag Room", "Area", "Area Boundary", "Tag Area"]), new("Opening", ["By Face", "Shaft", "Wall", "Vertical", "Dormer"]), new("Datum", ["Level", "Grid"]), new("Work Plane", ["Set", "Show", "Ref Plane", "Viewer"])]),
@@ -42,9 +39,9 @@ internal static class SampleRibbon
     ///     Creates the tabs with their panels and buttons.
     /// </summary>
     /// <returns>The tabs.</returns>
-    public static ReadOnlyCollection<RibbonTab> CreateTabs()
+    public static IReadOnlyList<RibbonTab> CreateTabs()
     {
-        return [.. Content.Select(static tab => new RibbonTab(tab.Title, [.. tab.Panels.Select(static panel => new RibbonPanel(new RibbonPanelSource(panel.Title, CreateItems(panel.Buttons))))]))];
+        return [.. Content.Select(static tab => new RibbonTab(tab.Title, [.. tab.Panels.Select(static panel => new RibbonPanel(new RibbonPanelSource(panel.Title, [.. panel.Buttons.Select(static title => new RibbonButton(title))])))]))];
     }
 
     /// <summary>
@@ -55,14 +52,6 @@ internal static class SampleRibbon
     public static string CreateIdentifier(string title)
     {
         return $"ID_{title.ToUpperInvariant().Replace(' ', '_')}";
-    }
-
-    private static RibbonItem[] CreateItems(IReadOnlyList<string> buttons)
-    {
-        var largeButtons = buttons.Take(LargeButtonCount).Select(static title => new RibbonButton(title, isLarge: true));
-        var smallButtons = buttons.Skip(LargeButtonCount).Select(static RibbonItem (title) => new RibbonButton(title, isLarge: false)).ToArray();
-
-        return smallButtons.Length == 0 ? [.. largeButtons] : [.. largeButtons, new RibbonSeparator(), new RibbonRowPanel(smallButtons)];
     }
 
     private sealed record TabContent(string Title, IReadOnlyList<PanelContent> Panels);

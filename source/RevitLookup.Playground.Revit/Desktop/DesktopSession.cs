@@ -13,8 +13,8 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using Microsoft.Extensions.Logging;
+using RevitLookup.Backend.Desktop;
 using RevitLookup.Contracts;
-using RevitLookup.Desktop;
 using RevitLookup.Ipc.Desktop;
 using RevitLookup.Playground.Revit.Model.Elements;
 using RevitLookup.Playground.Revit.Model.Session;
@@ -191,6 +191,25 @@ internal sealed class DesktopSession : IDisposable
             _windowSettings.FollowTheme();
 
             return addin!.CreateWindowContracts();
+        }
+    }
+
+    /// <summary>
+    ///     Represents the window process that a launcher starts.
+    /// </summary>
+    /// <param name="launcher">The launcher that starts the process and observes its connection.</param>
+    private sealed class WindowProcess(DesktopLauncher launcher) : IWindowProcess
+    {
+        /// <inheritdoc />
+        public Task<bool> StartAsync(CancellationToken cancellationToken)
+        {
+            return launcher.StartAsync(isRequestedByPerson: true, cancellationToken);
+        }
+
+        /// <inheritdoc />
+        public void AllowForeground()
+        {
+            launcher.AllowForeground();
         }
     }
 }

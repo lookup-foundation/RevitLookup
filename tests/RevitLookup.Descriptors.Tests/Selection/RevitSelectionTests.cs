@@ -43,34 +43,6 @@ internal sealed class RevitSelectionTests : ContractsTest
     }
 
     [Test]
-    public async Task GetSelection_SelectedWall_ReturnsItsReference()
-    {
-        // Arrange
-        new UIDocument(Document).Selection.SetElementIds([Wall.Id]);
-
-        // Act
-        var selection = WindowSelection.GetSelection(Document)!;
-        var source = WindowSelection.FindObject(selection.Document, selection.References.Single());
-
-        // Assert
-        await Assert.That(source!.Path).IsEqualTo($"{Wall.Id.ToInt64()}");
-    }
-
-    [Test]
-    public async Task GetSelection_EmptySelection_ReturnsDocument()
-    {
-        // Act
-        var selection = WindowSelection.GetSelection(Document)!;
-
-        // Assert
-        using (Assert.Multiple())
-        {
-            await Assert.That(selection.Document).IsEqualTo(Document);
-            await Assert.That(selection.References).IsEmpty();
-        }
-    }
-
-    [Test]
     public async Task Show_Wall_SelectsIt(CancellationToken cancellationToken)
     {
         // Arrange

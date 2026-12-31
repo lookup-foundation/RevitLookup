@@ -17,6 +17,12 @@
     </ItemGroup>
 
     <ItemGroup>
+        <Compile Include="..\RevitLookup.Testing\Contracts\*.cs" Exclude="..\RevitLookup.Testing\Contracts\RevitContract.cs" LinkBase="Contracts"/>
+        <Compile Remove="..\RevitLookup.Testing\Contracts\ScriptTransactionsContract.cs" Condition="'$(RevitVersion)' &lt; '2025'"/>
+        <Using Include="RevitLookup.Descriptors.Tests"/>
+    </ItemGroup>
+
+    <ItemGroup>
         <ProjectReference Include="..\..\source\RevitLookup\RevitLookup.csproj"/>
         <ProjectReference Include="..\..\source\RevitLookup.Descriptors\RevitLookup.Descriptors.csproj"/>
     </ItemGroup>

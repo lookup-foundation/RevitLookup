@@ -18,25 +18,10 @@ using RevitLookup.Playground.Revit.Model.Geometry;
 namespace RevitLookup.Playground.Revit.Model.Elements.Members;
 
 /// <summary>
-///     Creates the values of a plan, a sheet, and a schedule.
+///     Finds the level and the elevation of a view.
 /// </summary>
 internal static class ViewValues
 {
-    /// <summary>
-    ///     The scales of the plans.
-    /// </summary>
-    private static readonly int[] Scales = [50, 100, 200];
-
-    /// <summary>
-    ///     Selects the scale of a view.
-    /// </summary>
-    /// <param name="view">The view.</param>
-    /// <returns>The number of the units of the building in one unit of the paper.</returns>
-    public static int GetScale(SampleElement view)
-    {
-        return IsPlan(view) ? view.CreateRandom("Scale").WeightedRandom(Scales, [0.25f, 0.6f, 0.15f]) : 1;
-    }
-
     /// <summary>
     ///     Finds the level of a view.
     /// </summary>
@@ -55,43 +40,6 @@ internal static class ViewValues
     public static double GetElevation(SampleElement view)
     {
         return IsPlan(view) ? SampleGeometry.ToFeet(GetLevel(view).ElevationMeters) : 0;
-    }
-
-    /// <summary>
-    ///     Creates the box around the building and its wing with a margin for the dimensions.
-    /// </summary>
-    /// <param name="plan">The plan.</param>
-    /// <returns>The box.</returns>
-    public static ElementBox CreateCropBox(SampleElement plan)
-    {
-        var random = plan.CreateRandom("CropBox");
-        var elevation = GetLevel(plan).ElevationMeters;
-        var wing = BuildingPart.Wing;
-        var east = wing.Motion.Apply(new PlanPoint(wing.Width, 0)).X;
-        var north = Math.Max(BuildingLayout.Depth, wing.Motion.Apply(new PlanPoint(wing.Width, wing.Depth)).Y);
-        var minimum = new SpacePoint(-random.Length(2, 6), -random.Length(2, 6), elevation);
-        var maximum = new SpacePoint(east + random.Length(2, 6), north + random.Length(2, 6), elevation + BuildingLayout.StoreyHeight);
-
-        return new ElementBox(minimum, maximum);
-    }
-
-    /// <summary>
-    ///     Returns the size of a view on paper.
-    /// </summary>
-    /// <param name="view">The view.</param>
-    /// <returns>The width and the height in feet, or 0 for a schedule.</returns>
-    public static (double Width, double Height) GetPaperSize(SampleElement view)
-    {
-        if (view.Category.Identifier is BuiltInCategory.OST_Sheets)
-        {
-            var format = SheetLayout.GetFormat(view);
-
-            return (SampleGeometry.ToFeet(format.Width / 1000), SampleGeometry.ToFeet(format.Height / 1000));
-        }
-
-        var size = IsPlan(view) ? CreateCropBox(view).Size : default;
-
-        return (SampleGeometry.ToFeet(size.X / GetScale(view)), SampleGeometry.ToFeet(size.Y / GetScale(view)));
     }
 
     private static bool IsPlan(SampleElement view)

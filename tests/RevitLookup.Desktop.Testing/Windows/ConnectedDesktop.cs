@@ -34,8 +34,8 @@ using RevitLookup.Desktop.Settings.Mcp.Clients;
 using RevitLookup.Desktop.Testing.Requests;
 using RevitLookup.Desktop.Windows;
 using RevitLookup.Desktop.Windows.Placement;
-using RevitLookup.Editing;
 using RevitLookup.Playground.Revit;
+using RevitLookup.Playground.Revit.Editing;
 using RevitLookup.Playground.Revit.Model.Elements;
 using RevitLookup.Playground.Revit.Model.Session;
 using RevitLookup.Playground.Revit.Model.Units;
@@ -387,7 +387,7 @@ internal sealed class ConnectedDesktop : IDisposable
     /// <param name="value">The value.</param>
     public void Change(SampleElement element, string memberName, object value)
     {
-        Addin.Revit.Run(() => new RevitTransactions().RunInTransaction(element.Document.Object, "Modify element attributes", () =>
+        Addin.Revit.Run(() => new EmulatedTransactions().RunInTransaction(element.Document.Object, "Modify element attributes", () =>
         {
             element.Set(value, memberName);
 

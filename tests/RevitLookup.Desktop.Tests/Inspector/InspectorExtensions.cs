@@ -91,11 +91,8 @@ internal static class InspectorExtensions
         /// <returns>The container of the row.</returns>
         public ListBoxItem FindListRow(string name)
         {
-            if (window.VisibleRows.All(row => row.Name != name))
-            {
-                window.RowList.ScrollIntoView(window.Inspector.CurrentStep!.Rows.First(row => row.Name == name));
-                ConnectedDesktop.Settle();
-            }
+            window.RowList.ScrollIntoView(window.Inspector.CurrentStep!.Rows.First(row => row.Name == name));
+            ConnectedDesktop.Settle();
 
             return window.RowList.FindVisible<ListBoxItem>().First(item => item.Content is InspectorRow row && row.Name == name);
         }

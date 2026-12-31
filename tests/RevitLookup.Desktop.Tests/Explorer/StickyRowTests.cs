@@ -105,7 +105,7 @@ internal sealed class StickyRowTests
         var document = category.Parent!;
         await desktop.RequestWindowAsync(cancellationToken, desktop.Addin.Revit.Session.ActiveDocument!);
         await window.WaitForObjectAsync(cancellationToken);
-        window.Select("Settings");
+        window.Select("GetUnits()");
         window.Press(PhysicalKey.Enter);
         await window.WaitForObjectAsync(cancellationToken);
         await window.ScrollToAsync(category.Children[DistantIndex], cancellationToken);

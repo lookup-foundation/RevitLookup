@@ -21,7 +21,7 @@ namespace RevitLookup.Testing.Contracts;
 ///     Defines the tests that each implementation of <see cref="IRevitViews{TDocument}" /> passes.
 /// </summary>
 /// <typeparam name="TDocument">The type of a document.</typeparam>
-internal abstract class RevitViewsContract<TDocument> where TDocument : class
+internal abstract class RevitViewsContract<TDocument> : RevitContract where TDocument : class
 {
     /// <summary>
     ///     Gets the tested views.
@@ -34,7 +34,7 @@ internal abstract class RevitViewsContract<TDocument> where TDocument : class
     protected abstract (TDocument Active, TDocument Linked) Documents { get; }
 
     /// <summary>
-    ///     Gets the number of the shapes in the views of the active document.
+    ///     Gets the number of the shapes that the views of the active document show.
     /// </summary>
     protected abstract int ShapeCount { get; }
 
@@ -45,8 +45,8 @@ internal abstract class RevitViewsContract<TDocument> where TDocument : class
         var (active, linked) = Run(() => (Views.FindViewDocument(Documents.Active), Views.FindViewDocument(Documents.Linked)));
 
         // Assert
-        await Assert.That(active).IsSameReferenceAs(Documents.Active);
-        await Assert.That(linked).IsSameReferenceAs(Documents.Active);
+        await Assert.That(active).IsEqualTo(Documents.Active);
+        await Assert.That(linked).IsEqualTo(Documents.Active);
     }
 
     [Test]
@@ -67,16 +67,5 @@ internal abstract class RevitViewsContract<TDocument> where TDocument : class
         // Assert
         await Assert.That(countBefore).IsEqualTo(1);
         await Assert.That(countAfter).IsEqualTo(0);
-    }
-
-    /// <summary>
-    ///     Calls the interface on the thread of the implementation.
-    /// </summary>
-    /// <typeparam name="TResult">The type of the result.</typeparam>
-    /// <param name="call">The function with the calls.</param>
-    /// <returns>The result of the function.</returns>
-    protected virtual TResult Run<TResult>(Func<TResult> call)
-    {
-        return call();
     }
 }

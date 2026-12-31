@@ -26,6 +26,16 @@ internal static class SampleGeometry
     /// </summary>
     public const double Tolerance = 1e-9;
 
+    /// <summary>
+    ///     The length in feet of the shortest curve that Revit creates.
+    /// </summary>
+    public const double ShortCurveTolerance = 0.00256026455729167;
+
+    /// <summary>
+    ///     The distance in feet between two points that Revit reads as one.
+    /// </summary>
+    public const double VertexTolerance = 0.0005233832795;
+
     private const int CoordinateDigits = 10;
     private const double MillimetersInMeter = 1000;
 

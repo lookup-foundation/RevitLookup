@@ -17,7 +17,6 @@ using LookupEngine.Abstractions.Decomposition;
 using RevitLookup.Backend.Inspection.Values;
 using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Descriptors;
-using RevitLookup.Descriptors.Appearance;
 using DrawingColor = System.Drawing.Color;
 using MediaColor = System.Windows.Media.Color;
 using SolidColorBrush = System.Windows.Media.SolidColorBrush;
@@ -91,7 +90,7 @@ internal sealed class RevitValues : IRevitValues
 
     private static ColorValue ConvertColor(DrawingColor color)
     {
-        var hex = ColorFormatter.ToHexCode(color);
+        var hex = ValueText.FormatColor(color);
 
         return new ColorValue { Hex = hex, Text = hex };
     }

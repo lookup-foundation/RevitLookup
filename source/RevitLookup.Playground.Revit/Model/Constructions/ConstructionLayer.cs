@@ -28,9 +28,4 @@ internal sealed record ConstructionLayer(string Function, string Material, doubl
     public const string ExteriorFinish = "Finish1";
     public const string InteriorFinish = "Finish2";
     public const string Membrane = "Membrane";
-
-    /// <summary>
-    ///     Gets the color of the material.
-    /// </summary>
-    public string Color => BuildingMaterials.Get(Material).Color;
 }

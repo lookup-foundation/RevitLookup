@@ -16,12 +16,14 @@ using Microsoft.Extensions.DependencyInjection;
 using RevitLookup.Backend.Editing;
 using RevitLookup.Backend.Inspection;
 using RevitLookup.Backend.Inspection.Elements;
+using RevitLookup.Backend.Inspection.Identifiers;
 using RevitLookup.Backend.Inspection.Members;
 using RevitLookup.Backend.Inspection.Objects;
 using RevitLookup.Backend.Inspection.Paths;
-using RevitLookup.Contracts.Inspection;
+using RevitLookup.Contracts.Errors;
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Contracts.Inspection.Values;
+using UnitSystem = RevitLookup.Contracts.Inspection.UnitSystem;
 
 namespace RevitLookup.Testing.Contracts;
 
@@ -29,10 +31,11 @@ namespace RevitLookup.Testing.Contracts;
 ///     Defines the tests that the implementations of the documents, the objects, the parameters, the arguments, and the transactions of one Revit pass.
 /// </summary>
 /// <typeparam name="TDocument">The type of a document.</typeparam>
-internal abstract class RevitModelContract<TDocument> where TDocument : class
+internal abstract class RevitModelContract<TDocument> : RevitContract where TDocument : class
 {
     private const string UnknownDocumentId = "d:999";
     private const long UnknownElementId = 999_999_999;
+    private const string CategoryPath = "BuiltInCategory.OST_Walls";
 
     /// <summary>
     ///     Gets the services with the tested implementations.
@@ -58,6 +61,7 @@ internal abstract class RevitModelContract<TDocument> where TDocument : class
     private IRevitDocuments<TDocument> Documents => Services.GetRequiredService<IRevitDocuments<TDocument>>();
     private ObjectPaths<TDocument> Paths => Services.GetRequiredService<ObjectPaths<TDocument>>();
     private IRevitObjects<TDocument> Objects => Services.GetRequiredService<IRevitObjects<TDocument>>();
+    private IRevitIdentifiers<TDocument> Identifiers => Services.GetRequiredService<IRevitIdentifiers<TDocument>>();
     private IRevitElements<TDocument> Elements => Services.GetRequiredService<IRevitElements<TDocument>>();
     private ElementParameters<TDocument> Parameters => Services.GetRequiredService<ElementParameters<TDocument>>();
     private IRevitArguments<TDocument> Arguments => Services.GetRequiredService<IRevitArguments<TDocument>>();
@@ -159,13 +163,29 @@ internal abstract class RevitModelContract<TDocument> where TDocument : class
     }
 
     [Test]
+    public async Task FindObject_IdentifierWithoutDocument_RejectsOnlyObjectOfDocument()
+    {
+        // Act
+        var (category, unit, unknownObject) = Run(() => (Identifiers.FindObject(CategoryPath, Document), Identifiers.FindObject("UnitTypeId.Millimeters", document: null), Identifiers.FindObject("UnitTypeId.Missing", Document)));
+        var act = () => Run(() => Identifiers.FindObject(CategoryPath, document: null));
+
+        // Assert
+        await Assert.That(category).IsNotNull();
+        await Assert.That(unit).IsNotNull();
+        await Assert.That(unknownObject).IsNull();
+        var exception = await Assert.That(act).Throws<ContractException>();
+        await Assert.That(exception!.Error).IsEqualTo(new DocumentClosedError());
+    }
+
+    [Test]
     public async Task GetIdentity_SameAndAnotherElement_DistinguishesThem()
     {
         // Act
         var (first, again, second) = Run(() => (GetIdentity(Element), GetIdentity(Element), GetIdentity(Elements.FindElement(Document, ElementIds.Second)!)));
 
         // Assert
-        await Assert.That(again).IsNotNull().And.IsEqualTo(first);
+        await Assert.That(first).IsNotEmpty();
+        await Assert.That(again).IsEqualTo(first);
         await Assert.That(second).IsNotEqualTo(first);
     }
 
@@ -265,24 +285,13 @@ internal abstract class RevitModelContract<TDocument> where TDocument : class
     }
 
     /// <summary>
-    ///     Calls the implementations as Revit does.
-    /// </summary>
-    /// <typeparam name="TResult">The type of the result.</typeparam>
-    /// <param name="call">The call.</param>
-    /// <returns>The result of the call.</returns>
-    protected virtual TResult Run<TResult>(Func<TResult> call)
-    {
-        return call.Invoke();
-    }
-
-    /// <summary>
     ///     Closes the document.
     /// </summary>
     protected abstract void Close();
 
-    private string? GetIdentity(object value)
+    private string GetIdentity(object value)
     {
-        return Paths.GetIdentity(value, Objects.GetDocument(value));
+        return Paths.GetIdentity(value, Objects.GetDocument(value))!;
     }
 
     private string ReadMark()

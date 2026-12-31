@@ -12,9 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using RevitLookup.Playground.Revit.Model.Constructions;
 using RevitLookup.Playground.Revit.Model.Elements;
-using RevitLookup.Playground.Revit.Model.Geometry;
 using ArgumentException = Autodesk.Revit.Exceptions.ArgumentException;
 
 namespace Autodesk.Revit.DB;
@@ -47,40 +45,21 @@ public abstract class HostObjAttributes : ElementType
 }
 
 /// <summary>The layers of a wall or a floor.</summary>
-public class CompoundStructure : IDisposable
+public class CompoundStructure
 {
-    internal readonly (SampleElement Type, CompoundStructureLayer[] Layers) m_proxy;
+    internal readonly SampleElement m_proxy;
 
-    private CompoundStructure(SampleElement elementType, CompoundStructureLayer[] layers)
+    private CompoundStructure(SampleElement elementType)
     {
-        m_proxy = (elementType, layers);
+        m_proxy = elementType;
     }
 
-    public int LayerCount => m_proxy.Layers.Length;
-    public IList<CompoundStructureLayer> GetLayers() => m_proxy.Layers;
-    public void Dispose() { }
+    public int LayerCount => WallStructure.GetLayers(m_proxy.Name).Count;
 
     internal static CompoundStructure? Create(SampleElement elementType)
     {
-        var layers = WallStructure.GetLayers(elementType.Name);
-        return layers.Count == 0 ? null : new CompoundStructure(elementType, [.. layers.Select((layer, index) => new CompoundStructureLayer(elementType.Document, layer, index))]);
+        return WallStructure.GetLayers(elementType.Name).Count == 0 ? null : new CompoundStructure(elementType);
     }
-}
-
-/// <summary>A layer of a wall or a floor.</summary>
-public class CompoundStructureLayer : IDisposable
-{
-    internal readonly (SampleDocument Document, ConstructionLayer Layer, int Index) m_proxy;
-
-    internal CompoundStructureLayer(SampleDocument document, ConstructionLayer layer, int index)
-    {
-        m_proxy = (document, layer, index);
-    }
-
-    public double Width => SampleGeometry.ToFeet(m_proxy.Layer.WidthMillimeters / 1000);
-    public MaterialFunctionAssignment Function => Enum.Parse<MaterialFunctionAssignment>(m_proxy.Layer.Function);
-    public ElementId MaterialId => m_proxy.Document.FindMaterial(m_proxy.Layer.Material).ObjectId;
-    public void Dispose() { }
 }
 
 /// <summary>A floor.</summary>

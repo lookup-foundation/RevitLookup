@@ -21,7 +21,7 @@ namespace RevitLookup.Testing.Contracts;
 ///     Defines the tests that each implementation of <see cref="IScriptTransactions{TDocument}" /> passes.
 /// </summary>
 /// <typeparam name="TDocument">The type of a document.</typeparam>
-internal abstract class ScriptTransactionsContract<TDocument> where TDocument : class
+internal abstract class ScriptTransactionsContract<TDocument> : RevitContract where TDocument : class
 {
     /// <summary>
     ///     Gets the tested transaction groups.
@@ -125,15 +125,4 @@ internal abstract class ScriptTransactionsContract<TDocument> where TDocument : 
     /// </summary>
     /// <returns>The object that ends the transaction.</returns>
     protected abstract IDisposable OpenTransaction();
-
-    /// <summary>
-    ///     Calls the interface on the thread of the implementation.
-    /// </summary>
-    /// <typeparam name="TResult">The type of the result.</typeparam>
-    /// <param name="call">The function with the calls.</param>
-    /// <returns>The result of the function.</returns>
-    protected virtual TResult Run<TResult>(Func<TResult> call)
-    {
-        return call();
-    }
 }

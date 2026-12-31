@@ -15,7 +15,6 @@
 using System.Collections;
 using System.Reflection;
 using Autodesk.Revit.DB;
-using Nice3point.Revit.Toolkit;
 using RevitLookup.Playground.Revit.Model.Elements;
 using RevitLookup.Playground.Revit.Model.Session;
 
@@ -46,13 +45,11 @@ internal sealed class ElementValuesTests
                 .SelectMany(category => document.GetElements(category.Name).Take(elementsInCategory).Concat(document.GetElementTypes(category.Name).Take(elementsInCategory)))
                 .SelectMany(element => element.Object.GetType().GetProperties()
                     .Where(static property => property.GetIndexParameters().Length == 0)
-                    .Select(property => ($"{element.Id}.{property.Name}", (Func<string>)(() => ReadText(session, element.Object, property)))));
+                    .Select(property => ($"{element.Id}.{property.Name}", (Func<string>)(() => ReadText(element.Object, property)))));
         }
 
-        static string ReadText(SampleSession session, Element element, PropertyInfo property)
+        static string ReadText(Element element, PropertyInfo property)
         {
-            RevitContext.Session = session;
-
             try
             {
                 return Describe(property.GetValue(element));
@@ -60,10 +57,6 @@ internal sealed class ElementValuesTests
             catch (TargetInvocationException exception)
             {
                 return exception.InnerException!.Message;
-            }
-            finally
-            {
-                RevitContext.Session = null;
             }
         }
     }

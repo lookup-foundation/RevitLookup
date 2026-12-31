@@ -12,45 +12,8 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using System.Globalization;
 
 namespace Autodesk.Revit.DB;
-
-/// <summary>An object of the Revit API that Revit owns.</summary>
-public abstract class APIObject : IDisposable
-{
-    public void Dispose() { }
-}
-
-/// <summary>The identifier of a workset.</summary>
-public sealed class WorksetId
-{
-    internal readonly int m_proxy;
-
-    public WorksetId(int id)
-    {
-        m_proxy = id;
-    }
-
-    public int IntegerValue => m_proxy;
-    public override string ToString() => m_proxy.ToString(CultureInfo.InvariantCulture);
-}
-
-/// <summary>A part of an element without its own identifier.</summary>
-public class Subelement
-{
-    internal readonly Element m_proxy;
-
-    internal Subelement(Element element)
-    {
-        m_proxy = element;
-    }
-
-    public Document Document => m_proxy.Document;
-    public Element Element => m_proxy;
-    public string UniqueId => m_proxy.UniqueId;
-    public Reference GetReference() => new(m_proxy);
-}
 
 /// <summary>A reference of an element to a file.</summary>
 public sealed class ExternalFileReference;

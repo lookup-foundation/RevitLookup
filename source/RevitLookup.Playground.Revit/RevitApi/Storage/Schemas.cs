@@ -18,7 +18,7 @@ using RevitLookup.Playground.Revit.Model.Session;
 namespace Autodesk.Revit.DB.ExtensibleStorage;
 
 /// <summary>The structure of the data of an add-in.</summary>
-public class Schema : IDisposable
+public class Schema
 {
     internal readonly SampleSchema m_proxy;
 
@@ -31,6 +31,4 @@ public class Schema : IDisposable
     public string VendorId => m_proxy.Vendor;
     public string Documentation => m_proxy.Documentation;
     public Guid GUID => Guid.Parse(StableHash.CreateGuid(m_proxy.Name));
-    public static IList<Schema> ListSchemas() => [.. SampleRegistries.Schemas.Select(static schema => new Schema(schema))];
-    public void Dispose() { }
 }

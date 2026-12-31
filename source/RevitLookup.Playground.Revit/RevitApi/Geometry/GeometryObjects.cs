@@ -13,7 +13,6 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using System.Collections;
-using System.Runtime.CompilerServices;
 using RevitLookup.Playground.Revit.Model;
 using RevitLookup.Playground.Revit.Model.Elements;
 using RevitLookup.Playground.Revit.Model.Geometry;
@@ -21,7 +20,7 @@ using RevitLookup.Playground.Revit.Model.Geometry;
 namespace Autodesk.Revit.DB;
 
 /// <summary>A part of the geometry of an element.</summary>
-public abstract class GeometryObject : APIObject
+public abstract class GeometryObject
 {
     internal readonly SampleElement? m_proxy;
 
@@ -58,11 +57,10 @@ public class Solid : GeometryObject
     public double Volume => SampleGeometry.ToCubicFeet(m_proxy.Solid.Volume);
     public FaceArray Faces => new([.. m_proxy.Solid.Faces.Select(face => Face.Create(m_proxy.Element, face))]);
     public EdgeArray Edges => new([.. m_proxy.Solid.Edges.Select(edge => new Edge(m_proxy.Element, edge))]);
-    public BoundingBoxXYZ GetBoundingBox() => new(m_proxy.Solid.Box);
 }
 
 /// <summary>The faces of a body.</summary>
-public class FaceArray(Face[] faces) : APIObject, IEnumerable
+public class FaceArray(Face[] faces) : IEnumerable
 {
     internal readonly Face[] m_proxy = faces;
     public int Size => m_proxy.Length;
@@ -70,7 +68,7 @@ public class FaceArray(Face[] faces) : APIObject, IEnumerable
 }
 
 /// <summary>The edges of a body.</summary>
-public class EdgeArray(Edge[] edges) : APIObject, IEnumerable
+public class EdgeArray(Edge[] edges) : IEnumerable
 {
     internal readonly Edge[] m_proxy = edges;
     public int Size => m_proxy.Length;
@@ -90,7 +88,6 @@ public class Edge : GeometryObject
     public double ApproximateLength => SampleGeometry.ToFeet(m_proxy.Curve.Length);
     public Reference Reference => new(m_proxy.Element, this);
     public Curve AsCurve() => Curve.Create(m_proxy.Curve, m_proxy.Element);
-    public IList<XYZ> Tessellate() => [.. m_proxy.Curve.Points.Select(SampleGeometry.CreatePoint)];
 }
 
 /// <summary>A face of a body.</summary>
@@ -106,10 +103,7 @@ public abstract class Face : GeometryObject
     public double Area => SampleGeometry.ToSquareFeet(m_proxy.Face.Area);
     public Reference Reference => new(m_proxy.Element, this);
     public IList<CurveLoop> GetEdgesAsCurveLoops() => [.. m_proxy.Face.Loops.Select(static loop => new CurveLoop(loop))];
-    public BoundingBoxUV GetBoundingBox() => new(SampleGeometry.ToFeet(m_proxy.Face.Loops[0][0].Length), SampleGeometry.ToFeet(m_proxy.Face.Loops[0][1].Length));
     public Mesh Triangulate() => new(m_proxy.Face);
-    public XYZ Evaluate(UV @params) => SampleGeometry.CreatePoint(m_proxy.Face.Loops[0][0].Start) + SampleGeometry.CreateDirection(m_proxy.Face.XVector) * @params.U + SampleGeometry.CreateDirection(m_proxy.Face.YVector) * @params.V;
-    public XYZ ComputeNormal(UV point) => SampleGeometry.CreateDirection(m_proxy.Face.Normal);
 
     internal static Face Create(SampleElement element, SolidFace face)
     {
@@ -140,37 +134,19 @@ public class CylindricalFace : Face
 /// <summary>The triangles of a face.</summary>
 public class Mesh : GeometryObject
 {
-    internal new readonly (XYZ[] Vertices, int[] Triangles) m_proxy;
+    internal new readonly SolidFace m_proxy;
 
     internal Mesh(SolidFace face) : base(element: null)
     {
-        var vertices = face.Triangles.Distinct().ToArray();
-        m_proxy = ([.. vertices.Select(SampleGeometry.CreatePoint)], [.. face.Triangles.Select(point => Array.IndexOf(vertices, point))]);
+        m_proxy = face;
     }
 
-    public int NumTriangles => m_proxy.Triangles.Length / 3;
-    public IList<XYZ> Vertices => m_proxy.Vertices;
-    public DistributionOfNormals DistributionOfNormals => DistributionOfNormals.OnePerFace;
-    public XYZ GetNormal(int idx) => (GetVertex(1) - GetVertex(0)).CrossProduct(GetVertex(2) - GetVertex(0)).Normalize();
-    [SpecialName] public MeshTriangle get_Triangle(int idx) => new(this, idx);
-    private XYZ GetVertex(int corner) => m_proxy.Vertices[m_proxy.Triangles[corner]];
-}
-
-/// <summary>A triangle of a mesh.</summary>
-public class MeshTriangle
-{
-    internal readonly (Mesh Mesh, int Index) m_proxy;
-
-    internal MeshTriangle(Mesh mesh, int index)
-    {
-        m_proxy = (mesh, index);
-    }
-
-    [SpecialName] public uint get_Index(int idx) => (uint)m_proxy.Mesh.m_proxy.Triangles[m_proxy.Index * 3 + idx];
+    public int NumTriangles => m_proxy.Triangles.Count / 3;
+    public IList<XYZ> Vertices => [.. m_proxy.Triangles.Distinct().Select(SampleGeometry.CreatePoint)];
 }
 
 /// <summary>A reference to an element or to a part of its geometry.</summary>
-public class Reference : APIObject
+public class Reference
 {
     internal readonly (SampleElement Element, GeometryObject? Geometry, SampleElement? Link, XYZ? Point) m_proxy;
 
@@ -194,7 +170,6 @@ public class Reference : APIObject
     };
 
     public XYZ? GlobalPoint => m_proxy.Point;
-    public Reference CreateLinkReference(RevitLinkInstance revitLinkInstance) => new(m_proxy.Element, m_proxy.Geometry, revitLinkInstance.m_proxy);
 
     public string ConvertToStableRepresentation(Document document) => m_proxy.Geometry switch
     {

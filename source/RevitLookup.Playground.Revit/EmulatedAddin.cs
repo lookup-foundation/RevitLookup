@@ -32,7 +32,6 @@ using RevitLookup.Playground.Revit.Samples;
 using RevitLookup.Playground.Revit.Selection;
 using RevitLookup.Playground.Revit.Sessions;
 using RevitLookup.Playground.Revit.Updates;
-using RevitLookup.Threading;
 
 namespace RevitLookup.Playground.Revit;
 
@@ -44,7 +43,7 @@ internal sealed class EmulatedAddin : IDisposable
 {
     private readonly IHost _host;
     private readonly RevitQueue _queue;
-    private readonly RevitThread _thread;
+    private readonly EmulatedThread _thread;
 
     /// <summary>
     ///     Initializes a new instance of the <see cref="EmulatedAddin" /> class.
@@ -74,7 +73,7 @@ internal sealed class EmulatedAddin : IDisposable
         Revit = _host.Services.GetRequiredService<EmulatedRevit>();
         Selection = _host.Services.GetRequiredService<EmulatedSelection>();
         Events = _host.Services.GetRequiredService<EmulatedEvents>();
-        _thread = _host.Services.GetRequiredService<RevitThread>();
+        _thread = _host.Services.GetRequiredService<EmulatedThread>();
         _queue = _host.Services.GetRequiredService<RevitQueue>();
         Session = _host.Services.GetRequiredService<EmulatedSession>();
         EntryPoints = _host.Services.GetRequiredService<SampleEntryPoints>();
@@ -195,8 +194,6 @@ internal sealed class EmulatedAddin : IDisposable
     /// <remarks>The add-in deletes the files with the settings of Revit.</remarks>
     public void Dispose()
     {
-        Selection.CompletePick(isCanceled: true);
-
         _host.StopAsync()
             .GetAwaiter()
             .GetResult();

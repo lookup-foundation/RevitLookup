@@ -13,15 +13,13 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using System.Globalization;
-using Autodesk.Revit.DB.Events;
-using Autodesk.Revit.UI.Events;
-using RevitLookup.Playground.Revit.Model.Elements;
+using RevitLookup.Playground.Revit.Model.Geometry;
 using RevitLookup.Playground.Revit.Model.Session;
 
 namespace Autodesk.Revit.ApplicationServices
 {
     /// <summary>The running Revit without its user interface.</summary>
-    public partial class Application : IDisposable
+    public partial class Application
     {
         internal readonly SampleSession m_proxy;
 
@@ -32,32 +30,15 @@ namespace Autodesk.Revit.ApplicationServices
 
         public string VersionName => $"Autodesk Revit {VersionNumber}";
         public string VersionNumber => m_proxy.RevitVersion.ToString(CultureInfo.InvariantCulture);
-        public string VersionBuild => ApplicationValues.CreateBuild(m_proxy.RevitVersion);
-        public string Username => "architect";
-        public LanguageType Language => LanguageType.English_USA;
-        public double ShortCurveTolerance => 0.00256026455729167;
-        public double VertexTolerance => 0.0005233832795;
-        public void Dispose() { }
-    }
-
-    /// <summary>The running Revit during its start.</summary>
-    public class ControlledApplication
-    {
-        internal readonly SampleSession m_proxy;
-
-        internal ControlledApplication(SampleSession session)
-        {
-            m_proxy = session;
-        }
-
-        public event EventHandler<DocumentChangedEventArgs> DocumentChanged { add => m_proxy.Handlers.Add(value); remove => m_proxy.Handlers.Remove(value); }
+        public double ShortCurveTolerance => SampleGeometry.ShortCurveTolerance;
+        public double VertexTolerance => SampleGeometry.VertexTolerance;
     }
 }
 
 namespace Autodesk.Revit.UI
 {
     /// <summary>The running Revit with its user interface.</summary>
-    public partial class UIApplication : IDisposable
+    public partial class UIApplication
     {
         internal readonly SampleSession m_proxy;
 
@@ -67,46 +48,30 @@ namespace Autodesk.Revit.UI
         }
 
         public ApplicationServices.Application Application => m_proxy.Application;
-        public UIDocument? ActiveUIDocument => m_proxy.ActiveDocument is { } document ? new UIDocument(document.Object, this) : null;
-        public UIDocument OpenAndActivateDocument(string fileName) => throw new InvalidOperationException("The active document can't be changed during an external event.");
-        public void Dispose() { }
+        public UIDocument? ActiveUIDocument => m_proxy.ActiveDocument is { } document ? new UIDocument(document.Object) : null;
     }
 
     /// <summary>The running Revit with its user interface during its start.</summary>
     public class UIControlledApplication
     {
-        internal readonly SampleSession m_proxy;
-
-        internal UIControlledApplication(SampleSession session)
+        internal UIControlledApplication()
         {
-            m_proxy = session;
         }
 
-        public ApplicationServices.ControlledApplication ControlledApplication => new(m_proxy);
-        public event EventHandler<SelectionChangedEventArgs> SelectionChanged { add => m_proxy.Handlers.Add(value); remove => m_proxy.Handlers.Remove(value); }
+        public bool IsLateAddinLoading => false;
     }
 
     /// <summary>The active document in the user interface.</summary>
-    public class UIDocument : IDisposable
+    public class UIDocument
     {
-        internal readonly (Document Document, UIApplication Application) m_proxy;
+        internal readonly Document m_proxy;
 
-        internal UIDocument(Document document, UIApplication application)
+        internal UIDocument(Document document)
         {
-            m_proxy = (document, application);
+            m_proxy = document;
         }
 
-        public UIDocument(Document? document) : this(document!, document!.m_proxy.Session.UiApplication)
-        {
-        }
-
-        public Document Document => m_proxy.Document;
-        public Selection.Selection Selection => new(Document.m_proxy);
-        public void ShowElements(Element element) { }
-        public void ShowElements(ElementId elementId) { }
-        public void ShowElements(ICollection<ElementId> elementIds) { }
-        public void UpdateAllOpenViews() => Document.m_proxy.Session.DrawShapes(Document);
-        public void Dispose() { }
+        public Document Document => m_proxy;
     }
 
     /// <summary>The identifier of a command of Revit.</summary>
@@ -114,37 +79,11 @@ namespace Autodesk.Revit.UI
     {
         internal readonly PostableCommand m_proxy;
 
-        private RevitCommandId(PostableCommand command)
+        internal RevitCommandId(PostableCommand command)
         {
             m_proxy = command;
         }
 
         public string Name => SampleCommands.GetIdentifier(m_proxy);
-        public uint Id => 32_768 + (uint)m_proxy;
-        public static RevitCommandId LookupPostableCommandId(PostableCommand postableCommand) => new(postableCommand);
-        public void Dispose() { }
-    }
-}
-
-namespace Autodesk.Revit.UI.Selection
-{
-    /// <summary>The kind of an object that a person picks.</summary>
-    public enum ObjectType { Nothing, Element, PointOnElement, Edge, Face, LinkedElement, Subelement }
-
-    /// <summary>The selected objects of a document.</summary>
-    public class Selection : IDisposable
-    {
-        internal readonly SampleDocument m_proxy;
-
-        internal Selection(SampleDocument document)
-        {
-            m_proxy = document;
-        }
-
-        public IList<Reference> GetReferences() => [.. m_proxy.Selection];
-        public Reference PickObject(ObjectType objectType, string statusPrompt) => m_proxy.Session.PickObject(objectType) ?? throw new Exceptions.OperationCanceledException("The user aborted the pick operation.");
-        public void SetElementIds(ICollection<ElementId> elementIds) => SetReferences([.. elementIds.Select(id => new Reference(m_proxy.FindElement(id.Value)!.Object))]);
-        public void SetReferences(IList<Reference> references) => m_proxy.Session.Select(m_proxy, [.. references]);
-        public void Dispose() { }
     }
 }

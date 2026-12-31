@@ -9,13 +9,13 @@ The window and the command line are separate processes that exchange data with t
 * Only `RevitLookup` and `RevitLookup.Descriptors` reference `RevitAPI.dll`. Only `RevitLookup` references `RevitAPIUI.dll`.
 * No project references WPF. The exception is `RevitLookup`, for the images of the ribbon and the descriptors of its types.
 * `RevitLookup.Backend` references only `RevitLookup.Contracts`. `RevitLookup.Desktop` and `RevitLookup.Cli` also reference `RevitLookup.Ipc` and `RevitLookup.ServiceDefaults`. Only `RevitLookup.Cli`, `Installer.Updater`, and the playground reference `RevitLookup.Updates`.
-* Write the logic behind the contracts in `RevitLookup.Backend`. A call of the Revit API is a method of an interface in this library, and `RevitLookup` implements the interface.
+* Write the logic behind the contracts in `RevitLookup.Backend`. A call of the Revit API is a method of an interface in this library. `RevitLookup` and `RevitLookup.Playground.Revit` implement the interface and contain no order, limit, state, or text of a result.
 * Every object of the Revit API remains in the Revit process. The other processes receive names, texts, numbers, and the identifiers of open objects.
 * Call the Revit API only on the Revit thread, through the single queue of the add-in.
 * Never open a transaction to read a member.
 * Never store a type or an object of a script after its run. A reference prevents the unload of the script.
 * Implement every contract between two processes in the add-in and in the emulator. Run the same tests against both.
-* The emulator compiles the files of `RevitLookup` and `RevitLookup.Descriptors` that read its sample classes: if a changed file doesn't compile, change the sample class and never exclude the file.
+* The emulator has its own implementation of the interfaces of `RevitLookup.Backend`. Never compile, link, or copy a file of `RevitLookup`, `RevitLookup.Descriptors`, or `RevitLookup.Desktop` in it.
 * The emulator and the product send their requests to GitHub with the same class. Only the address differs, and a release ignores the variable with the address.
 * Develop the window against `RevitLookup.Playground.Revit`. Never replace a service inside `RevitLookup.Desktop` for development or for a test.
 * Each value of the emulated model comes from `SampleRandom`. The exceptions are facts of the project, for example its levels.
@@ -131,7 +131,7 @@ Never change the following identifiers:
 * `installer/Installer.Updater` — the program that installs a downloaded update after the last Revit of its version closes.
 * `tests/RevitLookup.Tests` — the settings of the ribbon.
 * `tests/RevitLookup.Backend.Tests` — the implementation of the contracts against a fake Revit: the queue of the Revit thread, the open objects, the values, the tree, the search, the selection, the changes, the geometry in the views, the events, the scripts, the commands of an object, and the requests for the window. Also the identifiers that the add-in finds in `RevitAPI.dll`.
-* `tests/RevitLookup.Backend.Benchmarks` — the time that the add-in adds to the calls of the members and to the events, and the time of the tree without the calls of the Revit API.
+* `tests/RevitLookup.Backend.Benchmarks` — the time that the add-in adds to the calls of the members and to the events, and the time of the tree and of the search without the calls of the Revit API.
 * `tests/RevitLookup.Descriptors.Tests` — the descriptors, the values, the queue, and the contracts in a real Revit.
 * `tests/RevitLookup.Descriptors.Sample` — the add-in that the build pipeline compiles with the package of the descriptors. The project isn't in the solution.
 * `tests/RevitLookup.Contracts.Tests` — the names, the JSON, and the errors of the contracts, and the texts of an object, a path, and a search.

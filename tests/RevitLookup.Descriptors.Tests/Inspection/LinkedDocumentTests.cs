@@ -18,22 +18,6 @@ namespace RevitLookup.Descriptors.Tests.Inspection;
 
 internal sealed class LinkedDocumentTests : ContractsTest
 {
-    private readonly string _linkPath = Path.Combine(Path.GetTempPath(), $"RevitLookup.Descriptors.Tests.{Guid.NewGuid()}.rvt");
-
-    [Before(Test)]
-    public void SaveLinkedDocument()
-    {
-        var linkedDocument = UiApplication.Application.NewProjectDocument(UnitSystem.Metric);
-        linkedDocument.SaveAs(_linkPath);
-        linkedDocument.Close(saveModified: false);
-    }
-
-    [After(Test)]
-    public void DeleteLinkedDocument()
-    {
-        File.Delete(_linkPath);
-    }
-
     [Test]
     public async Task Open_LinkedElement_HasThePathThroughItsLink(CancellationToken cancellationToken)
     {
@@ -54,17 +38,5 @@ internal sealed class LinkedDocumentTests : ContractsTest
             await Assert.That(information.Path).IsEqualTo($"{linkPath}.{informationId}");
             await Assert.That(openInformation.Element).IsEqualTo(information.Element);
         }
-    }
-
-    private RevitLinkInstance CreateLink()
-    {
-        using var transaction = new Transaction(Document, "Link the document");
-        transaction.Start();
-        var linkPath = ModelPathUtils.ConvertUserVisiblePathToModelPath(_linkPath);
-        var linkType = RevitLinkType.Create(Document, linkPath, new RevitLinkOptions(relative: false));
-        var link = RevitLinkInstance.Create(Document, linkType.ElementId);
-        transaction.Commit();
-
-        return link;
     }
 }
