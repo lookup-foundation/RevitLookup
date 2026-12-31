@@ -80,7 +80,7 @@ internal sealed class MemberReader(AddinClient client, int maxItemCount, Respons
         {
             var target = value.Value is ImageValue || value.Value?.OpensByPath is true ? await FindObjectAsync(value.Path, documentId, cancellationToken) : null;
 
-            return [target ?? throw new CommandException($"'{value.Path}' is a value without members. Remove {style.Fields} to read it.")];
+            return [target ?? throw new CommandException($"'{value.Path}' is a single value. Remove {style.Fields} to read it.")];
         }
 
         if (value.Value is CollectionValue)

@@ -35,7 +35,7 @@ internal sealed class ScriptTransactions : IScriptTransactions<Document>
 
         if (document.PathName.Length == 0)
         {
-            throw new InvalidOperationException($"The document '{document.Title}' has no file, and Revit can't activate it. Save the document, or activate it in Revit.");
+            throw new InvalidOperationException($"Document '{document.Title}' isn't saved. Save it or switch to it in Revit.");
         }
 
         RevitContext.UiApplication.OpenAndActivateDocument(document.PathName);

@@ -108,7 +108,7 @@ internal sealed class ArgumentParser<TDocument>(IRevitDocuments<TDocument> docum
 
         if (valueType == typeof(TDocument))
         {
-            return text.Length == 0 ? "The object belongs to no document. Select one of the open documents." : "Revit closed the document. Select another one.";
+            return text.Length == 0 ? "Select one of the open documents." : "Revit closed the document. Select another one.";
         }
 
         return ArgumentCollection.FindItemType(valueType) is { } itemType

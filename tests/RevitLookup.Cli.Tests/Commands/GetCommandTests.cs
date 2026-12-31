@@ -347,7 +347,7 @@ internal sealed class GetCommandTests
 
         // Assert
         await Assert.That(result.ExitCode).IsEqualTo(1);
-        await Assert.That(result.Error).StartsWith($"'{path}' is a value without members.");
+        await Assert.That(result.Error).StartsWith($"'{path}' is a single value.");
     }
 
     [Test]
