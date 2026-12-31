@@ -9,7 +9,6 @@ The window and the command line are separate processes that exchange data with t
 * Only `RevitLookup` and `RevitLookup.Descriptors` reference `RevitAPI.dll`. Only `RevitLookup` references `RevitAPIUI.dll`.
 * No project references WPF. The exception is `RevitLookup`, for the images of the ribbon and the descriptors of its types.
 * `RevitLookup` references `RevitLookup.Backend`, `RevitLookup.Descriptors`, and `RevitLookup.Contracts`. `RevitLookup.Backend`, `RevitLookup.Desktop`, `RevitLookup.Cli`, `RevitLookup.Playground`, and `RevitLookup.Playground.GitHub` reference only `RevitLookup.Contracts`. `RevitLookup.Playground.Revit` also references `RevitLookup.Backend` and `RevitLookup.Playground.GitHub`. `RevitLookup.Playground.Gallery` references `RevitLookup.Desktop` and `RevitLookup.Playground.Revit` with its references. The descriptors, the contracts, and `RevitLookup.Launcher` reference no project of the solution.
-* Add a case to `RevitLookup.Architecture.Tests` in the commit that adds a project to `source`.
 * Write the logic behind the contracts in `RevitLookup.Backend`. A call of the Revit API is a method of an interface in this library, and `RevitLookup` implements the interface.
 * Every object of the Revit API remains in the Revit process. The other processes receive names, texts, numbers, and the identifiers of open objects.
 * Call the Revit API only on the Revit thread, through the single queue of the add-in.
@@ -67,6 +66,7 @@ They follow the guidelines of JetBrains for a [short text](https://plugins.jetbr
 ## Tests
 
 * A project with logic has the test project `tests/<Project>.Tests`. The commit that adds the first logic to a project adds its test project. The build pipeline has no tests.
+* A test protects a rule of the product or a contract. It never repeats a value of the markup or of a project file.
 * A test that doesn't require Revit runs on Linux and Windows.
 * The solution and the workflow never start a test that requires Revit.
 
@@ -126,9 +126,8 @@ Never change the following identifiers:
 * `installer/Installer.Msi.Abstractions` — the manifest that the build pipeline writes and the installer project reads, and the names of the packages and of the custom actions.
 * `installer/Installer.Msi.CustomActions` — the library that Windows Installer calls to check the open Revit and to end the processes of the installed add-in.
 * `installer/Installer.Updater` — the program that installs a downloaded update after the last Revit of its version closes.
-* `tests/RevitLookup.Architecture.Tests` — the rules for the references between the projects, the types and the commands that the descriptors describe, the public API and the package of the descriptors, and the identifiers that the add-in finds in `RevitAPI.dll`.
 * `tests/RevitLookup.Tests` — the settings of the ribbon.
-* `tests/RevitLookup.Backend.Tests` — the implementation of the contracts against a fake Revit: the queue of the Revit thread, the open objects, the values, the tree, the search, the selection, the changes, the geometry in the views, the events, the scripts, and the requests for the window.
+* `tests/RevitLookup.Backend.Tests` — the implementation of the contracts against a fake Revit: the queue of the Revit thread, the open objects, the values, the tree, the search, the selection, the changes, the geometry in the views, the events, the scripts, and the requests for the window. Also the commands of a type and the identifiers that the add-in finds in `RevitAPI.dll`.
 * `tests/RevitLookup.Backend.Benchmarks` — the time that the add-in adds to the calls of the members and to the events, and the time of the tree and of the vertices of a mesh without the calls of the Revit API.
 * `tests/RevitLookup.Descriptors.Tests` — the descriptors, the values, the queue, and the contracts in a real Revit.
 * `tests/RevitLookup.Descriptors.Sample` — the add-in that the build pipeline compiles with the package of the descriptors. The project isn't in the solution.

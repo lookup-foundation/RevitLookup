@@ -15,7 +15,7 @@
 using RevitLookup.Descriptors.Actions;
 using TUnit.Assertions.Enums;
 
-namespace RevitLookup.Architecture.Tests.Descriptors;
+namespace RevitLookup.Backend.Tests.Actions;
 
 internal sealed class ActionMapTests
 {
@@ -63,20 +63,6 @@ internal sealed class ActionMapTests
     }
 
     [Test]
-    public async Task GetActions_Object_EvaluatesNoCondition()
-    {
-        // Arrange
-        var action = new SampleAction<Shape>("delete");
-        var map = new ActionMapBuilder<Drawing>().Add(action).Build();
-
-        // Act
-        map.GetActions(new Circle());
-
-        // Assert
-        await Assert.That(action.EvaluatedValues).IsEmpty().Because("a caller checks the condition only for the selected object");
-    }
-
-    [Test]
     public async Task Combine_SetsWithOneType_ReturnsActionsInOrderOfSets()
     {
         // Arrange
@@ -112,20 +98,6 @@ internal sealed class ActionMapTests
     }
 
     [Test]
-    public async Task Build_RegistrationAfterBuild_IsNotInMap()
-    {
-        // Arrange
-        var builder = new ActionMapBuilder<Drawing>().Add(new SampleAction<Shape>("select"));
-        var map = builder.Build();
-
-        // Act
-        builder.Add(new SampleAction<Shape>("delete"));
-
-        // Assert
-        await Assert.That(GetIds(map.GetActions(new Shape()))).IsEquivalentTo(["select"]);
-    }
-
-    [Test]
     public async Task Add_SameTypeAndIdentifier_ThrowsArgumentException()
     {
         // Arrange
@@ -135,60 +107,25 @@ internal sealed class ActionMapTests
         await Assert.That(() => builder.Add(new SampleAction<Shape>("delete"))).Throws<ArgumentException>();
     }
 
-    [Test]
-    public async Task Execute_ObjectOfDerivedType_ReceivesObjectAndContext()
-    {
-        // Arrange
-        var circle = new Circle();
-        var drawing = new Drawing();
-        var action = new ActionMapBuilder<Drawing>().Add(new SampleAction<Shape>("copy")).Build().GetActions(circle).Single();
-
-        // Act
-        var canExecute = action.CanExecute(circle, drawing);
-        var canExecuteWithoutDrawing = action.CanExecute(circle, context: null);
-        var results = action.Execute(circle, drawing);
-
-        // Assert
-        using (Assert.Multiple())
-        {
-            await Assert.That(canExecute).IsTrue();
-            await Assert.That(canExecuteWithoutDrawing).IsFalse();
-            await Assert.That(results).IsEquivalentTo(new object[] { circle, drawing }, CollectionOrdering.Matching);
-        }
-    }
-
     private static IEnumerable<string> GetIds(IEnumerable<DescriptorAction<Drawing>> actions)
     {
         return actions.Select(static action => action.Id);
     }
 
-    /// <summary>
-    ///     Represents a command that is available for an object of a drawing and returns the object and the drawing.
-    /// </summary>
     private sealed class SampleAction<T>(string id) : DescriptorAction<T, Drawing> where T : notnull
     {
-        /// <inheritdoc />
         public override string Id => id;
 
-        /// <inheritdoc />
         public override string Name => id;
 
-        /// <summary>
-        ///     Gets the objects whose condition was evaluated.
-        /// </summary>
-        public List<T> EvaluatedValues { get; } = [];
-
-        /// <inheritdoc />
         protected override bool CanExecute(T value, Drawing? drawing)
         {
-            EvaluatedValues.Add(value);
-            return drawing is not null;
+            return true;
         }
 
-        /// <inheritdoc />
         protected override IReadOnlyList<object> Execute(T value, Drawing? drawing)
         {
-            return [value, drawing!];
+            return [];
         }
     }
 

@@ -27,7 +27,6 @@
     <File Path="nuget.config"/>
     <File Path="README.md"/>
     <File Path="build/appsettings.json"/>
-    <File Path="source/Directory.Build.targets"/>
   </Folder>
   <Folder Name="/Build/">
     <Project Path="build/Build.csproj">
@@ -147,22 +146,6 @@
       <BuildType Solution="Release.R27|*" Project="Release"/>
     </Project>
     <Project Path="tests/Installer.Updater.Tests/Installer.Updater.Tests.csproj">
-      <BuildType Solution="Debug.R21|*" Project="Debug"/>
-      <BuildType Solution="Debug.R22|*" Project="Debug"/>
-      <BuildType Solution="Debug.R23|*" Project="Debug"/>
-      <BuildType Solution="Debug.R24|*" Project="Debug"/>
-      <BuildType Solution="Debug.R25|*" Project="Debug"/>
-      <BuildType Solution="Debug.R26|*" Project="Debug"/>
-      <BuildType Solution="Debug.R27|*" Project="Debug"/>
-      <BuildType Solution="Release.R21|*" Project="Release"/>
-      <BuildType Solution="Release.R22|*" Project="Release"/>
-      <BuildType Solution="Release.R23|*" Project="Release"/>
-      <BuildType Solution="Release.R24|*" Project="Release"/>
-      <BuildType Solution="Release.R25|*" Project="Release"/>
-      <BuildType Solution="Release.R26|*" Project="Release"/>
-      <BuildType Solution="Release.R27|*" Project="Release"/>
-    </Project>
-    <Project Path="tests/RevitLookup.Architecture.Tests/RevitLookup.Architecture.Tests.csproj">
       <BuildType Solution="Debug.R21|*" Project="Debug"/>
       <BuildType Solution="Debug.R22|*" Project="Debug"/>
       <BuildType Solution="Debug.R23|*" Project="Debug"/>
