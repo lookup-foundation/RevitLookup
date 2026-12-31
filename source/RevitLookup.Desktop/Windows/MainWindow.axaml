@@ -78,19 +78,24 @@
     </Window.Styles>
 
     <Panel>
-        <DrawerPage
-            x:Name="Drawer"
-            Background="Transparent"
-            BorderThickness="0"
-            CompactDrawerLength="{StaticResource WindowBarSize}"
-            DrawerLayoutBehavior="CompactInline"
-            DrawerLength="184">
-            <DrawerPage.DrawerIcon>
-                <ui:SymbolIcon Symbol="Navigation" />
-            </DrawerPage.DrawerIcon>
-            <DrawerPage.Drawer>
-                <!-- The menu ends above the status bar also in a section without the bar: its items have one place in every section -->
-                <Grid RowDefinitions="*,Auto">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="*" />
+                <!-- Without the status bar, the lower edge of the window has the same distance to the islands as the right edge -->
+                <RowDefinition Height="Auto" MinHeight="4" />
+            </Grid.RowDefinitions>
+
+            <DrawerPage
+                x:Name="Drawer"
+                Background="Transparent"
+                BorderThickness="0"
+                CompactDrawerLength="{StaticResource WindowBarSize}"
+                DrawerLayoutBehavior="CompactInline"
+                DrawerLength="184">
+                <DrawerPage.DrawerIcon>
+                    <ui:SymbolIcon Symbol="Navigation" />
+                </DrawerPage.DrawerIcon>
+                <DrawerPage.Drawer>
                     <!-- The fill of the last item ends at the edge of the islands: an item has a margin of 2 below its fill -->
                     <ui:NavigationMenu
                         x:Name="SectionMenu"
@@ -158,22 +163,16 @@
                             </collections:AvaloniaList>
                         </ui:NavigationMenu.FooterItemsSource>
                     </ui:NavigationMenu>
-                    <Panel Grid.Row="1" Height="{StaticResource StatusBarHeight}" />
-                </Grid>
-            </DrawerPage.Drawer>
+                </DrawerPage.Drawer>
 
-            <!-- The drawer replaces the inherited context of its content -->
-            <Grid
-                x:DataType="bottomPanel:BottomPanelViewModel"
-                DataContext="{Binding #Drawer.((windows:MainViewModel)DataContext)?.BottomPanel}"
-                Margin="0,0,4,0">
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="*" />
-                    <!-- A section without the status bar has the same distance to the right and to the lower edge of the window -->
-                    <RowDefinition Height="Auto" MinHeight="4" />
-                </Grid.RowDefinitions>
-
-                <Grid x:Name="SectionArea" RowDefinitions="*,0,0" SizeChanged="OnSectionAreaSizeChanged">
+                <!-- The drawer replaces the inherited context of its content -->
+                <Grid
+                    x:Name="SectionArea"
+                    x:DataType="bottomPanel:BottomPanelViewModel"
+                    DataContext="{Binding #Drawer.((windows:MainViewModel)DataContext)?.BottomPanel}"
+                    Margin="0,0,4,0"
+                    RowDefinitions="*,0,0"
+                    SizeChanged="OnSectionAreaSizeChanged">
                     <Panel x:Name="SectionHost" />
                     <GridSplitter
                         x:Name="PanelSplitter"
@@ -197,15 +196,14 @@
                         <bottomPanel:BottomPanelView />
                     </Border>
                 </Grid>
-                <Panel Grid.Row="1" Height="{StaticResource StatusBarHeight}" IsVisible="{Binding IsAvailable}" />
-            </Grid>
-        </DrawerPage>
-        <windows:StatusBarView
-            x:DataType="bottomPanel:BottomPanelViewModel"
-            Height="{StaticResource StatusBarHeight}"
-            VerticalAlignment="Bottom"
-            DataContext="{Binding BottomPanel, DataType=windows:MainViewModel}"
-            IsVisible="{Binding IsAvailable}" />
+            </DrawerPage>
+            <windows:StatusBarView
+                x:DataType="bottomPanel:BottomPanelViewModel"
+                Grid.Row="1"
+                Height="{StaticResource StatusBarHeight}"
+                DataContext="{Binding BottomPanel, DataType=windows:MainViewModel}"
+                IsVisible="{Binding IsAvailable}" />
+        </Grid>
 
         <!-- A dialog covers the whole window -->
         <ContentPresenter x:Name="DialogHost" />

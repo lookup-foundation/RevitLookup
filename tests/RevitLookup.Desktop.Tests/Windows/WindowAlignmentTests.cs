@@ -211,7 +211,7 @@ internal sealed class WindowAlignmentTests
 
     [Test]
     [MatrixDataSource]
-    public async Task SectionMenu_EachSection_EndsAboveStatusBar([Matrix(true, false)] bool isPaneOpen, [Matrix(true, false)] bool isPanelOpen, CancellationToken cancellationToken)
+    public async Task SectionMenu_EachSection_EndsOnLineOfPanels([Matrix(true, false)] bool isPaneOpen, [Matrix(true, false)] bool isPanelOpen, CancellationToken cancellationToken)
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
@@ -225,29 +225,18 @@ internal sealed class WindowAlignmentTests
             window.Open(section);
 
             // Assert
-            await Assert.That(window.GetPlace(FindMenuItemFill(window, Section.About)).Bottom).IsEqualTo(window.Bounds.Height - StatusBarHeight).Because($"the section is {section}");
+            var islands = window.FindIslands();
+            var panelBottom = islands.Max(static island => island.Bottom);
+            var rightInset = window.Bounds.Width - islands.Max(static island => island.Right);
+            var hasStatusBar = section is Section.Model or Section.Revit or Section.Reference;
+
+            using (Assert.Multiple())
+            {
+                await Assert.That(rightInset).IsEqualTo(4);
+                await Assert.That(window.Bounds.Height - panelBottom).IsEqualTo(hasStatusBar ? StatusBarHeight : rightInset).Because($"the section is {section}");
+                await Assert.That(window.GetPlace(FindMenuItemFill(window, Section.About)).Bottom).IsEqualTo(panelBottom).Because($"the section is {section}");
+            }
         }
-    }
-
-    [Test]
-    [MatrixDataSource]
-    public async Task Section_WithAndWithoutStatusBar_EndsAboveBarOrWindowEdge([Matrix] Section section, [Matrix(true, false)] bool isPanelOpen, CancellationToken cancellationToken)
-    {
-        // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-        var window = await desktop.RequestWindowAsync(cancellationToken);
-        window.BottomPanel.OpenTab = isPanelOpen ? BottomPanelTab.Events : null;
-
-        // Act
-        window.Open(section);
-
-        // Assert
-        var islands = window.FindIslands();
-        var rightInset = window.Bounds.Width - islands.Max(static island => island.Right);
-        var expectedInset = section is Section.Model or Section.Revit or Section.Reference ? StatusBarHeight : rightInset;
-
-        await Assert.That(rightInset).IsEqualTo(4);
-        await Assert.That(window.Bounds.Height - islands.Max(static island => island.Bottom)).IsEqualTo(expectedInset);
     }
 
     [Test]
@@ -259,8 +248,6 @@ internal sealed class WindowAlignmentTests
         var window = await OpenAsync(desktop, WindowState.Normal, isPaneOpen, cancellationToken);
         window.BottomPanel.OpenTab = isPanelOpen ? BottomPanelTab.Events : null;
         ConnectedDesktop.Settle();
-        var places = FindIcons(window);
-        var eventsPlace = window.GetPlace(window.FindTab("Events")!.FindVisible<SymbolIcon>().Single());
 
         // Act
         foreach (var section in Enum.GetValues<Section>())
@@ -268,16 +255,11 @@ internal sealed class WindowAlignmentTests
             window.Open(section);
 
             // Assert
-            await Assert.That(places).Count().IsEqualTo(8);
-            await Assert.That(places.Append(eventsPlace).Select(place => place.Center.X)).All(center => center == places[0].Center.X);
-            await Assert.That(FindIcons(window)).IsEquivalentTo(places, CollectionOrdering.Matching).Because($"the icons have one place, also in {section}");
-        }
+            var items = window.FindVisible<ListBoxItem>().Where(static item => item.DataContext is NavigationItem);
+            var centers = items.Append<Control?>(FindPaneButton(window)).Append(window.FindTab("Events")).OfType<Control>().Select(button => window.GetPlace(button.FindVisible<SymbolIcon>().First()).Center.X).ToArray();
 
-        static Rect[] FindIcons(MainWindow window)
-        {
-            Control[] buttons = [FindPaneButton(window), .. window.FindVisible<ListBoxItem>().Where(item => item.DataContext is NavigationItem)];
-
-            return [.. buttons.Select(button => window.GetPlace(button.FindVisible<SymbolIcon>().First()))];
+            await Assert.That(centers).Count().IsEqualTo(section is Section.Model or Section.Revit or Section.Reference ? 9 : 8);
+            await Assert.That(centers.Distinct()).HasSingleItem().Because($"the section is {section}");
         }
     }
 
