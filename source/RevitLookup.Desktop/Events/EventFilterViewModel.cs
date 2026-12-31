@@ -16,6 +16,7 @@ using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
+using RevitLookup.Desktop.Sessions;
 using RevitLookup.Desktop.Settings;
 using StreamJsonRpc;
 
@@ -57,6 +58,7 @@ internal sealed partial class EventFilterViewModel : ObservableObject, IDisposab
     /// </summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsEmpty))]
+    [NotifyCanExecuteChangedFor(nameof(SelectAllCommand), nameof(SelectNoneCommand))]
     public partial IReadOnlyList<EventOptionGroup> Groups { get; private set; } = [];
 
     /// <summary>
@@ -64,6 +66,12 @@ internal sealed partial class EventFilterViewModel : ObservableObject, IDisposab
     /// </summary>
     [ObservableProperty]
     public partial string CountText { get; private set; } = string.Empty;
+
+    /// <summary>
+    ///     Gets the message of the last failed reading, or <see langword="null" /> after a successful one.
+    /// </summary>
+    [ObservableProperty]
+    public partial string? ErrorMessage { get; private set; }
 
     /// <summary>
     ///     Gets a value indicating whether no event corresponds to the search.
@@ -74,6 +82,8 @@ internal sealed partial class EventFilterViewModel : ObservableObject, IDisposab
     ///     Gets a value indicating whether the selection differs from the one of a new installation.
     /// </summary>
     public bool IsChanged => !_settings.Current.IsDefault;
+
+    private bool HasFoundEvents => Groups.Count > 0;
 
     /// <inheritdoc />
     public void Dispose()
@@ -99,20 +109,25 @@ internal sealed partial class EventFilterViewModel : ObservableObject, IDisposab
             _options = names.Select(name => new EventOption(name, Select)).ToArray();
             ShowSelection();
             Arrange();
+            ErrorMessage = null;
         }
-        catch (Exception exception) when (exception is RemoteRpcException or IOException or ObjectDisposedException or OperationCanceledException)
+        catch (Exception exception) when (exception is ConnectionLostException or IOException or ObjectDisposedException or OperationCanceledException)
+        {
+        }
+        catch (RemoteRpcException exception)
         {
             LogLoadFailed(_logger, exception);
+            ErrorMessage = exception.UserMessage;
         }
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(HasFoundEvents))]
     private void SelectAll()
     {
         Select(GetFoundNames(), isSelected: true);
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(HasFoundEvents))]
     private void SelectNone()
     {
         Select(GetFoundNames(), isSelected: false);

@@ -41,6 +41,11 @@ internal sealed partial class EventRow : InspectorRow
         Arguments = arguments;
         Members = arguments.Members;
         IsUnread = HasMembers;
+
+        if (arguments.Failure is { } reason)
+        {
+            ShowFailure(reason);
+        }
     }
 
     /// <summary>
@@ -155,7 +160,7 @@ internal sealed partial class EventRow : InspectorRow
     /// <returns><see langword="true" /> if the row contains the event; <see langword="false" /> if the event is different.</returns>
     public bool TryRepeat(RecordedEvent revitEvent)
     {
-        if (HasMembers || revitEvent.Name != Event.Name || revitEvent.CalledFrom != Event.CalledFrom)
+        if (HasMembers || Failure is not null || revitEvent.Name != Event.Name || revitEvent.CalledFrom != Event.CalledFrom)
         {
             return false;
         }

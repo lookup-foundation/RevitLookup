@@ -29,7 +29,11 @@
                     Text="{Binding FilePath}"
                     TextTrimming="PathSegmentEllipsis"
                     ui:TrimmedText.HasToolTip="True" />
-                <Button x:Name="NewEntryButton" Grid.Column="1" Click="OnNewEntryClick">
+                <Button
+                    x:Name="NewEntryButton"
+                    Grid.Column="1"
+                    IsEnabled="{Binding HasFilePath}"
+                    Click="OnNewEntryClick">
                     <StackPanel Orientation="Horizontal" Spacing="8">
                         <ui:SymbolIcon Symbol="Add" />
                         <TextBlock Text="New Entry" />
@@ -84,8 +88,8 @@
                     <ui:SymbolIcon Symbol="MoreHorizontal" />
                     <Button.Flyout>
                         <MenuFlyout Placement="BottomEdgeAlignedRight">
-                            <MenuItem Header="Open File" Click="OnOpenFileClick" />
-                            <MenuItem Header="Copy Path" Click="OnCopyPathClick" />
+                            <MenuItem Header="Open File" IsEnabled="{Binding HasFilePath}" Click="OnOpenFileClick" />
+                            <MenuItem Header="Copy Path" IsEnabled="{Binding HasFilePath}" Click="OnCopyPathClick" />
                             <MenuItem Header="Description of the Entries" Click="OnHelpClick" />
                         </MenuFlyout>
                     </Button.Flyout>

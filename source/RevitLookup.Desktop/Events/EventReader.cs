@@ -12,7 +12,6 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using RevitLookup.Contracts.Errors;
 using RevitLookup.Desktop.Inspector;
 using RevitLookup.Desktop.Sessions;
 using StreamJsonRpc;
@@ -64,12 +63,7 @@ internal sealed class EventReader(EventArgumentsReader argumentsReader, RevitSes
         }
         catch (RemoteRpcException exception) when (row.IsUnread)
         {
-            row.ShowFailure(exception.DeserializedErrorData switch
-            {
-                ObjectDeletedError or NotFoundError => "Revit released the arguments",
-                DocumentClosedError => "The document is closed",
-                _ => exception.Message
-            });
+            row.ShowFailure(EventArgumentsReader.GetFailureReason(exception));
         }
         catch (RemoteRpcException)
         {

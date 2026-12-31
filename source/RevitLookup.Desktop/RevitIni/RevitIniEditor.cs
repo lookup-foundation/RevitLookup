@@ -61,10 +61,15 @@ internal sealed partial class RevitIniEditor(ITools tools, TimeProvider timeProv
     ///     Finds the file and reads the default values.
     /// </summary>
     /// <returns>A task that represents the asynchronous load operation.</returns>
-    /// <remarks>The next calls return the same task.</remarks>
+    /// <remarks>The next calls return the same task until it fails.</remarks>
     public Task LoadAsync()
     {
-        return _loading ??= LoadFilesAsync();
+        if (_loading is null or { IsFaulted: true })
+        {
+            _loading = LoadFilesAsync();
+        }
+
+        return _loading;
     }
 
     /// <summary>

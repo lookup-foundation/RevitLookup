@@ -35,6 +35,7 @@ internal sealed partial class EventArgumentsViewModel : ObservableObject, IDispo
     private readonly UpdateThrottle _updates;
     private int? _decimalDigitCount;
     private IReadOnlyList<InspectedMember>? _items;
+    private string? _itemsFailure;
     private CancellationTokenSource? _loading;
 
     /// <summary>
@@ -142,6 +143,7 @@ internal sealed partial class EventArgumentsViewModel : ObservableObject, IDispo
 
             if (!loading.IsCancellationRequested)
             {
+                _itemsFailure = EventArgumentsReader.GetFailureReason(exception);
                 ShowItems([]);
             }
         }
@@ -165,6 +167,7 @@ internal sealed partial class EventArgumentsViewModel : ObservableObject, IDispo
         }
 
         _items = null;
+        _itemsFailure = null;
     }
 
     private void ShowItems(IReadOnlyList<InspectedMember> items)
@@ -176,7 +179,7 @@ internal sealed partial class EventArgumentsViewModel : ObservableObject, IDispo
     private void ShowContent()
     {
         var previousItems = Content?.Items;
-        Content = Row is { } row ? new EventContent(row, _items, CreateMembers(row, _items)) : null;
+        Content = Row is { } row ? new EventContent(row, _items, CreateMembers(row, _items)) { ItemsFailure = _itemsFailure } : null;
 
         if (previousItems is not null && previousItems != _items)
         {

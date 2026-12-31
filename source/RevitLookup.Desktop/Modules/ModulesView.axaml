@@ -73,7 +73,7 @@
             </ScrollViewer>
         </sections:SectionLayout.RightPane>
 
-        <Grid RowDefinitions="Auto,*">
+        <Grid RowDefinitions="Auto,Auto,*">
             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" Margin="12">
                 <TextBox
                     x:Name="SearchBox"
@@ -102,10 +102,24 @@
                 </ComboBox>
             </Grid>
 
+            <ui:InfoBar
+                Grid.Row="1"
+                Margin="12,0,12,8"
+                IsClosable="False"
+                IsOpen="{Binding ErrorMessage, Mode=OneWay, Converter={x:Static ObjectConverters.IsNotNull}}"
+                IsVisible="{Binding ErrorMessage, Converter={x:Static ObjectConverters.IsNotNull}}"
+                Message="{Binding ErrorMessage}"
+                Severity="Error"
+                Title="Reading the modules failed">
+                <ui:InfoBar.ActionButton>
+                    <Button Command="{Binding RefreshCommand}" Content="Try Again" />
+                </ui:InfoBar.ActionButton>
+            </ui:InfoBar>
+
             <DataGrid
                 x:Name="Table"
                 Classes="subtle"
-                Grid.Row="1"
+                Grid.Row="2"
                 AutoGenerateColumns="False"
                 GridLinesVisibility="None"
                 HorizontalScrollBarVisibility="Disabled"
@@ -171,7 +185,7 @@
                 </DataGrid.Columns>
             </DataGrid>
 
-            <ui:EmptyState Grid.Row="1" Header="No modules found" IsVisible="{Binding IsEmpty}">
+            <ui:EmptyState Grid.Row="2" Header="No modules found" IsVisible="{Binding IsEmpty}">
                 <ui:EmptyState.Icon>
                     <ui:SymbolIcon Symbol="Search" />
                 </ui:EmptyState.Icon>

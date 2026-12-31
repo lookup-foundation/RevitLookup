@@ -12,9 +12,11 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using RevitLookup.Contracts.Errors;
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Desktop.Inspector;
 using RevitLookup.Desktop.Sessions;
+using StreamJsonRpc;
 
 namespace RevitLookup.Desktop.Events;
 
@@ -26,6 +28,21 @@ namespace RevitLookup.Desktop.Events;
 /// <remarks>The caller owns the objects of a response and releases them through <see cref="OpenObjects" />.</remarks>
 internal sealed class EventArgumentsReader(ObjectReader objectReader, OpenObjects openObjects)
 {
+    /// <summary>
+    ///     Returns the reason why Revit can't return the arguments.
+    /// </summary>
+    /// <param name="exception">The exception of the request.</param>
+    /// <returns>The text for the person.</returns>
+    public static string GetFailureReason(Exception exception)
+    {
+        return (exception as RemoteRpcException)?.DeserializedErrorData switch
+        {
+            ObjectDeletedError or NotFoundError => "Revit released the arguments",
+            DocumentClosedError => "The document is closed",
+            _ => exception.Message
+        };
+    }
+
     /// <summary>
     ///     Reads the text that describes the arguments.
     /// </summary>

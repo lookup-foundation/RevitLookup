@@ -15,9 +15,12 @@
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Input;
+using LookupFoundation.UI.Avalonia.Controls;
+using RevitLookup.Contracts.Events;
 using RevitLookup.Desktop.Events;
 using RevitLookup.Desktop.Tests.Inspector;
 using RevitLookup.Desktop.Windows;
+using RevitLookup.Desktop.Windows.BottomPanel;
 using TUnit.Assertions.Enums;
 using TUnit.Core.Executors;
 
@@ -97,6 +100,34 @@ internal sealed class EventFilterViewTests
     }
 
     [Test]
+    public async Task Open_ErrorOfAddin_ShowsReasonUntilNextAttempt(CancellationToken cancellationToken)
+    {
+        // Arrange
+        FailingEvents? events = null;
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, prepare: desktop => desktop.Contracts = desktop.Contracts with { Events = events = new FailingEvents(desktop.Contracts.Events!) });
+        var window = await desktop.RequestWindowAsync(cancellationToken);
+        window.Resize(width: 1200, height: 800);
+        window.BottomPanel.OpenTab = BottomPanelTab.Events;
+        ConnectedDesktop.Settle();
+        window.Click(window.FindVisible<EventsView>().Single().FindVisible<Button>().Single(button => button.Flyout is not null));
+
+        // Act
+        await window.WaitAsync(() => window.FindVisible<EventFilterView>().Single().FindVisible<EmptyState>().Any(), cancellationToken);
+        var message = window.FindVisible<EventFilterView>().Single().FindVisible<EmptyState>().Single();
+        var texts = (message.Header, message.Description);
+        var canSelectAll = FindAllButton(window).IsEffectivelyEnabled;
+        events!.IsFailing = false;
+        window.Click(message.FindVisible<Button>().Single());
+        await window.WaitAsync(() => window.FindVisible<EventFilterView>().Single().FindVisible<CheckBox>().Any(), cancellationToken);
+
+        // Assert
+        await Assert.That(texts).IsEqualTo(("Reading the events failed", FailingEvents.Message));
+        await Assert.That(canSelectAll).IsFalse();
+        await Assert.That(FindAllButton(window).IsEffectivelyEnabled).IsTrue();
+        await Assert.That(window.FindVisible<EventFilterView>().Single().FindVisible<EmptyState>()).IsEmpty();
+    }
+
+    [Test]
     public async Task Exclude_EventBeforeRestart_RemainsExcluded(CancellationToken cancellationToken)
     {
         // Arrange
@@ -135,8 +166,49 @@ internal sealed class EventFilterViewTests
         return events.Filter;
     }
 
+    private static Button FindAllButton(MainWindow window)
+    {
+        return window.FindVisible<EventFilterView>().Single().FindVisible<Button>().Single(static button => button.Content is "All");
+    }
+
     private static string GetSettingsPath(ConnectedDesktop desktop)
     {
         return Path.Combine(desktop.Folders.RoamingPath, "2027", "Settings", "Events.json");
+    }
+
+    /// <summary>
+    ///     Represents the events of an add-in that can't read their names until <see cref="IsFailing" /> changes.
+    /// </summary>
+    /// <param name="events">The events of the emulated add-in.</param>
+    private sealed class FailingEvents(IEvents events) : IEvents
+    {
+        /// <summary>
+        ///     The message of each failed request.
+        /// </summary>
+        public const string Message = "The add-in could not read the names";
+
+        /// <inheritdoc />
+        public event EventHandler<RecordedEvent>? Raised
+        {
+            add => events.Raised += value;
+            remove => events.Raised -= value;
+        }
+
+        /// <summary>
+        ///     Gets or sets a value indicating whether each request of the names fails.
+        /// </summary>
+        public bool IsFailing { get; set; } = true;
+
+        /// <inheritdoc />
+        public Task<GetEventNamesResult> GetNamesAsync(CancellationToken cancellationToken)
+        {
+            return IsFailing ? Task.FromException<GetEventNamesResult>(new InvalidOperationException(Message)) : events.GetNamesAsync(cancellationToken);
+        }
+
+        /// <inheritdoc />
+        public Task SubscribeAsync(SubscribeRequest request, CancellationToken cancellationToken)
+        {
+            return events.SubscribeAsync(request, cancellationToken);
+        }
     }
 }

@@ -290,7 +290,7 @@ internal sealed partial class EventRecorder : ObservableObject
         {
             LogDeclarationsFailed(_logger, exception, revitEvent.Name);
 
-            return EventMembers.Create([]);
+            return EventMembers.Create([]) with { Failure = EventArgumentsReader.GetFailureReason(exception) };
         }
     }
 
