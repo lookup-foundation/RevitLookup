@@ -13,6 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Input;
@@ -22,6 +23,7 @@ using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Desktop.Inspector.Comparison;
 using RevitLookup.Desktop.Inspector.Comparison.Charts;
 using RevitLookup.Desktop.Inspector.Comparison.Table;
+using RevitLookup.Desktop.Inspector.Members;
 using RevitLookup.Desktop.Tests.Menus;
 using RevitLookup.Desktop.Windows;
 using TUnit.Assertions.Enums;
@@ -100,6 +102,38 @@ internal sealed class ObjectTableViewTests
         // Assert
         await Assert.That(window.Comparison.Table.Columns).Contains(member => member.Name == "IsStackedWall" && !member.Values.IsDifferent);
         await Assert.That(window.Inspector.IsFilterChanged).IsTrue();
+    }
+
+    [Test]
+    public async Task HasCommonValues_FilterOpensInEachLayout_PreservesChoice(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken, [.. desktop.Walls.Take(2)]);
+        window.Resize(width: 1400, height: 900);
+        await window.WaitForSetAsync(objectCount: 2, cancellationToken);
+        var button = window.FindVisible<Button>().Single(static button => button.Flyout is Flyout { Content: MemberFilterView });
+
+        // Act
+        window.Click(button);
+        var indexInList = FindValues().SelectedIndex;
+        button.Flyout!.Hide();
+        ConnectedDesktop.Settle();
+        window.Inspector.Comparison.Layout = ComparisonLayout.Table;
+        window.Inspector.Comparison.HasCommonValues = false;
+        ConnectedDesktop.Settle();
+        window.Click(button);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(indexInList).IsEqualTo(0);
+            await Assert.That(FindValues().SelectedIndex).IsEqualTo(1);
+            await Assert.That(FindValues().FindVisible<SegmentedItem>().Select(static segment => segment.IsSelected)).IsEquivalentTo([false, true], CollectionOrdering.Matching);
+            await Assert.That(window.Inspector.Comparison.HasCommonValues).IsFalse();
+        }
+
+        Segmented FindValues() => ((MemberFilterView)((Flyout)button.Flyout!).Content!).FindVisible<Segmented>().Single(static segmented => AutomationProperties.GetName(segmented) is "Values");
     }
 
     [Test]

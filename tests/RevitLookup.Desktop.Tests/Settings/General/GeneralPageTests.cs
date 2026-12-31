@@ -136,6 +136,36 @@ internal sealed class GeneralPageTests
     }
 
     [Test]
+    [MatrixDataSource]
+    public async Task ThemeTiles_ThemeChangesWhilePageIsHidden_SelectTileOfTheme([Matrix(true, false)] bool isOtherPage, [Matrix(WindowTheme.System, WindowTheme.Light)] WindowTheme theme, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken);
+        var settings = desktop.GetService<SettingsFile<GeneralSettings>>();
+        window.OpenPage("General");
+        window.Click(FindThemeTile(window, WindowTheme.Dark));
+        if (isOtherPage)
+        {
+            window.OpenPage("Command Line");
+        }
+        else
+        {
+            window.Open(Section.About);
+        }
+
+        // Act
+        settings.Update(current => current with { Theme = theme });
+        ConnectedDesktop.Settle();
+        window.OpenPage("General");
+        ConnectedDesktop.Settle();
+
+        // Assert
+        await Assert.That(settings.Current.Theme).IsEqualTo(theme);
+        await Assert.That(window.FindVisible<ListBox>().Single(static list => list.Classes.Contains("tiles")).FindVisible<ListBoxItem>().Select(static tile => tile.IsSelected)).IsEquivalentTo(Enum.GetValues<WindowTheme>().Take(3).Select(value => value == theme), CollectionOrdering.Matching);
+    }
+
+    [Test]
     [Arguments(800)]
     [Arguments(1400)]
     public async Task ThemeTiles_WidthOfWindow_ShowWholePicturesAndNamesOnOneLine(int width, CancellationToken cancellationToken)
