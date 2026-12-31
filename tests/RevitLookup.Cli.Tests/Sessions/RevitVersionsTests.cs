@@ -12,8 +12,8 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using RevitLookup.Channel.Pipes;
 using RevitLookup.Cli.Sessions;
-using RevitLookup.Contracts.Pipes;
 using TUnit.Assertions.Enums;
 
 namespace RevitLookup.Cli.Tests.Sessions;

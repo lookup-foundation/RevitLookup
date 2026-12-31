@@ -14,8 +14,8 @@
 
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
+using RevitLookup.Channel.Background;
 using RevitLookup.Cli.Updates;
-using RevitLookup.Contracts.Background;
 using RevitLookup.ServiceDefaults;
 using RevitLookup.ServiceDefaults.Folders;
 using RevitLookup.ServiceDefaults.Logging;

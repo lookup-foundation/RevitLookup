@@ -14,7 +14,7 @@
 
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
-using RevitLookup.Contracts.Mcp;
+using RevitLookup.Channel.Mcp;
 
 namespace RevitLookup.Cli.Mcp;
 

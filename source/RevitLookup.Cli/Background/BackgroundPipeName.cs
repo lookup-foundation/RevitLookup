@@ -12,7 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using RevitLookup.Contracts.Background;
+using RevitLookup.Channel.Background;
 using RevitLookup.ServiceDefaults;
 using RevitLookup.ServiceDefaults.Folders;
 

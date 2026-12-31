@@ -24,8 +24,8 @@
 
     <ItemGroup>
         <InternalsVisibleTo Include="RevitLookup.Backend.Tests"/>
+        <InternalsVisibleTo Include="RevitLookup.Channel.Tests"/>
         <InternalsVisibleTo Include="RevitLookup.Cli.Tests"/>
-        <InternalsVisibleTo Include="RevitLookup.Contracts.Tests"/>
         <InternalsVisibleTo Include="RevitLookup.Desktop.Testing"/>
         <InternalsVisibleTo Include="RevitLookup.Desktop.Tests"/>
         <InternalsVisibleTo Include="RevitLookup.Playground.Tests"/>

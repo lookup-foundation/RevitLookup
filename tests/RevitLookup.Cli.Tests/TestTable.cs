@@ -17,6 +17,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
+using RevitLookup.Channel.Background;
 using RevitLookup.Cli.Background;
 using RevitLookup.Cli.Commands;
 using RevitLookup.Cli.Sessions;

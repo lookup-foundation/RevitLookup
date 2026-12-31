@@ -14,7 +14,7 @@
 
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
-using RevitLookup.Contracts.Background;
+using RevitLookup.Channel.Background;
 using RevitLookup.Playground.Revit.Desktop;
 
 namespace RevitLookup.Playground.Revit.Background;

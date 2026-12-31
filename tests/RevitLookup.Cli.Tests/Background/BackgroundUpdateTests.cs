@@ -14,8 +14,9 @@
 
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
+using RevitLookup.Channel.Background;
+using RevitLookup.Channel.Updates;
 using RevitLookup.Cli.Background;
-using RevitLookup.Contracts.Background;
 using RevitLookup.Contracts.Updates;
 using RevitLookup.Playground.GitHub;
 using RevitLookup.Playground.GitHub.Releases;

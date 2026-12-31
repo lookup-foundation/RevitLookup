@@ -19,7 +19,7 @@ namespace RevitLookup.Contracts.Inspection;
 /// <summary>
 ///     Formats the names of types for a text that a person reads.
 /// </summary>
-internal static class TypeName
+public static class TypeName
 {
     /// <summary>
     ///     Removes the namespaces from the full name of a type.

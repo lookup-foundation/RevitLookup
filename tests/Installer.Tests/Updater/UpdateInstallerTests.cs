@@ -13,7 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using Installer.Updater;
-using RevitLookup.Contracts.Updates;
+using RevitLookup.Channel.Updates;
 using RevitLookup.Updates.Installation;
 using TUnit.Core.Enums;
 using static Installer.Updater.WindowsInstaller;

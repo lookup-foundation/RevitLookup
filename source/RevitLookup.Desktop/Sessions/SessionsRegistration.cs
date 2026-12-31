@@ -13,7 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using Microsoft.Extensions.DependencyInjection;
-using RevitLookup.Contracts.Connections;
+using RevitLookup.Channel.Connections;
 
 namespace RevitLookup.Desktop.Sessions;
 

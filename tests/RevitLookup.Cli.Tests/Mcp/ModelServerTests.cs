@@ -14,8 +14,8 @@
 
 using System.Text.Json;
 using Microsoft.Extensions.Logging.Abstractions;
+using RevitLookup.Channel.Connections;
 using RevitLookup.Cli.Tests.Scripts;
-using RevitLookup.Contracts.Connections;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Contracts.Search;

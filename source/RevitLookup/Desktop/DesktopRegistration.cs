@@ -18,7 +18,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using RevitLookup.Backend.Connections;
 using RevitLookup.Backend.Desktop;
-using RevitLookup.Contracts.Desktop;
+using RevitLookup.Channel.Desktop;
 
 namespace RevitLookup.Desktop;
 

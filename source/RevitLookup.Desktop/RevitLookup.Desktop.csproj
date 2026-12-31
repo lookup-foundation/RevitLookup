@@ -43,6 +43,7 @@
     </ItemGroup>
 
     <ItemGroup>
+        <ProjectReference Include="..\RevitLookup.Channel\RevitLookup.Channel.csproj"/>
         <ProjectReference Include="..\RevitLookup.Contracts\RevitLookup.Contracts.csproj"/>
         <ProjectReference Include="..\RevitLookup.ServiceDefaults\RevitLookup.ServiceDefaults.csproj"/>
     </ItemGroup>

@@ -21,6 +21,7 @@
 
     <ItemGroup>
         <ProjectReference Include="..\RevitLookup.Backend\RevitLookup.Backend.csproj"/>
+        <ProjectReference Include="..\RevitLookup.Channel\RevitLookup.Channel.csproj"/>
         <ProjectReference Include="..\RevitLookup.Contracts\RevitLookup.Contracts.csproj"/>
         <ProjectReference Include="..\RevitLookup.Playground.GitHub\RevitLookup.Playground.GitHub.csproj"/>
         <ProjectReference Include="..\RevitLookup.ServiceDefaults\RevitLookup.ServiceDefaults.csproj"/>
@@ -50,6 +51,7 @@
         <Compile Include="..\RevitLookup\Descriptors\Geometry\*.cs" LinkBase="Addin"/>
         <Compile Include="..\RevitLookup\Descriptors\Ribbon\*.cs" LinkBase="Addin"/>
         <Compile Include="..\RevitLookup\Descriptors\Wpf\MediaColorDescriptor.cs" LinkBase="Addin"/>
+        <Compile Include="..\RevitLookup\Desktop\WindowProcess.cs" LinkBase="Addin"/>
         <Compile Include="..\RevitLookup\Editing\*.cs" LinkBase="Addin"/>
         <Compile Include="..\RevitLookup\Inspection\*.cs" LinkBase="Addin"/>
         <Compile Include="..\RevitLookup\Inspection\Elements\*.cs" LinkBase="Addin"/>

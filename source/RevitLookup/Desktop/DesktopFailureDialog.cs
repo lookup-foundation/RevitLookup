@@ -14,7 +14,7 @@
 
 using Autodesk.Revit.UI;
 using Nice3point.Revit.Toolkit.External;
-using RevitLookup.Contracts.Desktop;
+using RevitLookup.Channel.Desktop;
 using RevitLookup.Contracts.Errors;
 
 namespace RevitLookup.Desktop;

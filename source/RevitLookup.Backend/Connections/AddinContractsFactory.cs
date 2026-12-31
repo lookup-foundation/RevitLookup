@@ -15,7 +15,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using RevitLookup.Backend.Desktop;
 using RevitLookup.Backend.Sessions;
-using RevitLookup.Contracts.Connections;
+using RevitLookup.Contracts;
 using RevitLookup.Contracts.Editing;
 using RevitLookup.Contracts.Events;
 using RevitLookup.Contracts.Geometry;

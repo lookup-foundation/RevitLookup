@@ -23,7 +23,7 @@ namespace RevitLookup.Contracts.Search;
 ///     <para>A comma, a semicolon, a tab, and a line break separate the values. A copied column of a spreadsheet has a line break after each value.</para>
 ///     <para>A space separates only the IDs of elements, because a name can contain it.</para>
 /// </remarks>
-internal sealed class SearchText
+public sealed class SearchText
 {
     private const int GuidLength = 36;
     private const int IfcGuidLength = 22;
