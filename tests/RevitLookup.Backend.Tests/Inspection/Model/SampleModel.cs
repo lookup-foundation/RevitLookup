@@ -50,7 +50,16 @@ internal sealed class SampleDocument(string id)
     /// <summary>
     ///     Gets the elements by their IDs.
     /// </summary>
-    public Dictionary<long, SampleElement> Elements { get; } = [];
+    /// <exception cref="ObjectDisposedException">The document is closed.</exception>
+    public Dictionary<long, SampleElement> Elements
+    {
+        get
+        {
+            ObjectDisposedException.ThrowIf(!IsOpen, this);
+
+            return field;
+        }
+    } = [];
 
     /// <summary>
     ///     Gets or initializes the document with the link, or <see langword="null" /> if the document isn't linked.

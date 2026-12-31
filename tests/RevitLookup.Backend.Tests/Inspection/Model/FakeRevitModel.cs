@@ -444,6 +444,8 @@ internal sealed class FakeRevitModel : IRevitDocuments<SampleDocument>, IRevitOb
 
     private static List<SampleParameter> FindParameters(object value)
     {
+        ObjectDisposedException.ThrowIf(value is SampleElement { Document.IsOpen: false }, value);
+
         return value switch
         {
             SampleElement element => element.OrderedParameters,

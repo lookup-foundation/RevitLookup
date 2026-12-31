@@ -67,7 +67,14 @@ internal sealed partial class WindowOpener<TDocument>(IWindowProcess process, IR
     /// <returns>A task that represents the asynchronous open operation.</returns>
     public Task OpenSelectionAsync()
     {
-        return OpenAsync(documents.ActiveDocument is { } document && selection.GetSelection(document) is { } selectedReferences ? FindObjects(selectedReferences, FindActiveView()) : null);
+        if (documents.ActiveDocument is not { } document || selection.GetSelection(document) is not { } selectedReferences)
+        {
+            return OpenAsync();
+        }
+
+        var activeView = FindActiveView();
+
+        return OpenFoundAsync(batch => FindObjects(selectedReferences, activeView, batch));
     }
 
     /// <summary>
@@ -103,7 +110,7 @@ internal sealed partial class WindowOpener<TDocument>(IWindowProcess process, IR
             {
                 if (await selection.PickAsync(kind, CancellationToken.None).ConfigureAwait(false) is { } picked)
                 {
-                    await RequestWindowAsync(documentId, [picked]).ConfigureAwait(false);
+                    await RequestWindowAsync(documentId, _ => [picked]).ConfigureAwait(false);
                 }
             }
             catch (Exception exception)
@@ -120,18 +127,23 @@ internal sealed partial class WindowOpener<TDocument>(IWindowProcess process, IR
     /// <returns>A task that represents the asynchronous open operation.</returns>
     public Task OpenAsync(IEnumerable<InspectedSource<TDocument>>? sources)
     {
-        var documentId = FindActiveDocumentId();
-
-        return Task.Run(() => RequestWindowAsync(documentId, sources));
+        return OpenFoundAsync(sources is null ? null : _ => sources);
     }
 
-    private async Task RequestWindowAsync(string? documentId, IEnumerable<InspectedSource<TDocument>>? sources)
+    private Task OpenFoundAsync(Func<ObjectBatch<TDocument>, IEnumerable<InspectedSource<TDocument>>>? findSources)
+    {
+        var documentId = FindActiveDocumentId();
+
+        return Task.Run(() => RequestWindowAsync(documentId, findSources));
+    }
+
+    private async Task RequestWindowAsync(string? documentId, Func<ObjectBatch<TDocument>, IEnumerable<InspectedSource<TDocument>>>? findSources)
     {
         try
         {
             if (await process.StartAsync(CancellationToken.None).ConfigureAwait(false) && _session is { } session)
             {
-                var objectIds = sources is null ? [] : await OpenObjectsAsync(session, sources).ConfigureAwait(false);
+                var objectIds = findSources is null ? [] : await OpenObjectsAsync(session, findSources).ConfigureAwait(false);
 
                 process.AllowForeground();
                 session.RequestWindow(documentId, objectIds);
@@ -146,11 +158,11 @@ internal sealed partial class WindowOpener<TDocument>(IWindowProcess process, IR
         }
     }
 
-    private async Task<IReadOnlyList<string>> OpenObjectsAsync(WindowSession<TDocument> session, IEnumerable<InspectedSource<TDocument>> sources)
+    private async Task<IReadOnlyList<string>> OpenObjectsAsync(WindowSession<TDocument> session, Func<ObjectBatch<TDocument>, IEnumerable<InspectedSource<TDocument>>> findSources)
     {
         try
         {
-            return await session.OpenAsync(sources, CancellationToken.None).ConfigureAwait(false);
+            return await session.OpenAsync(findSources, CancellationToken.None).ConfigureAwait(false);
         }
         catch (ContractException exception)
         {
@@ -160,14 +172,14 @@ internal sealed partial class WindowOpener<TDocument>(IWindowProcess process, IR
         }
     }
 
-    private IEnumerable<InspectedSource<TDocument>> FindObjects(SelectedReferences<TDocument> selectedReferences, InspectedSource<TDocument>? activeView)
+    private IEnumerable<InspectedSource<TDocument>> FindObjects(SelectedReferences<TDocument> selectedReferences, InspectedSource<TDocument>? activeView, ObjectBatch<TDocument> batch)
     {
+        batch.Use(selectedReferences.Document);
+
         var isEmpty = true;
 
         foreach (var reference in selectedReferences.References)
         {
-            documents.EnsureOpen(selectedReferences.Document);
-
             if (selection.FindObject(selectedReferences.Document, reference) is { } source)
             {
                 isEmpty = false;

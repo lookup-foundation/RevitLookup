@@ -48,7 +48,7 @@ internal sealed class ObjectDumper<TDocument>(OpenObjects<TDocument> objects, Me
     /// <exception cref="ArgumentException">The value or its items don't have one of the members.</exception>
     public ObjectOutput Read(object? value, IReadOnlyList<string> memberPaths)
     {
-        var batch = new ObjectBatch<TDocument>(objects.Registry);
+        var batch = objects.CreateBatch();
 
         try
         {
@@ -78,7 +78,7 @@ internal sealed class ObjectDumper<TDocument>(OpenObjects<TDocument> objects, Me
         var sources = convertedValue switch
         {
             _ when convertedValue is ObjectValue or ImageValue || convertedValue.OpensByPath => [source],
-            CollectionValue collection => GetItems(collection),
+            CollectionValue collection => GetItems(collection, batch),
             _ => throw new ArgumentException($"'{convertedValue.Text}' is a value without members.")
         };
 
@@ -90,9 +90,9 @@ internal sealed class ObjectDumper<TDocument>(OpenObjects<TDocument> objects, Me
         return new InspectedSource<TDocument>(value, revitObjects.GetDocument(value) ?? documents.ActiveDocument, revitObjects.GetPathStart(value) ?? string.Empty);
     }
 
-    private List<InspectedSource<TDocument>> GetItems(CollectionValue collection)
+    private List<InspectedSource<TDocument>> GetItems(CollectionValue collection, ObjectBatch<TDocument> batch)
     {
-        var source = objects.Registry.Resolve(collection.ObjectId);
+        var source = batch.Resolve(collection.ObjectId);
         var items = source.Items ?? objects.Converter.GetItems(source);
 
         return [..objects.CreateItems(items.Take(maxItemCount), source).Where(item => revitObjects.IsValid(item.Value))];

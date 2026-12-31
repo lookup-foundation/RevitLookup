@@ -12,7 +12,6 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using RevitLookup.Backend.Inspection;
 using RevitLookup.Backend.Inspection.Elements;
 using RevitLookup.Backend.Inspection.EntryPoints;
 using RevitLookup.Backend.Inspection.Objects;
@@ -27,27 +26,27 @@ namespace RevitLookup.Backend.Tree;
 /// </summary>
 /// <typeparam name="TDocument">The type of a document.</typeparam>
 /// <param name="finder">The finder of the object at a path.</param>
-/// <param name="documents">The documents of Revit.</param>
 /// <param name="elements">The elements of the documents.</param>
 /// <param name="entryPoints">The objects that the Revit API starts from.</param>
 /// <remarks>Only the Revit thread calls the methods.</remarks>
-internal sealed class TreeFinder<TDocument>(ObjectFinder<TDocument> finder, IRevitDocuments<TDocument> documents, IRevitElements<TDocument> elements, IRevitEntryPoints entryPoints) where TDocument : class
+internal sealed class TreeFinder<TDocument>(ObjectFinder<TDocument> finder, IRevitElements<TDocument> elements, IRevitEntryPoints entryPoints) where TDocument : class
 {
     /// <summary>
     ///     Finds a text in the whole tree.
     /// </summary>
     /// <param name="text">The text that a person entered.</param>
     /// <param name="indexes">The indexes of the open documents.</param>
+    /// <param name="batch">The objects of the request.</param>
     /// <returns>The steps of the request. The last step returns the result.</returns>
     /// <remarks>If no row matches, the text can be the path of an object.</remarks>
-    public IEnumerable<SearchResult<TDocument>?> Find(string text, IReadOnlyList<ElementIndex<TDocument>> indexes)
+    public IEnumerable<SearchResult<TDocument>?> Find(string text, IReadOnlyList<ElementIndex<TDocument>> indexes, ObjectBatch<TDocument> batch)
     {
         var search = SearchText.Parse(text);
         var foundDocuments = new List<DocumentMatches<TDocument>>(indexes.Count);
 
         foreach (var index in indexes)
         {
-            foreach (var matches in documents.WhileOpen(index.Document, FindElements(search, index)))
+            foreach (var matches in FindElements(search, index))
             {
                 yield return null;
 
@@ -77,7 +76,7 @@ internal sealed class TreeFinder<TDocument>(ObjectFinder<TDocument> finder, IRev
 
         if (foundEntryPoints.Count == 0 && foundDocuments.TrueForAll(static matches => matches.IsEmpty))
         {
-            foreach (var value in FindValue(text))
+            foreach (var value in FindValue(text, batch))
             {
                 yield return null;
                 result = result with { Value = value };
@@ -154,9 +153,9 @@ internal sealed class TreeFinder<TDocument>(ObjectFinder<TDocument> finder, IRev
             : search.MatchesName(entryPoint.Name) || (entryPoint.Alias is { } alias && search.MatchesName(alias));
     }
 
-    private IEnumerable<InspectedSource<TDocument>?> FindValue(string path)
+    private IEnumerable<InspectedSource<TDocument>?> FindValue(string path, ObjectBatch<TDocument> batch)
     {
-        using var steps = finder.Find(path, documentId: null).GetEnumerator();
+        using var steps = finder.Find(path, documentId: null, batch).GetEnumerator();
 
         while (MoveNext(steps))
         {

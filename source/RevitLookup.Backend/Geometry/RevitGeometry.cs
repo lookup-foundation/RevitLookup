@@ -71,7 +71,7 @@ internal sealed partial class RevitGeometry<TDocument> : IGeometry, IDisposable 
     /// <inheritdoc />
     public Task<DrawShapeResult> DrawAsync(DrawShapeRequest request, CancellationToken cancellationToken)
     {
-        return _objects.RunAsync([request.ObjectId], _ => Draw(request), cancellationToken);
+        return _objects.RunAsync([request.ObjectId], batch => Draw(request, batch), cancellationToken);
     }
 
     /// <inheritdoc />
@@ -88,13 +88,10 @@ internal sealed partial class RevitGeometry<TDocument> : IGeometry, IDisposable 
         _ = _queue.RunWhenReadyAsync(() => Hide(static _ => true), _logger);
     }
 
-    private IEnumerable<DrawShapeResult?> Draw(DrawShapeRequest request)
+    private IEnumerable<DrawShapeResult?> Draw(DrawShapeRequest request, ObjectBatch<TDocument> batch)
     {
         var openShape = _shapes.Find(shape => shape.ObjectId == request.ObjectId);
-        var shape = openShape ?? OpenShape(request.ObjectId);
-
-        _documents.EnsureOpen(shape.ViewDocument);
-
+        var shape = openShape ?? OpenShape(request.ObjectId, batch);
         var isChanged = openShape?.View is null;
         var sizes = ShapeSizes.FromStyle(request.Style);
 
@@ -132,9 +129,9 @@ internal sealed partial class RevitGeometry<TDocument> : IGeometry, IDisposable 
         yield return new DrawShapeResult { ShapeId = shape.Id };
     }
 
-    private ObjectShape OpenShape(string objectId)
+    private ObjectShape OpenShape(string objectId, ObjectBatch<TDocument> batch)
     {
-        var source = _objects.Registry.Resolve(objectId);
+        var source = batch.Resolve(objectId);
 
         var descriptor = source.Document is null ? null : _objects.Composer.ReadObject(source.Value, source.Document).Descriptor;
 

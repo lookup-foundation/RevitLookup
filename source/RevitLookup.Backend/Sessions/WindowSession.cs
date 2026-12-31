@@ -52,16 +52,16 @@ internal sealed class WindowSession<TDocument>(ISession session, OpenObjects<TDo
     /// <summary>
     ///     Opens objects for the window.
     /// </summary>
-    /// <param name="sources">The objects. The Revit thread enumerates them in the steps of the request.</param>
+    /// <param name="findSources">The function that finds the objects. The Revit thread enumerates them in the steps of the request.</param>
     /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
     /// <returns>
     ///     A task that represents the asynchronous open operation.
     ///     The task result contains the identifiers of the objects.
     /// </returns>
     /// <exception cref="Contracts.Errors.ContractException">The document of an object is closed, Revit deleted an object, or Revit didn't start the request within its time limit.</exception>
-    public Task<IReadOnlyList<string>> OpenAsync(IEnumerable<InspectedSource<TDocument>> sources, CancellationToken cancellationToken)
+    public Task<IReadOnlyList<string>> OpenAsync(Func<ObjectBatch<TDocument>, IEnumerable<InspectedSource<TDocument>>> findSources, CancellationToken cancellationToken)
     {
-        return objects.RunFirstAsync(batch => Open(sources, batch), cancellationToken);
+        return objects.RunFirstAsync(batch => Open(findSources.Invoke(batch), batch), cancellationToken);
     }
 
     /// <summary>
@@ -80,7 +80,7 @@ internal sealed class WindowSession<TDocument>(ISession session, OpenObjects<TDo
 
         foreach (var source in sources)
         {
-            objects.Registry.EnsureExists(source);
+            batch.Use(source);
             objectIds.Add(batch.Add(source));
 
             yield return null;

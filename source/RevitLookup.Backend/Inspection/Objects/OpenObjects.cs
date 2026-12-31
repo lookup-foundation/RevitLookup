@@ -82,7 +82,7 @@ internal sealed class OpenObjects<TDocument> : IDisposable where TDocument : cla
     ///     Runs a request on the Revit thread.
     /// </summary>
     /// <typeparam name="TResult">The type of the response.</typeparam>
-    /// <param name="createSteps">The function that creates the steps of the request. It receives the batch that opens the objects of the response.</param>
+    /// <param name="createSteps">The function that creates the steps of the request. It receives the batch that finds the objects of the request and opens the objects of the response.</param>
     /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
     /// <returns>
     ///     A task that represents the asynchronous request.
@@ -99,7 +99,7 @@ internal sealed class OpenObjects<TDocument> : IDisposable where TDocument : cla
     /// </summary>
     /// <typeparam name="TResult">The type of the response.</typeparam>
     /// <param name="objectIds">The identifiers in the request.</param>
-    /// <param name="createSteps">The function that creates the steps of the request. It receives the batch that opens the objects of the response.</param>
+    /// <param name="createSteps">The function that creates the steps of the request. It receives the batch that finds the objects of the request and opens the objects of the response.</param>
     /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
     /// <returns>
     ///     A task that represents the asynchronous request.
@@ -145,6 +145,15 @@ internal sealed class OpenObjects<TDocument> : IDisposable where TDocument : cla
     }
 
     /// <summary>
+    ///     Creates the batch of a request.
+    /// </summary>
+    /// <returns>The batch without objects.</returns>
+    public ObjectBatch<TDocument> CreateBatch()
+    {
+        return new ObjectBatch<TDocument>(Registry, _documents);
+    }
+
+    /// <summary>
     ///     Creates the source of an element.
     /// </summary>
     /// <param name="element">The element.</param>
@@ -185,7 +194,7 @@ internal sealed class OpenObjects<TDocument> : IDisposable where TDocument : cla
 
     private async Task<TResult> RunAsync<TResult>(IReadOnlyList<string> objectIds, Func<ObjectBatch<TDocument>, IEnumerable<TResult?>> createSteps, Func<IEnumerable<TResult?>, CancellationToken, Task<TResult>> run, CancellationToken cancellationToken) where TResult : class
     {
-        var batch = new ObjectBatch<TDocument>(Registry);
+        var batch = CreateBatch();
 
         try
         {
@@ -201,8 +210,9 @@ internal sealed class OpenObjects<TDocument> : IDisposable where TDocument : cla
         IEnumerable<TResult?> CreateSteps()
         {
             using var steps = Run(() => createSteps.Invoke(batch).GetEnumerator());
+            var moveNext = steps.MoveNext;
 
-            while (Run(steps.MoveNext))
+            while (Run(moveNext))
             {
                 yield return steps.Current;
             }
@@ -212,6 +222,8 @@ internal sealed class OpenObjects<TDocument> : IDisposable where TDocument : cla
         {
             try
             {
+                batch.EnsureExists();
+
                 return step.Invoke();
             }
             catch (ContractException exception) when (exception.Error is ObjectDeletedError)

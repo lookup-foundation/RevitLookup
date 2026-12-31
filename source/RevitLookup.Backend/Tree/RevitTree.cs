@@ -85,7 +85,7 @@ internal sealed class RevitTree<TDocument> : ITree, IDisposable where TDocument 
     /// <remarks>An unknown grouping is replaced with the grouping by category.</remarks>
     public Task<GetBranchesResult> GetBranchesAsync(GetBranchesRequest request, CancellationToken cancellationToken)
     {
-        return _objects.RunAsync(_ => _branches.Find(request.ObjectIds.Select(FindSource), ReplaceUnknown(request.Grouping), GetIndexes()), cancellationToken);
+        return _objects.RunAsync(batch => _branches.Find(request.ObjectIds.Select(FindSource), ReplaceUnknown(request.Grouping), GetIndexes(), batch), cancellationToken);
     }
 
     /// <inheritdoc />
@@ -163,6 +163,7 @@ internal sealed class RevitTree<TDocument> : ITree, IDisposable where TDocument 
     {
         foreach (var document in page.Select(_documents.OpenDocuments))
         {
+            page.Batch.Use(document);
             page.Add(_rows.CreateDocument(document, TreeRowId.Create(TreeRowId.Document, _documents.GetDocumentId(document), grouping.ToString()), childCount: null, page.Batch));
             yield return null;
         }
@@ -179,9 +180,9 @@ internal sealed class RevitTree<TDocument> : ITree, IDisposable where TDocument 
 
         return names switch
         {
-            [TreeRowId.Document, var documentId, var name] when TryParseGrouping(name, out var grouping) => AddDocument(FindDocument(documentId), grouping, page),
-            [TreeRowId.Group, var documentId, var name, ..] when TryParseGrouping(name, out var grouping) => AddGroup(rowId, FindDocument(documentId), new GroupScope(grouping), names.Skip(3), page),
-            [TreeRowId.View, var documentId, var id, ..] when TryParseId(id, out var viewId) => AddGroup(rowId, FindDocument(documentId), new GroupScope(TreeGrouping.Category, viewId), names.Skip(3), page),
+            [TreeRowId.Document, var documentId, var name] when TryParseGrouping(name, out var grouping) => AddDocument(page.Batch.FindDocument(documentId), grouping, page),
+            [TreeRowId.Group, var documentId, var name, ..] when TryParseGrouping(name, out var grouping) => AddGroup(rowId, page.Batch.FindDocument(documentId), new GroupScope(grouping), names.Skip(3), page),
+            [TreeRowId.View, var documentId, var id, ..] when TryParseId(id, out var viewId) => AddGroup(rowId, page.Batch.FindDocument(documentId), new GroupScope(TreeGrouping.Category, viewId), names.Skip(3), page),
             [TreeRowId.EntryPoint, var path] => AddEntryPoint(rowId, path, page),
             [TreeRowId.Search, var number, ..] => _search.AddChildren(number, [..names.Skip(2)], GetIndexes(), page) ?? throw TreeRowId.CreateMissingException(rowId),
             _ => throw TreeRowId.CreateMissingException(rowId)
@@ -214,39 +215,34 @@ internal sealed class RevitTree<TDocument> : ITree, IDisposable where TDocument 
     /// </summary>
     private IEnumerable<object?> AddGroup(string rowId, TDocument document, GroupScope scope, IEnumerable<string> keys, RowPage<TDocument> page)
     {
-        return _documents.WhileOpen(document, AddRows());
+        var index = GetIndex(document);
 
-        IEnumerable<object?> AddRows()
+        foreach (var step in GroupElements(index, scope))
         {
-            var index = GetIndex(document);
+            yield return step;
+        }
 
-            foreach (var step in GroupElements(index, scope))
+        var branch = index.GetGroups(scope).Find(keys) ?? throw TreeRowId.CreateMissingException(rowId);
+
+        foreach (var child in page.Select(branch.Branches))
+        {
+            page.Add(RowFactory<TDocument>.CreateBranch(child, rowId));
+            yield return null;
+        }
+
+        foreach (var step in index.Sort(branch))
+        {
+            yield return step;
+        }
+
+        foreach (var entry in page.Select(branch.Elements))
+        {
+            if (_rows.CreateElement(entry, index, rowId, branch.Name, page.Batch) is { } row)
             {
-                yield return step;
+                page.Add(row);
             }
 
-            var branch = index.GetGroups(scope).Find(keys) ?? throw TreeRowId.CreateMissingException(rowId);
-
-            foreach (var child in page.Select(branch.Branches))
-            {
-                page.Add(RowFactory<TDocument>.CreateBranch(child, rowId));
-                yield return null;
-            }
-
-            foreach (var step in index.Sort(branch))
-            {
-                yield return step;
-            }
-
-            foreach (var entry in page.Select(branch.Elements))
-            {
-                if (_rows.CreateElement(entry, index, rowId, branch.Name, page.Batch) is { } row)
-                {
-                    page.Add(row);
-                }
-
-                yield return null;
-            }
+            yield return null;
         }
     }
 
@@ -264,8 +260,8 @@ internal sealed class RevitTree<TDocument> : ITree, IDisposable where TDocument 
 
         return names switch
         {
-            [TreeRowId.Group, var documentId, var name, _, ..] when TryParseGrouping(name, out var grouping) => GetGroupObjects(rowId, FindDocument(documentId), new GroupScope(grouping), names.Skip(3), batch),
-            [TreeRowId.View, var documentId, var id, _, ..] when TryParseId(id, out var viewId) => GetGroupObjects(rowId, FindDocument(documentId), new GroupScope(TreeGrouping.Category, viewId), names.Skip(3), batch),
+            [TreeRowId.Group, var documentId, var name, _, ..] when TryParseGrouping(name, out var grouping) => GetGroupObjects(rowId, batch.FindDocument(documentId), new GroupScope(grouping), names.Skip(3), batch),
+            [TreeRowId.View, var documentId, var id, _, ..] when TryParseId(id, out var viewId) => GetGroupObjects(rowId, batch.FindDocument(documentId), new GroupScope(TreeGrouping.Category, viewId), names.Skip(3), batch),
             [TreeRowId.EntryPoint, var path] when _entryPoints.Root.Find(path) is { Value: null } => GetRowObjects(rowId, batch),
             [TreeRowId.Search, _, _, _] => GetRowObjects(rowId, batch),
             _ => throw TreeRowId.CreateMissingException(rowId)
@@ -277,62 +273,57 @@ internal sealed class RevitTree<TDocument> : ITree, IDisposable where TDocument 
     /// </summary>
     private IEnumerable<GetObjectsResult?> GetGroupObjects(string rowId, TDocument document, GroupScope scope, IEnumerable<string> keys, ObjectBatch<TDocument> batch)
     {
-        return _documents.WhileOpen(document, Read());
+        var index = GetIndex(document);
 
-        IEnumerable<GetObjectsResult?> Read()
+        foreach (var _ in GroupElements(index, scope))
         {
-            var index = GetIndex(document);
+            yield return null;
+        }
 
-            foreach (var _ in GroupElements(index, scope))
+        var branch = index.GetGroups(scope).Find(keys) ?? throw TreeRowId.CreateMissingException(rowId);
+        var objectIds = new List<string>(branch.ElementCount);
+        var groups = new List<ObjectGroup>(branch.Branches.Count);
+
+        foreach (var child in branch.Branches)
+        {
+            var groupStart = objectIds.Count;
+
+            foreach (var _ in AddObjects(child))
             {
                 yield return null;
             }
 
-            var branch = index.GetGroups(scope).Find(keys) ?? throw TreeRowId.CreateMissingException(rowId);
-            var objectIds = new List<string>(branch.ElementCount);
-            var groups = new List<ObjectGroup>(branch.Branches.Count);
+            groups.Add(new ObjectGroup { RowId = TreeRowId.Append(rowId, child.Key), Name = child.Name, ObjectCount = objectIds.Count - groupStart });
+        }
 
-            foreach (var child in branch.Branches)
+        foreach (var _ in AddElements(branch))
+        {
+            yield return null;
+        }
+
+        yield return new GetObjectsResult { ObjectIds = objectIds, Groups = groups };
+        yield break;
+
+        IEnumerable<object?> AddObjects(ElementBranch parent)
+        {
+            return parent.Branches.SelectMany(AddObjects).Concat(AddElements(parent));
+        }
+
+        IEnumerable<object?> AddElements(ElementBranch parent)
+        {
+            foreach (var step in index.Sort(parent))
             {
-                var groupStart = objectIds.Count;
-
-                foreach (var _ in AddObjects(child))
-                {
-                    yield return null;
-                }
-
-                groups.Add(new ObjectGroup { RowId = TreeRowId.Append(rowId, child.Key), Name = child.Name, ObjectCount = objectIds.Count - groupStart });
+                yield return step;
             }
 
-            foreach (var _ in AddElements(branch))
+            foreach (var entry in parent.Elements)
             {
+                if (_elements.FindElement(document, entry.Properties.ElementId) is { } element)
+                {
+                    objectIds.Add(batch.Add(_objects.CreateSource(element, document)));
+                }
+
                 yield return null;
-            }
-
-            yield return new GetObjectsResult { ObjectIds = objectIds, Groups = groups };
-            yield break;
-
-            IEnumerable<object?> AddObjects(ElementBranch parent)
-            {
-                return parent.Branches.SelectMany(AddObjects).Concat(AddElements(parent));
-            }
-
-            IEnumerable<object?> AddElements(ElementBranch parent)
-            {
-                foreach (var step in index.Sort(parent))
-                {
-                    yield return step;
-                }
-
-                foreach (var entry in parent.Elements)
-                {
-                    if (_elements.FindElement(document, entry.Properties.ElementId) is { } element)
-                    {
-                        objectIds.Add(batch.Add(_objects.CreateSource(element, document)));
-                    }
-
-                    yield return null;
-                }
             }
         }
     }
@@ -364,11 +355,6 @@ internal sealed class RevitTree<TDocument> : ITree, IDisposable where TDocument 
             page.Add(_rows.CreateEntryPoint(entryPoint, level, page.Batch));
             yield return null;
         }
-    }
-
-    private TDocument FindDocument(string documentId)
-    {
-        return _documents.FindDocument(documentId) ?? throw new ContractException(new DocumentClosedError());
     }
 
     private IReadOnlyList<ElementIndex<TDocument>> GetIndexes()

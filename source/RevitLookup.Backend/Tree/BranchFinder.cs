@@ -39,8 +39,9 @@ internal sealed class BranchFinder<TDocument>(IRevitDocuments<TDocument> documen
     /// <param name="sources">The objects. The source of a missing object is <see langword="null" />.</param>
     /// <param name="grouping">The grouping of the elements.</param>
     /// <param name="indexes">The indexes of the open documents in the order of their rows.</param>
+    /// <param name="batch">The objects of the request.</param>
     /// <returns>The steps of the request. The last step returns the rows from the first level.</returns>
-    public IEnumerable<GetBranchesResult?> Find(IEnumerable<InspectedSource<TDocument>?> sources, TreeGrouping grouping, IReadOnlyList<ElementIndex<TDocument>> indexes)
+    public IEnumerable<GetBranchesResult?> Find(IEnumerable<InspectedSource<TDocument>?> sources, TreeGrouping grouping, IReadOnlyList<ElementIndex<TDocument>> indexes, ObjectBatch<TDocument> batch)
     {
         var branches = new List<ObjectBranch>();
 
@@ -48,7 +49,7 @@ internal sealed class BranchFinder<TDocument>(IRevitDocuments<TDocument> documen
         {
             var rows = new List<BranchRow>();
 
-            foreach (var _ in source is null ? [] : AddRows(source, grouping, indexes, rows))
+            foreach (var _ in source is null ? [] : AddRows(source, grouping, indexes, rows, batch))
             {
                 yield return null;
             }
@@ -60,7 +61,7 @@ internal sealed class BranchFinder<TDocument>(IRevitDocuments<TDocument> documen
         yield return new GetBranchesResult { Branches = branches };
     }
 
-    private IEnumerable<object?> AddRows(InspectedSource<TDocument> source, TreeGrouping grouping, IReadOnlyList<ElementIndex<TDocument>> indexes, List<BranchRow> rows)
+    private IEnumerable<object?> AddRows(InspectedSource<TDocument> source, TreeGrouping grouping, IReadOnlyList<ElementIndex<TDocument>> indexes, List<BranchRow> rows, ObjectBatch<TDocument> batch)
     {
         var start = source.Path.Split('.', '[')[0];
         var document = source.Document is null ? null : documents.GetHostDocument(source.Document);
@@ -81,7 +82,9 @@ internal sealed class BranchFinder<TDocument>(IRevitDocuments<TDocument> documen
 
         if (isElement)
         {
-            return documents.WhileOpen(index.Document, AddElement(elementId, grouping, index, documentRow, rows));
+            batch.Use(index.Document);
+
+            return AddElement(elementId, grouping, index, documentRow, rows);
         }
 
         rows.Add(documentRow);

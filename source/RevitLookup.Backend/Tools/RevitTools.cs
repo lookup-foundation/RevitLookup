@@ -85,7 +85,7 @@ internal sealed class RevitTools<TDocument>(OpenObjects<TDocument> objects, IRev
 
     private IEnumerable<RunActionResult?> RunAction(RunActionRequest request, ObjectBatch<TDocument> batch)
     {
-        var source = objects.Registry.Resolve(request.ObjectId);
+        var source = batch.Resolve(request.ObjectId);
         var results = RunAction(request.ActionId, source);
 
         yield return new RunActionResult { ObjectIds = [..results.Select(result => batch.Add(new InspectedSource<TDocument>(result, source.Document, source.Path)))] };

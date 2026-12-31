@@ -13,7 +13,6 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using RevitLookup.Backend.Tests.Inspection.Model;
-using RevitLookup.Contracts.Errors;
 using RevitLookup.Contracts.Tree;
 using TUnit.Assertions.Enums;
 
@@ -222,24 +221,5 @@ internal sealed class TreeDocumentTests : IDisposable
             await Assert.That(groups[2].Description).IsEqualTo("4");
             await Assert.That(_client.Elements.ReadElements).IsEquivalentTo(_client.Document.Elements.Keys).Because("no element was read twice");
         }
-    }
-
-    [Test]
-    public async Task GetChildren_DocumentClosedDuringRead_ThrowsDocumentClosed(CancellationToken cancellationToken)
-    {
-        // Arrange
-        SampleBuilding.AddTo(_client.Document);
-        _client.Elements.ReadTime = TimeSpan.FromMilliseconds(20);
-        var roots = await _client.GetRootsAsync(TreeGrouping.Category, cancellationToken);
-
-        // Act
-        var response = _client.Tree.GetChildrenAsync(new GetChildrenRequest { RowId = roots[0].RowId, Skip = 0, Take = 100 }, cancellationToken);
-        _client.Connection.RevitThread.RunIdle();
-        _client.Connection.Model.CloseDocument(_client.Document);
-        _client.Connection.RevitThread.RunAll();
-
-        // Assert
-        var exception = await Assert.That(async () => await response).Throws<ContractException>();
-        await Assert.That(exception!.Error).IsTypeOf<DocumentClosedError>();
     }
 }

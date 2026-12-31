@@ -267,6 +267,9 @@ internal sealed class TreeSearchTests : IDisposable
         var reference = OpenSecondDocument();
         await _client.FindAsync("Grid A", cancellationToken);
 
+        // The test continues on the stack of the finished request, which refers to the document
+        await Task.Yield();
+
         // Act
         CloseSecondDocument();
 

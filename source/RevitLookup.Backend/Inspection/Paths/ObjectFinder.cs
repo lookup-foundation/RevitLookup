@@ -40,20 +40,21 @@ internal sealed class ObjectFinder<TDocument>(OpenObjects<TDocument> objects, IR
     /// </summary>
     /// <param name="path">The path.</param>
     /// <param name="documentId">The identifier of the document, or <see langword="null" /> for the active document.</param>
+    /// <param name="batch">The objects of the request.</param>
     /// <returns>The steps of the request. The last step returns the object.</returns>
     /// <exception cref="ContractException">A part of the path has no object, or the document is closed.</exception>
-    public IEnumerable<InspectedSource<TDocument>?> Find(string path, string? documentId)
+    public IEnumerable<InspectedSource<TDocument>?> Find(string path, string? documentId, ObjectBatch<TDocument> batch)
     {
         var steps = PathStep.Parse(path);
-        var document = FindStartDocument(path, documentId);
+        var document = FindStartDocument(path, documentId, batch);
         var (start, name, nameLength) = FindStart(steps, document);
         var source = new InspectedSource<TDocument>(start, revitObjects.GetDocument(start) ?? document, revitObjects.GetPathStart(start) ?? name);
         var reader = new PathReader<TDocument>(revitObjects, elements, objects.Composer, new MemberList<TDocument>(objects.Composer, source), [..steps.Skip(nameLength)]);
+        batch.Use(source);
 
         while (reader.ReadNext())
         {
             yield return null;
-            objects.Registry.EnsureExists(source);
         }
 
         if (reader.MissingStep is { } missingStep)
@@ -68,11 +69,9 @@ internal sealed class ObjectFinder<TDocument>(OpenObjects<TDocument> objects, IR
         yield return reader.Source;
     }
 
-    private TDocument? FindStartDocument(string path, string? documentId)
+    private TDocument? FindStartDocument(string path, string? documentId, ObjectBatch<TDocument> batch)
     {
-        var document = documentId is null
-            ? documents.ActiveDocument
-            : documents.FindDocument(documentId) ?? throw new ContractException(new DocumentClosedError());
+        var document = documentId is null ? documents.ActiveDocument : batch.FindDocument(documentId);
 
         return document is not null && IsPathFromHostDocument(path, document) ? documents.GetHostDocument(document) : document;
     }
