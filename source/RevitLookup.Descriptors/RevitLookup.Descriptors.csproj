@@ -7,7 +7,6 @@
         <Configurations>$(Configurations);Release.R21;Release.R22;Release.R23;Release.R24;Release.R25;Release.R26;Release.R27</Configurations>
     </PropertyGroup>
 
-    <!-- Package metadata -->
     <PropertyGroup>
         <IsPackable>true</IsPackable>
         <Authors>Lookup Foundation</Authors>
@@ -22,11 +21,9 @@
         <RepositoryUrl>https://github.com/lookup-foundation/RevitLookup</RepositoryUrl>
         <RepositoryType>git</RepositoryType>
         <PublishRepositoryUrl>true</PublishRepositoryUrl>
-        <!-- A pinned version of an indirect dependency becomes a dependency of the package -->
         <CentralPackageTransitivePinningEnabled>false</CentralPackageTransitivePinningEnabled>
     </PropertyGroup>
 
-    <!-- GitHub Packages accepts only the symbols that the assembly embeds -->
     <PropertyGroup>
         <DebugType>embedded</DebugType>
         <EmbedUntrackedSources>true</EmbedUntrackedSources>

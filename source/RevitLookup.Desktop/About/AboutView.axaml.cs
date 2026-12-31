@@ -55,7 +55,6 @@ internal sealed partial class AboutView : UserControl
         return DataContext is AboutViewModel { HasNextRelease: true };
     }
 
-    // The text of a release can take longer than a frame
     [RelayCommand(CanExecute = nameof(CanShowNextRelease))]
     private async Task ShowNextReleaseAsync()
     {

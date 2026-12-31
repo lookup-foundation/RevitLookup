@@ -69,7 +69,6 @@
                         </DataTemplate>
                     </DataGridTemplateColumn.CellTemplate>
                 </DataGridTemplateColumn>
-                <!-- The width fits "12,345.67 ms" -->
                 <DataGridTextColumn
                     Width="106"
                     x:DataType="profiler:ProfiledMember"

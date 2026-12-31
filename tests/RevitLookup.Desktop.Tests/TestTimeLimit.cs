@@ -12,5 +12,4 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-// All tests of the window need this time on the slowest measured runner of the workflow, and one test needs it only if it never ends
 [assembly: Timeout(420_000)]

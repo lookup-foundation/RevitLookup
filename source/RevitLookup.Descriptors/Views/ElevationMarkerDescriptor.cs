@@ -28,7 +28,6 @@ internal sealed class ElevationMarkerDescriptor(ElevationMarker elevationMarker)
 
         IVariant ResolveGetViewId()
         {
-            // An available index is an index without a view
             return Variants.ForRange("Index", elevationMarker.MaximumViewCount, index => elevationMarker.IsAvailableIndex(index) ? null : elevationMarker.GetViewId(index));
         }
     }

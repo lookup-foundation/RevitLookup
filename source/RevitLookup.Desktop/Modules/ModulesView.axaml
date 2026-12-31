@@ -126,7 +126,6 @@
                     </ContextMenu>
                 </DataGrid.ContextMenu>
                 <DataGrid.Columns>
-                    <!-- The name and the path share the width as the median name and the median file name of the 397 assemblies in Revit 2027 -->
                     <DataGridTextColumn
                         Width="211*"
                         x:DataType="modules:ModuleRow"

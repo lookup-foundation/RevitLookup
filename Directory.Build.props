@@ -9,7 +9,6 @@
         <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
         <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
         <JsonSerializerIsReflectionEnabledByDefault>false</JsonSerializerIsReflectionEnabledByDefault>
-        <!-- The packages of .NET 11 contain an assembly for .NET Standard 2.0, which Revit 2025 and 2026 load on .NET 8 -->
         <SuppressTfmSupportBuildWarnings>true</SuppressTfmSupportBuildWarnings>
     </PropertyGroup>
 

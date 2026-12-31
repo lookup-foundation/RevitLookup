@@ -4,7 +4,6 @@
         <OutputType>WinExe</OutputType>
         <TargetFramework>net11.0</TargetFramework>
         <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
-        <!-- The code of the add-in for Revit 2026 and later uses classes that the emulator does not have -->
         <DefineConstants>$(DefineConstants);REVIT2022_OR_GREATER;REVIT2023_OR_GREATER;REVIT2024_OR_GREATER;REVIT2025_OR_GREATER</DefineConstants>
     </PropertyGroup>
 
@@ -17,7 +16,6 @@
         <PackageReference Include="LookupFoundation.UI.Avalonia"/>
         <PackageReference Include="Microsoft.Extensions.Hosting"/>
         <PackageReference Include="StreamJsonRpc"/>
-        <!-- The generator writes its types into each project that references it, also into the tests that read the internal types -->
         <PackageReference Include="UnitsNet.Modular" PrivateAssets="all"/>
     </ItemGroup>
 

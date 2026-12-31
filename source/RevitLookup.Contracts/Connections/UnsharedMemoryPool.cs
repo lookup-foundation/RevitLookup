@@ -34,7 +34,6 @@ internal sealed class UnsharedMemoryPool : MemoryPool<byte>
     /// <inheritdoc />
     public override IMemoryOwner<byte> Rent(int minBufferSize = -1)
     {
-        // The default size of StreamPipeReaderOptions
         const int defaultBufferSize = 4096;
 
         return new ArrayOwner(new byte[minBufferSize is -1 ? defaultBufferSize : minBufferSize]);

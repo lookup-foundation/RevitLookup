@@ -22,7 +22,6 @@
                     IsClickEnabled="True">
                     <ui:SettingsCard.Header>
                         <Grid ColumnDefinitions="Auto,*" ColumnSpacing="16">
-                            <!-- An arrow has a fixed size, which hides a small shape -->
                             <Viewbox Width="60" Height="40" IsHitTestVisible="False">
                                 <inspection:GeometryView
                                     Width="192"

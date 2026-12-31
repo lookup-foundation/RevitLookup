@@ -184,7 +184,6 @@ internal sealed class DesktopSession : IDisposable
 
         AddinContracts CreateContracts()
         {
-            // A new process reads its settings after it receives the contracts
             _windowSettings.FollowTheme();
 
             return addin!.CreateWindowContracts();

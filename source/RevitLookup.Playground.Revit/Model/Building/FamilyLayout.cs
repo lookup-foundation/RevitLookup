@@ -80,7 +80,6 @@ internal static class FamilyLayout
             "Upper Cabinet - 600" => (PlanRegion.CreateRectangle(CabinetWidth, 0.305), 1.372, 0.762),
             "Counter Top" => (PlanRegion.CreateRectangle(CabinetWidth * random.Int(2, 5), 0.648), 0.876, 0.038),
             "Vanity Counter" => (PlanRegion.CreateRectangle(CabinetWidth * random.Int(2, 5), 0.648), 0.827, 0.038),
-            // A wall plate of 2.75 x 4.5 inches at a height of 15 to 48 inches
             "Duplex Receptacle" or "Data Device" => (PlanRegion.CreateRectangle(0.07, 0.004), random.Length(0.4, 1.1), 0.114),
             "Floor Box" => (PlanRegion.CreateRectangle(0.114, 0.114), 0, 0.004),
             "Task Chair" => (PlanRegion.CreateRectangle(0.719, 0.698), 0, 0.933),
@@ -88,7 +87,6 @@ internal static class FamilyLayout
             "Table Round 1220" => (CreateCircle(1.22), 0, 0.762),
             "Sofa 2130" => (PlanRegion.CreateRectangle(2.13, 0.9), 0, 0.9),
             "Shelving 915 x 2134" => (PlanRegion.CreateRectangle(0.915, 0.305), 0, 2.134),
-            // The bearing of 4 inches on both sides of a door
             "Opening Lintel" => (PlanRegion.CreateRectangle(random.ArrayElement([0.8, 0.9, 1.8]) + 2 * 0.102, 0.194), 2.1, 0.194),
             "Grab Bar" => (PlanRegion.CreateRectangle(random.ArrayElement([0.915, 1.065]), 0.03), 0.85, 0.03),
             "Coat Hook" => (PlanRegion.CreateRectangle(0.05, 0.05), 1.17, 0.05),
@@ -101,7 +99,6 @@ internal static class FamilyLayout
             "Red Maple 9 m" => (CreateCircle(2.5), 0, 9),
             "Boxwood 0.9 m" => (CreateCircle(0.9), 0, 0.9),
             "Honey Locust 7.6 m" => (CreateCircle(2.5), 0, 7.6),
-            // The rim of the toilet has the height of 17 inches
             "Toilet Commercial Wall 3D" => (PlanRegion.CreateRectangle(0.356, 0.66), 0.049, 0.381),
             "Sink Wall 510 x 455" => (PlanRegion.CreateRectangle(0.51, 0.455), 0.665, 0.2),
             "Urinal Wall 3D" => (PlanRegion.CreateRectangle(0.356, 0.345), 0.43, 0.66),

@@ -16,11 +16,9 @@
         <Style Selector="TextBlock.replaced">
             <Setter Property="Opacity" Value="0" />
         </Style>
-        <!-- A row has the height 32 of the links below, and the text of a line has the height 17 -->
         <Style Selector="ui|KeyValueItem">
             <Setter Property="Padding" Value="0,7.5" />
         </Style>
-        <!-- The theme sets the menu of the text with the same condition -->
         <Style Selector="ui|KeyValueItem /template/ SelectableTextBlock#PART_ValueText[IsEnabled=True]">
             <Setter Property="ContextFlyout" Value="{x:Null}" />
         </Style>

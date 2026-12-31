@@ -197,7 +197,6 @@ internal sealed class RevitParametersTests : DocumentTest
         }
     }
 
-    // A definition file rejects a second parameter with the same name, therefore each parameter has a new file
     private Guid BindSharedParameter(Wall wall, string name)
     {
         File.WriteAllText(_definitionFilePath, string.Empty);

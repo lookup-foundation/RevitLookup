@@ -52,7 +52,6 @@
                 <controls:StateMatrix States="Rest,PointerOver">
                     <controls:StateMatrixRow Header="Frequent value" StateControlName="Share">
                         <DataTemplate>
-                            <!-- The view creates the buttons of its values during the layout, after the matrix assigns the states -->
                             <shares:ValueSummaryView>
                                 <Button Name="Share" Classes="share">
                                     <TextBlock Text="Exterior (24)" />

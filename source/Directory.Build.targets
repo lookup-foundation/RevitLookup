@@ -1,6 +1,5 @@
 <Project>
 
-    <!-- The architecture tests read the assemblies that the compiler receives -->
     <Target Name="WriteCompilerReferences" AfterTargets="ResolveAssemblyReferences">
         <PropertyGroup>
             <CompilerReferencesFile>$(IntermediateOutputPath)$(MSBuildProjectName).references.txt</CompilerReferencesFile>

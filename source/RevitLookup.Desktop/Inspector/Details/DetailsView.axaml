@@ -15,7 +15,6 @@
     x:DataType="details:DetailsViewModel">
 
     <UserControl.Styles>
-        <!-- The text inside a button without a background starts on the line of the other texts: the padding of the button is 8, and its border is 1 -->
         <Style Selector=":is(Control).inset">
             <Setter Property="Margin" Value="9,0" />
         </Style>

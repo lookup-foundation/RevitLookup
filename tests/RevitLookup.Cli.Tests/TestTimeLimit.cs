@@ -12,5 +12,4 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-// A test starts the background process, which connects within 15 seconds
 [assembly: Timeout(60_000)]

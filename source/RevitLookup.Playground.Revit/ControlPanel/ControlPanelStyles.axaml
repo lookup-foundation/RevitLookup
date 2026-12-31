@@ -26,7 +26,6 @@
                 <ResourceInclude Source="/ControlPanel/PageHeader.axaml" />
             </ResourceDictionary.MergedDictionaries>
 
-            <!-- A page of the settings of RevitLookup has the same width -->
             <x:Double x:Key="ControlPanelContentMaxWidth">708</x:Double>
         </ResourceDictionary>
     </Styles.Resources>
@@ -70,7 +69,6 @@
         <Setter Property="CornerRadius" Value="{DynamicResource OverlayCornerRadius}" />
     </Style>
 
-    <!-- The arrow keys change the selection only in a panel with keyboard navigation -->
     <Style Selector="ListBox.tiles">
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="Padding" Value="0" />

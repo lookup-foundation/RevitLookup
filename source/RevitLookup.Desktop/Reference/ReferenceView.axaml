@@ -111,7 +111,6 @@
                     ContextRequested="OnTableContextRequested"
                     DoubleTapped="OnTableDoubleTapped">
                     <DataGrid.Columns>
-                        <!-- The average texts of Name, Label, and Value are 201, 127, and 217 wide with the padding of a cell -->
                         <DataGridTemplateColumn
                             Width="3*"
                             MinWidth="81"
@@ -125,7 +124,6 @@
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
-                        <!-- The longest name of a class, "ParameterTypeId", is 105 wide, and the padding of a cell is 24 -->
                         <DataGridTextColumn
                             Width="130"
                             MinWidth="79"
@@ -155,7 +153,6 @@
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
-                        <!-- The longest number of BuiltInParameter is 61 wide, and the padding of a cell is 24 -->
                         <DataGridTemplateColumn
                             Width="3*"
                             MinWidth="85"

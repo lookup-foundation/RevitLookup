@@ -243,7 +243,6 @@ internal sealed partial class DrawnShapes : ObservableObject, IDisposable
         var style = GetStyle(options);
         var result = await _requests.SendAsync(token =>
         {
-            // A request that waited for Revit contains the last look
             style = GetStyle(options);
 
             return _geometry.DrawAsync(new DrawShapeRequest { ObjectId = objectId, Style = style }, token);

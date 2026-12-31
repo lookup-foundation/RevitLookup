@@ -224,7 +224,6 @@ internal sealed record CodeExpression
         return new CodeExpression($"(({TypeName.FormatCode(type)}){Text})", type);
     }
 
-    // The base classes of an object contain no interfaces
     private bool IsCompatible(InspectedObject inspectedObject)
     {
         return Type is ObjectType || inspectedObject.BaseTypes.Contains(Type) || Type == $"System.Nullable`1[{inspectedObject.Type}]" || TypeName.Shorten(Type) is ['I', >= 'A' and <= 'Z', ..];

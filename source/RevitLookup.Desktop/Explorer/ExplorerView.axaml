@@ -10,7 +10,6 @@
     <UserControl.Resources>
         <x:Double x:Key="TableViewRowMinHeight">32</x:Double>
 
-        <!-- With the margin of the tree, the fill of a row has the same distance to both sides of the island -->
         <Thickness x:Key="TreeViewItemPresenterMargin">4,2,8,2</Thickness>
 
         <DataTemplate x:Key="ExplorerRow" x:DataType="explorer:ExplorerRow">

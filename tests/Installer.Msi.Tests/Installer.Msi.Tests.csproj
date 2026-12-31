@@ -6,7 +6,6 @@
         <EnableWindowsTargeting>true</EnableWindowsTargeting>
     </PropertyGroup>
 
-    <!-- WixSharp references the Windows desktop runtime, and Linux has no such runtime. The tests load no assembly of it -->
     <PropertyGroup>
         <DisableTransitiveFrameworkReferences>true</DisableTransitiveFrameworkReferences>
     </PropertyGroup>

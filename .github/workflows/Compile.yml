@@ -41,7 +41,6 @@ jobs:
           key: ${{ runner.os }}-nuget-${{ hashFiles('**/*.csproj', 'Directory.Build.props', 'Directory.Packages.props', 'nuget.config') }}
           restore-keys: ${{ runner.os }}-nuget-
 
-      # xvfb-run removes the variable with the credential, because the name of the variable contains a hyphen.
       - name: Start the virtual display
         if: runner.os == 'Linux'
         run: |

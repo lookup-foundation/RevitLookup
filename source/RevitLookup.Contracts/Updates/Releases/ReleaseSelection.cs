@@ -42,7 +42,6 @@ internal static class ReleaseSelection
     /// </remarks>
     public static async Task<AvailableUpdate?> FindLatestAsync(IReleaseSource source, InstalledProduct product, CancellationToken cancellationToken)
     {
-        // An installer of any kind shows that the bundle of the release supports this version of Revit
         var kind = product.Kind is InstallationKind.Bundle ? InstallationKind.SingleUser : product.Kind;
         var suffix = $"-{kind}.msi";
 

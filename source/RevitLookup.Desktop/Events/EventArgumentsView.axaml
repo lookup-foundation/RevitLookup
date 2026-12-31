@@ -24,7 +24,6 @@
             <Setter Property="Background" Value="Transparent" />
         </Style>
 
-        <!-- The longest name of DocumentChanged, "GetModifiedElementIds()", is 154 wide -->
         <Style Selector="Panel.name">
             <Setter Property="DockPanel.Dock" Value="Left" />
             <Setter Property="Width" Value="159" />

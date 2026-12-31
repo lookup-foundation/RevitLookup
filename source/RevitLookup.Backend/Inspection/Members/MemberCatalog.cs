@@ -190,7 +190,6 @@ internal sealed class MemberCatalog(Func<Type, ArgumentKind> getArgumentKind)
 
     private static Type? GetDeclaringType(DecomposedMember member, ObjectType type)
     {
-        // The depth of the class object is 0, and each derived type has a depth that is less by 1
         var hierarchy = type.GetHierarchy().ToList();
 
         return hierarchy.ElementAtOrDefault(member.Depth + hierarchy.Count);

@@ -74,7 +74,6 @@ internal static class ParameterGroup
         return typeId switch
         {
             { TypeId: "" } => Other,
-            // The documentation of the Revit API contains the name of the property instead of the label
             { TypeId: "autodesk.parameter.group:geometry-1.0.0" } => Dimensions,
             _ => ApiIdentifiers.GetLabel(typeId)
         };

@@ -12,5 +12,4 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-// All tests need 150 seconds in four simultaneous runs on one processor core, and one test needs this time only if it never ends
 [assembly: Timeout(150_000)]

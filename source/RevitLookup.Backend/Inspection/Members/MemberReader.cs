@@ -362,7 +362,6 @@ internal sealed class MemberReader<TDocument>(IRevitModel<TDocument> model, Obje
 
     private Func<DecomposedMember>? CreateCall(InspectedSource<TDocument> source, string name, IEnumerable<DecomposedMember> members, IReadOnlyList<string> texts, out ArgumentException? rejection)
     {
-        // Each text describes a string, so the overloads with fewer strings are first
         var overloads = members
             .Where(static member => member.State is not EngineState.Disabled)
             .Select(static member => (Member: member, Parameters: member.MemberInfo?.GetMemberParameters() ?? []))

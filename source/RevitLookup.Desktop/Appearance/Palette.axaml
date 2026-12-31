@@ -2,15 +2,12 @@
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
-    <!-- No designer preview: the file contains only brushes -->
-
     <ResourceDictionary.ThemeDictionaries>
         <ResourceDictionary x:Key="Default">
             <StaticResource x:Key="WindowFillBrush" ResourceKey="SolidBackgroundFillColorSecondaryBrush" />
             <StaticResource x:Key="IslandFillBrush" ResourceKey="SolidBackgroundFillColorQuarternaryBrush" />
             <StaticResource x:Key="IslandStrokeBrush" ResourceKey="CardStrokeColorDefaultBrush" />
 
-            <!-- The selected row of the library has the fill of a row under the pointer, which is invisible on a white island -->
             <StaticResource x:Key="RowFillSelectedBrush" ResourceKey="ControlAltFillColorQuarternaryBrush" />
             <StaticResource x:Key="TreeViewItemBackgroundSelected" ResourceKey="ControlAltFillColorQuarternaryBrush" />
             <StaticResource x:Key="TreeViewItemBackgroundSelectedPointerOver" ResourceKey="ControlAltFillColorQuarternaryBrush" />

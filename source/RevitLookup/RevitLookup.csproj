@@ -13,7 +13,6 @@
         <VersionPrefix>$(RevitVersion).0.0</VersionPrefix>
     </PropertyGroup>
 
-    <!-- The implicit usings of the SDK contain the package of extensions, which declares the same conversions of element IDs as the add-in -->
     <PropertyGroup>
         <ImplicitRevitUsings>false</ImplicitRevitUsings>
     </PropertyGroup>
@@ -28,7 +27,6 @@
         <IsRepackable Condition="'$(RevitVersion)' &lt; '2027'">true</IsRepackable>
     </PropertyGroup>
 
-    <!-- The documentation file of the descriptors belongs to their package, not to the installers -->
     <PropertyGroup>
         <AllowedReferenceRelatedFileExtensions>.pdb</AllowedReferenceRelatedFileExtensions>
     </PropertyGroup>
@@ -46,7 +44,6 @@
         <PackageReference Include="ILRepack" PrivateAssets="all" IncludeAssets="build"/>
     </ItemGroup>
 
-    <!-- The Revit API returns images of System.Drawing, which .NET 8 declares only for Windows Forms -->
     <ItemGroup Condition="'$(RevitVersion)' == '2025' Or '$(RevitVersion)' == '2026'">
         <FrameworkReference Include="Microsoft.WindowsDesktop.App.WindowsForms"/>
     </ItemGroup>

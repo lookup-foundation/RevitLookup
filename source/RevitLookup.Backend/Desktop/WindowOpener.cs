@@ -138,7 +138,6 @@ internal sealed partial class WindowOpener<TDocument>(IWindowProcess process, IR
             {
                 var objectIds = sources is null ? [] : await OpenObjectsAsync(session, sources).ConfigureAwait(false);
 
-                // The permission ends with the next input of the person
                 process.AllowForeground();
                 session.RequestWindow(documentId, objectIds);
             }

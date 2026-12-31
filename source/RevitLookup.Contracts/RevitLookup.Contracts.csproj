@@ -6,7 +6,6 @@
         <EnableStreamJsonRpcInterceptors>true</EnableStreamJsonRpcInterceptors>
         <EnableConfigurationBindingGenerator>true</EnableConfigurationBindingGenerator>
         <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
-        <!-- The .NET SDK optimizes only the configuration Release, not Release.R27 -->
         <Optimize Condition="$(Configuration.StartsWith('Release'))">true</Optimize>
     </PropertyGroup>
 
@@ -19,7 +18,6 @@
         <PackageReference Include="Microsoft.Extensions.Logging.Abstractions"/>
         <PackageReference Include="Microsoft.Windows.CsWin32" PrivateAssets="all"/>
         <PackageReference Include="StreamJsonRpc"/>
-        <!-- The assembly of .NET 8 and 10 has no classifier of a derived type -->
         <PackageReference Include="System.Text.Json"/>
         <PackageReference Include="Microsoft.Bcl.TimeProvider" Condition="!$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net8.0'))"/>
         <Reference Include="System.ComponentModel.DataAnnotations" Condition="!$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net8.0'))"/>
@@ -29,7 +27,6 @@
         <PackageReference Include="OpenTelemetry.Exporter.OpenTelemetryProtocol"/>
     </ItemGroup>
 
-    <!-- The generated validator calls a constructor that .NET 8 and .NET Framework don't have -->
     <ItemGroup>
         <PackageReference Include="Microsoft.Extensions.Options.ConfigurationExtensions" Condition="$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net10.0'))"/>
         <Compile Remove="Folders\ProductFolderOptionsValidator.cs;Folders\ProductFolderRegistration.cs" Condition="!$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net10.0'))"/>

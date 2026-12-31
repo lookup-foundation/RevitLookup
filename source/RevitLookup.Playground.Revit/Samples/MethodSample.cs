@@ -59,7 +59,6 @@ public class MethodSample : FieldSample
 
     public string GetTextSlowly()
     {
-        // A person notices this delay: https://www.nngroup.com/articles/response-times-3-important-limits/
         m_proxy.Wait(TimeSpan.FromSeconds(1));
         return Text;
     }
