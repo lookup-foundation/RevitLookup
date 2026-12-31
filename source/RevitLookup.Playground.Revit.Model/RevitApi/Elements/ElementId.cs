@@ -37,11 +37,33 @@ public class ElementId : IEquatable<ElementId>
     public static ElementId InvalidElementId => new(-1);
     public long Value => m_proxy;
 
-    public static bool operator ==(ElementId? first, ElementId? second) => first?.Value == second?.Value;
+    public static bool operator ==(ElementId? first, ElementId? second)
+    {
+        return first?.Value == second?.Value;
+    }
 
-    public static bool operator !=(ElementId? first, ElementId? second) => !(first == second);
-    public bool Equals(ElementId? other) => this == other;
-    public override bool Equals(object? obj) => obj is ElementId other && this == other;
-    public override int GetHashCode() => Value.GetHashCode();
-    public override string ToString() => Value.ToString(CultureInfo.InvariantCulture);
+    public static bool operator !=(ElementId? first, ElementId? second)
+    {
+        return !(first == second);
+    }
+
+    public bool Equals(ElementId? other)
+    {
+        return this == other;
+    }
+
+    public override bool Equals(object? obj)
+    {
+        return obj is ElementId other && this == other;
+    }
+
+    public override int GetHashCode()
+    {
+        return Value.GetHashCode();
+    }
+
+    public override string ToString()
+    {
+        return Value.ToString(CultureInfo.InvariantCulture);
+    }
 }

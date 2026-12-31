@@ -13,8 +13,6 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using System.Drawing;
-using System.IO;
-using RevitLookup.Contracts.Inspection.Previews;
 using RevitLookup.Inspection.Previews;
 using Color = System.Drawing.Color;
 

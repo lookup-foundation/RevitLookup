@@ -44,14 +44,52 @@ public class Element : IDisposable
     [IndexerName("Geometry")]
     public GeometryElement? this[Options options] => m_proxy.Geometry?.Solid is { } solid ? new GeometryElement(m_proxy, solid) : null;
 
-    public ElementId GetTypeId() => m_proxy.ElementType.ObjectId;
-    public Parameter? LookupParameter(string name) => m_proxy.Parameters.FirstOrDefault(parameter => parameter.Name == name)?.Object;
-    public IList<Parameter> GetOrderedParameters() => [.. m_proxy.Parameters.Where(static parameter => parameter.IsVisible).Select(static parameter => parameter.Object)];
-    public ICollection<ElementId> GetMaterialIds(bool returnPaintMaterials) => returnPaintMaterials ? [] : [.. m_proxy.GetMaterials().Select(static material => material.ObjectId)];
-    public double GetMaterialArea(ElementId materialId, bool usePaintMaterial) => SampleGeometry.ToSquareFeet(m_proxy.CreateRandom($"GetMaterialArea/{materialId}").Double(0.5, 40));
-    public GeometryObject? GetGeometryObjectFromReference(Reference reference) => reference.m_proxy.Geometry;
-    public ExternalFileReference GetExternalFileReference() => throw new InvalidOperationException("This Element does not represent an external file.");
-    [SpecialName] public BoundingBoxXYZ? get_BoundingBox(View? view) => m_proxy.Geometry is { } geometry ? new BoundingBoxXYZ(geometry.Box) : null;
-    [SpecialName] public Parameter? get_Parameter(BuiltInParameter parameterId) => m_proxy.Parameters.FirstOrDefault(parameter => parameter.Identifier == parameterId)?.Object;
+    public ElementId GetTypeId()
+    {
+        return m_proxy.ElementType.ObjectId;
+    }
+
+    public Parameter? LookupParameter(string name)
+    {
+        return m_proxy.Parameters.FirstOrDefault(parameter => parameter.Name == name)?.Object;
+    }
+
+    public IList<Parameter> GetOrderedParameters()
+    {
+        return [.. m_proxy.Parameters.Where(static parameter => parameter.IsVisible).Select(static parameter => parameter.Object)];
+    }
+
+    public ICollection<ElementId> GetMaterialIds(bool returnPaintMaterials)
+    {
+        return returnPaintMaterials ? [] : [.. m_proxy.GetMaterials().Select(static material => material.ObjectId)];
+    }
+
+    public double GetMaterialArea(ElementId materialId, bool usePaintMaterial)
+    {
+        return SampleGeometry.ToSquareFeet(m_proxy.CreateRandom($"GetMaterialArea/{materialId}").Double(0.5, 40));
+    }
+
+    public GeometryObject? GetGeometryObjectFromReference(Reference reference)
+    {
+        return reference.m_proxy.Geometry;
+    }
+
+    public ExternalFileReference GetExternalFileReference()
+    {
+        throw new InvalidOperationException("This Element does not represent an external file.");
+    }
+
+    [SpecialName]
+    public BoundingBoxXYZ? get_BoundingBox(View? view)
+    {
+        return m_proxy.Geometry is { } geometry ? new BoundingBoxXYZ(geometry.Box) : null;
+    }
+
+    [SpecialName]
+    public Parameter? get_Parameter(BuiltInParameter parameterId)
+    {
+        return m_proxy.Parameters.FirstOrDefault(parameter => parameter.Identifier == parameterId)?.Object;
+    }
+
     public void Dispose() { }
 }

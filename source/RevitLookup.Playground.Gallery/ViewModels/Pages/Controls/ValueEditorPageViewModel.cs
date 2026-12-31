@@ -14,7 +14,6 @@
 
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using LookupFoundation.UI.Avalonia.Inspection;
 using LookupFoundation.UI.Avalonia.Playground.Markup;
 using RevitLookup.Desktop.Inspector.Editing;
 using StreamJsonRpc;
@@ -37,6 +36,7 @@ internal sealed partial class ValueEditorPageViewModel : ObservableObject
             new EditedRow("Location Line", "Finish Face: Interior", "Finish Face: Exterior", ["Wall Centerline", "Core Centerline", "Finish Face: Exterior", "Finish Face: Interior", "Core Face: Exterior", "Core Face: Interior"], WriteAsync),
             new EditedRow("Unconnected Height", "3000 mm", previousValue: null, options: null, WriteAsync)
         ];
+
         SelectedRow = Rows[0];
     }
 

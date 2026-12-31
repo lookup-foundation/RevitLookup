@@ -134,7 +134,7 @@ internal sealed class SampleWall(SampleDocument document, SampleCategory categor
             var random = CreateRandom(nameof(TopMeters));
 
             return TopLevel is { } topLevel
-                ? topLevel.ElevationMeters + (random.Int(-12, -4) * 0.05).OrDefault(random.Faker, 0.5f)
+                ? topLevel.ElevationMeters + (random.Int(-12, -4) * 0.05).OrDefault(random.Faker)
                 : Level!.ElevationMeters + random.Length(2.4, BuildingLayout.StoreyHeight);
         }
     }

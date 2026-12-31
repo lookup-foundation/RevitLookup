@@ -106,7 +106,7 @@ internal sealed class RevitShapesTests : DocumentTest
 
     private static CurveLoop CreateSquare()
     {
-        XYZ[] corners = [XYZ.Zero, new XYZ(1, 0, 0), new XYZ(1, 1, 0), new XYZ(0, 1, 0)];
+        XYZ[] corners = [XYZ.Zero, new(1, 0, 0), new(1, 1, 0), new(0, 1, 0)];
 
         return CurveLoop.Create([..corners.Select((corner, index) => (Curve)Line.CreateBound(corner, corners[(index + 1) % corners.Length]))]);
     }

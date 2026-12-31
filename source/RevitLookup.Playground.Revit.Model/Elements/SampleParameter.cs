@@ -79,7 +79,7 @@ internal sealed class SampleParameter(SampleElement? element, string name, Built
         { Value: SampleQuantity { Kind: var kind } } => ProjectUnits.GetSpec(kind),
         { StorageType: StorageType.String } => SpecTypeId.String.Text,
         { StorageType: StorageType.Integer } => Options == ElementParameters.YesNo ? SpecTypeId.Boolean.YesNo : SpecTypeId.Int.Integer,
-        _ => new ForgeTypeId("")
+        _ => new ForgeTypeId(string.Empty)
     };
 
     /// <summary>

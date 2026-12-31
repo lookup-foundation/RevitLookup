@@ -12,7 +12,6 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using System.Net.Http.Json;
 using System.Net.Sockets;
 using RevitLookup.Playground.GitHub.Settings;
 

@@ -16,7 +16,6 @@ using System.IO.Pipes;
 #if NET
 using System.Runtime.Versioning;
 #endif
-using System.Security.AccessControl;
 using System.Security.Principal;
 using RevitLookup.Ipc.Pipes;
 using TUnit.Core.Enums;

@@ -24,7 +24,7 @@ public class CollectionSample : ObjectSample
     internal CollectionSample(string name, Faker faker) : base(name, faker)
     {
         ShortCollection = faker.Lorem.Sentences(3).Split('\n');
-        MixedCollection = [name, faker.Random.Int(), null, "", Opaque, Vector, ElementId.InvalidElementId, NestedObject];
+        MixedCollection = [name, faker.Random.Int(), null, string.Empty, Opaque, Vector, ElementId.InvalidElementId, NestedObject];
         Dictionary = Enumerable.Range(1, 12).ToDictionary(static number => $"Room {number:000}", _ => Math.Round(faker.Random.Double(4, 60), 2));
         NestedCollections = [[], [..faker.Random.Digits(3)], [..faker.Random.Digits(40)]];
     }

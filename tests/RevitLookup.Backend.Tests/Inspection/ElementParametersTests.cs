@@ -61,7 +61,8 @@ internal sealed class ElementParametersTests : IDisposable
         using (Assert.Multiple())
         {
             await Assert.That(parameters.Select(static parameter => (parameter.Name, parameter.BuiltInParameter)))
-                .IsEquivalentTo(new (string, string?)[] { ("Length", "CURVE_ELEM_LENGTH"), ("Mark", null), ("Mark", "ALL_MODEL_MARK"), ("Studs at 16\"", null), ("Base Constraint", "WALL_BASE_CONSTRAINT") }, CollectionOrdering.Matching);
+                .IsEquivalentTo(new[] { ("Length", "CURVE_ELEM_LENGTH"), ("Mark", null), ("Mark", "ALL_MODEL_MARK"), ("Studs at 16\"", null), ("Base Constraint", "WALL_BASE_CONSTRAINT") }, CollectionOrdering.Matching);
+
             await Assert.That(parameters[0]).IsEqualTo(new InspectedMember
             {
                 Kind = MemberKind.Parameter,
@@ -73,6 +74,7 @@ internal sealed class ElementParametersTests : IDisposable
                 CanWrite = false,
                 State = MemberState.Pending
             });
+
             await Assert.That(_readParameters).IsEmpty();
         }
     }
@@ -169,7 +171,7 @@ internal sealed class ElementParametersTests : IDisposable
         // Act
         var members = await _client.ReadAsync(collection.ObjectId, ["Parameters[\"CURVE_ELEM_LENGTH\"]", "Parameters[\"WALL_LAYER\"]"], cancellationToken);
         var layer = (ObjectValue)members[1].Value!;
-        var result = await _client.SendAsync(inspection => inspection.DescribeAsync(new() { ObjectIds = [layer.ObjectId] }, cancellationToken));
+        var result = await _client.SendAsync(inspection => inspection.DescribeAsync(new DescribeObjectsRequest { ObjectIds = [layer.ObjectId] }, cancellationToken));
 
         // Assert
         using (Assert.Multiple())
@@ -229,6 +231,7 @@ internal sealed class ElementParametersTests : IDisposable
                 new NumberValue { Value = 0.7, Text = "0.7" },
                 new NullValue { Shape = NullShape.Text, Text = "null" }
             }, CollectionOrdering.Matching);
+
             await Assert.That(members[0].Options!).IsEquivalentTo(["Ja", "Nein"], CollectionOrdering.Matching);
         }
     }
@@ -318,7 +321,7 @@ internal sealed class ElementParametersTests : IDisposable
         // Act
         var members = await _client.ReadAsync(wall.ObjectId, ["Parameters[\"WALL_BASE_CONSTRAINT\"]"], cancellationToken);
         var level = (ObjectValue)members[0].Value!;
-        var result = await _client.SendAsync(inspection => inspection.DescribeAsync(new() { ObjectIds = [level.ObjectId] }, cancellationToken));
+        var result = await _client.SendAsync(inspection => inspection.DescribeAsync(new DescribeObjectsRequest { ObjectIds = [level.ObjectId] }, cancellationToken));
 
         // Assert
         await Assert.That((result.Objects[0].Path, result.Objects[0].Name)).IsEqualTo(("10", "Ground floor"));
@@ -371,6 +374,7 @@ internal sealed class ElementParametersTests : IDisposable
         {
             await Assert.That(result.Objects[0].Members.TakeLast(5).Select(static member => (member.Name, member.State)))
                 .IsEquivalentTo([("Length", MemberState.Evaluated), ("Mark", MemberState.Evaluated), ("Mark", MemberState.Pending), ("Studs at 16\"", MemberState.Pending), ("Base Constraint", MemberState.Pending)], CollectionOrdering.Matching);
+
             await Assert.That(_readParameters).IsEquivalentTo(["Length", "Mark"], CollectionOrdering.Matching);
         }
     }

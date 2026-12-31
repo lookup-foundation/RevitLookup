@@ -60,6 +60,7 @@ internal sealed class FindCommandTests
                 850211  Floor Plan: Level 1  ViewPlan
 
                 """.ReplaceLineEndings());
+
             await Assert.That(valueResult.Output).Contains("Floor Plan: Level 1, ID850211");
         }
     }
@@ -82,7 +83,7 @@ internal sealed class FindCommandTests
         {
             await Assert.That(result.Output.Split("$path")).Count().IsEqualTo(2);
             await Assert.That(result.Output).Contains("\"$path\": \"875344\"");
-            await Assert.That(emptyResult).IsEqualTo(new CommandResult(ExitCode: 0, Output: "", $"0 elements found.{Environment.NewLine}"));
+            await Assert.That(emptyResult).IsEqualTo(new CommandResult(ExitCode: 0, Output: string.Empty, $"0 elements found.{Environment.NewLine}"));
         }
     }
 
@@ -118,6 +119,6 @@ internal sealed class FindCommandTests
         var result = await table.RunAsync(["find", "Brick"], cancellationToken);
 
         // Assert
-        await Assert.That(result).IsEqualTo(new CommandResult(ExitCode: 1, Output: "", $"The document is closed. Open it in Revit and repeat the command.{Environment.NewLine}"));
+        await Assert.That(result).IsEqualTo(new CommandResult(ExitCode: 1, Output: string.Empty, $"The document is closed. Open it in Revit and repeat the command.{Environment.NewLine}"));
     }
 }

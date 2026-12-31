@@ -34,10 +34,34 @@ public partial class Document
     public bool IsLinked => m_proxy.Link is not null;
     public bool IsModifiable => m_proxy.OpenTransaction is not null;
     public bool IsValidObject => m_proxy.IsValid;
-    public Element GetElement(ElementId? id) => id is null ? null! : m_proxy.FindElement(id.Value)?.Object!;
-    public Element? GetElement(string uniqueId) => m_proxy.FindElement(uniqueId)?.Object;
-    public Units GetUnits() => new();
-    public ICollection<ElementId> Delete(ElementId elementId) => Delete([elementId]);
-    public ICollection<ElementId> Delete(ICollection<ElementId> elementIds) => [.. m_proxy.Delete([.. elementIds.Select(id => m_proxy.FindElement(id.Value) ?? throw new Exceptions.ArgumentException("The element does not exist in the document."))]).Select(static element => element.ObjectId)];
-    public bool Close(bool saveModified) => throw new InvalidOperationException("Close is not allowed when API is active.");
+
+    public Element GetElement(ElementId? id)
+    {
+        return id is null ? null! : m_proxy.FindElement(id.Value)?.Object!;
+    }
+
+    public Element? GetElement(string uniqueId)
+    {
+        return m_proxy.FindElement(uniqueId)?.Object;
+    }
+
+    public Units GetUnits()
+    {
+        return new Units();
+    }
+
+    public ICollection<ElementId> Delete(ElementId elementId)
+    {
+        return Delete([elementId]);
+    }
+
+    public ICollection<ElementId> Delete(ICollection<ElementId> elementIds)
+    {
+        return [.. m_proxy.Delete([.. elementIds.Select(id => m_proxy.FindElement(id.Value) ?? throw new Exceptions.ArgumentException("The element does not exist in the document."))]).Select(static element => element.ObjectId)];
+    }
+
+    public bool Close(bool saveModified)
+    {
+        throw new InvalidOperationException("Close is not allowed when API is active.");
+    }
 }

@@ -91,9 +91,13 @@ internal static class WallConstructions
     private static readonly IReadOnlyList<Construction> RainScreens = Create("Rain Screen", count: 14, CreateRainScreen);
 
     /// <summary>
-    ///     The members of the stacked wall: masonry with a veneer below, and panels on studs above.
+    ///     The lower member of the stacked wall: masonry with a veneer.
     /// </summary>
     private static readonly Construction LowerMember = CavityWalls.First(static construction => construction.Layers.Any(static layer => layer.Material == MasonryUnits));
+
+    /// <summary>
+    ///     The upper member of the stacked wall: panels on studs.
+    /// </summary>
     private static readonly Construction UpperMember = RainScreens.First(static construction => construction.Layers.Any(static layer => layer.Material == MetalStud));
 
     /// <summary>
@@ -111,7 +115,7 @@ internal static class WallConstructions
         .. Create("Foundation", count: 4, CreateFoundation),
         .. Create("Retaining", count: 3, CreateRetainingWall),
         .. CurtainWallNames.Select(static name => new Construction(name, []) { Kind = ConstructionKind.Curtain }),
-        new Construction("Exterior - Brick Over Block", []) { Kind = ConstructionKind.Stacked, WidthMillimeters = LowerMember.WidthMillimeters }
+        new("Exterior - Brick Over Block", []) { Kind = ConstructionKind.Stacked, WidthMillimeters = LowerMember.WidthMillimeters }
     ];
 
     private static readonly FrozenDictionary<string, Construction> ConstructionsByName = All.ToFrozenDictionary(static construction => construction.Name);
@@ -207,7 +211,7 @@ internal static class WallConstructions
 
         ConstructionLayer[] layers = [.. hasFinish ? [new ConstructionLayer(ExteriorFinish, finish.Material, finish.Width)] : Array.Empty<ConstructionLayer>(), .. boards, .. core, .. boards];
         var use = core.Length > 1 ? "Acoustic Partition" : "Partition";
-        var name = $"Interior - {FormatWidth(layers)}mm {use}{(hasFinish ? $" with {finish.Name}" : "")}{(rating is null ? "" : $" ({rating}-hr)")}";
+        var name = $"Interior - {FormatWidth(layers)}mm {use}{(hasFinish ? $" with {finish.Name}" : string.Empty)}{(rating is null ? string.Empty : $" ({rating}-hr)")}";
 
         return new Construction(name, layers) { FireRatingHours = rating };
     }
@@ -215,7 +219,7 @@ internal static class WallConstructions
     private static Construction CreateBlockwork(Randomizer random)
     {
         var block = random.ArrayElement(MasonryWidths);
-        var (finish, width, name) = random.ArrayElement<(string?, double, string)>([(null, 0, ""), ("Plaster", 13, " Plastered"), (GypsumBoard, Gypsum, " Lined")]);
+        var (finish, width, name) = random.ArrayElement<(string?, double, string)>([(null, 0, string.Empty), ("Plaster", 13, " Plastered"), (GypsumBoard, Gypsum, " Lined")]);
         ConstructionLayer[] sides = finish is null ? [] : [new ConstructionLayer(InteriorFinish, finish, width)];
 
         return new Construction($"Interior - Blockwork {block:0}{name}", [.. sides, new ConstructionLayer(Structure, MasonryUnits, block), .. sides]);

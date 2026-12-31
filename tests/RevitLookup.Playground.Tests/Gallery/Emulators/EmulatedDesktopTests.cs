@@ -16,7 +16,6 @@ using System.Reflection;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
-using RevitLookup.Desktop;
 using RevitLookup.Desktop.Settings.CommandLine;
 using RevitLookup.Desktop.Settings.Mcp.Clients;
 using RevitLookup.Desktop.Testing.Headless;

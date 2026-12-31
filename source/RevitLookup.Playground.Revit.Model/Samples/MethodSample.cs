@@ -36,20 +36,76 @@ public class MethodSample : FieldSample
     }
 
     public int CallCount { get; internal set; }
-    public string GetText() => Text;
-    public string? GetMissingText() => null;
-    public static string GetStaticText() => StaticField;
-    public void ResetCallCount() => CallCount = 0;
-    public int GetDeferredNumber() => ++CallCount;
-    public string GetDisabledText() => Text;
-    public DayOfWeek GetNextDay(DayOfWeek day) => (DayOfWeek)(((int)day + 1) % 7);
-    public double Add(double first, double second) => first + second;
-    public string Repeat(string text, int count = 2, bool isUpperCase = false) => string.Concat(Enumerable.Repeat(isUpperCase ? text.ToUpperInvariant() : text, count));
-    public XYZ Move(XYZ point, XYZ distance) => point + distance;
-    public string GetViewTitle(View view) => view.Title;
-    public int CountCurves(IList<Curve> curves) => curves.Count;
-    public T? FindValue<T>(string name) where T : class => null;
-    public T? CreateValue<T>() => default;
+
+    public string GetText()
+    {
+        return Text;
+    }
+
+    public string? GetMissingText()
+    {
+        return null;
+    }
+
+    public static string GetStaticText()
+    {
+        return StaticField;
+    }
+
+    public void ResetCallCount()
+    {
+        CallCount = 0;
+    }
+
+    public int GetDeferredNumber()
+    {
+        return ++CallCount;
+    }
+
+    public string GetDisabledText()
+    {
+        return Text;
+    }
+
+    public DayOfWeek GetNextDay(DayOfWeek day)
+    {
+        return (DayOfWeek)(((int)day + 1) % 7);
+    }
+
+    public double Add(double first, double second)
+    {
+        return first + second;
+    }
+
+    public string Repeat(string text, int count = 2, bool isUpperCase = false)
+    {
+        return string.Concat(Enumerable.Repeat(isUpperCase ? text.ToUpperInvariant() : text, count));
+    }
+
+    public XYZ Move(XYZ point, XYZ distance)
+    {
+        return point + distance;
+    }
+
+    public string GetViewTitle(View view)
+    {
+        return view.Title;
+    }
+
+    public int CountCurves(IList<Curve> curves)
+    {
+        return curves.Count;
+    }
+
+    public T? FindValue<T>(string name) where T : class
+    {
+        return null;
+    }
+
+    public T? CreateValue<T>()
+    {
+        return default;
+    }
 
     public bool TryGetText([NotNullWhen(true)] out string? text)
     {

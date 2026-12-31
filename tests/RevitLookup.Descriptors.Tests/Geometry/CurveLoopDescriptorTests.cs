@@ -22,7 +22,7 @@ internal sealed class CurveLoopDescriptorTests : DocumentTest
     public async Task Decompose_CurveLoop_HasLengthAndCurves()
     {
         // Arrange
-        XYZ[] corners = [XYZ.Zero, new XYZ(2, 0, 0), new XYZ(2, 2, 0), new XYZ(0, 2, 0)];
+        XYZ[] corners = [XYZ.Zero, new(2, 0, 0), new(2, 2, 0), new(0, 2, 0)];
         var curveLoop = CurveLoop.Create([..corners.Select((corner, index) => (Curve)Line.CreateBound(corner, corners[(index + 1) % corners.Length]))]);
 
         // Act

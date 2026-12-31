@@ -1,6 +1,5 @@
 using System.Text.Json;
 using Build.Pipeline.Compilation.Executables;
-using Build.Pipeline.Compilation.Revit;
 using Build.Pipeline.Testing;
 using Build.Pipeline.Versioning;
 using Installer.Msi.Abstractions.Installation;

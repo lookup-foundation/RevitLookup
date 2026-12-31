@@ -41,7 +41,7 @@ internal sealed class DesktopProgramTests
     public async Task Start_WithoutPipeName_ExitsWithUsageError(CancellationToken cancellationToken)
     {
         // Act
-        using var process = Start("");
+        using var process = Start(string.Empty);
         await process.WaitForExitAsync(cancellationToken);
 
         // Assert

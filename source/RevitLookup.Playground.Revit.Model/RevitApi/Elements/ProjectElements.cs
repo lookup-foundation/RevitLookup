@@ -24,7 +24,10 @@ public class RevitLinkInstance : Element
     {
     }
 
-    public Document? GetLinkDocument() => m_proxy.Document.GetLinkedDocument(m_proxy).Object;
+    public Document? GetLinkDocument()
+    {
+        return m_proxy.Document.GetLinkedDocument(m_proxy).Object;
+    }
 }
 
 /// <summary>A material of the building.</summary>

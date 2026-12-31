@@ -60,7 +60,7 @@ internal static class ArgumentCollection
     /// <returns>The array, the list, or the set.</returns>
     public static object Create(Type type, Array items)
     {
-        return type.IsArray ? items : Activator.CreateInstance(FindImplementation(type, type.GetGenericArguments()[0])!, [items])!;
+        return type.IsArray ? items : Activator.CreateInstance(FindImplementation(type, type.GetGenericArguments()[0])!, items)!;
     }
 
     private static Type? FindImplementation(Type type, Type itemType)

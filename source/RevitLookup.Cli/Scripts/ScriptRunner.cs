@@ -101,7 +101,7 @@ internal sealed class ScriptRunner(IScripts scripts, ResponseStyle style, TextWr
     {
         if (exit.Exception is { } exception)
         {
-            var position = exception.FilePath is null ? "" : $"{exception.FilePath}({exception.LineNumber}): ";
+            var position = exception.FilePath is null ? string.Empty : $"{exception.FilePath}({exception.LineNumber}): ";
 
             yield return $"{position}{exception.Type}: {exception.Message}";
         }

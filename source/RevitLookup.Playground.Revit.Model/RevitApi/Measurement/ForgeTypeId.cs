@@ -25,12 +25,36 @@ public class ForgeTypeId : IEquatable<ForgeTypeId>
     }
 
     public string TypeId => m_proxy;
-    public static bool operator ==(ForgeTypeId? lhs, ForgeTypeId? rhs) => lhs?.TypeId == rhs?.TypeId;
-    public static bool operator !=(ForgeTypeId? lhs, ForgeTypeId? rhs) => !(lhs == rhs);
-    public bool Empty() => TypeId.Length == 0;
-    public bool Equals(ForgeTypeId? other) => this == other;
-    public override bool Equals(object? obj) => obj is ForgeTypeId other && this == other;
-    public override int GetHashCode() => StringComparer.Ordinal.GetHashCode(TypeId);
+
+    public static bool operator ==(ForgeTypeId? lhs, ForgeTypeId? rhs)
+    {
+        return lhs?.TypeId == rhs?.TypeId;
+    }
+
+    public static bool operator !=(ForgeTypeId? lhs, ForgeTypeId? rhs)
+    {
+        return !(lhs == rhs);
+    }
+
+    public bool Empty()
+    {
+        return TypeId.Length == 0;
+    }
+
+    public bool Equals(ForgeTypeId? other)
+    {
+        return this == other;
+    }
+
+    public override bool Equals(object? obj)
+    {
+        return obj is ForgeTypeId other && this == other;
+    }
+
+    public override int GetHashCode()
+    {
+        return StringComparer.Ordinal.GetHashCode(TypeId);
+    }
 }
 
 /// <summary>The types of the data of the parameters.</summary>

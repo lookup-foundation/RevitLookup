@@ -61,7 +61,7 @@ internal sealed record SampleCategory(string Name, BuiltInCategory Identifier, i
     /// <summary>
     ///     Gets the category of the elements that the tree doesn't show.
     /// </summary>
-    public static SampleCategory Hidden { get; } = new("", BuiltInCategory.INVALID, 0);
+    public static SampleCategory Hidden { get; } = new(string.Empty, BuiltInCategory.INVALID, 0);
 
     /// <summary>
     ///     Gets a value indicating whether the elements belong to no category of Revit.

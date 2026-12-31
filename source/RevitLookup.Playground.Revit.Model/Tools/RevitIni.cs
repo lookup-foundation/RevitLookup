@@ -47,14 +47,14 @@ internal static class RevitIni
             Unused("Colors", "PreselectionColor", "15132390"),
             Unused("Colors", "AlertColor", "39423"),
             Used("Directories", "ProjectPath", @"D:\Projects", @"%USERPROFILE%\Documents"),
-            Used("Directories", "DWGExportPath", @"D:\Projects\Export", ""),
+            Used("Directories", "DWGExportPath", @"D:\Projects\Export", string.Empty),
             Used("Directories", "FamilyTemplatePath", $@"{sharedFolder}\Family Templates\English", $@"{sharedFolder}\Family Templates\English"),
-            Disabled("Directories", "PointCloudsRootPath", @"\\office\clouds", ""),
+            Disabled("Directories", "PointCloudsRootPath", @"\\office\clouds", string.Empty),
             Used("DirectoriesENU", "DefaultTemplate", defaultTemplates, defaultTemplates),
             Used("DirectoriesENU", "DataLibraryLocations", $@"Imperial Library={sharedFolder}\Libraries\English-Imperial", $@"Imperial Library={sharedFolder}\Libraries\English-Imperial"),
             Used("Documentation", "NewsOnStartup", "0", "1"),
             Used("Documentation", "UseHelpServer", "1", "1"),
-            Unused("Documentation", "HelpFileLocation", ""),
+            Unused("Documentation", "HelpFileLocation", string.Empty),
             Unused("Export", "DWGExportLayersCategories", "exportlayers-dwg-AIA.txt"),
             Unused("Export", "ExportCoordinateSystemType", "0"),
             Used("Graphics", "UseGraphicsHardware", "1", "1"),
@@ -93,7 +93,7 @@ internal static class RevitIni
     /// <returns>The text with a comment of an administrator.</returns>
     public static string FormatUserFile(IEnumerable<SampleSetting> settings)
     {
-        return Format("; Office standard, version 12", settings.Where(static setting => setting.Value is not null).Select(static setting => (setting.Section, Line: $"{(setting.IsDisabled ? ";" : "")}{setting.Name}={setting.Value}")));
+        return Format("; Office standard, version 12", settings.Where(static setting => setting.Value is not null).Select(static setting => (setting.Section, Line: $"{(setting.IsDisabled ? ";" : string.Empty)}{setting.Name}={setting.Value}")));
     }
 
     /// <summary>
@@ -103,7 +103,7 @@ internal static class RevitIni
     /// <returns>The text with the default values of the entries in the file of the user.</returns>
     public static string FormatDefaultFile(IEnumerable<SampleSetting> settings)
     {
-        return Format("", settings.Where(static setting => setting is { Value: not null, DefaultValue: not null }).Select(static setting => (setting.Section, Line: $"{setting.Name}={setting.DefaultValue}")));
+        return Format(string.Empty, settings.Where(static setting => setting is { Value: not null, DefaultValue: not null }).Select(static setting => (setting.Section, Line: $"{setting.Name}={setting.DefaultValue}")));
     }
 
     /// <summary>

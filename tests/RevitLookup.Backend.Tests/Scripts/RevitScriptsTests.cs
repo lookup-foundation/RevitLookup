@@ -51,7 +51,7 @@ internal sealed class RevitScriptsTests : IDisposable
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(references.TargetFramework).IsEqualTo($"net{Environment.Version.Major}.0{(OperatingSystem.IsWindows() ? "-windows" : "")}");
+            await Assert.That(references.TargetFramework).IsEqualTo($"net{Environment.Version.Major}.0{(OperatingSystem.IsWindows() ? "-windows" : string.Empty)}");
             await Assert.That(references.RevitVersion).IsEqualTo("2027");
             await Assert.That(references.AssemblyPaths).IsEquivalentTo([typeof(SampleDocument).Assembly.Location]);
             await Assert.That(references.DumpSource).Contains("Dump(");

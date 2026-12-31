@@ -168,7 +168,7 @@ internal sealed partial class ScriptBuild : IDisposable
         }
         catch (Win32Exception)
         {
-            throw CreateSdkException("");
+            throw CreateSdkException(string.Empty);
         }
     }
 

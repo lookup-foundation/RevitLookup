@@ -43,6 +43,6 @@ internal sealed class ProgramRunnerTests
     /// <returns>An empty value, a relative path, a deleted file, a folder, and a file that isn't a program.</returns>
     public static IEnumerable<string> GetDamagedPaths()
     {
-        return ["", "RevitLookup.Cli", Path.Combine(AppContext.BaseDirectory, "Deleted", "RevitLookup.Cli"), AppContext.BaseDirectory, Path.Combine(AppContext.BaseDirectory, "RevitLookup.Cli.Tests.deps.json")];
+        return [string.Empty, "RevitLookup.Cli", Path.Combine(AppContext.BaseDirectory, "Deleted", "RevitLookup.Cli"), AppContext.BaseDirectory, Path.Combine(AppContext.BaseDirectory, "RevitLookup.Cli.Tests.deps.json")];
     }
 }

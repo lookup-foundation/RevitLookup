@@ -57,7 +57,7 @@ internal sealed class SampleImage(int width, int height)
     private static uint GetColor(double x, double y)
     {
         var row = (int)(y * RowCount);
-        var column = x * BricksInRow + (row % 2) / 2d;
+        var column = x * BricksInRow + row % 2 / 2d;
         var isJoint = y * RowCount - row < JointPart || (column - Math.Floor(column)) * RowCount / BricksInRow < JointPart;
 
         return isJoint ? JointColor : BrickColor;

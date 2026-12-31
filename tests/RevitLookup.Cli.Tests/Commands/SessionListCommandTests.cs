@@ -68,14 +68,15 @@ internal sealed class SessionListCommandTests
                 200  {secondTable.RevitVersion}  Snowdon Towers Sample Architectural.rvt (active)
                 100  {firstTable.RevitVersion}  Snowdon Towers Sample Architectural.rvt (active)
 
-                """.ReplaceLineEndings(), Error: ""));
+                """.ReplaceLineEndings(), Error: string.Empty));
+
             await Assert.That(json).IsEqualTo(new CommandResult(ExitCode: 0, """
                 [
                     { "documents": [{ "name": "Snowdon Towers Sample Architectural.rvt", "isActive": true }], "id": 200 },
                     { "documents": [{ "name": "Snowdon Towers Sample Architectural.rvt", "isActive": true }], "id": 100 }
                 ]
 
-                """.ReplaceLineEndings(), Error: ""));
+                """.ReplaceLineEndings(), Error: string.Empty));
         }
     }
 
@@ -101,10 +102,10 @@ internal sealed class SessionListCommandTests
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(list).IsEqualTo(new CommandResult(ExitCode: 0, string.Join(Environment.NewLine, "[", "    { \"id\": 100 }", "]", ""), error));
+            await Assert.That(list).IsEqualTo(new CommandResult(ExitCode: 0, string.Join(Environment.NewLine, "[", "    { \"id\": 100 }", "]", string.Empty), error));
             await Assert.That(width).IsEqualTo(new CommandResult(ExitCode: 0, $"{revit.GetWall(875267).Width}{Environment.NewLine}", error));
-            await Assert.That(selectedWidth).IsEqualTo(new CommandResult(ExitCode: 1, Output: "", error));
-            await Assert.That(onlyList).IsEqualTo(new CommandResult(ExitCode: 1, Output: "", error));
+            await Assert.That(selectedWidth).IsEqualTo(new CommandResult(ExitCode: 1, Output: string.Empty, error));
+            await Assert.That(onlyList).IsEqualTo(new CommandResult(ExitCode: 1, Output: string.Empty, error));
         }
     }
 
@@ -122,7 +123,7 @@ internal sealed class SessionListCommandTests
         var result = await table.RunAsync(["session", "list", "--json", "id"], cancellationToken);
 
         // Assert
-        await Assert.That(result.Output).IsEqualTo($$"""
+        await Assert.That(result.Output).IsEqualTo("""
             [
                 { "id": 100 }
             ]
@@ -191,6 +192,7 @@ internal sealed class SessionListCommandTests
             requested.TrySetResult();
             return new TaskCompletionSource<ListSessionsResult>().Task;
         }));
+
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
 
         // Act
@@ -199,7 +201,7 @@ internal sealed class SessionListCommandTests
         await cancellation.CancelAsync();
 
         // Assert
-        await Assert.That(await command).IsEqualTo(new CommandResult(ExitCode: 1, Output: "", Error: ""));
+        await Assert.That(await command).IsEqualTo(new CommandResult(ExitCode: 1, Output: string.Empty, Error: string.Empty));
     }
 
     [Test]
@@ -209,6 +211,6 @@ internal sealed class SessionListCommandTests
         var result = await TestTable.RunAsync(["2027-closed"], ["session", "list", "--json"], cancellationToken);
 
         // Assert
-        await Assert.That(result).IsEqualTo(new CommandResult(ExitCode: 0, string.Join(Environment.NewLine, "id", "revitVersion", "documents", ""), Error: ""));
+        await Assert.That(result).IsEqualTo(new CommandResult(ExitCode: 0, string.Join(Environment.NewLine, "id", "revitVersion", "documents", string.Empty), Error: string.Empty));
     }
 }

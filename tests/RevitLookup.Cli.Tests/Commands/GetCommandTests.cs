@@ -57,7 +57,7 @@ internal sealed class GetCommandTests
         var result = await table.RunAsync(["get", "875267.Width"], cancellationToken);
 
         // Assert
-        await Assert.That(result).IsEqualTo(new CommandResult(ExitCode: 0, $"{revit.GetWall(875267).Width}{Environment.NewLine}", Error: ""));
+        await Assert.That(result).IsEqualTo(new CommandResult(ExitCode: 0, $"{revit.GetWall(875267).Width}{Environment.NewLine}", Error: string.Empty));
     }
 
     [Test]
@@ -78,9 +78,9 @@ internal sealed class GetCommandTests
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(emptyResult).IsEqualTo(new CommandResult(ExitCode: 0, Output: "", $"Selection: 0 items found.{Environment.NewLine}"));
+            await Assert.That(emptyResult).IsEqualTo(new CommandResult(ExitCode: 0, Output: string.Empty, $"Selection: 0 items found.{Environment.NewLine}"));
             await Assert.That(result.Error).IsEmpty();
-            await Assert.That(result.Output.Split(Environment.NewLine).Select(static line => line.Split(' ')[0])).IsEquivalentTo(["PATH", $"{revit.Walls[0].Id}", $"{revit.Walls[1].Id}", ""], CollectionOrdering.Matching);
+            await Assert.That(result.Output.Split(Environment.NewLine).Select(static line => line.Split(' ')[0])).IsEquivalentTo(["PATH", $"{revit.Walls[0].Id}", $"{revit.Walls[1].Id}", string.Empty], CollectionOrdering.Matching);
             await Assert.That(limitedResult.Error).Contains("Selection: Showing 1 of 2 items.");
             await Assert.That(jsonResult.Output).Contains($$"""{ "$path": "{{revit.Walls[1].Id}}", "Name": "{{revit.Walls[1].Name}}" }""");
             await Assert.That(widthResult.Output).IsEqualTo($"{revit.GetWall(revit.Walls[1].Id).Width}{Environment.NewLine}");
@@ -102,7 +102,7 @@ internal sealed class GetCommandTests
         using (Assert.Multiple())
         {
             await Assert.That(result.Output).IsEqualTo($"Sunday: Monday{Environment.NewLine}Monday: Tuesday{Environment.NewLine}");
-            await Assert.That(variantResult).IsEqualTo(new CommandResult(ExitCode: 0, $"Monday{Environment.NewLine}", Error: ""));
+            await Assert.That(variantResult).IsEqualTo(new CommandResult(ExitCode: 0, $"Monday{Environment.NewLine}", Error: string.Empty));
         }
     }
 
@@ -279,7 +279,7 @@ internal sealed class GetCommandTests
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(result.Output).IsEqualTo(string.Join(Environment.NewLine, "Base Constraint", "Base Extension Distance", "Base is Attached", ""));
+            await Assert.That(result.Output).IsEqualTo(string.Join(Environment.NewLine, "Base Constraint", "Base Extension Distance", "Base is Attached", string.Empty));
             await Assert.That(result.Error).IsEqualTo($"875267.Parameters: Showing 3 of 28 items. Set '--limit' to see more.{Environment.NewLine}");
             await Assert.That(jsonResult.Output).Contains("""{ "$path": "875267.Parameters[0]", "Definition.Name": "Base Constraint" },""");
             await Assert.That(jsonResult.Error).IsEqualTo(result.Error);

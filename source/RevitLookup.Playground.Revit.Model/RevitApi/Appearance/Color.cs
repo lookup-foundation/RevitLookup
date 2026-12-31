@@ -34,5 +34,9 @@ public class Color
     public byte Red => GetComponent(0);
     public byte Green => GetComponent(1);
     public byte Blue => GetComponent(2);
-    private byte GetComponent(int index) => m_proxy?[index] ?? throw new Exceptions.InvalidOperationException("The color is not valid.");
+
+    private byte GetComponent(int index)
+    {
+        return m_proxy?[index] ?? throw new Exceptions.InvalidOperationException("The color is not valid.");
+    }
 }

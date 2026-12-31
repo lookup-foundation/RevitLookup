@@ -99,7 +99,10 @@ internal sealed record PlanRegion(IReadOnlyList<PlanCurve> Outline)
     {
         return new PlanRegion(MoveLoop(Outline)) { Openings = [.. Openings.Select(MoveLoop)] };
 
-        IReadOnlyList<PlanCurve> MoveLoop(IReadOnlyList<PlanCurve> loop) => [.. loop.Select(curve => curve.Move(motion))];
+        IReadOnlyList<PlanCurve> MoveLoop(IReadOnlyList<PlanCurve> loop)
+        {
+            return [.. loop.Select(curve => curve.Move(motion))];
+        }
     }
 
     /// <summary>

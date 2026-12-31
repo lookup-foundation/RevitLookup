@@ -75,7 +75,7 @@ internal static class MemberText
             { Value: TextValue { Length: { } length } text } => $"{text.Text}… ({length} characters)",
             { Value: { } value } => value.Text,
             { Exception: { } exception } => exception.Message,
-            _ => ""
+            _ => string.Empty
         };
     }
 }

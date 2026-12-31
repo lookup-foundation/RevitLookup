@@ -24,8 +24,8 @@ internal static class GridLayout
 {
     private static readonly GridAxis[] Axes =
     [
-        .. CreateNumberedAxes(BuildingPart.Main, prefix: ""),
-        .. CreateLetteredAxes(BuildingPart.Main, prefix: ""),
+        .. CreateNumberedAxes(BuildingPart.Main, prefix: string.Empty),
+        .. CreateLetteredAxes(BuildingPart.Main, prefix: string.Empty),
         new("F", BuildingPart.Main, Offset: 0, IsNumbered: false) { IsArc = true },
         .. CreateNumberedAxes(BuildingPart.Wing, prefix: "W"),
         .. CreateLetteredAxes(BuildingPart.Wing, prefix: "W")

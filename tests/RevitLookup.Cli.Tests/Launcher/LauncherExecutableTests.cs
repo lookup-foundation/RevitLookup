@@ -71,7 +71,7 @@ internal sealed class LauncherExecutableTests
         var result = await LauncherExecutable.RunAsync([MissingPath, MissingPath], ["session", "list"], cancellationToken);
 
         // Assert
-        await Assert.That(result).IsEqualTo(new CommandResult(ExitCode: 1, Output: "", $"{CreateDamagedMessage("2027")}{CreateDamagedMessage("2026")}"));
+        await Assert.That(result).IsEqualTo(new CommandResult(ExitCode: 1, Output: string.Empty, $"{CreateDamagedMessage("2027")}{CreateDamagedMessage("2026")}"));
     }
 
     [Test]
@@ -81,7 +81,7 @@ internal sealed class LauncherExecutableTests
         var result = await LauncherExecutable.RunAsync([], ["session", "list"], cancellationToken);
 
         // Assert
-        await Assert.That(result).IsEqualTo(new CommandResult(ExitCode: 1, Output: "", $"RevitLookup is not installed. Install it for your version of Revit: https://github.com/lookup-foundation/RevitLookup/releases{Environment.NewLine}"));
+        await Assert.That(result).IsEqualTo(new CommandResult(ExitCode: 1, Output: string.Empty, $"RevitLookup is not installed. Install it for your version of Revit: https://github.com/lookup-foundation/RevitLookup/releases{Environment.NewLine}"));
     }
 
     [Test]

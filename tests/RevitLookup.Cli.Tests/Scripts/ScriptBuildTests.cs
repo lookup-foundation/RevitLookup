@@ -41,6 +41,7 @@ internal sealed class ScriptBuildTests
                                           using var transaction = new Transaction(document, "Number the walls");
                                           Console.WriteLine(new System.Windows.Point(1, 2));
                                           """);
+
         await script.WriteNuGetSettingsAsync(cancellationToken);
 
         // Act
@@ -133,6 +134,6 @@ internal sealed class ScriptBuildTests
 
     private static GetReferencesResult CreateReferences(string revitVersion, string targetFramework)
     {
-        return new GetReferencesResult { RevitVersion = revitVersion, TargetFramework = targetFramework, AssemblyPaths = [], DumpSource = "" };
+        return new GetReferencesResult { RevitVersion = revitVersion, TargetFramework = targetFramework, AssemblyPaths = [], DumpSource = string.Empty };
     }
 }

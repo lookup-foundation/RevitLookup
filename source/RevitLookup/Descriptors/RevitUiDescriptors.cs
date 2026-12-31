@@ -41,13 +41,11 @@ internal static class RevitUiDescriptors
         .Add<UIDocument>(static _ => new UiDocumentDescriptor())
         .Add<Autodesk.Revit.UI.Selection.Selection>(static _ => new SelectionDescriptor())
         .Add<RevitCommandId>(static commandId => new RevitCommandIdDescriptor(commandId))
-
         .Add<RibbonItem>(static item => new RibbonItemDescriptor(item))
         .Add<RibbonPanel>(static panel => new RibbonPanelDescriptor(panel))
         .Add<WindowsRibbonItem>(static item => new RibbonItemDescriptor(item))
         .Add<WindowsRibbonPanel>(static panel => new RibbonPanelDescriptor(panel))
         .Add<WindowsRibbonTab>(static tab => new RibbonTabDescriptor(tab))
-
         .Add<DependencyObject>(static dependencyObject => new DependencyObjectDescriptor(dependencyObject))
         .Add<UIElement>(static _ => new UiElementDescriptor())
         .Add<MediaColor>(static color => new MediaColorDescriptor(color))

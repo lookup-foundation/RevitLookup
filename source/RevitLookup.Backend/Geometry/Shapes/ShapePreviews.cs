@@ -104,6 +104,9 @@ internal static class ShapePreviews
     {
         return new ShapePoint { XMillimeters = Convert(point.X), YMillimeters = Convert(point.Y), ZMillimeters = Convert(point.Z) };
 
-        static double Convert(double feet) => Math.Round(feet * MillimetersInFoot, 3);
+        static double Convert(double feet)
+        {
+            return Math.Round(feet * MillimetersInFoot, 3);
+        }
     }
 }

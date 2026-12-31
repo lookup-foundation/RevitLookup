@@ -52,7 +52,7 @@ internal sealed class OpenModel(RevitConnector connector, ResponseStyle style)
         }
 
         var (sessions, failures) = await GetSessionsAsync(selectedVersion: null, cancellationToken);
-        var table = sessions.Count > 0 ? FormatSessions(sessions) : "";
+        var table = sessions.Count > 0 ? FormatSessions(sessions) : string.Empty;
         var text = fields is null ? table : $"{SessionFields.Format(sessions, fields)}{Environment.NewLine}";
 
         return new ModelResponse(text, sessions.Count > 0 ? failures : [RevitConnector.ClosedMessage]);
@@ -83,7 +83,7 @@ internal sealed class OpenModel(RevitConnector connector, ResponseStyle style)
             Take = query.Limit
         }, cancellationToken);
 
-        var text = "";
+        var text = string.Empty;
         if (query.Fields is { } fields)
         {
             text = await new MemberReader(revit.Client, query.Limit, style).FormatJsonAsync(result.Objects, fields, cancellationToken);

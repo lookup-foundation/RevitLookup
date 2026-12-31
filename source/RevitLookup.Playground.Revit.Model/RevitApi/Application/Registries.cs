@@ -27,9 +27,21 @@ namespace Autodesk.Revit.DB
         }
 
         public Guid Guid => m_proxy;
-        public bool Equals(GuidEnum? other) => other?.GetType() == GetType() && other.Guid == Guid;
-        public override bool Equals(object? obj) => Equals(obj as GuidEnum);
-        public override int GetHashCode() => Guid.GetHashCode();
+
+        public bool Equals(GuidEnum? other)
+        {
+            return other?.GetType() == GetType() && other.Guid == Guid;
+        }
+
+        public override bool Equals(object? obj)
+        {
+            return Equals(obj as GuidEnum);
+        }
+
+        public override int GetHashCode()
+        {
+            return Guid.GetHashCode();
+        }
     }
 
     /// <summary>The identifier of a rule of the performance adviser.</summary>
@@ -47,13 +59,40 @@ namespace Autodesk.Revit.DB
         {
         }
 
-        public static PerformanceAdviser GetPerformanceAdviser() => new();
-        public IList<PerformanceAdviserRuleId> GetAllRuleIds() => [.. SamplePerformanceRules.All.Select(static rule => new PerformanceAdviserRuleId(rule.Guid))];
-        public string GetRuleName(PerformanceAdviserRuleId id) => SamplePerformanceRules.Get(id.Guid).Name;
-        public string GetRuleDescription(PerformanceAdviserRuleId id) => SamplePerformanceRules.Get(id.Guid).Description;
-        public bool IsRuleEnabled(PerformanceAdviserRuleId id) => SamplePerformanceRules.Get(id.Guid).IsEnabled;
-        public IList<FailureMessage> ExecuteAllRules(Document? document) => ExecuteRules(document, [.. GetAllRuleIds().Where(IsRuleEnabled)]);
-        public IList<FailureMessage> ExecuteRules(Document? document, IList<PerformanceAdviserRuleId> rules) => [.. rules.SelectMany(ruleId => SamplePerformanceRules.Get(ruleId.Guid).Check(document!.m_proxy))];
+        public static PerformanceAdviser GetPerformanceAdviser()
+        {
+            return new PerformanceAdviser();
+        }
+
+        public IList<PerformanceAdviserRuleId> GetAllRuleIds()
+        {
+            return [.. SamplePerformanceRules.All.Select(static rule => new PerformanceAdviserRuleId(rule.Guid))];
+        }
+
+        public string GetRuleName(PerformanceAdviserRuleId id)
+        {
+            return SamplePerformanceRules.Get(id.Guid).Name;
+        }
+
+        public string GetRuleDescription(PerformanceAdviserRuleId id)
+        {
+            return SamplePerformanceRules.Get(id.Guid).Description;
+        }
+
+        public bool IsRuleEnabled(PerformanceAdviserRuleId id)
+        {
+            return SamplePerformanceRules.Get(id.Guid).IsEnabled;
+        }
+
+        public IList<FailureMessage> ExecuteAllRules(Document? document)
+        {
+            return ExecuteRules(document, [.. GetAllRuleIds().Where(IsRuleEnabled)]);
+        }
+
+        public IList<FailureMessage> ExecuteRules(Document? document, IList<PerformanceAdviserRuleId> rules)
+        {
+            return [.. rules.SelectMany(ruleId => SamplePerformanceRules.Get(ruleId.Guid).Check(document!.m_proxy))];
+        }
     }
 
     /// <summary>The description of an updater.</summary>

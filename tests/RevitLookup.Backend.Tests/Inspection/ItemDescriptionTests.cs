@@ -31,7 +31,7 @@ internal sealed class ItemDescriptionTests
         yield return () => (null, new NullValue { Shape = NullShape.Object, Text = "null" });
         yield return () => (true, new BooleanValue { Value = true, Text = "true" });
         yield return () => (0.1, new NumberValue { Value = 0.1, Text = "0.1" });
-        yield return () => ("", new TextValue { Text = "" });
+        yield return () => (string.Empty, new TextValue { Text = string.Empty });
         yield return () => (new string('a', 2000), new TextValue { Text = new string('a', 2000) });
         yield return () => (new SampleColor(), new ColorValue { Hex = "#336699", Text = "#336699" });
     }

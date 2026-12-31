@@ -39,7 +39,7 @@ internal sealed class ScriptProgramTests
         ScriptOutput[] expectedOutputs = [new TextOutput { Text = "--level|Ground floor||\"quoted\"" }, new ExitOutput { ExitCode = 4, HasUndoneChanges = false }];
 
         // Act
-        var outputs = await RunAsync(script, ["--level", "Ground floor", "", "\"quoted\""], cancellationToken).ToListAsync(cancellationToken);
+        var outputs = await RunAsync(script, ["--level", "Ground floor", string.Empty, "\"quoted\""], cancellationToken).ToListAsync(cancellationToken);
 
         // Assert
         await Assert.That(outputs).IsEquivalentTo(expectedOutputs, CollectionOrdering.Matching);

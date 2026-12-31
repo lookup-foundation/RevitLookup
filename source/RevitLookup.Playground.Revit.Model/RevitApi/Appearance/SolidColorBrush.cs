@@ -21,8 +21,16 @@ public struct Color
     public byte R { get; set; }
     public byte G { get; set; }
     public byte B { get; set; }
-    public static Color FromArgb(byte a, byte r, byte g, byte b) => new() { A = a, R = r, G = g, B = b };
-    public override string ToString() => $"#{A:X2}{R:X2}{G:X2}{B:X2}";
+
+    public static Color FromArgb(byte a, byte r, byte g, byte b)
+    {
+        return new Color { A = a, R = r, G = g, B = b };
+    }
+
+    public override string ToString()
+    {
+        return $"#{A:X2}{R:X2}{G:X2}{B:X2}";
+    }
 }
 
 /// <summary>A fill with one color.</summary>
@@ -30,5 +38,9 @@ public sealed class SolidColorBrush(Color color)
 {
     public Color Color => color;
     public double Opacity { get; init; } = 1;
-    public override string ToString() => $"{Color}";
+
+    public override string ToString()
+    {
+        return $"{Color}";
+    }
 }

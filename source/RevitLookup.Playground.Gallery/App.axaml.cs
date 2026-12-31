@@ -26,7 +26,7 @@ namespace RevitLookup.Playground.Gallery;
 /// <summary>
 ///     Represents the gallery of the controls and the windows of RevitLookup.
 /// </summary>
-internal sealed partial class App : PlaygroundApplication
+internal sealed class App : PlaygroundApplication
 {
     /// <inheritdoc />
     public override void Initialize()

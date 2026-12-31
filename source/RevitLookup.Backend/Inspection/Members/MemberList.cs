@@ -15,7 +15,6 @@
 using System.Reflection;
 using LookupEngine.Abstractions;
 using RevitLookup.Backend.Inspection.Objects;
-using RevitLookup.Contracts.Inspection.Members;
 using EngineState = LookupEngine.Abstractions.Enums.MemberState;
 using MemberFilter = RevitLookup.Contracts.Inspection.Members.MemberFilter;
 

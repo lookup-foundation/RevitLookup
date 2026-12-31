@@ -12,7 +12,6 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using Nice3point.Revit.Toolkit;
 using Nice3point.TUnit.Revit;
 using RevitLookup.Backend.Threading;
 using RevitLookup.Threading;

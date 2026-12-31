@@ -51,7 +51,10 @@ public class ViewSheet : View
     {
     }
 
-    public ICollection<ElementId> GetAllViewports() => [.. SheetLayout.GetViewports(m_proxy).Select(static viewport => viewport.ObjectId)];
+    public ICollection<ElementId> GetAllViewports()
+    {
+        return [.. SheetLayout.GetViewports(m_proxy).Select(static viewport => viewport.ObjectId)];
+    }
 }
 
 /// <summary>A view on a sheet.</summary>

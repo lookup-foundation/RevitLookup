@@ -1,6 +1,5 @@
 using Build.Pipeline.Versioning;
 using Microsoft.VisualStudio.SolutionPersistence.Serializer;
-using ModularPipelines.Context;
 using Sourcy.DotNet;
 
 namespace Build.Pipeline.Compilation;

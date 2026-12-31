@@ -103,6 +103,7 @@ internal sealed class RevitConnectorTests
                                               Console.WriteLine("Running");
                                           }
                                           """);
+
         await using var output = new WatchedWriter("Running");
         await using var error = new StringWriter();
 
@@ -224,7 +225,7 @@ internal sealed class RevitConnectorTests
         var result = await TestTable.RunAsync(versions, ["session", "list"], cancellationToken);
 
         // Assert
-        await Assert.That(result).IsEqualTo(new CommandResult(ExitCode: 0, Output: "", $"Revit is closed. Open Revit and repeat the command.{Environment.NewLine}"));
+        await Assert.That(result).IsEqualTo(new CommandResult(ExitCode: 0, Output: string.Empty, $"Revit is closed. Open Revit and repeat the command.{Environment.NewLine}"));
         await Assert.That(versions.Where(static version => BackgroundInstance.Exists(BackgroundPipeName.Create(version)))).IsEmpty();
     }
 }

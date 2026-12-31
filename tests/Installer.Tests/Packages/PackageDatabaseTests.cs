@@ -41,7 +41,7 @@ internal sealed class PackageDatabaseTests(CreatedPackages packages)
         using (Assert.Multiple())
         {
             await Assert.That(features.Keys).IsEquivalentTo(["RevitLookup", "CommandLine"]);
-            await Assert.That(features["RevitLookup"][1..5]).IsEquivalentTo(["", "RevitLookup for Revit 2027", "Installs the add-in and its window", "1"]);
+            await Assert.That(features["RevitLookup"][1..5]).IsEquivalentTo([string.Empty, "RevitLookup for Revit 2027", "Installs the add-in and its window", "1"]);
             await Assert.That(features["CommandLine"][1..5]).IsEquivalentTo(["RevitLookup", "Command line", "Adds the revitlookup command to PATH", "1"]);
             await Assert.That(int.Parse(features["RevitLookup"][5]) & DisallowAbsent).IsEqualTo(DisallowAbsent);
             await Assert.That(int.Parse(features["CommandLine"][5]) & DisallowAbsent).IsEqualTo(0);

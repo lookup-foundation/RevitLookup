@@ -70,7 +70,7 @@ internal sealed class PreviewSourceExtensionsTests : DocumentTest
     public async Task ToContract_RoomBetweenFourWalls_ReturnsOneSegmentPerWall()
     {
         // Arrange
-        XYZ[] corners = [XYZ.Zero, new XYZ(20, 0, 0), new XYZ(20, 10, 0), new XYZ(0, 10, 0)];
+        XYZ[] corners = [XYZ.Zero, new(20, 0, 0), new(20, 10, 0), new(0, 10, 0)];
         var room = Change(() =>
         {
             var level = Level.Create(Document, elevation: 0);
@@ -129,6 +129,7 @@ internal sealed class PreviewSourceExtensionsTests : DocumentTest
                 .OfClass(typeof(ViewFamilyType))
                 .Cast<ViewFamilyType>()
                 .First(static viewType => viewType.ViewFamily is ViewFamily.Drafting);
+
             var view = ViewDrafting.Create(Document, viewType.Id);
             view.Name = "Section detail";
             Document.Create.NewDetailCurve(view, Line.CreateBound(XYZ.Zero, new XYZ(10, 10, 0)));

@@ -36,7 +36,7 @@ internal sealed class ModelServerTests
 
         // Assert
         var hints = tools.OrderBy(static tool => tool.Name).Select(static tool => (tool.Name, tool.ProtocolTool.Annotations?.ReadOnlyHint, tool.ProtocolTool.Annotations?.DestructiveHint));
-        await Assert.That(hints).IsEquivalentTo([("find", true, null), ("get", true, null), ("run", (bool?)false, (bool?)true), ("sessions", true, null), ("set", (bool?)false, (bool?)true)]);
+        await Assert.That(hints).IsEquivalentTo([("find", true, null), ("get", true, null), ("run", false, true), ("sessions", true, null), ("set", (bool?)false, (bool?)true)]);
     }
 
     [Test]
@@ -209,6 +209,7 @@ internal sealed class ModelServerTests
                 $"Written\nLevel 1\n[\n    {{ \"$path\": \"875267\", \"Width\": {revit.GetWall(875267).Width} }}\n]",
                 "The changes are undone. Run the script with 'commit' to change the model."
             ], CollectionOrdering.Matching);
+
             await Assert.That(comments.Output).IsEqualTo($"null{Environment.NewLine}");
         }
     }
@@ -244,7 +245,7 @@ internal sealed class ModelServerTests
         using var table = new TestTable();
         await table.OpenRevitAsync(processId: 100, cancellationToken);
         await using var agent = await TestAgent.ConnectAsync(table.RevitVersion, cancellationToken);
-        using var script = new ScriptFile("");
+        using var script = new ScriptFile(string.Empty);
         var name = argument is "script" ? script.Path : "code";
 
         // Act
@@ -324,7 +325,7 @@ internal sealed class ModelServerTests
             await Assert.That(result.IsError).IsFalse();
             await Assert.That(result.Texts[0]).StartsWith("123456789\n");
             await Assert.That(result.Texts[0].Length).IsEqualTo(17_999);
-            await Assert.That(result.Texts[1]).StartsWith($"The response is cut. Showing 17,999 of 999,999 characters, about 10,000 of 555,555 tokens.");
+            await Assert.That(result.Texts[1]).StartsWith("The response is cut. Showing 17,999 of 999,999 characters, about 10,000 of 555,555 tokens.");
         }
     }
 
