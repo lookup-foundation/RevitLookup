@@ -178,6 +178,41 @@ internal sealed class ReadMembersTests : IDisposable
     }
 
     [Test]
+    public async Task Read_MembersOfDocument_OnlyEventHasNoTimeAndMemory(CancellationToken cancellationToken)
+    {
+        // Arrange
+        var document = await _client.OpenAsync("Document", cancellationToken);
+
+        // Act
+        var members = await _client.ReadAsync(document.ObjectId, ["Id", "GetHashCode()", "Saving"], cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(members.Select(static member => (member.Kind, member.State))).IsEquivalentTo([(MemberKind.Property, MemberState.Evaluated), (MemberKind.Method, MemberState.Evaluated), (MemberKind.Event, MemberState.Evaluated)], CollectionOrdering.Matching);
+            await Assert.That(members.Select(static member => member.ComputationMilliseconds is null)).IsEquivalentTo([false, false, true], CollectionOrdering.Matching);
+            await Assert.That(members.Select(static member => member.AllocatedBytes is null)).IsEquivalentTo([false, false, true], CollectionOrdering.Matching);
+        }
+    }
+
+    [Test]
+    [Arguments("ToString()", MemberKind.Method, typeof(object))]
+    [Arguments("Renumbered", MemberKind.Event, typeof(SampleRoom))]
+    [Arguments("Name", MemberKind.Property, typeof(SampleRoom))]
+    public async Task Read_NameOfSeveralMembers_SelectsSupportedMostDerivedMember(string path, MemberKind expectedKind, Type expectedType, CancellationToken cancellationToken)
+    {
+        // Arrange
+        _client.Document.Add(new SampleRoom { Id = 42, Number = "101" });
+        var room = await _client.OpenAsync("42", cancellationToken);
+
+        // Act
+        var members = await _client.ReadAsync(room.ObjectId, [path], cancellationToken);
+
+        // Assert
+        await Assert.That((members[0].Kind, members[0].DeclaringType, members[0].State)).IsEqualTo((expectedKind, expectedType.FullName!, MemberState.Evaluated));
+    }
+
+    [Test]
     public async Task Read_PathOfGenericMethod_RequiresArguments(CancellationToken cancellationToken)
     {
         // Arrange

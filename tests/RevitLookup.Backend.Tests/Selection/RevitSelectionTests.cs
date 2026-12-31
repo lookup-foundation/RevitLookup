@@ -246,6 +246,20 @@ internal sealed class RevitSelectionTests : IDisposable
     }
 
     [Test]
+    public async Task Dispose_WaitingChange_OpensNoObject()
+    {
+        // Arrange
+        _window.Change(_client.Document, 201, 301);
+
+        // Act
+        _selection.Dispose();
+        _client.RevitThread.RunAll();
+
+        // Assert
+        await Assert.That(_client.Objects.Registry.Count).IsEqualTo(0);
+    }
+
+    [Test]
     public async Task Pick_Object_OpensIt(CancellationToken cancellationToken)
     {
         // Arrange

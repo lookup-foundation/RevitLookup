@@ -309,6 +309,46 @@ internal sealed class SampleView : SampleElement
 }
 
 /// <summary>
+///     Represents a room, whose members share their names with others.
+/// </summary>
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
+internal sealed class SampleRoom : SampleElement
+{
+    /// <summary>
+    ///     An event that is raised after a room receives another number.
+    /// </summary>
+    public static event EventHandler? Renumbered;
+
+    /// <summary>
+    ///     Gets the name of the element with the number of the room.
+    /// </summary>
+    public new string Name => $"{base.Name} {Number}";
+
+    /// <summary>
+    ///     Gets or sets the number of the room.
+    /// </summary>
+    public string Number
+    {
+        get;
+        set
+        {
+            field = value;
+            Renumbered?.Invoke(this, EventArgs.Empty);
+        }
+    } = string.Empty;
+
+    /// <summary>
+    ///     Returns the text of the room.
+    /// </summary>
+    /// <param name="format">The format of the text.</param>
+    /// <returns>The formatted text.</returns>
+    public string ToString(string format)
+    {
+        return string.Format(CultureInfo.InvariantCulture, format, Name);
+    }
+}
+
+/// <summary>
 ///     Represents a type of walls.
 /// </summary>
 internal sealed class SampleWallType : SampleElement
