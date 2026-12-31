@@ -38,7 +38,7 @@
                             ColumnSpacing="4"
                             IsVisible="{Binding IsInPath}">
                             <ui:SymbolIcon
-                                VerticalAlignment="Top"
+                                VerticalAlignment="Center"
                                 FontSize="16"
                                 Foreground="{DynamicResource SystemFillColorSuccessBrush}"
                                 Symbol="CheckmarkCircle" />
@@ -49,14 +49,11 @@
                             ColumnSpacing="4"
                             IsVisible="{Binding !IsInPath}">
                             <ui:SymbolIcon
-                                VerticalAlignment="Top"
+                                VerticalAlignment="Center"
                                 FontSize="16"
                                 Foreground="{DynamicResource SystemFillColorCautionBrush}"
                                 Symbol="Warning" />
-                            <StackPanel Grid.Column="1">
-                                <TextBlock Text="The revitlookup command is not in PATH" TextWrapping="Wrap" />
-                                <TextBlock Text="Copied commands contain the full path to the program" TextWrapping="Wrap" />
-                            </StackPanel>
+                            <TextBlock Grid.Column="1" Text="The revitlookup command is not in PATH" TextWrapping="Wrap" />
                         </Grid>
                         <TextBlock
                             Foreground="{DynamicResource SystemFillColorCriticalBrush}"
@@ -69,7 +66,10 @@
             </ui:SettingsCard>
         </ui:SettingsGroup>
 
-        <ui:SettingsGroup Header="Commands" ItemsSource="{Binding Commands}" />
+        <ui:SettingsGroup
+            Header="Commands"
+            Description="{Binding CommandsDescription}"
+            ItemsSource="{Binding Commands}" />
 
         <ui:SettingsGroup Header="Help" ItemsSource="{Binding HelpCommands}" />
     </StackPanel>

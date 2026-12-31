@@ -14,6 +14,7 @@
 
 using Avalonia.Controls;
 using Avalonia.Input.Platform;
+using Avalonia.VisualTree;
 using LookupFoundation.UI.Avalonia.Controls;
 using LookupFoundation.UI.Avalonia.Icons;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -92,9 +93,9 @@ internal sealed class CommandLinePageTests
     }
 
     [Test]
-    [Arguments(true, new[] { "Available in the terminal as revitlookup" })]
-    [Arguments(false, new[] { "The revitlookup command is not in PATH", "Copied commands contain the full path to the program" })]
-    public async Task Page_StateOfProgram_IsVisible(bool isInPath, string[] expectedTexts, CancellationToken cancellationToken)
+    [Arguments(true, "Available in the terminal as revitlookup", null)]
+    [Arguments(false, "The revitlookup command is not in PATH", "Copied commands contain the full path to the program")]
+    public async Task Page_StateOfProgram_IsVisible(bool isInPath, string expectedState, string? expectedDescription, CancellationToken cancellationToken)
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
@@ -110,7 +111,33 @@ internal sealed class CommandLinePageTests
 
         // Assert
         var card = window.FindVisible<SettingsCard>().Single(static card => card.Header is "RevitLookup CLI");
-        await Assert.That(card.FindVisible<TextBlock>().Select(static text => text.Text!).Where(static text => text.Contains(' '))).IsEquivalentTo(["RevitLookup CLI", "Explore and change the open Revit model from the terminal", ..expectedTexts, "Open Terminal"]);
+        var group = window.FindVisible<SettingsGroup>().Single(static group => group.Header is "Commands");
+        await Assert.That(card.FindVisible<TextBlock>().Select(static text => text.Text!).Where(static text => text.Contains(' '))).IsEquivalentTo(["RevitLookup CLI", "Explore and change the open Revit model from the terminal", expectedState, "Open Terminal"]);
+        await Assert.That(group.FindVisible<TextBlock>().Select(static text => text.Text!).First(static text => text.Contains(' '))).IsEqualTo(expectedDescription ?? "List open models");
+    }
+
+    [Test]
+    [MatrixDataSource]
+    public async Task Page_EachWidth_HasStateOnOneLineWithIcon([Matrix(true, false)] bool isInPath, [Matrix(800, 1400)] int width, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        if (isInPath)
+        {
+            desktop.AddTerminalProgram();
+        }
+
+        var window = await desktop.RequestWindowAsync(cancellationToken);
+        window.Resize(width, 1000);
+
+        // Act
+        window.OpenPage("Command Line");
+
+        // Assert
+        var icon = window.FindVisible<SymbolIcon>().Single(static icon => icon.Symbol is Symbol.CheckmarkCircle or Symbol.Warning);
+        var text = icon.GetVisualParent<Grid>()!.FindVisible<TextBlock>().Single(static text => text.Text?.Contains("revitlookup") is true);
+        await Assert.That(text.TextLayout.TextLines).HasSingleItem();
+        await Assert.That(window.GetPlace(icon).Center.Y).IsEqualTo(window.GetPlace(text).Center.Y).Within(0.5);
     }
 
     [Test]
