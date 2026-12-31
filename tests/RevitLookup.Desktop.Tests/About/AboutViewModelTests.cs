@@ -13,6 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Time.Testing;
 using RevitLookup.Contracts.Sessions;
 using RevitLookup.Contracts.Updates;
@@ -70,7 +71,7 @@ internal sealed class AboutViewModelTests : IDisposable
     {
         // Arrange
         using var about = CreateAbout("2026.1.4");
-        await _monitor.RunAsync(cancellationToken);
+        await StartMonitorAsync(cancellationToken);
 
         // Act
         Report(stage, releases: null);
@@ -93,7 +94,7 @@ internal sealed class AboutViewModelTests : IDisposable
     {
         // Arrange
         using var about = CreateAbout("2026.1.4");
-        await _monitor.RunAsync(cancellationToken);
+        await StartMonitorAsync(cancellationToken);
         Report(UpdateStage.Checking, InstalledReleases);
         ShowReleases(about);
         var statusesDuringCheck = FindStatuses(about);
@@ -119,7 +120,7 @@ internal sealed class AboutViewModelTests : IDisposable
     {
         // Arrange
         using var about = CreateAbout("2026.1.4");
-        await _monitor.RunAsync(cancellationToken);
+        await StartMonitorAsync(cancellationToken);
         Report(UpdateStage.Latest, InstalledReleases);
 
         // Act
@@ -135,7 +136,7 @@ internal sealed class AboutViewModelTests : IDisposable
     {
         // Arrange
         using var about = CreateAbout("2026.1.4");
-        await _monitor.RunAsync(cancellationToken);
+        await StartMonitorAsync(cancellationToken);
         Report(UpdateStage.Latest, InstalledReleases);
         ShowReleases(about);
         var entries = about.Releases.ToArray();
@@ -164,7 +165,7 @@ internal sealed class AboutViewModelTests : IDisposable
     {
         // Arrange
         using var about = CreateAbout("2026.2.0-preview.1");
-        await _monitor.RunAsync(cancellationToken);
+        await StartMonitorAsync(cancellationToken);
 
         // Act
         Report(UpdateStage.Checking, InstalledReleases);
@@ -180,7 +181,7 @@ internal sealed class AboutViewModelTests : IDisposable
     {
         // Arrange
         using var about = CreateAbout("2026.1.4");
-        await _monitor.RunAsync(cancellationToken);
+        await StartMonitorAsync(cancellationToken);
         var publicationTime = new DateTime(2027, 3, 9, 12, 0, 0, DateTimeKind.Local);
 
         // Act
@@ -195,7 +196,7 @@ internal sealed class AboutViewModelTests : IDisposable
     {
         // Arrange
         using var about = CreateAbout("1.0.0");
-        await _monitor.RunAsync(cancellationToken);
+        await StartMonitorAsync(cancellationToken);
         IReadOnlyList<UpdateRelease> releases = [CreateRelease("1.0.0", "1.0.0"), CreateRelease("0.9.0", version: null), CreateRelease("0.8.0", version: null)];
         Report(UpdateStage.Latest, releases);
         about.ShowNextRelease();
@@ -218,7 +219,7 @@ internal sealed class AboutViewModelTests : IDisposable
     {
         // Arrange
         using var about = CreateAbout("1.0.0");
-        await _monitor.RunAsync(cancellationToken);
+        await StartMonitorAsync(cancellationToken);
         IReadOnlyList<UpdateRelease> releases = [CreateRelease("1.0.0", "1.0.0"), CreateRelease("0.9.0", version: null), CreateRelease("0.8.0", version: null)];
         Report(UpdateStage.Latest, [releases[0]]);
         ShowReleases(about);
@@ -235,13 +236,20 @@ internal sealed class AboutViewModelTests : IDisposable
     public void Dispose()
     {
         _update.Dispose();
+        _monitor.Dispose();
+    }
+
+    private async Task StartMonitorAsync(CancellationToken cancellationToken)
+    {
+        await _monitor.StartAsync(cancellationToken);
+        await _monitor.ExecuteTask!;
     }
 
     private AboutViewModel CreateAbout(string productVersion)
     {
         _session.Initialize(new InitializeResult { ProtocolVersion = "1.0", ProductVersion = productVersion, RevitVersion = "2026", Language = "en-US", Capabilities = [], Documents = [], BackgroundColor = "#FFFFFF" }, processId: null);
 
-        return new AboutViewModel(_session, _update, new ProductFolders { RoamingPath = "Roaming", LocalPath = "Local" });
+        return new AboutViewModel(_session, _update, Options.Create(new ProductFolderOptions { RoamingDataPath = "Roaming", LocalDataPath = "Local" }));
     }
 
     private void Report(UpdateStage stage, IReadOnlyList<UpdateRelease>? releases)

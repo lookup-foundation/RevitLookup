@@ -16,6 +16,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Time.Testing;
 using RevitLookup.Cli.Background;
 using RevitLookup.Cli.Commands;
@@ -37,7 +38,7 @@ namespace RevitLookup.Cli.Tests;
 internal sealed class TestTable : IDisposable
 {
     private readonly DirectoryInfo _folder = Directory.CreateTempSubdirectory("RevitLookup.Tests.");
-    private readonly ProductFolders _folders;
+    private readonly ProductFolderOptions _folders;
     private readonly IHost _host;
     private readonly IHostApplicationLifetime _lifetime;
     private readonly List<TestRevit> _openRevits = [];
@@ -52,12 +53,12 @@ internal sealed class TestTable : IDisposable
     public TestTable(UpdateService? updates = null, string? revitVersion = null, Action<IServiceCollection>? configure = null)
     {
         RevitVersion = revitVersion ?? CreateVersion();
-        _folders = new ProductFolders { RoamingPath = _folder.FullName, LocalPath = _folder.FullName };
+        _folders = new ProductFolderOptions { RoamingDataPath = _folder.FullName, LocalDataPath = _folder.FullName };
 
         var product = updates is null ? null : new InstalledProduct(ReleaseCatalog.FirstVersion, InstallationKind.SingleUser);
         var builder = BackgroundHost.CreateBuilder(RevitVersion, product, BuildEnvironment.Name);
         builder.Services.Replace(ServiceDescriptor.Singleton<TimeProvider>(TimeProvider));
-        builder.Services.Replace(ServiceDescriptor.Singleton(_folders));
+        builder.Services.AddSingleton(Options.Create(_folders));
 
         if (updates is not null)
         {

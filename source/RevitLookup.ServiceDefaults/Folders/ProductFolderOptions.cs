@@ -56,16 +56,29 @@ public sealed class ProductFolderOptions
     public string Name { get; set; } = DefaultName;
 
     /// <summary>
-    ///     Gets the path of the settings, which move with the user to another computer.
+    ///     Gets or initializes the path of the settings, which move with the user to another computer.
     /// </summary>
-    /// <example><c>%AppData%\LookupFoundation\RevitLookup</c>.</example>
-    public string RoamingDataPath => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), CompanyFolderName, Name);
+    /// <value>The default value contains the name of the folder, for example <c>%AppData%\LookupFoundation\RevitLookup</c>.</value>
+    public string RoamingDataPath
+    {
+        get => field ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), CompanyFolderName, Name);
+        init;
+    }
 
     /// <summary>
-    ///     Gets the path of the logs, which belong to this computer.
+    ///     Gets or initializes the path of the logs, which remain on this computer.
     /// </summary>
-    /// <example><c>%LocalAppData%\LookupFoundation\RevitLookup</c>.</example>
-    public string LocalDataPath => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), CompanyFolderName, Name);
+    /// <value>The default value contains the name of the folder, for example <c>%LocalAppData%\LookupFoundation\RevitLookup</c>.</value>
+    public string LocalDataPath
+    {
+        get => field ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), CompanyFolderName, Name);
+        init;
+    }
+
+    /// <summary>
+    ///     Gets the path of the log files.
+    /// </summary>
+    public string LogPath => Path.Combine(LocalDataPath, "Logs");
 
     /// <summary>
     ///     Reads the options in a process without a host.
@@ -77,6 +90,16 @@ public sealed class ProductFolderOptions
         var name = environmentName == "Production" ? null : Environment.GetEnvironmentVariable(NameVariable);
 
         return new ProductFolderOptions { Name = name ?? GetName(environmentName) };
+    }
+
+    /// <summary>
+    ///     Gets the path of the settings of one version of Revit.
+    /// </summary>
+    /// <param name="revitVersion">The year in the name of the version.</param>
+    /// <returns>The path of the folder.</returns>
+    public string GetSettingsPath(string revitVersion)
+    {
+        return Path.Combine(RoamingDataPath, revitVersion, "Settings");
     }
 
     /// <summary>

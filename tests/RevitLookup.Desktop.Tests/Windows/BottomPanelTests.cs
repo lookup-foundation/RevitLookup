@@ -298,7 +298,7 @@ internal sealed class BottomPanelTests
         window.Drag(window.GetPlace(window.PanelSplitter).Center, new Vector(0, -60));
 
         // Assert
-        var settings = await File.ReadAllTextAsync(Path.Combine(desktop.Folders.RoamingPath, "2027", "Settings", "BottomPanel.json"), cancellationToken);
+        var settings = await File.ReadAllTextAsync(Path.Combine(desktop.Folders.RoamingDataPath, "2027", "Settings", "BottomPanel.json"), cancellationToken);
 
         await Assert.That(window.BottomPanel.Height).IsNotEqualTo(previousHeight);
         await Assert.That(settings).Contains(window.BottomPanel.Height.ToString(CultureInfo.InvariantCulture));

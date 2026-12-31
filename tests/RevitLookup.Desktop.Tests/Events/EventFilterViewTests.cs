@@ -172,6 +172,6 @@ internal sealed class EventFilterViewTests
 
     private static string GetSettingsPath(ConnectedDesktop desktop)
     {
-        return Path.Combine(desktop.Folders.RoamingPath, "2027", "Settings", "Events.json");
+        return Path.Combine(desktop.Folders.RoamingDataPath, "2027", "Settings", "Events.json");
     }
 }

@@ -40,7 +40,7 @@ internal sealed class BackgroundHostTests
     {
         // Arrange
         var builder = BackgroundHost.CreateBuilder("2027", isInstalled ? Product : null, Environments.Production);
-        builder.Services.Replace(ServiceDescriptor.Singleton(new ProductFolders { RoamingPath = "Roaming", LocalPath = "Local" }));
+        builder.Services.AddSingleton(Options.Create(new ProductFolderOptions { RoamingDataPath = "Roaming", LocalDataPath = "Local" }));
 
         // Act
         await using var services = builder.Services.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true });
@@ -83,9 +83,9 @@ internal sealed class BackgroundHostTests
     {
         // Arrange
         var folder = Directory.CreateTempSubdirectory("RevitLookup.Tests.");
-        var folders = new ProductFolders { RoamingPath = folder.FullName, LocalPath = folder.FullName };
+        var folders = new ProductFolderOptions { RoamingDataPath = folder.FullName, LocalDataPath = folder.FullName };
         var builder = BackgroundHost.CreateBuilder("2027", product: null, Environments.Production);
-        builder.Services.Replace(ServiceDescriptor.Singleton(folders));
+        builder.Services.AddSingleton(Options.Create(folders));
 
         // Act
         await using (var services = builder.Services.BuildServiceProvider())

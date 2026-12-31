@@ -28,12 +28,12 @@ namespace RevitLookup.Desktop.Tests.Settings;
 [TestExecutor<HeadlessTestExecutor>]
 internal sealed class SettingsTransferTests : IDisposable
 {
-    private readonly ProductFolders _folders;
+    private readonly ProductFolderOptions _folders;
     private readonly string _path = Path.Combine(Path.GetTempPath(), "RevitLookup.Desktop.Tests", Guid.NewGuid().ToString("N"));
 
     public SettingsTransferTests()
     {
-        _folders = new ProductFolders { RoamingPath = Path.Combine(_path, "Roaming"), LocalPath = Path.Combine(_path, "Local") };
+        _folders = new ProductFolderOptions { RoamingDataPath = Path.Combine(_path, "Roaming"), LocalDataPath = Path.Combine(_path, "Local") };
     }
 
     public void Dispose()
@@ -244,7 +244,7 @@ internal sealed class SettingsTransferTests : IDisposable
     {
         // Arrange
         Directory.CreateDirectory(_path);
-        await File.WriteAllTextAsync(_folders.RoamingPath, string.Empty, cancellationToken);
+        await File.WriteAllTextAsync(_folders.RoamingDataPath, string.Empty, cancellationToken);
 
         // Act
         using var desktop = await StartAsync(2026, cancellationToken);

@@ -36,10 +36,11 @@ internal sealed class DesktopHostTests
     {
         // Arrange
         using var addin = new EmulatedAddin(revitVersion: 2027, ModelSize.Empty, TimeProvider.System, NullLoggerFactory.Instance);
-        var builder = DesktopHost.CreateBuilder(_ => Task.FromResult(addin.Connect()), Environments.Production);
-        builder.Services.Replace(ServiceDescriptor.Singleton(new ProductFolders { RoamingPath = "Roaming", LocalPath = "Local" }));
+        var builder = DesktopHost.CreateBuilder(pipeName: string.Empty, Environments.Production);
+        builder.Services.Replace(ServiceDescriptor.Singleton<Func<CancellationToken, Task<Stream>>>(_ => Task.FromResult(addin.Connect())));
+        builder.Services.AddSingleton(Options.Create(new ProductFolderOptions { RoamingDataPath = "Roaming", LocalDataPath = "Local" }));
         await using var services = builder.Services.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true });
-        await services.GetRequiredService<AddinConnection>().StartAsync(cancellationToken);
+        await services.GetRequiredService<AddinConnection>().WaitForStartAsync(cancellationToken);
 
         await using var scope = services.CreateAsyncScope();
 
@@ -59,18 +60,18 @@ internal sealed class DesktopHostTests
     {
         // Arrange
         Environment.SetEnvironmentVariable(ProductFolderOptions.NameVariable, "RevitLookup.Custom");
-        var builder = DesktopHost.CreateBuilder(_ => throw new NotSupportedException(), environmentName);
+        var builder = DesktopHost.CreateBuilder(pipeName: string.Empty, environmentName);
         Environment.SetEnvironmentVariable(ProductFolderOptions.NameVariable, null);
 
         // Act
         await using var services = builder.Services.BuildServiceProvider();
-        var folders = services.GetRequiredService<ProductFolders>();
+        var productFolder = services.GetRequiredService<IOptions<ProductFolderOptions>>().Value;
 
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(folders.RoamingPath).IsEqualTo(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "LookupFoundation", expectedName));
-            await Assert.That(folders.LocalPath).IsEqualTo(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LookupFoundation", expectedName));
+            await Assert.That(productFolder.RoamingDataPath).IsEqualTo(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "LookupFoundation", expectedName));
+            await Assert.That(productFolder.LocalDataPath).IsEqualTo(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LookupFoundation", expectedName));
         }
     }
 
@@ -80,7 +81,7 @@ internal sealed class DesktopHostTests
     public async Task CreateBuilder_WithoutConfiguredName_UsesFolderOfEnvironment(string environmentName, string expectedName)
     {
         // Arrange
-        var builder = DesktopHost.CreateBuilder(_ => throw new NotSupportedException(), environmentName);
+        var builder = DesktopHost.CreateBuilder(pipeName: string.Empty, environmentName);
 
         // Act
         await using var services = builder.Services.BuildServiceProvider();
@@ -96,11 +97,11 @@ internal sealed class DesktopHostTests
     public async Task CreateBuilder_NameWithPath_Throws(string name)
     {
         // Arrange
-        var builder = DesktopHost.CreateBuilder(_ => throw new NotSupportedException(), Environments.Production);
+        var builder = DesktopHost.CreateBuilder(pipeName: string.Empty, Environments.Production);
         builder.Configuration[$"{ProductFolderOptions.ConfigurationSectionName}:{nameof(ProductFolderOptions.Name)}"] = name;
         await using var services = builder.Services.BuildServiceProvider();
 
         // Act & Assert
-        await Assert.That(() => services.GetRequiredService<ProductFolders>()).Throws<OptionsValidationException>();
+        await Assert.That(() => services.GetRequiredService<IOptions<ProductFolderOptions>>().Value).Throws<OptionsValidationException>();
     }
 }

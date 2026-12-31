@@ -13,6 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using Microsoft.Extensions.DependencyInjection;
+using RevitLookup.Desktop.Sections;
 
 namespace RevitLookup.Desktop.RevitIni;
 
@@ -28,12 +29,15 @@ internal static class RevitIniRegistration
     extension(IServiceCollection services)
     {
         /// <summary>
-        ///     Adds the editor of <c>Revit.ini</c> to the specified <see cref="IServiceCollection" />.
+        ///     Adds the editor of <c>Revit.ini</c> and its section to the specified <see cref="IServiceCollection" />.
         /// </summary>
         /// <returns>The <see cref="IServiceCollection" /> for chaining.</returns>
         public IServiceCollection AddRevitIni()
         {
-            return services.AddSingleton<RevitIniEditor>();
+            services.AddSingleton<RevitIniEditor>();
+            services.AddSection<RevitIniView, RevitIniViewModel>();
+
+            return services;
         }
     }
 }

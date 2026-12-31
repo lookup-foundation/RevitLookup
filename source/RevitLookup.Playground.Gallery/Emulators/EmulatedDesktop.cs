@@ -16,6 +16,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Desktop;
 using RevitLookup.Desktop.Inspector;
@@ -33,7 +34,10 @@ namespace RevitLookup.Playground.Gallery.Emulators;
 /// <summary>
 ///     Represents the services of the RevitLookup window together with the emulated Revit that they connect to.
 /// </summary>
-/// <remarks>The settings, the logs, and the files of the AI clients are in a temporary folder, which <see cref="Dispose" /> deletes.</remarks>
+/// <remarks>
+///     The settings, the logs, and the files of the AI clients are in a temporary folder, which <see cref="Dispose" /> deletes.
+///     The background services don't run, because a page of the gallery shows a part of the window without them.
+/// </remarks>
 internal sealed class EmulatedDesktop : IDisposable
 {
     private readonly IHost _host;
@@ -52,8 +56,10 @@ internal sealed class EmulatedDesktop : IDisposable
         Addin = new EmulatedAddin(revitVersion, modelSize, TimeProvider.System, loggerFactory, updates);
 
         var (roamingPath, localPath) = (GetPath("Roaming"), GetPath("Local"));
-        var builder = DesktopHost.CreateBuilder(_ => Task.FromResult(Addin.Connect()), Environments.Production);
-        builder.Services.Replace(ServiceDescriptor.Singleton(new ProductFolders { RoamingPath = roamingPath, LocalPath = localPath }));
+        var builder = DesktopHost.CreateBuilder(pipeName: string.Empty, Environments.Production);
+        builder.Services.Replace(ServiceDescriptor.Singleton<Func<CancellationToken, Task<Stream>>>(_ => Task.FromResult(Addin.Connect())));
+        builder.Services.RemoveAll<IHostedService>();
+        builder.Services.AddSingleton(Options.Create(new ProductFolderOptions { RoamingDataPath = roamingPath, LocalDataPath = localPath }));
         builder.Services.Replace(ServiceDescriptor.Singleton(AiClientFolders.Create(GetPath("Profile"), roamingPath, localPath)));
         builder.Services.Replace(ServiceDescriptor.Singleton(new LauncherFolders([GetPath("Launcher")])));
         builder.Services.Replace(ServiceDescriptor.Singleton(new TerminalFolders(() => [GetPath("Terminal")])));

@@ -12,6 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using RevitLookup.Contracts.Updates;
 
@@ -22,7 +23,7 @@ namespace RevitLookup.Desktop.About.Updates;
 /// </summary>
 /// <param name="updates">The contract of the add-in.</param>
 /// <param name="logger">The logger of the failed requests.</param>
-internal sealed partial class UpdateMonitor(IUpdates updates, ILogger<UpdateMonitor> logger)
+internal sealed partial class UpdateMonitor(IUpdates updates, ILogger<UpdateMonitor> logger) : BackgroundService
 {
     private readonly Lock _lock = new();
     private bool _hasState;
@@ -44,26 +45,20 @@ internal sealed partial class UpdateMonitor(IUpdates updates, ILogger<UpdateMoni
     /// <remarks>A repeated search preserves the release until its end.</remarks>
     public UpdateRelease? OfferedRelease { get; private set; }
 
-    /// <summary>
-    ///     Reads the state and starts to receive its changes.
-    /// </summary>
-    /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
-    /// <returns>A task that represents the asynchronous read operation.</returns>
-    public async Task RunAsync(CancellationToken cancellationToken)
+    /// <inheritdoc />
+    public override Task StartAsync(CancellationToken cancellationToken)
     {
-        updates.StateChanged += (_, state) => Update(state);
+        updates.StateChanged += OnUpdatesStateChanged;
 
-        try
-        {
-            Update(await updates.GetStateAsync(cancellationToken), isFirst: true);
-        }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-        {
-        }
-        catch (Exception exception)
-        {
-            ReportFailure(exception);
-        }
+        return base.StartAsync(cancellationToken);
+    }
+
+    /// <inheritdoc />
+    public override async Task StopAsync(CancellationToken cancellationToken)
+    {
+        await base.StopAsync(cancellationToken);
+
+        updates.StateChanged -= OnUpdatesStateChanged;
     }
 
     /// <summary>
@@ -104,6 +99,12 @@ internal sealed partial class UpdateMonitor(IUpdates updates, ILogger<UpdateMoni
     public Task CancelAsync(CancellationToken cancellationToken)
     {
         return SendAsync(updates.CancelAsync, cancellationToken);
+    }
+
+    /// <inheritdoc />
+    protected override Task ExecuteAsync(CancellationToken stoppingToken)
+    {
+        return SendAsync(async cancellationToken => Update(await updates.GetStateAsync(cancellationToken), isFirst: true), stoppingToken);
     }
 
     private async Task SendAsync(Func<CancellationToken, Task> send, CancellationToken cancellationToken)
@@ -148,6 +149,11 @@ internal sealed partial class UpdateMonitor(IUpdates updates, ILogger<UpdateMoni
         }
 
         StateChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    private void OnUpdatesStateChanged(object? sender, UpdateState state)
+    {
+        Update(state);
     }
 
     [LoggerMessage(LogLevel.Warning, "A request for the update of RevitLookup failed")]

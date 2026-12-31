@@ -270,6 +270,6 @@ internal sealed class SettingsFileTests
 
     private static string GetPath(ConnectedDesktop desktop, string revitVersion)
     {
-        return Path.Combine(desktop.Folders.RoamingPath, revitVersion, "Settings", "General.json");
+        return Path.Combine(desktop.Folders.RoamingDataPath, revitVersion, "Settings", "General.json");
     }
 }

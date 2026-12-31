@@ -46,12 +46,12 @@ internal sealed class FileLoggerProvider : ILoggerProvider
     ///     Initializes a new instance of the <see cref="FileLoggerProvider" /> class.
     /// </summary>
     /// <param name="fileNamePrefix">The start of the name of each file.</param>
-    /// <param name="folders">The folders of the user.</param>
+    /// <param name="productFolder">The folder of the product.</param>
     /// <param name="timeProvider">The clock of the records and the file names.</param>
-    public FileLoggerProvider(string fileNamePrefix, ProductFolders folders, TimeProvider timeProvider)
+    public FileLoggerProvider(string fileNamePrefix, ProductFolderOptions productFolder, TimeProvider timeProvider)
     {
         _fileNamePrefix = fileNamePrefix;
-        _folder = folders.LogPath;
+        _folder = productFolder.LogPath;
         _timeProvider = timeProvider;
         _processName = string.Create(CultureInfo.InvariantCulture, $"{fileNamePrefix}-{timeProvider.GetUtcNow():yyyyMMdd-HHmmss}-{Environment.ProcessId}");
     }

@@ -44,6 +44,8 @@ internal sealed class SeparateThreadTestExecutor : ITestExecutor
             try
             {
                 await action();
+                // The continuations of the requests that the test ended are before this one
+                await Task.Yield();
                 completion.SetResult();
             }
             catch (Exception exception)

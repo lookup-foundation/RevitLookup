@@ -17,6 +17,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
 using RevitLookup.Backend.Inspection.EntryPoints;
 using RevitLookup.Desktop.Copying;
 using RevitLookup.Desktop.Inspector;
@@ -84,8 +85,10 @@ internal sealed class ModelWalk : IDisposable
         var addin = new EmulatedAddin(revitVersion, ModelSize.Medium, TimeProvider.System, NullLoggerFactory.Instance);
         var foldersPath = Path.Combine(Path.GetTempPath(), "RevitLookup.Desktop.Tests", Guid.NewGuid().ToString("N"));
 
-        var builder = DesktopHost.CreateBuilder(_ => Task.FromResult(addin.Connect()), Environments.Production);
-        builder.Services.Replace(ServiceDescriptor.Singleton(new ProductFolders { RoamingPath = Path.Combine(foldersPath, "Roaming"), LocalPath = Path.Combine(foldersPath, "Local") }));
+        var builder = DesktopHost.CreateBuilder(pipeName: string.Empty, Environments.Production);
+        builder.Services.Replace(ServiceDescriptor.Singleton<Func<CancellationToken, Task<Stream>>>(_ => Task.FromResult(addin.Connect())));
+        builder.Services.RemoveAll<IHostedService>();
+        builder.Services.AddSingleton(Options.Create(new ProductFolderOptions { RoamingDataPath = Path.Combine(foldersPath, "Roaming"), LocalDataPath = Path.Combine(foldersPath, "Local") }));
         var host = builder.Build();
         await host.StartAsync(cancellationToken);
 
@@ -132,7 +135,8 @@ internal sealed class ModelWalk : IDisposable
     public void Dispose()
     {
         _scope.Dispose();
-        _host.Dispose();
+        // StreamJsonRpc ends the pending requests during its disposal only on a thread without a synchronization context
+        Task.Run(_host.Dispose).GetAwaiter().GetResult();
         _addin.Dispose();
 
         if (Directory.Exists(_foldersPath))

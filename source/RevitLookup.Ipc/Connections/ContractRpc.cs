@@ -38,13 +38,7 @@ internal sealed class ContractRpc : JsonRpc
     public ContractRpc(Stream stream, ILogger logger) : base(new ContractMessageHandler(stream, CreateFormatter()))
     {
         CancelLocallyInvokedMethodsWhenConnectionIsClosed = true;
-        TraceSource = new TraceSource(nameof(JsonRpc), SourceLevels.Warning)
-        {
-            Listeners =
-            {
-                new LoggerTraceListener(logger)
-            }
-        };
+        TraceSource = CreateTraceSource(logger);
     }
 
     /// <summary>
@@ -80,6 +74,17 @@ internal sealed class ContractRpc : JsonRpc
     protected override Type? GetErrorDetailsDataType(JsonRpcError error)
     {
         return error.Error is { } detail && ContractException.FindErrorType((int)detail.Code) is { } errorType ? errorType : base.GetErrorDetailsDataType(error);
+    }
+
+    private static TraceSource CreateTraceSource(ILogger logger)
+    {
+        var source = new TraceSource(nameof(JsonRpc), SourceLevels.Warning);
+
+        // A new source has the default listener, which writes to the debugger and to the system log of Linux
+        source.Listeners.Clear();
+        source.Listeners.Add(new LoggerTraceListener(logger));
+
+        return source;
     }
 
     [UnconditionalSuppressMessage("Trimming", "IL2026", Justification = "A source-generated context resolves every type that the formatter serializes.")]

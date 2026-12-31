@@ -16,6 +16,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using RevitLookup.ServiceDefaults.Folders;
 
 namespace RevitLookup.ServiceDefaults.Logging;
@@ -40,7 +41,7 @@ public static class LoggingRegistration
         public TBuilder AddFileLogging(string fileNamePrefix)
         {
             builder.Services.TryAddSingleton(TimeProvider.System);
-            builder.Services.AddSingleton<ILoggerProvider>(provider => new FileLoggerProvider(fileNamePrefix, provider.GetRequiredService<ProductFolders>(), provider.GetRequiredService<TimeProvider>()));
+            builder.Services.AddSingleton<ILoggerProvider>(provider => new FileLoggerProvider(fileNamePrefix, provider.GetRequiredService<IOptions<ProductFolderOptions>>().Value, provider.GetRequiredService<TimeProvider>()));
             builder.Services.AddHostedService<UnhandledExceptionLogger>();
 
             builder.Logging.SetMinimumLevel(LogLevel.Information);

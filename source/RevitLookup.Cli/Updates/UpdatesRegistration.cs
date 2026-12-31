@@ -55,7 +55,7 @@ internal static class UpdatesRegistration
             services.AddOptions<GitHubOptions>().Bind(configuration.GetSection(GitHubOptions.ConfigurationSectionName));
 
             services.AddSingleton(product);
-            services.AddSingleton(provider => new UpdateStore(Path.Combine(provider.GetRequiredService<ProductFolders>().LocalPath, revitVersion, FolderName), provider.GetRequiredService<ILogger<UpdateStore>>()));
+            services.AddSingleton(provider => new UpdateStore(Path.Combine(provider.GetRequiredService<IOptions<ProductFolderOptions>>().Value.LocalDataPath, revitVersion, FolderName), provider.GetRequiredService<ILogger<UpdateStore>>()));
             services.AddSingleton<IReleaseSource>(static provider => GitHubReleases.Create(provider.GetRequiredService<IOptions<GitHubOptions>>().Value.Address));
             services.AddSingleton<ISignatureVerifier>(static provider => new AuthenticodeSignature(Environment.ProcessPath!, BuildEnvironment.IsProduction, provider.GetRequiredService<ILogger<AuthenticodeSignature>>()));
             services.AddSingleton<IRevitProcesses>(provider =>

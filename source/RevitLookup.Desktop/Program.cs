@@ -14,8 +14,6 @@
 
 using Avalonia;
 using Avalonia.Controls;
-using RevitLookup.Ipc.Pipes;
-using StreamJsonRpc;
 
 namespace RevitLookup.Desktop;
 
@@ -25,14 +23,14 @@ namespace RevitLookup.Desktop;
 internal static class Program
 {
     /// <summary>
-    ///     Connects to the add-in and shows the windows that it requests.
+    ///     Shows the windows that the add-in requests.
     /// </summary>
     /// <param name="args">The arguments of the command line, which contain the name of the pipe.</param>
     /// <returns>0 if Revit closed the connection, 1 if the connection or the window failed, or 2 if the arguments don't contain the name of the pipe.</returns>
     [STAThread]
     public static int Main(string[] args)
     {
-        if (args is not [var pipeName])
+        if (args is not [_])
         {
             Console.Error.WriteLine("Open RevitLookup from Revit. The add-in passes the name of the pipe as an argument.");
             return 2;
@@ -40,22 +38,12 @@ internal static class Program
 
         try
         {
-            DesktopHost.Start(async cancellationToken => await PipeClient.ConnectAsync(pipeName, TimeSpan.FromSeconds(10), cancellationToken));
-
-            return BuildAvaloniaApp().StartWithClassicDesktopLifetime([], ShutdownMode.OnExplicitShutdown);
-        }
-        catch (ConnectionLostException)
-        {
-            return 0;
+            return BuildAvaloniaApp().StartWithClassicDesktopLifetime(args, ShutdownMode.OnExplicitShutdown);
         }
         catch (Exception exception)
         {
             Console.Error.WriteLine(exception);
             return 1;
-        }
-        finally
-        {
-            DesktopHost.Stop();
         }
     }
 

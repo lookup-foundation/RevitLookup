@@ -91,6 +91,19 @@ internal sealed class DesktopProgramTests
     }
 
     [Test]
+    public async Task Run_WindowFails_ExitsWithErrorAndWritesFailureOnce(CancellationToken cancellationToken)
+    {
+        // Act
+        var exitCode = await RunAsync(new FakeSession { RevitVersion = "Preview" }, async server => await server.Completion.WaitAsync(cancellationToken), cancellationToken);
+
+        // Assert
+        var records = await File.ReadAllLinesAsync(Directory.GetFiles(_productFolder.LogPath).Single(), cancellationToken);
+        await Assert.That(exitCode).IsEqualTo(1);
+        await Assert.That(records.Where(static record => record.Contains("[Error]") || record.Contains("[Critical]"))).HasSingleItem();
+        await Assert.That(records).Contains(static record => record.StartsWith("System.FormatException", StringComparison.Ordinal));
+    }
+
+    [Test]
     public async Task Connect_ResourceOfPlayground_SendsLogUnderNameOfResource(CancellationToken cancellationToken)
     {
         // Arrange

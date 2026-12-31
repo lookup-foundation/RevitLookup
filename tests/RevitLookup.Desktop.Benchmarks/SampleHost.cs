@@ -16,6 +16,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Playground.Revit;
 using RevitLookup.Playground.Revit.Model.Elements;
@@ -57,8 +58,10 @@ internal static class SampleHost
 
     private static HostApplicationBuilder CreateBuilder(string path, EmulatedAddin addin)
     {
-        var builder = DesktopHost.CreateBuilder(_ => Task.FromResult(addin.Connect()), Environments.Production);
-        builder.Services.Replace(ServiceDescriptor.Singleton(new ProductFolders { RoamingPath = Path.Combine(path, "Roaming"), LocalPath = Path.Combine(path, "Local") }));
+        var builder = DesktopHost.CreateBuilder(pipeName: string.Empty, Environments.Production);
+        builder.Services.Replace(ServiceDescriptor.Singleton<Func<CancellationToken, Task<Stream>>>(_ => Task.FromResult(addin.Connect())));
+        builder.Services.RemoveAll<IHostedService>();
+        builder.Services.AddSingleton(Options.Create(new ProductFolderOptions { RoamingDataPath = Path.Combine(path, "Roaming"), LocalDataPath = Path.Combine(path, "Local") }));
 
         return builder;
     }

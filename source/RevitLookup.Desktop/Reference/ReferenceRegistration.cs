@@ -14,6 +14,7 @@
 
 using Microsoft.Extensions.DependencyInjection;
 using RevitLookup.Desktop.Reference.Elements;
+using RevitLookup.Desktop.Sections;
 
 namespace RevitLookup.Desktop.Reference;
 
@@ -29,7 +30,7 @@ internal static class ReferenceRegistration
     extension(IServiceCollection services)
     {
         /// <summary>
-        ///     Adds the identifiers of the running Revit and the search for their elements to the specified <see cref="IServiceCollection" />.
+        ///     Adds the identifiers of the running Revit, the search for their elements, and their section to the specified <see cref="IServiceCollection" />.
         /// </summary>
         /// <returns>The <see cref="IServiceCollection" /> for chaining.</returns>
         /// <remarks>All windows share the identifiers, because Revit returns the same ones until its end. Each window has its own search.</remarks>
@@ -37,6 +38,7 @@ internal static class ReferenceRegistration
         {
             services.AddSingleton<IdentifierCatalog>();
             services.AddScoped<ElementsViewModel>();
+            services.AddSection<ReferenceView, ReferenceViewModel>();
 
             return services;
         }

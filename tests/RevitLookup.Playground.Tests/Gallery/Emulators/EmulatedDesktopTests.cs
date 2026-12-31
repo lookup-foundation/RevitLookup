@@ -15,6 +15,7 @@
 using System.Reflection;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
 using RevitLookup.Desktop;
 using RevitLookup.Desktop.Settings.CommandLine;
 using RevitLookup.Desktop.Settings.Mcp.Clients;
@@ -35,11 +36,13 @@ internal sealed class EmulatedDesktopTests
     {
         // Arrange
         using var desktop = new EmulatedDesktop(revitVersion: 2027, ModelSize.Empty, NullLoggerFactory.Instance);
+        var productFolder = desktop.Services.GetRequiredService<IOptions<ProductFolderOptions>>().Value;
 
         // Act
         string[] paths =
         [
-            .. GetPaths(desktop.Services.GetRequiredService<ProductFolders>()),
+            productFolder.RoamingDataPath,
+            productFolder.LocalDataPath,
             .. GetPaths(desktop.Services.GetRequiredService<AiClientFolders>())
         ];
 

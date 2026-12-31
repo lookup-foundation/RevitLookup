@@ -122,6 +122,6 @@ internal sealed class SectionLayoutTests
 
     private static string GetSettingsPath(ConnectedDesktop desktop)
     {
-        return Path.Combine(desktop.Folders.RoamingPath, "2027", "Settings", "Details.json");
+        return Path.Combine(desktop.Folders.RoamingDataPath, "2027", "Settings", "Details.json");
     }
 }

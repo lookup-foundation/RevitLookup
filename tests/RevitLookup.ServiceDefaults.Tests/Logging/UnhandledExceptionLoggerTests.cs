@@ -25,7 +25,7 @@ internal sealed class UnhandledExceptionLoggerTests
     public async Task Start_FailedTaskWithoutObserver_WritesException(CancellationToken cancellationToken)
     {
         // Arrange
-        var folders = new ProductFolders { RoamingPath = Path.GetTempPath(), LocalPath = Path.Combine(Path.GetTempPath(), "RevitLookup.ServiceDefaults.Tests", Guid.NewGuid().ToString("N")) };
+        var folders = new ProductFolderOptions { LocalDataPath = Path.Combine(Path.GetTempPath(), "RevitLookup.ServiceDefaults.Tests", Guid.NewGuid().ToString("N")) };
         var message = $"The comparison {Guid.NewGuid():N} has no members.";
         using var provider = new FileLoggerProvider("Desktop", folders, TimeProvider.System);
         using var factory = LoggerFactory.Create(builder => builder.AddProvider(provider));
@@ -40,9 +40,9 @@ internal sealed class UnhandledExceptionLoggerTests
         provider.Dispose();
 
         // Assert
-        var file = Directory.EnumerateFiles(folders.LocalPath, "*", SearchOption.AllDirectories).Single();
+        var file = Directory.EnumerateFiles(folders.LocalDataPath, "*", SearchOption.AllDirectories).Single();
         await Assert.That(await File.ReadAllTextAsync(file, cancellationToken)).Contains("[Error] RevitLookup.ServiceDefaults.Logging.UnhandledExceptionLogger: Task failed with an unobserved exception").And.Contains(message);
-        Directory.Delete(folders.LocalPath, recursive: true);
+        Directory.Delete(folders.LocalDataPath, recursive: true);
     }
 
     // A local variable of the test would prevent the collection of the task

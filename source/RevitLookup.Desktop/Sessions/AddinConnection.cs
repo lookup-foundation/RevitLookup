@@ -29,7 +29,8 @@ namespace RevitLookup.Desktop.Sessions;
 /// <param name="session">The session that receives the state of Revit.</param>
 /// <param name="lifetime">The lifetime of the host, which ends with the connection.</param>
 /// <param name="logger">The logger of the connection.</param>
-internal sealed partial class AddinConnection(Func<CancellationToken, Task<Stream>> connect, RevitSession session, IHostApplicationLifetime lifetime, ILogger<AddinConnection> logger) : IHostedService, IDisposable
+/// <remarks>The host connects before it creates its services, because their constructors receive the contracts of the add-in.</remarks>
+internal sealed partial class AddinConnection(Func<CancellationToken, Task<Stream>> connect, RevitSession session, IHostApplicationLifetime lifetime, ILogger<AddinConnection> logger) : IHostLifetime, IDisposable
 {
     private AddinClient? _client;
 
@@ -41,7 +42,34 @@ internal sealed partial class AddinConnection(Func<CancellationToken, Task<Strea
 
     /// <inheritdoc />
     /// <remarks>The task completes after the handshake.</remarks>
-    public async Task StartAsync(CancellationToken cancellationToken)
+    public async Task WaitForStartAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            await ConnectAsync(cancellationToken);
+        }
+        catch (Exception exception)
+        {
+            LogConnectionFailed(logger, exception);
+            throw;
+        }
+    }
+
+    /// <inheritdoc />
+    public Task StopAsync(CancellationToken cancellationToken)
+    {
+        Dispose();
+
+        return Task.CompletedTask;
+    }
+
+    /// <inheritdoc />
+    public void Dispose()
+    {
+        _client?.Dispose();
+    }
+
+    private async Task ConnectAsync(CancellationToken cancellationToken)
     {
         var stream = await connect(cancellationToken);
 
@@ -61,20 +89,6 @@ internal sealed partial class AddinConnection(Func<CancellationToken, Task<Strea
         LogConnected(logger, revit.RevitVersion, revit.ProductVersion);
 
         _ = StopAfterAsync(client.Completion);
-    }
-
-    /// <inheritdoc />
-    public Task StopAsync(CancellationToken cancellationToken)
-    {
-        Dispose();
-
-        return Task.CompletedTask;
-    }
-
-    /// <inheritdoc />
-    public void Dispose()
-    {
-        _client?.Dispose();
     }
 
     private static async Task<InitializeResult> InitializeAsync(AddinClient client, CancellationToken cancellationToken)
@@ -109,6 +123,9 @@ internal sealed partial class AddinConnection(Func<CancellationToken, Task<Strea
 
     [LoggerMessage(LogLevel.Information, "Connected to Revit {RevitVersion} with RevitLookup {ProductVersion}")]
     private static partial void LogConnected(ILogger logger, string revitVersion, string productVersion);
+
+    [LoggerMessage(LogLevel.Error, "The connection to Revit failed")]
+    private static partial void LogConnectionFailed(ILogger logger, Exception exception);
 
     [LoggerMessage(LogLevel.Information, "Revit closed the connection")]
     private static partial void LogDisconnected(ILogger logger);

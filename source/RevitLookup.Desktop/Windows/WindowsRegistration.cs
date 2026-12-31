@@ -43,7 +43,8 @@ internal static class WindowsRegistration
             services.AddRevitWindow();
 
             services.AddSingleton<WindowService>();
-            services.AddSingleton<IWindowService>(provider => provider.GetRequiredService<WindowService>());
+            services.AddSingleton<IWindowService>(static provider => provider.GetRequiredService<WindowService>());
+            services.AddHostedService(static provider => provider.GetRequiredService<WindowService>());
 
             services.AddScoped<INavigationPageFactory, NavigationPageFactory>();
             services.AddScoped<IContentDialogService, ContentDialogService>();

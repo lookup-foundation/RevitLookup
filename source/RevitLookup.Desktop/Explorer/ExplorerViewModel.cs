@@ -69,6 +69,11 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     private readonly TreeUpdates _updates;
 
     /// <summary>
+    ///     The cancellation of the last request for the selected objects.
+    /// </summary>
+    private readonly RequestCancellation _objectCancellation = new();
+
+    /// <summary>
     ///     The search for the open objects after a deletion from this window. The task result contains the place of their row if Revit deleted all of them.
     /// </summary>
     private Task<DeletedPlace?>? _deletionCheck;
@@ -145,7 +150,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     /// <summary>
     ///     The cancellation of the pages, or <see langword="null" /> while the first level loads.
     /// </summary>
-    private CancellationTokenSource? _pageCancellation;
+    private RequestCancellation? _pageCancellation;
 
     /// <summary>
     ///     The last change of the objects that the section shows.
@@ -161,11 +166,6 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     ///     The number of the active searches for the rows of the open objects.
     /// </summary>
     private int _rowSearchCount;
-
-    /// <summary>
-    ///     The cancellation of the last request for the selected objects.
-    /// </summary>
-    private CancellationTokenSource _objectCancellation = new();
 
     /// <summary>
     ///     Initializes a new instance of the <see cref="ExplorerViewModel" /> class.
@@ -621,8 +621,8 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
         PickCommand.Cancel();
         OpenPathCommand.Cancel();
         _copying.TryCancel();
-        _pageCancellation?.Cancel();
-        _objectCancellation.Cancel();
+        _pageCancellation?.Dispose();
+        _objectCancellation.Dispose();
         DiscardFoundRows();
         _openObjects.Release(_retainedIds);
         Tree.Dispose();
@@ -641,7 +641,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
 
     private async Task LoadRowsAsync(CancellationToken cancellationToken)
     {
-        _pageCancellation?.Cancel();
+        _pageCancellation?.Dispose();
         _pageCancellation = null;
         var isReplaced = false;
 
@@ -652,7 +652,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
 
         if (!cancellationToken.IsCancellationRequested)
         {
-            _pageCancellation ??= new CancellationTokenSource();
+            _pageCancellation ??= new RequestCancellation();
             LoadVisiblePages();
             await RunAsync(token => SelectAppearedRowsAsync(shouldReveal: isReplaced, token), cancellationToken);
         }
@@ -794,17 +794,19 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     {
         var path = _openPath;
         var reading = Task.WhenAll(Tree.SelectUnloadedBranches(pages.Roots!).Select(root => pages.ReadAsync(root.RowId, index: 0, cancellationToken)));
-        FoundRows? foundRows = null;
 
-        if (grouping is not null && path.Count > 0)
+        if (grouping is null || path.Count == 0)
         {
-            _rowFinder.Forget();
-            foundRows = await _rowFinder.FindAsync(path, () => ReadSelectedObjectsAsync(cancellationToken), grouping, pages, cancellationToken);
+            await reading;
+
+            return null;
         }
 
-        await reading;
+        _rowFinder.Forget();
+        var search = _rowFinder.FindAsync(path, () => ReadSelectedObjectsAsync(cancellationToken), grouping, pages, cancellationToken);
+        await Task.WhenAll(reading, search);
 
-        return path == _openPath ? foundRows : null;
+        return path == _openPath ? await search : null;
     }
 
     /// <summary>
@@ -844,17 +846,18 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
         // The rows of one layout pass become visible one by one, and the last one determines the first page
         await Task.Yield();
 
-        while (_pageCancellation is { IsCancellationRequested: false } cancellation && Tree.FindPendingRow() is { } row)
+        while (_pageCancellation is { Token: { IsCancellationRequested: false } cancellationToken } && Tree.FindPendingRow() is { } row)
         {
-            if (!await RunAsync(token => LoadPageAsync(row, token), cancellation.Token))
+            if (!await RunAsync(token => LoadPageAsync(row, token), cancellationToken))
             {
+                _pageCancellation?.Dispose();
                 _pageCancellation = null;
                 _canRemoveError = true;
                 CanReload = true;
             }
             else if (Tree.FindPendingRow() is null)
             {
-                await RunAsync(token => SelectAppearedRowsAsync(shouldReveal: false, token), cancellation.Token);
+                await RunAsync(token => SelectAppearedRowsAsync(shouldReveal: false, token), cancellationToken);
             }
         }
     }
@@ -1206,7 +1209,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
             return;
         }
 
-        var objectCancellation = _objectCancellation;
+        var objectToken = _objectCancellation.Token;
         var deletedPlace = await FindDeletedPlaceAsync();
 
         if (deletedPlace is null)
@@ -1216,7 +1219,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
 
         await WaitForRowsAsync();
         Tree.Invalidate();
-        _nextPlace = _objectCancellation == objectCancellation ? deletedPlace : null;
+        _nextPlace = objectToken.IsCancellationRequested ? null : deletedPlace;
         await LoadCommand.ExecuteAsync(TimeSpan.Zero);
         await WaitForRowsAsync();
         await RunAsync(LoadNextRowAsync, _objectCancellation.Token);
@@ -1269,14 +1272,14 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     private async Task<DeletedPlace?> CheckDeletionAsync(Task deletion)
     {
         var place = new DeletedPlace(Tree.GetSelectedPath(), _loadedGrouping, _loadedText);
-        var objectCancellation = _objectCancellation;
+        var objectToken = _objectCancellation.Token;
         var hasObjects = true;
 
         await Task.WhenAny(deletion);
 
         if (deletion.IsCompletedSuccessfully && place.Path.Count > 0 && _section is Section.Model && IsWindowVisible)
         {
-            await RunAsync(async token => hasObjects = await HasOpenObjectsAsync(token), objectCancellation.Token);
+            await RunAsync(async token => hasObjects = await HasOpenObjectsAsync(token), objectToken);
         }
 
         return hasObjects ? null : place;
@@ -1542,8 +1545,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     /// </summary>
     private Task ChangeObjectsAsync(Func<CancellationToken, Task> change)
     {
-        _objectCancellation.Cancel();
-        _objectCancellation = new CancellationTokenSource();
+        _objectCancellation.Restart();
         _deletionCheck = null;
         _nextPlace = null;
         DiscardFoundRows();

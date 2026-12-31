@@ -172,7 +172,7 @@ internal sealed class GeometryOptionsTests
 
     private static string GetPath(ConnectedDesktop desktop)
     {
-        return Path.Combine(desktop.Folders.RoamingPath, "2027", "Settings", "Geometry.json");
+        return Path.Combine(desktop.Folders.RoamingDataPath, "2027", "Settings", "Geometry.json");
     }
 
     private static IEnumerable<(string Name, Action Change)> CreateChanges(ShapeOptions shape)

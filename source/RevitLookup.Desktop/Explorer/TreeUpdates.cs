@@ -13,6 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using RevitLookup.Desktop.Inspector;
+using RevitLookup.Desktop.Sessions;
 
 namespace RevitLookup.Desktop.Explorer;
 
@@ -27,7 +28,7 @@ namespace RevitLookup.Desktop.Explorer;
 /// </remarks>
 internal sealed class TreeUpdates(TimeProvider timeProvider, Func<Task> update) : IDisposable
 {
-    private readonly CancellationTokenSource _cancellation = new();
+    private readonly RequestCancellation _cancellation = new();
     private bool _isActive;
     private bool _isOutdated;
 
@@ -47,7 +48,7 @@ internal sealed class TreeUpdates(TimeProvider timeProvider, Func<Task> update) 
     /// <inheritdoc />
     public void Dispose()
     {
-        _cancellation.Cancel();
+        _cancellation.Dispose();
     }
 
     private async Task UpdateAsync()
@@ -63,7 +64,7 @@ internal sealed class TreeUpdates(TimeProvider timeProvider, Func<Task> update) 
                 await Task.Delay(InspectorViewModel.ReplacementDelay, timeProvider, _cancellation.Token);
             }
         }
-        catch (OperationCanceledException) when (_cancellation.IsCancellationRequested)
+        catch (OperationCanceledException) when (_cancellation.Token.IsCancellationRequested)
         {
         }
         finally
