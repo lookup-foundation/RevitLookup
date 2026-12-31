@@ -12,6 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+#if NET
 using RevitLookup.Contracts.Scripts;
 using RevitLookup.Contracts.Scripts.Execution;
 
@@ -48,3 +49,4 @@ internal sealed class ScriptRunTests
         }
     }
 }
+#endif
