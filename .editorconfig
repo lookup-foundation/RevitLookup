@@ -5,6 +5,7 @@ trim_trailing_whitespace = true
 insert_final_newline = true
 indent_style = space
 indent_size = 4
+max_line_length = 1000
 
 # Microsoft .NET properties
 csharp_indent_braces = false
@@ -299,10 +300,10 @@ resharper_always_use_end_of_line_brace_style = false
 resharper_apply_auto_detected_rules = true
 resharper_apply_on_completion = false
 resharper_arguments_anonymous_function = positional
-resharper_arguments_literal = positional
+resharper_arguments_literal = named
 resharper_arguments_named = positional
 resharper_arguments_other = positional
-resharper_arguments_skip_single = false
+resharper_arguments_skip_single = true
 resharper_arguments_string_literal = positional
 resharper_attribute_style = do_not_touch
 resharper_autodetect_indent_settings = false
@@ -312,7 +313,7 @@ resharper_blank_lines_after_case = 0
 resharper_blank_lines_after_control_transfer_statements = 0
 resharper_blank_lines_after_file_scoped_namespace_directive = 1
 resharper_blank_lines_after_imports = 1
-resharper_blank_lines_after_multiline_statements = 0
+resharper_blank_lines_after_multiline_statements = 1
 resharper_blank_lines_after_options = 1
 resharper_blank_lines_after_start_comment = 1
 resharper_blank_lines_after_using_list = 1
@@ -464,7 +465,7 @@ resharper_indent_preprocessor_if = no_indent
 resharper_indent_preprocessor_other = no_indent
 resharper_indent_preprocessor_region = usual_indent
 resharper_indent_primary_constructor_decl_pars = inside
-resharper_indent_raw_literal_string = align
+resharper_indent_raw_literal_string = do_not_change
 resharper_indent_statement_pars = inside
 resharper_indent_text = OneIndent
 resharper_indent_typearg_angles = inside
@@ -882,12 +883,12 @@ resharper_arguments_style_string_literal_highlighting = none
 resharper_arrange_accessors_order_highlighting = warning
 resharper_arrange_accessor_owner_body_highlighting = warning
 resharper_arrange_attributes_highlighting = warning
-resharper_arrange_constructor_or_destructor_body_highlighting = none
+resharper_arrange_constructor_or_destructor_body_highlighting = warning
 resharper_arrange_default_value_when_type_evident_highlighting = warning
 resharper_arrange_default_value_when_type_not_evident_highlighting = warning
 resharper_arrange_empty_string_highlighting = warning
-resharper_arrange_local_function_body_highlighting = none
-resharper_arrange_method_or_operator_body_highlighting = none
+resharper_arrange_local_function_body_highlighting = warning
+resharper_arrange_method_or_operator_body_highlighting = warning
 resharper_arrange_namespace_body_highlighting = warning
 resharper_arrange_null_checking_pattern_highlighting = warning
 resharper_arrange_object_creation_when_type_evident_highlighting = warning
@@ -916,7 +917,7 @@ resharper_asp_warning_highlighting = warning
 resharper_assignment_instead_of_discard_highlighting = warning
 resharper_assignment_in_conditional_expression_highlighting = warning
 resharper_assignment_is_fully_discarded_highlighting = warning
-resharper_assign_null_to_not_null_attribute_highlighting = warning
+resharper_assign_null_to_not_null_attribute_highlighting = none
 resharper_asxx_path_error_highlighting = warning
 resharper_async_iterator_invocation_without_await_foreach_highlighting = warning
 resharper_async_method_without_await_highlighting = warning
@@ -1611,7 +1612,7 @@ resharper_suspicious_math_sign_method_highlighting = warning
 resharper_suspicious_parameter_name_in_argument_null_exception_highlighting = warning
 resharper_suspicious_type_conversion_global_highlighting = error
 resharper_swap_via_deconstruction_highlighting = warning
-resharper_switch_expression_handles_some_known_enum_values_with_exception_in_default_highlighting = warning
+resharper_switch_expression_handles_some_known_enum_values_with_exception_in_default_highlighting = none
 resharper_switch_statement_for_enum_misses_default_section_highlighting = hint
 resharper_switch_statement_handles_some_known_enum_values_with_default_highlighting = hint
 resharper_switch_statement_missing_some_enum_cases_no_default_highlighting = hint
@@ -1656,7 +1657,7 @@ resharper_unused_method_return_value_global_highlighting = suggestion
 resharper_unused_method_return_value_local_highlighting = warning
 resharper_unused_nullable_directive_highlighting = warning
 resharper_unused_parameter_global_highlighting = suggestion
-resharper_unused_parameter_in_partial_method_highlighting = warning
+resharper_unused_parameter_in_partial_method_highlighting = none
 resharper_unused_parameter_local_highlighting = warning
 resharper_unused_tuple_component_in_return_value_highlighting = warning
 resharper_unused_type_global_highlighting = suggestion
@@ -1769,7 +1770,7 @@ resharper_xaml_invalid_type_highlighting = error
 resharper_xaml_language_level_highlighting = error
 resharper_xaml_mapped_path_highlighting_highlighting = hint
 resharper_xaml_method_arguments_will_be_ignored_highlighting = warning
-resharper_xaml_missing_grid_index_highlighting = warning
+resharper_xaml_missing_grid_index_highlighting = none
 resharper_xaml_overloads_collision_highlighting = warning
 resharper_xaml_parent_is_out_of_current_component_tree_highlighting = warning
 resharper_xaml_path_error_highlighting = warning
@@ -1784,14 +1785,14 @@ resharper_xaml_redundant_modifiers_attribute_highlighting = warning
 resharper_xaml_redundant_namespace_alias_highlighting = warning
 resharper_xaml_redundant_name_attribute_highlighting = warning
 resharper_xaml_redundant_property_type_qualifier_highlighting = warning
-resharper_xaml_redundant_resource_highlighting = warning
+resharper_xaml_redundant_resource_highlighting = none
 resharper_xaml_redundant_styled_value_highlighting = warning
 resharper_xaml_redundant_update_source_trigger_attribute_highlighting = warning
 resharper_xaml_redundant_xamarin_forms_class_declaration_highlighting = warning
 resharper_xaml_resource_file_path_case_mismatch_highlighting = warning
 resharper_xaml_routed_event_resolve_error_highlighting = warning
-resharper_xaml_static_resource_not_resolved_highlighting = warning
-resharper_xaml_style_class_not_found_highlighting = warning
+resharper_xaml_static_resource_not_resolved_highlighting = none
+resharper_xaml_style_class_not_found_highlighting = none
 resharper_xaml_style_invalid_target_type_highlighting = error
 resharper_xaml_unexpected_element_highlighting = error
 resharper_xaml_unexpected_text_token_highlighting = error
@@ -1819,4 +1820,39 @@ tab_width = 4
 resharper_inconsistent_naming_highlighting = none
 
 [tests/**.cs]
+resharper_access_to_disposed_closure_highlighting = none
+resharper_access_to_modified_closure_highlighting = none
+resharper_convert_to_local_function_highlighting = none
+resharper_dispose_on_using_variable_highlighting = none
 resharper_inconsistent_naming_highlighting = none
+resharper_not_accessed_positional_property_local_highlighting = none
+resharper_short_lived_http_client_highlighting = none
+
+[tests/*.Benchmarks/**.cs]
+resharper_class_can_be_sealed_global_highlighting = none
+resharper_unused_auto_property_accessor_global_highlighting = none
+
+[{source/RevitLookup.Backend,tests/RevitLookup.Ipc.Tests}/**.cs]
+resharper_use_await_using_highlighting = none
+
+[{source/RevitLookup.Descriptors,source/RevitLookup.Playground.Revit.Model/Descriptors}/**.cs]
+resharper_not_disposed_resource_is_returned_by_property_highlighting = none
+
+[{source/RevitLookup,tests/RevitLookup.Descriptors.Tests}/**.cs]
+resharper_invalid_xml_doc_comment_highlighting = none
+
+[source/RevitLookup.Playground.Revit.Model/{RevitApi,Samples}/**.cs]
+resharper_check_namespace_highlighting = none
+
+[source/RevitLookup.Playground.Revit.Model/RevitApi/**.cs]
+dotnet_naming_rule.private_constants_rule.severity = none
+resharper_class_can_be_sealed_global_highlighting = none
+resharper_csharp_keep_existing_enum_arrangement = true
+resharper_inconsistent_naming_highlighting = none
+resharper_return_type_can_be_not_nullable_highlighting = none
+
+[source/RevitLookup.Playground.Revit.Model/Samples/**.cs]
+resharper_convert_to_auto_property_highlighting = none
+resharper_convert_to_constant_global_highlighting = none
+resharper_unused_auto_property_accessor_global_highlighting = none
+resharper_unused_member_local_highlighting = none
