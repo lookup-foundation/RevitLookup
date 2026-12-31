@@ -13,6 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using Autodesk.Revit.DB;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Threading;
@@ -52,6 +53,7 @@ internal sealed class ConnectedDesktop : IDisposable
     private readonly AddinContracts _contracts;
     private readonly IHost _host;
     private readonly IDisposable _openHandler;
+    private readonly IDisposable _requestHandler;
     private readonly string _path = Path.Combine(Path.GetTempPath(), "RevitLookup.Desktop.Tests", Guid.NewGuid().ToString("N"));
     private readonly TimeProvider _timeProvider;
     private readonly List<MainWindow> _windows = [];
@@ -85,6 +87,7 @@ internal sealed class ConnectedDesktop : IDisposable
 
         _host = builder.Build();
         _openHandler = Window.WindowOpenedEvent.AddClassHandler<MainWindow>((window, _) => AddWindow(window));
+        _requestHandler = WindowBase.TopmostProperty.Changed.AddClassHandler<MainWindow>((window, _) => CompletedRequestCount += window.Topmost ? 0 : 1);
     }
 
     /// <summary>
@@ -126,6 +129,11 @@ internal sealed class ConnectedDesktop : IDisposable
     ///     Gets the windows in the order in which they opened for the first time.
     /// </summary>
     public IReadOnlyList<MainWindow> Windows => _windows;
+
+    /// <summary>
+    ///     Gets the number of the requests after which the window process brought a window to the front.
+    /// </summary>
+    public int CompletedRequestCount { get; private set; }
 
     /// <summary>
     ///     Connects the window process to a new add-in and prepares its hidden window.
@@ -220,9 +228,9 @@ internal sealed class ConnectedDesktop : IDisposable
     /// <returns>A task that represents the asynchronous operation.</returns>
     public async Task ShowWindowAsync(string? documentId, CancellationToken cancellationToken)
     {
-        var completedCount = CountCompletedRequests();
+        var completedCount = CompletedRequestCount;
         RequestWindow(documentId);
-        await Polling.WaitUntilAsync(() => CountCompletedRequests() > completedCount, cancellationToken);
+        await Polling.WaitUntilAsync(() => CompletedRequestCount > completedCount, cancellationToken);
         Settle();
     }
 
@@ -233,15 +241,6 @@ internal sealed class ConnectedDesktop : IDisposable
     public void RequestWindow(string? documentId)
     {
         ((WindowSession<Document>)_contracts.Session).RequestWindow(documentId, []);
-    }
-
-    /// <summary>
-    ///     Counts the requests after which the window process showed a window.
-    /// </summary>
-    /// <returns>The number of the requests since the start.</returns>
-    public int CountCompletedRequests()
-    {
-        return ReadLog().Split("The window is open for").Length - 1;
     }
 
     /// <summary>
@@ -437,6 +436,7 @@ internal sealed class ConnectedDesktop : IDisposable
         (_timeProvider as FakeTimeProvider)?.Advance(TimeSpan.FromHours(1));
 
         _openHandler.Dispose();
+        _requestHandler.Dispose();
         _host.Dispose();
         Addin.Dispose();
 
