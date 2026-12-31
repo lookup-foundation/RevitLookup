@@ -13,6 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using System.Diagnostics.CodeAnalysis;
+using System.Drawing;
 using System.Globalization;
 
 namespace RevitLookup.Backend.Inspection.Values;
@@ -108,6 +109,16 @@ internal static class ValueText
     public static string FormatQuantity(double number, string symbol)
     {
         return symbol is "°" or "'" or "\"" ? $"{FormatConvertedNumber(number)}{symbol}" : $"{FormatConvertedNumber(number)} {symbol}";
+    }
+
+    /// <summary>
+    ///     Formats a color as a hexadecimal code.
+    /// </summary>
+    /// <param name="color">The color.</param>
+    /// <returns>The code, for example <c>#0A141E</c>. The code of a translucent color starts with its alpha channel, for example <c>#800A141E</c>.</returns>
+    public static string FormatColor(Color color)
+    {
+        return color.A is byte.MaxValue ? $"#{color.R:X2}{color.G:X2}{color.B:X2}" : $"#{color.A:X2}{color.R:X2}{color.G:X2}{color.B:X2}";
     }
 
     /// <summary>

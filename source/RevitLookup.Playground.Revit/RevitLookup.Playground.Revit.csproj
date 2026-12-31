@@ -39,15 +39,10 @@
 
     <ItemGroup>
         <Compile Include="..\RevitLookup\Editing\*.cs" LinkBase="Addin"/>
-        <Compile Include="..\RevitLookup\Inspection\Members\*.cs" LinkBase="Addin"/>
         <Compile Include="..\RevitLookup\Inspection\Objects\ElementIdExtensions.cs" LinkBase="Addin"/>
-        <Compile Include="..\RevitLookup\Inspection\Previews\*.cs" Exclude="..\RevitLookup\Inspection\Previews\RevitImages.cs" LinkBase="Addin"/>
-        <Compile Include="..\RevitLookup\Inspection\Values\*.cs" LinkBase="Addin"/>
         <Compile Include="..\RevitLookup\Geometry\Rendering\RevitViews.cs" LinkBase="Addin"/>
         <Compile Include="..\RevitLookup\Scripts\ScriptTransactions.cs" LinkBase="Addin"/>
         <Compile Include="..\RevitLookup\Selection\*.cs" Exclude="..\RevitLookup\Selection\GeometryReferences.cs" LinkBase="Addin"/>
-        <Compile Include="..\RevitLookup.Descriptors\Previews\*.cs" LinkBase="Addin"/>
-        <Compile Include="..\RevitLookup.Descriptors\IDescriptorMeasurer.cs" LinkBase="Addin"/>
     </ItemGroup>
 
     <!-- Global usings -->

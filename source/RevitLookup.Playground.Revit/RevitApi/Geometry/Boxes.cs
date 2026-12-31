@@ -16,66 +16,16 @@ using RevitLookup.Playground.Revit.Model.Geometry;
 
 namespace Autodesk.Revit.DB;
 
-/// <summary>A coordinate system.</summary>
-public class Transform
-{
-    internal readonly (XYZ Origin, XYZ BasisX, XYZ BasisY) m_proxy;
-
-    internal Transform(XYZ origin, XYZ basisX, XYZ basisY)
-    {
-        m_proxy = (origin, basisX, basisY);
-    }
-
-    public static Transform Identity => new(XYZ.Zero, XYZ.BasisX, XYZ.BasisY);
-    public XYZ Origin => m_proxy.Origin;
-    public XYZ BasisX => m_proxy.BasisX;
-    public XYZ BasisY => m_proxy.BasisY;
-    public XYZ BasisZ => XYZ.BasisZ;
-
-    public XYZ OfPoint(XYZ point) => Origin + OfVector(point);
-    public XYZ OfVector(XYZ vec) => BasisX * vec.X + BasisY * vec.Y + BasisZ * vec.Z;
-}
-
 /// <summary>A box in the space of the model.</summary>
 public class BoundingBoxXYZ : APIObject
 {
-    internal readonly (XYZ Min, XYZ Max) m_proxy;
+    internal readonly ElementBox m_proxy;
 
     internal BoundingBoxXYZ(ElementBox box)
     {
-        m_proxy = (SampleGeometry.CreatePoint(box.Minimum), SampleGeometry.CreatePoint(box.Maximum));
+        m_proxy = box;
     }
 
-    public XYZ Min => m_proxy.Min;
-    public XYZ Max => m_proxy.Max;
-    public Transform Transform => Transform.Identity;
-}
-
-/// <summary>A rectangle in the parameters of a surface or in the plane of a sheet.</summary>
-public class BoundingBoxUV
-{
-    internal readonly (UV Min, UV Max) m_proxy;
-
-    internal BoundingBoxUV(double maximumU, double maximumV)
-    {
-        m_proxy = (new UV(0, 0), new UV(maximumU, maximumV));
-    }
-
-    public UV Min => m_proxy.Min;
-    public UV Max => m_proxy.Max;
-}
-
-/// <summary>A box without a coordinate system.</summary>
-public class Outline : IDisposable
-{
-    internal readonly (XYZ Minimum, XYZ Maximum) m_proxy;
-
-    public Outline(XYZ minimumPoint, XYZ maximumPoint)
-    {
-        m_proxy = (minimumPoint, maximumPoint);
-    }
-
-    public XYZ MinimumPoint => m_proxy.Minimum;
-    public XYZ MaximumPoint => m_proxy.Maximum;
-    public void Dispose() { }
+    public XYZ Min => SampleGeometry.CreatePoint(m_proxy.Minimum);
+    public XYZ Max => SampleGeometry.CreatePoint(m_proxy.Maximum);
 }

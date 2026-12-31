@@ -433,7 +433,7 @@ internal sealed class ModelServerTests
     [Arguments("get", """{ "paths": ["875267.Width"], "fields": ["GetHashCode"] }""", "'875267.Width' is a value without members. Remove 'fields' to read it.")]
     [Arguments("get", """{ "paths": ["875267.Flip"] }""", "'875267.Flip' can change the model. Select a member that only reads it.")]
     [Arguments("get", """{ "paths": ["875267.LookupParameter"] }""", "'875267.LookupParameter' requires arguments. Select a method without arguments.")]
-    [Arguments("get", """{ "paths": ["875267.WallType.GetCompoundStructure().GetLayers().ConvertAll"] }""", "'875267.WallType.GetCompoundStructure().GetLayers().ConvertAll' is a generic method. Select a method without type parameters.")]
+    [Arguments("get", """{ "paths": ["875267.GetOrderedParameters().ConvertAll"] }""", "'875267.GetOrderedParameters().ConvertAll' is a generic method. Select a method without type parameters.")]
     [Arguments("find", """{ "limit": 0 }""", "The argument 'limit' requires a whole number from 1.")]
     [Arguments("find", """{ "where": ["Length"] }""", "The condition 'Length' requires a parameter, a sign (= != > >= < <=), and a value, for example \"Length > 5000\".")]
     [Arguments("find", """{ "document": "Closed" }""", "The document 'Closed' is closed. Open it in Revit, or select an open one: 'Snowdon Towers Sample Architectural.rvt'.")]

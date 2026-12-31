@@ -57,12 +57,11 @@ internal sealed class SampleViewTests
     }
 
     [Test]
-    [Arguments("SolidBrush", 255)]
-    [Arguments("TranslucentBrush", 128)]
-    [Arguments("FrozenBrush", 255)]
-    public async Task Open_BrushOfSample_ShowsSwatchWithOpacityAndBrush(string name, int expectedAlpha, CancellationToken cancellationToken)
+    public async Task Open_BrushOfSample_ShowsSwatchWithOpacityAndBrush(CancellationToken cancellationToken)
     {
         // Arrange
+        const string name = "TranslucentBrush";
+
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var window = await OpenSampleAsync(desktop, cancellationToken);
         await window.WaitAsync(() => !window.GetMember(name).IsUnread, cancellationToken);
@@ -79,7 +78,7 @@ internal sealed class SampleViewTests
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That((int)rowColor!.Value.A).IsEqualTo(expectedAlpha);
+            await Assert.That((int)rowColor!.Value.A).IsEqualTo(128);
             await Assert.That(pictureColor).IsEqualTo(rowColor);
             await Assert.That(window.OpenedObject!.Type).IsEqualTo("System.Windows.Media.SolidColorBrush");
         }

@@ -28,25 +28,6 @@ namespace Autodesk.Revit.DB
         }
 
         public double Area => SampleGeometry.ToSquareFeet(m_proxy.Solid.Section.Area);
-        public IList<IList<BoundarySegment>> GetBoundarySegments(SpatialElementBoundaryOptions options) => [.. m_proxy.Solid.Section.Loops.Select(loop => (IList<BoundarySegment>)[.. loop.Select(curve => new BoundarySegment(m_proxy.Solid.Frame.Place(curve)))])];
-    }
-
-    /// <summary>The line of the walls that bounds a room.</summary>
-    public class SpatialElementBoundaryOptions;
-
-    /// <summary>A part of the boundary of a room.</summary>
-    public class BoundarySegment : IDisposable
-    {
-        internal readonly SpaceCurve m_proxy;
-
-        internal BoundarySegment(SpaceCurve curve)
-        {
-            m_proxy = curve;
-        }
-
-        public ElementId ElementId => ElementId.InvalidElementId;
-        public Curve GetCurve() => Curve.Create(m_proxy, element: null);
-        public void Dispose() { }
     }
 }
 

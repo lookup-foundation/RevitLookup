@@ -13,6 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using RevitLookup.Backend.Inspection.Elements;
+using RevitLookup.Backend.Inspection.Values;
 using RevitLookup.Playground.Revit.Model.Elements;
 using RevitLookup.Playground.Revit.Model.Units;
 
@@ -122,7 +123,7 @@ internal sealed class EmulatedParameters : IRevitParameters
 
         return sampleParameter.Value switch
         {
-            SampleQuantity quantity => new ParameterContent(ParameterStorage.Number, quantity.InternalValue, ProjectUnits.GetSpec(quantity.Kind)),
+            SampleQuantity quantity => new ParameterContent(ParameterStorage.Number, quantity.InternalValue, quantity.Kind),
             _ when sampleParameter.StorageType is StorageType.ElementId => new ParameterContent(ParameterStorage.ElementId, ((Parameter)parameter).AsElementId(), Specification: null),
             var value => new ParameterContent(GetStorage(sampleParameter), value, Specification: null)
         };
@@ -137,7 +138,7 @@ internal sealed class EmulatedParameters : IRevitParameters
     /// <inheritdoc />
     public bool TryParseNumber(object parameter, object specification, string text, out double number, out string? reason)
     {
-        var isNumber = ((Parameter)parameter).Element.Document.m_proxy.Units.TryParse(text, (ForgeTypeId)specification, out number);
+        var isNumber = ((Parameter)parameter).Element.Document.m_proxy.Units.TryParse(text, (QuantityKind)specification, out number);
         reason = isNumber ? null : "The text is not a number with a unit.";
 
         return isNumber;

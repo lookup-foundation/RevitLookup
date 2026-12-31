@@ -34,9 +34,6 @@ using RevitLookup.Contracts.Sessions;
 using RevitLookup.Contracts.Tools;
 using RevitLookup.Editing;
 using RevitLookup.Geometry.Rendering;
-using RevitLookup.Inspection.Members;
-using RevitLookup.Inspection.Previews;
-using RevitLookup.Inspection.Values;
 using RevitLookup.Playground.Revit.Descriptors;
 using RevitLookup.Playground.Revit.Events;
 using RevitLookup.Playground.Revit.Inspection;
@@ -87,8 +84,7 @@ internal static class EmulatedRevitRegistration
             services.AddSingleton(provider => ActivatorUtilities.CreateInstance<EmulatedSession>(provider, productVersion));
             services.AddSingleton<ISession>(static provider => provider.GetRequiredService<EmulatedSession>());
 
-            services.AddSingleton<RevitUnits>();
-            services.AddSingleton<IRevitUnits<Document>>(static provider => provider.GetRequiredService<RevitUnits>());
+            services.AddSingleton<IRevitUnits<Document>, EmulatedUnits>();
             services.AddSingleton<IRevitIdentifiers<Document>>(new EmulatedIdentifiers(revitVersion));
             services.AddSingleton<IRevitRegistries, EmulatedRegistries>();
             services.AddSingleton<RevitEntryPoints<Document>>();
@@ -100,9 +96,9 @@ internal static class EmulatedRevitRegistration
             services.AddHostedService(static provider => provider.GetRequiredService<EmulatedElements>());
             services.AddSingleton<IRevitObjects<Document>, EmulatedObjects>();
             services.AddSingleton<IRevitParameters, EmulatedParameters>();
-            services.AddSingleton<IRevitValues, RevitValues>();
-            services.AddSingleton<IRevitArguments<Document>, RevitArguments>();
-            services.AddSingleton<IRevitPreviews<Document>, RevitPreviews>();
+            services.AddSingleton<IRevitValues, EmulatedValues>();
+            services.AddSingleton<IRevitArguments<Document>, EmulatedArguments>();
+            services.AddSingleton<IRevitPreviews<Document>, EmulatedPreviews>();
             services.AddSingleton<IRevitActions<Document>, EmulatedActions>();
             services.AddSingleton<IRevitTransactions<Document>, RevitTransactions>();
             services.AddSingleton(SampleDescriptors.Default);

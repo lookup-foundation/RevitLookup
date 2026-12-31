@@ -61,21 +61,11 @@ internal static class ParameterGroup
     /// <returns>The identifier in the Revit API.</returns>
     public static ForgeTypeId GetTypeId(string group)
     {
-        return group is Other ? new ForgeTypeId("") : ApiIdentifiers.GetTypeIds("GroupTypeId").First(typeId => GetLabel(typeId) == group);
-    }
-
-    /// <summary>
-    ///     Returns the name of a group.
-    /// </summary>
-    /// <param name="typeId">The identifier in the Revit API.</param>
-    /// <returns>The name of the group.</returns>
-    public static string GetLabel(ForgeTypeId typeId)
-    {
-        return typeId switch
+        return group switch
         {
-            { TypeId: "" } => Other,
-            { TypeId: "autodesk.parameter.group:geometry-1.0.0" } => Dimensions,
-            _ => ApiIdentifiers.GetLabel(typeId)
+            Other => new ForgeTypeId(string.Empty),
+            Dimensions => new ForgeTypeId("autodesk.parameter.group:geometry-1.0.0"),
+            _ => ApiIdentifiers.GetTypeIds("GroupTypeId").First(typeId => ApiIdentifiers.GetLabel(typeId) == group)
         };
     }
 

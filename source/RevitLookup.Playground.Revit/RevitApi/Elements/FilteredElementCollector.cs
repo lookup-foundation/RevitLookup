@@ -24,26 +24,12 @@ public abstract class ElementFilter : IDisposable
     public void Dispose() { }
 }
 
-/// <summary>A condition for the owner view. No element of the sample has an owner view.</summary>
-public sealed class ElementOwnerViewFilter : ElementFilter
-{
-    public ElementOwnerViewFilter(ElementId viewId)
-    {
-    }
-
-    internal override bool Passes(SampleElement element) => false;
-}
-
 /// <summary>The search over the elements of a document.</summary>
 public sealed class FilteredElementCollector(Document document) : IEnumerable<Element>, IDisposable
 {
     internal IEnumerable<SampleElement> m_proxy = document.m_proxy.Elements;
 
-    public FilteredElementCollector WhereElementIsNotElementType() => this;
-    public FilteredElementCollector OfCategory(BuiltInCategory category) => Select(element => element.Category.Identifier == category);
     public FilteredElementCollector OfClass(Type type) => Select(element => type.IsInstanceOfType(element.Object));
-    public FilteredElementCollector WherePasses(ElementFilter filter) => Select(filter.Passes);
-    public Element? FirstElement() => this.FirstOrDefault();
     public IEnumerator<Element> GetEnumerator() => m_proxy.Select(static element => element.Object).GetEnumerator();
     IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
     public void Dispose() { }

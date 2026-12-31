@@ -13,14 +13,15 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using Autodesk.Revit.DB;
+using LookupEngine.Abstractions.Decomposition;
+using RevitLookup.Backend.Inspection.Previews;
 using RevitLookup.Backend.Inspection.Values;
 using RevitLookup.Contracts.Inspection.Previews;
 using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Playground.Revit.Descriptors;
-using RevitLookup.Descriptors.Previews;
-using RevitLookup.Inspection.Previews;
-using RevitLookup.Inspection.Values;
+using RevitLookup.Playground.Revit.Inspection;
 using RevitLookup.Playground.Revit.Model.Elements;
+using RevitLookup.Playground.Revit.Model.Session;
 using RevitLookup.Playground.Revit.Model.Units;
 using UnitSystem = RevitLookup.Contracts.Inspection.UnitSystem;
 
@@ -31,6 +32,9 @@ namespace RevitLookup.Desktop.Tests.Inspector;
 /// </summary>
 internal static class ModelExtensions
 {
+    private static readonly EmulatedPreviews Previews = new();
+    private static readonly EmulatedUnits Units = new(new SampleSession(2027));
+
     /// <summary>
     ///     Defines extensions for <see cref="SampleElement" />.
     /// </summary>
@@ -40,9 +44,9 @@ internal static class ModelExtensions
         /// <summary>
         ///     Gets the kind of the picture that shows the element.
         /// </summary>
-        public PreviewKind? PreviewKind => element.PreviewSource?.Kind;
+        public PreviewKind? PreviewKind => Previews.GetPreviewKind(element.Descriptor);
 
-        private PreviewSource? PreviewSource => (SampleDescriptors.Default.GetDescriptor(element.Object, null) as IDescriptorPreviewer)?.GetPreviewSource();
+        private Descriptor? Descriptor => SampleDescriptors.Default.GetDescriptor(element.Object);
 
         /// <summary>
         ///     Creates the data of the picture that shows the element.
@@ -51,7 +55,7 @@ internal static class ModelExtensions
         /// <returns>The data, or <see langword="null" /> if no picture shows the element.</returns>
         public ObjectPreview? CreatePreview(ProjectUnits units)
         {
-            return element.PreviewSource?.ToContract(element.Document.Object, element.Document.Id, units.CreateConverter());
+            return Previews.ReadPreview(element.Descriptor, new PreviewRequest<Document>(element.Document.Object, element.Document.Id, units.CreateConverter(), new GetPreviewRequest { ObjectId = string.Empty }));
         }
 
         /// <summary>
@@ -88,7 +92,7 @@ internal static class ModelExtensions
         /// <returns>The number with its unit.</returns>
         public QuantityValue Convert(SampleQuantity quantity)
         {
-            return units.CreateConverter().Convert(quantity.InternalValue, ProjectUnits.GetSpec(quantity.Kind))!;
+            return units.CreateConverter().Convert(quantity.InternalValue, quantity.Kind);
         }
 
         /// <summary>
@@ -103,7 +107,7 @@ internal static class ModelExtensions
 
         private QuantityConverter<Document> CreateConverter()
         {
-            return new QuantityConverter<Document>(new RevitUnits(), document: null, units == ProjectUnits.Imperial ? UnitSystem.Imperial : UnitSystem.Metric);
+            return new QuantityConverter<Document>(Units, document: null, units == ProjectUnits.Imperial ? UnitSystem.Imperial : UnitSystem.Metric);
         }
     }
 }

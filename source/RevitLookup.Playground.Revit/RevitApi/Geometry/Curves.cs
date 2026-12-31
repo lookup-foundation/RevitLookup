@@ -29,11 +29,8 @@ public abstract class Curve : GeometryObject
     }
 
     public double Length => SampleGeometry.ToFeet(m_proxy.Curve.Length);
-    public bool IsBound => true;
-    public bool IsCyclic => m_proxy.Curve.Circle is not null;
     public Reference? Reference => m_proxy.Element is null ? null : new Reference(m_proxy.Element, this);
     public XYZ GetEndPoint(int index) => SampleGeometry.CreatePoint(index == 0 ? m_proxy.Curve.Start : m_proxy.Curve.End);
-    public IList<XYZ> Tessellate() => [.. m_proxy.Curve.Points.Select(SampleGeometry.CreatePoint)];
 
     internal static Curve Create(SpaceCurve curve, SampleElement? element)
     {

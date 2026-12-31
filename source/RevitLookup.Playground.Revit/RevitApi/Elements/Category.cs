@@ -31,5 +31,4 @@ public class Category : APIObject
     public BuiltInCategory BuiltInCategory => m_proxy.Category.Identifier;
     public static Category? GetCategory(Document document, BuiltInCategory categoryId) => document.m_proxy.FindCategory(categoryId);
     public static Category? GetCategory(Document document, ElementId? categoryId) => categoryId is null ? null : GetCategory(document, (BuiltInCategory)categoryId.Value);
-    public static bool IsBuiltInCategory(ForgeTypeId categoryTypeId) => categoryTypeId.TypeId.StartsWith("autodesk.revit.category", StringComparison.Ordinal);
 }

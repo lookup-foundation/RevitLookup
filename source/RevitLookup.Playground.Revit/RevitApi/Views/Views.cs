@@ -25,7 +25,6 @@ public abstract class View : Element
     }
 
     public string Title => m_proxy.Title;
-    public BoundingBoxUV Outline => new(ViewValues.GetPaperSize(m_proxy).Width, ViewValues.GetPaperSize(m_proxy).Height);
     public virtual XYZ Origin => new(0, 0, ViewValues.GetElevation(m_proxy));
 }
 
@@ -52,7 +51,6 @@ public class ViewSheet : View
     {
     }
 
-    public bool IsPlaceholder => false;
     public ICollection<ElementId> GetAllViewports() => [.. SheetLayout.GetViewports(m_proxy).Select(static viewport => viewport.ObjectId)];
 }
 
@@ -67,5 +65,4 @@ public class Viewport : Element
     }
 
     public ElementId ViewId => m_proxy.Place!.View.ObjectId;
-    public Outline GetBoxOutline() => m_proxy.Place!.CreateOutline();
 }

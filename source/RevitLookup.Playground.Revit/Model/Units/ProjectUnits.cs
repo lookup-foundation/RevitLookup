@@ -14,7 +14,6 @@
 
 using System.Globalization;
 using RevitLookup.Backend.Inspection.Values;
-using ArgumentException = Autodesk.Revit.Exceptions.ArgumentException;
 
 namespace RevitLookup.Playground.Revit.Model.Units;
 
@@ -27,9 +26,8 @@ internal sealed class ProjectUnits
     private readonly SampleUnit _length;
     private readonly SampleUnit _volume;
 
-    private ProjectUnits(DisplayUnit displayUnitSystem, SampleUnit length, SampleUnit area, SampleUnit volume)
+    private ProjectUnits(SampleUnit length, SampleUnit area, SampleUnit volume)
     {
-        DisplayUnitSystem = displayUnitSystem;
         _length = length;
         _area = area;
         _volume = volume;
@@ -38,17 +36,12 @@ internal sealed class ProjectUnits
     /// <summary>
     ///     Gets the units of a metric project.
     /// </summary>
-    public static ProjectUnits Metric { get; } = new(DisplayUnit.METRIC, SampleUnit.Millimeters, SampleUnit.SquareMeters, SampleUnit.CubicMeters);
+    public static ProjectUnits Metric { get; } = new(SampleUnit.Millimeters, SampleUnit.SquareMeters, SampleUnit.CubicMeters);
 
     /// <summary>
     ///     Gets the units of an imperial project.
     /// </summary>
-    public static ProjectUnits Imperial { get; } = new(DisplayUnit.IMPERIAL, SampleUnit.FeetFractionalInches, SampleUnit.SquareFeet, SampleUnit.CubicFeet);
-
-    /// <summary>
-    ///     Gets the system of the units.
-    /// </summary>
-    public DisplayUnit DisplayUnitSystem { get; }
+    public static ProjectUnits Imperial { get; } = new(SampleUnit.FeetFractionalInches, SampleUnit.SquareFeet, SampleUnit.CubicFeet);
 
     /// <summary>
     ///     Returns the unit of a quantity.
@@ -63,33 +56,6 @@ internal sealed class ProjectUnits
             QuantityKind.Area => _area,
             QuantityKind.Volume => _volume,
             _ => SampleUnit.Degrees
-        };
-    }
-
-    /// <summary>
-    ///     Returns the unit of a type of data.
-    /// </summary>
-    /// <param name="specTypeId">The type of data in the Revit API.</param>
-    /// <returns>The unit.</returns>
-    public SampleUnit GetUnit(ForgeTypeId specTypeId)
-    {
-        return FindKind(specTypeId) is { } kind ? GetUnit(kind) : throw new ArgumentException("specTypeId is not a measurable spec identifier. See UnitUtils.IsMeasurableSpec(ForgeTypeId).");
-    }
-
-    /// <summary>
-    ///     Finds the kind of the quantities of a type of data.
-    /// </summary>
-    /// <param name="specTypeId">The type of data in the Revit API.</param>
-    /// <returns>The kind, or <see langword="null" /> if the type has no unit.</returns>
-    public static QuantityKind? FindKind(ForgeTypeId specTypeId)
-    {
-        return specTypeId switch
-        {
-            _ when specTypeId == SpecTypeId.Length => QuantityKind.Length,
-            _ when specTypeId == SpecTypeId.Area => QuantityKind.Area,
-            _ when specTypeId == SpecTypeId.Volume => QuantityKind.Volume,
-            _ when specTypeId == SpecTypeId.Angle => QuantityKind.Angle,
-            _ => null
         };
     }
 
@@ -113,12 +79,12 @@ internal sealed class ProjectUnits
     ///     Reads a quantity.
     /// </summary>
     /// <param name="text">The text of a person. A text without a symbol has the unit of the project.</param>
-    /// <param name="specTypeId">The type of data in the Revit API.</param>
+    /// <param name="kind">The kind of the quantity.</param>
     /// <param name="value">When this method returns, contains the number in the internal unit of Revit if the text is a number.</param>
     /// <returns><see langword="true" /> if the text is a number; otherwise, <see langword="false" />.</returns>
-    public bool TryParse(string text, ForgeTypeId specTypeId, out double value)
+    public bool TryParse(string text, QuantityKind kind, out double value)
     {
-        foreach (var unit in new[] { this, Metric, Imperial }.Select(units => units.GetUnit(specTypeId)))
+        foreach (var unit in new[] { this, Metric, Imperial }.Select(units => units.GetUnit(kind)))
         {
             if (Read(text, unit) is { } number)
             {
@@ -135,9 +101,9 @@ internal sealed class ProjectUnits
 
     private static double? Read(string text, SampleUnit unit)
     {
-        var isParsed = unit.Symbol is { } symbol
-            ? double.TryParse(text.EndsWith(symbol, StringComparison.Ordinal) ? text[..^symbol.Length] : text, NumberStyles.Float, CultureInfo.InvariantCulture, out var value)
-            : FeetInchNotation.TryParse(text, out value);
+        var isParsed = unit.HasNotation
+            ? FeetInchNotation.TryParse(text, out var value)
+            : double.TryParse(text.EndsWith(unit.Name, StringComparison.Ordinal) ? text[..^unit.Name.Length] : text, NumberStyles.Float, CultureInfo.InvariantCulture, out value);
 
         return isParsed ? value : null;
     }

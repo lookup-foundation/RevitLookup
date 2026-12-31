@@ -12,10 +12,6 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using RevitLookup.Playground.Revit.Model.Elements;
-using RevitLookup.Playground.Revit.Model.Session;
-using RevitLookup.Playground.Revit.Model.Units;
-
 namespace Autodesk.Revit.DB;
 
 /// <summary>The identifier of a unit, a symbol, a parameter, or a type of data.</summary>
@@ -36,31 +32,6 @@ public class ForgeTypeId : IEquatable<ForgeTypeId>, IDisposable
     public override bool Equals(object? obj) => obj is ForgeTypeId other && this == other;
     public override int GetHashCode() => StringComparer.Ordinal.GetHashCode(TypeId);
     public void Dispose() { }
-}
-
-/// <summary>The units of the sample model.</summary>
-public static class UnitTypeId
-{
-    public static ForgeTypeId General => new("autodesk.unit.unit:general-1.0.0");
-    public static ForgeTypeId Fixed => new("autodesk.unit.unit:fixed-1.0.0");
-    public static ForgeTypeId Millimeters => new("autodesk.unit.unit:millimeters-1.0.0");
-    public static ForgeTypeId SquareMeters => new("autodesk.unit.unit:squareMeters-1.0.0");
-    public static ForgeTypeId CubicMeters => new("autodesk.unit.unit:cubicMeters-1.0.0");
-    public static ForgeTypeId FeetFractionalInches => new("autodesk.unit.unit:feetFractionalInches-1.0.0");
-    public static ForgeTypeId SquareFeet => new("autodesk.unit.unit:squareFeet-1.0.0");
-    public static ForgeTypeId CubicFeet => new("autodesk.unit.unit:cubicFeet-1.0.0");
-    public static ForgeTypeId Degrees => new("autodesk.unit.unit:degrees-1.0.0");
-}
-
-/// <summary>The symbols of the units.</summary>
-public static class SymbolTypeId
-{
-    public static ForgeTypeId Mm => new("autodesk.unit.symbol:mm-1.0.0");
-    public static ForgeTypeId MSup2 => new("autodesk.unit.symbol:mSup2-1.0.0");
-    public static ForgeTypeId MSup3 => new("autodesk.unit.symbol:mSup3-1.0.0");
-    public static ForgeTypeId Sf => new("autodesk.unit.symbol:sf-1.0.0");
-    public static ForgeTypeId Cf => new("autodesk.unit.symbol:cf-1.0.0");
-    public static ForgeTypeId Degree => new("autodesk.unit.symbol:degree-1.0.0");
 }
 
 /// <summary>The types of the data of the parameters.</summary>
@@ -88,38 +59,4 @@ public static class SpecTypeId
     {
         public static ForgeTypeId Text => new("autodesk.spec.aec:text-1.0.0");
     }
-}
-
-/// <summary>The conversion of the internal units.</summary>
-public static class UnitUtils
-{
-    public static double ConvertFromInternalUnits(double value, ForgeTypeId unitTypeId) => SampleUnit.Get(unitTypeId).FromInternal(value);
-    public static bool IsMeasurableSpec(ForgeTypeId specTypeId) => ProjectUnits.FindKind(specTypeId) is not null;
-    public static bool IsUnit(ForgeTypeId unitTypeId) => unitTypeId.TypeId.StartsWith("autodesk.unit.unit:", StringComparison.Ordinal);
-    public static bool IsSymbol(ForgeTypeId symbolTypeId) => symbolTypeId.TypeId.StartsWith("autodesk.unit.symbol:", StringComparison.Ordinal);
-    public static IList<ForgeTypeId> GetAllDisciplines() => ApiIdentifiers.GetTypeIds("DisciplineTypeId");
-}
-
-/// <summary>The checks of the types of data.</summary>
-public static class SpecUtils
-{
-    public static bool IsSpec(ForgeTypeId specTypeId) => specTypeId.TypeId.StartsWith("autodesk.spec", StringComparison.Ordinal) && !specTypeId.TypeId.StartsWith("autodesk.spec.discipline", StringComparison.Ordinal);
-}
-
-/// <summary>The checks of the identifiers of the parameters.</summary>
-public static class ParameterUtils
-{
-    public static bool IsBuiltInParameter(ForgeTypeId parameterTypeId) => parameterTypeId.TypeId.StartsWith("autodesk.revit.parameter:", StringComparison.Ordinal);
-    public static bool IsBuiltInGroup(ForgeTypeId groupTypeId) => groupTypeId.TypeId.StartsWith("autodesk.parameter.group:", StringComparison.Ordinal);
-}
-
-/// <summary>The names that Revit shows for the identifiers.</summary>
-public static class LabelUtils
-{
-    public static string GetLabelForBuiltInParameter(ForgeTypeId parameterTypeId) => ApiIdentifiers.GetLabel(parameterTypeId);
-    public static string GetLabelForDiscipline(ForgeTypeId disciplineTypeId) => ApiIdentifiers.GetLabel(disciplineTypeId);
-    public static string GetLabelForGroup(ForgeTypeId groupTypeId) => ParameterGroup.GetLabel(groupTypeId);
-    public static string GetLabelForSpec(ForgeTypeId specTypeId) => ApiIdentifiers.GetLabel(specTypeId);
-    public static string GetLabelForSymbol(ForgeTypeId symbolTypeId) => ApiIdentifiers.GetLabel(symbolTypeId);
-    public static string GetLabelForUnit(ForgeTypeId unitTypeId) => ApiIdentifiers.GetLabel(unitTypeId);
 }

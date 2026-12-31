@@ -20,15 +20,6 @@ public enum AttachmentLocation { Base, Top }
 /// <summary>The symbol that separates the fraction of a number.</summary>
 public enum DecimalSymbol { Dot, Comma }
 
-/// <summary>The symbol that separates the groups of digits.</summary>
-public enum DigitGroupingSymbol { Comma = 1, Dot = 0, Space = 2, Tick }
-
-/// <summary>The unit system of a document.</summary>
-public enum DisplayUnit { METRIC, IMPERIAL }
-
-/// <summary>The places of the normals of a mesh.</summary>
-public enum DistributionOfNormals { AtEachPoint, OnePerFace, OnEachFacet }
-
 /// <summary>The kind of geometry of a reference.</summary>
 public enum ElementReferenceType
 {
@@ -47,17 +38,11 @@ public enum ImportExportFileFormat
     DWG = 1, DGN = 9, DXF = 12, IFC = 14
 }
 
-/// <summary>The function of a layer.</summary>
-public enum MaterialFunctionAssignment { None, Structure, Substrate, Insulation, Finish1, Finish2, Membrane = 100, StructuralDeck = 200 }
-
 /// <summary>The type of the value of a parameter.</summary>
 public enum StorageType { None, Integer, Double, String, ElementId }
 
 /// <summary>The status of a transaction.</summary>
 public enum TransactionStatus { Uninitialized, Started, RolledBack, Committed, Pending, Error, Proceed }
-
-/// <summary>A system of units.</summary>
-public enum UnitSystem { Metric, Imperial }
 
 /// <summary>The detail level of a view.</summary>
 public enum ViewDetailLevel { Undefined, Coarse, Medium, Fine }

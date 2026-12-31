@@ -38,36 +38,9 @@ public partial class Document : IDisposable
     public Element? GetElement(string uniqueId) => m_proxy.FindElement(uniqueId)?.Object;
     public Element GetElement(Reference reference) => GetElement(reference.ElementId);
     public Subelement? GetSubelement(Reference reference) => GetElement(reference) is { } element ? new Subelement(element) : null;
-    public Units GetUnits() => new(m_proxy.Units);
+    public Units GetUnits() => new();
     public ICollection<ElementId> Delete(ElementId elementId) => Delete([elementId]);
     public ICollection<ElementId> Delete(ICollection<ElementId> elementIds) => [.. m_proxy.Delete([.. elementIds.Select(id => m_proxy.FindElement(id.Value) ?? throw new Exceptions.ArgumentException("The element does not exist in the document."))]).Select(static element => element.ObjectId)];
     public bool Close(bool saveModified) => throw new InvalidOperationException("Close is not allowed when API is active.");
     public void Dispose() { }
-}
-
-/// <summary>The path of a model.</summary>
-public abstract class ModelPath : IDisposable
-{
-    internal readonly string m_proxy;
-
-    private protected ModelPath(string path)
-    {
-        m_proxy = path;
-    }
-
-    public void Dispose() { }
-}
-
-/// <summary>The path of a file on a disk.</summary>
-public class FilePath : ModelPath
-{
-    public FilePath(string path) : base(path)
-    {
-    }
-}
-
-/// <summary>The conversion of the paths of the models.</summary>
-public static class ModelPathUtils
-{
-    public static string ConvertModelPathToUserVisiblePath(ModelPath path) => path.m_proxy;
 }

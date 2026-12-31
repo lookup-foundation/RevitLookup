@@ -59,7 +59,7 @@ public class Parameter : APIObject
         }
 
         return m_proxy.Value is SampleQuantity { Kind: var kind }
-               && m_proxy.Element!.Document.Units.TryParse(valueString, ProjectUnits.GetSpec(kind), out var value)
+               && m_proxy.Element!.Document.Units.TryParse(valueString, kind, out var value)
                && Set(value);
     }
 }

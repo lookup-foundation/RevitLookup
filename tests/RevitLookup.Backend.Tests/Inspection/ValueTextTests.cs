@@ -12,6 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using System.Drawing;
 using RevitLookup.Backend.Inspection.Members;
 using RevitLookup.Backend.Inspection.Values;
 using RevitLookup.Backend.Tests.Inspection.Model;
@@ -31,6 +32,19 @@ internal sealed class ValueTextTests
     {
         // Act
         var text = ValueText.FormatQuantity(number, symbol);
+
+        // Assert
+        await Assert.That(text).IsEqualTo(expectedText);
+    }
+
+    [Test]
+    [Arguments(255, "#EFA7AE")]
+    [Arguments(128, "#80EFA7AE")]
+    [Arguments(0, "#00EFA7AE")]
+    public async Task FormatColor_Alpha_AppearsOnlyInTranslucentColor(int alpha, string expectedText)
+    {
+        // Act
+        var text = ValueText.FormatColor(Color.FromArgb(alpha, 239, 167, 174));
 
         // Assert
         await Assert.That(text).IsEqualTo(expectedText);

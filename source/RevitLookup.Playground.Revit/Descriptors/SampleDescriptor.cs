@@ -12,16 +12,14 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using System.Windows.Media.Imaging;
-using RevitLookup.Descriptors;
-using RevitLookup.Descriptors.Previews;
+using RevitLookup.Playground.Revit.Model.Units;
 
 namespace RevitLookup.Playground.Revit.Descriptors;
 
 /// <summary>
 ///     Describes an object of the emulated Revit.
 /// </summary>
-internal class SampleDescriptor : Descriptor, IDescriptorConfigurator, IDescriptorMeasurer, IDescriptorPreviewer
+internal class SampleDescriptor : Descriptor, IDescriptorConfigurator
 {
     private readonly string[] _aliases;
 
@@ -50,9 +48,9 @@ internal class SampleDescriptor : Descriptor, IDescriptorConfigurator, IDescript
     public Func<string?>? ReadSummary { get; init; }
 
     /// <summary>
-    ///     Gets or initializes the number in the internal units with its specification.
+    ///     Gets or initializes the number that describes the object.
     /// </summary>
-    public (double InternalValue, ForgeTypeId SpecTypeId)? Quantity { get; init; }
+    public SampleQuantity? Quantity { get; init; }
 
     /// <summary>
     ///     Gets or initializes the function that finds the object in the picture.
@@ -69,20 +67,5 @@ internal class SampleDescriptor : Descriptor, IDescriptorConfigurator, IDescript
     {
         configuration.Member(nameof(IDisposable.Dispose)).Disable();
         ConfigureMembers?.Invoke(configuration);
-    }
-
-    /// <inheritdoc />
-    PreviewSource? IDescriptorPreviewer.GetPreviewSource()
-    {
-        return FindPreview?.Invoke() switch
-        {
-            null => null,
-            CompoundStructure structure => new CompoundStructureSource(structure),
-            SpatialElement spatialElement => new BoundarySource(spatialElement),
-            ViewSheet sheet => new SheetSource(sheet),
-            Color color => new ColorSource(color),
-            BitmapSource image => new ImageSource(image),
-            var shape => new ShapeSource(shape)
-        };
     }
 }
