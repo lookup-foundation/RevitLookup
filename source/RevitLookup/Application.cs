@@ -97,7 +97,7 @@ public sealed class Application : ExternalApplication
         var geometryLogger = _loggerFactory.CreateLogger<RevitGeometry<Document>>();
         var callFinder = new AddinCallFinder(typeof(Document).Assembly);
         _eventSenders = new RevitEventSenders(Application.ControlledApplication, session);
-        var tools = new RevitTools(Application.ControlledApplication.FindConfiguration(), _queue, identifiers);
+        var configuration = Application.ControlledApplication.FindConfiguration();
 
         var addinDirectory = Path.GetDirectoryName(typeof(Application).Assembly.Location)!;
         _sessionRegistration = new SessionRegistration(Path.Combine(addinDirectory, "Cli", "RevitLookup.Cli.exe"), session, CreateContracts, TimeProvider.System, _loggerFactory.CreateLogger<SessionRegistration>());
@@ -139,7 +139,7 @@ public sealed class Application : ExternalApplication
                 Geometry = geometry,
                 Editing = new RevitEditing<Document>(objects, TimeProvider.System),
                 Events = new RevitEvents<Document>(objects, _eventSenders, callFinder.FindCaller, TimeProvider.System),
-                Tools = tools,
+                Tools = new RevitTools<Document>(objects, model, identifiers, configuration),
                 Updates = updates,
 #if REVIT2025_OR_GREATER
                 Scripts = new RevitScripts<Document>(objects, new RevitTransactions(session), RevitContext.Application.VersionNumber, typeof(Document).Assembly, typeof(UIApplication).Assembly)

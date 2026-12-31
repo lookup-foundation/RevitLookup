@@ -12,30 +12,29 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using RevitLookup.Backend.Inspection;
 using RevitLookup.Backend.Inspection.Objects;
-using RevitLookup.Backend.Threading;
 using RevitLookup.Backend.Tools;
-using RevitLookup.Contracts.Errors;
 using RevitLookup.Contracts.Tools;
-using RevitLookup.Descriptors;
 using RevitLookup.Inspection.Identifiers;
 using RevitLookup.Playground.Revit.Sessions;
 
 namespace RevitLookup.Playground.Revit.Tools;
 
 /// <summary>
-///     Represents the modules, the identifiers, the files with the settings, and the commands of the emulated Revit.
+///     Represents the modules and the files with the settings of the emulated Revit.
 /// </summary>
 /// <param name="revit">The Revit with the document.</param>
-/// <param name="queue">The queue of the requests.</param>
 /// <param name="objects">The open objects.</param>
+/// <param name="actions">The commands of the objects.</param>
 /// <param name="identifiers">The identifiers of the Revit API.</param>
 /// <param name="folders">The folders with the settings.</param>
 /// <param name="productVersion">The installed version of RevitLookup.</param>
-internal sealed class EmulatedTools(EmulatedRevit revit, RevitQueue queue, OpenObjects<Document> objects, RevitIdentifiers identifiers, RevitFolders folders, string productVersion) : ITools
+/// <remarks>The class of the add-in, <see cref="RevitTools{TDocument}" />, reads the identifiers and runs the commands.</remarks>
+internal sealed class EmulatedTools(EmulatedRevit revit, OpenObjects<Document> objects, IRevitActions<Document> actions, RevitIdentifiers identifiers, RevitFolders folders, string productVersion) : ITools
 {
     // The configuration creates its files at the first request
-    private RevitTools Tools => field ??= new RevitTools(folders.GetConfiguration(), queue, identifiers);
+    private RevitTools<Document> Tools => field ??= new RevitTools<Document>(objects, actions, identifiers, folders.GetConfiguration());
 
     /// <inheritdoc />
     public Task<GetModulesResult> GetModulesAsync(CancellationToken cancellationToken)
@@ -64,17 +63,6 @@ internal sealed class EmulatedTools(EmulatedRevit revit, RevitQueue queue, OpenO
     /// <inheritdoc />
     public Task<RunActionResult> RunActionAsync(RunActionRequest request, CancellationToken cancellationToken)
     {
-        return queue.RunAsync(() =>
-        {
-            var source = objects.Registry.Resolve(request.ObjectId);
-            var action = AddinActions.Default.GetActions(source.Value).FirstOrDefault(action => action.Id == request.ActionId && action.CanExecute(source.Value, source.Document));
-
-            if (action is null)
-            {
-                throw new ContractException(new NotFoundError { MissingPart = request.ActionId });
-            }
-
-            return new RunActionResult { ObjectIds = [.. action.Execute(source.Value, source.Document).Select(value => objects.Registry.Add(new InspectedSource<Document>(value, source.Document, source.Path)))] };
-        }, cancellationToken);
+        return Tools.RunActionAsync(request, cancellationToken);
     }
 }

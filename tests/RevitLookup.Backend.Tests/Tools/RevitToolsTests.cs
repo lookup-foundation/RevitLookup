@@ -17,9 +17,12 @@ using System.Reflection;
 using System.Reflection.Emit;
 using System.Runtime.Loader;
 #endif
+using LookupEngine.Descriptors;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
 using Nerdbank.Streams;
+using RevitLookup.Backend.Inspection.Objects;
+using RevitLookup.Backend.Tests.Inspection.Model;
 using RevitLookup.Backend.Tests.Threading;
 using RevitLookup.Backend.Threading;
 using RevitLookup.Backend.Tools;
@@ -33,9 +36,12 @@ namespace RevitLookup.Backend.Tests.Tools;
 
 internal sealed class RevitToolsTests : IDisposable
 {
+    private readonly FakeRevitActions _actions = new();
     private readonly AddinClient _client;
     private readonly RevitConfiguration _configuration = new() { Path = "Revit.ini", DefaultPath = "UserDataCache/Revit.ini", JournalPath = "Journals/journal.0042.txt" };
+    private readonly SampleDocument _document;
     private readonly FakeRevitIdentifiers _identifiers;
+    private readonly OpenObjects<SampleDocument> _objects;
     private readonly RevitQueue _queue;
     private readonly FakeRevitThread _revitThread = new();
     private readonly AddinServer _server;
@@ -45,8 +51,11 @@ internal sealed class RevitToolsTests : IDisposable
     {
         _identifiers = new FakeRevitIdentifiers(_timeProvider);
         _queue = new RevitQueue(_revitThread, _timeProvider);
+        var model = new FakeRevitModel(SystemDescriptors.Default);
+        _document = model.OpenDocument("d:1");
+        _objects = new OpenObjects<SampleDocument>(_queue, model);
         var (addinStream, clientStream) = FullDuplexStream.CreatePair();
-        _server = AddinServer.Open(addinStream, new AddinContracts { Session = new FakeSession(), Tools = new RevitTools(_configuration, _queue, _identifiers) }, NullLogger.Instance);
+        _server = AddinServer.Open(addinStream, new AddinContracts { Session = new FakeSession(), Tools = new RevitTools<SampleDocument>(_objects, _actions, _identifiers, _configuration) }, NullLogger.Instance);
         _client = AddinClient.Open(clientStream, NullLogger.Instance);
     }
 
@@ -55,6 +64,7 @@ internal sealed class RevitToolsTests : IDisposable
     {
         _client.Dispose();
         _server.Dispose();
+        _objects.Dispose();
         _queue.Dispose();
     }
 
@@ -213,13 +223,130 @@ internal sealed class RevitToolsTests : IDisposable
     }
 
     [Test]
-    public async Task RunAction_FailsWithUnknownMethod(CancellationToken cancellationToken)
+    public async Task RunAction_CommandWithResults_OpensThemInTheDocumentOfTheObject(CancellationToken cancellationToken)
     {
+        // Arrange
+        var layer = new SampleLayer("Brick", 0.35);
+        var length = new SampleLength(10);
+        _actions.Commands["explode"] = (_, _) => [layer, length];
+        var objectId = OpenWall();
+
         // Act
-        var request = _client.Tools.RunActionAsync(new RunActionRequest { ObjectId = "o:1", ActionId = "delete" }, cancellationToken);
+        var response = RunActionAsync(objectId, "explode", cancellationToken);
+        await RunRevitAsync(response, cancellationToken);
+        var result = await response;
+        var sources = result.ObjectIds.Select(_objects.Registry.Resolve).ToArray();
 
         // Assert
-        await Assert.That(async () => await request).Throws<RemoteMethodNotFoundException>();
+        using (Assert.Multiple())
+        {
+            await Assert.That(sources.Select(static source => source.Value)).IsEquivalentTo(new object[] { layer, length }, CollectionOrdering.Matching);
+            await Assert.That(sources).All(source => source.Document == _document && source.Path == "875211");
+        }
+    }
+
+    [Test]
+    public async Task RunAction_Command_ReceivesObjectAndDocument(CancellationToken cancellationToken)
+    {
+        // Arrange
+        (object Value, SampleDocument? Document)? received = null;
+        _actions.Commands["select"] = (value, document) =>
+        {
+            received = (value, document);
+            return [];
+        };
+        var objectId = OpenWall();
+
+        // Act
+        var response = RunActionAsync(objectId, "select", cancellationToken);
+        await RunRevitAsync(response, cancellationToken);
+        var result = await response;
+
+        // Assert
+        await Assert.That(received).IsEqualTo((_document.Elements[875211], _document));
+        await Assert.That(result.ObjectIds).IsEmpty();
+    }
+
+    [Test]
+    public async Task RunAction_Command_CompletesTheRequestInTheSamePortion(CancellationToken cancellationToken)
+    {
+        // Arrange
+        var isStarted = false;
+        _actions.Commands["runInRevit"] = (_, _) =>
+        {
+            isStarted = true;
+            return [];
+        };
+        var response = RunActionAsync(OpenWall(), "runInRevit", cancellationToken);
+
+        // Act
+        while (!isStarted)
+        {
+            _revitThread.RunIdle();
+            await Task.Delay(TimeSpan.FromMilliseconds(1), cancellationToken);
+        }
+
+        // Assert
+        await Assert.That(_revitThread.HasPostedAction).IsFalse().Because("a command of Revit that starts between two portions repeats the request");
+        await response;
+    }
+
+    [Test]
+    public async Task RunAction_CanceledCommand_FailsWithTheCancellation(CancellationToken cancellationToken)
+    {
+        // Arrange
+        _actions.Commands["delete"] = static (_, _) => throw new OperationCanceledException("Revit rolled the deletion back.");
+
+        // Act
+        var error = await FailAsync(OpenWall(), "delete", cancellationToken);
+
+        // Assert
+        await Assert.That((error as RevitRejectedError)?.Messages).IsEquivalentTo(["The command is canceled in Revit."]);
+    }
+
+    [Test]
+    public async Task RunAction_UnavailableCommand_FailsWithItsIdentifier(CancellationToken cancellationToken)
+    {
+        // Act
+        var error = await FailAsync(OpenWall(), "explode", cancellationToken);
+
+        // Assert
+        await Assert.That(error).IsEqualTo(new NotFoundError { MissingPart = "explode" });
+    }
+
+    [Test]
+    public async Task RunAction_DeletedElement_FailsWithItsIdentifier(CancellationToken cancellationToken)
+    {
+        // Arrange
+        var objectId = OpenWall();
+        _document.Elements.Clear();
+
+        // Act
+        var error = await FailAsync(objectId, "delete", cancellationToken);
+
+        // Assert
+        await Assert.That((error as ObjectDeletedError)?.ObjectIds).IsEquivalentTo([objectId]);
+    }
+
+    private string OpenWall()
+    {
+        var wall = _document.Add(new SampleWall { Id = 875211, Name = "Exterior - Brick" });
+
+        return _objects.Registry.Add(_objects.CreateSource(wall, _document));
+    }
+
+    private Task<RunActionResult> RunActionAsync(string objectId, string actionId, CancellationToken cancellationToken)
+    {
+        return _client.Tools.RunActionAsync(new RunActionRequest { ObjectId = objectId, ActionId = actionId }, cancellationToken);
+    }
+
+    private async Task<object?> FailAsync(string objectId, string actionId, CancellationToken cancellationToken)
+    {
+        var response = RunActionAsync(objectId, actionId, cancellationToken);
+        await RunRevitAsync(response, cancellationToken);
+        var exception = await Assert.That(async () => await response).Throws<RemoteInvocationException>();
+
+        return exception!.DeserializedErrorData;
     }
 
     private async Task<int> RunRevitAsync(Task response, CancellationToken cancellationToken)

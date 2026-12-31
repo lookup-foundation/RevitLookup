@@ -243,7 +243,7 @@ internal sealed class EmulatedAddin : IDisposable
             Geometry = geometry,
             Editing = new RevitEditing<Document>(objects, _timeProvider),
             Events = new RevitEvents<Document>(objects, Events, Events.FindCaller, _timeProvider),
-            Tools = new EmulatedTools(Revit, _queue, objects, _identifiers, _folders, _productVersion),
+            Tools = new EmulatedTools(Revit, objects, Model, _identifiers, _folders, _productVersion),
             Updates = updates,
             Scripts = EmulatedSession.GetCapabilities(revitVersion).Contains(RevitCapability.Scripts) ? new RevitScripts<Document>(objects, _transactions, $"{revitVersion}", typeof(EmulatedModel).Assembly) : null
         };
