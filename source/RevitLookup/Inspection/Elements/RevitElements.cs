@@ -18,7 +18,6 @@ using Microsoft.Extensions.Hosting;
 using RevitLookup.Backend.Inspection.Elements;
 using RevitLookup.Descriptors.Elements;
 using RevitLookup.Inspection.Objects;
-using RevitLookup.Inspection.Values;
 
 namespace RevitLookup.Inspection.Elements;
 
@@ -176,23 +175,6 @@ internal sealed class RevitElements(ControlledApplication application) : IRevitE
     public string? GetIfcGuid(object element)
     {
         return ((Element)element).get_Parameter(element is ElementType ? BuiltInParameter.IFC_TYPE_GUID : BuiltInParameter.IFC_GUID)?.AsString();
-    }
-
-    /// <inheritdoc />
-    /// <remarks>If two parameters have the same name, the function reads the one that <see cref="Element.LookupParameter" /> returns.</remarks>
-    public Func<object, ProjectValue?> CreateParameterReader(string name)
-    {
-        var findParameter = RevitParameters.CreateSearch(name);
-
-        return element => findParameter.Invoke((Element)element) is { } parameter ? RevitValues.ReadParameter(parameter) : null;
-    }
-
-    /// <inheritdoc />
-    public Func<object, bool> CreateParameterCheck(string name)
-    {
-        var findParameter = RevitParameters.CreateSearch(name);
-
-        return element => findParameter.Invoke((Element)element) is not null;
     }
 
     /// <inheritdoc />

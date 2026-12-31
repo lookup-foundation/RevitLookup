@@ -112,7 +112,7 @@ Never change the following identifiers:
 ## Repository map
 
 * `source/RevitLookup` — the add-in: the ribbon, the calls of the Revit API, the descriptors of `RevitAPIUI.dll`, the calls of the commands, and the geometry in the views.
-* `source/RevitLookup.Backend` — the implementation of the contracts without the Revit API: the queue of the Revit thread, the open objects, the members, the values, the commands of an object, the tree, the search, the selection, the changes, the model of the geometry, the events, the scripts, and the requests for the window.
+* `source/RevitLookup.Backend` — the implementation of the contracts without the Revit API: the queue of the Revit thread, the open objects, the members, the parameters, the values, the commands of an object, the tree, the search, the selection, the changes, the model of the geometry, the events, the scripts, and the requests for the window.
 * `source/RevitLookup.Descriptors` — the descriptors of `RevitAPI.dll` and the NuGet package with this library.
 * `source/RevitLookup.Contracts` — the interfaces and the data that the processes exchange, the named pipe, the handshake, the start of the window process, the folder of the settings and the logs, the environment of the build, the log for the dashboard of the playground, the registration of a Revit in the background process, the client of the releases of GitHub, the check, the download, and the wait of the update, and the load context of a script.
 * `source/RevitLookup.Desktop` — the window: the views, the view models, and the client of the contracts.

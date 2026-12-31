@@ -13,9 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using System.Globalization;
-using RevitLookup.Inspection.Elements;
 using RevitLookup.Inspection.Objects;
-using RevitLookup.Inspection.Values;
 
 namespace RevitLookup.Playground.Revit.Scripts;
 
@@ -26,8 +24,6 @@ namespace RevitLookup.Playground.Revit.Scripts;
 public static class EmulatedModel
 {
     private const string TransactionName = "Edit parameters";
-
-    private static readonly RevitParameters Parameters = new(new RevitUnits());
 
     private static Document? ActiveDocument => RevitContext.Session is null ? throw new InvalidOperationException("Only the thread of a script reads the emulated model.") : RevitContext.ActiveDocument;
 
@@ -66,12 +62,12 @@ public static class EmulatedModel
     public static bool SetParameter(long elementId, string name, string value)
     {
         var element = FindElement(elementId);
-        var parameter = (Parameter?)Parameters.FindParameter(element, name) ?? throw new ArgumentException($"The element has no parameter '{name}'.");
+        var parameter = element.LookupParameter(name) ?? throw new ArgumentException($"The element has no parameter '{name}'.");
 
         using var transaction = new Transaction(element.Document, TransactionName);
         transaction.Start();
 
-        if (parameter.IsReadOnly || !Parameters.TryWriteParameter(parameter, value, out _))
+        if (parameter.IsReadOnly || !(parameter.StorageType is StorageType.String ? parameter.Set(value) : parameter.SetValueString(value)))
         {
             throw new ArgumentException($"The parameter '{name}' doesn't accept the value '{value}'.");
         }

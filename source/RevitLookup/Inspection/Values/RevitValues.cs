@@ -12,10 +12,8 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using System.Globalization;
 using System.Reflection;
 using LookupEngine.Abstractions.Decomposition;
-using RevitLookup.Backend.Inspection.Elements;
 using RevitLookup.Backend.Inspection.Values;
 using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Descriptors;
@@ -74,32 +72,6 @@ internal sealed class RevitValues : IRevitValues
     }
 
     /// <summary>
-    ///     Reads the value of a parameter in the units of its document.
-    /// </summary>
-    /// <param name="parameter">The parameter of an element.</param>
-    /// <returns>The value as a person sees it in Revit.</returns>
-    /// <remarks>Only the Revit thread calls the method.</remarks>
-    public static ProjectValue ReadParameter(Parameter parameter)
-    {
-        if (!parameter.HasValue)
-        {
-            return new ProjectValue(string.Empty);
-        }
-
-        return parameter.StorageType switch
-        {
-            StorageType.String => new ProjectValue(parameter.AsString() ?? string.Empty),
-            StorageType.Double => ReadNumber(parameter),
-            StorageType.Integer when parameter.AsValueString() is { Length: > 0 } text => new ProjectValue(text)
-            {
-                Number = double.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out var number) ? number : null
-            },
-            StorageType.Integer => new ProjectValue(ValueText.Format(parameter.AsInteger())) { Number = parameter.AsInteger() },
-            _ => new ProjectValue(parameter.AsValueString() ?? string.Empty)
-        };
-    }
-
-    /// <summary>
     ///     Returns the specification of a parameter.
     /// </summary>
     /// <param name="definition">The definition of the parameter.</param>
@@ -115,25 +87,6 @@ internal sealed class RevitValues : IRevitValues
 #endif
 
         return isMeasurable ? specTypeId : null;
-    }
-
-    private static ProjectValue ReadNumber(Parameter parameter)
-    {
-        var value = parameter.AsDouble();
-        var text = parameter.AsValueString() ?? ValueText.FormatNumber(value);
-
-        if (GetMeasurableSpec(parameter.Definition) is not { } specTypeId)
-        {
-            return new ProjectValue(text) { Number = value };
-        }
-
-        var formatOptions = parameter.Element.Document.GetUnits().GetFormatOptions(specTypeId);
-
-        return new ProjectValue(text)
-        {
-            Number = UnitUtils.ConvertFromInternalUnits(value, formatOptions.GetUnitTypeId()),
-            Accuracy = formatOptions.Accuracy
-        };
     }
 
     private static ColorValue ConvertColor(DrawingColor color)

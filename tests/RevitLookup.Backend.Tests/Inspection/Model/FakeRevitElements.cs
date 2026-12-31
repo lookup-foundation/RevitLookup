@@ -157,18 +157,6 @@ internal sealed class FakeRevitElements(FakeTimeProvider timeProvider) : IRevitE
     }
 
     /// <inheritdoc />
-    public Func<object, ProjectValue?> CreateParameterReader(string name)
-    {
-        return element => ((SampleElement)element).Parameters.GetValueOrDefault(name);
-    }
-
-    /// <inheritdoc />
-    public Func<object, bool> CreateParameterCheck(string name)
-    {
-        return element => ((SampleElement)element).Parameters.ContainsKey(name);
-    }
-
-    /// <inheritdoc />
     public bool CanDelete(object element)
     {
         var sampleElement = (SampleElement)element;

@@ -17,7 +17,7 @@ namespace RevitLookup.Backend.Inspection.Elements;
 /// <summary>
 ///     Represents the value of a parameter in the units of the project.
 /// </summary>
-/// <param name="Text">The text that Revit shows, or an empty string if the parameter has no value.</param>
+/// <param name="Text">The text that Revit shows, or an empty string if the parameter has no value or stores a number with decimal places.</param>
 internal sealed record ProjectValue(string Text)
 {
     /// <summary>

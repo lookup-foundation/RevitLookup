@@ -13,7 +13,6 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using RevitLookup.Backend.Inspection.Elements;
-using RevitLookup.Backend.Inspection.EntryPoints;
 
 namespace RevitLookup.Backend.Benchmarks;
 
@@ -22,7 +21,13 @@ namespace RevitLookup.Backend.Benchmarks;
 /// </summary>
 /// <param name="Name">The name.</param>
 /// <param name="Properties">The properties that group the element.</param>
-internal sealed record SampleElement(string Name, ElementProperties Properties);
+internal sealed record SampleElement(string Name, ElementProperties Properties)
+{
+    /// <summary>
+    ///     Gets or initializes the length in feet, or <see langword="null" /> for a level and a type.
+    /// </summary>
+    public double? Length { get; init; }
+}
 
 /// <summary>
 ///     Represents the elements of one document whose properties are in the memory.
@@ -152,18 +157,6 @@ internal sealed class SampleElements(SampleDocument document) : IRevitElements<S
     }
 
     /// <inheritdoc />
-    public Func<object, ProjectValue?> CreateParameterReader(string name)
-    {
-        return static _ => null;
-    }
-
-    /// <inheritdoc />
-    public Func<object, bool> CreateParameterCheck(string name)
-    {
-        return static _ => false;
-    }
-
-    /// <inheritdoc />
     public bool CanDelete(object element)
     {
         return false;
@@ -194,31 +187,9 @@ internal sealed class SampleElements(SampleDocument document) : IRevitElements<S
             CategoryId = (typeId - LevelCount) / TypesInCategory,
             TypeId = isType ? null : typeId,
             LevelId = isType ? null : id / TypesInCategory % LevelCount
-        });
-    }
-}
-
-/// <summary>
-///     Represents a Revit whose API starts from no object.
-/// </summary>
-internal sealed class SampleEntryPoints : IRevitEntryPoints
-{
-    /// <inheritdoc />
-    public EntryPoint Root { get; } = new("Autodesk Revit", "Revit")
-    {
-        Value = new SampleObject(),
-        GetChildren = static () => []
-    };
-
-    /// <inheritdoc />
-    public object? Find(string pathStart)
-    {
-        return null;
-    }
-
-    /// <inheritdoc />
-    public bool IsApplicationObject(object value)
-    {
-        return false;
+        })
+        {
+            Length = isType ? null : id % 40
+        };
     }
 }

@@ -142,20 +142,6 @@ internal interface IRevitElements<TDocument> where TDocument : class
     string? GetIfcGuid(object element);
 
     /// <summary>
-    ///     Creates a function that reads a parameter of an element.
-    /// </summary>
-    /// <param name="name">The name of the parameter, its name in <c>BuiltInParameter</c>, or the GUID of a shared parameter.</param>
-    /// <returns>The function. It returns <see langword="null" /> if the element has no such parameter.</returns>
-    Func<object, ProjectValue?> CreateParameterReader(string name);
-
-    /// <summary>
-    ///     Creates a function that checks whether an element has a parameter.
-    /// </summary>
-    /// <param name="name">The name of the parameter, its name in <c>BuiltInParameter</c>, or the GUID of a shared parameter.</param>
-    /// <returns>The function. It returns <see langword="true" /> for a parameter without a value too.</returns>
-    Func<object, bool> CreateParameterCheck(string name);
-
-    /// <summary>
     ///     Checks whether Revit can delete an element.
     /// </summary>
     /// <param name="element">The element.</param>

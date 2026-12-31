@@ -20,7 +20,6 @@ using LookupEngine.Abstractions.Decomposition;
 using RevitLookup.Backend.Editing;
 using RevitLookup.Backend.Geometry.Shapes;
 using RevitLookup.Backend.Inspection;
-using RevitLookup.Backend.Inspection.Elements;
 using RevitLookup.Backend.Inspection.Members;
 using RevitLookup.Backend.Inspection.Objects;
 using RevitLookup.Backend.Inspection.Previews;
@@ -37,7 +36,7 @@ namespace RevitLookup.Backend.Tests.Inspection.Model;
 /// <summary>
 ///     Represents a model whose elements are objects of .NET.
 /// </summary>
-internal sealed class FakeRevitModel : IRevitDocuments<SampleDocument>, IRevitObjects<SampleDocument>, IRevitParameters, IRevitValues, IRevitArguments<SampleDocument>, IRevitPreviews<SampleDocument>, IRevitTransactions<SampleDocument>
+internal sealed class FakeRevitModel : IRevitDocuments<SampleDocument>, IRevitObjects<SampleDocument>, IRevitValues, IRevitArguments<SampleDocument>, IRevitPreviews<SampleDocument>, IRevitTransactions<SampleDocument>
 {
     private readonly FakeRevitUnits _units = new();
     private readonly List<SampleDocument> _documents = [];
@@ -221,49 +220,6 @@ internal sealed class FakeRevitModel : IRevitDocuments<SampleDocument>, IRevitOb
     }
 
     /// <inheritdoc />
-    public IReadOnlyList<object> GetParameters(object value)
-    {
-        return FindParameters(value);
-    }
-
-    /// <inheritdoc />
-    public object? FindParameter(object value, string key)
-    {
-        var parameters = FindParameters(value);
-
-        return parameters.Find(parameter => parameter.BuiltInParameter == key || parameter.Guid?.ToString() == key) ?? parameters.Find(parameter => parameter.Name == key);
-    }
-
-    /// <inheritdoc />
-    public InspectedMember DescribeParameter(object parameter, object owner)
-    {
-        var sampleParameter = (SampleParameter)parameter;
-
-        return new InspectedMember
-        {
-            Kind = MemberKind.Parameter,
-            Name = sampleParameter.Name,
-            Group = sampleParameter.Group,
-            BuiltInParameter = sampleParameter.BuiltInParameter,
-            Guid = sampleParameter.Guid,
-            DeclaringType = (owner is SampleParameterSet parameters ? parameters.Element : owner).GetType().ToString(),
-            ReturnType = "System.Object",
-            CanWrite = sampleParameter.Text is not null,
-            State = MemberState.Pending
-        };
-    }
-
-    /// <inheritdoc />
-    /// <remarks>A parameter with a <see cref="SampleLength" /> has a unit.</remarks>
-    public object ReadParameter(object parameter, UnitSystem unitSystem)
-    {
-        var sampleParameter = (SampleParameter)parameter;
-        var value = sampleParameter.Text ?? sampleParameter.Read.Invoke();
-
-        return value is SampleLength length ? ConvertLength(length.Feet, unitSystem) : value;
-    }
-
-    /// <inheritdoc />
     public bool IsValid(object value)
     {
         return value is not (SampleLayer { IsValid: false } or SampleEventArgs { IsValid: false } or SampleDocument { IsOpen: false });
@@ -384,7 +340,7 @@ internal sealed class FakeRevitModel : IRevitDocuments<SampleDocument>, IRevitOb
     {
         TransactionNames.Add(name);
         var elements = document.Elements.ToArray();
-        var texts = elements.SelectMany(static element => element.Value.OrderedParameters).Select(static parameter => (Parameter: parameter, parameter.Text)).ToArray();
+        var values = elements.SelectMany(static element => element.Value.Parameters).Select(static parameter => (Parameter: parameter, parameter.Value)).ToArray();
         var isCommitted = false;
 
         try
@@ -401,24 +357,9 @@ internal sealed class FakeRevitModel : IRevitDocuments<SampleDocument>, IRevitOb
             {
                 document.Elements.Clear();
                 Array.ForEach(elements, element => document.Elements.Add(element.Key, element.Value));
-                Array.ForEach(texts, static text => text.Parameter.Text = text.Text);
+                Array.ForEach(values, static value => value.Parameter.Value = value.Value);
             }
         }
-    }
-
-    /// <inheritdoc />
-    /// <remarks>A parameter accepts each text except an empty one. Revit states no reason for a text of spaces.</remarks>
-    public bool TryWriteParameter(object parameter, string text, out string? reason)
-    {
-        reason = text.Length == 0 ? "The value is missing." : null;
-        var isValid = text.Trim().Length > 0;
-
-        if (isValid)
-        {
-            ((SampleParameter)parameter).Text = text;
-        }
-
-        return isValid;
     }
 
     private bool Run(SampleDocument document, Func<bool> call)
@@ -434,16 +375,6 @@ internal sealed class FakeRevitModel : IRevitDocuments<SampleDocument>, IRevitOb
         }
 
         return isCommitted;
-    }
-
-    private static List<SampleParameter> FindParameters(object value)
-    {
-        return value switch
-        {
-            SampleElement element => element.OrderedParameters,
-            SampleParameterSet parameters => parameters.Element.OrderedParameters,
-            _ => []
-        };
     }
 
     private static string? GetLinkPath(SampleDocument? document)

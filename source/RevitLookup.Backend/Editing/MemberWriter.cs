@@ -32,7 +32,7 @@ namespace RevitLookup.Backend.Editing;
 /// <param name="parameters">The parameters of the elements.</param>
 /// <param name="argumentParser">The parser of the new values.</param>
 /// <remarks>Only the Revit thread runs the steps.</remarks>
-internal sealed class MemberWriter<TDocument>(OpenObjects<TDocument> objects, IRevitObjects<TDocument> revitObjects, IRevitElements<TDocument> elements, IRevitParameters parameters, ArgumentParser<TDocument> argumentParser) where TDocument : class
+internal sealed class MemberWriter<TDocument>(OpenObjects<TDocument> objects, IRevitObjects<TDocument> revitObjects, IRevitElements<TDocument> elements, ElementParameters<TDocument> parameters, ArgumentParser<TDocument> argumentParser) where TDocument : class
 {
     /// <summary>
     ///     Finds the member of a change.
@@ -67,7 +67,7 @@ internal sealed class MemberWriter<TDocument>(OpenObjects<TDocument> objects, IR
     private MemberAssignment<TDocument> CreateParameterAssignment(InspectedSource<TDocument> owner, PathStep step, string key, string text)
     {
         var parameter = parameters.FindParameter(owner.Value, key) ?? throw CreateMissingException(step);
-        var declaration = parameters.DescribeParameter(parameter, owner.Value);
+        var declaration = parameters.Describe(parameter, owner.Value);
 
         if (!declaration.CanWrite)
         {
@@ -76,7 +76,7 @@ internal sealed class MemberWriter<TDocument>(OpenObjects<TDocument> objects, IR
 
         return new MemberAssignment<TDocument>(owner, declaration.Name, () =>
         {
-            if (!parameters.TryWriteParameter(parameter, text, out var reason))
+            if (!parameters.TryWrite(parameter, text, out var reason))
             {
                 throw RejectedChange.CreateException(reason ?? RejectedChange.DescribeInvalidValue(text, declaration.Name));
             }

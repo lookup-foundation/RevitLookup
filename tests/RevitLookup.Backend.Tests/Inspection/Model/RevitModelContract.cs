@@ -52,7 +52,7 @@ internal abstract class RevitModelContract<TDocument> where TDocument : class
     private IRevitDocuments<TDocument> Documents => Services.GetRequiredService<IRevitDocuments<TDocument>>();
     private IRevitObjects<TDocument> Objects => Services.GetRequiredService<IRevitObjects<TDocument>>();
     private IRevitElements<TDocument> Elements => Services.GetRequiredService<IRevitElements<TDocument>>();
-    private IRevitParameters Parameters => Services.GetRequiredService<IRevitParameters>();
+    private ElementParameters<TDocument> Parameters => Services.GetRequiredService<ElementParameters<TDocument>>();
     private IRevitArguments<TDocument> Arguments => Services.GetRequiredService<IRevitArguments<TDocument>>();
     private IRevitTransactions<TDocument> Transactions => Services.GetRequiredService<IRevitTransactions<TDocument>>();
     private object Element => Elements.FindElement(Document, ElementIds.First)!;
@@ -151,9 +151,9 @@ internal abstract class RevitModelContract<TDocument> where TDocument : class
         // Act
         var (parameters, foundParameters) = Run(() =>
         {
-            var declarations = Parameters.GetParameters(Element).Select(parameter => Parameters.DescribeParameter(parameter, Element)).ToArray();
+            var declarations = Parameters.GetParameters(Element).Select(parameter => Parameters.Describe(parameter, Element)).ToArray();
 
-            return (declarations, declarations.Select(declaration => Parameters.DescribeParameter(Parameters.FindParameter(Element, declaration.BuiltInParameter ?? declaration.Guid?.ToString() ?? declaration.Name)!, Element)).ToArray());
+            return (declarations, declarations.Select(declaration => Parameters.Describe(Parameters.FindParameter(Element, declaration.BuiltInParameter ?? declaration.Guid?.ToString() ?? declaration.Name)!, Element)).ToArray());
         });
 
         // Assert
@@ -187,7 +187,7 @@ internal abstract class RevitModelContract<TDocument> where TDocument : class
         var previousText = Run(ReadMark);
 
         // Act
-        var warnings = Run(() => Transactions.RunInTransaction(Document, "Edit", () => Parameters.TryWriteParameter(Parameters.FindParameter(Element, "Mark")!, "W-12", out _) && isCommitted));
+        var warnings = Run(() => Transactions.RunInTransaction(Document, "Edit", () => Parameters.TryWrite(Parameters.FindParameter(Element, "Mark")!, "W-12", out _) && isCommitted));
 
         // Assert
         await Assert.That(warnings).IsEmpty();
@@ -263,7 +263,7 @@ internal abstract class RevitModelContract<TDocument> where TDocument : class
 
     private string ReadMark()
     {
-        return Parameters.ReadParameter(Parameters.FindParameter(Element, "Mark")!, UnitSystem.Metric) switch
+        return Parameters.Read(Parameters.FindParameter(Element, "Mark")!, UnitSystem.Metric) switch
         {
             InspectedValue value => value.Text,
             var text => $"{text}"

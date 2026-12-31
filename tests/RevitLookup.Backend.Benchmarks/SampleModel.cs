@@ -20,7 +20,6 @@ using RevitLookup.Backend.Editing;
 using RevitLookup.Backend.Geometry.Shapes;
 using RevitLookup.Backend.Inspection;
 using RevitLookup.Backend.Inspection.Actions;
-using RevitLookup.Backend.Inspection.Elements;
 using RevitLookup.Backend.Inspection.Members;
 using RevitLookup.Backend.Inspection.Objects;
 using RevitLookup.Backend.Inspection.Previews;
@@ -111,7 +110,7 @@ internal sealed class ImmediateRevitThread : IRevitThread
 ///     Represents a model with one document.
 /// </summary>
 /// <param name="activeDocument">The active document.</param>
-internal sealed class SampleModel(SampleDocument activeDocument) : IRevitDocuments<SampleDocument>, IRevitObjects<SampleDocument>, IRevitParameters, IRevitValues, IRevitUnits<SampleDocument>, IRevitArguments<SampleDocument>, IRevitPreviews<SampleDocument>, IRevitActions<SampleDocument>, IRevitTransactions<SampleDocument>
+internal sealed class SampleModel(SampleDocument activeDocument) : IRevitDocuments<SampleDocument>, IRevitObjects<SampleDocument>, IRevitValues, IRevitUnits<SampleDocument>, IRevitArguments<SampleDocument>, IRevitPreviews<SampleDocument>, IRevitActions<SampleDocument>, IRevitTransactions<SampleDocument>
 {
     private readonly SampleObject _object = new();
 
@@ -192,30 +191,6 @@ internal sealed class SampleModel(SampleDocument activeDocument) : IRevitDocumen
     public string? GetIdentity(object value, SampleDocument? document)
     {
         return GetPathStart(value);
-    }
-
-    /// <inheritdoc />
-    public IReadOnlyList<object> GetParameters(object value)
-    {
-        return [];
-    }
-
-    /// <inheritdoc />
-    public object? FindParameter(object value, string key)
-    {
-        return null;
-    }
-
-    /// <inheritdoc />
-    public InspectedMember DescribeParameter(object parameter, object owner)
-    {
-        throw new NotSupportedException();
-    }
-
-    /// <inheritdoc />
-    public object ReadParameter(object parameter, UnitSystem unitSystem)
-    {
-        throw new NotSupportedException();
     }
 
     /// <inheritdoc />
@@ -311,7 +286,7 @@ internal sealed class SampleModel(SampleDocument activeDocument) : IRevitDocumen
     /// <inheritdoc />
     public QuantityFormat GetFormat(object specification, SampleDocument? document, UnitSystem unitSystem)
     {
-        throw new NotSupportedException();
+        return new QuantityFormat("mm", Accuracy: 1, HasUnit: true, static value => value * 304.8, Format: null);
     }
 
     /// <inheritdoc />
@@ -350,11 +325,5 @@ internal sealed class SampleModel(SampleDocument activeDocument) : IRevitDocumen
         call.Invoke();
 
         return [];
-    }
-
-    /// <inheritdoc />
-    public bool TryWriteParameter(object parameter, string text, out string? reason)
-    {
-        throw new NotSupportedException();
     }
 }

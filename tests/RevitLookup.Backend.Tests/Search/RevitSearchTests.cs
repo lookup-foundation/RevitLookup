@@ -13,7 +13,6 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using Microsoft.Extensions.DependencyInjection;
-using RevitLookup.Backend.Inspection.Elements;
 using RevitLookup.Backend.Tests.Inspection;
 using RevitLookup.Backend.Tests.Inspection.Model;
 using RevitLookup.Backend.Tests.Tree;
@@ -27,15 +26,19 @@ namespace RevitLookup.Backend.Tests.Search;
 
 internal sealed class RevitSearchTests : IDisposable
 {
+    private const string CommentsGuid = "8d6b4f0a-3c52-4e1b-9a77-2f5e6c1d0b94";
+
     private readonly InspectionClient _client = new();
 
     [Before(Test)]
     public void AddElements()
     {
         SampleBuilding.AddTo(_client.Document);
-        _client.Document.Elements[201].Parameters.Add("Length", new ProjectValue("6000 mm") { Number = 6000.0000000001, Accuracy = 1 });
-        _client.Document.Elements[202].Parameters.Add("Length", new ProjectValue("4500 mm") { Number = 4500, Accuracy = 1 });
-        _client.Document.Elements[203].Parameters.Add("Comments", new ProjectValue("Load-bearing"));
+        _client.Document.Elements[201].Parameters.Add(new SampleParameter("Length", new SampleLength(6000 / FakeRevitUnits.MillimetersInFoot)) { BuiltInParameter = "CURVE_ELEM_LENGTH" });
+        _client.Document.Elements[202].Parameters.Add(new SampleParameter("Length", new SampleLength(4500 / FakeRevitUnits.MillimetersInFoot)) { BuiltInParameter = "CURVE_ELEM_LENGTH" });
+        _client.Document.Elements[203].Parameters.Add(new SampleParameter("Comments", "Load-bearing") { Guid = Guid.Parse(CommentsGuid) });
+        _client.Document.Elements[204].Parameters.Add(new SampleParameter("Location Line", 0) { ValueText = "Wall Centerline" });
+        _client.Document.Elements[204].Parameters.Add(new SampleParameter("Story Count", 3));
     }
 
     [After(Test)]
@@ -91,8 +94,12 @@ internal sealed class RevitSearchTests : IDisposable
     [Test]
     [Arguments("Length > 5000", "201")]
     [Arguments("Length = 6000", "201")]
+    [Arguments("Length = 6000.4", "201")]
+    [Arguments("Length = 6001", "")]
     [Arguments("Length <= 4500", "202")]
     [Arguments("Comments = load-bearing", "203")]
+    [Arguments("Location Line = wall centerline", "204")]
+    [Arguments("Story Count >= 3", "204")]
     [Arguments("Length = long", "")]
     [Arguments("Height > 0", "")]
     public async Task Find_Condition_ComparesValueInProjectUnits(string condition, string expectedElements, CancellationToken cancellationToken)
@@ -106,6 +113,10 @@ internal sealed class RevitSearchTests : IDisposable
 
     [Test]
     [Arguments("Length", null, "202,201")]
+    [Arguments("length", null, "202,201")]
+    [Arguments("CURVE_ELEM_LENGTH", null, "202,201")]
+    [Arguments("curve_elem_length", null, "202,201")]
+    [Arguments(CommentsGuid, null, "203")]
     [Arguments("Length", "Length > 5000", "201")]
     [Arguments("Height", null, "")]
     public async Task Find_Parameter_ReturnsElementsThatHaveIt(string parameter, string? condition, string expectedElements, CancellationToken cancellationToken)

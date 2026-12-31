@@ -54,7 +54,7 @@ internal static class SampleRevitRegistration
             services.AddSingleton(DescriptorMap.Combine(SystemDescriptors.Default, new DescriptorMapBuilder().Add<SampleObject>(static _ => new SampleObjectDescriptor()).Build()));
             services.AddSingleton<IRevitDocuments<SampleDocument>>(model);
             services.AddSingleton<IRevitObjects<SampleDocument>>(model);
-            services.AddSingleton<IRevitParameters>(model);
+            services.AddSingleton<IRevitParameters, SampleParameters>();
             services.AddSingleton<IRevitValues>(model);
             services.AddSingleton<IRevitUnits<SampleDocument>>(model);
             services.AddSingleton<IRevitArguments<SampleDocument>>(model);
@@ -62,7 +62,7 @@ internal static class SampleRevitRegistration
             services.AddSingleton<IRevitActions<SampleDocument>>(model);
             services.AddSingleton<IRevitTransactions<SampleDocument>>(model);
             services.AddSingleton<IRevitElements<SampleDocument>, SampleElements>();
-            services.AddSingleton<IRevitEntryPoints, SampleEntryPoints>();
+            services.AddSingleton<IRevitRegistries, SampleRegistries>();
             services.AddSingleton<IRevitSelection<SampleDocument>, SampleSelection>();
 
             return services;

@@ -16,7 +16,6 @@ using RevitLookup.Backend.Tests.Inspection;
 using RevitLookup.Backend.Tests.Inspection.Model;
 using RevitLookup.Contracts.Editing;
 using RevitLookup.Contracts.Errors;
-using RevitLookup.Contracts.Inspection.Values;
 
 namespace RevitLookup.Backend.Tests.Editing;
 
@@ -78,8 +77,45 @@ internal sealed class RevitEditingTests : IDisposable
     }
 
     [Test]
-    [Arguments(Comments, "", "The value is missing.")]
-    [Arguments(Comments, " ", "\" \" is not a valid value of \"Comments\".")]
+    [Arguments(0, true, "Ja", 1)]
+    [Arguments(0, true, "Yes", 1)]
+    [Arguments(1, true, "Nein", 0)]
+    [Arguments(1, true, "0", 0)]
+    [Arguments(1, false, "3", 3)]
+    [Arguments(0.7, false, "0.25", 0.25)]
+    public async Task Write_NumberWithoutUnit_StoresItsValue(object value, bool isYesNo, string text, object expectedValue, CancellationToken cancellationToken)
+    {
+        // Arrange
+        var parameter = new SampleParameter("Value", value) { IsYesNo = isYesNo };
+        _walls[0].Parameters.Add(parameter);
+        var objectIds = await OpenAsync(cancellationToken, "1");
+
+        // Act
+        await WriteAsync([(objectIds[0], "Parameters[\"Value\"]", text)], cancellationToken);
+
+        // Assert
+        await Assert.That(parameter.Value).IsEqualTo(expectedValue);
+    }
+
+    [Test]
+    public async Task Write_LengthAndElement_ConvertsTheirTexts(CancellationToken cancellationToken)
+    {
+        // Arrange
+        var level = new SampleParameter("Base Constraint", _walls[1]);
+        _walls[0].Parameters.Add(level);
+        var objectIds = await OpenAsync(cancellationToken, "1");
+
+        // Act
+        var result = await WriteAsync([(objectIds[0], "Parameters[\"Base Offset\"]", "609.6"), (objectIds[0], "Parameters[\"Base Constraint\"]", "3")], cancellationToken);
+
+        // Assert
+        await Assert.That(result.Objects.Single().Members[0].Value!.Text).IsEqualTo("609.6 mm");
+        await Assert.That(level.Value).IsSameReferenceAs(_walls[2]);
+    }
+
+    [Test]
+    [Arguments("Parameters[\"Base Offset\"]", "", "The value is missing.")]
+    [Arguments("Parameters[\"Base Offset\"]", "high", "\"high\" is not a valid value of \"Base Offset\".")]
     [Arguments("Parameters[\"Length\"]", "10", "\"Length\" is read-only.")]
     [Arguments("ConstructionDay", "Someday", "\"Someday\" is not a valid value of \"ConstructionDay\".")]
     [Arguments("Height", "3,28", "\"3,28\" is not a valid value of \"Height\".")]
@@ -97,7 +133,7 @@ internal sealed class RevitEditingTests : IDisposable
         using (Assert.Multiple())
         {
             await Assert.That(((RevitRejectedError)error).Messages).IsEquivalentTo([expectedMessage]);
-            await Assert.That(_walls[0].OrderedParameters[0].Text).IsEqualTo("Wall 1");
+            await Assert.That(_walls[0].Parameters[0].Value).IsEqualTo("Wall 1");
             await Assert.That(_client.Model.Transactions).DoesNotContain((_client.Document, true));
         }
     }
@@ -114,7 +150,7 @@ internal sealed class RevitEditingTests : IDisposable
 
         // Assert
         await Assert.That(((RevitRejectedError)error).Messages).IsEquivalentTo(["The wall belongs to another person."]);
-        await Assert.That(_walls.Select(static wall => wall.OrderedParameters[0].Text)).DoesNotContain("Checked");
+        await Assert.That(_walls.Select(static wall => wall.Parameters[0].Value)).DoesNotContain("Checked");
     }
 
     [Test]
@@ -161,7 +197,7 @@ internal sealed class RevitEditingTests : IDisposable
 
         // Assert
         await Assert.That(error).IsTypeOf<ObjectDeletedError>();
-        await Assert.That(_walls[0].OrderedParameters[0].Text).IsEqualTo("Wall 1");
+        await Assert.That(_walls[0].Parameters[0].Value).IsEqualTo("Wall 1");
     }
 
     [Test]
@@ -245,8 +281,9 @@ internal sealed class RevitEditingTests : IDisposable
     private static SampleWall CreateWall(int number)
     {
         var wall = new SampleWall { Id = number, Name = $"Wall {number}" };
-        wall.OrderedParameters.Add(new SampleParameter("Comments", static () => string.Empty) { Text = $"Wall {number}", BuiltInParameter = "ALL_MODEL_INSTANCE_COMMENTS" });
-        wall.OrderedParameters.Add(new SampleParameter("Length", static () => new SampleLength(10)) { BuiltInParameter = "CURVE_ELEM_LENGTH" });
+        wall.Parameters.Add(new SampleParameter("Comments", $"Wall {number}") { BuiltInParameter = "ALL_MODEL_INSTANCE_COMMENTS" });
+        wall.Parameters.Add(new SampleParameter("Length", new SampleLength(10)) { BuiltInParameter = "CURVE_ELEM_LENGTH", IsReadOnly = true });
+        wall.Parameters.Add(new SampleParameter("Base Offset", new SampleLength(1)));
 
         return wall;
     }
