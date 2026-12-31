@@ -176,6 +176,28 @@ internal sealed class TestTable : IDisposable
     }
 
     /// <summary>
+    ///     Advances the clock in short steps and determines whether the background process ends.
+    /// </summary>
+    /// <param name="duration">The time to advance.</param>
+    /// <returns><see langword="true" /> if the background process ends; otherwise, <see langword="false" />.</returns>
+    public bool EndsWithin(TimeSpan duration)
+    {
+        const int stepCount = 100;
+
+        for (var index = 0; index < stepCount; index++)
+        {
+            TimeProvider.Advance(duration / stepCount);
+
+            if (_thread.Join(TimeSpan.FromMilliseconds(1)))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>
     ///     Stops the background process and waits for its end.
     /// </summary>
     public void Stop()

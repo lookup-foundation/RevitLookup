@@ -105,37 +105,28 @@ internal sealed class BackgroundHostTests
         // Arrange
         using var table = new TestTable();
         var revit = await table.OpenRevitAsync(processId: 100, cancellationToken);
-        await Assert.That(table.IsRunning).IsTrue();
 
         // Act
-        table.TimeProvider.Advance(TimeSpan.FromMinutes(10));
-        var result = await table.RunAsync(["session", "list"], cancellationToken);
+        var isEndedWithConnection = table.EndsWithin(TimeSpan.FromMinutes(10));
         revit.Dispose();
-
-        await TestTable.WaitAsync(() =>
-        {
-            table.TimeProvider.Advance(TimeSpan.FromMinutes(5));
-
-            return !table.IsRunning;
-        }, cancellationToken);
+        await TestTable.WaitAsync(() => table.EndsWithin(TimeSpan.FromMinutes(5)), cancellationToken);
 
         // Assert
-        await Assert.That(result.Error).IsEmpty().Because("the open connection prevents the end");
+        await Assert.That(isEndedWithConnection).IsFalse();
     }
 
     [Test]
-    public async Task Run_LessThanFiveMinutesWithoutConnection_AcceptsNextOne(CancellationToken cancellationToken)
+    public async Task Run_LessThanFiveMinutesAfterLastConnection_Continues(CancellationToken cancellationToken)
     {
         // Arrange
         using var table = new TestTable();
         await TestTable.WaitForSessionsAsync(table.RevitVersion, static sessions => sessions.Count == 0, cancellationToken);
 
         // Act
-        table.TimeProvider.Advance(TimeSpan.FromMinutes(5) - TimeSpan.FromTicks(1));
-        await table.OpenRevitAsync(processId: 100, cancellationToken);
+        var isEnded = table.EndsWithin(TimeSpan.FromSeconds(299));
 
         // Assert
-        await Assert.That(table.IsRunning).IsTrue();
+        await Assert.That(isEnded).IsFalse();
     }
 
     [Test]

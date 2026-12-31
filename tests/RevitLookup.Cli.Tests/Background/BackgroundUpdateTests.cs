@@ -75,8 +75,7 @@ internal sealed class BackgroundUpdateTests : ISignatureVerifier, IRevitProcesse
         firstRevit.Dispose();
         secondRevit.Dispose();
         await TestTable.WaitForSessionsAsync(table.RevitVersion, static sessions => sessions.Count == 0, cancellationToken);
-        table.TimeProvider.Advance(TimeSpan.FromMinutes(10));
-        var isRunningDuringWait = table.IsRunning;
+        var isEndedDuringWait = table.EndsWithin(TimeSpan.FromMinutes(10));
         var startCountDuringWait = _startCount;
         _exit.SetResult();
         await TestTable.WaitAsync(() => !table.IsRunning, cancellationToken);
@@ -85,7 +84,7 @@ internal sealed class BackgroundUpdateTests : ISignatureVerifier, IRevitProcesse
         using (Assert.Multiple())
         {
             await Assert.That(secondState.Release!.Version).IsEqualTo("1.1.0");
-            await Assert.That(isRunningDuringWait).IsTrue().Because("the background process waits for the end of Revit without a window");
+            await Assert.That(isEndedDuringWait).IsFalse().Because("the background process waits for the end of Revit without a window");
             await Assert.That(startCountDuringWait).IsEqualTo(0);
             await Assert.That(_startCount).IsEqualTo(1);
         }
