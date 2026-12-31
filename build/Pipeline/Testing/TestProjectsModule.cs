@@ -15,12 +15,7 @@ public sealed class TestProjectsModule : Module
     /// <summary>
     ///     The longest time of the test run of all test projects, in the format of the <c>--timeout</c> option of <c>dotnet test</c>.
     /// </summary>
-    /// <remarks>
-    ///     The slowest measured run on a runner of the workflow needs 17 minutes, and the limit is twice this time.
-    ///     The limit of one test of the window is seven minutes.
-    ///     If a test never ends, the run reports its name before the run stops.
-    /// </remarks>
-    private const string TestRunTimeout = "34m";
+    private const string TestRunTimeout = "31m";
 
     /// <inheritdoc />
     protected override async Task ExecuteAsync(IModuleContext context, CancellationToken cancellationToken)
