@@ -13,7 +13,9 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using System.Threading.Channels;
+using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using RevitLookup.Contracts.Events;
 using RevitLookup.Desktop.Inspector;
@@ -30,7 +32,8 @@ namespace RevitLookup.Desktop.Events;
 ///     <para>All windows show the same events, because Revit has one subscription for each connection.</para>
 ///     <para>The user interface thread calls the methods and receives the events.</para>
 /// </remarks>
-internal sealed partial class EventRecorder : ObservableObject
+[ObservableObject]
+internal sealed partial class EventRecorder : BackgroundService
 {
     /// <summary>
     ///     The largest number of the rows.
@@ -54,7 +57,6 @@ internal sealed partial class EventRecorder : ObservableObject
     private readonly TimeProvider _timeProvider;
 
     private CancellationToken _cancellationToken;
-    private HashSet<string> _excludedEvents;
     private bool _isSubscribed = true;
     private bool _isSubscribing;
     private Task<IReadOnlyList<EventName>>? _names;
@@ -80,7 +82,6 @@ internal sealed partial class EventRecorder : ObservableObject
         _settings = settings;
         _timeProvider = timeProvider;
         _logger = logger;
-        _excludedEvents = [.. settings.Current.ExcludedEvents];
     }
 
     /// <summary>
@@ -106,31 +107,28 @@ internal sealed partial class EventRecorder : ObservableObject
     [ObservableProperty]
     public partial string? ErrorMessage { get; private set; }
 
-    /// <summary>
-    ///     Receives the events until the connection closes.
-    /// </summary>
-    /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
-    /// <returns>A task that represents the asynchronous operation.</returns>
-    /// <remarks>The session reports the changes of the model during the whole operation.</remarks>
-    public async Task RunAsync(CancellationToken cancellationToken)
+    private HashSet<string> ExcludedEvents
     {
-        _cancellationToken = cancellationToken;
+        get => field ??= [.. _settings.Current.ExcludedEvents];
+        set;
+    }
+
+    /// <inheritdoc />
+    public override Task StartAsync(CancellationToken cancellationToken)
+    {
         _events.Raised += OnEventsRaised;
         _settings.Changed += OnSettingsChanged;
-        Subscribe();
 
-        try
-        {
-            while (await _receivedEvents.Reader.WaitToReadAsync(cancellationToken))
-            {
-                await AddAsync(ReadReceivedEvents());
+        return base.StartAsync(cancellationToken);
+    }
 
-                await Task.Delay(UpdateInterval, _timeProvider, cancellationToken);
-            }
-        }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-        {
-        }
+    /// <inheritdoc />
+    public override async Task StopAsync(CancellationToken cancellationToken)
+    {
+        await base.StopAsync(cancellationToken);
+
+        _events.Raised -= OnEventsRaised;
+        _settings.Changed -= OnSettingsChanged;
     }
 
     /// <summary>
@@ -161,7 +159,7 @@ internal sealed partial class EventRecorder : ObservableObject
     /// <returns><see langword="true" /> if the event is selected; otherwise, <see langword="false" />.</returns>
     public bool IsSelected(EventRow row)
     {
-        return !_excludedEvents.Contains(row.Event.Name);
+        return !ExcludedEvents.Contains(row.Event.Name);
     }
 
     /// <summary>
@@ -173,6 +171,13 @@ internal sealed partial class EventRecorder : ObservableObject
         RowsChanged?.Invoke(this, EventArgs.Empty);
     }
 
+    /// <inheritdoc />
+    /// <remarks>The session reports the changes of the model during the whole operation.</remarks>
+    protected override Task ExecuteAsync(CancellationToken stoppingToken)
+    {
+        return Dispatcher.UIThread.InvokeAsync(() => ReceiveAsync(stoppingToken));
+    }
+
     partial void OnIsRecordingChanged(bool value)
     {
         if (value)
@@ -181,6 +186,19 @@ internal sealed partial class EventRecorder : ObservableObject
         }
 
         Subscribe();
+    }
+
+    private async Task ReceiveAsync(CancellationToken cancellationToken)
+    {
+        _cancellationToken = cancellationToken;
+        Subscribe();
+
+        while (await _receivedEvents.Reader.WaitToReadAsync(cancellationToken))
+        {
+            await AddAsync(ReadReceivedEvents());
+
+            await Task.Delay(UpdateInterval, _timeProvider, cancellationToken);
+        }
     }
 
     private async Task<IReadOnlyList<EventName>> ReadNamesAsync()
@@ -209,7 +227,7 @@ internal sealed partial class EventRecorder : ObservableObject
             while (!_isSubscribed)
             {
                 _isSubscribed = true;
-                var names = IsRecording ? (await GetNamesAsync()).Select(name => name.FullName).Where(name => !_excludedEvents.Contains(name)) : [];
+                var names = IsRecording ? (await GetNamesAsync()).Select(name => name.FullName).Where(name => !ExcludedEvents.Contains(name)) : [];
                 var request = new SubscribeRequest { Names = [.. names.Union([DocumentChangedEvent])] };
 
                 await _requests.SendAsync(token => _events.SubscribeAsync(request, token), _cancellationToken);
@@ -248,7 +266,7 @@ internal sealed partial class EventRecorder : ObservableObject
 
         foreach (var revitEvent in events)
         {
-            if (!IsRecording || _excludedEvents.Contains(revitEvent.Name))
+            if (!IsRecording || ExcludedEvents.Contains(revitEvent.Name))
             {
                 unusedIds.Add(revitEvent.ObjectId);
             }
@@ -327,7 +345,7 @@ internal sealed partial class EventRecorder : ObservableObject
 
     private void OnSettingsChanged(object? sender, EventArgs eventArgs)
     {
-        _excludedEvents = [.. _settings.Current.ExcludedEvents];
+        ExcludedEvents = [.. _settings.Current.ExcludedEvents];
         RowsChanged?.Invoke(this, EventArgs.Empty);
 
         if (IsRecording)

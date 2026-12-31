@@ -136,10 +136,19 @@ internal sealed partial class EmulatedWindow : IDisposable
     private async Task RunWindowsAsync(IServiceProvider services)
     {
         var cancellationToken = services.GetRequiredService<IHostApplicationLifetime>().ApplicationStopping;
+        BackgroundService[] windowServices = [services.GetRequiredService<EventRecorder>(), services.GetRequiredService<UpdateMonitor>(), services.GetRequiredService<WindowService>()];
 
         try
         {
-            await Task.WhenAll(services.GetRequiredService<EventRecorder>().RunAsync(cancellationToken), services.GetRequiredService<UpdateMonitor>().RunAsync(cancellationToken), services.GetRequiredService<WindowService>().RunAsync(cancellationToken));
+            foreach (var windowService in windowServices)
+            {
+                await windowService.StartAsync(cancellationToken);
+            }
+
+            await Task.WhenAll(windowServices.Select(static windowService => windowService.ExecuteTask!));
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
         }
         catch (Exception exception)
         {

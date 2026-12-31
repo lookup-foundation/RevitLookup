@@ -30,14 +30,14 @@ namespace RevitLookup.Desktop.Settings;
 /// <param name="typeInfo">The JSON contract of the settings.</param>
 /// <param name="productFolder">The folder of the product.</param>
 /// <param name="session">The session with the version of Revit.</param>
+/// <param name="synchronizationContext">The user interface thread, which receives the changes of another process.</param>
 /// <param name="logger">The logger of the failures.</param>
 /// <remarks>
 ///     The user interface thread reads and changes the settings.
 ///     The add-in and the windows of several Revit processes use the same file. The settings follow the changes of another process, and a write preserves them together with the fields of a later version.
 /// </remarks>
-internal sealed partial class SettingsFile<TSettings>(string fileName, JsonTypeInfo<TSettings> typeInfo, IOptions<ProductFolderOptions> productFolder, RevitSession session, ILogger<SettingsFile<TSettings>> logger) : IDisposable where TSettings : class, new()
+internal sealed partial class SettingsFile<TSettings>(string fileName, JsonTypeInfo<TSettings> typeInfo, IOptions<ProductFolderOptions> productFolder, RevitSession session, SynchronizationContext synchronizationContext, ILogger<SettingsFile<TSettings>> logger) : IDisposable where TSettings : class, new()
 {
-    private readonly SynchronizationContext _synchronizationContext = SynchronizationContext.Current ?? new SynchronizationContext();
     private readonly List<Func<TSettings, TSettings>> _unsavedChanges = [];
     private FileSystemWatcher? _watcher;
 
@@ -113,7 +113,7 @@ internal sealed partial class SettingsFile<TSettings>(string fileName, JsonTypeI
 
     private void OnWatcherFileChanged(object sender, FileSystemEventArgs eventArgs)
     {
-        _synchronizationContext.Post(_ => ReadChanges(), state: null);
+        synchronizationContext.Post(_ => ReadChanges(), state: null);
     }
 
     private void ReadChanges()

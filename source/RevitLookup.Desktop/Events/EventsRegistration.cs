@@ -37,6 +37,7 @@ internal static class EventsRegistration
         {
             services.AddSettingsFile("Events.json", SettingsJsonContext.Default.EventSettings);
             services.AddSingleton<EventRecorder>();
+            services.AddHostedService(static provider => provider.GetRequiredService<EventRecorder>());
 
             services.AddScoped<EventArgumentsReader>();
             services.AddScoped<EventReader>();

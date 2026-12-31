@@ -34,6 +34,7 @@ internal static class UpdatesRegistration
         public IServiceCollection AddUpdates()
         {
             services.AddSingleton<UpdateMonitor>();
+            services.AddHostedService(static provider => provider.GetRequiredService<UpdateMonitor>());
             services.AddScoped<UpdateViewModel>();
 
             return services;

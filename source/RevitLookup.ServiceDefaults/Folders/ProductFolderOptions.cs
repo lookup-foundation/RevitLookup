@@ -66,7 +66,7 @@ public sealed class ProductFolderOptions
     }
 
     /// <summary>
-    ///     Gets or initializes the path of the logs, which belong to this computer.
+    ///     Gets or initializes the path of the logs, which remain on this computer.
     /// </summary>
     /// <value>The default value contains the name of the folder, for example <c>%LocalAppData%\LookupFoundation\RevitLookup</c>.</value>
     public string LocalDataPath

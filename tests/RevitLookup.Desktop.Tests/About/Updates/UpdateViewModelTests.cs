@@ -61,7 +61,7 @@ internal sealed class UpdateViewModelTests : IDisposable
     public async Task State_Stage_HasTextsAndNextStep(UpdateState state, string title, string? description, string? actionText, CancellationToken cancellationToken)
     {
         // Arrange
-        await _monitor.RunAsync(cancellationToken);
+        await StartMonitorAsync(cancellationToken);
 
         // Act
         _updates.Report(state);
@@ -81,7 +81,7 @@ internal sealed class UpdateViewModelTests : IDisposable
     public async Task Description_Failure_NamesCauseAndNextStep(UpdateFailureCause cause, int? code, string description, CancellationToken cancellationToken)
     {
         // Arrange
-        await _monitor.RunAsync(cancellationToken);
+        await StartMonitorAsync(cancellationToken);
 
         // Act
         _updates.Report(new UpdateState { Stage = UpdateStage.Failed, Failure = new UpdateFailure { Step = UpdateStep.Check, Cause = cause, Code = code, CanRetry = true } });
@@ -99,7 +99,7 @@ internal sealed class UpdateViewModelTests : IDisposable
     public async Task LastCheck_Time_IsRelativeToToday(string checkedAt, string expectedText, CancellationToken cancellationToken)
     {
         // Arrange
-        await _monitor.RunAsync(cancellationToken);
+        await StartMonitorAsync(cancellationToken);
 
         // Act
         _updates.Report(new UpdateState { Stage = UpdateStage.Latest, CheckedAt = DateTimeOffset.Parse(checkedAt, CultureInfo.InvariantCulture) });
@@ -113,7 +113,7 @@ internal sealed class UpdateViewModelTests : IDisposable
     public async Task Link_StateWithoutCommand_ReturnsPageOrInstaller(CancellationToken cancellationToken)
     {
         // Arrange
-        await _monitor.RunAsync(cancellationToken);
+        await StartMonitorAsync(cancellationToken);
 
         // Act
         _updates.Report(new UpdateState { Stage = UpdateStage.Available, Releases = [Release with { DownloadUrl = null }] });
@@ -137,7 +137,7 @@ internal sealed class UpdateViewModelTests : IDisposable
     public async Task RunCommand_State_SendsNextStep(UpdateState state, string expectedCommand, CancellationToken cancellationToken)
     {
         // Arrange
-        await _monitor.RunAsync(cancellationToken);
+        await StartMonitorAsync(cancellationToken);
         _updates.Report(state);
         _timeProvider.Advance(InspectorViewModel.ReplacementDelay);
 
@@ -153,7 +153,7 @@ internal sealed class UpdateViewModelTests : IDisposable
     {
         // Arrange
         _updates.Report(new UpdateState { Stage = UpdateStage.Latest });
-        await _monitor.RunAsync(cancellationToken);
+        await StartMonitorAsync(cancellationToken);
         _timeProvider.Advance(InspectorViewModel.ReplacementDelay);
         _updates.IsDisconnected = true;
 
@@ -170,7 +170,7 @@ internal sealed class UpdateViewModelTests : IDisposable
     public async Task State_ShortCheck_PreservesPreviousState(CancellationToken cancellationToken)
     {
         // Arrange
-        await _monitor.RunAsync(cancellationToken);
+        await StartMonitorAsync(cancellationToken);
         _updates.Report(new UpdateState { Stage = UpdateStage.Latest });
         _timeProvider.Advance(InspectorViewModel.ReplacementDelay);
         var stages = RecordStages();
@@ -189,7 +189,7 @@ internal sealed class UpdateViewModelTests : IDisposable
     public async Task State_LongCheck_IsVisibleForReadableTime(CancellationToken cancellationToken)
     {
         // Arrange
-        await _monitor.RunAsync(cancellationToken);
+        await StartMonitorAsync(cancellationToken);
         _updates.Report(new UpdateState { Stage = UpdateStage.Latest });
         _timeProvider.Advance(InspectorViewModel.ReplacementDelay);
         var stages = RecordStages();
@@ -212,7 +212,7 @@ internal sealed class UpdateViewModelTests : IDisposable
     public async Task Description_LongCheck_IsTextOfPreviousState(CancellationToken cancellationToken)
     {
         // Arrange
-        await _monitor.RunAsync(cancellationToken);
+        await StartMonitorAsync(cancellationToken);
         _updates.Report(new UpdateState { Stage = UpdateStage.Failed, Failure = new UpdateFailure { Step = UpdateStep.Check, Cause = UpdateFailureCause.Connection, CanRetry = true } });
         _timeProvider.Advance(InspectorViewModel.ReplacementDelay);
         var descriptionBeforeCheck = _viewModel.Description;
@@ -234,7 +234,7 @@ internal sealed class UpdateViewModelTests : IDisposable
     public async Task Progress_Download_FollowsEachReport(CancellationToken cancellationToken)
     {
         // Arrange
-        await _monitor.RunAsync(cancellationToken);
+        await StartMonitorAsync(cancellationToken);
         _updates.Report(new UpdateState { Stage = UpdateStage.Downloading, Releases = [Release], DownloadedBytes = 0 });
         _timeProvider.Advance(InspectorViewModel.ReplacementDelay);
 
@@ -255,7 +255,7 @@ internal sealed class UpdateViewModelTests : IDisposable
     public async Task OfferedRelease_RepeatedCheck_RemainsUntilItsEnd(CancellationToken cancellationToken)
     {
         // Arrange
-        await _monitor.RunAsync(cancellationToken);
+        await StartMonitorAsync(cancellationToken);
         _updates.Report(new UpdateState { Stage = UpdateStage.Available, Releases = [Release] });
 
         // Act
@@ -318,6 +318,13 @@ internal sealed class UpdateViewModelTests : IDisposable
     public void Dispose()
     {
         _viewModel.Dispose();
+        _monitor.Dispose();
+    }
+
+    private async Task StartMonitorAsync(CancellationToken cancellationToken)
+    {
+        await _monitor.StartAsync(cancellationToken);
+        await _monitor.ExecuteTask!;
     }
 
     private static UpdateState CreateFailure(UpdateStep step)

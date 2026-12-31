@@ -15,11 +15,11 @@
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using Avalonia.Threading;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
-using RevitLookup.Desktop.About.Updates;
-using RevitLookup.Desktop.Events;
-using RevitLookup.Desktop.Windows;
+using RevitLookup.ServiceDefaults;
+using StreamJsonRpc;
 
 namespace RevitLookup.Desktop;
 
@@ -38,40 +38,49 @@ internal sealed partial class App : Avalonia.Application
     /// <inheritdoc />
     public override void OnFrameworkInitializationCompleted()
     {
-        if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
+        if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime { Args: [var pipeName] } desktop)
         {
-            var logger = DesktopHost.GetService<ILogger<App>>();
-            Dispatcher.UIThread.UnhandledException += (_, eventArgs) =>
-            {
-                LogUnhandledException(logger, eventArgs.Exception);
-                eventArgs.Handled = true;
-            };
-
-            var lifetime = DesktopHost.GetService<IHostApplicationLifetime>();
-            lifetime.ApplicationStopping.Register(() => Dispatcher.UIThread.Post(() => desktop.Shutdown()));
-
-            Dispatcher.UIThread.Post(() => _ = RunWindowsAsync(desktop, logger, lifetime.ApplicationStopping));
+            Dispatcher.UIThread.Post(() => _ = RunAsync(desktop, pipeName));
         }
 
         base.OnFrameworkInitializationCompleted();
     }
 
-    private static async Task RunWindowsAsync(IClassicDesktopStyleApplicationLifetime desktop, ILogger logger, CancellationToken cancellationToken)
+    private static async Task RunAsync(IClassicDesktopStyleApplicationLifetime desktop, string pipeName)
     {
+        var exitCode = 0;
+
         try
         {
-            await Task.WhenAll(DesktopHost.GetService<EventRecorder>().RunAsync(cancellationToken), DesktopHost.GetService<UpdateMonitor>().RunAsync(cancellationToken), DesktopHost.GetService<WindowService>().RunAsync(cancellationToken));
+            var host = DesktopHost.CreateBuilder(pipeName, BuildEnvironment.Name).Build();
+            desktop.Exit += (_, _) => host.Dispose();
+            LogUnhandledExceptions(host.Services.GetRequiredService<ILogger<App>>());
+
+            await host.StartAsync();
+            await host.WaitForShutdownAsync();
+        }
+        catch (Exception exception) when (exception is ConnectionLostException or OperationCanceledException)
+        {
+            // Revit closed during the start
         }
         catch (Exception exception)
         {
-            LogWindowsFailed(logger, exception);
-            desktop.Shutdown(exitCode: 1);
+            await Console.Error.WriteLineAsync(exception.ToString());
+            exitCode = 1;
         }
+
+        desktop.Shutdown(exitCode);
+    }
+
+    private static void LogUnhandledExceptions(ILogger logger)
+    {
+        Dispatcher.UIThread.UnhandledException += (_, eventArgs) =>
+        {
+            LogUnhandledException(logger, eventArgs.Exception);
+            eventArgs.Handled = true;
+        };
     }
 
     [LoggerMessage(LogLevel.Critical, "The user interface thread raised an unhandled exception")]
     private static partial void LogUnhandledException(ILogger logger, Exception exception);
-
-    [LoggerMessage(LogLevel.Critical, "The window could not be opened")]
-    private static partial void LogWindowsFailed(ILogger logger, Exception exception);
 }

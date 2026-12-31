@@ -15,6 +15,7 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 using RevitLookup.Desktop.About;
 using RevitLookup.Desktop.About.Updates;
 using RevitLookup.Desktop.Appearance;
@@ -29,7 +30,6 @@ using RevitLookup.Desktop.Sessions;
 using RevitLookup.Desktop.Settings;
 using RevitLookup.Desktop.Windows;
 using RevitLookup.Desktop.Windows.BottomPanel;
-using RevitLookup.ServiceDefaults;
 using RevitLookup.ServiceDefaults.Folders;
 using RevitLookup.ServiceDefaults.Logging;
 using RevitLookup.ServiceDefaults.Telemetry;
@@ -41,47 +41,15 @@ namespace RevitLookup.Desktop;
 /// </summary>
 internal static class DesktopHost
 {
-    private static IHost? _host;
-
-    /// <summary>
-    ///     Builds the host and connects it to the add-in.
-    /// </summary>
-    /// <param name="connect">The function that opens the stream to the add-in.</param>
-    public static void Start(Func<CancellationToken, Task<Stream>> connect)
-    {
-        _host = CreateBuilder(connect, BuildEnvironment.Name).Build();
-        _host.Start();
-    }
-
-    /// <summary>
-    ///     Stops the host and closes the connection.
-    /// </summary>
-    public static void Stop()
-    {
-        _host?.StopAsync()
-            .GetAwaiter()
-            .GetResult();
-
-        _host?.Dispose();
-    }
-
-    /// <summary>
-    ///     Finds a service of the started host.
-    /// </summary>
-    /// <typeparam name="TService">The type of the service.</typeparam>
-    /// <returns>The service.</returns>
-    public static TService GetService<TService>() where TService : class
-    {
-        return _host!.Services.GetRequiredService<TService>();
-    }
-
     /// <summary>
     ///     Creates the builder with the services of the window process.
     /// </summary>
-    /// <param name="connect">The function that opens the stream to the add-in.</param>
+    /// <param name="pipeName">The name of the pipe of the add-in.</param>
     /// <param name="environmentName">The name of the environment. The configuration of <c>Production</c> contains no environment variables.</param>
     /// <returns>The <see cref="HostApplicationBuilder" />.</returns>
-    public static HostApplicationBuilder CreateBuilder(Func<CancellationToken, Task<Stream>> connect, string environmentName)
+    /// <exception cref="InvalidOperationException">The thread has no synchronization context.</exception>
+    /// <remarks>The thread that calls the method is the user interface thread of the services.</remarks>
+    public static HostApplicationBuilder CreateBuilder(string pipeName, string environmentName)
     {
         var builder = new HostApplicationBuilder(new HostApplicationBuilderSettings
         {
@@ -99,7 +67,11 @@ internal static class DesktopHost
         builder.Services.AddProductFolder(builder.Configuration, environmentName);
         builder.AddFileLogging("Desktop");
 
-        builder.Services.AddSession(connect);
+        // The host reports the failure of a background service twice: as an error with the exception and as a critical message about the end of the process
+        builder.Logging.AddFilter("Microsoft.Extensions.Hosting.Internal.Host", static level => level is >= LogLevel.Information and < LogLevel.Critical);
+
+        builder.Services.AddSingleton(SynchronizationContext.Current ?? throw new InvalidOperationException("The services require the user interface thread."));
+        builder.Services.AddSession(pipeName);
         builder.Services.AddSettings();
         builder.Services.AddAppearance();
         builder.Services.AddWindows();

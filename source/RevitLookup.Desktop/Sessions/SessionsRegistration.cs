@@ -13,7 +13,10 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Options;
 using RevitLookup.Ipc.Connections;
+using RevitLookup.Ipc.Pipes;
 
 namespace RevitLookup.Desktop.Sessions;
 
@@ -31,15 +34,23 @@ internal static class SessionsRegistration
         /// <summary>
         ///     Adds the session, the connection that fills it, and the contracts of the add-in to the specified <see cref="IServiceCollection" />.
         /// </summary>
-        /// <param name="connect">The function that opens the stream to the add-in.</param>
+        /// <param name="pipeName">The name of the pipe of the add-in.</param>
         /// <returns>The <see cref="IServiceCollection" /> for chaining.</returns>
-        /// <remarks>The contracts resolve after the start of the host.</remarks>
-        public IServiceCollection AddSession(Func<CancellationToken, Task<Stream>> connect)
+        /// <remarks>The contracts resolve after the connection.</remarks>
+        public IServiceCollection AddSession(string pipeName)
         {
-            services.AddSingleton(connect);
+            services.AddOptions<AddinConnectionOptions>().Configure(options => options.PipeName = pipeName);
+            services.AddSingleton<IValidateOptions<AddinConnectionOptions>, AddinConnectionOptionsValidator>();
+            services.AddSingleton<Func<CancellationToken, Task<Stream>>>(static provider =>
+            {
+                var options = provider.GetRequiredService<IOptions<AddinConnectionOptions>>().Value;
+
+                return async cancellationToken => await PipeClient.ConnectAsync(options.PipeName, options.ConnectTimeout, cancellationToken);
+            });
+
             services.AddSingleton<RevitSession>();
             services.AddSingleton<AddinConnection>();
-            services.AddHostedService(provider => provider.GetRequiredService<AddinConnection>());
+            services.AddSingleton<IHostLifetime>(static provider => provider.GetRequiredService<AddinConnection>());
 
             services.AddContract(client => client.Tree);
             services.AddContract(client => client.Inspection);

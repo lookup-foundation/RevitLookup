@@ -193,7 +193,8 @@ internal sealed class ReleaseListTests
             var updates = new FakeUpdates();
             updates.Report(new UpdateState { Stage = UpdateStage.Latest, Releases = releases });
             var monitor = new UpdateMonitor(updates, NullLogger<UpdateMonitor>.Instance);
-            await monitor.RunAsync(cancellationToken);
+            await monitor.StartAsync(cancellationToken);
+            await monitor.ExecuteTask!;
 
             var list = new OpenList(updates, monitor);
             list.Window.Show();

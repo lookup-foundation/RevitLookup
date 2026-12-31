@@ -57,12 +57,17 @@ internal static class InspectorExtensions
         public ListBox RowList => window.FindVisible<RowListView>().Single().FindVisible<ListBox>().Single();
 
         /// <summary>
-        ///     Gets the rows on the screen, or an empty list before the first layout of the list.
+        ///     Gets the rows on the screen, or an empty list before the window shows them.
         /// </summary>
         public IReadOnlyList<InspectorRow> VisibleRows
         {
             get
             {
+                if (!window.FindVisible<RowListView>().Any())
+                {
+                    return [];
+                }
+
                 var panel = (VirtualizingStackPanel)window.RowList.ItemsPanelRoot!;
 
                 return panel.FirstRealizedIndex < 0 ? [] : window.Inspector.CurrentStep!.Rows.Take(panel.FirstRealizedIndex..(panel.LastRealizedIndex + 1)).ToArray();

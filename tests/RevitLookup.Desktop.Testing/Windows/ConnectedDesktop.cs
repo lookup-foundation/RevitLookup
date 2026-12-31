@@ -28,8 +28,6 @@ using RevitLookup.Contracts;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Sessions;
 using RevitLookup.Contracts.Tree;
-using RevitLookup.Desktop.About.Updates;
-using RevitLookup.Desktop.Events;
 using RevitLookup.Desktop.Sessions;
 using RevitLookup.Desktop.Settings.CommandLine;
 using RevitLookup.Desktop.Settings.Mcp.Clients;
@@ -52,6 +50,7 @@ namespace RevitLookup.Desktop.Testing.Windows;
 internal sealed class ConnectedDesktop : IDisposable
 {
     private readonly IHost _host;
+    private readonly IDisposable _firstWindowHandler;
     private readonly IDisposable _openHandler;
     private readonly IDisposable _requestHandler;
     private readonly string _path = Path.Combine(Path.GetTempPath(), "RevitLookup.Desktop.Tests", Guid.NewGuid().ToString("N"));
@@ -59,7 +58,7 @@ internal sealed class ConnectedDesktop : IDisposable
     private readonly List<MainWindow> _windows = [];
 
     private Action? _objectsAction;
-    private Task _services = Task.CompletedTask;
+    private bool _hasFirstWindow;
 
     private ConnectedDesktop(EmulatedAddin addin, TimeProvider timeProvider, ProductFolderOptions? folders, bool isDirect)
     {
@@ -71,7 +70,8 @@ internal sealed class ConnectedDesktop : IDisposable
         Contracts = Addin.CreateWindowContracts();
         Contracts.Session.WindowRequested += (_, _) => Interlocked.Exchange(ref _objectsAction, null)?.Invoke();
         Contracts.Selection!.Changed += (_, _) => Interlocked.Exchange(ref _objectsAction, null)?.Invoke();
-        var builder = DesktopHost.CreateBuilder(_ => Task.FromResult<Stream>(Requests = new RequestRecorder(Addin.Connect(Contracts))), Environments.Production);
+        var builder = DesktopHost.CreateBuilder(pipeName: string.Empty, Environments.Production);
+        builder.Services.Replace(ServiceDescriptor.Singleton<Func<CancellationToken, Task<Stream>>>(_ => Task.FromResult<Stream>(Requests = new RequestRecorder(Addin.Connect(Contracts)))));
         builder.Services.AddSingleton(Microsoft.Extensions.Options.Options.Create(Folders));
         builder.Services.Replace(ServiceDescriptor.Singleton<IRevitWindow>(RevitWindow));
         builder.Services.Replace(ServiceDescriptor.Singleton(timeProvider));
@@ -87,6 +87,7 @@ internal sealed class ConnectedDesktop : IDisposable
         }
 
         _host = builder.Build();
+        _firstWindowHandler = StyledElement.DataContextProperty.Changed.AddClassHandler<MainWindow>((_, _) => _hasFirstWindow = true);
         _openHandler = Window.WindowOpenedEvent.AddClassHandler<MainWindow>((window, _) => AddWindow(window));
         _requestHandler = WindowBase.TopmostProperty.Changed.AddClassHandler<MainWindow>((window, _) => CompletedRequestCount += window.Topmost ? 0 : 1);
     }
@@ -163,8 +164,7 @@ internal sealed class ConnectedDesktop : IDisposable
         prepare?.Invoke(desktop);
 
         await desktop._host.StartAsync(cancellationToken);
-        var stoppingToken = desktop.GetService<IHostApplicationLifetime>().ApplicationStopping;
-        desktop._services = Task.WhenAll(desktop.GetService<EventRecorder>().RunAsync(stoppingToken), desktop.GetService<UpdateMonitor>().RunAsync(stoppingToken), desktop.GetService<WindowService>().RunAsync(stoppingToken));
+        await Polling.WaitUntilAsync(() => desktop._hasFirstWindow && desktop.Requests!.Count("events/subscribe") > 0 && desktop.Requests.Count("updates/getState") > 0, cancellationToken);
 
         return desktop;
     }
@@ -440,19 +440,11 @@ internal sealed class ConnectedDesktop : IDisposable
         Addin.Revit.Session.MemberDelay = new MemberDelay();
         (_timeProvider as FakeTimeProvider)?.Advance(TimeSpan.FromHours(1));
 
+        _firstWindowHandler.Dispose();
         _openHandler.Dispose();
         _requestHandler.Dispose();
-        GetService<IHostApplicationLifetime>().StopApplication();
 
-        while (!_services.IsCompleted)
-        {
-            Dispatcher.UIThread.RunJobs();
-        }
-
-        // StreamJsonRpc ends the pending requests during its disposal only on a thread without a synchronization context
-        Task.Run(GetService<AddinConnection>().Dispose).GetAwaiter().GetResult();
-        Dispatcher.UIThread.RunJobs();
-
+        StopHost();
         _host.Dispose();
         Addin.Dispose();
 
@@ -466,6 +458,21 @@ internal sealed class ConnectedDesktop : IDisposable
         {
             Directory.Delete(_path, recursive: true);
         }
+    }
+
+    private void StopHost()
+    {
+        GetService<IHostApplicationLifetime>().StopApplication();
+        var stopping = Task.WhenAll(_host.Services.GetServices<IHostedService>().Select(static service => service.StopAsync(CancellationToken.None)));
+
+        while (!stopping.IsCompleted)
+        {
+            Dispatcher.UIThread.RunJobs();
+        }
+
+        // StreamJsonRpc ends the pending requests during its disposal only on a thread without a synchronization context
+        Task.Run(() => _host.StopAsync()).GetAwaiter().GetResult();
+        Dispatcher.UIThread.RunJobs();
     }
 
     private async Task WaitForStateAsync(Func<SessionState, bool> condition, CancellationToken cancellationToken)

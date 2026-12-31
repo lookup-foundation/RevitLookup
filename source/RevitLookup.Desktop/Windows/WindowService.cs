@@ -16,6 +16,7 @@ using System.ComponentModel;
 using Avalonia.Controls;
 using Avalonia.Threading;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using RevitLookup.Contracts.Sessions;
 using RevitLookup.Desktop.Appearance;
@@ -49,7 +50,7 @@ internal sealed partial class WindowService(
     ApplicationAppearance appearance,
     WindowPlacer placer,
     IRevitWindow revitWindow,
-    ILogger<WindowService> logger) : IWindowService
+    ILogger<WindowService> logger) : BackgroundService, IWindowService
 {
     /// <summary>
     ///     The windows from the one that was active last.
@@ -58,29 +59,22 @@ internal sealed partial class WindowService(
 
     private bool _isShuttingDown;
 
-    /// <summary>
-    ///     Prepares the first window and shows a window at each request of Revit.
-    /// </summary>
-    /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
-    /// <returns>A task that represents the asynchronous operation, which completes together with the application.</returns>
-    public async Task RunAsync(CancellationToken cancellationToken)
+    /// <inheritdoc />
+    public override Task StartAsync(CancellationToken cancellationToken)
     {
-        appearance.Attach(Avalonia.Application.Current!);
         settings.Changed += OnSettingsChanged;
         session.StateChanged += OnSessionStateChanged;
 
-        try
-        {
-            CreateWindow();
+        return base.StartAsync(cancellationToken);
+    }
 
-            await foreach (var request in session.WindowRequests.ReadAllAsync(cancellationToken))
-            {
-                Show(request);
-            }
-        }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-        {
-        }
+    /// <inheritdoc />
+    public override async Task StopAsync(CancellationToken cancellationToken)
+    {
+        await base.StopAsync(cancellationToken);
+
+        settings.Changed -= OnSettingsChanged;
+        session.StateChanged -= OnSessionStateChanged;
     }
 
     /// <inheritdoc />
@@ -99,6 +93,28 @@ internal sealed partial class WindowService(
             viewModel.Section = source.Section;
             open((TSection)viewModel.GetSection(source.Section));
         });
+    }
+
+    /// <inheritdoc />
+    protected override Task ExecuteAsync(CancellationToken stoppingToken)
+    {
+        return Dispatcher.UIThread.InvokeAsync(() => ShowWindowsAsync(stoppingToken));
+    }
+
+    /// <summary>
+    ///     Prepares the first window and shows a window at each request of Revit.
+    /// </summary>
+    /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
+    /// <returns>A task that represents the asynchronous operation, which completes together with the application.</returns>
+    private async Task ShowWindowsAsync(CancellationToken cancellationToken)
+    {
+        appearance.Attach(Avalonia.Application.Current!);
+        CreateWindow();
+
+        await foreach (var request in session.WindowRequests.ReadAllAsync(cancellationToken))
+        {
+            Show(request);
+        }
     }
 
     private void OpenNewWindow(MainViewModel source, Action<MainViewModel> open)
