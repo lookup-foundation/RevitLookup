@@ -14,8 +14,4 @@
         <ProjectReference Include="..\..\source\RevitLookup.Backend\RevitLookup.Backend.csproj"/>
     </ItemGroup>
 
-    <ItemGroup>
-        <Compile Include="..\RevitLookup.Backend.Tests\Geometry\Released\*.cs" Exclude="..\RevitLookup.Backend.Tests\Geometry\Released\*Tests.cs" LinkBase="Released"/>
-    </ItemGroup>
-
 </Project>

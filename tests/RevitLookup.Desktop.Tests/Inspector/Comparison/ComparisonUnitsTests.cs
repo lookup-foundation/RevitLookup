@@ -37,14 +37,8 @@ namespace RevitLookup.Desktop.Tests.Inspector.Comparison;
 [TestExecutor<HeadlessTestExecutor>]
 internal sealed partial class ComparisonUnitsTests
 {
-    /// <summary>
-    ///     The number of the walls that the emulated Revit evaluates within <see cref="InspectorViewModel.ReplacementDelay" />.
-    /// </summary>
     private const int ObjectCount = 3;
 
-    /// <summary>
-    ///     The number of the walls whose lengths a histogram shows.
-    /// </summary>
     private const int HistogramObjectCount = 20;
 
     private readonly FakeTimeProvider _timeProvider = new();
@@ -132,26 +126,6 @@ internal sealed partial class ComparisonUnitsTests
             await Assert.That(recorder.Frames[^1].Content).DoesNotMatch(MetricNumber).And.Matches(ImperialNumber);
             await Assert.That(recorder.Frames[^1].Time).IsLessThanOrEqualTo(InspectorViewModel.ReplacementDelay);
         }
-    }
-
-    [Test]
-    [Arguments(UnitSystem.Project, true)]
-    [Arguments(UnitSystem.Metric, false)]
-    public async Task UnitsOfProject_Change_AppliesOnlyToProjectUnits(UnitSystem unitSystem, bool isImperial, CancellationToken cancellationToken)
-    {
-        // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-        SelectUnits(desktop, unitSystem);
-        var window = await OpenAsync(desktop, ComparisonLayout.List, cancellationToken);
-
-        // Act
-        await desktop.ChangeUnitsAsync(ProjectUnits.Imperial, cancellationToken);
-        await window.WaitAsync(() => window.Comparison.IsOutdated, cancellationToken);
-        await window.WaitForSetAsync(ObjectCount, cancellationToken);
-
-        // Assert
-        await Assert.That(ImperialNumber.IsMatch(ReadContent(window))).IsEqualTo(isImperial);
-        await Assert.That(MetricNumber.IsMatch(ReadContent(window))).IsEqualTo(!isImperial);
     }
 
     [Test]

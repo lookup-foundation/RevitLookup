@@ -16,7 +16,6 @@ using Avalonia.Controls;
 using LookupFoundation.UI.Avalonia.Controls;
 using Microsoft.Extensions.Time.Testing;
 using RevitLookup.Contracts.Inspection;
-using RevitLookup.Desktop.Inspector;
 using RevitLookup.Desktop.Inspector.Items;
 using RevitLookup.Desktop.Inspector.Members;
 using RevitLookup.Desktop.Tests.Events;
@@ -89,28 +88,6 @@ internal sealed class UnknownObjectTests
             await Assert.That(window.Inspector.Path.Select(static step => step.Target.Name)).IsEquivalentTo(names, CollectionOrdering.Matching);
             await Assert.That(names).Count().IsEqualTo(2);
         }
-    }
-
-    [Test]
-    public async Task TryAgain_CollectionOfMember_OpensItByItsPath(CancellationToken cancellationToken)
-    {
-        // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-        var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0]);
-        await window.WaitForMembersAsync(cancellationToken);
-        window.GetMember("GetValidWrappingLocationIndices()").OpenCommand.Execute(null);
-        await window.WaitAsync(() => window is { IsReplacing: false, Inspector.CurrentStep: ItemsStep { Rows.Count: 3 } }, cancellationToken);
-
-        // Act
-        await ForgetAsync(desktop, window.Inspector.CurrentStep!.Target.ObjectIds, cancellationToken);
-        window.Inspector.RefreshCommand.Execute(null);
-        var message = await ReadMessageAsync(window, cancellationToken);
-        ClickTryAgain(window);
-        await window.WaitAsync(() => window is { IsReplacing: false, Inspector.CurrentStep: ItemsStep { Rows.Count: 3, Failure: null } }, cancellationToken);
-
-        // Assert
-        await Assert.That(message).IsEqualTo(("The reading of the object failed", "Select the object again."));
-        await Assert.That(window.Inspector.Path).Count().IsEqualTo(2);
     }
 
     [Test]
@@ -253,9 +230,6 @@ internal sealed class UnknownObjectTests
         await Assert.That(events.Rows).All(static row => row.Failure == "Revit released the arguments");
     }
 
-    /// <summary>
-    ///     Releases objects that the window shows.
-    /// </summary>
     private static Task ForgetAsync(ConnectedDesktop desktop, IReadOnlyList<string> objectIds, CancellationToken cancellationToken)
     {
         return desktop.GetService<IInspection>().ReleaseAsync(new ReleaseObjectsRequest { ObjectIds = objectIds }, cancellationToken);

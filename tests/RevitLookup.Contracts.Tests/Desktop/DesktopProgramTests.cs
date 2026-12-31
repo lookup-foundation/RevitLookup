@@ -61,7 +61,7 @@ internal sealed class DesktopProgramTests
     }
 
     [Test]
-    public async Task Connect_DifferentMajorVersion_ClosesConnectionAndExitsWithError(CancellationToken cancellationToken)
+    public async Task Connect_DifferentMajorVersion_ExitsWithErrorAndWritesLog(CancellationToken cancellationToken)
     {
         // Arrange
         var mismatch = new ContractException(new ProtocolMismatchError { ProtocolVersion = "2.0", ProductVersion = "2028.0.0" });
@@ -71,6 +71,7 @@ internal sealed class DesktopProgramTests
 
         // Assert
         await Assert.That(exitCode).IsEqualTo(1);
+        await Assert.That(Directory.GetFiles(_productFolder.LogPath)).HasSingleItem();
     }
 
     [Test]

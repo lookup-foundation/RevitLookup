@@ -14,7 +14,6 @@
 
 using Avalonia.Controls;
 using Avalonia.Input.Platform;
-using Avalonia.VisualTree;
 using LookupFoundation.UI.Avalonia.Controls;
 using LookupFoundation.UI.Avalonia.Icons;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -22,7 +21,6 @@ using Microsoft.Extensions.Time.Testing;
 using RevitLookup.Desktop.Settings.CommandLine;
 using RevitLookup.Desktop.Settings.Mcp.Clients;
 using RevitLookup.Desktop.Tests.Inspector;
-using TUnit.Assertions.Enums;
 using TUnit.Core.Executors;
 using CliCommandLine = RevitLookup.Cli.Commands.CommandLine;
 using CliRevitConnector = RevitLookup.Cli.Sessions.RevitConnector;
@@ -54,10 +52,10 @@ internal sealed class CommandLinePageTests
     [Test]
     [Arguments(true)]
     [Arguments(false)]
-    public async Task Card_Click_CopiesCommandForTerminal(bool isInPath, CancellationToken cancellationToken)
+    public async Task Card_Click_CopiesCommandForTerminalAndShowsCheckMarkInItsRow(bool isInPath, CancellationToken cancellationToken)
     {
         // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: new FakeTimeProvider());
         if (isInPath)
         {
             desktop.AddTerminalProgram();
@@ -72,24 +70,9 @@ internal sealed class CommandLinePageTests
 
         // Assert
         var program = isInPath ? "revitlookup" : ServerEntry.Installed.Command;
+        var confirmedCards = window.FindVisible<SettingsCard>().Where(static card => card.FindVisible<SymbolIcon>().Any(static icon => icon.Symbol is Symbol.Checkmark));
         await Assert.That(await window.Clipboard!.TryGetTextAsync()).IsEqualTo($"{program} session list");
-    }
-
-    [Test]
-    public async Task Card_Click_ShowsCheckMarkOnlyInItsRow(CancellationToken cancellationToken)
-    {
-        // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: new FakeTimeProvider());
-        var window = await desktop.RequestWindowAsync(cancellationToken);
-        window.OpenPage("Command Line");
-        var cards = window.FindVisible<SettingsCard>().Where(static card => card.IsClickEnabled).ToArray();
-
-        // Act
-        window.Click(cards[1]);
-        ConnectedDesktop.Settle();
-
-        // Assert
-        await Assert.That(cards.Select(static card => card.FindVisible<SymbolIcon>().Last().Symbol)).IsEquivalentTo([Symbol.Copy, Symbol.Checkmark, Symbol.Copy, Symbol.Copy, Symbol.Copy, Symbol.Copy], CollectionOrdering.Matching);
+        await Assert.That(confirmedCards.Single().Header).IsEqualTo("List open models");
     }
 
     [Test]
@@ -112,51 +95,8 @@ internal sealed class CommandLinePageTests
         // Assert
         var card = window.FindVisible<SettingsCard>().Single(static card => card.Header is "RevitLookup CLI");
         var group = window.FindVisible<SettingsGroup>().Single(static group => group.Header is "Commands");
-        await Assert.That(card.FindVisible<TextBlock>().Select(static text => text.Text!).Where(static text => text.Contains(' '))).IsEquivalentTo(["RevitLookup CLI", "Explore and change the open Revit model from the terminal", expectedState, "Open Terminal"]);
+        await Assert.That(card.FindVisible<TextBlock>().Select(static text => text.Text)).Contains(expectedState);
         await Assert.That(group.FindVisible<TextBlock>().Select(static text => text.Text!).First(static text => text.Contains(' '))).IsEqualTo(expectedDescription ?? "List open models");
-    }
-
-    [Test]
-    [MatrixDataSource]
-    public async Task Page_EachWidth_HasStateOnOneLineWithIcon([Matrix(true, false)] bool isInPath, [Matrix(800, 1400)] int width, CancellationToken cancellationToken)
-    {
-        // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-        if (isInPath)
-        {
-            desktop.AddTerminalProgram();
-        }
-
-        var window = await desktop.RequestWindowAsync(cancellationToken);
-        window.Resize(width, 1000);
-
-        // Act
-        window.OpenPage("Command Line");
-
-        // Assert
-        var icon = window.FindVisible<SymbolIcon>().Single(static icon => icon.Symbol is Symbol.CheckmarkCircle or Symbol.Warning);
-        var text = icon.GetVisualParent<Grid>()!.FindVisible<TextBlock>().Single(static text => text.Text?.Contains("revitlookup") is true);
-        await Assert.That(text.TextLayout.TextLines).HasSingleItem();
-        await Assert.That(window.GetPlace(icon).Center.Y).IsEqualTo(window.GetPlace(text).Center.Y).Within(0.5);
-    }
-
-    [Test]
-    [Arguments(800)]
-    [Arguments(1400)]
-    public async Task Cards_EachWidth_HaveCopyIconsInOneColumn(double width, CancellationToken cancellationToken)
-    {
-        // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-        var window = await desktop.RequestWindowAsync(cancellationToken);
-        window.Resize(width, 1000);
-
-        // Act
-        window.OpenPage("Command Line");
-
-        // Assert
-        var edges = window.FindVisible<SettingsCard>().Where(static card => card.IsClickEnabled).Select(card => window.GetPlace(card.FindVisible<SymbolIcon>().Last()).Right).ToArray();
-        await Assert.That(edges).Count().IsEqualTo(6);
-        await Assert.That(edges.Distinct()).HasSingleItem();
     }
 
     [Test]

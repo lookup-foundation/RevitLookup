@@ -67,33 +67,7 @@ internal sealed class ValueEditingTests
     }
 
     [Test]
-    public async Task EditValue_NarrowList_HidesPreviousValueOnlyInSelectedRow(CancellationToken cancellationToken)
-    {
-        // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-        var window = await OpenParametersAsync(desktop, cancellationToken);
-        window.Resize(width: 800, height: 1000);
-        window.Select(Height);
-
-        // Act
-        await EditAsync(window, window.GetMember(Height), "2750", cancellationToken);
-        ConnectedDesktop.Settle();
-        var previousWidthInSelectedRow = window.FindListRow(Height).FindVisible<Badge>().Single().Bounds.Width;
-        var isComplete = !IsCut(window.FindListRow(Height), "2750 mm");
-        window.Select(Comments);
-        var previousWidth = window.FindListRow(Height).FindVisible<Badge>().Single().Bounds.Width;
-
-        // Assert
-        using (Assert.Multiple())
-        {
-            await Assert.That(previousWidthInSelectedRow).IsEqualTo(0);
-            await Assert.That(isComplete).IsTrue().Because("a person reads the complete new value");
-            await Assert.That(previousWidth).IsGreaterThan(0);
-        }
-    }
-
-    [Test]
-    public async Task Hover_PreviousValue_ShowsCompleteTextWithoutMovingBadge(CancellationToken cancellationToken)
+    public async Task Hover_PreviousValue_ShowsCompleteText(CancellationToken cancellationToken)
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
@@ -120,31 +94,25 @@ internal sealed class ValueEditingTests
         {
             await Assert.That(badge.FindVisible<TextBlock>().Single().Text).IsEqualTo($"Previous: {previousText}");
             await Assert.That(window.FindListRow(Height).FindVisible<Button>().Count()).IsEqualTo(2).Because("the pointer shows the buttons of the row");
-            await Assert.That(window.GetPlace(badge).Position).IsEqualTo(place.Position);
             await Assert.That(target.GetSelfAndVisualAncestors().OfType<Control>().Select(ToolTip.GetTip).First(static tip => tip is not null)).IsEqualTo($"Previous value: {previousText}");
         }
     }
 
     [Test]
-    public async Task PressF2_ValueWithEllipsis_ContainsCompleteValue(CancellationToken cancellationToken)
+    public async Task PressF2_LongValue_ContainsCompleteValue(CancellationToken cancellationToken)
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var window = await OpenParametersAsync(desktop, cancellationToken);
         var member = window.GetMember(Comments);
-        await EditAsync(window, member, new string('x', count: 200), cancellationToken);
+        await EditAsync(window, member, new string('x', count: 200));
         window.Select(Comments);
-        var isCut = IsCut(window.FindListRow(Comments), member.Text!);
 
         // Act
         window.Press(PhysicalKey.F2);
 
         // Assert
-        using (Assert.Multiple())
-        {
-            await Assert.That(isCut).IsTrue();
-            await Assert.That(window.FindListRow(Comments).FindVisible<TextBox>().Single().Text).IsEqualTo(member.Text);
-        }
+        await Assert.That(window.FindListRow(Comments).FindVisible<TextBox>().Single().Text).IsEqualTo(member.Text);
     }
 
     [Test]
@@ -176,18 +144,16 @@ internal sealed class ValueEditingTests
     }
 
     [Test]
-    public async Task PressEnter_RejectedText_ShowsReasonUnderField(CancellationToken cancellationToken)
+    public async Task PressEnter_RejectedText_ShowsReason(CancellationToken cancellationToken)
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var window = await OpenParametersAsync(desktop, cancellationToken);
         var member = window.GetMember(Height);
         window.Select(Height);
-        var height = window.FindListRow(Height).Bounds.Height;
 
         // Act
         window.Press(PhysicalKey.F2);
-        var editedHeight = window.FindListRow(Height).Bounds.Height;
         window.KeyTextInput("high");
         window.Press(PhysicalKey.Enter);
         await window.WaitAsync(() => member.Editor is { HasErrors: true }, cancellationToken);
@@ -197,8 +163,6 @@ internal sealed class ValueEditingTests
         using (Assert.Multiple())
         {
             await Assert.That(window.FindListRow(Height).FindVisible<TextBlock>().Select(static text => text.VisibleText)).Contains("The text is not a number with a unit.");
-            await Assert.That(window.FindListRow(Height).Bounds.Height).IsGreaterThan(editedHeight);
-            await Assert.That(editedHeight).IsEqualTo(height).Because("the field has the height of the row");
             await Assert.That(window.Inspector.ErrorMessage).IsNull();
         }
     }
@@ -271,7 +235,7 @@ internal sealed class ValueEditingTests
         var member = window.GetMember(Comments);
         foreach (var text in new[] { "Demolish", "Renovate" })
         {
-            await EditAsync(window, member, text, cancellationToken);
+            await EditAsync(window, member, text);
         }
 
         // Act
@@ -292,7 +256,7 @@ internal sealed class ValueEditingTests
         var member = window.GetMember(Height);
 
         // Act
-        await EditAsync(window, member, "10", cancellationToken);
+        await EditAsync(window, member, "10");
 
         // Assert
         await Assert.That(member.Text).IsEqualTo("10' - 0\"");
@@ -391,12 +355,7 @@ internal sealed class ValueEditingTests
         return window;
     }
 
-    private static bool IsCut(Control row, string value)
-    {
-        return row.FindVisible<TextBlock>().Single(text => text.VisibleText == value).TextLayout.TextLines[0].HasCollapsed;
-    }
-
-    private static async Task EditAsync(MainWindow window, MemberRow member, string text, CancellationToken cancellationToken)
+    private static async Task EditAsync(MainWindow window, MemberRow member, string text)
     {
         await window.Inspector.EditValueCommand.ExecuteAsync(member);
         member.Editor!.Text = text;

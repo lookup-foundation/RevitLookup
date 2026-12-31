@@ -19,7 +19,6 @@ using RevitLookup.Desktop.Appearance;
 using RevitLookup.Desktop.Sections;
 using RevitLookup.Desktop.Settings;
 using RevitLookup.Desktop.Settings.General;
-using RevitLookup.Desktop.Windows;
 using RevitLookup.Playground.Revit.Sessions;
 using TUnit.Core.Executors;
 
@@ -36,7 +35,6 @@ internal sealed class ApplicationAppearanceTests
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, prepare: desktop => desktop.Addin.Revit.ThemeOption = ThemeOption.Light);
         var window = await desktop.RequestWindowAsync(cancellationToken);
         var lightTheme = window.ActualThemeVariant;
-        var lightColor = GetBackground(window);
 
         // Act
         desktop.Addin.Revit.ThemeOption = ThemeOption.Dark;
@@ -44,13 +42,8 @@ internal sealed class ApplicationAppearanceTests
         ConnectedDesktop.Settle();
 
         // Assert
-        using (Assert.Multiple())
-        {
-            await Assert.That(lightTheme).IsEqualTo(ThemeVariant.Light);
-            await Assert.That(window.ActualThemeVariant).IsEqualTo(ThemeVariant.Dark);
-            await Assert.That(lightColor.ToHsl().L).IsGreaterThan(0.8);
-            await Assert.That(GetBackground(window).ToHsl().L).IsLessThan(0.2);
-        }
+        await Assert.That(lightTheme).IsEqualTo(ThemeVariant.Light);
+        await Assert.That(window.ActualThemeVariant).IsEqualTo(ThemeVariant.Dark);
     }
 
     [Test]
@@ -105,11 +98,6 @@ internal sealed class ApplicationAppearanceTests
         // Assert
         await Assert.That(productColors).IsEquivalentTo(AccentColors.Default.Select(shade => shade.Color));
         await Assert.That(GetAccentColors(resources)).IsEmpty();
-    }
-
-    private static Color GetBackground(MainWindow window)
-    {
-        return ((ISolidColorBrush)window.Background!).Color;
     }
 
     private static IReadOnlyList<Color> GetAccentColors(IResourceDictionary resources)

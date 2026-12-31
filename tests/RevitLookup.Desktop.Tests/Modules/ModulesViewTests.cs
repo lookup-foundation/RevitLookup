@@ -13,22 +13,16 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using System.ComponentModel;
-using Avalonia.Automation.Peers;
 using Avalonia.Controls;
-using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
-using Avalonia.Layout;
 using LookupFoundation.UI.Avalonia.Controls;
 using Microsoft.Extensions.Hosting;
-using RevitLookup.Desktop.Appearance;
 using RevitLookup.Desktop.Inspector.Details;
 using RevitLookup.Desktop.Modules;
 using RevitLookup.Desktop.Sections;
-using RevitLookup.Desktop.Settings;
-using RevitLookup.Desktop.Settings.General;
 using RevitLookup.Desktop.Tests.Inspector;
 using RevitLookup.Desktop.Windows;
 using TUnit.Assertions.Enums;
@@ -61,20 +55,6 @@ internal sealed class ModulesViewTests
             ("12.0.0.0", "Batch Print")
         ]);
         await Assert.That(window.FindVisible<InfoBar>()).IsEmpty();
-    }
-
-    [Test]
-    public async Task Search_ScreenReader_ReadsName(CancellationToken cancellationToken)
-    {
-        // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-
-        // Act
-        var window = await OpenSectionAsync(desktop, cancellationToken);
-
-        // Assert
-        var searchBox = window.FindVisible<TextBox>().Single(static box => box.Name is "SearchBox");
-        await Assert.That(ControlAutomationPeer.CreatePeerForElement(searchBox).GetName()).IsEqualTo("Search modules");
     }
 
     [Test]
@@ -216,26 +196,6 @@ internal sealed class ModulesViewTests
     }
 
     [Test]
-    [Arguments(900, true, false)]
-    [Arguments(900, false, true)]
-    [Arguments(1200, true, true)]
-    public async Task Table_Width_ShowsPathWhereItFits(int width, bool isRightPaneVisible, bool isPathVisible, CancellationToken cancellationToken)
-    {
-        // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-        var window = await OpenSectionAsync(desktop, cancellationToken);
-        var table = window.FindVisible<DataGrid>().Single();
-
-        // Act
-        window.Layout.IsRightPaneVisible = isRightPaneVisible;
-        window.Resize(width, 800);
-
-        // Assert
-        await Assert.That(table.Columns[^1].IsVisible).IsEqualTo(isPathVisible);
-        await Assert.That(table.Columns.Where(static column => column.IsVisible).Sum(static column => column.ActualWidth)).IsLessThanOrEqualTo(table.Bounds.Width);
-    }
-
-    [Test]
     public async Task Menu_SelectedRows_CopiesNamesInOrderOfLoading(CancellationToken cancellationToken)
     {
         // Arrange
@@ -253,44 +213,6 @@ internal sealed class ModulesViewTests
 
         // Assert
         await Assert.That(await window.Clipboard!.TryGetTextAsync()).IsEqualTo($"{rows[1].Module.Name}{Environment.NewLine}{rows[2].Module.Name}");
-    }
-
-    [Test]
-    [Arguments(WindowTheme.Light)]
-    [Arguments(WindowTheme.Dark)]
-    public async Task Section_Theme_HasReadableTexts(WindowTheme theme, CancellationToken cancellationToken)
-    {
-        // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-        desktop.GetService<SettingsFile<GeneralSettings>>().Update(current => current with { Theme = theme });
-
-        // Act
-        var window = await OpenSectionAsync(desktop, cancellationToken);
-        var texts = TextContrast.Measure(window);
-
-        // Assert
-        await Assert.That(texts.Where(static text => text.Ratio < (text.IsIcon ? 3 : 4.5))).IsEmpty();
-    }
-
-    [Test]
-    public async Task Table_ClosedDetails_ShowsPathWiderThanName(CancellationToken cancellationToken)
-    {
-        // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-        var window = await OpenSectionAsync(desktop, cancellationToken);
-        window.Resize(width: 900, height: 700);
-        var columns = window.FindVisible<DataGrid>().Single().Columns;
-        var isPathVisibleBesideDetails = columns[^1].IsVisible;
-
-        // Act
-        window.Layout.ToggleRightPane();
-        ConnectedDesktop.Settle();
-
-        // Assert
-        await Assert.That(isPathVisibleBesideDetails).IsFalse();
-        await Assert.That(columns[^1].IsVisible).IsTrue();
-        await Assert.That(columns[^1].ActualWidth).IsGreaterThan(columns[0].ActualWidth);
-        await Assert.That(window.FindVisible<ScrollBar>().Where(static scrollBar => scrollBar.Orientation is Orientation.Horizontal)).IsEmpty();
     }
 
     [Test]

@@ -12,10 +12,26 @@
     </ItemGroup>
 
     <ItemGroup>
+        <Compile Include="..\..\source\RevitLookup.Descriptors\Actions\*.cs" LinkBase="Actions"/>
+    </ItemGroup>
+
+    <ItemGroup>
         <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Condition="'$(TargetFramework)' != 'net48'"/>
         <PackageReference Include="Microsoft.Extensions.DependencyInjection"/>
         <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing"/>
         <PackageReference Include="TUnit"/>
+    </ItemGroup>
+
+    <ItemGroup Condition="'$(TargetFramework)' == 'net48'">
+        <Compile Remove="Inspection\Identifiers\**"/>
+    </ItemGroup>
+
+    <ItemGroup Condition="'$(TargetFramework)' != 'net48'">
+        <RevitApi Include="2021.1.100;2022.1.80;2023.1.90;2024.3.60;2025.4.60;2026.4.10;2027.4.0"/>
+        <PackageDownload Include="Nice3point.Revit.Api.RevitAPI" Version="@(RevitApi->'[%(Identity)]')"/>
+        <PackageReference Include="System.Reflection.MetadataLoadContext"/>
+        <AssemblyMetadata Include="NuGetPackageRoot" Value="$(NuGetPackageRoot)"/>
+        <AssemblyMetadata Include="RevitApi" Value="@(RevitApi)"/>
     </ItemGroup>
 
     <ItemGroup>

@@ -179,6 +179,22 @@ internal sealed class ObjectReleaseTests : IDisposable
     }
 
     [Test]
+    public async Task Release_OneOfTwoIdentifiers_PreservesOther(CancellationToken cancellationToken)
+    {
+        // Arrange
+        _client.Document.Add(new SampleWall { Id = 42, Name = "Partition" });
+        var releasedWall = await _client.OpenAsync("42", cancellationToken);
+        var wall = await _client.OpenAsync("42", cancellationToken);
+
+        // Act
+        await _client.Inspection.ReleaseAsync(new ReleaseObjectsRequest { ObjectIds = [releasedWall.ObjectId] }, cancellationToken);
+        var members = await _client.ReadAsync(wall.ObjectId, ["Name"], cancellationToken);
+
+        // Assert
+        await Assert.That(members.Single().Value).IsEqualTo(new TextValue { Text = "Partition" });
+    }
+
+    [Test]
     [Arguments(ReleaseCause.Request)]
     [Arguments(ReleaseCause.ClosedDocument)]
     [Arguments(ReleaseCause.ClosedConnection)]
@@ -187,9 +203,6 @@ internal sealed class ObjectReleaseTests : IDisposable
         // Arrange
         var link = _client.Model.OpenDocument("d:2");
         var references = await OpenLayersAsync(link, cancellationToken);
-
-        // The stack of the awaited method references the layers until the test continues on another stack
-        await Task.Yield();
 
         // Act
         switch (cause)
@@ -206,11 +219,8 @@ internal sealed class ObjectReleaseTests : IDisposable
         }
 
         // Assert
-        GC.Collect();
-        GC.WaitForPendingFinalizers();
-        GC.Collect();
-
-        await Assert.That(references.Where(static reference => reference.Layer.IsAlive)).IsEmpty();
+        // The thread that opened the layers can still return from its methods, and their stack references the layers
+        await Assert.That(() => CountReferencedLayers(references)).WaitsFor(static count => count.IsEqualTo(0), TimeSpan.FromSeconds(30));
     }
 
     [Test]
@@ -236,9 +246,6 @@ internal sealed class ObjectReleaseTests : IDisposable
         }
     }
 
-    /// <summary>
-    ///     Reads the name of the document that a request with an open object receives.
-    /// </summary>
     private async Task<string> ReadDocumentNameAsync(InspectedObject inspectedObject, CancellationToken cancellationToken)
     {
         var result = await _client.SendAsync(inspection => inspection.ConvertAsync(new ConvertNumberRequest { ObjectId = inspectedObject.ObjectId, Value = 1 }, cancellationToken));
@@ -246,9 +253,15 @@ internal sealed class ObjectReleaseTests : IDisposable
         return result.Angle.Text;
     }
 
-    /// <summary>
-    ///     Opens layers that only the inspection references after the call.
-    /// </summary>
+    private static int CountReferencedLayers(IReadOnlyList<(string ObjectId, WeakReference Layer)> references)
+    {
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        GC.Collect();
+
+        return references.Count(static reference => reference.Layer.IsAlive);
+    }
+
     [MethodImpl(MethodImplOptions.NoInlining)]
     private async Task<List<(string ObjectId, WeakReference Layer)>> OpenLayersAsync(SampleDocument document, CancellationToken cancellationToken)
     {
@@ -261,9 +274,6 @@ internal sealed class ObjectReleaseTests : IDisposable
         return references;
     }
 
-    /// <summary>
-    ///     Determines what releases the objects.
-    /// </summary>
     internal enum ReleaseCause
     {
         Request,

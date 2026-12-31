@@ -85,7 +85,6 @@ internal sealed class LauncherExecutableTests
     }
 
     [Test]
-    [NotInParallel]
     public async Task Run_SessionList_ContainsOpenRevitOfEachVersion(CancellationToken cancellationToken)
     {
         // Arrange
@@ -172,9 +171,6 @@ internal sealed class LauncherExecutableTests
         return $"The program of RevitLookup for Revit {version} failed to start: {cause} ('{MissingPath}'). Repair or uninstall it in the installed apps of Windows.{Environment.NewLine}";
     }
 
-    /// <summary>
-    ///     Starts a server in its own process group and sends the signal of Ctrl+C to the group, as a terminal does.
-    /// </summary>
     private static async Task<CommandResult> InterruptAsync(ProcessStartInfo startInfo, CancellationToken cancellationToken)
     {
         startInfo.RedirectStandardInput = true;
@@ -184,6 +180,7 @@ internal sealed class LauncherExecutableTests
         await process.StandardInput.FlushAsync(cancellationToken);
         await process.StandardOutput.ReadLineAsync(cancellationToken);
 
+        // A terminal sends the signal of Ctrl+C to a process group, and a detached process has its own group
         SendSignal(-process.Id, InterruptSignal);
         var output = await process.StandardOutput.ReadToEndAsync(cancellationToken);
         var error = await process.StandardError.ReadToEndAsync(cancellationToken);

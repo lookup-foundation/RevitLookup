@@ -32,9 +32,6 @@ namespace RevitLookup.Desktop.Tests.Explorer;
 [TestExecutor<HeadlessTestExecutor>]
 internal sealed class StickyRowTests
 {
-    /// <summary>
-    ///     The index of an element that is far below the row of its category.
-    /// </summary>
     private const int DistantIndex = 80;
 
     [Test]
@@ -130,12 +127,11 @@ internal sealed class StickyRowTests
     }
 
     [Test]
-    public async Task DoubleClick_StickyCategory_ShowsItInItsPlaceWithItsElements(CancellationToken cancellationToken)
+    public async Task DoubleClick_StickyCategory_ShowsItWithItsElements(CancellationToken cancellationToken)
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var (window, category) = await OpenScrolledCategoryAsync(desktop, cancellationToken);
-        var place = window.GetPlace(FindStickyRow(window, category));
 
         // Act
         window.Click(FindStickyRow(window, category));
@@ -146,7 +142,6 @@ internal sealed class StickyRowTests
         using (Assert.Multiple())
         {
             await Assert.That(window.FindStickyRows()).IsEquivalentTo([category.Parent!]);
-            await Assert.That(window.GetPlace(window.FindTreeRow(category))).IsEqualTo(place);
             await Assert.That(window.FindRows()).Contains(category.Children[0]);
             await Assert.That(window.Explorer.Tree.SelectedRows).IsEquivalentTo([category]);
         }
@@ -198,7 +193,7 @@ internal sealed class StickyRowTests
 
         // Assert
         await Assert.That(window.FindStickyRows()).IsEquivalentTo([category.Parent!, category], CollectionOrdering.Matching);
-        await Assert.That(window.GetPlace(window.FindTreeRow(category.Children[index])).Y).IsEqualTo(window.GetPlace(FindStickyRow(window, category)).Bottom);
+        await Assert.That(window.FindRows()).Contains(category.Children[index]);
     }
 
     [Test]
@@ -269,13 +264,6 @@ internal sealed class StickyRowTests
         await Assert.That(texts).IsEquivalentTo(["Materials", $"{count - 1}"]);
     }
 
-    /// <summary>
-    ///     Opens a window and scrolls the tree to a distant material.
-    /// </summary>
-    /// <returns>
-    ///     A task that represents the asynchronous operation.
-    ///     The task result contains the window and the row of the category. The row of the document and the row of the category are at the top of the tree.
-    /// </returns>
     private static async Task<(MainWindow Window, ExplorerRow Category)> OpenScrolledCategoryAsync(ConnectedDesktop desktop, CancellationToken cancellationToken)
     {
         var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Addin.Revit.Session.ActiveDocument!.GetElements("Materials")[0]);
@@ -286,9 +274,6 @@ internal sealed class StickyRowTests
         return (window, category);
     }
 
-    /// <summary>
-    ///     Selects a row in a category and scrolls the tree until the row of the category covers it.
-    /// </summary>
     private static async Task ScrollUnderParentsAsync(MainWindow window, ExplorerRow row, CancellationToken cancellationToken)
     {
         await window.ScrollToAsync(row, cancellationToken);

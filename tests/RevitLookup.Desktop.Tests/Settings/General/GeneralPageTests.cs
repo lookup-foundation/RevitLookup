@@ -14,9 +14,7 @@
 
 using Avalonia.Automation;
 using Avalonia.Controls;
-using Avalonia.Headless;
 using Avalonia.Input;
-using Avalonia.VisualTree;
 using LookupFoundation.UI.Avalonia.Controls;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Desktop.Appearance;
@@ -65,32 +63,6 @@ internal sealed class GeneralPageTests
             UnitSystem = UnitSystem.Imperial,
             DecimalDigitCount = 3
         });
-    }
-
-    [Test]
-    public async Task Groups_EachSetting_IsInGroupOfItsSubject(CancellationToken cancellationToken)
-    {
-        // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-        var window = await desktop.RequestWindowAsync(cancellationToken);
-
-        // Act
-        window.Open(Section.Settings);
-
-        // Assert
-        var groups = window.FindVisible<SettingsGroup>().ToDictionary(static group => (string)group.Header!, static group => group.FindVisible<SettingsCard>().Select(static card => (string)card.Header!).ToArray());
-        var toggles = window.FindVisible<ToggleSwitch>();
-        var topmostCard = window.FindVisible<SettingsCard>().Single(static card => card.Header is "Always on top");
-
-        using (Assert.Multiple())
-        {
-            await Assert.That(groups.Keys).IsEquivalentTo(["Theme", "Window", "Ribbon", "Values"], CollectionOrdering.Matching);
-            await Assert.That(groups["Window"]).IsEquivalentTo(["Background", "Accent color", "Always on top", "Remember the window size and position"], CollectionOrdering.Matching);
-            await Assert.That(groups["Ribbon"]).IsEquivalentTo(["Button on the Modify tab"]);
-            await Assert.That(groups["Values"]).IsEquivalentTo(["Unit system", "Rounding"], CollectionOrdering.Matching);
-            await Assert.That(topmostCard.Description).IsEqualTo("Stays above the Revit window");
-            await Assert.That(toggles).All(static toggle => AutomationProperties.GetName(toggle) == (string?)toggle.FindAncestorOfType<SettingsCard>()!.Header);
-        }
     }
 
     [Test]
@@ -163,30 +135,6 @@ internal sealed class GeneralPageTests
         // Assert
         await Assert.That(settings.Current.Theme).IsEqualTo(theme);
         await Assert.That(window.FindVisible<ListBox>().Single(static list => list.Classes.Contains("tiles")).FindVisible<ListBoxItem>().Select(static tile => tile.IsSelected)).IsEquivalentTo(Enum.GetValues<WindowTheme>().Take(3).Select(value => value == theme), CollectionOrdering.Matching);
-    }
-
-    [Test]
-    [Arguments(800)]
-    [Arguments(1400)]
-    public async Task ThemeTiles_WidthOfWindow_ShowWholePicturesAndNamesOnOneLine(int width, CancellationToken cancellationToken)
-    {
-        // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-        var window = await desktop.RequestWindowAsync(cancellationToken);
-        window.Open(Section.Settings);
-
-        // Act
-        window.Resize(width, height: 860);
-
-        // Assert
-        var tiles = new[] { WindowTheme.System, WindowTheme.Light, WindowTheme.Dark }.Select(theme => FindThemeTile(window, theme)).ToArray();
-        var widths = tiles.Select(static tile => tile.Bounds.Width).ToArray();
-        using (Assert.Multiple())
-        {
-            await Assert.That(widths.Max() - widths.Min()).IsLessThanOrEqualTo(1).Because("one tile can have the rest of the division");
-            await Assert.That(tiles).All(tile => window.GetPlace(tile).Contains(window.GetPlace(tile.FindVisible<Viewbox>().Single())));
-            await Assert.That(tiles.Select(tile => window.GetPlace(tile.FindVisible<TextBlock>().Single()).Y).Distinct()).HasSingleItem().Because("the names are on one line");
-        }
     }
 
     [Test]

@@ -50,7 +50,7 @@ internal sealed class ExplorerMenuTests
     }
 
     [Test]
-    public async Task Open_Group_CopiesOnlyName(CancellationToken cancellationToken)
+    public async Task Open_Group_ShowsNoCommandOfElementAndCopiesName(CancellationToken cancellationToken)
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
@@ -64,6 +64,7 @@ internal sealed class ExplorerMenuTests
         var text = await window.CopyAsync(() => window.ClickMenu("Object Name"), cancellationToken);
 
         // Assert
+        await Assert.That(texts).IsEquivalentTo(["Open in New Window (Shift+Enter)", "", "Copy"], CollectionOrdering.Matching);
         await Assert.That(text).IsEqualTo("Materials");
     }
 

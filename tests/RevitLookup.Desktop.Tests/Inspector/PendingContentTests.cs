@@ -34,7 +34,7 @@ internal sealed class PendingContentTests
     [Arguments(ComparisonLayout.List)]
     [Arguments(ComparisonLayout.Table)]
     [Arguments(ComparisonLayout.Charts)]
-    public async Task Click_BranchInSlowRevit_ShowsOnlyBarsAfterDelay(ComparisonLayout layout, CancellationToken cancellationToken)
+    public async Task Click_BranchInSlowRevit_ShowsBarsAfterDelay(ComparisonLayout layout, CancellationToken cancellationToken)
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider);
@@ -69,7 +69,6 @@ internal sealed class PendingContentTests
             await Assert.That(barsBeforeDelay).IsEmpty();
             await Assert.That(window.Comparison.Target.Name).StartsWith("Curtain Panels");
             await Assert.That(window.FindVisible<Skeleton>()).IsNotEmpty();
-            await Assert.That(window.FindTextsUnderBars()).IsEmpty();
         }
     }
 

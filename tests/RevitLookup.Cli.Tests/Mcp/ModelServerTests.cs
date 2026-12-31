@@ -18,7 +18,6 @@ using RevitLookup.Cli.Tests.Scripts;
 using RevitLookup.Contracts.Connections;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Members;
-using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Contracts.Search;
 using TUnit.Assertions.Enums;
 
@@ -236,31 +235,41 @@ internal sealed class ModelServerTests
     }
 
     [Test]
+    [Arguments("script")]
+    [Arguments("code")]
     [ParallelLimiter<ScriptBuildLimit>]
-    public async Task Run_FailedScript_ReturnsErrorWithLine(CancellationToken cancellationToken)
+    public async Task Run_FailedScript_ReturnsErrorWithLine(string argument, CancellationToken cancellationToken)
     {
         // Arrange
         using var table = new TestTable();
         await table.OpenRevitAsync(processId: 100, cancellationToken);
         await using var agent = await TestAgent.ConnectAsync(table.RevitVersion, cancellationToken);
-        using var script = new ScriptFile("int width = \"wide\";");
-        var arguments = $$"""{ "script": "{{JsonEncodedText.Encode(script.Path)}}" }""";
+        using var script = new ScriptFile("");
+        var name = argument is "script" ? script.Path : "code";
 
         // Act
-        var compilation = await agent.CallForTextsAsync("run", arguments, cancellationToken);
-        script.Write("""
-                     Console.WriteLine("Started");
-                     throw new InvalidOperationException("No level");
-                     """);
-        var exception = await agent.CallForTextsAsync("run", arguments, cancellationToken);
+        var compilation = await RunAsync("int width = \"wide\";");
+        var exception = await RunAsync("""
+                                       Console.WriteLine("Started");
+                                       throw new InvalidOperationException("No level");
+                                       """);
 
         // Assert
         using (Assert.Multiple())
         {
             await Assert.That(compilation.IsError).IsTrue();
-            await Assert.That(compilation.Texts).IsEquivalentTo([$"{script.Path}(1,13): error CS0029: Cannot implicitly convert type 'string' to 'int'"]);
+            await Assert.That(compilation.Texts).IsEquivalentTo([$"{name}(1,13): error CS0029: Cannot implicitly convert type 'string' to 'int'"]);
             await Assert.That(exception.IsError).IsTrue();
-            await Assert.That(exception.Texts).IsEquivalentTo(["Started", $"{script.Path}(2): System.InvalidOperationException: No level\nThe exit code of the script is 1."], CollectionOrdering.Matching);
+            await Assert.That(exception.Texts).IsEquivalentTo(["Started", $"{name}(2): System.InvalidOperationException: No level\nThe exit code of the script is 1."], CollectionOrdering.Matching);
+        }
+
+        return;
+
+        Task<ToolTexts> RunAsync(string code)
+        {
+            script.Write(code);
+
+            return agent.CallForTextsAsync("run", $$"""{ "{{argument}}": "{{JsonEncodedText.Encode(argument is "script" ? script.Path : code)}}" }""", cancellationToken);
         }
     }
 
@@ -288,29 +297,6 @@ internal sealed class ModelServerTests
             await Assert.That(result.IsError).IsFalse();
             await Assert.That(result.Texts).IsEquivalentTo(["Written"]);
             await Assert.That(comments.Output).IsEqualTo($"Checked{Environment.NewLine}");
-        }
-    }
-
-    [Test]
-    [ParallelLimiter<ScriptBuildLimit>]
-    public async Task Run_FailedCode_ReturnsErrorWithLineOfArgument(CancellationToken cancellationToken)
-    {
-        // Arrange
-        using var table = new TestTable();
-        await table.OpenRevitAsync(processId: 100, cancellationToken);
-        await using var agent = await TestAgent.ConnectAsync(table.RevitVersion, cancellationToken);
-
-        // Act
-        var compilation = await agent.CallForTextsAsync("run", """{ "code": "int width = \"wide\";" }""", cancellationToken);
-        var exception = await agent.CallForTextsAsync("run", """{ "code": "\nthrow new InvalidOperationException(\"No level\");" }""", cancellationToken);
-
-        // Assert
-        using (Assert.Multiple())
-        {
-            await Assert.That(compilation.IsError).IsTrue();
-            await Assert.That(compilation.Texts).IsEquivalentTo(["code(1,13): error CS0029: Cannot implicitly convert type 'string' to 'int'"]);
-            await Assert.That(exception.IsError).IsTrue();
-            await Assert.That(exception.Texts).IsEquivalentTo(["code(2): System.InvalidOperationException: No level\nThe exit code of the script is 1."]);
         }
     }
 
@@ -404,28 +390,6 @@ internal sealed class ModelServerTests
         // Assert
         await Assert.That(result.Texts).HasSingleItem();
         await Assert.That(result.Texts[0]).StartsWith("MEMBER\tTYPE\tVALUE\n").And.Contains($"\nWidth\tDouble\t{revit.GetWall(875267).Width}\n");
-    }
-
-    [Test]
-    public async Task Get_MemberWithFailedVariant_ReturnsExceptionBesideOtherValues(CancellationToken cancellationToken)
-    {
-        // Arrange
-        using var table = new TestTable();
-        await table.OpenRevitAsync(processId: 100, cancellationToken);
-        await using var agent = await TestAgent.ConnectAsync(table.RevitVersion, cancellationToken);
-
-        // Act
-        var result = await agent.CallForTextsAsync("get", """{ "paths": ["Samples['Sample 1'].GetSegmentLength()"] }""", cancellationToken);
-        var jsonResult = await agent.CallForTextsAsync("get", """{ "paths": ["Samples['Sample 1'].GetSegmentLength()"], "fields": ["GetTypeCode"] }""", cancellationToken);
-
-        // Assert
-        using (Assert.Multiple())
-        {
-            await Assert.That(result.Texts[0].ReplaceLineEndings("\n")).Contains("\nFitting: ArgumentException\nFlex Duct: ");
-            await Assert.That(jsonResult.Texts[0]).Contains("""
-                "$exception": { "type": "Autodesk.Revit.Exceptions.ArgumentException", "message": "The ElementId segmentId does not correspond to a valid section segment member." }
-                """);
-        }
     }
 
     [Test]

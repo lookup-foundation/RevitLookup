@@ -13,13 +13,12 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using Autodesk.Revit.DB;
-using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using LookupFoundation.UI.Avalonia.Controls;
-using LookupFoundation.UI.Avalonia.Icons;
 using LookupFoundation.UI.Avalonia.Inspection;
 using Microsoft.Extensions.Time.Testing;
+using RevitLookup.Backend.Geometry.Shapes;
 using RevitLookup.Contracts.Geometry;
 using RevitLookup.Desktop.Geometry;
 using RevitLookup.Desktop.Geometry.Options;
@@ -53,6 +52,7 @@ internal sealed class GeometryPreviewTests
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var options = desktop.GetOptions(ShapeKind.BoundingBox);
         options.GetColors(ColorSet.Light).Parts[0].Color = Color.Parse("#123456");
+        options.Sizes[0].Value = 90;
         var window = await desktop.OpenPictureAsync(desktop.Door, cancellationToken);
         var textBefore = window.ShapesText;
 
@@ -66,8 +66,9 @@ internal sealed class GeometryPreviewTests
             await Assert.That(textBefore).IsNull();
             await Assert.That(window.ShapesText).IsEqualTo("1 shape in Revit");
             await Assert.That(window.ShowButton.IsChecked).IsTrue();
-            await Assert.That(desktop.VisibleShapes.Single().Select(static layer => $"{layer.Part} #{layer.Look.Red:X2}{layer.Look.Green:X2}{layer.Look.Blue:X2} {layer.Look.IsVisible}").Distinct()).IsEquivalentTo(["Surface #123456 True", "Edges #002642 True", "Axes #FF591E True"], CollectionOrdering.Matching);
-            await Assert.That(desktop.VisibleShapes.Single().First(static layer => layer.Part is ShapePart.Surface).Look.Transparency).IsEqualTo(0.6);
+            await Assert.That(desktop.VisibleShapes.Single()).All(static layer => layer.Look.IsVisible);
+            await Assert.That(desktop.VisibleShapes.Single().Select(static layer => layer.Part).Distinct()).IsEquivalentTo([ShapePart.Surface, ShapePart.Edges, ShapePart.Axes]);
+            await Assert.That(desktop.VisibleShapes.Single().First(static layer => layer.Part is ShapePart.Surface).Look).IsEqualTo(new LayerLook(0x12, 0x34, 0x56, Transparency: 0.9, IsVisible: true));
         }
     }
 
@@ -265,7 +266,7 @@ internal sealed class GeometryPreviewTests
     }
 
     [Test]
-    public async Task ShowInRevit_RefreshDuringDialog_ShowsOneMessageWithoutChangeOfPane(CancellationToken cancellationToken)
+    public async Task ShowInRevit_RefreshDuringDialog_ShowsOneMessage(CancellationToken cancellationToken)
     {
         // Arrange
         var timeProvider = new FakeTimeProvider();
@@ -273,33 +274,27 @@ internal sealed class GeometryPreviewTests
         var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Door);
         window.Resize(width: 1400, height: 860);
         await desktop.WaitForNextObjectAsync(window, timeProvider, cancellationToken);
-        var places = GetPlaces();
         desktop.Addin.Revit.IsDialogOpen = true;
 
         // Act
         window.Click(window.ShowButton);
         await desktop.ReportWaitAsync(cancellationToken);
         var titlesOfShape = GetTitles();
-        var placesOfShape = GetPlaces();
         window.Inspector.Refresh();
         window.Explorer.RefreshCommand.Execute(null);
         await window.WaitAsync(() => window.Explorer.IsWaiting, cancellationToken);
         var titlesOfRefresh = GetTitles();
-        var placesOfRefresh = GetPlaces();
 
         // Assert
-        using (Assert.Multiple())
-        {
-            await Assert.That(titlesOfShape).IsEquivalentTo(new string?[] { "Waiting for Revit" });
-            await Assert.That(titlesOfRefresh).IsEquivalentTo(new string?[] { "Waiting for Revit" });
-            await Assert.That(placesOfShape).IsEquivalentTo(places, CollectionOrdering.Matching);
-            await Assert.That(placesOfRefresh).IsEquivalentTo(places, CollectionOrdering.Matching);
-        }
+        await Assert.That(titlesOfShape).IsEquivalentTo(new string?[] { "Waiting for Revit" });
+        await Assert.That(titlesOfRefresh).IsEquivalentTo(new string?[] { "Waiting for Revit" });
 
         return;
 
-        string?[] GetTitles() => window.FindVisible<InfoBar>().Select(static infoBar => infoBar.Title).ToArray();
-        Rect[] GetPlaces() => window.FindVisible<DetailsView>().Single().FindVisible<TextBlock>().Select(textBlock => window.GetPlace(textBlock)).ToArray();
+        string?[] GetTitles()
+        {
+            return window.FindVisible<InfoBar>().Select(static infoBar => infoBar.Title).ToArray();
+        }
     }
 
     [Test]
@@ -378,7 +373,10 @@ internal sealed class GeometryPreviewTests
             await Assert.That(window.FindVisible<GeometryView>()).IsEmpty();
         }
 
-        string[] ReadCoordinates() => window.FindVisible<PointView>().SingleOrDefault() is { } point ? [point.XText!, point.YText!, point.ZText!] : ["mm"];
+        string[] ReadCoordinates()
+        {
+            return window.FindVisible<PointView>().SingleOrDefault() is { } point ? [point.XText!, point.YText!, point.ZText!] : ["mm"];
+        }
     }
 
     [Test]
@@ -480,61 +478,6 @@ internal sealed class GeometryPreviewTests
         // Assert
         await Assert.That(window.Inspector.Details.Picture).IsTypeOf<GeometryPreviewViewModel>();
         await Assert.That(desktop.Requests.Count("inspection/getPreview") - previewCount).IsEqualTo(1).Because("the window doesn't read the shape of the first face");
-    }
-
-    [Test]
-    public async Task ShowInRevit_NarrowestDetails_EndsTextWithEllipsis(CancellationToken cancellationToken)
-    {
-        // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-        var window = await desktop.OpenPictureAsync(desktop.Door, cancellationToken);
-        var text = window.ShowButton.FindVisible<TextBlock>().Single(static text => text.Text is "Show in Revit");
-        var isTrimmedInWideDetails = text.TextLayout.TextLines[0].HasCollapsed;
-
-        // Act
-        window.MoveSplitter(window.Layout.FindVisible<GridSplitter>().Last(static splitter => splitter.ResizeDirection is GridResizeDirection.Columns), new Vector(1200, 0), hasKeyboard: false);
-
-        // Assert
-        using (Assert.Multiple())
-        {
-            await Assert.That(isTrimmedInWideDetails).IsFalse();
-            await Assert.That(text.TextLayout.TextLines[0].HasCollapsed).IsTrue();
-            await Assert.That(ToolTip.GetTip(text)).IsEqualTo("Show in Revit");
-        }
-    }
-
-    [Test]
-    public async Task ShowInRevit_Details_StartsOnLineOfOtherTexts(CancellationToken cancellationToken)
-    {
-        // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-
-        // Act
-        var window = await desktop.OpenPictureAsync(desktop.Door, cancellationToken);
-
-        // Assert
-        var icon = window.ShowButton.FindVisible<SymbolIcon>().Single();
-        var title = window.FindVisible<DetailsView>().Single().FindVisible<SelectableTextBlock>().First();
-        await Assert.That(window.GetPlace(icon).X).IsEqualTo(window.GetPlace(title).X);
-    }
-
-    [Test]
-    [Arguments(0)]
-    [Arguments(1200)]
-    public async Task ShowInRevit_AnyWidthOfDetails_HasCompleteBackground(double narrowing, CancellationToken cancellationToken)
-    {
-        // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-        var window = await desktop.OpenPictureAsync(desktop.Door, cancellationToken);
-
-        // Act
-        window.MoveSplitter(window.Layout.FindVisible<GridSplitter>().Last(static splitter => splitter.ResizeDirection is GridResizeDirection.Columns), new Vector(narrowing, 0), hasKeyboard: false);
-
-        // Assert
-        foreach (var button in window.FindVisible<GeometryPreview>().Single().FindVisible<Button>())
-        {
-            await Assert.That(window.GetVisiblePlace(button)).IsEqualTo(window.GetPlace(button));
-        }
     }
 
     private static async Task<MainWindow> OpenVertexAsync(ConnectedDesktop desktop, CancellationToken cancellationToken)

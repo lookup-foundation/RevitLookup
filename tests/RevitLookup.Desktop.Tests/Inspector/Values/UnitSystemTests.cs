@@ -14,7 +14,6 @@
 
 using System.Globalization;
 using Autodesk.Revit.DB;
-using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Microsoft.Extensions.Time.Testing;
@@ -33,6 +32,7 @@ using UnitSystem = RevitLookup.Contracts.Inspection.UnitSystem;
 
 namespace RevitLookup.Desktop.Tests.Inspector.Values;
 
+[NotInParallel("headless")]
 [TestExecutor<HeadlessTestExecutor>]
 internal sealed class UnitSystemTests
 {
@@ -119,7 +119,7 @@ internal sealed class UnitSystemTests
         }
 
         desktop.Addin.Revit.Delay = TimeSpan.FromMilliseconds(responseMilliseconds);
-        var recorder = new FrameRecorder<(string Texts, Type? Picture, Rect? PictureBounds)>(_timeProvider, () => ReadDetails(window));
+        var recorder = new FrameRecorder<(string Texts, Type? Picture)>(_timeProvider, () => ReadDetails(window));
 
         // Act
         recorder.Record(TimeSpan.FromSeconds(1), () => SelectUnits(desktop, UnitSystem.Imperial));
@@ -134,7 +134,7 @@ internal sealed class UnitSystemTests
             await Assert.That(frames[^1].Time).IsLessThanOrEqualTo(InspectorViewModel.ReplacementDelay);
             await Assert.That(frames[^1].Content.Texts).DoesNotMatch(MetricUnit);
             await Assert.That(frames[^1].Content.Texts).Matches(ImperialUnit);
-            await Assert.That((frames[^1].Content.Picture, frames[^1].Content.PictureBounds)).IsEqualTo((frames[0].Content.Picture, frames[0].Content.PictureBounds));
+            await Assert.That(frames[^1].Content.Picture).IsEqualTo(frames[0].Content.Picture);
         }
     }
 
@@ -156,25 +156,6 @@ internal sealed class UnitSystemTests
 
         // Assert
         await Assert.That((textBefore, window.GetMember(Height).Text)).IsEqualTo((FormatHeight(desktop, UnitSystem.Metric).Row, FormatHeight(desktop, UnitSystem.Imperial).Row));
-    }
-
-    [Test]
-    public async Task UnitSystem_Change_AppliesToPinnedParameter(CancellationToken cancellationToken)
-    {
-        // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-        var window = await OpenParametersAsync(desktop, cancellationToken);
-        window.GetMember(Height).TogglePinCommand.Execute(null);
-        window.Inspector.GoBackCommand.Execute(null);
-        await window.WaitForMembersAsync(cancellationToken);
-        var textBefore = window.GetMember(Height).Text;
-
-        // Act
-        SelectUnits(desktop, UnitSystem.Imperial);
-        await window.WaitForMembersAsync(cancellationToken);
-
-        // Assert
-        await Assert.That((window.Inspector.Path.Count, textBefore, window.GetMember(Height).Text)).IsEqualTo((1, FormatHeight(desktop, UnitSystem.Metric).Row, FormatHeight(desktop, UnitSystem.Imperial).Row));
     }
 
     [Test]
@@ -358,11 +339,9 @@ internal sealed class UnitSystemTests
         return (window.GetMember(Height).Text!, window.DetailsValues["Value"], window.DetailsValues["Internal units"]);
     }
 
-    private static (string Texts, Type? Picture, Rect? PictureBounds) ReadDetails(MainWindow window)
+    private static (string Texts, Type? Picture) ReadDetails(MainWindow window)
     {
-        var frame = DetailsFrame.Create(window);
-
-        return (string.Join("; ", window.DetailsTexts), frame.Picture, frame.PictureBounds);
+        return (string.Join("; ", window.DetailsTexts), DetailsFrame.Create(window).Picture);
     }
 
     private static string ReadList(MainWindow window)

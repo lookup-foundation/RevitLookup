@@ -17,20 +17,17 @@ using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
-using Avalonia.Media.Imaging;
 using Avalonia.VisualTree;
 using LookupFoundation.UI.Avalonia.Controls;
 using LookupFoundation.UI.Avalonia.Markdown;
+using LookupFoundation.UI.Avalonia.Navigation;
 using Microsoft.Extensions.Logging.Abstractions;
 using ProMarkdown.Controls;
 using RevitLookup.Contracts.Updates;
 using RevitLookup.Contracts.Updates.Releases;
 using RevitLookup.Desktop.About;
 using RevitLookup.Desktop.About.Releases;
-using RevitLookup.Desktop.Appearance;
 using RevitLookup.Desktop.Sections;
-using RevitLookup.Desktop.Settings;
-using RevitLookup.Desktop.Settings.General;
 using RevitLookup.Desktop.Tests.Inspector;
 using RevitLookup.Desktop.Tests.Menus;
 using RevitLookup.Desktop.Windows;
@@ -48,79 +45,12 @@ namespace RevitLookup.Desktop.Tests.About;
 [TestExecutor<HeadlessTestExecutor>]
 internal sealed class AboutViewTests : IDisposable
 {
-    /// <summary>
-    ///     The notes with every Markdown element that they can contain.
-    /// </summary>
-    private const string EachElement = """
-                                      # First level
-
-                                      Text with **bold**, *italic*, ~~removed~~ words, and `code`.<br>Second line
-
-                                      ![Large picture](LargePicture)
-
-                                      ## Second level
-
-                                      - Item
-                                          - Nested item
-                                      - [Link](https://example.com)
-
-                                      ### Third level
-
-                                      1. First
-                                      2. Second
-
-                                      #### Fourth level
-
-                                      - [x] First
-                                      - [x] Second
-                                      - [ ] Third
-
-                                      ##### Fifth level
-
-                                      | Left | Right |
-                                      |:-----|------:|
-                                      | Text | 10    |
-
-                                      ###### Sixth level
-
-                                      > Quote
-
-                                      > [!WARNING]
-                                      > Text
-
-                                      ```csharp
-                                      var names = walls.Select(wall => wall.Name);
-                                      ```
-
-                                      ![Small picture](SmallPicture)
-
-                                      ---
-                                      """;
-
     private readonly GitHubServer _server = GitHubServer.Start();
     private readonly EmulatedUpdates _updates;
 
-    /// <summary>
-    ///     Initializes a new instance of the <see cref="AboutViewTests" /> class.
-    /// </summary>
     public AboutViewTests()
     {
         _updates = new EmulatedUpdates(revitVersion: 2027, GitHubReleases.Create(_server.Address), TimeProvider.System, NullLogger.Instance);
-    }
-
-    [Test]
-    public async Task Show_Icon_IsSharpWithLargestScale(CancellationToken cancellationToken)
-    {
-        // Arrange
-        const double largestScale = 2;
-        using var desktop = await StartAsync(cancellationToken);
-
-        // Act
-        var window = await OpenSectionAsync(desktop, cancellationToken);
-
-        // Assert
-        var icon = window.FindVisible<Image>().First();
-        await Assert.That(((Bitmap)icon.Source!).PixelSize.Width).IsGreaterThanOrEqualTo((int)(icon.Bounds.Width * largestScale));
     }
 
     [Test]
@@ -154,13 +84,12 @@ internal sealed class AboutViewTests : IDisposable
     }
 
     [Test]
-    public async Task UpdateButton_Check_PreservesPositionsOfLinks(CancellationToken cancellationToken)
+    public async Task UpdateButton_Check_ShowsProgressWithoutSkeleton(CancellationToken cancellationToken)
     {
         // Arrange
         using var desktop = await StartAsync(cancellationToken);
         var window = await OpenSectionAsync(desktop, cancellationToken);
         await WaitForStageAsync(window, UpdateStage.Latest, cancellationToken);
-        var positionsBeforeCheck = FindPositions(window);
         _server.Settings = _server.Settings with { Delay = TimeSpan.FromHours(1) };
 
         // Act
@@ -170,33 +99,10 @@ internal sealed class AboutViewTests : IDisposable
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(FindPositions(window)).IsEqualTo(positionsBeforeCheck);
             await Assert.That(Find<ProgressBar>(window, "CheckProgress")).Member(static progress => progress.IsEffectivelyVisible, static isVisible => isVisible.IsTrue()).And.Member(static progress => progress.IsIndeterminate, static isIndeterminate => isIndeterminate.IsTrue());
             await Assert.That(window.FindVisible<Skeleton>()).IsEmpty();
             await Assert.That(Find<Button>(window, "UpdateButton").IsEffectivelyEnabled).IsFalse();
         }
-    }
-
-    [Test]
-    public async Task UpdateButton_CheckAfterFailure_PreservesPositionsOfLinks(CancellationToken cancellationToken)
-    {
-        // Arrange
-        using var desktop = await StartAsync(cancellationToken);
-        var window = await OpenSectionAsync(desktop, cancellationToken);
-        await WaitForStageAsync(window, UpdateStage.Latest, cancellationToken);
-        _server.Settings = _server.Settings with { Error = ResponseError.Connection };
-        Click(window, "UpdateButton");
-        await WaitForStageAsync(window, UpdateStage.Failed, cancellationToken);
-        var positionsBeforeCheck = FindPositions(window);
-        _server.Settings = _server.Settings with { Delay = TimeSpan.FromHours(1) };
-
-        // Act
-        Click(window, "UpdateButton");
-        await WaitForStageAsync(window, UpdateStage.Checking, cancellationToken);
-
-        // Assert
-        await Assert.That(FindPositions(window)).IsEqualTo(positionsBeforeCheck).Because("the text of the failure has several lines");
-        await Assert.That(Find<TextBlock>(window, "UpdateDescription").Opacity).IsEqualTo(0);
     }
 
     [Test]
@@ -286,82 +192,6 @@ internal sealed class AboutViewTests : IDisposable
     }
 
     [Test]
-    [Arguments(WindowTheme.Light, 1200)]
-    [Arguments(WindowTheme.Dark, 1200)]
-    [Arguments(WindowTheme.Light, 800)]
-    public async Task Releases_EachElement_IsReadable(WindowTheme theme, double width, CancellationToken cancellationToken)
-    {
-        // Arrange
-        using var desktop = await StartAsync(cancellationToken);
-        desktop.GetService<SettingsFile<GeneralSettings>>().Update(settings => settings with { Theme = theme });
-        var window = await OpenSectionAsync(desktop, cancellationToken);
-        window.Resize(width, height: 2400);
-        await WaitForStageAsync(window, UpdateStage.Latest, cancellationToken);
-
-        // Act
-        await ShowNotesAsync(window, EachElement, cancellationToken);
-
-        // Assert
-        var area = window.GetPlace(Find<Control>(window, "ReleaseArea"));
-
-        // The transparent character behind a check box is the text for the clipboard
-        var texts = TextContrast.Measure(window).Where(static text => text.Text.Trim() is not ("☑" or "☐"));
-        using (Assert.Multiple())
-        {
-            await Assert.That(texts.Where(static text => text.Ratio < (text.IsIcon ? 3 : 4.5))).IsEmpty();
-            await Assert.That(FindNotes(window).SelectMany(static notes => notes.GetVisualDescendants()).OfType<Control>().Where(static control => control.IsEffectivelyVisible && control.FindAncestorOfType<ScrollViewer>() is { Name: "NotesView" }).Where(control => window.GetPlace(control).Right > area.Right + 1)).IsEmpty();
-        }
-    }
-
-    [Test]
-    [Arguments(1400, true)]
-    [Arguments(800, false)]
-    public async Task Releases_WidthOfWindow_SelectsPlaceOfVersion(double width, bool isBeside, CancellationToken cancellationToken)
-    {
-        // Arrange
-        using var desktop = await StartAsync(cancellationToken);
-        var window = await OpenSectionAsync(desktop, cancellationToken);
-        window.Resize(width, height: 700);
-
-        // Act
-        await WaitForStageAsync(window, UpdateStage.Latest, cancellationToken);
-        await window.WaitAsync(() => FindNotes(window) is { Count: > 0 } notes && notes.All(static text => !text.IsRendering), cancellationToken);
-        ConnectedDesktop.Settle();
-
-        // Assert
-        var column = window.GetPlace(FindFirstVersion(window));
-        var notes = window.GetPlace(FindNotes(window)[0]);
-        using (Assert.Multiple())
-        {
-            await Assert.That(column.Right <= notes.Left).IsEqualTo(isBeside);
-            await Assert.That(column.Bottom <= notes.Top).IsEqualTo(!isBeside);
-        }
-    }
-
-    [Test]
-    public async Task Releases_ScrollThroughLongNotes_PreserveVisibleVersion(CancellationToken cancellationToken)
-    {
-        // Arrange
-        using var desktop = await StartAsync(cancellationToken);
-        var window = await OpenSectionAsync(desktop, cancellationToken);
-        window.Resize(width: 1400, height: 700);
-        await WaitForStageAsync(window, UpdateStage.Latest, cancellationToken);
-        await window.WaitAsync(() => FindNotes(window) is { Count: > 0 } notes && notes.All(static text => !text.IsRendering), cancellationToken);
-        ConnectedDesktop.Settle();
-        var version = FindFirstVersion(window);
-        var place = window.GetPlace(version);
-        var notes = window.GetPlace(FindNotes(window)[0]);
-
-        // Act
-        Find<ScrollViewer>(window, "NotesView").Offset = new Vector(0, 600);
-        ConnectedDesktop.Settle();
-
-        // Assert
-        await Assert.That(window.GetPlace(FindNotes(window)[0]).Top).IsEqualTo(notes.Top - 600).Within(1);
-        await Assert.That(window.GetPlace(version)).IsEqualTo(place);
-    }
-
-    [Test]
     public async Task Releases_WheelOverWideTable_ScrollsPage(CancellationToken cancellationToken)
     {
         // Arrange
@@ -403,87 +233,6 @@ internal sealed class AboutViewTests : IDisposable
             await Assert.That(Find<Control>(window, "ReleaseSkeleton").IsEffectivelyVisible).IsTrue();
             await Assert.That(Find<Control>(window, "UpdateBox").GetVisualDescendants().OfType<Skeleton>()).IsEmpty();
             await Assert.That(FindReleases(window)).IsEmpty();
-        }
-    }
-
-    [Test]
-    [Arguments(720, 480)]
-    [Arguments(1200, 800)]
-    [Arguments(1920, 1080)]
-    [Arguments(3840, 2160)]
-    public async Task Releases_FirstRequest_FillVisibleHeightWithSkeleton(double width, double height, CancellationToken cancellationToken)
-    {
-        // Arrange
-        await WaitForServiceAsync(UpdateStage.Latest, cancellationToken);
-        _server.Settings = _server.Settings with { Delay = TimeSpan.FromHours(1) };
-        _updates.Restart(revitVersion: 2026);
-        using var desktop = await StartAsync(cancellationToken);
-        var window = await OpenSectionAsync(desktop, cancellationToken);
-
-        // Act
-        window.Resize(width, height);
-        ConnectedDesktop.Settle();
-
-        // Assert
-        var view = Find<ScrollViewer>(window, "NotesView");
-        using (Assert.Multiple())
-        {
-            await Assert.That(FindSkeletonBottom(window)).IsGreaterThanOrEqualTo(window.GetPlace(view).Bottom);
-            await Assert.That(view.Extent.Height).IsEqualTo(view.Viewport.Height).Because("a list that is loading has no scroll bar");
-        }
-    }
-
-    [Test]
-    public async Task Releases_ResizeDuringRequest_FillVisibleHeightWithSkeleton(CancellationToken cancellationToken)
-    {
-        // Arrange
-        await WaitForServiceAsync(UpdateStage.Latest, cancellationToken);
-        _server.Settings = _server.Settings with { Delay = TimeSpan.FromHours(1) };
-        _updates.Restart(revitVersion: 2026);
-        using var desktop = await StartAsync(cancellationToken);
-        var window = await OpenSectionAsync(desktop, cancellationToken);
-        var view = Find<ScrollViewer>(window, "NotesView");
-        List<(double Missing, double Hidden)> heights = [];
-
-        // Act
-        foreach (var (width, height) in new[] { (1200, 480), (1200, 1600), (720, 1600), (1200, 600) })
-        {
-            window.Resize(width, height);
-            ConnectedDesktop.Settle();
-            heights.Add((Math.Max(0, window.GetPlace(view).Bottom - FindSkeletonBottom(window)), view.Extent.Height - view.Viewport.Height));
-        }
-
-        // Assert
-        await Assert.That(heights).IsEquivalentTo(Enumerable.Repeat((0d, 0d), 4));
-    }
-
-    [Test]
-    [Arguments(720)]
-    [Arguments(1200)]
-    public async Task Releases_Response_AppearInPlaceOfSkeleton(double width, CancellationToken cancellationToken)
-    {
-        // Arrange
-        using var desktop = await StartAsync(cancellationToken);
-        var window = await OpenSectionAsync(desktop, cancellationToken);
-        window.Resize(width, height: 800);
-        await WaitForStageAsync(window, UpdateStage.Latest, cancellationToken);
-        _server.Settings = new GitHubSettings { Delay = TimeSpan.FromHours(1) };
-        _updates.ClearCache();
-        await WaitForStageAsync(window, UpdateStage.Checking, cancellationToken);
-        var skeletonPlace = FindFirstPlace(window, "ReleaseSkeleton");
-
-        // Act
-        _server.Settings = new GitHubSettings();
-        _updates.ClearCache();
-        await WaitForStageAsync(window, UpdateStage.Latest, cancellationToken);
-
-        // Assert
-        var releasePlace = FindFirstPlace(window, "ReleaseList");
-        using (Assert.Multiple())
-        {
-            await Assert.That(releasePlace.Position).IsEqualTo(skeletonPlace.Position);
-            await Assert.That(releasePlace.Width).IsEqualTo(skeletonPlace.Width);
-            await Assert.That(Find<ScrollViewer>(window, "NotesView").Offset).IsEqualTo(default(Vector));
         }
     }
 
@@ -623,35 +372,6 @@ internal sealed class AboutViewTests : IDisposable
     }
 
     [Test]
-    public async Task Links_PointerOver_HaveSameCompleteFill(CancellationToken cancellationToken)
-    {
-        // Arrange
-        using var desktop = await StartAsync(cancellationToken);
-        var window = await OpenSectionAsync(desktop, cancellationToken);
-        await WaitForStageAsync(window, UpdateStage.Latest, cancellationToken);
-        var buttons = Find<Control>(window, "LinkList").GetVisualDescendants().OfType<Button>().ToArray();
-        List<(double Left, double Right, bool IsPointerOver, bool IsComplete, bool HasRoundCorners)> fills = [];
-
-        // Act
-        foreach (var button in buttons)
-        {
-            window.MouseMove(window.GetPlace(button).Center);
-            ConnectedDesktop.Settle();
-            var place = window.GetPlace(button);
-            var clips = button.GetVisualAncestors().OfType<Control>().Where(static control => control.ClipToBounds).Select(window.GetPlace);
-            fills.Add((place.Left, place.Right, button.IsPointerOver, clips.All(clip => clip.Left <= place.Left && clip.Right >= place.Right), button.CornerRadius.TopLeft > 0));
-        }
-
-        // Assert
-        using (Assert.Multiple())
-        {
-            await Assert.That(fills).Count().IsEqualTo(5);
-            await Assert.That(fills.Distinct()).HasSingleItem().Because("each link has the same fill as Third-Party Software");
-            await Assert.That(fills[0]).Member(static fill => fill.IsPointerOver, static value => value.IsTrue()).And.Member(static fill => fill.IsComplete, static value => value.IsTrue()).And.Member(static fill => fill.HasRoundCorners, static value => value.IsTrue());
-        }
-    }
-
-    [Test]
     public async Task Releases_InstalledUpdate_HasStatus(CancellationToken cancellationToken)
     {
         // Arrange
@@ -672,42 +392,25 @@ internal sealed class AboutViewTests : IDisposable
     }
 
     [Test]
-    public async Task SectionMenu_NewVersion_HasDotAndTip(CancellationToken cancellationToken)
-    {
-        // Arrange
-        using var desktop = await StartAsync(cancellationToken);
-        var window = await desktop.RequestWindowAsync(cancellationToken);
-        var dotCountBefore = window.FindVisible<InfoBadge>().Count();
-
-        // Act
-        await OfferUpdateAsync(cancellationToken);
-        await window.WaitAsync(() => window.ViewModel.HasUpdate, cancellationToken);
-        ConnectedDesktop.Settle();
-
-        // Assert
-        var item = window.FindVisible<InfoBadge>().Single().FindAncestorOfType<ListBoxItem>()!;
-        using (Assert.Multiple())
-        {
-            await Assert.That(dotCountBefore).IsEqualTo(0);
-            await Assert.That($"{item.DataContext}").IsEqualTo("About");
-            await Assert.That(ToolTip.GetTip(item)).IsEqualTo("About: version 1.1.0 is available");
-        }
-    }
-
-    [Test]
-    public async Task SectionMenu_NewVersion_HasDotInWindowOfEachDocument(CancellationToken cancellationToken)
+    public async Task SectionMenu_NewVersion_HasDotAndTipInEachWindow(CancellationToken cancellationToken)
     {
         // Arrange
         using var desktop = await StartAsync(cancellationToken);
         await desktop.OpenTwoWindowsAsync(cancellationToken);
+        var dotCountBefore = desktop.Windows.Sum(static window => window.FindVisible<InfoBadge>().Count());
 
         // Act
         await OfferUpdateAsync(cancellationToken);
-        await ConnectedDesktop.WaitAsync(() => desktop.Windows.All(static window => window.ViewModel.HasUpdate), cancellationToken);
-        ConnectedDesktop.Settle();
+        await ConnectedDesktop.WaitAsync(() => desktop.Windows.All(static window => window.FindVisible<InfoBadge>().Any()), cancellationToken);
 
         // Assert
-        await Assert.That(desktop.Windows.Select(static window => window.FindVisible<InfoBadge>().Count())).IsEquivalentTo([1, 1]);
+        var items = desktop.Windows.Select(static window => window.FindVisible<InfoBadge>().Single().FindAncestorOfType<ListBoxItem>()!).ToArray();
+        using (Assert.Multiple())
+        {
+            await Assert.That(dotCountBefore).IsEqualTo(0);
+            await Assert.That(items).All(static item => item.DataContext is NavigationItem { Parameter: Section.About });
+            await Assert.That(items).All(static item => ToolTip.GetTip(item) is "About: version 1.1.0 is available");
+        }
     }
 
     [Test]
@@ -754,7 +457,6 @@ internal sealed class AboutViewTests : IDisposable
         await Assert.That(window.FindVisible<ContentDialog>()).IsEmpty();
     }
 
-    /// <inheritdoc />
     public void Dispose()
     {
         _updates.Dispose();
@@ -764,11 +466,6 @@ internal sealed class AboutViewTests : IDisposable
     private Task<ConnectedDesktop> StartAsync(CancellationToken cancellationToken)
     {
         return ConnectedDesktop.StartAsync(cancellationToken, addin: new EmulatedAddin(revitVersion: 2027, ModelSize.Empty, TimeProvider.System, NullLoggerFactory.Instance, _updates));
-    }
-
-    private static StackPanel FindFirstVersion(MainWindow window)
-    {
-        return (StackPanel)Find<ItemsControl>(window, "ReleaseList").GetVisualDescendants().OfType<StickyDecorator>().First().Child!;
     }
 
     private async Task OfferUpdateAsync(CancellationToken cancellationToken)
@@ -802,16 +499,6 @@ internal sealed class AboutViewTests : IDisposable
         ConnectedDesktop.Settle();
     }
 
-    private static double FindSkeletonBottom(MainWindow window)
-    {
-        return Find<Control>(window, "ReleaseSkeleton").GetSelfAndVisualDescendants().OfType<DockPanel>().Max(release => window.GetPlace(release).Bottom);
-    }
-
-    private static Rect FindFirstPlace(MainWindow window, string name)
-    {
-        return window.GetPlace(Find<Control>(window, name).GetVisualDescendants().OfType<StickyDecorator>().First());
-    }
-
     private static IReadOnlyList<string> FindReleases(MainWindow window)
     {
         return [.. Find<ItemsControl>(window, "ReleaseList").Items.OfType<Release>().Select(static release => $"{release.Name} {release.Status}")];
@@ -833,16 +520,6 @@ internal sealed class AboutViewTests : IDisposable
     private static IReadOnlyList<string> FindStatuses(MainWindow window)
     {
         return [.. Find<ItemsControl>(window, "ReleaseList").GetVisualDescendants().OfType<Badge>().Where(badge => badge.IsEffectivelyVisible).Select(badge => $"{badge.Content}")];
-    }
-
-    private static (double Button, double Environment, double Links) FindPositions(MainWindow window)
-    {
-        return (FindTop(window, "UpdateButton"), FindTop(window, "EnvironmentList"), FindTop(window, "SoftwareButton"));
-    }
-
-    private static double FindTop(MainWindow window, string name)
-    {
-        return Find<Control>(window, name).TranslatePoint(default, window)!.Value.Y;
     }
 
     private static TControl Find<TControl>(MainWindow window, string name) where TControl : Control

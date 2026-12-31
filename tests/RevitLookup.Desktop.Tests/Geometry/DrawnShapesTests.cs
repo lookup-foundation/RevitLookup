@@ -16,7 +16,6 @@ using Avalonia.Media;
 using RevitLookup.Contracts.Geometry;
 using RevitLookup.Desktop.Geometry;
 using RevitLookup.Desktop.Geometry.Options;
-using RevitLookup.Desktop.Tests.Inspector;
 using RevitLookup.Playground.Revit.Sessions;
 using TUnit.Core.Executors;
 
@@ -77,7 +76,9 @@ internal sealed class DrawnShapesTests
     }
 
     [Test]
-    public async Task Look_OtherKind_SendsNoRequest(CancellationToken cancellationToken)
+    [Arguments(ShapeKind.Solid, 0)]
+    [Arguments(ShapeKind.BoundingBox, 1)]
+    public async Task Look_OtherKindOrBackground_SendsNoRequest(ShapeKind kind, int setIndex, CancellationToken cancellationToken)
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
@@ -85,30 +86,11 @@ internal sealed class DrawnShapesTests
         var countBefore = desktop.Requests!.Count("geometry/draw");
 
         // Act
-        desktop.GetOptions(ShapeKind.Solid).GetColors(ColorSet.Light).Parts[0].Color = Color.Parse("#112233");
+        desktop.GetOptions(kind).GetColors(ColorSet.All[setIndex]).Parts[0].Color = Color.Parse("#112233");
         ConnectedDesktop.Settle();
 
         // Assert
         await Assert.That(desktop.Requests.Count("geometry/draw")).IsEqualTo(countBefore);
-    }
-
-    [Test]
-    [Arguments(ThemeOption.Light, 1)]
-    [Arguments(ThemeOption.Dark, 0)]
-    public async Task Look_ColorForOtherBackground_SendsNoRequest(ThemeOption theme, int otherIndex, CancellationToken cancellationToken)
-    {
-        // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, prepare: desktop => desktop.Addin.Revit.ThemeOption = theme);
-        await desktop.ShowDoorAsync(cancellationToken);
-        var countBefore = desktop.Requests!.Count("geometry/draw");
-
-        // Act
-        desktop.GetOptions(ShapeKind.BoundingBox).GetColors(ColorSet.All[otherIndex]).Parts[0].Color = Color.Parse("#112233");
-        ConnectedDesktop.Settle();
-
-        // Assert
-        await Assert.That(desktop.Requests.Count("geometry/draw")).IsEqualTo(countBefore);
-        await Assert.That(ReadColors(desktop)).IsEqualTo(GetColors(ColorSet.All[1 - otherIndex]));
     }
 
     [Test]

@@ -24,36 +24,12 @@ internal sealed class CopyConfirmationTests
     private static readonly TimeSpan Moment = TimeSpan.FromMilliseconds(1);
 
     [Test]
-    public async Task Show_TimeOfGallery_ReturnsCopyIcon()
-    {
-        // Arrange
-        var timeProvider = new FakeTimeProvider();
-        var confirmation = new CopyConfirmation(timeProvider);
-        var iconBefore = confirmation.Icon;
-
-        // Act
-        confirmation.ShowCommand.Execute(null);
-        timeProvider.Advance(TimeOfGallery - Moment);
-        var (iconAfterCopy, isRunning) = (confirmation.Icon, confirmation.ShowCommand.IsRunning);
-        timeProvider.Advance(Moment);
-        await confirmation.ShowCommand.ExecutionTask!;
-
-        // Assert
-        using (Assert.Multiple())
-        {
-            await Assert.That(iconBefore).IsEqualTo(Symbol.Copy);
-            await Assert.That(iconAfterCopy).IsEqualTo(Symbol.Checkmark);
-            await Assert.That(isRunning).IsTrue();
-            await Assert.That(confirmation.Icon).IsEqualTo(Symbol.Copy);
-        }
-    }
-
-    [Test]
     public async Task Show_SecondCopy_StartsTimeAgain()
     {
         // Arrange
         var timeProvider = new FakeTimeProvider();
         var confirmation = new CopyConfirmation(timeProvider);
+        var iconBefore = confirmation.Icon;
         confirmation.ShowCommand.Execute(null);
         var firstCopy = confirmation.ShowCommand.ExecutionTask!;
         timeProvider.Advance(TimeOfGallery - Moment);
@@ -69,6 +45,7 @@ internal sealed class CopyConfirmationTests
         // Assert
         using (Assert.Multiple())
         {
+            await Assert.That(iconBefore).IsEqualTo(Symbol.Copy);
             await Assert.That(iconAfterSecondCopy).IsEqualTo(Symbol.Checkmark);
             await Assert.That(isRunning).IsTrue();
             await Assert.That(confirmation.Icon).IsEqualTo(Symbol.Copy);

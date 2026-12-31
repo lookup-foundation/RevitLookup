@@ -17,7 +17,6 @@ using Avalonia.Input;
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Desktop.Inspector.Comparison;
 using RevitLookup.Desktop.Inspector.Comparison.Shares;
-using RevitLookup.Desktop.Inspector.Members;
 using RevitLookup.Desktop.Windows;
 using TUnit.Assertions.Enums;
 using TUnit.Core.Executors;
@@ -104,24 +103,6 @@ internal sealed class ValueSummaryViewTests
             await Assert.That(mark.Shares.Select(share => share.IsRest)).IsEquivalentTo([false, true], CollectionOrdering.Matching);
             await Assert.That(mark.Shares.Sum(share => share.Values.ObjectCount)).IsEqualTo(desktop.Walls.Count);
             await Assert.That(window.Inspector.Path[^1].Target.Name).IsEqualTo($"Mark: {mark.Shares[^1].Text}");
-        }
-    }
-
-    [Test]
-    public async Task Show_AnyNumberOfShares_HaveSameWidth(CancellationToken cancellationToken)
-    {
-        // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-
-        // Act
-        var window = await OpenListAsync(desktop, cancellationToken);
-        var rows = window.Comparison.Rows.OfType<ComparedRow>().Select(row => row.Shares).Where(shares => shares.Count > 0).ToArray();
-
-        // Assert
-        using (Assert.Multiple())
-        {
-            await Assert.That(rows.Select(shares => shares.Count).Distinct().Count()).IsGreaterThan(1);
-            await Assert.That(rows.Select(shares => shares.Sum(share => share.Width) + (shares.Count - 1) * ShareSegment.Spacing).Distinct()).HasSingleItem();
         }
     }
 

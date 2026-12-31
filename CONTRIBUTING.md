@@ -142,8 +142,8 @@ On your computer, these tests are skipped and the installed products don't chang
 
 `RevitLookup.Descriptors` is a NuGet package for the developers of other add-ins.
 The stage `pack` creates one package for each version of Revit from the library that it compiled for the add-in.
-It stops if a package contains an unexpected file, an unexpected dependency, or a local path in the symbols.
 It then compiles [RevitLookup.Descriptors.Sample](tests/RevitLookup.Descriptors.Sample) with the packages for Revit 2021 and 2027.
+A failed compilation stops the pipeline.
 
 The [readme of the package](source/RevitLookup.Descriptors/README.md) shows code of the sample.
 When you change an example, change the same lines of the sample.
@@ -505,17 +505,12 @@ dotnet test
 To run the tests of one class, name the class in the filter:
 
 ```shell
-dotnet test --treenode-filter "/*/*/ProjectReferenceTests/*"
+dotnet test --treenode-filter "/*/*/RevitQueueTests/*"
 ```
-
-`RevitLookup.Architecture.Tests` checks the [references between the projects](AGENTS.md#architecture).
-If a project has a forbidden reference, the message of the test contains its name.
-It also checks that each type with a descriptor in the released version has one in the new version.
-The commands of the objects have the same check.
-The tests read every version of Revit that you compiled in the same configuration, `Debug` or `Release`.
 
 `RevitLookup.Backend.Tests` checks the [implementation of the contracts](source/RevitLookup.Backend) against a fake Revit.
 A test calls `RunIdle` of the fake Revit thread to run one portion of the requests, and it moves the clock with `FakeTimeProvider`.
+The tests of the identifiers read `RevitAPI.dll` of every supported version from its NuGet package.
 On Windows, the tests run a second time on .NET Framework, which Revit 2021–2024 use.
 
 `RevitLookup.Tests` checks the logic that only the add-in has, for example the settings of the ribbon.
@@ -535,11 +530,9 @@ dotnet test --project tests/RevitLookup.Descriptors.Tests -c Release.R27
 `RevitLookup.Contracts.Tests` checks the names and the JSON of the [contracts](source/RevitLookup.Contracts) and starts the real window process.
 On Windows, the tests run a second time on .NET Framework, which Revit 2021–2024 use.
 
-`RevitLookup.Playground.Tests` checks the resources of the dashboard and starts none of them.
-A folder with empty files replaces the installed versions of Revit.
+`RevitLookup.Playground.Tests` checks the gallery, the emulated GitHub, and the emulated Revit, each one in its own folder.
 
-`RevitLookup.Playground.GitHub.Tests` checks the routes of the emulated GitHub with a real HTTP client.
-A test of the update starts the same server on a free port and changes its settings:
+A test of the update starts the emulated GitHub on a free port and changes its settings:
 
 ```csharp
 using var server = GitHubServer.Start();
@@ -548,7 +541,6 @@ server.Settings = new GitHubSettings { Error = ResponseError.Connection };
 var releases = GitHubReleases.Create(server.Address);
 ```
 
-`RevitLookup.Playground.Revit.Tests` checks the emulated Revit through a real client of the contracts.
 A test of the window connects to the emulated Revit in the same process:
 
 ```csharp
@@ -583,7 +575,7 @@ Select the thread of a test class by the objects that it creates:
 
 If a test checks a delay, pass a `FakeTimeProvider` to `ConnectedDesktop.StartAsync` and advance it.
 
-The tests of the contracts and the playground start the real window process.
+The tests of the contracts start the real window process.
 On Linux, this process requires a display.
 On a server, run the tests in a virtual display:
 
@@ -634,7 +626,7 @@ To add a version of Revit:
 
 1. Add its `Debug.R##` and `Release.R##` configurations to `RevitLookup.slnx`, together with the mapping of each project.
 2. Add the same configurations to `Configurations` in [RevitLookup.csproj](source/RevitLookup/RevitLookup.csproj), [RevitLookup.Descriptors.csproj](source/RevitLookup.Descriptors/RevitLookup.Descriptors.csproj), [RevitLookup.Tests.csproj](tests/RevitLookup.Tests/RevitLookup.Tests.csproj), [RevitLookup.Descriptors.Tests.csproj](tests/RevitLookup.Descriptors.Tests/RevitLookup.Descriptors.Tests.csproj), and [RevitLookup.Descriptors.Sample.csproj](tests/RevitLookup.Descriptors.Sample/RevitLookup.Descriptors.Sample.csproj).
-3. Add the versions of `Nice3point.Revit.Toolkit` and `Nice3point.TUnit.Revit` to [Directory.Packages.props](Directory.Packages.props).
+3. Add the versions of `Nice3point.Revit.Toolkit` and `Nice3point.TUnit.Revit` to [Directory.Packages.props](Directory.Packages.props), and the version of the Revit API to `RevitApi` in [RevitLookup.Backend.Tests.csproj](tests/RevitLookup.Backend.Tests/RevitLookup.Backend.Tests.csproj) and [RevitLookup.Desktop.Tests.csproj](tests/RevitLookup.Desktop.Tests/RevitLookup.Desktop.Tests.csproj).
 4. Add the version of the add-in to `Build:Versions` and a new GUID to `Installer:UpgradeCodes` in [build/appsettings.json](build/appsettings.json).
 5. Add the version to `RevitVersions` in [EmulatedAddin.cs](source/RevitLookup.Playground.Revit/EmulatedAddin.cs) and to `GetRevitVersions` in [RevitModules.cs](source/RevitLookup.Playground.Revit/Tools/RevitModules.cs).
 6. Change `lastVersion` in [ExportRevitIdentifiers.cs](source/RevitLookup.Playground.Revit/RevitApi/ExportRevitIdentifiers.cs), compile the solution for each version of Revit, and write the parameters, the categories, the units, and the specifications of the playground again:

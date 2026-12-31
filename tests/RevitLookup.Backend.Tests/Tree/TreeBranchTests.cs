@@ -236,6 +236,20 @@ internal sealed class TreeBranchTests : IDisposable
     }
 
     [Test]
+    public async Task GetBranches_ObjectOfClosedDocument_IsEmpty(CancellationToken cancellationToken)
+    {
+        // Arrange
+        var wall = await _client.Connection.OpenAsync("201", cancellationToken);
+        _client.Connection.Model.CloseDocument(_client.Document);
+
+        // Act
+        var branch = await _client.GetBranchAsync(wall.ObjectId, TreeGrouping.Category, cancellationToken);
+
+        // Assert
+        await Assert.That(branch).IsEmpty();
+    }
+
+    [Test]
     public async Task GetBranches_ReleasedObject_ThrowsNotFound(CancellationToken cancellationToken)
     {
         // Arrange

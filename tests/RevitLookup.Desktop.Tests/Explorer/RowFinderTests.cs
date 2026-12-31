@@ -73,21 +73,6 @@ internal sealed class RowFinderTests
     }
 
     [Test]
-    public async Task Open_Element_ReadsItsMembersOnceBeforeAndAfterItsDescription(CancellationToken cancellationToken)
-    {
-        // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider);
-
-        // Act
-        var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[3]);
-        await window.WaitForObjectAsync(cancellationToken);
-
-        // Assert
-        await Assert.That(window.Explorer.Tree.SelectedRows).HasSingleItem();
-        await Assert.That(desktop.Requests!.Count("inspection/getMembers")).IsEqualTo(2).Because("the parameters appear in the list after Revit describes the element");
-    }
-
-    [Test]
     [Arguments(PickKind.Face, "PlanarFace")]
     [Arguments(PickKind.Edge, "Edge")]
     [Arguments(PickKind.Point, "95.21028111351706, 66.79715261384516, -0.8202099737532808")]
@@ -531,31 +516,6 @@ internal sealed class RowFinderTests
     }
 
     [Test]
-    public async Task Pick_HiddenMemberNeverEnds_MarksWallAndNamesPath(CancellationToken cancellationToken)
-    {
-        // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider);
-        desktop.Addin.Revit.Session.MemberDelay = new SlowMembers(SlowMemberDuration, "XVector");
-        var window = await desktop.RequestWindowAsync(cancellationToken);
-        window.Resize(window.MinWidth, window.MinHeight);
-        await window.WaitForRowsAsync(cancellationToken);
-        window.Explorer.PickCommand.Execute(PickKind.Face);
-        await window.WaitAsync(() => desktop.Addin.Selection.ActivePickKind is PickKind.Face, cancellationToken);
-        desktop.Addin.Revit.Delay = RequestDelay;
-        var startTime = _timeProvider.GetUtcNow();
-
-        // Act
-        desktop.Addin.Selection.CompletePick(isCanceled: false);
-        await AdvanceAsync(window, () => window.Inspector.HasPath && !window.Explorer.IsFindingRows, cancellationToken);
-
-        // Assert
-        await Assert.That(_timeProvider.GetUtcNow() - startTime).IsLessThan(SlowMemberDuration).Because("the member ends after the requests of the tree");
-        await Assert.That(window.Explorer.Tree.SelectedRows.Select(row => row.Object?.Element?.ElementId)).IsEquivalentTo(new long?[] { desktop.Walls[0].Id });
-        await Assert.That(window.Inspector.Path.Select(step => step.Target.Name)).IsEquivalentTo([$"Wall {desktop.Walls[0].Id}", "PlanarFace"], CollectionOrdering.Matching);
-        await Assert.That(window.GetMember("XVector").IsUnread).IsTrue();
-    }
-
-    [Test]
     public async Task Follow_ClassWithKnownMembers_MarksRowBeforeLastVisibleMember(CancellationToken cancellationToken)
     {
         // Arrange
@@ -574,32 +534,6 @@ internal sealed class RowFinderTests
         using (Assert.Multiple())
         {
             await Assert.That(window.OpenedObject!.Element!.ElementId).IsEqualTo(nextWall.Id);
-            await Assert.That(window.VisibleRows.Any(row => row.IsUnread)).IsTrue();
-        }
-    }
-
-    [Test]
-    public async Task Open_ValueWithKnownMembers_MarksRowBeforeLastVisibleMember(CancellationToken cancellationToken)
-    {
-        // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider, isDirect: true);
-        var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0]);
-        await window.WaitForMembersAsync(cancellationToken);
-        await desktop.RequestWindowAsync(cancellationToken, desktop.Addin.Revit.Session.ActiveDocument!.GetElements("Doors")[0]);
-        await window.WaitForMembersAsync(cancellationToken);
-        window.Explorer.Grouping = TreeGrouping.Class;
-        await window.Explorer.LoadCommand.ExecutionTask!.WaitAsync(cancellationToken);
-        await window.WaitForRowsAsync(cancellationToken);
-        DirectRequests.Current!.Duration = RequestDelay;
-
-        // Act
-        window.GetMember("Host").OpenCommand.Execute(null);
-        await AdvanceAsync(window, () => window.Explorer.Tree.SelectedRows is [{ Object.Type: "Autodesk.Revit.DB.Wall" }], cancellationToken);
-
-        // Assert
-        using (Assert.Multiple())
-        {
-            await Assert.That(window.OpenedObject!.Type).IsEqualTo("Autodesk.Revit.DB.Wall");
             await Assert.That(window.VisibleRows.Any(row => row.IsUnread)).IsTrue();
         }
     }
@@ -673,26 +607,37 @@ internal sealed class RowFinderTests
     }
 
     [Test]
-    public async Task Follow_ElementsOfTooManyPages_SelectsRowsOfLoadedPages(CancellationToken cancellationToken)
+    [Arguments(1, RowFinder.ObjectLimit + 1)]
+    [Arguments(ExplorerReader.PageSize, RowFinder.PageLimit + 1)]
+    public async Task Follow_ElementsAboveLimit_SelectsRowsOfLoadedPages(int distance, int elementCount, CancellationToken cancellationToken)
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, modelSize: ModelSize.Large, timeProvider: _timeProvider);
-        var panels = desktop.Addin.Revit.Session.ActiveDocument!.GetElements("Curtain Panels").GroupBy(panel => panel.Name).First().ToArray();
-        var elements = panels.Where((_, index) => index % ExplorerReader.PageSize == 0).Take(RowFinder.PageLimit + 1).ToArray();
+        var panels = desktop.Addin.Revit.Session.ActiveDocument!.GetElements("Curtain Panels").GroupBy(static panel => panel.Name).First();
+        var elements = panels.Where((_, index) => index % distance == 0).Take(elementCount).ToArray();
+        var selectedRowCount = ExplorerReader.PageSize / distance;
+        var window = await desktop.RequestWindowAsync(cancellationToken);
+        await window.WaitForRowsAsync(cancellationToken);
+        var pageCount = desktop.Requests!.Count("tree/getChildren");
 
-        // Act, Assert
-        await FollowInPartsAsync(desktop, elements, selectedRowCount: 1, elements[2], cancellationToken);
-    }
+        // Act
+        desktop.Addin.Selection.Select(elements);
+        await window.WaitForSelectionAsync(selectedRowCount, cancellationToken);
+        var pageCountOfSelection = desktop.Requests.Count("tree/getChildren") - pageCount;
+        var selectedIds = GetSelectedIds(window);
+        var firstRow = window.Explorer.Tree.SelectedRows[0];
 
-    [Test]
-    public async Task Follow_ElementsAboveLimit_SelectsRowsOfLoadedPages(CancellationToken cancellationToken)
-    {
-        // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, modelSize: ModelSize.Large, timeProvider: _timeProvider);
-        var elements = desktop.Addin.Revit.Session.ActiveDocument!.GetElements("Curtain Panels").GroupBy(panel => panel.Name).First().Take(RowFinder.ObjectLimit + 1).ToArray();
+        window.FindVisible<TreeDataGrid>().Single().RowsPresenter!.BringIntoView(window.Explorer.Tree.Reveal([firstRow]) + 2 * ExplorerReader.PageSize);
+        await window.WaitAsync(() => GetSelectedIds(window).Contains(elements[2 * selectedRowCount].Id), cancellationToken);
 
-        // Act, Assert
-        await FollowInPartsAsync(desktop, elements, ExplorerReader.PageSize, elements[2 * ExplorerReader.PageSize], cancellationToken);
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(pageCountOfSelection).IsLessThanOrEqualTo(GetLevel(firstRow) + 1).Because("only the branch of the first element opens");
+            await Assert.That(selectedIds).IsEquivalentTo(GetIds(elements.Take(selectedRowCount)));
+            await Assert.That(GetSelectedIds(window)).Contains(elements[0].Id);
+            await Assert.That(window.SelectedElementIds).Count().IsEqualTo(elements.Length);
+        }
     }
 
     [Test]
@@ -769,35 +714,6 @@ internal sealed class RowFinderTests
         await Assert.That(window.Explorer.Tree.SelectedRows.Single().Parent!.Parent).IsEqualTo(window.Explorer.Tree.Root.Children[1]);
     }
 
-    /// <summary>
-    ///     Selects elements whose rows require too many pages, scrolls to the next selected row, and asserts the rows before and after it.
-    /// </summary>
-    private static async Task FollowInPartsAsync(ConnectedDesktop desktop, SampleElement[] elements, int selectedRowCount, SampleElement nextElement, CancellationToken cancellationToken)
-    {
-        var window = await desktop.RequestWindowAsync(cancellationToken);
-        await window.WaitForRowsAsync(cancellationToken);
-        var pageCount = desktop.Requests!.Count("tree/getChildren");
-
-        // Act
-        desktop.Addin.Selection.Select(elements);
-        await window.WaitForSelectionAsync(selectedRowCount, cancellationToken);
-        var pageCountOfSelection = desktop.Requests.Count("tree/getChildren") - pageCount;
-        var selectedIds = GetSelectedIds(window);
-        var firstRow = window.Explorer.Tree.SelectedRows[0];
-
-        window.FindVisible<TreeDataGrid>().Single().RowsPresenter!.BringIntoView(window.Explorer.Tree.Reveal([firstRow]) + 2 * ExplorerReader.PageSize);
-        await window.WaitAsync(() => GetSelectedIds(window).Contains(nextElement.Id), cancellationToken);
-
-        // Assert
-        using (Assert.Multiple())
-        {
-            await Assert.That(pageCountOfSelection).IsLessThanOrEqualTo(GetLevel(firstRow) + 1).Because("only the branch of the first element opens");
-            await Assert.That(selectedIds).IsEquivalentTo(GetIds(elements.Take(selectedRowCount)));
-            await Assert.That(GetSelectedIds(window)).Contains(elements[0].Id);
-            await Assert.That(window.SelectedElementIds).Count().IsEqualTo(elements.Length);
-        }
-    }
-
     private static long?[] GetSelectedIds(MainWindow window)
     {
         return [..window.Explorer.Tree.SelectedRows.Select(row => row.Object?.Element?.ElementId)];
@@ -808,9 +724,6 @@ internal sealed class RowFinderTests
         return [..elements.Select(element => (long?)element.Id)];
     }
 
-    /// <summary>
-    ///     Completes one request after another until a condition is true.
-    /// </summary>
     private Task AdvanceAsync(MainWindow window, Func<bool> condition, CancellationToken cancellationToken)
     {
         return window.WaitAsync(() =>

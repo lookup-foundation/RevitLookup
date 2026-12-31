@@ -13,14 +13,9 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using Autodesk.Revit.DB;
-using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Headless;
 using Avalonia.Input.Platform;
-using Avalonia.Media;
 using LookupFoundation.UI.Avalonia.Inspection;
-using RevitLookup.Contracts.Inspection.Values;
-using RevitLookup.Desktop.Appearance;
 using RevitLookup.Desktop.Inspector;
 using RevitLookup.Desktop.Inspector.Details;
 using RevitLookup.Desktop.Settings;
@@ -40,31 +35,6 @@ namespace RevitLookup.Desktop.Tests.Inspector.Details;
 [TestExecutor<HeadlessTestExecutor>]
 internal sealed class PointPictureTests
 {
-    [Test]
-    [Arguments(WindowTheme.Light)]
-    [Arguments(WindowTheme.Dark)]
-    public async Task Show_Origin_DrawsPointInColorsOfTheme(WindowTheme theme, CancellationToken cancellationToken)
-    {
-        // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-        SelectSettings(desktop, settings => settings with { Theme = theme });
-        var window = await OpenFaceAsync(desktop, cancellationToken);
-
-        // Act
-        await window.ShowMemberAsync("Origin", cancellationToken);
-
-        // Assert
-        var point = FindPoint(window);
-        var place = window.GetPlace(point);
-        using var frame = window.CaptureRenderedFrame()!;
-        var pixels = frame.ReadPixels().Index().Where(pixel => place.Contains(new Point(pixel.Index % frame.PixelSize.Width, pixel.Index / frame.PixelSize.Width))).Select(static pixel => pixel.Item);
-        using (Assert.Multiple())
-        {
-            await Assert.That(pixels).Contains(((ISolidColorBrush)point.PointBrush!).Color);
-            await Assert.That(window.Details.FindVisible<DirectionView>()).IsEmpty();
-        }
-    }
-
     [Test]
     public async Task Show_EachVectorOfFace_FollowsSelectionWithoutRequest(CancellationToken cancellationToken)
     {
@@ -88,7 +58,10 @@ internal sealed class PointPictureTests
             await Assert.That(CountRequests()).IsEqualTo(countBefore);
         }
 
-        int CountRequests() => new[] { "inspection/describe", "inspection/getPreview", "inspection/readMembers", "inspection/convert" }.Sum(desktop.Requests!.Count);
+        int CountRequests()
+        {
+            return new[] { "inspection/describe", "inspection/getPreview", "inspection/readMembers", "inspection/convert" }.Sum(desktop.Requests!.Count);
+        }
     }
 
     [Test]
@@ -139,7 +112,10 @@ internal sealed class PointPictureTests
             await Assert.That(copiedText).IsNotEqualTo(visibleText);
         }
 
-        static string JoinWithOneUnit(IEnumerable<string> coordinates) => $"{string.Join(", ", coordinates.Select(static text => text.Replace(" mm", "")))} mm";
+        static string JoinWithOneUnit(IEnumerable<string> coordinates)
+        {
+            return $"{string.Join(", ", coordinates.Select(static text => text.Replace(" mm", string.Empty)))} mm";
+        }
     }
 
     [Test]

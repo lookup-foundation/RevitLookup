@@ -13,13 +13,11 @@
     </ItemGroup>
 
     <ItemGroup>
-        <InternalsVisibleTo Include="RevitLookup.Playground.GitHub.Tests"/>
         <InternalsVisibleTo Include="RevitLookup.Playground.Revit"/>
-        <InternalsVisibleTo Include="RevitLookup.Playground.Revit.Tests"/>
         <InternalsVisibleTo Include="RevitLookup.Cli.Tests"/>
         <InternalsVisibleTo Include="RevitLookup.Desktop.Tests"/>
         <InternalsVisibleTo Include="RevitLookup.Playground.Gallery"/>
-        <InternalsVisibleTo Include="RevitLookup.Playground.Gallery.Tests"/>
+        <InternalsVisibleTo Include="RevitLookup.Playground.Tests"/>
     </ItemGroup>
 
 </Project>

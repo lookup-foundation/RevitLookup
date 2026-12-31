@@ -69,7 +69,7 @@ internal sealed class SessionRegistrationTests
             return logger.Levels.Contains(LogLevel.Error);
         }, cancellationToken);
 
-        var process = new Thread(() => BackgroundProcess.Run(revitVersion, new SessionTable(), updates: null, TimeProvider.System, NullLogger.Instance, stop.Token));
+        var process = new Thread(() => BackgroundProcess.Run(revitVersion, new SessionTable(), updates: null, TimeProvider.System, NullLogger.Instance, stop.Token)) { IsBackground = true };
         process.Start();
         await TestTable.WaitForSessionsAsync(revitVersion, sessions =>
         {

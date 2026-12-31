@@ -22,10 +22,7 @@ using RevitLookup.Desktop.Inspector.Members;
 using RevitLookup.Desktop.Sections;
 using RevitLookup.Desktop.Sessions;
 using RevitLookup.Desktop.Tests.Explorer;
-using RevitLookup.Desktop.Tests.Geometry;
 using RevitLookup.Desktop.Tests.Inspector;
-using RevitLookup.Desktop.Tests.Reference;
-using RevitLookup.Playground.Revit.Sessions;
 using TUnit.Core.Executors;
 
 namespace RevitLookup.Desktop.Tests.Sessions;
@@ -113,52 +110,18 @@ internal sealed class WaitTimeTests
     }
 
     [Test]
-    public async Task Message_WindowDuringDialog_ContainsTime(CancellationToken cancellationToken)
+    [Arguments(Section.Model)]
+    [Arguments(Section.Reference)]
+    public async Task Message_SectionDuringDialog_ContainsTime(Section section, CancellationToken cancellationToken)
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider, prepare: static desktop => desktop.Addin.Revit.IsDialogOpen = true);
 
         // Act
         var window = await desktop.RequestWindowAsync(cancellationToken);
+        window.Open(section);
         await desktop.ReportWaitAsync(cancellationToken);
-        await window.WaitAsync(() => window.Explorer.IsWaiting, cancellationToken);
-        Advance(5);
-
-        // Assert
-        await Assert.That(window.FindVisible<InfoBar>().Select(static infoBar => infoBar.Message)).IsEquivalentTo(new string?[] { $"{Reason} Waiting time: 5 seconds." });
-    }
-
-    [Test]
-    public async Task Message_SectionReference_ContainsTime(CancellationToken cancellationToken)
-    {
-        // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider);
-        var window = await desktop.RequestWindowAsync(cancellationToken);
-        desktop.Addin.Revit.IsDialogOpen = true;
-
-        // Act
-        window.Open(Section.Reference);
-        await desktop.ReportWaitAsync(cancellationToken);
-        await window.WaitAsync(() => window.Reference.IsWaiting, cancellationToken);
-        Advance(5);
-
-        // Assert
-        await Assert.That(window.FindVisible<InfoBar>().Select(static infoBar => infoBar.Message)).IsEquivalentTo(new string?[] { $"{Reason} Waiting time: 5 seconds." });
-    }
-
-    [Test]
-    public async Task Message_ShapeInRevit_ContainsTime(CancellationToken cancellationToken)
-    {
-        // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider);
-        var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Door);
-        window.Resize(width: 1400, height: 860);
-        await desktop.WaitForNextObjectAsync(window, _timeProvider, cancellationToken);
-        desktop.Addin.Revit.IsDialogOpen = true;
-
-        // Act
-        window.Click(window.ShowButton);
-        await desktop.ReportWaitAsync(cancellationToken);
+        await window.WaitAsync(() => window.FindVisible<InfoBar>().Any(), cancellationToken);
         Advance(5);
 
         // Assert
@@ -241,9 +204,6 @@ internal sealed class WaitTimeTests
         await Assert.That(window.Members.Select(static member => member.Text)).IsEquivalentTo(texts);
     }
 
-    /// <summary>
-    ///     Changes the reason in the last state of Revit as a notification of the add-in does.
-    /// </summary>
     private static void Report(ConnectedDesktop desktop, WaitReason? reason)
     {
         var session = desktop.GetService<RevitSession>();

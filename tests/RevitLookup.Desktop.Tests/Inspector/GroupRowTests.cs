@@ -19,27 +19,16 @@ namespace RevitLookup.Desktop.Tests.Inspector;
 internal sealed class GroupRowTests
 {
     [Test]
-    [Arguments("Wall", 23, "23 members")]
-    [Arguments("Wall", 1, "1 member")]
-    [Arguments("Pinned", 1204, "1,204 members")]
-    [Arguments("All members", 63, "63")]
-    public async Task CountText_Members_NamesThemOnce(string name, int count, string expectedText)
+    [Arguments("Wall", 23, false, "23 members")]
+    [Arguments("Wall", 1, false, "1 member")]
+    [Arguments("Pinned", 1204, false, "1,204 members")]
+    [Arguments("All members", 63, false, "63")]
+    [Arguments("Structural", 5, true, "5 parameters")]
+    [Arguments("IFC Parameters", 7, true, "7")]
+    public async Task CountText_Rows_NamesThemOnce(string name, int count, bool areParameters, string expectedText)
     {
         // Act
-        var group = CreateGroup(name, count, RowNoun.Member);
-
-        // Assert
-        await Assert.That(group.CountText).IsEqualTo(expectedText);
-    }
-
-    [Test]
-    [Arguments("Structural", 5, "5 parameters")]
-    [Arguments("Structural", 1, "1 parameter")]
-    [Arguments("IFC Parameters", 7, "7")]
-    public async Task CountText_Parameters_NamesThemOnce(string name, int count, string expectedText)
-    {
-        // Act
-        var group = CreateGroup(name, count, RowNoun.Parameter);
+        var group = CreateGroup(name, count, areParameters ? RowNoun.Parameter : RowNoun.Member);
 
         // Assert
         await Assert.That(group.CountText).IsEqualTo(expectedText);

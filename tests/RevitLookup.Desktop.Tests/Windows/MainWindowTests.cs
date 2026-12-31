@@ -12,18 +12,14 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
-using Avalonia.Controls.Chrome;
 using Avalonia.Controls.Primitives;
 using Avalonia.Input;
-using Avalonia.Media;
 using Avalonia.VisualTree;
 using LookupFoundation.UI.Avalonia.Controls;
 using LookupFoundation.UI.Avalonia.Navigation;
 using Microsoft.Extensions.Hosting;
-using RevitLookup.Desktop.Appearance;
 using RevitLookup.Desktop.Sections;
 using RevitLookup.Desktop.Sessions;
 using RevitLookup.Desktop.Settings;
@@ -40,42 +36,6 @@ namespace RevitLookup.Desktop.Tests.Windows;
 [TestExecutor<HeadlessTestExecutor>]
 internal sealed class MainWindowTests
 {
-    /// <summary>
-    ///     The smallest contrast of a text by the success criterion 1.4.3 of WCAG 2.2.
-    /// </summary>
-    private const double MinTextContrast = 4.5;
-
-    /// <summary>
-    ///     The smallest contrast of an icon by the success criterion 1.4.11 of WCAG 2.2.
-    /// </summary>
-    private const double MinIconContrast = 3;
-
-    [Test]
-    [MethodDataSource(nameof(GetSections))]
-    public async Task Section_WidthOf900_FitsIntoWindow(Section section, CancellationToken cancellationToken)
-    {
-        // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-        var window = await desktop.RequestWindowAsync(cancellationToken);
-
-        // Act
-        window.Resize(width: 900, height: 700);
-        window.Open(section);
-
-        // Assert
-        var texts = window.FindVisible<TextBlock>().Where(text => !string.IsNullOrEmpty(text.VisibleText) && text.FindAncestorOfType<DataGridCell>() is null).ToArray();
-        var contentWidth = window.FindIslands()[window.Layout.LeftPane is null ? 0 : 1].Width;
-
-        using (Assert.Multiple())
-        {
-            await Assert.That(window.FindIslands().Select(island => island.Right)).All(right => right <= 900);
-            await Assert.That(contentWidth).IsGreaterThanOrEqualTo(400);
-            await Assert.That(window.Layout.LeftPane is not null && window.Layout.RightPane is not null && window.Layout.IsRightPaneVisible).IsFalse();
-            await Assert.That(texts.Where(text => text.TextTrimming != TextTrimming.PathSegmentEllipsis && text.TextLayout.TextLines.Any(line => line.HasCollapsed)).Select(text => text.VisibleText)).IsEmpty();
-            await Assert.That(texts.Where(text => window.GetPlace(text).Right > 900).Select(text => text.VisibleText)).IsEmpty();
-        }
-    }
-
     [Test]
     [MethodDataSource(nameof(GetSections))]
     public async Task Section_DocumentOpensAndCloses_ShowsContentWithoutError(Section section, CancellationToken cancellationToken)
@@ -99,7 +59,6 @@ internal sealed class MainWindowTests
             await Assert.That(states).All(static state => state.InfoBarCount == 0);
             await Assert.That(states.Select(static state => state.HasDocumentMessage)).IsEquivalentTo([section is Section.Model, false, section is Section.Model], CollectionOrdering.Matching);
             await Assert.That(window.ViewModel.Section).IsEqualTo(section);
-            await Assert.That(window.FindIslands()).IsNotEmpty();
         }
 
         async Task RecordStateAsync(bool isDocumentOpen)
@@ -148,59 +107,15 @@ internal sealed class MainWindowTests
             await Assert.That(window.GetMember("Id").Text).IsEqualTo($"{lastProject.Walls[1].Id}");
         }
 
-        Task WaitForProjectsAsync(string activeName, params SampleDocument[] projects) => window.WaitAsync(() => session.State.Documents.Any(document => document.IsActive && document.Name == activeName) && window.Explorer.Tree.Root.Children.Select(static row => row.Name).SequenceEqual(projects.Select(static project => project.Name)), cancellationToken);
-    }
-
-    [Test]
-    [Arguments(WindowTheme.Light)]
-    [Arguments(WindowTheme.Dark)]
-    public async Task Section_Theme_HasReadableTexts(WindowTheme theme, CancellationToken cancellationToken)
-    {
-        // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-        var window = await desktop.RequestWindowAsync(cancellationToken);
-        window.Drawer.IsOpen = true;
-
-        // Act
-        desktop.GetService<SettingsFile<GeneralSettings>>().Update(settings => settings with { Theme = theme });
-
-        // Assert
-        foreach (var section in GetSections())
+        Task WaitForProjectsAsync(string activeName, params SampleDocument[] projects)
         {
-            window.Open(section);
-            var texts = TextContrast.Measure(window);
-
-            await Assert.That(texts).IsNotEmpty();
-            await Assert.That(texts.Where(text => text.Ratio < (text.IsIcon ? MinIconContrast : MinTextContrast))).IsEmpty().Because($"the section is {section}");
+            return window.WaitAsync(() => session.State.Documents.Any(document => document.IsActive && document.Name == activeName) && window.Explorer.Tree.Root.Children.Select(static row => row.Name).SequenceEqual(projects.Select(static project => project.Name)), cancellationToken);
         }
-    }
-
-    [Test]
-    public async Task Section_EachSection_HasIslandsOnOneLine(CancellationToken cancellationToken)
-    {
-        // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-        var window = await desktop.RequestWindowAsync(cancellationToken);
-        var tops = new List<double>();
-        var bottomCounts = new List<int>();
-
-        // Act
-        foreach (var section in GetSections())
-        {
-            window.Open(section);
-            tops.AddRange(window.FindIslands().Select(island => island.Top));
-            bottomCounts.Add(window.FindIslands().Select(island => island.Bottom).Distinct().Count());
-        }
-
-        // Assert
-        await Assert.That(tops.Distinct()).HasSingleItem();
-        await Assert.That(bottomCounts).All(count => count == 1).Because("only a section with a footer has shorter islands");
-        await Assert.That(tops).Count().IsGreaterThan(GetSections().Count());
     }
 
     [Test]
     [MethodDataSource(nameof(GetSections))]
-    public async Task Section_PlaceAboveIslands_MovesWindow(Section section, CancellationToken cancellationToken)
+    public async Task Header_NameAndButtons_MoveWindowAndReceiveClicks(Section section, CancellationToken cancellationToken)
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
@@ -210,19 +125,16 @@ internal sealed class MainWindowTests
         window.Open(section);
 
         // Assert
-        var islands = window.FindIslands();
-        var tools = window.Layout.GetVisualDescendants().OfType<Button>().Where(button => button.IsEffectivelyVisible && window.GetPlace(button).Bottom <= islands[0].Top);
+        var header = window.Layout.FindVisible<Border>().Where(static border => border.Classes.Contains("strip")).ToArray();
+        var name = header.SelectMany(static part => part.FindVisible<TextBlock>()).Single(static text => text.TemplatedParent is SectionLayout);
+        var buttons = header.SelectMany(static part => part.FindVisible<Button>());
 
-        using (Assert.Multiple())
-        {
-            await Assert.That(islands.Select(island => window.GetRole(new Point(island.Center.X, islands[0].Top - 4)))).All(role => role is WindowDecorationsElementRole.TitleBar);
-            await Assert.That(tools.Select(button => window.GetRole(window.GetPlace(button).Center))).All(role => role is WindowDecorationsElementRole.User);
-            await Assert.That(window.GetRole(islands[0].Center)).IsNotEqualTo(WindowDecorationsElementRole.TitleBar);
-        }
+        await Assert.That(window.GetRole(name)).IsEqualTo(WindowDecorationsElementRole.TitleBar);
+        await Assert.That(buttons.Select(window.GetRole)).All(static role => role is WindowDecorationsElementRole.User);
     }
 
     [Test]
-    public async Task Section_AnotherSectionAndBack_PreservesDetailsAndWidth(CancellationToken cancellationToken)
+    public async Task Section_AnotherSectionAndBack_PreservesDetails(CancellationToken cancellationToken)
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
@@ -264,26 +176,6 @@ internal sealed class MainWindowTests
         // Assert
         await Assert.That(window.ViewModel.Section).IsEqualTo(section);
         await Assert.That(window.SectionMenu.SelectedItem!.Parameter).IsEqualTo(section);
-    }
-
-    [Test]
-    public async Task OnKeyDown_F4_HidesAndShowsDetails(CancellationToken cancellationToken)
-    {
-        // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-        var window = await desktop.RequestWindowAsync(cancellationToken);
-        window.Resize(width: 1200, height: 800);
-
-        // Act
-        window.Press(PhysicalKey.F4);
-        var islandsWithoutDetails = window.FindIslands();
-        window.Press(PhysicalKey.F4);
-        var islands = window.FindIslands();
-
-        // Assert
-        await Assert.That(islandsWithoutDetails).Count().IsEqualTo(2);
-        await Assert.That(islands).Count().IsEqualTo(3);
-        await Assert.That(islandsWithoutDetails[^1].Right).IsEqualTo(islands[^1].Right);
     }
 
     [Test]

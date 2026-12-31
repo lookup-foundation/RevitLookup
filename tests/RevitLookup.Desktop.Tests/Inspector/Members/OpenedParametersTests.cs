@@ -156,7 +156,8 @@ internal sealed class OpenedParametersTests
     [Test]
     [Arguments("unconnected")]
     [Arguments("wall_user_height_param")]
-    public async Task SearchText_NameOrIdentifier_FindsParameter(string searchText, CancellationToken cancellationToken)
+    [Arguments(null)]
+    public async Task SearchText_NameIdentifierOrValue_FindsParameter(string? searchText, CancellationToken cancellationToken)
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
@@ -164,23 +165,7 @@ internal sealed class OpenedParametersTests
         await window.OpenParametersAsync(cancellationToken);
 
         // Act
-        window.Inspector.CurrentStep!.SearchText = searchText;
-        ConnectedDesktop.Settle();
-
-        // Assert
-        await Assert.That(window.Members.Select(static member => member.Name)).IsEquivalentTo(["Unconnected Height"]);
-    }
-
-    [Test]
-    public async Task SearchText_Value_FindsParameter(CancellationToken cancellationToken)
-    {
-        // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-        var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0]);
-        await window.OpenParametersAsync(cancellationToken);
-
-        // Act
-        window.Inspector.CurrentStep!.SearchText = GetHeight(desktop.Walls[0]).ValueText!;
+        window.Inspector.CurrentStep!.SearchText = searchText ?? GetHeight(desktop.Walls[0]).ValueText!;
         ConnectedDesktop.Settle();
 
         // Assert
@@ -238,7 +223,10 @@ internal sealed class OpenedParametersTests
             await Assert.That(window.Members.Where(static member => member.IsParameter)).IsEmpty();
         }
 
-        string[] GetFirstRows() => [.. window.Inspector.CurrentStep!.Rows.Take(2).Select(static row => row.Name)];
+        string[] GetFirstRows()
+        {
+            return [.. window.Inspector.CurrentStep!.Rows.Take(2).Select(static row => row.Name)];
+        }
     }
 
     [Test]

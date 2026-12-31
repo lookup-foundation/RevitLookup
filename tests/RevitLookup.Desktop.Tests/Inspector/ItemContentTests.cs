@@ -15,12 +15,8 @@
 using Autodesk.Revit.DB;
 using Avalonia.Controls;
 using LookupEngine.Abstractions.Decomposition;
-using LookupFoundation.UI.Avalonia.Controls;
 using LookupFoundation.UI.Avalonia.Inspection;
-using RevitLookup.Desktop.Inspector;
 using RevitLookup.Desktop.Inspector.Items;
-using RevitLookup.Desktop.Inspector.Members;
-using RevitLookup.Desktop.Tests.Explorer;
 using RevitLookup.Desktop.Windows;
 using TUnit.Assertions.Enums;
 using TUnit.Core.Executors;
@@ -37,7 +33,7 @@ internal sealed class ItemContentTests
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var wall = desktop.Walls[0];
-        var items = new List<object?> { "Brick", 42, true, null, string.Empty, new Color(239, 167, 174), new XYZ(1, 2, 3), ElementId.InvalidElementId, wall.Object };
+        var items = new List<object?> { "Brick", 42, true, null, string.Empty, new Color(239, 167, 174), new XYZ(1, 2, 3), ElementId.InvalidElementId, new[] { 1, 2, 3 }, wall.Object };
 
         // Act
         var window = await OpenAsync(desktop, items, items.Count, cancellationToken);
@@ -47,12 +43,12 @@ internal sealed class ItemContentTests
         using (Assert.Multiple())
         {
             await Assert.That(rows.Select(static row => row.Name)).IsEquivalentTo(Enumerable.Range(0, items.Count).Select(static index => $"[{index}]"), CollectionOrdering.Matching);
-            await Assert.That(rows.Take(8).Select(static row => row.Value!.Text)).IsEquivalentTo(["Brick", "42", "true", "null", "", "#EFA7AE", "1, 2, 3", "no element"], CollectionOrdering.Matching);
+            await Assert.That(rows.Take(9).Select(static row => row.Value!.Text)).IsEquivalentTo(["Brick", "42", "true", "null", "", "#EFA7AE", "1, 2, 3", "no element", "3 items"], CollectionOrdering.Matching);
             await Assert.That(rows[5].Value).IsTypeOf<ColorValue>();
             await Assert.That(rows[6].Value).IsTypeOf<VectorValue>();
-            await Assert.That(rows[8].Value).IsTypeOf<LinkValue>();
-            await Assert.That(rows[8].Value!.Text).Contains(wall.Name).And.Contains($"{wall.Id}");
-            await Assert.That(ReadVisibleTexts(window, rows[8])).Contains("[8]").And.Contains($"{wall.Id}");
+            await Assert.That(rows[9].Value).IsTypeOf<LinkValue>();
+            await Assert.That(rows[9].Value!.Text).Contains(wall.Name).And.Contains($"{wall.Id}");
+            await Assert.That(ReadVisibleTexts(window, rows[9])).Contains("[9]").And.Contains($"{wall.Id}");
         }
     }
 
@@ -61,41 +57,13 @@ internal sealed class ItemContentTests
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-        var areas = new Dictionary<string, double> { ["Room 001"] = 12.5, ["Studs at 16\""] = 4 };
+        var areas = new Dictionary<object, double> { ["Studs at 16\""] = 12.5, [512] = 4 };
 
         // Act
         var window = await OpenAsync(desktop, areas, areas.Count, cancellationToken);
 
         // Assert
-        await Assert.That(ReadRows(window)).IsEquivalentTo([("""["Room 001"]""", "12.5"), ("""["Studs at 16\""]""", "4")], CollectionOrdering.Matching);
-    }
-
-    [Test]
-    public async Task Show_DictionaryWithNumbersAsKeys_ShowsThemWithoutQuotationMarks(CancellationToken cancellationToken)
-    {
-        // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-        var names = new Dictionary<int, string> { [512] = "Core" };
-
-        // Act
-        var window = await OpenAsync(desktop, names, names.Count, cancellationToken);
-
-        // Assert
-        await Assert.That(ReadRows(window)).IsEquivalentTo([("[512]", "Core")]);
-    }
-
-    [Test]
-    public async Task Show_CollectionsInCollection_ShowsNumberOfTheirItems(CancellationToken cancellationToken)
-    {
-        // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-        var collections = new List<int[]> { Array.Empty<int>(), new[] { 1, 2, 3 }, Enumerable.Range(0, 40).ToArray() };
-
-        // Act
-        var window = await OpenAsync(desktop, collections, collections.Count, cancellationToken);
-
-        // Assert
-        await Assert.That(ReadRows(window)).IsEquivalentTo([("[0]", "0 items"), ("[1]", "3 items"), ("[2]", "40 items")], CollectionOrdering.Matching);
+        await Assert.That(ReadRows(window)).IsEquivalentTo([("""["Studs at 16\""]""", "12.5"), ("[512]", "4")], CollectionOrdering.Matching);
     }
 
     [Test]
@@ -112,6 +80,7 @@ internal sealed class ItemContentTests
         using (Assert.Multiple())
         {
             await Assert.That(window.Inspector.CurrentStep!.Rows.Count).IsEqualTo(2).Because("the page shows only the variants");
+            await Assert.That(window.Inspector.CurrentStep!.CountText).IsEqualTo("2 variants");
             await Assert.That(rows.Select(static row => row.Name)).IsEquivalentTo(["Model", "Active view"], CollectionOrdering.Matching);
             await Assert.That(rows.Select(static row => row.Value)).ContainsOnly(static value => value is LinkValue);
         }
@@ -329,9 +298,6 @@ internal sealed class ItemContentTests
     {
         return desktop.Walls[0].Object[new Options()]!.OfType<Solid>().First();
     }
-    /// <summary>
-    ///     Represents an object with a set of variants that the emulated Revit doesn't have.
-    /// </summary>
     private sealed class VariantOwner(IVariant variants)
     {
         public IVariant Variants => variants;

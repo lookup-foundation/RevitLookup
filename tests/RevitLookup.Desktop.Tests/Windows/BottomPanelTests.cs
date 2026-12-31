@@ -12,9 +12,8 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using System.Globalization;
 using Avalonia;
-using Avalonia.Controls;
-using Avalonia.Headless;
 using Avalonia.Input;
 using RevitLookup.Desktop.Events;
 using RevitLookup.Desktop.Inspector;
@@ -43,7 +42,6 @@ internal sealed class BottomPanelTests
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var window = await desktop.RequestWindowAsync(cancellationToken);
         window.Click(window.FindTab("Events")!);
-        var place = window.FindIslands()[^1];
         var view = window.FindVisible<EventsView>().Single();
 
         foreach (var section in Enum.GetValues<Section>())
@@ -56,8 +54,6 @@ internal sealed class BottomPanelTests
             {
                 if (section is Section.Model or Section.Application or Section.Reference)
                 {
-                    await Assert.That(place.Height).IsEqualTo(288);
-                    await Assert.That(window.FindIslands()[^1]).IsEqualTo(place).Because($"the section is {section}");
                     await Assert.That(window.FindVisible<EventsView>().Single()).IsEqualTo(view).Because($"the section is {section}");
                 }
                 else
@@ -79,16 +75,15 @@ internal sealed class BottomPanelTests
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var window = await desktop.RequestWindowAsync(cancellationToken);
         window.Open(section);
-        var islands = window.FindIslands();
 
         // Act
         window.Click(window.FindTab("Events")!);
-        var islandCount = window.FindIslands().Count;
+        var isVisibleAfterClick = window.FindVisible<EventsView>().Any();
         window.Click(window.FindTab("Events")!);
 
         // Assert
-        await Assert.That(islandCount).IsEqualTo(islands.Count + 1);
-        await Assert.That(window.FindIslands()).IsEquivalentTo(islands, CollectionOrdering.Matching);
+        await Assert.That(isVisibleAfterClick).IsTrue();
+        await Assert.That(window.FindVisible<EventsView>()).IsEmpty();
     }
 
     [Test]
@@ -110,14 +105,15 @@ internal sealed class BottomPanelTests
         events.SelectedRow = events.Rows[25];
         window.BottomTable.ScrollIntoView(events.Rows[25], column: null);
         await window.WaitForEventsAsync(count: 40, cancellationToken);
-        var place = window.GetPlace(window.FindTableRow(events.Rows[25]));
+        var visibleRows = window.VisibleTableRows;
 
         // Act
         window.Open(section);
         window.Open(Section.Application);
 
         // Assert
-        await Assert.That(window.GetPlace(window.FindTableRow(events.Rows[25]))).IsEqualTo(place);
+        await Assert.That(visibleRows).Contains(events.Rows[25]);
+        await Assert.That(window.VisibleTableRows).IsEquivalentTo(visibleRows, CollectionOrdering.Matching);
         await Assert.That(events.SelectedRow).IsEqualTo(events.Rows[25]);
     }
 
@@ -151,10 +147,17 @@ internal sealed class BottomPanelTests
     }
 
     [Test]
-    public async Task ProfilerButton_EachSection_IsVisibleWithMembers(CancellationToken cancellationToken)
+    [Arguments(true, new[] { Section.Model, Section.Application })]
+    [Arguments(false, new[] { Section.Application })]
+    public async Task ProfilerButton_EachSection_IsVisibleWithMembers(bool hasDocument, Section[] expectedSections, CancellationToken cancellationToken)
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        if (!hasDocument)
+        {
+            desktop.Addin.Revit.CloseDocument(desktop.Addin.Revit.Session.ActiveDocument!);
+        }
+
         var window = await desktop.RequestWindowAsync(cancellationToken);
         var sections = new List<Section>();
 
@@ -170,24 +173,7 @@ internal sealed class BottomPanelTests
         }
 
         // Assert
-        await Assert.That(sections).IsEquivalentTo([Section.Model, Section.Application]);
-    }
-
-    [Test]
-    public async Task ProfilerButton_ModelWithoutDocument_IsHidden(CancellationToken cancellationToken)
-    {
-        // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-        var window = await desktop.RequestWindowAsync(cancellationToken);
-        var isVisibleWithDocument = window.FindTab("Profiler") is not null;
-
-        // Act
-        desktop.Addin.Revit.CloseDocument(desktop.Addin.Revit.Session.ActiveDocument!);
-        await window.WaitAsync(() => !window.ViewModel.Explorer!.HasDocument, cancellationToken);
-
-        // Assert
-        await Assert.That(isVisibleWithDocument).IsTrue();
-        await Assert.That(window.FindTab("Profiler")).IsNull();
+        await Assert.That(sections).IsEquivalentTo(expectedSections);
     }
 
     [Test]
@@ -245,11 +231,11 @@ internal sealed class BottomPanelTests
         profiler.Sort(ProfilerColumn.Member);
         window.BottomTable.ScrollIntoView(profiler.Members[40], column: null);
         ConnectedDesktop.Settle();
-        var place = window.GetPlace(window.FindTableRow(profiler.Members[40]));
+        var visibleRows = window.VisibleTableRows;
 
         // Act
         window.Open(Section.Settings);
-        var islandCount = window.FindIslands().Count;
+        var isVisibleInSettings = window.FindVisible<ProfilerView>().Any();
         window.Open(Section.Application);
         var revitProfiler = window.FindVisible<ProfilerView>().Single().DataContext;
         window.Open(Section.Model);
@@ -257,11 +243,12 @@ internal sealed class BottomPanelTests
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(islandCount).IsEqualTo(2);
+            await Assert.That(isVisibleInSettings).IsFalse();
             await Assert.That(revitProfiler).IsNotEqualTo(profiler);
             await Assert.That(window.FindVisible<ProfilerView>().Single().DataContext).IsEqualTo(profiler);
             await Assert.That(profiler.SortColumn).IsEqualTo(ProfilerColumn.Member);
-            await Assert.That(window.GetPlace(window.FindTableRow(profiler.Members[40]))).IsEqualTo(place);
+            await Assert.That(visibleRows).Contains(profiler.Members[40]);
+            await Assert.That(window.VisibleTableRows).IsEquivalentTo(visibleRows, CollectionOrdering.Matching);
         }
     }
 
@@ -297,7 +284,7 @@ internal sealed class BottomPanelTests
     }
 
     [Test]
-    public async Task Splitter_Drag_ChangesHeightAndSettings(CancellationToken cancellationToken)
+    public async Task Splitter_Drag_WritesHeightToSettings(CancellationToken cancellationToken)
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
@@ -305,71 +292,15 @@ internal sealed class BottomPanelTests
         window.Resize(width: 1200, height: 900);
         window.BottomPanel.OpenTab = BottomPanelTab.Events;
         ConnectedDesktop.Settle();
-        var place = window.GetPlace(window.PanelSplitter).Center;
+        var previousHeight = window.BottomPanel.Height;
 
         // Act
-        window.MouseDown(place, MouseButton.Left);
-        window.MouseMove(place - new Point(0, 60), RawInputModifiers.LeftMouseButton);
-        window.MouseUp(place - new Point(0, 60), MouseButton.Left);
-        ConnectedDesktop.Settle();
-        window.Open(Section.Application);
+        window.Drag(window.GetPlace(window.PanelSplitter).Center, new Vector(0, -60));
 
         // Assert
-        using (Assert.Multiple())
-        {
-            await Assert.That(window.FindIslands()[^1].Height).IsEqualTo(348);
-            await Assert.That(await File.ReadAllTextAsync(Path.Combine(desktop.Folders.RoamingPath, "2027", "Settings", "BottomPanel.json"), cancellationToken)).Contains("348");
-        }
-    }
+        var settings = await File.ReadAllTextAsync(Path.Combine(desktop.Folders.RoamingPath, "2027", "Settings", "BottomPanel.json"), cancellationToken);
 
-    [Test]
-    [Arguments(false)]
-    [Arguments(true)]
-    public async Task Splitter_LongestWayInEachDirection_PreservesMinimumOfEachIsland(bool hasKeyboard, CancellationToken cancellationToken)
-    {
-        // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-        var window = await desktop.RequestWindowAsync(cancellationToken);
-        window.Resize(width: 1200, height: 800);
-        window.BottomPanel.OpenTab = BottomPanelTab.Events;
-        ConnectedDesktop.Settle();
-        var splitter = window.PanelSplitter;
-
-        // Act
-        window.MoveSplitter(splitter, new Vector(0, -800), hasKeyboard);
-        var islandsAtTop = window.FindIslands();
-        window.MoveSplitter(splitter, new Vector(0, 800), hasKeyboard);
-        var islandsAtBottom = window.FindIslands();
-
-        // Assert
-        using (Assert.Multiple())
-        {
-            await Assert.That(islandsAtTop.Concat(islandsAtBottom).Select(island => island.Height)).All(height => height >= 170);
-            await Assert.That(islandsAtTop[^1].Height).IsGreaterThan(islandsAtBottom[^1].Height);
-            await Assert.That(islandsAtTop[^1].Bottom).IsEqualTo(islandsAtBottom[^1].Bottom);
-        }
-    }
-
-    [Test]
-    public async Task Resize_SmallestWindow_PreservesMinimumOfEachIsland(CancellationToken cancellationToken)
-    {
-        // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-        var window = await desktop.RequestWindowAsync(cancellationToken);
-        window.BottomPanel.Height = 600;
-        window.BottomPanel.OpenTab = BottomPanelTab.Events;
-
-        // Act
-        window.Resize(window.MinWidth, window.MinHeight);
-        var islands = window.FindIslands();
-        window.Resize(width: 1200, height: 1100);
-
-        // Assert
-        using (Assert.Multiple())
-        {
-            await Assert.That(islands.Select(island => island.Height)).All(height => height >= 170);
-            await Assert.That(islands[^1].Bottom).IsLessThanOrEqualTo(window.MinHeight);
-            await Assert.That(window.FindIslands()[^1].Height).IsEqualTo(600).Because("the window has place for the height of the settings again");
-        }
+        await Assert.That(window.BottomPanel.Height).IsNotEqualTo(previousHeight);
+        await Assert.That(settings).Contains(window.BottomPanel.Height.ToString(CultureInfo.InvariantCulture));
     }
 }

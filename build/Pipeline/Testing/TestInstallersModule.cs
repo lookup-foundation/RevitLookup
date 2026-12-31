@@ -34,7 +34,7 @@ public sealed class TestInstallersModule : Module
 
         await context.Tools.DotNet.TestAsync(new DotNetTestOptions
         {
-            Project = Projects.Installer_Msi_Tests.FullName,
+            Project = Projects.Installer_Tests.FullName,
             Configuration = "Release",
             NoBuild = true
         }, new CommandExecutionOptions

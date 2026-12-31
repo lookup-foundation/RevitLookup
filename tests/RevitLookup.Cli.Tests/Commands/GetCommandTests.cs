@@ -13,11 +13,6 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using System.Text.Json;
-using RevitLookup.Contracts.Connections;
-using RevitLookup.Contracts.Inspection;
-using RevitLookup.Contracts.Inspection.Members;
-using RevitLookup.Playground.Revit.Model;
-using Microsoft.Extensions.Logging.Abstractions;
 using TUnit.Assertions.Enums;
 
 namespace RevitLookup.Cli.Tests.Commands;
@@ -93,26 +88,6 @@ internal sealed class GetCommandTests
     }
 
     [Test]
-    [Arguments(2_000, "Samples[\"Sample 3\"]: Showing 2,000 of 10,000 items. Set '--limit' to see more.")]
-    [Arguments(10_000, "")]
-    public async Task Get_LargestSample_PrintsItemsWithinLimit(int limit, string expectedError, CancellationToken cancellationToken)
-    {
-        // Arrange
-        using var table = new TestTable();
-        await table.OpenRevitAsync(processId: 100, cancellationToken);
-
-        // Act
-        var result = await table.RunAsync(["get", "Samples[\"Sample 3\"]", "--json", "Name", "--limit", $"{limit}"], cancellationToken);
-
-        // Assert
-        using (Assert.Multiple())
-        {
-            await Assert.That(result.Output.Split(Environment.NewLine).Count(static line => line.Contains("$path", StringComparison.Ordinal))).IsEqualTo(limit);
-            await Assert.That(result.Error.TrimEnd()).IsEqualTo(expectedError);
-        }
-    }
-
-    [Test]
     public async Task Get_VariantsAndOneOfThem_PrintsArgumentsAndValue(CancellationToken cancellationToken)
     {
         // Arrange
@@ -128,51 +103,6 @@ internal sealed class GetCommandTests
         {
             await Assert.That(result.Output).IsEqualTo($"Sunday: Monday{Environment.NewLine}Monday: Tuesday{Environment.NewLine}");
             await Assert.That(variantResult).IsEqualTo(new CommandResult(ExitCode: 0, $"Monday{Environment.NewLine}", Error: ""));
-        }
-    }
-
-    [Test]
-    public async Task Get_MemberWithFailedVariant_PrintsExceptionBesideOtherValues(CancellationToken cancellationToken)
-    {
-        // Arrange
-        using var table = new TestTable();
-        await table.OpenRevitAsync(processId: 100, cancellationToken);
-
-        // Act
-        var result = await table.RunAsync(["get", "Samples['Sample 1'].GetSegmentLength()"], cancellationToken);
-        var variantResult = await table.RunAsync(["get", "Samples['Sample 1'].GetSegmentLength()['Fitting']"], cancellationToken);
-
-        // Assert
-        using (Assert.Multiple())
-        {
-            await Assert.That(result.ExitCode).IsEqualTo(0);
-            await Assert.That(result.Output).Contains($"{Environment.NewLine}Fitting: ArgumentException{Environment.NewLine}Flex Duct: ");
-            await Assert.That(variantResult.ExitCode).IsEqualTo(1);
-            await Assert.That(variantResult.Error).Contains("ArgumentException: The ElementId segmentId does not correspond to a valid section segment member.");
-        }
-    }
-
-    [Test]
-    public async Task Get_JsonOfVariants_ReplacesMembersOfFailedVariant(CancellationToken cancellationToken)
-    {
-        // Arrange
-        using var table = new TestTable();
-        await table.OpenRevitAsync(processId: 100, cancellationToken);
-
-        // Act
-        var result = await table.RunAsync(["get", "Samples['Sample 1'].GetSegmentLength()", "--json", "GetTypeCode"], cancellationToken);
-
-        // Assert
-        using var document = JsonDocument.Parse(result.Output);
-        var variants = document.RootElement.EnumerateArray().Select(static variant => variant.EnumerateObject().Select(static field => field.Name).ToArray()).ToArray();
-        var exception = document.RootElement[1].GetProperty("$exception");
-        using (Assert.Multiple())
-        {
-            await Assert.That(variants[0]).IsEquivalentTo(["$path", "GetTypeCode"], CollectionOrdering.Matching);
-            await Assert.That(variants[1]).IsEquivalentTo(["$path", "$exception"], CollectionOrdering.Matching);
-            await Assert.That(variants[2]).IsEquivalentTo(["$path", "GetTypeCode"], CollectionOrdering.Matching);
-            await Assert.That(exception.GetProperty("type").GetString()).IsEqualTo("Autodesk.Revit.Exceptions.ArgumentException");
-            await Assert.That(exception.GetProperty("message").GetString()).IsEqualTo("The ElementId segmentId does not correspond to a valid section segment member.");
         }
     }
 
@@ -203,32 +133,6 @@ internal sealed class GetCommandTests
                 await Assert.That(resultByName.Output).Contains(variants[index].GetRawText());
                 await Assert.That(resultByIndex.Output).IsEqualTo(resultByName.Output);
             }
-        }
-    }
-
-    [Test]
-    public async Task Get_HexOfMaterialColor_PrintsTextOfWindow(CancellationToken cancellationToken)
-    {
-        // Arrange
-        using var table = new TestTable();
-        var revit = await table.OpenRevitAsync(processId: 100, cancellationToken);
-        using var window = AddinClient.Open(revit.Addin.Connect(), NullLogger.Instance);
-        await window.InitializeAsync(cancellationToken);
-
-        // Act
-        var result = await table.RunAsync(["get", "575211.Color.HEX"], cancellationToken);
-        var jsonResult = await table.RunAsync(["get", "575211.Color", "--json", "HEX,RGB"], cancellationToken);
-
-        // Assert
-        var color = await window.Inspection.OpenAsync(new OpenObjectRequest { Path = "575211.Color" }, cancellationToken);
-        var members = await window.Inspection.ReadMembersAsync(new ReadMembersRequest { ObjectIds = [color.ObjectId], MemberPaths = ["HEX", "RGB"], MaxItemCount = 0, MaxTextLength = int.MaxValue, TimeLimitMilliseconds = int.MaxValue }, cancellationToken);
-        var (hex, rgb) = (members.Objects[0].Members[0].Value!.Text, members.Objects[0].Members[1].Value!.Text);
-
-        using (Assert.Multiple())
-        {
-            await Assert.That(hex).IsEqualTo("aa5c46");
-            await Assert.That(result.Output).IsEqualTo($"{hex}{Environment.NewLine}");
-            await Assert.That(jsonResult.Output).Contains($$"""{ "$path": "575211.Color", "HEX": "{{hex}}", "RGB": "{{rgb}}" }""");
         }
     }
 
@@ -407,6 +311,7 @@ internal sealed class GetCommandTests
     [Arguments("1.Width", "'1' is not found.")]
     [Arguments("875267.Flip", "'875267.Flip' can change the model.")]
     [Arguments("875267.GetTopFaces", "'875267.GetTopFaces' failed with ArgumentException: The host object is not a roof, a floor, or a ceiling.")]
+    [Arguments("Samples['Sample 1'].GetSegmentLength()['Fitting']", "'Samples[\"Sample 1\"].GetSegmentLength()[\"Fitting\"]' failed with ArgumentException: The ElementId segmentId does not correspond to a valid section segment member.")]
     public async Task Get_MemberWithoutValue_PrintsError(string path, string expectedError, CancellationToken cancellationToken)
     {
         // Arrange

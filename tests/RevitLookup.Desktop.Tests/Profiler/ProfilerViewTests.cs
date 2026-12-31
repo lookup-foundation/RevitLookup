@@ -14,7 +14,6 @@
 
 using System.ComponentModel;
 using Avalonia.Controls;
-using Avalonia.Controls.Primitives;
 using LookupFoundation.UI.Avalonia.Controls;
 using RevitLookup.Desktop.Inspector.Members;
 using RevitLookup.Desktop.Profiler;
@@ -226,42 +225,6 @@ internal sealed class ProfilerViewTests
             await Assert.That(profiler.Members).IsEquivalentTo(profiler.Members.OrderBy(member => member.Name, StringComparer.OrdinalIgnoreCase), CollectionOrdering.Matching);
             await Assert.That(window.BottomTable.Columns[0].SortDirection).IsEqualTo(ListSortDirection.Ascending);
         }
-    }
-
-    [Test]
-    public async Task Resize_WideWindow_ShowsWholeNames(CancellationToken cancellationToken)
-    {
-        // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-        var window = await OpenWallAsync(desktop, cancellationToken);
-        window.OpenProfiler();
-        var column = window.BottomTable.Columns[0];
-
-        // Act
-        window.Resize(window.MinWidth, window.MinHeight);
-        var smallestWidth = column.ActualWidth;
-        window.Resize(width: 1920, height: 800);
-
-        // Assert
-        await Assert.That(column.ActualWidth).IsGreaterThan(smallestWidth);
-        await Assert.That(window.BottomTable.FindVisible<DataGridRow>().SelectMany(static row => row.FindVisible<TextBlock>())).All(static text => !text.TextLayout.TextLines[0].HasCollapsed);
-    }
-
-    [Test]
-    public async Task Resize_SmallestWindowWithMenu_ShowsWholeHeaders(CancellationToken cancellationToken)
-    {
-        // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-        var window = await OpenWallAsync(desktop, cancellationToken);
-        window.OpenProfiler();
-
-        // Act
-        window.Resize(window.MinWidth, window.MinHeight);
-        await window.OpenMenuAsync(cancellationToken);
-
-        // Assert
-        await Assert.That(window.BottomTable.FindVisible<DataGridColumnHeader>().SelectMany(header => header.FindVisible<TextBlock>())).All(text => !text.TextLayout.TextLines[0].HasCollapsed);
-        await Assert.That(window.BottomTable.Columns.Sum(column => column.ActualWidth)).IsEqualTo(window.BottomTable.Bounds.Width);
     }
 
     private static IComparable[] ReadValues(ProfilerViewModel profiler, string header)

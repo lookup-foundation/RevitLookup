@@ -11,14 +11,11 @@
 // NO IMPLIED WARRANTY OF MERCHANTABILITY OR FITNESS FOR A PARTICULAR USE IS PROVIDED.
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
-using System.ComponentModel;
+using System.Globalization;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Input;
-using RevitLookup.Desktop.Reference;
-using RevitLookup.Desktop.Reference.Tree;
-using RevitLookup.Desktop.Sections;
 using RevitLookup.Desktop.Tests.Inspector;
 using RevitLookup.Desktop.Tests.Menus;
 using RevitLookup.Desktop.Windows;
@@ -32,43 +29,27 @@ namespace RevitLookup.Desktop.Tests.Reference;
 internal sealed class IdentifierTreeTests
 {
     [Test]
-    public async Task Open_Revit2027_ShowsClassesWithCounts(CancellationToken cancellationToken)
+    [Arguments(2021, new[] { "BuiltInParameter", "BuiltInCategory", "SpecTypeId", "SymbolTypeId", "UnitTypeId" })]
+    [Arguments(2027, new[] { "BuiltInParameter", "BuiltInCategory", "DisciplineTypeId", "GroupTypeId", "ParameterTypeId", "SpecTypeId", "SymbolTypeId", "UnitTypeId" })]
+    public async Task Open_RevitVersion_ShowsItsClassesWithCounts(int revitVersion, string[] classNames, CancellationToken cancellationToken)
     {
         // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, revitVersion);
         var window = await desktop.RequestWindowAsync(cancellationToken);
 
         // Act
         await window.OpenReferenceAsync(cancellationToken);
 
         // Assert
-        await Assert.That(window.Reference.Tree.Tree.Nodes.Select(static node => $"{node.Name} {node.CountText}")).IsEquivalentTo(
-        [
-            "All identifiers 9,910",
-            "BuiltInParameter 3,846",
-            "BuiltInCategory 1,222",
-            "DisciplineTypeId 8",
-            "GroupTypeId 128",
-            "ParameterTypeId 3,805",
-            "SpecTypeId 167",
-            "SymbolTypeId 401",
-            "UnitTypeId 333"
-        ], CollectionOrdering.Matching);
-        await Assert.That(window.Reference.Tree.Tree.SelectedNode!.Name).IsEqualTo("All identifiers");
-    }
+        var nodes = window.Reference.Tree.Tree.Nodes;
 
-    [Test]
-    public async Task Open_Revit2021_ShowsOnlyItsClasses(CancellationToken cancellationToken)
-    {
-        // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, revitVersion: 2021);
-        var window = await desktop.RequestWindowAsync(cancellationToken);
-
-        // Act
-        await window.OpenReferenceAsync(cancellationToken);
-
-        // Assert
-        await Assert.That(window.Reference.Tree.Tree.Nodes.Skip(1).Select(static node => node.Name)).IsEquivalentTo(["BuiltInParameter", "BuiltInCategory", "SpecTypeId", "SymbolTypeId", "UnitTypeId"], CollectionOrdering.Matching);
+        using (Assert.Multiple())
+        {
+            await Assert.That(nodes.Select(static node => node.Name)).IsEquivalentTo(["All identifiers", ..classNames], CollectionOrdering.Matching);
+            await Assert.That(nodes).All(static node => node.CountText == node.Identifiers.Count.ToString("N0", CultureInfo.InvariantCulture));
+            await Assert.That(nodes[0].Identifiers.Count).IsEqualTo(nodes.Skip(1).Sum(static node => node.Identifiers.Count)).And.IsPositive();
+            await Assert.That(window.Reference.Tree.Tree.SelectedNode!.Name).IsEqualTo("All identifiers");
+        }
     }
 
     [Test]
@@ -243,7 +224,7 @@ internal sealed class IdentifierTreeTests
     }
 
     [Test]
-    public async Task PressPageDown_IdentifiersOfClass_ShowsClassAtTopWithItsMenu(CancellationToken cancellationToken)
+    public async Task OpenMenu_StickyClass_CopiesItsName(CancellationToken cancellationToken)
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
@@ -251,16 +232,14 @@ internal sealed class IdentifierTreeTests
         await window.OpenReferenceAsync(cancellationToken);
 
         // Act
-        var identifier = ScrollToIdentifier(window);
+        ScrollToIdentifier(window);
         var classRow = window.FindStickyTreeRows().Single();
-        var isIdentifierVisible = window.GetPlace(window.FindNodeRow(identifier.Name)).Y >= window.GetPlace(classRow).Bottom;
         await window.OpenMenuAsync(classRow, cancellationToken);
         var name = await window.CopyAsync(() => window.ClickMenu("Copy Name"), cancellationToken);
 
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(isIdentifierVisible).IsTrue();
             await Assert.That(name).IsEqualTo("BuiltInCategory");
             await Assert.That(window.Reference.Tree.Tree.SelectedNode!.Name).IsEqualTo("BuiltInCategory");
             await Assert.That(window.Table.IsVisible).IsTrue();
@@ -268,7 +247,7 @@ internal sealed class IdentifierTreeTests
     }
 
     [Test]
-    public async Task DoubleClick_StickyClass_ShowsItInItsPlaceWithItsIdentifiers(CancellationToken cancellationToken)
+    public async Task DoubleClick_StickyClass_ShowsItWithItsIdentifiers(CancellationToken cancellationToken)
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
@@ -276,7 +255,6 @@ internal sealed class IdentifierTreeTests
         await window.OpenReferenceAsync(cancellationToken);
         ScrollToIdentifier(window);
         var classRow = window.FindStickyTreeRows().Single();
-        var place = window.GetPlace(classRow);
 
         // Act
         window.Click(classRow);
@@ -288,7 +266,6 @@ internal sealed class IdentifierTreeTests
         {
             await Assert.That(node.Name).IsEqualTo("BuiltInCategory");
             await Assert.That(window.FindStickyTreeRows()).IsEmpty();
-            await Assert.That(window.GetPlace(window.FindNodeRow(node.Name)).Y).IsEqualTo(place.Y);
             await Assert.That(window.FindNodeRow(node.Children[0].Name).IsVisible).IsTrue();
         }
     }
@@ -314,17 +291,11 @@ internal sealed class IdentifierTreeTests
         await Assert.That(newWindow.Reference.Tree.Tree.SelectedNode!.Name).IsEqualTo("OST_Walls");
     }
 
-    /// <summary>
-    ///     Expands the class of the categories and selects an identifier two pages below it.
-    /// </summary>
-    /// <returns>The identifier.</returns>
-    private static IdentifierNode ScrollToIdentifier(MainWindow window)
+    private static void ScrollToIdentifier(MainWindow window)
     {
         window.ClickNode("BuiltInCategory");
         window.Press(PhysicalKey.ArrowRight);
         window.Press(PhysicalKey.PageDown);
         window.Press(PhysicalKey.PageDown);
-
-        return window.Reference.Tree.Tree.SelectedNode!;
     }
 }

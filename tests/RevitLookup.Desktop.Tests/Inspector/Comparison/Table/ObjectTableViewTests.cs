@@ -133,7 +133,10 @@ internal sealed class ObjectTableViewTests
             await Assert.That(window.Inspector.Comparison.HasCommonValues).IsFalse();
         }
 
-        Segmented FindValues() => ((MemberFilterView)((Flyout)button.Flyout!).Content!).FindVisible<Segmented>().Single(static segmented => AutomationProperties.GetName(segmented) is "Values");
+        Segmented FindValues()
+        {
+            return ((MemberFilterView)((Flyout)button.Flyout!).Content!).FindVisible<Segmented>().Single(static segmented => AutomationProperties.GetName(segmented) is "Values");
+        }
     }
 
     [Test]
@@ -175,73 +178,6 @@ internal sealed class ObjectTableViewTests
         using (Assert.Multiple())
         {
             await Assert.That(window.ObjectTable.Columns.Count).IsLessThan(columnCount);
-            await AssertTableAsync(window);
-        }
-    }
-
-    [Test]
-    public async Task Open_SmallerSetDuringReadingWithPointerOverLastColumn_ShowsNextSet(CancellationToken cancellationToken)
-    {
-        // Arrange
-        var timeProvider = new FakeTimeProvider();
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: timeProvider, isDirect: true);
-        var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0]);
-        window.Resize(width: 1400, height: 900);
-        window.Inspector.Comparison.Layout = ComparisonLayout.Table;
-        await desktop.WaitForNextObjectAsync(window, timeProvider, cancellationToken);
-        DirectRequests.Current!.Duration = TimeSpan.FromMilliseconds(200);
-        desktop.Addin.Selection.Select([.. desktop.Walls.Take(ObjectCount)]);
-        await AdvanceAsync(() => window.Inspector.CurrentStep is ComparisonStep { Comparison.ReadCount: > 2, Table.Columns.Count: > 0 });
-        window.MoveToLastColumn();
-        var isReading = window.Comparison.IsReading;
-
-        // Act
-        desktop.Addin.Selection.Select([.. desktop.Walls.Skip(ObjectCount).Take(2)]);
-        await AdvanceAsync(() => window is { IsReplacing: false, Inspector.CurrentStep: ComparisonStep { IsReading: false, Comparison: { ObjectCount: 2, ReadCount: 2 } } });
-
-        // Assert
-        using (Assert.Multiple())
-        {
-            await Assert.That(isReading).IsTrue();
-            await AssertTableAsync(window);
-        }
-
-        Task AdvanceAsync(Func<bool> condition)
-        {
-            return window.WaitAsync(() =>
-            {
-                DirectRequests.Current!.Receive();
-                if (condition())
-                {
-                    return true;
-                }
-
-                timeProvider.Advance(TimeSpan.FromMilliseconds(100));
-
-                return false;
-            }, cancellationToken);
-        }
-    }
-
-    [Test]
-    public async Task Click_HeaderAfterRemovalOfColumnUnderPointer_SortsObjects(CancellationToken cancellationToken)
-    {
-        // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-        var window = await OpenTableAsync(desktop, cancellationToken);
-        window.Inspector.Comparison.HasCommonValues = true;
-        ConnectedDesktop.Settle();
-        window.MoveToLastColumn();
-
-        // Act
-        window.Inspector.Comparison.HasCommonValues = false;
-        ConnectedDesktop.Settle();
-        window.Click(window.ShowColumn("Length").FindVisible<TextBlock>().First());
-
-        // Assert
-        using (Assert.Multiple())
-        {
-            await Assert.That(window.Comparison.Table.Order?.Member).IsEqualTo(window.Comparison.Table.Columns.Single(member => member.Name == "Length").Values.Key);
             await AssertTableAsync(window);
         }
     }

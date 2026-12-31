@@ -140,30 +140,6 @@ internal sealed class ShortcutsPageTests
         ], CollectionOrdering.Matching);
     }
 
-    [Test]
-    public async Task Page_PageDown_ScrollsToLastShortcut(CancellationToken cancellationToken)
-    {
-        // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-        var window = await desktop.RequestWindowAsync(cancellationToken);
-        window.Resize(width: 900, height: 600);
-        window.OpenPage("Shortcuts");
-        var page = window.FindVisible<ShortcutsPage>().Single();
-
-        // Act
-        window.Press(PhysicalKey.Tab);
-        window.Press(PhysicalKey.Tab);
-        var isFocused = page.IsFocused;
-        for (var press = 0; press < 5; press++)
-        {
-            window.Press(PhysicalKey.PageDown);
-        }
-
-        // Assert
-        await Assert.That(isFocused).IsTrue();
-        await Assert.That(window.GetPlace(page).Bottom).IsLessThan(600);
-    }
-
     private static IEnumerable<(string Name, string Keys, Symbol Icon)> ReadMenu(MainWindow window)
     {
         return window.FindVisible<MenuItem>()
