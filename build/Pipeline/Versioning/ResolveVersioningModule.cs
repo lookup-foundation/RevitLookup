@@ -3,8 +3,6 @@ using Build.Pipeline.Compilation;
 using Build.Pipeline.Publishing;
 using Microsoft.Extensions.Options;
 using ModularPipelines.Context;
-using ModularPipelines.DotNet.Options;
-using ModularPipelines.FileSystem;
 using ModularPipelines.Git.Options;
 using ModularPipelines.Options;
 
@@ -19,9 +17,6 @@ namespace Build.Pipeline.Versioning;
 [DependsOn<ResolveConfigurationsModule>]
 public sealed class ResolveVersioningModule(IOptions<BuildOptions> buildOptions, IOptions<PublishOptions> publishOptions) : Module<ResolveVersioningResult>
 {
-    // renovate: datasource=nuget depName=GitVersion.Tool
-    private const string GitVersionToolVersion = "6.8.2";
-
     /// <inheritdoc />
     protected override async Task<ResolveVersioningResult> ExecuteAsync(IModuleContext context, CancellationToken cancellationToken)
     {
@@ -31,7 +26,8 @@ public sealed class ResolveVersioningModule(IOptions<BuildOptions> buildOptions,
         var version = publishOptions.Value.Version;
         if (string.IsNullOrEmpty(version))
         {
-            version = await CalculateVersionAsync(context, cancellationToken);
+            var gitVersion = await context.Tools.Git.Versioning.GetVersioningInformationAsync(cancellationToken);
+            version = gitVersion.SemVer!;
         }
 
         context.Summary.KeyValue("Build", "Version", version);
@@ -46,37 +42,6 @@ public sealed class ResolveVersioningModule(IOptions<BuildOptions> buildOptions,
             PreviousVersion = await FetchPreviousVersionAsync(context, cancellationToken),
             Addins = addins
         };
-    }
-
-    /// <summary>
-    ///     Calculates the version of the current commit with GitVersion.
-    /// </summary>
-    private static async Task<string> CalculateVersionAsync(IModuleContext context, CancellationToken cancellationToken)
-    {
-        var repository = await context.Tools.Git.Information.GetRequiredInfoAsync(cancellationToken);
-        var toolFolder = FolderPath.CreateTemporaryFolder();
-        try
-        {
-            await context.Tools.DotNet.Tool.InstallAsync(new DotNetToolInstallOptions("GitVersion.Tool")
-            {
-                Version = GitVersionToolVersion,
-                ToolPath = toolFolder.Path
-            }, cancellationToken: cancellationToken);
-
-            var versionResult = await context.Shell.RunAsync(
-                Path.Combine(toolFolder.Path, "dotnet-gitversion"),
-                ["/nocache", "/showvariable", "SemVer"],
-                new CommandExecutionOptions
-                {
-                    WorkingDirectory = repository.Root.Path
-                }, cancellationToken);
-
-            return versionResult.StandardOutput.Trim();
-        }
-        finally
-        {
-            toolFolder.Delete();
-        }
     }
 
     /// <summary>
