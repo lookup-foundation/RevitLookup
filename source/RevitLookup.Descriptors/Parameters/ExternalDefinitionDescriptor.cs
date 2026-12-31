@@ -32,7 +32,6 @@ internal sealed class ExternalDefinitionDescriptor : Descriptor, IDescriptorConf
         configuration.Extension(nameof(RebarShapeParameters.IsValidExternalDefinition)).Register(() => RebarShapeParameters.IsValidExternalDefinition(_externalDefinition));
         configuration.Extension("SearchExternalDefinition").Map(nameof(RebarShapeParameters.GetExternalDefinitionForElementId)).NotSupported();
 
-        // Revit adds the parameter to the document if the document doesn't contain it
         configuration.Extension("GetOrCreateRebarShapeParameterElementId").Map(nameof(RebarShapeParameters.GetOrCreateElementIdForExternalDefinition)).Disable();
     }
 

@@ -22,7 +22,6 @@ internal sealed class SpatialElementDescriptor(SpatialElement spatialElement) : 
     /// <inheritdoc />
     public override PreviewSource? GetPreviewSource()
     {
-        // Revit returns a zero area for an element that is not placed or not enclosed
         return spatialElement.Area > 0 ? new BoundarySource(spatialElement) : null;
     }
 

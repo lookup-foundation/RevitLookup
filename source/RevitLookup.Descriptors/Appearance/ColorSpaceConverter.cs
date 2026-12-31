@@ -31,7 +31,6 @@ internal static class ColorSpaceConverter
     /// <returns>The cyan [0..1], magenta [0..1], yellow [0..1], and black key [0..1] of the converted color.</returns>
     public static (double Cyan, double Magenta, double Yellow, double BlackKey) ToCmyk(Color color)
     {
-        // special case for black (avoid division by zero)
         if (color is { R: 0, G: 0, B: 0 })
         {
             return (0d, 0d, 0d, 1d);
@@ -43,7 +42,6 @@ internal static class ColorSpaceConverter
 
         var blackKey = 1d - Math.Max(Math.Max(red, green), blue);
 
-        // special case for black (avoid division by zero)
         if (1d - blackKey == 0d)
         {
             return (0d, 0d, 0d, 1d);
@@ -63,7 +61,6 @@ internal static class ColorSpaceConverter
     /// <returns>The hue [0°..360°], saturation [0..1], and brightness [0..1] of the converted color.</returns>
     public static (double Hue, double Saturation, double Brightness) ToHsb(Color color)
     {
-        // HSB and HSV represents the same color space
         return ToHsv(color);
     }
 
@@ -87,7 +84,6 @@ internal static class ColorSpaceConverter
     /// <returns>The hue [0°..360°], saturation [0..1], and intensity [0..1] of the converted color.</returns>
     public static (double Hue, double Saturation, double Intensity) ToHsi(Color color)
     {
-        // special case for black
         if (color.R == 0 && color is { G: 0, B: 0 })
         {
             return (0d, 0d, 0d);
@@ -203,12 +199,10 @@ internal static class ColorSpaceConverter
         const double yN = 1.0;
         const double zN = 1.0890577507598784;
 
-        // Scale XYZ values relative to reference white
         x /= xN;
         y /= yN;
         z /= zN;
 
-        // XYZ to CIELab transformation
         const double delta = 6d / 29;
         var m = 1d / 3 * Math.Pow(delta, -2);
         var t = Math.Pow(delta, 3);
