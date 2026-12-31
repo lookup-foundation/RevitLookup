@@ -18,8 +18,9 @@ using RevitLookup.Playground.Gallery;
 
 var builder = DistributedApplication.CreateBuilder(args);
 
-builder.AddRevitEmulator().WithGitHubEmulator(builder.AddGitHubEmulator());
-builder.AddRevitAddins(RevitInstallation.FindAll());
+var gitHub = builder.AddGitHubEmulator();
+builder.AddRevitEmulator().WithGitHubEmulator(gitHub);
+builder.AddRevitAddins(RevitInstallation.FindAll(), gitHub);
 builder.AddGallery();
 
 await builder.Build().RunAsync();

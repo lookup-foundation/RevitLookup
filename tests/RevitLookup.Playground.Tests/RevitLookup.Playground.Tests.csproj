@@ -19,6 +19,7 @@
     </ItemGroup>
 
     <ItemGroup>
+        <ProjectReference Include="..\..\source\RevitLookup.Playground\RevitLookup.Playground.csproj"/>
         <ProjectReference Include="..\..\source\RevitLookup.Playground.Gallery\RevitLookup.Playground.Gallery.csproj"/>
         <ProjectReference Include="..\..\source\RevitLookup.Playground.GitHub\RevitLookup.Playground.GitHub.csproj"/>
         <ProjectReference Include="..\..\source\RevitLookup.Playground.Revit\RevitLookup.Playground.Revit.csproj"/>
