@@ -50,12 +50,12 @@ internal static class ShapePreviews
     {
         return model switch
         {
-            BoxModel box => Create([box.Min, box.Max], [], []),
+            BoxModel box => CreatePreview([box.Min, box.Max], [], []),
             FaceModel face => CreateSurface([face.Mesh], []),
             MeshModel mesh => CreateSurface([mesh.Mesh], []),
             SolidModel solid => CreateSurface(solid.Faces, solid.Edges),
             CurveModel curve => CreateSurface([], [curve.Points]),
-            PointModel point => Create([point.Position], [], [])
+            PointModel point => CreatePreview([point.Position], [], [])
         };
 
         ShapePreview CreateSurface(IReadOnlyList<TriangleMesh> meshes, IReadOnlyList<ModelVector[]> lines)
@@ -64,7 +64,7 @@ internal static class ShapePreviews
             {
                 var drawing = ShapeDrawing.Create(model, default(ShapeSizes) with { Scale = 1 });
 
-                return Create(ShapeDrawing.CreateCorners(drawing.Min, drawing.Max), [], BoxEdges);
+                return CreatePreview(ShapeDrawing.CreateCorners(drawing.Min, drawing.Max), [], BoxEdges);
             }
 
             var points = new List<ModelVector>();
@@ -83,10 +83,10 @@ internal static class ShapePreviews
                 points.AddRange(line);
             }
 
-            return Create(points, triangles, lineIndices);
+            return CreatePreview(points, triangles, lineIndices);
         }
 
-        ShapePreview Create(IReadOnlyList<ModelVector> points, IReadOnlyList<int> triangles, IReadOnlyList<IReadOnlyList<int>> lines)
+        ShapePreview CreatePreview(IReadOnlyList<ModelVector> points, IReadOnlyList<int> triangles, IReadOnlyList<IReadOnlyList<int>> lines)
         {
             return new ShapePreview
             {
@@ -104,6 +104,9 @@ internal static class ShapePreviews
     {
         return new ShapePoint { XMillimeters = Convert(point.X), YMillimeters = Convert(point.Y), ZMillimeters = Convert(point.Z) };
 
-        static double Convert(double feet) => Math.Round(feet * MillimetersInFoot, 3);
+        static double Convert(double feet)
+        {
+            return Math.Round(feet * MillimetersInFoot, 3);
+        }
     }
 }

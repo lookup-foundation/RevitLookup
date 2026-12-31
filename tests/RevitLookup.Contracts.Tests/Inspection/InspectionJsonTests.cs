@@ -103,6 +103,7 @@ internal sealed class InspectionJsonTests
         yield return static () => (new TextValue { Text = "C:\\Models" }, """
             "C:\\Models"
             """);
+
         yield return static () => (new EnumValue { Name = "Bearing", Text = "Bearing" }, "\"Bearing\"");
     }
 

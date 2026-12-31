@@ -26,10 +26,25 @@ public class Transaction : IDisposable
         m_proxy = new SampleTransaction(document.m_proxy, name);
     }
 
-    public TransactionStatus Start() => m_proxy.Start();
-    public TransactionStatus Commit() => m_proxy.Commit();
-    public TransactionStatus RollBack() => m_proxy.RollBack();
-    public void Dispose() => m_proxy.Dispose();
+    public TransactionStatus Start()
+    {
+        return m_proxy.Start();
+    }
+
+    public TransactionStatus Commit()
+    {
+        return m_proxy.Commit();
+    }
+
+    public TransactionStatus RollBack()
+    {
+        return m_proxy.RollBack();
+    }
+
+    public void Dispose()
+    {
+        m_proxy.Dispose();
+    }
 }
 
 /// <summary>The failures of a transaction.</summary>
@@ -42,7 +57,10 @@ public class FailuresAccessor
         m_proxy = transaction;
     }
 
-    public IList<FailureMessageAccessor> GetFailureMessages() => [.. m_proxy.Failures.Select(static failure => new FailureMessageAccessor(failure))];
+    public IList<FailureMessageAccessor> GetFailureMessages()
+    {
+        return [.. m_proxy.Failures.Select(static failure => new FailureMessageAccessor(failure))];
+    }
 }
 
 /// <summary>A failure of a transaction.</summary>
@@ -55,8 +73,15 @@ public class FailureMessageAccessor
         m_proxy = failure;
     }
 
-    public string GetDescriptionText() => m_proxy.GetDescriptionText();
-    public FailureSeverity GetSeverity() => m_proxy.GetSeverity();
+    public string GetDescriptionText()
+    {
+        return m_proxy.GetDescriptionText();
+    }
+
+    public FailureSeverity GetSeverity()
+    {
+        return m_proxy.GetSeverity();
+    }
 }
 
 /// <summary>A warning or an error of a document.</summary>
@@ -69,7 +94,18 @@ public class FailureMessage
         m_proxy = (text, severity, elements);
     }
 
-    public string GetDescriptionText() => m_proxy.Text;
-    public FailureSeverity GetSeverity() => m_proxy.Severity;
-    public ICollection<ElementId> GetFailingElements() => [.. m_proxy.Elements.Select(static element => element.ObjectId)];
+    public string GetDescriptionText()
+    {
+        return m_proxy.Text;
+    }
+
+    public FailureSeverity GetSeverity()
+    {
+        return m_proxy.Severity;
+    }
+
+    public ICollection<ElementId> GetFailingElements()
+    {
+        return [.. m_proxy.Elements.Select(static element => element.ObjectId)];
+    }
 }

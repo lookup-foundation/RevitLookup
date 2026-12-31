@@ -77,8 +77,8 @@ internal sealed class FileLoggerProviderTests : IDisposable
         var folder = Directory.CreateDirectory(Path.Combine(_path, "Logs"));
         var expiredFile = Path.Combine(folder.FullName, "Desktop-20261201-120000-1.0.log");
         var recentFile = Path.Combine(folder.FullName, "Desktop-20261227-120000-1.0.log");
-        await File.WriteAllTextAsync(expiredFile, "");
-        await File.WriteAllTextAsync(recentFile, "");
+        await File.WriteAllTextAsync(expiredFile, string.Empty);
+        await File.WriteAllTextAsync(recentFile, string.Empty);
         File.SetLastWriteTimeUtc(expiredFile, _timeProvider.GetUtcNow().UtcDateTime.AddDays(-7).AddSeconds(-1));
         File.SetLastWriteTimeUtc(recentFile, _timeProvider.GetUtcNow().UtcDateTime.AddDays(-7).AddSeconds(1));
         using var provider = new FileLoggerProvider("Desktop", _folders, _timeProvider);
@@ -111,7 +111,7 @@ internal sealed class FileLoggerProviderTests : IDisposable
     {
         // Arrange
         Directory.CreateDirectory(_path);
-        await File.WriteAllTextAsync(Path.Combine(_path, "Logs"), "");
+        await File.WriteAllTextAsync(Path.Combine(_path, "Logs"), string.Empty);
         using var provider = new FileLoggerProvider("Desktop", _folders, _timeProvider);
         var logger = provider.CreateLogger("Windows");
 

@@ -29,7 +29,7 @@ internal static class RevitVersions
     public static IReadOnlyList<string> Find()
     {
         // .NET creates a pipe as a file, on Linux and macOS in the temporary folder
-        var (folder, prefix) = OperatingSystem.IsWindows() ? (@"\\.\pipe\", "") : (Path.GetTempPath(), "CoreFxPipe_");
+        var (folder, prefix) = OperatingSystem.IsWindows() ? (@"\\.\pipe\", string.Empty) : (Path.GetTempPath(), "CoreFxPipe_");
 
         return
         [

@@ -23,9 +23,11 @@ internal sealed class TableDataDescriptor(TableData tableData) : Descriptor, IDe
         configuration.Member(nameof(TableData.GetSectionData))
             .When(static parameters => parameters.Length == 1 && parameters[0].ParameterType == typeof(SectionType))
             .Resolve(() => Variants.ForEnum<SectionType, TableSectionData>(tableData.GetSectionData));
+
         configuration.Member(nameof(TableData.GetSectionData))
             .When(static parameters => parameters.Length == 1 && parameters[0].ParameterType == typeof(int))
             .Resolve(() => Variants.ForRange("Section", tableData.NumberOfSections, tableData.GetSectionData));
+
         configuration.Member(nameof(TableData.IsValidZoomLevel)).Resolve(ResolveIsValidZoomLevel);
         return;
 

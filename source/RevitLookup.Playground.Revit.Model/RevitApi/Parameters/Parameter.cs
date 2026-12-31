@@ -37,19 +37,46 @@ public class Parameter
     public bool IsShared => m_proxy.Guid is not null;
     public StorageType StorageType => m_proxy.StorageType;
     public bool IsReadOnly => m_proxy.IsReadOnly;
-    public double AsDouble() => m_proxy.Value is SampleQuantity quantity ? quantity.InternalValue : 0;
-    public string? AsString() => m_proxy.Value as string;
-    public bool Set(string value) => m_proxy.Write(StorageType.String, value);
-    public bool Set(int value) => m_proxy.Write(StorageType.Integer, value);
-    public bool Set(double value) => m_proxy.Write(StorageType.Double, m_proxy.Value is SampleQuantity quantity ? quantity with { InternalValue = value } : value);
-    public bool Set(ElementId value) => m_proxy.Write(StorageType.ElementId, m_proxy.Element?.Document.FindElement(value.Value));
 
-    public ElementId AsElementId() => m_proxy.Value switch
+    public double AsDouble()
     {
-        SampleElement element => element.ObjectId,
-        SampleCategory category => new ElementId(category.Identifier),
-        _ => ElementId.InvalidElementId
-    };
+        return m_proxy.Value is SampleQuantity quantity ? quantity.InternalValue : 0;
+    }
+
+    public string? AsString()
+    {
+        return m_proxy.Value as string;
+    }
+
+    public bool Set(string value)
+    {
+        return m_proxy.Write(StorageType.String, value);
+    }
+
+    public bool Set(int value)
+    {
+        return m_proxy.Write(StorageType.Integer, value);
+    }
+
+    public bool Set(double value)
+    {
+        return m_proxy.Write(StorageType.Double, m_proxy.Value is SampleQuantity quantity ? quantity with { InternalValue = value } : value);
+    }
+
+    public bool Set(ElementId value)
+    {
+        return m_proxy.Write(StorageType.ElementId, m_proxy.Element?.Document.FindElement(value.Value));
+    }
+
+    public ElementId AsElementId()
+    {
+        return m_proxy.Value switch
+        {
+            SampleElement element => element.ObjectId,
+            SampleCategory category => new ElementId(category.Identifier),
+            _ => ElementId.InvalidElementId
+        };
+    }
 
     public bool SetValueString(string valueString)
     {
@@ -75,8 +102,16 @@ public abstract class Definition
     }
 
     public string Name => m_proxy.Name;
-    public ForgeTypeId GetDataType() => m_proxy.DataType;
-    public ForgeTypeId GetGroupTypeId() => ParameterGroup.GetTypeId(m_proxy.Group);
+
+    public ForgeTypeId GetDataType()
+    {
+        return m_proxy.DataType;
+    }
+
+    public ForgeTypeId GetGroupTypeId()
+    {
+        return ParameterGroup.GetTypeId(m_proxy.Group);
+    }
 }
 
 /// <summary>The definition of a parameter in a document.</summary>
@@ -100,5 +135,9 @@ public class ParameterSet : IEnumerable
     }
 
     public int Size => m_proxy.Count;
-    public IEnumerator GetEnumerator() => m_proxy.Select(static parameter => parameter.Object).GetEnumerator();
+
+    public IEnumerator GetEnumerator()
+    {
+        return m_proxy.Select(static parameter => parameter.Object).GetEnumerator();
+    }
 }

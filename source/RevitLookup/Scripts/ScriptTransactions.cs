@@ -120,13 +120,13 @@ internal sealed class ScriptTransactions : IScriptTransactions<Document>
         public FailureSubscription(Action<FailureOutput> onFailure)
         {
             _onFailure = onFailure;
-            RevitContext.Application.FailuresProcessing += OnApplicationFailuresProcessing;
+            RevitApiContext.Application.FailuresProcessing += OnApplicationFailuresProcessing;
         }
 
         /// <inheritdoc />
         public void Dispose()
         {
-            RevitContext.Application.FailuresProcessing -= OnApplicationFailuresProcessing;
+            RevitApiContext.Application.FailuresProcessing -= OnApplicationFailuresProcessing;
         }
 
         /// <summary>

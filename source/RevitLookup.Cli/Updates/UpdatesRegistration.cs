@@ -64,6 +64,7 @@ internal static class UpdatesRegistration
 
                 return new RevitProcesses(revitVersion, () => table.GetSessions().Select(static session => session.ProcessId));
             });
+
             services.AddSingleton<IUpdater>(provider =>
             {
                 var installedFolder = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", UpdaterFolderName));

@@ -145,6 +145,7 @@ internal sealed class RevitToolsTests : IDisposable
                 new ApiIdentifier { Name = "ALL_MODEL_MARK", Value = "-1001203" },
                 new ApiIdentifier { Name = "DOOR_NUMBER", Value = "-1001203" }
             ], CollectionOrdering.Matching);
+
             await Assert.That(_addin.RevitThread.HasPostedAction).IsFalse();
         }
     }
@@ -162,7 +163,7 @@ internal sealed class RevitToolsTests : IDisposable
         var result = await response;
 
         // Assert
-        await Assert.That(result.Identifiers.Select(static item => (item.Name, item.Label))).IsEquivalentTo(new (string, string?)[] { ("INVALID", null), ("ALL_MODEL_MARK", "Mark"), ("DOOR_NUMBER", "Mark") }, CollectionOrdering.Matching);
+        await Assert.That(result.Identifiers.Select(static item => (item.Name, item.Label))).IsEquivalentTo(new[] { ("INVALID", null), ("ALL_MODEL_MARK", "Mark"), ("DOOR_NUMBER", "Mark") }, CollectionOrdering.Matching);
     }
 
     [Test]

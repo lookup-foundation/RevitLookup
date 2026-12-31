@@ -20,14 +20,12 @@ namespace RevitLookup.Playground.GitHub.Settings;
 /// <remarks>A request reads the settings after its delay, therefore a change also applies to the running requests.</remarks>
 internal sealed class GitHubSettingsStore
 {
-    private GitHubSettings _current = new();
-
     /// <summary>
     ///     Gets or sets the settings.
     /// </summary>
     public GitHubSettings Current
     {
-        get => Volatile.Read(ref _current);
-        set => Volatile.Write(ref _current, value);
-    }
+        get => Volatile.Read(ref field);
+        set => Volatile.Write(ref field, value);
+    } = new();
 }

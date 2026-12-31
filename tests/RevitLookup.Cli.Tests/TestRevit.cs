@@ -42,16 +42,10 @@ internal sealed class TestRevit : IDisposable
     /// <param name="revitClock">The clock of the emulated Revit, or <see langword="null" /> for the clock of the operating system.</param>
     public TestRevit(string revitVersion, int processId, string executablePath, TimeProvider timeProvider, ILogger logger, int? year = null, TimeProvider? revitClock = null)
     {
-        ProcessId = processId;
         Addin = new EmulatedAddin(year ?? EmulatedAddin.RevitVersions[^1], ModelSize.Medium, revitClock ?? TimeProvider.System, NullLoggerFactory.Instance);
         Registration = new SessionRegistration(executablePath, ProductFolderOptions.FromEnvironment(BuildEnvironment.Name).Name, new TestSession(Addin.Session, revitVersion), Addin.CreateCommandContracts, timeProvider, logger) { ProcessId = processId };
         Completion = Task.Run(() => Registration.RunAsync(CancellationToken.None));
     }
-
-    /// <summary>
-    ///     Gets the identifier of the process in the table.
-    /// </summary>
-    public int ProcessId { get; }
 
     /// <summary>
     ///     Gets the emulated add-in.
@@ -82,7 +76,7 @@ internal sealed class TestRevit : IDisposable
     {
         var wall = Walls.Single(wall => wall.Id == id);
 
-        return (wall.Name, Convert.ToString(((Wall)wall.Object).Width, CultureInfo.InvariantCulture)!);
+        return (wall.Name, Convert.ToString(((Wall)wall.Object).Width, CultureInfo.InvariantCulture));
     }
 
     /// <inheritdoc />

@@ -87,7 +87,7 @@ internal sealed record PlanRegion(IReadOnlyList<PlanCurve> Outline)
     /// <returns>The figure with the opening.</returns>
     public PlanRegion Cut(PlanPoint corner, double width, double depth)
     {
-        return this with { Openings = [.. Openings, CreateLoop([corner, new PlanPoint(corner.X, corner.Y + depth), new PlanPoint(corner.X + width, corner.Y + depth), new PlanPoint(corner.X + width, corner.Y)])] };
+        return this with { Openings = [.. Openings, CreateLoop([corner, corner with { Y = corner.Y + depth }, new PlanPoint(corner.X + width, corner.Y + depth), corner with { X = corner.X + width }])] };
     }
 
     /// <summary>
@@ -99,7 +99,10 @@ internal sealed record PlanRegion(IReadOnlyList<PlanCurve> Outline)
     {
         return new PlanRegion(MoveLoop(Outline)) { Openings = [.. Openings.Select(MoveLoop)] };
 
-        IReadOnlyList<PlanCurve> MoveLoop(IReadOnlyList<PlanCurve> loop) => [.. loop.Select(curve => curve.Move(motion))];
+        IReadOnlyList<PlanCurve> MoveLoop(IReadOnlyList<PlanCurve> loop)
+        {
+            return [.. loop.Select(curve => curve.Move(motion))];
+        }
     }
 
     /// <summary>

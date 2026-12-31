@@ -38,7 +38,7 @@ internal sealed class AddinCallFinder(Assembly apiAssembly) : IEventCallerFinder
     {
         var methods = new StackTrace(fNeedFileInfo: false)
             .GetFrames()
-            .Select(static frame => frame?.GetMethod())
+            .Select(static frame => frame.GetMethod())
             .SkipWhile(static method => method?.Module.Assembly == typeof(AddinCallFinder).Assembly);
 
         foreach (var method in methods)

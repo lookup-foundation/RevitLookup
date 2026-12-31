@@ -45,7 +45,7 @@ internal sealed class RevitScripts<TDocument>(OpenObjects<TDocument> objects, Me
     {
         return Task.FromResult(new GetReferencesResult
         {
-            TargetFramework = $"net{Environment.Version.Major}.0{(OperatingSystem.IsWindows() ? "-windows" : "")}",
+            TargetFramework = $"net{Environment.Version.Major}.0{(OperatingSystem.IsWindows() ? "-windows" : string.Empty)}",
             RevitVersion = references.RevitVersion,
             AssemblyPaths = [..references.Assemblies.Select(static assembly => assembly.Location)],
             DumpSource = ScriptProgram.DumpSource
@@ -99,7 +99,7 @@ internal sealed class RevitScripts<TDocument>(OpenObjects<TDocument> objects, Me
         }
         catch (InvalidOperationException exception)
         {
-            return exit with
+            return new ExitOutput
             {
                 ExitCode = ScriptProgram.FailureExitCode,
                 Exception = exit.Exception ?? new ScriptException { Type = exception.GetType().ToString(), Message = exception.Message },

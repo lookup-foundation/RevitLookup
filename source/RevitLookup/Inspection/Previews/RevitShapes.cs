@@ -54,7 +54,7 @@ internal static class RevitShapes
     /// <remarks>The sides of the copy are parallel to the axes of the model also for a rotated box.</remarks>
     public static BoxModel Convert(BoundingBoxXYZ box)
     {
-        return new BoxModel(Convert(box.Transform.OfPoint(box.Min)), Convert(box.Transform.OfPoint(box.Max)), RevitContext.Application.ShortCurveTolerance);
+        return new BoxModel(Convert(box.Transform.OfPoint(box.Min)), Convert(box.Transform.OfPoint(box.Max)), RevitApiContext.Application.ShortCurveTolerance);
     }
 
     private static FaceModel? Convert(Face face)
@@ -80,8 +80,8 @@ internal static class RevitShapes
 
     private static SolidModel? Convert(Solid solid)
     {
-        var faces = solid.Faces.Cast<Face>().Select(static face => face.Triangulate()).OfType<Mesh>().Select(ConvertTriangles).ToList();
-        var edges = solid.Edges.Cast<Edge>().Select(static edge => edge.Tessellate()).OfType<IList<XYZ>>().Select(ConvertPoints).ToList();
+        var faces = solid.Faces.Cast<Face>().Select(static face => face.Triangulate()).Where(static mesh => mesh is not null).Select(ConvertTriangles).ToList();
+        var edges = solid.Edges.Cast<Edge>().Select(static edge => edge.Tessellate()).Where(static points => points is not null).Select(ConvertPoints).ToList();
         if (faces.Count == 0)
         {
             return null;
@@ -90,7 +90,7 @@ internal static class RevitShapes
         var box = solid.GetBoundingBox();
         var size = box.Max - box.Min;
 
-        return new SolidModel(faces, edges, Convert(box.Transform.Origin), Math.Max(size.X, Math.Max(size.Y, size.Z)), RevitContext.Application.VertexTolerance * 3);
+        return new SolidModel(faces, edges, Convert(box.Transform.Origin), Math.Max(size.X, Math.Max(size.Y, size.Z)), RevitApiContext.Application.VertexTolerance * 3);
     }
 
     private static CurveModel? Convert(CurveLoop curveLoop)

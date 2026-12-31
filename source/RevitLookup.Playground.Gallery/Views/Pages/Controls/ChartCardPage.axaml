@@ -28,7 +28,7 @@
                                 <ComboBox
                                     x:Name="FormBox"
                                     HorizontalAlignment="Stretch"
-                                    DisplayMemberBinding="{Binding Name, DataType=viewModels:ChartForm}"
+                                    DisplayMemberBinding="{Binding Name}"
                                     ItemsSource="{x:Static viewModels:ChartCardPageViewModel.Forms}"
                                     SelectedItem="{Binding Form}" />
                             </StackPanel>

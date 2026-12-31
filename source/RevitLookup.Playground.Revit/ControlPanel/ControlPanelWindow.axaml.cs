@@ -51,9 +51,15 @@ internal sealed partial class ControlPanelWindow : Window
         Closed += (_, _) => application.ActualThemeVariantChanged -= OnApplicationThemeChanged;
         UpdateSystemTheme();
 
-        void OnApplicationThemeChanged(object? sender, EventArgs eventArgs) => UpdateSystemTheme();
+        void OnApplicationThemeChanged(object? sender, EventArgs eventArgs)
+        {
+            UpdateSystemTheme();
+        }
 
-        void UpdateSystemTheme() => viewModel.Revit.SystemTheme = application.ActualThemeVariant == ThemeVariant.Dark ? RevitTheme.Dark : RevitTheme.Light;
+        void UpdateSystemTheme()
+        {
+            viewModel.Revit.SystemTheme = application.ActualThemeVariant == ThemeVariant.Dark ? RevitTheme.Dark : RevitTheme.Light;
+        }
     }
 
     // Avalonia clears the focus of a control that disappears, and WinUI moves it to the next control
@@ -68,7 +74,7 @@ internal sealed partial class ControlPanelWindow : Window
 
         Dispatcher.UIThread.Post(() =>
         {
-            if (FocusManager!.GetFocusedElement() is not null || !control.IsAttachedToVisualTree())
+            if (FocusManager.GetFocusedElement() is not null || !control.IsAttachedToVisualTree())
             {
                 return;
             }

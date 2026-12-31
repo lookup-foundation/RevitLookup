@@ -54,7 +54,7 @@ internal sealed record SpaceCurve(IReadOnlyList<SpacePoint> Points, double Lengt
     /// <returns>The curve.</returns>
     public SpaceCurve Reverse()
     {
-        return this with { Points = [.. Points.Reverse()], Circle = Circle is { } circle ? circle with { Normal = circle.Normal * -1 } : null };
+        return this with { Points = [.. Points.Reverse()], Circle = Circle?.Reverse() };
     }
 }
 
@@ -63,5 +63,14 @@ internal sealed record SpaceCurve(IReadOnlyList<SpacePoint> Points, double Lengt
 /// </summary>
 /// <param name="Center">The center.</param>
 /// <param name="Normal">The direction from which the arc is counterclockwise.</param>
-/// <param name="Radius">The radius in meters.</param>
-internal sealed record SpaceCircle(SpacePoint Center, SpacePoint Normal, double Radius);
+internal sealed record SpaceCircle(SpacePoint Center, SpacePoint Normal)
+{
+    /// <summary>
+    ///     Creates the same circle with the opposite direction.
+    /// </summary>
+    /// <returns>The circle.</returns>
+    public SpaceCircle Reverse()
+    {
+        return this with { Normal = Normal * -1 };
+    }
+}

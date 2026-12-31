@@ -61,7 +61,7 @@ internal sealed record SampleCategory(string Name, BuiltInCategory Identifier, i
     /// <summary>
     ///     Gets the category of the elements that the tree doesn't show.
     /// </summary>
-    public static SampleCategory Hidden { get; } = new("", BuiltInCategory.INVALID, 0);
+    public static SampleCategory Hidden { get; } = new(string.Empty, BuiltInCategory.INVALID, 0);
 
     /// <summary>
     ///     Gets a value indicating whether the elements belong to no category of Revit.
@@ -143,6 +143,6 @@ internal sealed record SampleCategory(string Name, BuiltInCategory Identifier, i
     /// <returns>The index of the type.</returns>
     public int GetTypeIndex(int index)
     {
-        return SelectType is not null ? SelectType(index) : index % 3 == 0 ? 0 : index * 7 % 13 * TypeNames.Count / 13;
+        return SelectType?.Invoke(index) ?? (index % 3 == 0 ? 0 : index * 7 % 13 * TypeNames.Count / 13);
     }
 }

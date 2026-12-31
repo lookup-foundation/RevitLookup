@@ -97,7 +97,7 @@ internal sealed class ElementBranch(string key, ElementBranch? parent)
     /// <returns>The branch, or <see langword="null" /> if the tree has none.</returns>
     public ElementBranch? Find(IEnumerable<string> keys)
     {
-        return keys.Aggregate(this, static (ElementBranch? branch, string key) => branch?.FindBranch(key));
+        return keys.Aggregate<string, ElementBranch?>(this, static (branch, key) => branch?.FindBranch(key));
     }
 
     /// <summary>

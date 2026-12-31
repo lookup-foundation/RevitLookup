@@ -63,29 +63,56 @@ internal sealed class FakeAddin(ReadMembersResult members) : ISession, IInspecti
     }
 
     /// <inheritdoc />
-    public Task<ReadMembersResult> ReadMembersAsync(ReadMembersRequest request, CancellationToken cancellationToken) => Task.FromResult(members);
+    public Task<ReadMembersResult> ReadMembersAsync(ReadMembersRequest request, CancellationToken cancellationToken)
+    {
+        return Task.FromResult(members);
+    }
 
     /// <inheritdoc />
-    public Task<InspectedObject> OpenAsync(OpenObjectRequest request, CancellationToken cancellationToken) => throw new NotSupportedException();
+    public Task<InspectedObject> OpenAsync(OpenObjectRequest request, CancellationToken cancellationToken)
+    {
+        throw new NotSupportedException();
+    }
 
     /// <inheritdoc />
-    public Task<DescribeObjectsResult> DescribeAsync(DescribeObjectsRequest request, CancellationToken cancellationToken) => throw new NotSupportedException();
+    public Task<DescribeObjectsResult> DescribeAsync(DescribeObjectsRequest request, CancellationToken cancellationToken)
+    {
+        throw new NotSupportedException();
+    }
 
     /// <inheritdoc />
-    public Task<GetItemsResult> GetItemsAsync(GetItemsRequest request, CancellationToken cancellationToken) => throw new NotSupportedException();
+    public Task<GetItemsResult> GetItemsAsync(GetItemsRequest request, CancellationToken cancellationToken)
+    {
+        throw new NotSupportedException();
+    }
 
     /// <inheritdoc />
-    public Task<InspectedMembers> GetMembersAsync(GetMembersRequest request, CancellationToken cancellationToken) => throw new NotSupportedException();
+    public Task<InspectedMembers> GetMembersAsync(GetMembersRequest request, CancellationToken cancellationToken)
+    {
+        throw new NotSupportedException();
+    }
 
     /// <inheritdoc />
-    public Task<InspectedMember> EvaluateAsync(EvaluateMemberRequest request, CancellationToken cancellationToken) => throw new NotSupportedException();
+    public Task<InspectedMember> EvaluateAsync(EvaluateMemberRequest request, CancellationToken cancellationToken)
+    {
+        throw new NotSupportedException();
+    }
 
     /// <inheritdoc />
-    public Task<ObjectPreview> GetPreviewAsync(GetPreviewRequest request, CancellationToken cancellationToken) => throw new NotSupportedException();
+    public Task<ObjectPreview> GetPreviewAsync(GetPreviewRequest request, CancellationToken cancellationToken)
+    {
+        throw new NotSupportedException();
+    }
 
     /// <inheritdoc />
-    public Task<ConvertNumberResult> ConvertAsync(ConvertNumberRequest request, CancellationToken cancellationToken) => throw new NotSupportedException();
+    public Task<ConvertNumberResult> ConvertAsync(ConvertNumberRequest request, CancellationToken cancellationToken)
+    {
+        throw new NotSupportedException();
+    }
 
     /// <inheritdoc />
-    public Task ReleaseAsync(ReleaseObjectsRequest request, CancellationToken cancellationToken) => throw new NotSupportedException();
+    public Task ReleaseAsync(ReleaseObjectsRequest request, CancellationToken cancellationToken)
+    {
+        throw new NotSupportedException();
+    }
 }

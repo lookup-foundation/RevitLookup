@@ -88,7 +88,7 @@ internal static class CurtainPanelLayout
         var wall = GetWall(panel);
         var (rowCount, columnCount) = GetGrid(wall);
         var (width, height) = (wall.LengthMillimeters / 1000 / columnCount, wall.HeightMillimeters / 1000 / rowCount);
-        var (row, column, span) = GetCell(panel.Index / panel.Document.CurtainWalls.Count, rowCount, columnCount, rowCount * columnCount - GetPanelCount(wall));
+        var (row, column, span) = GetCell(panel.Index / panel.Document.CurtainWalls.Count, columnCount, rowCount * columnCount - GetPanelCount(wall));
 
         var axis = wall.Geometry!.Axis!;
         var place = axis.Start + (axis.End - axis.Start).Normalize() * (width * (column + span / 2d));
@@ -99,7 +99,7 @@ internal static class CurtainPanelLayout
     /// <summary>
     ///     Finds the place of a panel. The first rows have one panel less if the panels don't fill the grid.
     /// </summary>
-    private static (int Row, int Column, int Span) GetCell(int cell, int rowCount, int columnCount, int shortRowCount)
+    private static (int Row, int Column, int Span) GetCell(int cell, int columnCount, int shortRowCount)
     {
         var shortCellCount = shortRowCount * (columnCount - 1);
         if (cell >= shortCellCount)

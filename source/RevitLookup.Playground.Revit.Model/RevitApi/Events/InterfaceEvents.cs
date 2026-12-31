@@ -35,9 +35,20 @@ public class ViewActivatedEventArgs : RevitAPIPostDocEventArgs
 /// <summary>The data of the event SelectionChanged.</summary>
 public class SelectionChangedEventArgs : RevitAPISingleEventArgs
 {
-    public IList<Reference> GetReferences() => [.. m_proxy.GetItems<Reference>()];
-    public ISet<ElementId> GetSelectedElements() => m_proxy.GetItems<ElementId>().ToHashSet();
-    public Document GetDocument() => m_proxy.Get<Document>()!;
+    public IList<Reference> GetReferences()
+    {
+        return [.. m_proxy.GetItems<Reference>()];
+    }
+
+    public ISet<ElementId> GetSelectedElements()
+    {
+        return m_proxy.GetItems<ElementId>().ToHashSet();
+    }
+
+    public Document GetDocument()
+    {
+        return m_proxy.Get<Document>()!;
+    }
 }
 
 /// <summary>The data of the event ThemeChanged.</summary>

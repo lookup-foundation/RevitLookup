@@ -24,14 +24,24 @@ public abstract class HostObject : Element
     {
     }
 
-    public IList<ElementId> FindInserts(bool addRectOpenings, bool includeShadows, bool includeEmbeddedWalls, bool includeSharedEmbeddedInserts) => m_proxy.Document.GetOpenings(m_proxy).Select(static opening => opening.ObjectId).ToList();
+    public IList<ElementId> FindInserts(bool addRectOpenings, bool includeShadows, bool includeEmbeddedWalls, bool includeSharedEmbeddedInserts)
+    {
+        return m_proxy.Document.GetOpenings(m_proxy).Select(static opening => opening.ObjectId).ToList();
+    }
 }
 
 /// <summary>The faces of the hosts.</summary>
 public static class HostObjectUtils
 {
-    public static IList<Reference> GetTopFaces(HostObject hostObject) => hostObject is Floor ? CreateReferences(hostObject, "Top") : throw new ArgumentException("The host object is not a roof, a floor, or a ceiling.");
-    private static IList<Reference> CreateReferences(HostObject hostObject, string faceName) => [.. hostObject.m_proxy.Geometry!.Solid!.Faces.Where(face => face.Name == faceName).Select(face => new Reference(hostObject.m_proxy, Face.Create(hostObject.m_proxy, face)))];
+    public static IList<Reference> GetTopFaces(HostObject hostObject)
+    {
+        return hostObject is Floor ? CreateReferences(hostObject, "Top") : throw new ArgumentException("The host object is not a roof, a floor, or a ceiling.");
+    }
+
+    private static IList<Reference> CreateReferences(HostObject hostObject, string faceName)
+    {
+        return [.. hostObject.m_proxy.Geometry!.Solid!.Faces.Where(face => face.Name == faceName).Select(face => new Reference(hostObject.m_proxy, Face.Create(hostObject.m_proxy, face)))];
+    }
 }
 
 /// <summary>The type of a host with layers.</summary>
@@ -41,7 +51,10 @@ public abstract class HostObjAttributes : ElementType
     {
     }
 
-    public CompoundStructure? GetCompoundStructure() => CompoundStructure.Create(m_proxy);
+    public CompoundStructure? GetCompoundStructure()
+    {
+        return CompoundStructure.Create(m_proxy);
+    }
 }
 
 /// <summary>The layers of a wall or a floor.</summary>

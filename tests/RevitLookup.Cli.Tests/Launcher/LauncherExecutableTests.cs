@@ -31,8 +31,8 @@ internal sealed class LauncherExecutableTests
     [Test]
     [Arguments("--help")]
     [Arguments("session", "list", "--json", "name")]
-    [Arguments("find", "Кирпич \"Ziegel\"", "--category", "C:\\folder with spaces\\")]
-    [Arguments("find", "", "\\\"", "a\\\\b", "%PATH%", "^&|<>", "*")]
+    [Arguments("find", "Кирпич \"Ziegel\"", "--category", @"C:\folder with spaces\")]
+    [Arguments("find", "", "\\\"", @"a\\b", "%PATH%", "^&|<>", "*")]
     [Arguments("get", "1")]
     [Arguments("get", "875267.Width")]
     public async Task Run_AnyCommand_HasResultOfLatestProgram(string[] arguments, CancellationToken cancellationToken)
@@ -40,7 +40,7 @@ internal sealed class LauncherExecutableTests
         // Arrange
         using var table = new TestTable();
         await table.OpenRevitAsync(processId: 100, cancellationToken);
-        string[] command = arguments[0] is "find" or "get" ? [..arguments, "--session", table.RevitVersion] : arguments;
+        var command = arguments[0] is "find" or "get" ? [..arguments, "--session", table.RevitVersion] : arguments;
 
         // Act
         var program = await CliExecutable.RunAsync(command, cancellationToken);
@@ -71,7 +71,7 @@ internal sealed class LauncherExecutableTests
         var result = await LauncherExecutable.RunAsync([MissingPath, MissingPath], ["session", "list"], cancellationToken);
 
         // Assert
-        await Assert.That(result).IsEqualTo(new CommandResult(ExitCode: 1, Output: "", $"{CreateDamagedMessage("2027")}{CreateDamagedMessage("2026")}"));
+        await Assert.That(result).IsEqualTo(new CommandResult(ExitCode: 1, Output: string.Empty, $"{CreateDamagedMessage("2027")}{CreateDamagedMessage("2026")}"));
     }
 
     [Test]
@@ -81,7 +81,7 @@ internal sealed class LauncherExecutableTests
         var result = await LauncherExecutable.RunAsync([], ["session", "list"], cancellationToken);
 
         // Assert
-        await Assert.That(result).IsEqualTo(new CommandResult(ExitCode: 1, Output: "", $"RevitLookup is not installed. Install it for your version of Revit: https://github.com/lookup-foundation/RevitLookup/releases{Environment.NewLine}"));
+        await Assert.That(result).IsEqualTo(new CommandResult(ExitCode: 1, Output: string.Empty, $"RevitLookup is not installed. Install it for your version of Revit: https://github.com/lookup-foundation/RevitLookup/releases{Environment.NewLine}"));
     }
 
     [Test]

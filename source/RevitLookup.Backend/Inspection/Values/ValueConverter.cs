@@ -245,7 +245,7 @@ internal sealed class ValueConverter<TDocument>(ObjectPaths<TDocument> paths, IR
             Enum enumeration => new EnumValue { Name = enumeration.ToString(), Text = enumeration.ToString() },
             sbyte or byte or short or ushort or int or uint or long or ulong or float or double or decimal => new NumberValue
             {
-                Value = ((IConvertible)value).ToDouble(provider: null),
+                Value = ((IConvertible)value).ToDouble(CultureInfo.InvariantCulture),
                 Text = ValueText.Format(value)
             },
             char or Guid or DateTime or DateTimeOffset or TimeSpan or Version or Uri => ConvertText(ValueText.Format(value), maxTextLength),

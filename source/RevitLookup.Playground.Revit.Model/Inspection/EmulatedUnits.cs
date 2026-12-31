@@ -41,6 +41,7 @@ internal sealed class EmulatedUnits(SampleSession session) : IRevitUnits<Documen
             UnitSystem.Imperial => ProjectUnits.Imperial,
             _ => (document?.m_proxy ?? session.ActiveDocument)?.Units ?? ProjectUnits.Metric
         };
+
         var unit = units.GetUnit((QuantityKind)specification);
 
         return new QuantityFormat(unit.Name, unit.Accuracy, HasUnit: true, unit.FromInternal, unit.HasNotation ? unit.Format : null);

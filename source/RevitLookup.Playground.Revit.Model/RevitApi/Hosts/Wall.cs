@@ -43,16 +43,56 @@ public class Wall : HostObject
     public ElementId StackedWallOwnerId => m_proxy.StackedOwner.ObjectId;
     public bool IsStackedWall => m_proxy.Construction.Kind is ConstructionKind.Stacked;
     public bool IsStackedWallMember => m_proxy.StackedOwner is not null;
-    public static bool IsValidTargetAttachment(Document doc, ElementId targetId) => doc.GetElement(targetId) is Floor or Level;
-    public void Flip() => m_proxy.Set(!Flipped, nameof(Flipped));
-    public ElementId GetHostWallId() => ElementId.InvalidElementId;
-    public IList<ElementId> GetStackedWallMemberIds() => [.. m_proxy.StackedMembers.Select(static member => member.ObjectId)];
-    public bool IsWallCrossSectionValid(WallCrossSection wallCrossSection) => wallCrossSection is WallCrossSection.Vertical || m_proxy.CanBeSlanted;
-    public IList<int> GetValidWrappingLocationIndices() => [.. m_proxy.Construction.Layers.Index().Where(static layer => layer.Item.WidthMillimeters > 0).Select(static layer => layer.Index)];
-    public void AllowWrappingAtLocation(int locationIndex) => m_proxy.Set(true, $"{nameof(IsWrappingAtLocationAllowed)}/{locationIndex}");
-    public bool IsWrappingAtLocationAllowed(int locationIndex) => m_proxy.Read(m_proxy.CreateRandom($"Wrapping/{locationIndex}").Bool(), $"{nameof(IsWrappingAtLocationAllowed)}/{locationIndex}");
-    public IList<ElementId> GetAttachmentIds(AttachmentLocation attachmentLocation) => WallProperties.IsAttached(m_proxy, $"{attachmentLocation}") && m_proxy.FindLevel() is { } level ? [level.ObjectId] : [];
-    public void AddAttachment(ElementId targetId, AttachmentLocation attachmentLocation) => throw new ArgumentException("The target is not a floor, a roof, or a ceiling.");
+
+    public static bool IsValidTargetAttachment(Document doc, ElementId targetId)
+    {
+        return doc.GetElement(targetId) is Floor or Level;
+    }
+
+    public void Flip()
+    {
+        m_proxy.Set(!Flipped, nameof(Flipped));
+    }
+
+    public ElementId GetHostWallId()
+    {
+        return ElementId.InvalidElementId;
+    }
+
+    public IList<ElementId> GetStackedWallMemberIds()
+    {
+        return [.. m_proxy.StackedMembers.Select(static member => member.ObjectId)];
+    }
+
+    public bool IsWallCrossSectionValid(WallCrossSection wallCrossSection)
+    {
+        return wallCrossSection is WallCrossSection.Vertical || m_proxy.CanBeSlanted;
+    }
+
+    public IList<int> GetValidWrappingLocationIndices()
+    {
+        return [.. m_proxy.Construction.Layers.Index().Where(static layer => layer.Item.WidthMillimeters > 0).Select(static layer => layer.Index)];
+    }
+
+    public void AllowWrappingAtLocation(int locationIndex)
+    {
+        m_proxy.Set(true, $"{nameof(IsWrappingAtLocationAllowed)}/{locationIndex}");
+    }
+
+    public bool IsWrappingAtLocationAllowed(int locationIndex)
+    {
+        return m_proxy.Read(m_proxy.CreateRandom($"Wrapping/{locationIndex}").Bool(), $"{nameof(IsWrappingAtLocationAllowed)}/{locationIndex}");
+    }
+
+    public IList<ElementId> GetAttachmentIds(AttachmentLocation attachmentLocation)
+    {
+        return WallProperties.IsAttached(m_proxy, $"{attachmentLocation}") && m_proxy.FindLevel() is { } level ? [level.ObjectId] : [];
+    }
+
+    public void AddAttachment(ElementId targetId, AttachmentLocation attachmentLocation)
+    {
+        throw new ArgumentException("The target is not a floor, a roof, or a ceiling.");
+    }
 }
 
 /// <summary>A type of a wall.</summary>
@@ -69,8 +109,15 @@ public class WallType : HostObjAttributes
 /// <summary>The joins of the walls.</summary>
 public static class WallUtils
 {
-    public static bool IsWallJoinAllowedAtEnd(Wall wall, int end) => wall.m_proxy.Read(wall.m_proxy.CreateRandom($"JoinAllowed/{end}").Bool(0.93f), $"JoinAllowed/{end}");
-    public static void AllowWallJoinAtEnd(Wall wall, int end) => wall.m_proxy.Set(true, $"JoinAllowed/{end}");
+    public static bool IsWallJoinAllowedAtEnd(Wall wall, int end)
+    {
+        return wall.m_proxy.Read(wall.m_proxy.CreateRandom($"JoinAllowed/{end}").Bool(0.93f), $"JoinAllowed/{end}");
+    }
+
+    public static void AllowWallJoinAtEnd(Wall wall, int end)
+    {
+        wall.m_proxy.Set(true, $"JoinAllowed/{end}");
+    }
 }
 
 /// <summary>The lines and the panels of a curtain wall.</summary>

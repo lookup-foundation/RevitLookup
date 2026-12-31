@@ -52,8 +52,8 @@ internal static partial class FeetInchNotation
             denominator /= 2;
         }
 
-        var sign = feet < 0 && parts > 0 ? "-" : "";
-        var fraction = numerator > 0 ? $" {numerator}/{denominator}" : "";
+        var sign = feet < 0 && parts > 0 ? "-" : string.Empty;
+        var fraction = numerator > 0 ? $" {numerator}/{denominator}" : string.Empty;
 
         return string.Create(CultureInfo.InvariantCulture, $"{sign}{inches / InchesInFoot}' - {inches % InchesInFoot}{fraction}\"");
     }
@@ -81,7 +81,10 @@ internal static partial class FeetInchNotation
 
         return double.IsFinite(feet);
 
-        double Read(string name) => match.Groups[name] is { Success: true, ValueSpan: var number } ? double.Parse(number, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture) : 0;
+        double Read(string name)
+        {
+            return match.Groups[name] is { Success: true, ValueSpan: var number } ? double.Parse(number, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture) : 0;
+        }
     }
 
     [GeneratedRegex("""^(?=.*\d)\s*(?<sign>-)?\s*(?:(?<feet>\d+(?:\.\d+)?)\s*'\s*(?:-\s*)?)?(?:(?:(?<inches>\d+(?:\.\d+)?)(?:\s+(?<numerator>\d+)/(?<denominator>\d+))?|(?<numerator>\d+)/(?<denominator>\d+))\s*")?\s*$""")]

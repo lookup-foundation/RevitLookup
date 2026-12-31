@@ -49,6 +49,7 @@ internal static class BackgroundRegistration
 
                 return new SessionRegistration(executablePath, productFolder.Name, provider.GetRequiredService<ISession>(), provider.GetRequiredService<AddinContractsFactory<Document>>().CreateCommandContracts, provider.GetRequiredService<TimeProvider>(), provider.GetRequiredService<ILogger<SessionRegistration>>());
             });
+
             services.AddSingleton<IUpdates>(static provider => provider.GetRequiredService<SessionRegistration>().Updates);
 
             return services.AddHostedService<SessionRegistrationService>();

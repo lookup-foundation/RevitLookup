@@ -53,6 +53,8 @@ internal sealed class WindowsInstaller : IWindowsInstaller
             throw new PlatformNotSupportedException();
         }
 
+        // Windows Installer combines the levels, and the metadata of Windows omits the attribute of the flags
+        // ReSharper disable once BitwiseOperatorOnEnumWithoutFlags
         InstallerMethods.MsiSetInternalUI(INSTALLUILEVEL.INSTALLUILEVEL_NONE | INSTALLUILEVEL.INSTALLUILEVEL_UACONLY);
 
         InstallerMethods.MsiEnableLog(INSTALLLOGMODE.INSTALLLOGMODE_VERBOSE, logPath, 0);

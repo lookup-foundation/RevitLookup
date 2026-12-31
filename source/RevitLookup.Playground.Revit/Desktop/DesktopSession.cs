@@ -173,6 +173,7 @@ internal sealed class DesktopSession : IDisposable
         {
             EnvironmentVariables = new Dictionary<string, string> { [ProductFolderOptions.NameVariable] = _productFolderName }
         };
+
         launcher.Failed += (_, eventArgs) => Failed?.Invoke(this, eventArgs);
         launcher.Disconnected += (_, _) => WindowDisconnected?.Invoke(this, EventArgs.Empty);
         addin = new EmulatedAddin(revitVersion, modelSize, _timeProvider, _loggerFactory, Updates, new WindowProcess(launcher));
@@ -183,6 +184,8 @@ internal sealed class DesktopSession : IDisposable
         {
             _windowSettings.FollowTheme();
 
+            // The launcher connects only after a command of this add-in
+            // ReSharper disable once AccessToModifiedClosure
             return addin!.CreateWindowContracts();
         }
     }

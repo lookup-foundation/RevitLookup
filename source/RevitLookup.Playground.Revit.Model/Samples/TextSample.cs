@@ -36,7 +36,7 @@ public class TextSample
     public string Name { get; }
     public string Text { get; }
     public string? MissingText => null;
-    public string EmptyText => "";
+    public string EmptyText => string.Empty;
     public string BlankText => "    ";
     public string SpecialCharacters => "Ø 25 mm, 45°, ±0.5, m², \"quotes\", <tags>, стена, 壁, 🏠";
     public string MultilineText { get; }

@@ -87,10 +87,13 @@ public class RecordEventBenchmarks
     /// <summary>
     ///     Raises one event.
     /// </summary>
+    /// <returns>The number of the calls.</returns>
     [Benchmark]
-    public void Record()
+    public int Record()
     {
         Call(CallDepth);
+
+        return _callCount;
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]
@@ -138,6 +141,6 @@ internal sealed class SampleEventSender : IRevitEventSenders
     /// </summary>
     public void Raise()
     {
-        Raised?.Invoke(this, new EventArgs());
+        Raised?.Invoke(this, EventArgs.Empty);
     }
 }

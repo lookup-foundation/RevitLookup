@@ -66,7 +66,7 @@ internal static class InstalledVersions
     {
         using var key = root.OpenSubKey(path);
 
-        return key is null ? [] : [..key.GetValueNames().Select(name => new InstalledVersion(name, $"{key.GetValue(name)}"))];
+        return key is null ? [] : Array.ConvertAll(key.GetValueNames(), name => new InstalledVersion(name, $"{key.GetValue(name)}"));
     }
 
     /// <summary>

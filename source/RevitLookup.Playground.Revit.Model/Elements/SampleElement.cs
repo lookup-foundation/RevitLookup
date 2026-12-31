@@ -124,6 +124,8 @@ internal class SampleElement(SampleDocument document, SampleCategory category, i
     /// <summary>
     ///     Gets the mark, or <see langword="null" /> if the element has none.
     /// </summary>
+    // A transaction finds the changed marks by the name of the parameter
+    // ReSharper disable once ExplicitCallerInfoArgument
     public string? Mark => Read(OriginalMark, SampleParameter.MarkKey);
 
     /// <summary>
@@ -134,7 +136,7 @@ internal class SampleElement(SampleDocument document, SampleCategory category, i
     /// <summary>
     ///     Gets the type of the element, or <see langword="null" /> if the element has none.
     /// </summary>
-    public SampleElement? ElementType => Read(OriginalType, nameof(ElementType));
+    public SampleElement? ElementType => Read(OriginalType);
 
     /// <summary>
     ///     Gets the type before the first change, or <see langword="null" /> if the element has none.
@@ -212,6 +214,7 @@ internal class SampleElement(SampleDocument document, SampleCategory category, i
                 writtenValues.Remove(memberName);
             }
         });
+
         writtenValues[memberName] = value;
     }
 

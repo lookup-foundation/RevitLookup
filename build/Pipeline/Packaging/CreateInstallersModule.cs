@@ -1,6 +1,5 @@
 using System.Text.Json;
 using Build.Pipeline.Compilation.Executables;
-using Build.Pipeline.Compilation.Revit;
 using Build.Pipeline.Testing;
 using Build.Pipeline.Versioning;
 using Installer.Msi.Abstractions.Installation;
@@ -37,11 +36,10 @@ public sealed class CreateInstallersModule(IOptions<BuildOptions> buildOptions, 
 
         await using var wix = await WixInstallation.InstallAsync(context, cancellationToken);
 
-        foreach (var publishedAddin in addinsResult.Value)
+        foreach (var (addin, directory) in addinsResult.Value)
         {
-            var addin = publishedAddin.Addin;
-            var manifest = CreateManifest(addin, installerOptions.Value.UpgradeCodes[addin.Configuration], publishedAddin.Directory.Name, executablesResult.Value, outputFolder.Path);
-            var manifestFile = publishedAddin.Directory.Parent!.GetFile(ManifestFileName);
+            var manifest = CreateManifest(addin, installerOptions.Value.UpgradeCodes[addin.Configuration], directory.Name, executablesResult.Value, outputFolder.Path);
+            var manifestFile = directory.Parent!.GetFile(ManifestFileName);
             await manifestFile.WriteAsync(JsonSerializer.Serialize(manifest, InstallerJsonContext.Default.InstallerManifest), cancellationToken);
 
             await context.RunSubModuleAsync(addin.Configuration, token => BuildPackagesAsync(context, wix, manifestFile, token), cancellationToken);

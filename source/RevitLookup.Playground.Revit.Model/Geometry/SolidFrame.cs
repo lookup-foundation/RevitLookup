@@ -71,7 +71,7 @@ internal sealed record SolidFrame(SpacePoint Origin, SpacePoint XAxis, SpacePoin
     {
         return new SpaceCurve([.. curve.Points.Select(point => Place(point, distance))], curve.Length)
         {
-            Circle = curve is PlanArc arc ? new SpaceCircle(Place(arc.Center, distance), Direction * Math.Sign(arc.SweepAngle), arc.Radius) : null
+            Circle = curve is PlanArc arc ? new SpaceCircle(Place(arc.Center, distance), Direction * Math.Sign(arc.SweepAngle)) : null
         };
     }
 }

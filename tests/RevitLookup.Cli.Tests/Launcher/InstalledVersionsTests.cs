@@ -41,7 +41,7 @@ internal sealed class InstalledVersionsTests
     public async Task Read_RegistryKey_ReturnsValueOfEachVersion()
     {
         // Arrange
-        var path = $@"{InstalledVersions.RegistryPath}.Tests.{Guid.NewGuid():N}";
+        var path = $"{InstalledVersions.RegistryPath}.Tests.{Guid.NewGuid():N}";
         var missingVersions = InstalledVersions.Read(Registry.CurrentUser, path);
         using (var key = Registry.CurrentUser.CreateSubKey(path))
         {

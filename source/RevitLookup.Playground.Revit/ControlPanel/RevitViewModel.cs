@@ -339,20 +339,6 @@ internal sealed partial class RevitViewModel : ObservableObject, IDisposable
 
     private void RaiseSettingsChanged()
     {
-        OnPropertyChanged(nameof(StateText));
-        OnPropertyChanged(nameof(IsSwitchedOn));
-        OnPropertyChanged(nameof(Delay));
-        OnPropertyChanged(nameof(HasDelay));
-        OnPropertyChanged(nameof(MinimumMemberDelay));
-        OnPropertyChanged(nameof(MaximumMemberDelay));
-        OnPropertyChanged(nameof(HasMemberDelay));
-        OnPropertyChanged(nameof(Theme));
-        OnPropertyChanged(nameof(ThemeIndex));
-        OnPropertyChanged(nameof(VisibleTheme));
-        OnPropertyChanged(nameof(ShouldRejectTransactions));
-        OnPropertyChanged(nameof(ShouldFailReading));
-        OnPropertyChanged(nameof(ShouldFailDrawing));
-        OnPropertyChanged(nameof(ShouldCancelSaves));
-        OnPropertyChanged(nameof(ShouldFailExports));
+        OnPropertyChanged(string.Empty);
     }
 }

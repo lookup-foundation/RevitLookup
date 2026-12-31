@@ -63,6 +63,7 @@ internal sealed class ObjectFinder<TDocument>(OpenObjects<TDocument> objects, IR
             yield return ReferenceEquals(missingStep, steps[^1]) && FindFailedVariant(reader.Owner, missingStep) is { } variant
                 ? variant
                 : throw new ContractException(new NotFoundError { MissingPart = missingStep.ToString() });
+
             yield break;
         }
 

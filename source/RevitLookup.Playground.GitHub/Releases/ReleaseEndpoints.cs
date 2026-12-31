@@ -81,7 +81,7 @@ internal static class ReleaseEndpoints
             return failure;
         }
 
-        if (!ReleaseCatalog.CreateReleases(address: "", settings.Current.HasNewVersion).Any(release => release.TagName == tag && release.Assets.Any(asset => asset.Name == fileName)))
+        if (!ReleaseCatalog.CreateReleases(address: string.Empty, settings.Current.HasNewVersion).Any(release => release.TagName == tag && release.Assets.Any(asset => asset.Name == fileName)))
         {
             return TypedResults.NotFound();
         }

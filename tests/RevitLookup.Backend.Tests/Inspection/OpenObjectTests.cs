@@ -66,6 +66,7 @@ internal sealed class OpenObjectTests : IDisposable
 
             return ["Wall"];
         }, cancellationToken);
+
         var isCalledBefore = isCalled;
         var result = await _client.CompleteAsync(request);
 
@@ -234,7 +235,7 @@ internal sealed class OpenObjectTests : IDisposable
         var result = await client.SendAsync(inspection => inspection.DescribeAsync(new DescribeObjectsRequest { ObjectIds = [..widthItems.ObjectIds, ..noteItems.ObjectIds] }, cancellationToken));
 
         // Assert
-        await Assert.That(result.Objects.Select(static item => (item.Name, item.Description))).IsEquivalentTo(new (string, string?)[] { ("0.5", "Core"), ("0.25", "Finish"), ("Check", null), ("null", null) }, CollectionOrdering.Matching);
+        await Assert.That(result.Objects.Select(static item => (item.Name, item.Description))).IsEquivalentTo(new[] { ("0.5", "Core"), ("0.25", "Finish"), ("Check", null), ("null", null) }, CollectionOrdering.Matching);
     }
 
     [Test]

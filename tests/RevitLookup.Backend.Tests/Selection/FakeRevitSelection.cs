@@ -59,7 +59,7 @@ internal sealed class FakeRevitSelection : IRevitSelection<SampleDocument>
     }
 
     /// <inheritdoc />
-    public SelectedReferences<SampleDocument>? GetSelection(SampleDocument document)
+    public SelectedReferences<SampleDocument> GetSelection(SampleDocument document)
     {
         return Current is { } current && current.Document == document ? current : new SelectedReferences<SampleDocument>(document, []);
     }

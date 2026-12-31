@@ -126,7 +126,7 @@ internal sealed class RevitEvents<TDocument> : IEvents, IDisposable where TDocum
     {
         var senders = _senders.Current;
 
-        foreach (var subscription in _subscriptions.FindAll(subscription => !_selectedEvents.Contains(subscription.Event) || !senders.Any(sender => sender == subscription.Sender)))
+        foreach (var subscription in _subscriptions.FindAll(subscription => !_selectedEvents.Contains(subscription.Event) || senders.All(sender => sender != subscription.Sender)))
         {
             _subscriptions.Remove(subscription);
 

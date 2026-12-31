@@ -29,6 +29,14 @@ public class Category
     public string Name => m_proxy.Category.Name;
     public ElementId Id => new(BuiltInCategory);
     public BuiltInCategory BuiltInCategory => m_proxy.Category.Identifier;
-    public static Category? GetCategory(Document document, BuiltInCategory categoryId) => document.m_proxy.FindCategory(categoryId);
-    public static Category? GetCategory(Document document, ElementId? categoryId) => categoryId is null ? null : GetCategory(document, (BuiltInCategory)categoryId.Value);
+
+    public static Category? GetCategory(Document document, BuiltInCategory categoryId)
+    {
+        return document.m_proxy.FindCategory(categoryId);
+    }
+
+    public static Category? GetCategory(Document document, ElementId? categoryId)
+    {
+        return categoryId is null ? null : GetCategory(document, (BuiltInCategory)categoryId.Value);
+    }
 }

@@ -32,9 +32,11 @@ internal static class ElementDescriptors
             members.Member("Geometry").Resolve(() => Variants.Values<GeometryElement>(2)
                 .Add(() => element[new Options()], "Active view")
                 .Add(() => element[new Options { DetailLevel = ViewDetailLevel.Fine }], "Model, Fine detail level"));
+
             members.Extension("BoundingBox").Register(() => Variants.Values<BoundingBoxXYZ>(2)
                 .Add(() => element.get_BoundingBox(null), "Model")
                 .Add(() => element.get_BoundingBox(element.Document.ActiveView), "Active view"));
+
             members.Extension("Rotate").Map("RotateElement").NotSupported();
         }))
         .Add<HostObject>(static hostObject => Describe(hostObject, members =>

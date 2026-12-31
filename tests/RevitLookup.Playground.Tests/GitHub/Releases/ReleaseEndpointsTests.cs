@@ -39,7 +39,7 @@ internal sealed class ReleaseEndpointsTests : IDisposable
     public async Task ListReleases_Release_HasFieldsOfGitHub(CancellationToken cancellationToken)
     {
         // Act
-        using var response = await ListReleasesAsync("", cancellationToken);
+        using var response = await ListReleasesAsync(string.Empty, cancellationToken);
 
         // Assert
         var release = response.RootElement[0];
@@ -96,7 +96,7 @@ internal sealed class ReleaseEndpointsTests : IDisposable
     public async Task Download_Installer_MatchesChecksumOfRelease(ResponseError error, bool isEqual, CancellationToken cancellationToken)
     {
         // Arrange
-        using var releases = await ListReleasesAsync("", cancellationToken);
+        using var releases = await ListReleasesAsync(string.Empty, cancellationToken);
         var digest = releases.RootElement[0].GetProperty("assets")[1].GetProperty("digest").GetString();
         _server.Settings = new GitHubSettings { Error = error };
 

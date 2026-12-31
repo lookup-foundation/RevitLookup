@@ -45,6 +45,7 @@ internal static class UpdatesRegistration
 
                 return new GitHubOptions { Address = address is null ? provider.GetRequiredService<GitHubServer>().Address : new Uri(address) };
             });
+
             services.AddSingleton<IReleaseSource>(static provider => GitHubReleases.Create(provider.GetRequiredService<GitHubOptions>().Address));
             services.AddSingleton(static provider => new GitHubSettingsClient(provider.GetRequiredService<GitHubOptions>().Address));
 

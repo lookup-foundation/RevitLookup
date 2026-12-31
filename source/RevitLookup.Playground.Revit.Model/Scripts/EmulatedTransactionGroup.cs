@@ -43,6 +43,7 @@ internal sealed class EmulatedTransactionGroup(SampleDocument document, string n
             DeletedElements = [.. transactions.SelectMany(static transaction => transaction.DeletedElements)],
             Undo = () => transactions.ForEach(static transaction => transaction.Undo!.Invoke())
         });
+
         _savedCount = document.Transactions.Count;
     }
 

@@ -127,7 +127,7 @@ internal static class PreviewSourceExtensions
             Viewports =
             [
                 .. sheet.GetAllViewports()
-                    .Select(viewportId => document.GetElement(viewportId))
+                    .Select(document.GetElement)
                     .OfType<Viewport>()
                     .Select(viewport => ConvertViewport(viewport, min, document))
             ]

@@ -64,7 +64,7 @@ internal sealed class EmulatedElements(SampleSession session) : IRevitElements<D
     }
 
     /// <inheritdoc />
-    public object? GetActiveView(Document document)
+    public object GetActiveView(Document document)
     {
         return document.ActiveView;
     }

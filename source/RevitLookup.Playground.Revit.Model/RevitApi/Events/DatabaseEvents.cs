@@ -21,7 +21,11 @@ public abstract class RevitAPIEventArgs : EventArgs
 {
     internal EventValues m_proxy = EventValues.Empty;
     public bool Cancellable => m_proxy.Get<bool>();
-    public bool IsCancelled() => m_proxy.Get<bool>();
+
+    public bool IsCancelled()
+    {
+        return m_proxy.Get<bool>();
+    }
 }
 
 /// <summary>The data of a group of events.</summary>
@@ -102,18 +106,41 @@ public class DocumentSavingEventArgs : RevitAPIPreDocEventArgs;
 /// <summary>The data of the event FailuresProcessing.</summary>
 public class FailuresProcessingEventArgs : RevitAPISingleEventArgs
 {
-    public FailuresAccessor GetFailuresAccessor() => m_proxy.Get<FailuresAccessor>()!;
+    public FailuresAccessor GetFailuresAccessor()
+    {
+        return m_proxy.Get<FailuresAccessor>()!;
+    }
 }
 
 /// <summary>The data of the event DocumentChanged.</summary>
 public class DocumentChangedEventArgs : RevitAPISingleEventArgs
 {
     public UndoOperation Operation => m_proxy.Get<UndoOperation>();
-    public ICollection<ElementId> GetAddedElementIds() => [.. m_proxy.GetItems<ElementId>()];
-    public ICollection<ElementId> GetDeletedElementIds() => [.. m_proxy.GetItems<ElementId>()];
-    public ICollection<ElementId> GetModifiedElementIds() => [.. m_proxy.GetItems<ElementId>()];
-    public Document GetDocument() => m_proxy.Get<Document>()!;
-    public IList<string> GetTransactionNames() => [.. m_proxy.GetItems<string>()];
+
+    public ICollection<ElementId> GetAddedElementIds()
+    {
+        return [.. m_proxy.GetItems<ElementId>()];
+    }
+
+    public ICollection<ElementId> GetDeletedElementIds()
+    {
+        return [.. m_proxy.GetItems<ElementId>()];
+    }
+
+    public ICollection<ElementId> GetModifiedElementIds()
+    {
+        return [.. m_proxy.GetItems<ElementId>()];
+    }
+
+    public Document GetDocument()
+    {
+        return m_proxy.Get<Document>()!;
+    }
+
+    public IList<string> GetTransactionNames()
+    {
+        return [.. m_proxy.GetItems<string>()];
+    }
 }
 
 /// <summary>The stage of an operation.</summary>

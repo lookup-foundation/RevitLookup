@@ -43,6 +43,7 @@ internal sealed class PerformanceAdviserDescriptor(PerformanceAdviser adviser) :
         configuration.Member(nameof(PerformanceAdviser.GetElementFilterFromRule))
             .When(static parameters => parameters.Length == 2 && parameters[0].ParameterType == typeof(int))
             .Resolve(context => ForRules(index => adviser.GetElementFilterFromRule(index, context)));
+
         configuration.Member(nameof(PerformanceAdviser.ExecuteAllRules)).Defer(adviser.ExecuteAllRules);
     }
 

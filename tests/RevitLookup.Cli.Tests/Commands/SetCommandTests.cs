@@ -40,6 +40,7 @@ internal sealed class SetCommandTests
                 875344  Comments   a=b
 
                 """.ReplaceLineEndings());
+
             await Assert.That(result.Error).IsEqualTo($"Warning: Elements have duplicate \"Mark\" values.{Environment.NewLine}");
             await Assert.That(transactionCount).IsEqualTo(1);
         }

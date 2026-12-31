@@ -48,7 +48,7 @@ internal sealed class RunCommandTests
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(result).IsEqualTo(new CommandResult(ExitCode: 0, Output: "", $"{UndoneMessage}{Environment.NewLine}"));
+            await Assert.That(result).IsEqualTo(new CommandResult(ExitCode: 0, Output: string.Empty, $"{UndoneMessage}{Environment.NewLine}"));
             await Assert.That(comments.Output).IsEqualTo($"null{Environment.NewLine}");
         }
     }
@@ -69,7 +69,7 @@ internal sealed class RunCommandTests
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(result).IsEqualTo(new CommandResult(ExitCode: 0, Output: "", Error: ""));
+            await Assert.That(result).IsEqualTo(new CommandResult(ExitCode: 0, Output: string.Empty, Error: string.Empty));
             await Assert.That(comments.Output).IsEqualTo($"Level 1 \"east\"{Environment.NewLine}");
         }
     }
@@ -87,6 +87,7 @@ internal sealed class RunCommandTests
                                           File.WriteAllText(args[0], "");
                                           while (!File.Exists(args[1])) Thread.Sleep(10);
                                           """);
+
         var startedPath = script.GetPath("started");
         var endPath = script.GetPath("end");
         var run = table.RunAsync(["run", script.Path, "--", startedPath, endPath], cancellationToken);
@@ -101,14 +102,15 @@ internal sealed class RunCommandTests
 
             return command.IsCompleted && call.IsCompleted;
         }, cancellationToken);
-        await File.WriteAllTextAsync(endPath, "", cancellationToken);
+
+        await File.WriteAllTextAsync(endPath, string.Empty, cancellationToken);
 
         // Assert
         const string message = "Revit did not process the request within its time limit. Wait for the end of the script and repeat the request.";
 
         using (Assert.Multiple())
         {
-            await Assert.That(await command).IsEqualTo(new CommandResult(ExitCode: 1, Output: "", $"{message}{Environment.NewLine}"));
+            await Assert.That(await command).IsEqualTo(new CommandResult(ExitCode: 1, Output: string.Empty, $"{message}{Environment.NewLine}"));
             await Assert.That((await call).IsError).IsTrue();
             await Assert.That((await call).Texts).IsEquivalentTo([message]);
             await Assert.That((await run).ExitCode).IsEqualTo(0);
@@ -132,7 +134,7 @@ internal sealed class RunCommandTests
         var result = await table.RunAsync(["run", script.Path], cancellationToken);
 
         // Assert
-        await Assert.That(result).IsEqualTo(new CommandResult(ExitCode: 1, Output: "", $"""
+        await Assert.That(result).IsEqualTo(new CommandResult(ExitCode: 1, Output: string.Empty, $"""
             {script.Path}(2,13): error CS0029: Cannot implicitly convert type 'string' to 'int'
             {script.Path}(3,19): error CS0103: The name 'height' does not exist in the current context
 
@@ -152,7 +154,7 @@ internal sealed class RunCommandTests
         var result = await CliExecutable.RunAsync(["run", script.Path, "--session", table.RevitVersion], cancellationToken);
 
         // Assert
-        await Assert.That(result).IsEqualTo(new CommandResult(ExitCode: 1, Output: "", $"{script.Path}(1,1): error CS0103: The name 'Größe' does not exist in the current context{Environment.NewLine}"));
+        await Assert.That(result).IsEqualTo(new CommandResult(ExitCode: 1, Output: string.Empty, $"{script.Path}(1,1): error CS0103: The name 'Größe' does not exist in the current context{Environment.NewLine}"));
     }
 
     [Test]
@@ -172,8 +174,8 @@ internal sealed class RunCommandTests
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(firstResult).IsEqualTo(new CommandResult(ExitCode: 0, $"First{Environment.NewLine}", Error: ""));
-            await Assert.That(result).IsEqualTo(new CommandResult(ExitCode: 0, $"Second{Environment.NewLine}", Error: ""));
+            await Assert.That(firstResult).IsEqualTo(new CommandResult(ExitCode: 0, $"First{Environment.NewLine}", Error: string.Empty));
+            await Assert.That(result).IsEqualTo(new CommandResult(ExitCode: 0, $"Second{Environment.NewLine}", Error: string.Empty));
         }
     }
 
@@ -217,11 +219,12 @@ internal sealed class RunCommandTests
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(result).IsEqualTo(new CommandResult(ExitCode: 1, Output: "", $"""
+            await Assert.That(result).IsEqualTo(new CommandResult(ExitCode: 1, Output: string.Empty, $"""
                 {script.Path}(3): System.InvalidOperationException: No level
                 The changes are undone.
 
                 """.ReplaceLineEndings()));
+
             await Assert.That(comments.Output).IsEqualTo($"null{Environment.NewLine}");
         }
     }
@@ -310,13 +313,14 @@ internal sealed class RunCommandTests
                                           using Humanizer;
                                           Console.WriteLine("wall".ToQuantity(3));
                                           """);
+
         await script.WriteNuGetSettingsAsync(cancellationToken);
 
         // Act
         var result = await table.RunAsync(["run", script.Path], cancellationToken);
 
         // Assert
-        await Assert.That(result).IsEqualTo(new CommandResult(ExitCode: 0, $"3 walls{Environment.NewLine}", Error: ""));
+        await Assert.That(result).IsEqualTo(new CommandResult(ExitCode: 0, $"3 walls{Environment.NewLine}", Error: string.Empty));
     }
 
     [Test]
@@ -339,8 +343,8 @@ internal sealed class RunCommandTests
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(results[0]).IsEqualTo(new CommandResult(ExitCode: 0, string.Concat(Enumerable.Repeat($"first{Environment.NewLine}", 100)), Error: ""));
-            await Assert.That(results[1]).IsEqualTo(new CommandResult(ExitCode: 0, string.Concat(Enumerable.Repeat($"second{Environment.NewLine}", 100)), Error: ""));
+            await Assert.That(results[0]).IsEqualTo(new CommandResult(ExitCode: 0, string.Concat(Enumerable.Repeat($"first{Environment.NewLine}", 100)), Error: string.Empty));
+            await Assert.That(results[1]).IsEqualTo(new CommandResult(ExitCode: 0, string.Concat(Enumerable.Repeat($"second{Environment.NewLine}", 100)), Error: string.Empty));
         }
     }
 
@@ -393,6 +397,7 @@ internal sealed class RunCommandTests
                                               Console.WriteLine("Running");
                                           }
                                           """);
+
         await using var output = new WatchedWriter("Running");
         await using var error = new StringWriter();
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
@@ -422,10 +427,10 @@ internal sealed class RunCommandTests
         using var script = new ScriptFile("""Console.WriteLine("Started");""");
 
         // Act
-        var result = await CliExecutable.RunAsync(["run", script.Path, "--session", table.RevitVersion], cancellationToken, searchPath: "");
+        var result = await CliExecutable.RunAsync(["run", script.Path, "--session", table.RevitVersion], cancellationToken, searchPath: string.Empty);
 
         // Assert
-        await Assert.That(result).IsEqualTo(new CommandResult(ExitCode: 1, Output: "", $"A script requires the .NET SDK 10 or later. Install it with 'winget install Microsoft.DotNet.SDK.10'.{Environment.NewLine}"));
+        await Assert.That(result).IsEqualTo(new CommandResult(ExitCode: 1, Output: string.Empty, $"A script requires the .NET SDK 10 or later. Install it with 'winget install Microsoft.DotNet.SDK.10'.{Environment.NewLine}"));
     }
 
     [Test]
@@ -461,7 +466,7 @@ internal sealed class RunCommandTests
         var result = await table.RunAsync(["run", script.Path], cancellationToken);
 
         // Assert
-        await Assert.That(result).IsEqualTo(new CommandResult(ExitCode: 1, Output: "", $"A script requires Revit 2025 or later. The session is Revit 2024.{Environment.NewLine}"));
+        await Assert.That(result).IsEqualTo(new CommandResult(ExitCode: 1, Output: string.Empty, $"A script requires Revit 2025 or later. The session is Revit 2024.{Environment.NewLine}"));
     }
 
     [Test]
@@ -477,8 +482,8 @@ internal sealed class RunCommandTests
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(missingFile).IsEqualTo(new CommandResult(ExitCode: 1, Output: "", $"The script 'missing.cs' is not found. Write the path of a C# file.{Environment.NewLine}"));
-            await Assert.That(projectFile).IsEqualTo(new CommandResult(ExitCode: 1, Output: "", $"The script '{project.Path}' requires the extension '.cs'.{Environment.NewLine}"));
+            await Assert.That(missingFile).IsEqualTo(new CommandResult(ExitCode: 1, Output: string.Empty, $"The script 'missing.cs' is not found. Write the path of a C# file.{Environment.NewLine}"));
+            await Assert.That(projectFile).IsEqualTo(new CommandResult(ExitCode: 1, Output: string.Empty, $"The script '{project.Path}' requires the extension '.cs'.{Environment.NewLine}"));
         }
     }
 }

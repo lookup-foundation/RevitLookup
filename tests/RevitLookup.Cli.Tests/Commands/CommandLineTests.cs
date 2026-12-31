@@ -46,7 +46,7 @@ internal sealed class CommandLineTests
               Without it, a command uses the only open Revit.
               If several are open, a command lists them and requires '--session'.
 
-            """.ReplaceLineEndings(), Error: ""));
+            """.ReplaceLineEndings(), Error: string.Empty));
     }
 
     [Test]
@@ -129,8 +129,8 @@ internal sealed class CommandLineTests
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(firstMark).IsEqualTo(new CommandResult(ExitCode: 0, $"First{Environment.NewLine}", Error: ""));
-            await Assert.That(secondMark).IsEqualTo(new CommandResult(ExitCode: 0, $"Second{Environment.NewLine}", Error: ""));
+            await Assert.That(firstMark).IsEqualTo(new CommandResult(ExitCode: 0, $"First{Environment.NewLine}", Error: string.Empty));
+            await Assert.That(secondMark).IsEqualTo(new CommandResult(ExitCode: 0, $"Second{Environment.NewLine}", Error: string.Empty));
         }
     }
 
@@ -184,6 +184,6 @@ internal sealed class CommandLineTests
         var result = await TestTable.RunAsync(["2027-closed"], ["get", "850211"], cancellationToken);
 
         // Assert
-        await Assert.That(result).IsEqualTo(new CommandResult(ExitCode: 1, Output: "", $"Revit is closed. Open Revit and repeat the command.{Environment.NewLine}"));
+        await Assert.That(result).IsEqualTo(new CommandResult(ExitCode: 1, Output: string.Empty, $"Revit is closed. Open Revit and repeat the command.{Environment.NewLine}"));
     }
 }

@@ -30,7 +30,11 @@ public abstract class Curve : GeometryObject
 
     public double Length => SampleGeometry.ToFeet(m_proxy.Curve.Length);
     public Reference? Reference => m_proxy.Element is null ? null : new Reference(m_proxy.Element, this);
-    public XYZ GetEndPoint(int index) => SampleGeometry.CreatePoint(index == 0 ? m_proxy.Curve.Start : m_proxy.Curve.End);
+
+    public XYZ GetEndPoint(int index)
+    {
+        return SampleGeometry.CreatePoint(index == 0 ? m_proxy.Curve.Start : m_proxy.Curve.End);
+    }
 
     internal static Curve Create(SpaceCurve curve, SampleElement? element)
     {
@@ -66,10 +70,25 @@ public class CurveLoop : IEnumerable<Curve>
         m_proxy = curves;
     }
 
-    public double GetExactLength() => SampleGeometry.ToFeet(m_proxy.Sum(static curve => curve.Length));
-    public bool IsOpen() => false;
-    public IEnumerator<Curve> GetEnumerator() => m_proxy.Select(static curve => Curve.Create(curve, element: null)).GetEnumerator();
-    IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
+    public double GetExactLength()
+    {
+        return SampleGeometry.ToFeet(m_proxy.Sum(static curve => curve.Length));
+    }
+
+    public bool IsOpen()
+    {
+        return false;
+    }
+
+    public IEnumerator<Curve> GetEnumerator()
+    {
+        return m_proxy.Select(static curve => Curve.Create(curve, element: null)).GetEnumerator();
+    }
+
+    IEnumerator IEnumerable.GetEnumerator()
+    {
+        return GetEnumerator();
+    }
 }
 
 /// <summary>The place of an element in the model.</summary>

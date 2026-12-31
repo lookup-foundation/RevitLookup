@@ -40,8 +40,15 @@ public class GeometryElement : GeometryObject, IEnumerable<GeometryObject>
         m_proxy = (element, solid);
     }
 
-    public IEnumerator<GeometryObject> GetEnumerator() => new GeometryObject[] { new Solid(m_proxy.Element, m_proxy.Solid) }.AsEnumerable().GetEnumerator();
-    IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
+    public IEnumerator<GeometryObject> GetEnumerator()
+    {
+        return new GeometryObject[] { new Solid(m_proxy.Element, m_proxy.Solid) }.AsEnumerable().GetEnumerator();
+    }
+
+    IEnumerator IEnumerable.GetEnumerator()
+    {
+        return GetEnumerator();
+    }
 }
 
 /// <summary>A closed body.</summary>
@@ -64,7 +71,11 @@ public class FaceArray(Face[] faces) : IEnumerable
 {
     internal readonly Face[] m_proxy = faces;
     public int Size => m_proxy.Length;
-    public IEnumerator GetEnumerator() => m_proxy.GetEnumerator();
+
+    public IEnumerator GetEnumerator()
+    {
+        return m_proxy.GetEnumerator();
+    }
 }
 
 /// <summary>The edges of a body.</summary>
@@ -72,7 +83,11 @@ public class EdgeArray(Edge[] edges) : IEnumerable
 {
     internal readonly Edge[] m_proxy = edges;
     public int Size => m_proxy.Length;
-    public IEnumerator GetEnumerator() => m_proxy.GetEnumerator();
+
+    public IEnumerator GetEnumerator()
+    {
+        return m_proxy.GetEnumerator();
+    }
 }
 
 /// <summary>An edge between two faces.</summary>
@@ -87,7 +102,11 @@ public class Edge : GeometryObject
 
     public double ApproximateLength => SampleGeometry.ToFeet(m_proxy.Curve.Length);
     public Reference Reference => new(m_proxy.Element, this);
-    public Curve AsCurve() => Curve.Create(m_proxy.Curve, m_proxy.Element);
+
+    public Curve AsCurve()
+    {
+        return Curve.Create(m_proxy.Curve, m_proxy.Element);
+    }
 }
 
 /// <summary>A face of a body.</summary>
@@ -102,8 +121,16 @@ public abstract class Face : GeometryObject
 
     public double Area => SampleGeometry.ToSquareFeet(m_proxy.Face.Area);
     public Reference Reference => new(m_proxy.Element, this);
-    public IList<CurveLoop> GetEdgesAsCurveLoops() => [.. m_proxy.Face.Loops.Select(static loop => new CurveLoop(loop))];
-    public Mesh Triangulate() => new(m_proxy.Face);
+
+    public IList<CurveLoop> GetEdgesAsCurveLoops()
+    {
+        return [.. m_proxy.Face.Loops.Select(static loop => new CurveLoop(loop))];
+    }
+
+    public Mesh Triangulate()
+    {
+        return new Mesh(m_proxy.Face);
+    }
 
     internal static Face Create(SampleElement element, SolidFace face)
     {
@@ -171,11 +198,14 @@ public class Reference
 
     public XYZ? GlobalPoint => m_proxy.Point;
 
-    public string ConvertToStableRepresentation(Document document) => m_proxy.Geometry switch
+    public string ConvertToStableRepresentation(Document document)
     {
-        Face { m_proxy.Face.Name: var name } => $"{m_proxy.Element.UniqueId}:{StableHash.Compute(name) % 10_000}:SURFACE",
-        Edge { m_proxy.Curve: var curve } => $"{m_proxy.Element.UniqueId}:{StableHash.Compute($"{curve.Start}{curve.End}") % 10_000}:LINEAR",
-        Curve { m_proxy.Curve: var curve } => $"{m_proxy.Element.UniqueId}:{StableHash.Compute($"{curve.Start}{curve.End}") % 10_000}:LINEAR",
-        _ => m_proxy.Element.UniqueId
-    };
+        return m_proxy.Geometry switch
+        {
+            Face { m_proxy.Face.Name: var name } => $"{m_proxy.Element.UniqueId}:{StableHash.Compute(name) % 10_000}:SURFACE",
+            Edge { m_proxy.Curve: var curve } => $"{m_proxy.Element.UniqueId}:{StableHash.Compute($"{curve.Start}{curve.End}") % 10_000}:LINEAR",
+            Curve { m_proxy.Curve: var curve } => $"{m_proxy.Element.UniqueId}:{StableHash.Compute($"{curve.Start}{curve.End}") % 10_000}:LINEAR",
+            _ => m_proxy.Element.UniqueId
+        };
+    }
 }

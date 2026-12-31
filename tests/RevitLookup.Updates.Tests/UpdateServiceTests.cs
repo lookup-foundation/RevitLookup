@@ -183,7 +183,7 @@ internal sealed class UpdateServiceTests
     {
         // Arrange
         await using var update = new TestUpdate();
-        using var stream = new EndlessStream();
+        await using var stream = new EndlessStream();
         update.Releases.OpenContent = () => stream;
         await update.RunAsync(service => service.CheckAsync(cancellationToken), UpdateStage.Available, cancellationToken);
         await update.RunAsync(service => service.DownloadAsync(cancellationToken), UpdateStage.Downloading, cancellationToken);
@@ -202,7 +202,7 @@ internal sealed class UpdateServiceTests
     {
         // Arrange
         await using var update = new TestUpdate();
-        using var stream = new EndlessStream();
+        await using var stream = new EndlessStream();
         update.Releases.OpenContent = () => stream;
         await update.RunAsync(service => service.CheckAsync(cancellationToken), UpdateStage.Available, cancellationToken);
         await update.RunAsync(service => service.DownloadAsync(cancellationToken), UpdateStage.Downloading, cancellationToken);
@@ -302,6 +302,7 @@ internal sealed class UpdateServiceTests
 
             return Task.CompletedTask;
         }, UpdateStage.Installing, cancellationToken);
+
         await WaitForInstallationStartAsync(update, cancellationToken);
 
         // Assert
@@ -356,7 +357,8 @@ internal sealed class UpdateServiceTests
     public async Task Install_RejectedUpdater_ReportsCause(CancellationToken cancellationToken)
     {
         // Arrange
-        await using var update = new TestUpdate { StartFailure = new Win32Exception(5) };
+        await using var update = new TestUpdate();
+        update.StartFailure = new Win32Exception(5);
         await update.DownloadAsync(cancellationToken);
         update.CloseRevit();
 

@@ -13,7 +13,6 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 #if REVIT2024_OR_GREATER
-using Autodesk.Revit.DB.Mechanical;
 #endif
 using CreationDocument = Autodesk.Revit.Creation.Document;
 

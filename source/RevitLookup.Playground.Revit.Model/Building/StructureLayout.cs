@@ -56,7 +56,8 @@ internal static class StructureLayout
     {
         var part = BuildingPart.Select(random);
         var (lineCount, rowCount) = (GetBayCount(part.Width) + 1, GetBayCount(part.Depth) + 1);
-        var motion = new PlanMotion(random.Int(0, 1) * PlanMotion.QuarterTurn, BuildingLayout.Bay * (column.Index % lineCount), BuildingLayout.Bay * (column.Index / lineCount % rowCount)).Then(part.Motion);
+        var (line, row) = (column.Index % lineCount, column.Index / lineCount % rowCount);
+        var motion = new PlanMotion(random.Int(0, 1) * PlanMotion.QuarterTurn, BuildingLayout.Bay * line, BuildingLayout.Bay * row).Then(part.Motion);
         var frame = SolidFrame.CreateHorizontal(column.Level!.ElevationMeters);
 
         return ElementGeometry.Create(new SampleSolid(CreateSection(column.Name).Move(motion), frame, BuildingLayout.StoreyHeight)) with

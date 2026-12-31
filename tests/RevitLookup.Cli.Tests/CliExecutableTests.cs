@@ -40,13 +40,14 @@ internal sealed class CliExecutableTests
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(width).IsEqualTo(new CommandResult(ExitCode: 0, $"{revit.GetWall(875267).Width}{Environment.NewLine}", Error: ""));
+            await Assert.That(width).IsEqualTo(new CommandResult(ExitCode: 0, $"{revit.GetWall(875267).Width}{Environment.NewLine}", Error: string.Empty));
             await Assert.That(walls.Output).IsEqualTo($$"""
                 [
                     { "$path": "{{brickWalls[0].Id}}", "Name": "{{brickWalls[0].Name}}" }
                 ]
 
                 """.ReplaceLineEndings());
+
             await Assert.That(walls.Error).IsEqualTo($"Showing 1 of {brickWalls.Length} elements. Set '--limit' to see more.{Environment.NewLine}");
             await Assert.That(wrongCommand.ExitCode).IsEqualTo(2);
             await Assert.That(wrongCommand.Output).IsEmpty();

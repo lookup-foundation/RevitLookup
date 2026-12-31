@@ -19,7 +19,7 @@ using RevitLookup.Playground.Revit.Model.Sessions;
 namespace Autodesk.RevitSamples;
 
 /// <summary>The object that is a collection with different items.</summary>
-public class EnumerableSample : EventSample, IEnumerable<object?>
+public sealed class EnumerableSample : EventSample, IEnumerable<object?>
 {
     private readonly int _itemCount;
 

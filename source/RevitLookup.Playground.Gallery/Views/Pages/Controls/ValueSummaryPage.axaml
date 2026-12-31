@@ -41,7 +41,7 @@
                         <table:ObjectTableView
                             Height="320"
                             DataContext="{Binding Table.Inspector?.TableStep}"
-                            Inspector="{Binding $parent[UserControl].((viewModels:ValueSummaryPageViewModel)DataContext).Table.Inspector}" />
+                            Inspector="{Binding $parent[UserControl].((viewModels:ValueSummaryPageViewModel)DataContext)?.Table.Inspector}" />
                     </controls:ControlExample>
                 </StackPanel>
             </ScrollViewer>

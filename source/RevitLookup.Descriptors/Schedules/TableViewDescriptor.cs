@@ -32,7 +32,7 @@ internal sealed class TableViewDescriptor(TableView tableView) : ElementDescript
 
     private IVariant ForCells(Func<SectionType, int, int, string> resolve)
     {
-        TableData tableData = tableView switch
+        var tableData = tableView switch
         {
             ViewSchedule viewSchedule => viewSchedule.GetTableData(),
             PanelScheduleView panelScheduleView => panelScheduleView.GetTableData(),

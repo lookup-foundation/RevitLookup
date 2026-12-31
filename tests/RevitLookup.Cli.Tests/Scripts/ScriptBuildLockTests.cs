@@ -32,6 +32,7 @@ internal sealed class ScriptBuildLockTests
 
             return otherBuildEnd.Task;
         }, cancellationToken);
+
         await otherBuildStart.Task.WaitAsync(cancellationToken);
         var isStarted = false;
 

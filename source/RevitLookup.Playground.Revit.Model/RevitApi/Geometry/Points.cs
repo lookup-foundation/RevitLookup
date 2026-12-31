@@ -30,12 +30,36 @@ public class XYZ
     public double X => m_proxy.X;
     public double Y => m_proxy.Y;
     public double Z => m_proxy.Z;
-    public static XYZ operator +(XYZ left, XYZ right) => new(left.X + right.X, left.Y + right.Y, left.Z + right.Z);
-    public bool IsUnitLength() => Math.Abs(DotProduct(this) - 1) < SampleGeometry.Tolerance;
-    public bool IsZeroLength() => DotProduct(this) < SampleGeometry.Tolerance * SampleGeometry.Tolerance;
-    public XYZ Normalize() => IsZeroLength() ? this : SampleGeometry.CreateDirection(new SpacePoint(X, Y, Z).Normalize());
-    public double DotProduct(XYZ source) => X * source.X + Y * source.Y + Z * source.Z;
-    public override string ToString() => string.Create(CultureInfo.InvariantCulture, $"({X:F9}, {Y:F9}, {Z:F9})");
+
+    public static XYZ operator +(XYZ left, XYZ right)
+    {
+        return new XYZ(left.X + right.X, left.Y + right.Y, left.Z + right.Z);
+    }
+
+    public bool IsUnitLength()
+    {
+        return Math.Abs(DotProduct(this) - 1) < SampleGeometry.Tolerance;
+    }
+
+    public bool IsZeroLength()
+    {
+        return DotProduct(this) < SampleGeometry.Tolerance * SampleGeometry.Tolerance;
+    }
+
+    public XYZ Normalize()
+    {
+        return IsZeroLength() ? this : SampleGeometry.CreateDirection(new SpacePoint(X, Y, Z).Normalize());
+    }
+
+    public double DotProduct(XYZ source)
+    {
+        return X * source.X + Y * source.Y + Z * source.Z;
+    }
+
+    public override string ToString()
+    {
+        return string.Create(CultureInfo.InvariantCulture, $"({X:F9}, {Y:F9}, {Z:F9})");
+    }
 }
 
 /// <summary>A point on a surface.</summary>
@@ -50,5 +74,9 @@ public class UV
 
     public double U => m_proxy.U;
     public double V => m_proxy.V;
-    public override string ToString() => string.Create(CultureInfo.InvariantCulture, $"({U:F9}, {V:F9})");
+
+    public override string ToString()
+    {
+        return string.Create(CultureInfo.InvariantCulture, $"({U:F9}, {V:F9})");
+    }
 }

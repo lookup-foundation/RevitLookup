@@ -38,7 +38,7 @@ internal static class ColorFormatter
     /// <remarks>The number of a translucent color starts with its alpha channel, for example <c>800a141e</c>.</remarks>
     public static string ToHex(Color color)
     {
-        return ToHexCode(color).Substring(1).ToLowerInvariant();
+        return ToHexCode(color)[1..].ToLowerInvariant();
     }
 
     /// <summary>

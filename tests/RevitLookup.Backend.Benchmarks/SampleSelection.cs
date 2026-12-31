@@ -31,13 +31,22 @@ internal sealed class SampleSelection : IRevitSelection<SampleDocument>
     }
 
     /// <inheritdoc />
-    public SelectedReferences<SampleDocument>? GetSelection(SampleDocument document) => null;
+    public SelectedReferences<SampleDocument>? GetSelection(SampleDocument document)
+    {
+        return null;
+    }
 
     /// <inheritdoc />
-    public InspectedSource<SampleDocument>? FindObject(SampleDocument document, object reference) => null;
+    public InspectedSource<SampleDocument>? FindObject(SampleDocument document, object reference)
+    {
+        return null;
+    }
 
     /// <inheritdoc />
-    public SelectedReferences<SampleDocument>? FindReferences(InspectedSource<SampleDocument> source) => null;
+    public SelectedReferences<SampleDocument>? FindReferences(InspectedSource<SampleDocument> source)
+    {
+        return null;
+    }
 
     /// <inheritdoc />
     public IReadOnlyList<object>? GetReferences(object value)
@@ -46,16 +55,25 @@ internal sealed class SampleSelection : IRevitSelection<SampleDocument>
     }
 
     /// <inheritdoc />
-    public bool CanShow(InspectedSource<SampleDocument> source) => false;
+    public bool CanShow(InspectedSource<SampleDocument> source)
+    {
+        return false;
+    }
 
     /// <inheritdoc />
-    public void Select(SelectedReferences<SampleDocument> selection) => throw new NotSupportedException();
+    public void Select(SelectedReferences<SampleDocument> selection)
+    {
+        throw new NotSupportedException();
+    }
 
     /// <inheritdoc />
-    public void Show(SelectedReferences<SampleDocument> selection) => throw new NotSupportedException();
+    public void Show(SelectedReferences<SampleDocument> selection)
+    {
+        throw new NotSupportedException();
+    }
 
     /// <inheritdoc />
-    public InspectedSource<SampleDocument>? Pick(PickKind kind)
+    public InspectedSource<SampleDocument> Pick(PickKind kind)
     {
         throw new NotSupportedException();
     }

@@ -17,7 +17,6 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using Microsoft.Extensions.DependencyInjection;
 using RevitLookup.Desktop.Inspector;
 using RevitLookup.Desktop.Inspector.Comparison;
-using RevitLookup.Playground.Revit.Model.Elements;
 
 namespace RevitLookup.Playground.Gallery.Emulators;
 
