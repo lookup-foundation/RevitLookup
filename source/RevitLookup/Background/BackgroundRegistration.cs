@@ -17,9 +17,9 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using RevitLookup.Backend.Connections;
-using RevitLookup.Channel.Background;
 using RevitLookup.Contracts.Sessions;
 using RevitLookup.Contracts.Updates;
+using RevitLookup.Ipc.Background;
 using RevitLookup.ServiceDefaults.Folders;
 
 namespace RevitLookup.Background;

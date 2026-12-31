@@ -17,10 +17,10 @@ using Nerdbank.Streams;
 using RevitLookup.Backend.Sessions;
 using RevitLookup.Backend.Tests.Inspection;
 using RevitLookup.Backend.Tests.Inspection.Model;
-using RevitLookup.Channel.Connections;
 using RevitLookup.Contracts;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Sessions;
+using RevitLookup.Ipc.Connections;
 using RevitLookup.Testing.Sessions;
 
 namespace RevitLookup.Backend.Tests.Sessions;

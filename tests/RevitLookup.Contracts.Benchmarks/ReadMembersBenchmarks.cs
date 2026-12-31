@@ -15,11 +15,11 @@
 using System.Text.Json;
 using BenchmarkDotNet.Attributes;
 using Microsoft.Extensions.Logging.Abstractions;
-using RevitLookup.Channel.Connections;
-using RevitLookup.Channel.Pipes;
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Contracts.Serialization;
+using RevitLookup.Ipc.Connections;
+using RevitLookup.Ipc.Pipes;
 
 namespace RevitLookup.Contracts.Benchmarks;
 

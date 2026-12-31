@@ -14,7 +14,7 @@
 
 using Avalonia;
 using Avalonia.Controls;
-using RevitLookup.Channel.Pipes;
+using RevitLookup.Ipc.Pipes;
 using StreamJsonRpc;
 
 namespace RevitLookup.Desktop;

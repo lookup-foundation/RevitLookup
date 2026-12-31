@@ -14,13 +14,13 @@
 
 using System.IO.Pipes;
 using Microsoft.Extensions.Logging.Abstractions;
-using RevitLookup.Channel.Background;
-using RevitLookup.Channel.Connections;
-using RevitLookup.Channel.Pipes;
 using RevitLookup.Cli.Background;
 using RevitLookup.Cli.Commands;
 using RevitLookup.Contracts.Background;
 using RevitLookup.Contracts.Sessions;
+using RevitLookup.Ipc.Background;
+using RevitLookup.Ipc.Connections;
+using RevitLookup.Ipc.Pipes;
 
 namespace RevitLookup.Cli.Sessions;
 

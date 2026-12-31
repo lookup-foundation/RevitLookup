@@ -14,11 +14,11 @@
 
 using System.Text.Json;
 using Microsoft.Extensions.Logging.Abstractions;
-using RevitLookup.Channel.Connections;
 using RevitLookup.Cli.Tests.Scripts;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Contracts.Search;
+using RevitLookup.Ipc.Connections;
 using TUnit.Assertions.Enums;
 
 namespace RevitLookup.Cli.Tests.Mcp;

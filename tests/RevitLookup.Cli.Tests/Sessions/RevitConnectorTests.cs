@@ -13,7 +13,6 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using Microsoft.Extensions.Time.Testing;
-using RevitLookup.Channel.Background;
 using RevitLookup.Cli.Background;
 using RevitLookup.Cli.Commands;
 using RevitLookup.Cli.Sessions;
@@ -22,6 +21,7 @@ using RevitLookup.Cli.Tests.Mcp;
 using RevitLookup.Cli.Tests.Scripts;
 using RevitLookup.Contracts.Background;
 using RevitLookup.Contracts.Sessions;
+using RevitLookup.Ipc.Background;
 using RevitLookup.Testing.Timing;
 
 namespace RevitLookup.Cli.Tests.Sessions;
