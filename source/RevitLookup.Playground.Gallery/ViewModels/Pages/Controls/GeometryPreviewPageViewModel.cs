@@ -109,7 +109,6 @@ internal sealed partial class GeometryPreviewPageViewModel(EmulatedDesktop deskt
         var item = await desktop.OpenAsync($"{wall.Id}.{Paths[Kind]}");
         var preview = (ShapePreview)await desktop.Reader.GetPreviewAsync(item.ObjectId, maxImageSize: default, CancellationToken.None);
 
-        // The picture has the form of the settings, and Revit draws the object of the wall
         var sample = ShapeDefinition.All.Single(definition => definition.Kind == preview.ShapeKind).Sample with { DocumentId = preview.DocumentId, Path = preview.Path };
 
         if (cancellationToken.IsCancellationRequested || ShapePicture.Create(sample, item, decimalDigitCount: null) is not { } picture)

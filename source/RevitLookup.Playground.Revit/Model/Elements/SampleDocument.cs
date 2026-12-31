@@ -259,7 +259,6 @@ internal sealed class SampleDocument
     {
         var elementTypes = GetElementTypes(category.Name);
 
-        // Only a deletion moves a type from its place in the list
         return index < elementTypes.Count && elementTypes[index].Index == index ? elementTypes[index] : elementTypes.FirstOrDefault(elementType => elementType.Index == index);
     }
 

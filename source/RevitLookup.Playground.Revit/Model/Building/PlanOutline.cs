@@ -41,7 +41,6 @@ internal readonly record struct PlanOutline(PlanRegion Region, double BaseWidth,
             return new PlanOutline(CreateRounded(width, depth), width - depth / 2, depth);
         }
 
-        // The recess is as wide as the smallest part at least, and a U has a part on each side of it
         var partCount = shape is PlanShape.U ? 2 : 1;
         if (shape is PlanShape.Rectangle || width < minimumPart * (partCount + 1) || depth < minimumPart * 2)
         {

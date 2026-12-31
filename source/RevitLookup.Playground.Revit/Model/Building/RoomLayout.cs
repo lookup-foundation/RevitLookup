@@ -81,7 +81,6 @@ internal static class RoomLayout
         var height = random.Length(2.4, 3.6);
         var outline = PlanOutline.Create(random.ArrayElement(Shapes), width, depth, MinimumPart, random);
 
-        // The complete side of the room is on the facade
         var left = BuildingLayout.Bay * (room.Index % BayCount);
         var motion = room.Index / BayCount % 2 == 0 ? new PlanMotion(0, left, 0) : new PlanMotion(Math.PI, left + width, BuildingLayout.Depth);
         var frame = SolidFrame.CreateHorizontal(room.Level!.ElevationMeters);

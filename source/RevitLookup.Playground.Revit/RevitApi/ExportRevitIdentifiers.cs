@@ -39,7 +39,6 @@ for (var version = firstVersion; version <= lastVersion; version++)
 
     foreach (var definition in reader.TypeDefinitions.Select(reader.GetTypeDefinition))
     {
-        // The specifications of the texts and the references are in nested classes of SpecTypeId
         var declaringType = definition.GetDeclaringType();
         var owner = declaringType.IsNil ? definition : reader.GetTypeDefinition(declaringType);
         var className = reader.GetString(owner.Name);

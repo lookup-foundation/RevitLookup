@@ -1,4 +1,3 @@
-# The namespaces and the names are the ones of the Revit API, and a member with one value takes one line
 [*.cs]
 resharper_check_namespace_highlighting = none
 resharper_inconsistent_naming_highlighting = none

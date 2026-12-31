@@ -332,7 +332,6 @@ internal sealed class EmulatedRevit
         });
     }
 
-    // Revit has separate options for the theme of the window and for the theme of the views. The emulated Revit has one option for both
     private void UpdateBackground()
     {
         var hasTheme = EmulatedSession.GetCapabilities(Session.RevitVersion).Contains(RevitCapability.Theme);

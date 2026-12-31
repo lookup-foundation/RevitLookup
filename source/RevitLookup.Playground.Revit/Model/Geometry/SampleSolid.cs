@@ -128,7 +128,6 @@ internal sealed record SampleSolid(PlanRegion Section, SolidFrame Frame, double 
         var triangles = Section.Triangulate().Select(point => Frame.Place(point, distance)).ToArray();
         if (!isEnd)
         {
-            // The face looks in the opposite direction
             Array.Reverse(triangles);
         }
 

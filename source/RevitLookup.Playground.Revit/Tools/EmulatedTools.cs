@@ -34,7 +34,6 @@ namespace RevitLookup.Playground.Revit.Tools;
 /// <param name="productVersion">The installed version of RevitLookup.</param>
 internal sealed class EmulatedTools(EmulatedRevit revit, RevitQueue queue, OpenObjects<Document> objects, RevitIdentifiers identifiers, RevitFolders folders, string productVersion) : ITools
 {
-    // The configuration creates its files at the first request
     private RevitTools Tools => field ??= new RevitTools(folders.GetConfiguration(), queue, identifiers);
 
     /// <inheritdoc />

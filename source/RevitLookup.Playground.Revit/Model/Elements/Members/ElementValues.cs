@@ -71,7 +71,6 @@ internal static class ElementValues
 
     private static bool IsJoined(SampleWall wall, SampleFloor floor)
     {
-        // Revit joins only the elements of the same design option
         return wall.Level == floor.Level && IdentityValues.FindDesignOption(wall) is null && wall.Document.CreateRandom($"Joined/{wall.Index}/{floor.Index}").Bool(0.5f) && wall.Geometry!.Box.Intersects(floor.Geometry!.Box);
     }
 }

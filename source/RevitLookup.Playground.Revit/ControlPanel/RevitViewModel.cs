@@ -330,7 +330,6 @@ internal sealed partial class RevitViewModel : ObservableObject, IDisposable
         ShouldFailExports = false;
         ShouldFailDrawing = false;
 
-        // The end of the command cancels a pick
         if (HasActiveCommand)
         {
             IsCommandActive = false;

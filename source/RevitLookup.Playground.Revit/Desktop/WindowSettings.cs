@@ -56,7 +56,6 @@ internal sealed class WindowSettings(string folderPath)
 
         fields[ThemeField] = ThemeOfRevit;
 
-        // The window can read the file during the write
         var temporaryPath = $"{path}.{Environment.ProcessId}.tmp";
         File.WriteAllText(temporaryPath, fields.ToJsonString());
         File.SetLastWriteTimeUtc(temporaryPath, File.GetLastWriteTimeUtc(path));
@@ -67,7 +66,6 @@ internal sealed class WindowSettings(string folderPath)
     {
         try
         {
-            // The window can replace the file during the read
             using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
 
             return JsonNode.Parse(stream, documentOptions: new JsonDocumentOptions { AllowDuplicateProperties = false }) as JsonObject;

@@ -46,7 +46,6 @@ internal sealed partial class ControlPanelWindow : Window
     {
         DataContext = viewModel;
 
-        // The application requests no theme and has the theme of the operating system
         var application = Application.Current!;
         application.ActualThemeVariantChanged += OnApplicationThemeChanged;
         Closed += (_, _) => application.ActualThemeVariantChanged -= OnApplicationThemeChanged;
@@ -74,7 +73,6 @@ internal sealed partial class ControlPanelWindow : Window
                 return;
             }
 
-            // As with the Tab key, the selected item of a list gets the focus
             var nextControl = FocusManager.FindNextElement(NavigationDirection.Next, new FindNextElementOptions { FocusedElement = control }) as Control;
             var list = nextControl?.FindAncestorOfType<SelectingItemsControl>();
             (list?.ContainerFromIndex(list.SelectedIndex) ?? nextControl)?.Focus(navigationMethod);

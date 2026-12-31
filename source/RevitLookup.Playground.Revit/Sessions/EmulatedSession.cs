@@ -118,7 +118,6 @@ internal sealed class EmulatedSession : ISession
         var state = ReadState();
         var previousState = _state.Current;
 
-        // The queue reports the wait for a dialog or a command
         if (!state.Documents.SequenceEqual(previousState.Documents) || state.Theme != previousState.Theme || state.BackgroundColor != previousState.BackgroundColor)
         {
             _state.Update(state);

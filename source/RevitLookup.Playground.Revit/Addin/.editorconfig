@@ -1,3 +1,2 @@
-# The classes have the names and the namespaces of the add-in, because the linked files of the add-in use them
 [*.cs]
 resharper_check_namespace_highlighting = none

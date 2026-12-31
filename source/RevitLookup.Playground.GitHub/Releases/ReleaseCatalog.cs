@@ -33,7 +33,6 @@ internal static class ReleaseCatalog
     /// </summary>
     public const int InstallerSize = 4_900_000;
 
-    // The content of an installer is zeros
     private static readonly string InstallerDigest = $"sha256:{Convert.ToHexStringLower(SHA256.HashData(new byte[InstallerSize]))}";
 
     private static readonly IReadOnlyList<(ReleaseVersion Version, DateOnly Date, string Notes)> Releases = CreateHistory();

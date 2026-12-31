@@ -48,7 +48,6 @@ internal static class FamilyLayout
             _ => (new PlanPoint(BuildingLayout.Snap(0.5 + first * (BuildingLayout.Width - 4)), BuildingLayout.Snap(0.5 + second * (BuildingLayout.Depth - 4))), GetAngle(instance, random))
         };
 
-        // A turn moves a part of the region to the negative side of the axes
         var points = region.Move(new PlanMotion(angle, 0, 0)).Outline.SelectMany(static curve => curve.Points).ToArray();
         var motion = new PlanMotion(angle, corner.X - points.Min(static point => point.X), corner.Y - points.Min(static point => point.Y));
 
