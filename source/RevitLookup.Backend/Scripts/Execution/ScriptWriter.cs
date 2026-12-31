@@ -14,7 +14,7 @@
 
 using System.Text;
 
-namespace RevitLookup.Contracts.Scripts.Execution;
+namespace RevitLookup.Backend.Scripts.Execution;
 
 /// <summary>
 ///     Writes the text of the console of a script to its output.

@@ -12,7 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-namespace RevitLookup.Contracts.Search;
+namespace RevitLookup.Backend.Search;
 
 /// <summary>
 ///     Determines how a condition compares the value of a parameter.

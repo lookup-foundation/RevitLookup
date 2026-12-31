@@ -13,8 +13,9 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using System.Text;
+using RevitLookup.Contracts.Scripts;
 
-namespace RevitLookup.Contracts.Scripts.Execution;
+namespace RevitLookup.Backend.Scripts.Execution;
 
 /// <summary>
 ///     Represents the output of a script that the client hasn't received.

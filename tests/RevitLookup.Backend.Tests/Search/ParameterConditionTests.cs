@@ -12,9 +12,9 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using RevitLookup.Contracts.Search;
+using RevitLookup.Backend.Search;
 
-namespace RevitLookup.Contracts.Tests.Search;
+namespace RevitLookup.Backend.Tests.Search;
 
 internal sealed class ParameterConditionTests
 {

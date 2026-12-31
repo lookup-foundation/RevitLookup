@@ -6,7 +6,9 @@
     </PropertyGroup>
 
     <ItemGroup>
+        <Compile Remove="Scripts\Execution\Dump.cs"/>
         <Compile Remove="Scripts\**" Condition="!$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net8.0'))"/>
+        <EmbeddedResource Include="Scripts\Execution\Dump.cs" LogicalName="Dump.cs"/>
     </ItemGroup>
 
     <ItemGroup>

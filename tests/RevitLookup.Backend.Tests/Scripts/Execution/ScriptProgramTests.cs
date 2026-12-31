@@ -12,14 +12,13 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-#if NET
+using RevitLookup.Backend.Scripts.Execution;
 using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Contracts.Scripts;
-using RevitLookup.Contracts.Scripts.Execution;
 using RevitLookup.Testing.Scripts;
 using TUnit.Assertions.Enums;
 
-namespace RevitLookup.Contracts.Tests.Scripts;
+namespace RevitLookup.Backend.Tests.Scripts.Execution;
 
 internal sealed class ScriptProgramTests
 {
@@ -353,4 +352,3 @@ internal sealed class ScriptProgramTests
         return string.Concat(outputs.OfType<TextOutput>().Select(static output => output.Text));
     }
 }
-#endif

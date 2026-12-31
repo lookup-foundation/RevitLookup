@@ -17,7 +17,7 @@ using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Runtime.Loader;
 
-namespace RevitLookup.Contracts.Scripts.Execution;
+namespace RevitLookup.Backend.Scripts.Execution;
 
 /// <summary>
 ///     Represents the load context of one run of a script, which contains the script and the assemblies of its packages.

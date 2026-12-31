@@ -17,8 +17,9 @@ using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using RevitLookup.Contracts.Inspection;
+using RevitLookup.Contracts.Scripts;
 
-namespace RevitLookup.Contracts.Scripts.Execution;
+namespace RevitLookup.Backend.Scripts.Execution;
 
 /// <summary>
 ///     Runs a compiled script in this process.

@@ -15,7 +15,7 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 
-namespace RevitLookup.Contracts.Search;
+namespace RevitLookup.Backend.Search;
 
 /// <summary>
 ///     Represents a comparison of a parameter, for example <c>Length &gt; 5000</c>.

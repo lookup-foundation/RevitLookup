@@ -14,7 +14,7 @@
 
 using System.Collections.Concurrent;
 
-namespace RevitLookup.Contracts.Scripts.Execution;
+namespace RevitLookup.Backend.Scripts.Execution;
 
 /// <summary>
 ///     Returns an asynchronous script to its thread after each <see langword="await" />.
