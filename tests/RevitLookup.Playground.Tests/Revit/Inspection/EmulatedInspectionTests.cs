@@ -27,8 +27,8 @@ internal sealed class EmulatedInspectionTests
 
     [Test]
     [Arguments($"{Wall}.WallType.GetCompoundStructure()", "Autodesk.Revit.DB.CompoundStructure", "CompoundStructure")]
-    [Arguments($"{Wall}.Parameters[\"Length\"].Definition", "Autodesk.Revit.DB.InternalDefinition", "CURVE_ELEM_LENGTH")]
-    [Arguments($"{Wall}.Parameters[\"CURVE_ELEM_LENGTH\"].Definition", "Autodesk.Revit.DB.InternalDefinition", "CURVE_ELEM_LENGTH")]
+    [Arguments($"{Wall}.Parameters[\"Length\"].Definition", "Autodesk.Revit.DB.InternalDefinition", "Length")]
+    [Arguments($"{Wall}.Parameters[\"CURVE_ELEM_LENGTH\"].Definition", "Autodesk.Revit.DB.InternalDefinition", "Length")]
     [Arguments($"{Wall}.Parameters[\"Studs at 16\\\"\"].Definition", "Autodesk.Revit.DB.InternalDefinition", "Studs at 16\"")]
     [Arguments("575211.Color", "Autodesk.Revit.DB.Color", "#AA5C46")]
     [Arguments($"{Wall}.Parameters[\"Length\"].GetUnitTypeId()", "Autodesk.Revit.DB.ForgeTypeId", "autodesk.unit.unit:millimeters-1.0.0")]

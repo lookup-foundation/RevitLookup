@@ -117,7 +117,7 @@ internal sealed class RowMenuTests
         await window.WaitForMembersAsync(cancellationToken);
 
         // Act
-        await window.OpenMenuAsync(window.FindListRow("IsWallCrossSectionValid()"), cancellationToken);
+        await window.OpenMenuAsync(window.FindListRow("GetMaterialArea()"), cancellationToken);
         window.ClickMenu("Copy");
 
         // Assert

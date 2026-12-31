@@ -42,12 +42,9 @@
     </ItemGroup>
 
     <ItemGroup>
-        <Compile Include="..\RevitLookup\Descriptors\Commands\RevitCommandIdDescriptor.cs" LinkBase="Addin"/>
         <Compile Include="..\RevitLookup\Descriptors\Commands\RunInRevitAction.cs" LinkBase="Addin"/>
         <Compile Include="..\RevitLookup\Descriptors\Elements\*.cs" LinkBase="Addin"/>
         <Compile Include="..\RevitLookup\Descriptors\Geometry\*.cs" LinkBase="Addin"/>
-        <Compile Include="..\RevitLookup\Descriptors\Ribbon\*.cs" LinkBase="Addin"/>
-        <Compile Include="..\RevitLookup\Descriptors\Wpf\MediaColorDescriptor.cs" LinkBase="Addin"/>
         <Compile Include="..\RevitLookup\Editing\*.cs" LinkBase="Addin"/>
         <Compile Include="..\RevitLookup\Inspection\*.cs" LinkBase="Addin"/>
         <Compile Include="..\RevitLookup\Inspection\Elements\*.cs" LinkBase="Addin"/>
@@ -62,51 +59,11 @@
         <Compile Include="..\RevitLookup\Selection\*.cs" LinkBase="Addin"/>
         <Compile Include="..\RevitLookup.Descriptors\Actions\*.cs" LinkBase="Addin"/>
         <Compile Include="..\RevitLookup.Descriptors\Previews\*.cs" LinkBase="Addin"/>
-        <Compile Include="..\RevitLookup.Descriptors\ApiObjectDescriptor.cs" LinkBase="Addin"/>
-        <Compile Include="..\RevitLookup.Descriptors\DisposableDescriptor.cs" LinkBase="Addin"/>
         <Compile Include="..\RevitLookup.Descriptors\IDescriptorAnnotator.cs" LinkBase="Addin"/>
         <Compile Include="..\RevitLookup.Descriptors\IDescriptorMeasurer.cs" LinkBase="Addin"/>
-        <Compile Include="..\RevitLookup.Descriptors\VariantsExtensions.cs" LinkBase="Addin"/>
-        <Compile Include="..\RevitLookup.Descriptors\Appearance\ColorConfiguratorExtensions.cs" LinkBase="Addin"/>
-        <Compile Include="..\RevitLookup.Descriptors\Appearance\ColorDescriptor.cs" LinkBase="Addin"/>
-        <Compile Include="..\RevitLookup.Descriptors\Appearance\ColorFormatter.cs" LinkBase="Addin"/>
-        <Compile Include="..\RevitLookup.Descriptors\Appearance\ColorSpaceConverter.cs" LinkBase="Addin"/>
-        <Compile Include="..\RevitLookup.Descriptors\Appearance\KnownColors.cs" LinkBase="Addin"/>
-        <Compile Include="..\RevitLookup.Descriptors\Appearance\MaterialDescriptor.cs" LinkBase="Addin"/>
         <Compile Include="..\RevitLookup.Descriptors\Documents\CheckModelAction.cs" LinkBase="Addin"/>
         <Compile Include="..\RevitLookup.Descriptors\Documents\CheckRuleAction.cs" LinkBase="Addin"/>
-        <Compile Include="..\RevitLookup.Descriptors\Documents\DocumentChangedEventArgsDescriptor.cs" LinkBase="Addin"/>
-        <Compile Include="..\RevitLookup.Descriptors\Documents\PerformanceAdviserRuleIdDescriptor.cs" LinkBase="Addin"/>
-        <Compile Include="..\RevitLookup.Descriptors\Documents\UpdaterInfoDescriptor.cs" LinkBase="Addin"/>
-        <Compile Include="..\RevitLookup.Descriptors\Documents\Failures\FailureMessageDescriptor.cs" LinkBase="Addin"/>
-        <Compile Include="..\RevitLookup.Descriptors\Documents\Links\ExternalServiceDescriptor.cs" LinkBase="Addin"/>
         <Compile Include="..\RevitLookup.Descriptors\Elements\DeleteElementAction.cs" LinkBase="Addin"/>
-        <Compile Include="..\RevitLookup.Descriptors\Elements\ElementIdDescriptor.cs" LinkBase="Addin"/>
-        <Compile Include="..\RevitLookup.Descriptors\Geometry\BoundingBoxXyzDescriptor.cs" LinkBase="Addin"/>
-        <Compile Include="..\RevitLookup.Descriptors\Geometry\GeometryObjectDescriptor.cs" LinkBase="Addin"/>
-        <Compile Include="..\RevitLookup.Descriptors\Geometry\ReferenceDescriptor.cs" LinkBase="Addin"/>
-        <Compile Include="..\RevitLookup.Descriptors\Geometry\XyzDescriptor.cs" LinkBase="Addin"/>
-        <Compile Include="..\RevitLookup.Descriptors\Geometry\Curves\CurveDescriptor.cs" LinkBase="Addin"/>
-        <Compile Include="..\RevitLookup.Descriptors\Geometry\Curves\CurveLoopDescriptor.cs" LinkBase="Addin"/>
-        <Compile Include="..\RevitLookup.Descriptors\Geometry\Curves\LocationCurveDescriptor.cs" LinkBase="Addin"/>
-        <Compile Include="..\RevitLookup.Descriptors\Geometry\Solids\CylindricalFaceDescriptor.cs" LinkBase="Addin"/>
-        <Compile Include="..\RevitLookup.Descriptors\Geometry\Solids\EdgeDescriptor.cs" LinkBase="Addin"/>
-        <Compile Include="..\RevitLookup.Descriptors\Geometry\Solids\FaceDescriptor.cs" LinkBase="Addin"/>
-        <Compile Include="..\RevitLookup.Descriptors\Geometry\Solids\MeshDescriptor.cs" LinkBase="Addin"/>
-        <Compile Include="..\RevitLookup.Descriptors\Hosts\HostObjectDescriptor.cs" LinkBase="Addin"/>
-        <Compile Include="..\RevitLookup.Descriptors\Hosts\HostObjectTypeDescriptor.cs" LinkBase="Addin"/>
-        <Compile Include="..\RevitLookup.Descriptors\Hosts\WallDescriptor.cs" LinkBase="Addin"/>
-        <Compile Include="..\RevitLookup.Descriptors\Hosts\WallTypeDescriptor.cs" LinkBase="Addin"/>
-        <Compile Include="..\RevitLookup.Descriptors\Hosts\CompoundStructureLayerDescriptor.cs" LinkBase="Addin"/>
-        <Compile Include="..\RevitLookup.Descriptors\Measurement\UnitsDescriptor.cs" LinkBase="Addin"/>
-        <Compile Include="..\RevitLookup.Descriptors\Parameters\DefinitionDescriptor.cs" LinkBase="Addin"/>
-        <Compile Include="..\RevitLookup.Descriptors\Parameters\EvaluatedParameterDescriptor.cs" LinkBase="Addin"/>
-        <Compile Include="..\RevitLookup.Descriptors\Parameters\ParameterDescriptor.cs" LinkBase="Addin"/>
-        <Compile Include="..\RevitLookup.Descriptors\Spaces\BoundarySegmentDescriptor.cs" LinkBase="Addin"/>
-        <Compile Include="..\RevitLookup.Descriptors\Spaces\SpatialElementDescriptor.cs" LinkBase="Addin"/>
-        <Compile Include="..\RevitLookup.Descriptors\Storage\FieldDescriptor.cs" LinkBase="Addin"/>
-        <Compile Include="..\RevitLookup.Descriptors\Storage\SchemaDescriptor.cs" LinkBase="Addin"/>
-        <Compile Include="..\RevitLookup.Descriptors\Views\ViewSheetDescriptor.cs" LinkBase="Addin"/>
     </ItemGroup>
 
     <!-- Global usings -->

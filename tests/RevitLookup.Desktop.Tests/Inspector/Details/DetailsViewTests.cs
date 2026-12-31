@@ -92,7 +92,7 @@ internal sealed class DetailsViewTests
     }
 
     [Test]
-    public async Task Show_ObjectWithThreeErrors_ListsMembersWithMessages(CancellationToken cancellationToken)
+    public async Task Show_ObjectWithErrors_ListsMembersWithMessages(CancellationToken cancellationToken)
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
@@ -108,8 +108,6 @@ internal sealed class DetailsViewTests
             "Exceptions",
             "GetExternalFileReference()",
             "This Element does not represent an external file.",
-            "GetBottomFaces()",
-            "The host object is not a roof, a floor, or a ceiling.",
             "GetTopFaces()",
             "The host object is not a roof, a floor, or a ceiling."
         ], CollectionOrdering.Matching);
@@ -578,7 +576,7 @@ internal sealed class DetailsViewTests
         // Act
         await window.ShowMemberAsync("Width", cancellationToken);
         await window.ShowMemberAsync("Orientation", cancellationToken);
-        await window.ShowMemberAsync("GetSideFaces()", cancellationToken);
+        await window.ShowMemberAsync("IsJoinAllowedAtEnd()", cancellationToken);
 
         // Assert
         await Assert.That(desktop.Requests.Count("inspection/describe") + desktop.Requests.Count("inspection/getPreview") + desktop.Requests.Count("inspection/readMembers")).IsEqualTo(countBefore);

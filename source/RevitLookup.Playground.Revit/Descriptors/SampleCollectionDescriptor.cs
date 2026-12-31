@@ -14,14 +14,14 @@
 
 using System.Collections;
 
-namespace RevitLookup.Descriptors;
+namespace RevitLookup.Playground.Revit.Descriptors;
 
 /// <summary>
-///     Describes a collection.
+///     Describes a collection of the emulated Revit that has a name or a quantity.
 /// </summary>
 /// <param name="collection">The collection.</param>
-/// <remarks>The descriptor of the add-in disables the same methods and contains the collections of the Revit API.</remarks>
-internal sealed class EnumerableDescriptor(IEnumerable collection) : Descriptor, IDescriptorEnumerator, IDescriptorConfigurator
+/// <param name="name">The name in the window, or <see langword="null" /> for the text that LookupEngine selects.</param>
+internal sealed class SampleCollectionDescriptor(IEnumerable collection, string? name = null) : SampleDescriptor(name), IDescriptorEnumerator
 {
     /// <inheritdoc />
     public IEnumerator Enumerator => collection.GetEnumerator();
@@ -30,9 +30,9 @@ internal sealed class EnumerableDescriptor(IEnumerable collection) : Descriptor,
     public bool IsEmpty => !collection.Cast<object?>().Any();
 
     /// <inheritdoc />
-    public void Configure(IMemberConfigurator configuration)
+    public override void Configure(IMemberConfigurator configuration)
     {
-        configuration.Member(nameof(IDisposable.Dispose)).Disable();
+        base.Configure(configuration);
         configuration.Member(nameof(IEnumerable.GetEnumerator)).Disable();
     }
 }
