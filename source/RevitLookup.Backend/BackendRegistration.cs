@@ -26,6 +26,7 @@ using RevitLookup.Backend.Inspection.EntryPoints;
 using RevitLookup.Backend.Inspection.Members;
 using RevitLookup.Backend.Inspection.Objects;
 using RevitLookup.Backend.Inspection.Paths;
+using RevitLookup.Backend.Inspection.Previews;
 using RevitLookup.Backend.Inspection.Values;
 using RevitLookup.Backend.Search;
 using RevitLookup.Backend.Selection;
@@ -76,6 +77,7 @@ internal static class BackendRegistration
             services.AddSingleton<ValueConverter<TDocument>>();
             services.AddSingleton<ElementParameters<TDocument>>();
             services.AddSingleton<ArgumentParser<TDocument>>();
+            services.AddSingleton<PreviewReader<TDocument>>();
             services.AddSingleton<ObjectActions<TDocument>>();
             services.AddSingleton<IRevitEntryPoints, RevitEntryPoints<TDocument>>();
 

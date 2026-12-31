@@ -252,7 +252,7 @@ internal sealed class SampleModel(SampleDocument activeDocument) : IRevitDocumen
     }
 
     /// <inheritdoc />
-    public ObjectPreview? ReadPreview(Descriptor? descriptor, InspectedSource<SampleDocument> source, GetPreviewRequest request)
+    public ObjectPreview? ReadPreview(Descriptor? descriptor, PreviewRequest<SampleDocument> request)
     {
         return null;
     }

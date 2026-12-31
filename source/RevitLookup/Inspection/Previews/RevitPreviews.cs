@@ -14,21 +14,16 @@
 
 using LookupEngine.Abstractions.Decomposition;
 using RevitLookup.Backend.Geometry.Shapes;
-using RevitLookup.Backend.Inspection.Objects;
 using RevitLookup.Backend.Inspection.Previews;
-using RevitLookup.Backend.Inspection.Values;
 using RevitLookup.Contracts.Inspection.Previews;
 using RevitLookup.Descriptors.Previews;
-using RevitLookup.Sessions;
 
 namespace RevitLookup.Inspection.Previews;
 
 /// <summary>
 ///     Represents the drawings and the geometry of the objects in this Revit.
 /// </summary>
-/// <param name="session">The session with the identifiers of the documents.</param>
-/// <param name="units">The units of the quantities.</param>
-internal sealed class RevitPreviews(RevitSession session, IRevitUnits<Document> units) : IRevitPreviews<Document>
+internal sealed class RevitPreviews : IRevitPreviews<Document>
 {
     /// <inheritdoc />
     public (int Width, int Height)? GetImageSize(object value)
@@ -43,12 +38,12 @@ internal sealed class RevitPreviews(RevitSession session, IRevitUnits<Document> 
     }
 
     /// <inheritdoc />
-    public ObjectPreview? ReadPreview(Descriptor? descriptor, InspectedSource<Document> source, GetPreviewRequest request)
+    public ObjectPreview? ReadPreview(Descriptor? descriptor, PreviewRequest<Document> request)
     {
         return (descriptor as IDescriptorPreviewer)?.GetPreviewSource() switch
         {
-            ImageSource image => RevitImages.CreatePreview(image.Image, request.MaxWidthPixels, request.MaxHeightPixels),
-            { } previewSource when source.Document is { } document => previewSource.ToContract(document, session.GetDocumentId(document), source.Path, new QuantityConverter<Document>(units, document, request.Units)),
+            ImageSource image => RevitImages.CreatePreview(image.Image, request.Limits.MaxWidthPixels, request.Limits.MaxHeightPixels),
+            { } source when request is { Document: { } document, DocumentId: { } documentId } => source.ToContract(document, documentId, request.Quantities),
             _ => null
         };
     }

@@ -14,8 +14,10 @@
 
 using System.Text;
 using LookupEngine.Abstractions.Decomposition;
+using RevitLookup.Backend.Geometry.Shapes;
 using RevitLookup.Backend.Tests.Inspection.Model;
 using RevitLookup.Contracts.Errors;
+using RevitLookup.Contracts.Geometry;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Previews;
 using RevitLookup.Contracts.Inspection.Values;
@@ -29,6 +31,7 @@ internal sealed class ObjectDetailsTests : IDisposable
     private readonly InspectionClient _client = new(new DescriptorMapBuilder()
         .Add<SampleWallType>(static wallType => new SampleWallTypeDescriptor(wallType))
         .Add<SampleImage>(static _ => new SampleImageDescriptor())
+        .Add<SampleWall>(static wall => new SampleElementDescriptor(wall))
         .Add<SampleRule>(static rule => new SampleRuleDescriptor(rule))
         .Build());
 
@@ -112,6 +115,40 @@ internal sealed class ObjectDetailsTests : IDisposable
         var structure = await Assert.That(preview).IsTypeOf<CompoundStructurePreview>();
         await Assert.That(structure!.Layers).IsEquivalentTo([new CompoundStructureLayer { Function = "Brick", WidthMillimeters = 152.4, Width = width }]);
         await Assert.That(structure.Width).IsEqualTo(width);
+    }
+
+    [Test]
+    public async Task GetPreview_ElementWithBox_ReturnsPositiveSides(CancellationToken cancellationToken)
+    {
+        // Arrange
+        _wall.Shape = new BoxModel(new ModelVector(1, 2, 0), new ModelVector(0, 0, 3), AxisOffset: 0.1);
+        var wall = await _client.OpenAsync("42", cancellationToken);
+
+        // Act
+        var preview = await _client.SendAsync(inspection => inspection.GetPreviewAsync(new GetPreviewRequest { ObjectId = wall.ObjectId }, cancellationToken));
+
+        // Assert
+        var shape = (ShapePreview)preview;
+        using (Assert.Multiple())
+        {
+            await Assert.That(wall.PreviewKind).IsEqualTo(PreviewKind.Shape);
+            await Assert.That((shape.ShapeKind, shape.DocumentId, shape.Path)).IsEqualTo((ShapeKind.BoundingBox, "d:1", "42"));
+            await Assert.That(shape.Size!.Select(static side => side.Text)).IsEquivalentTo(["304.8 mm", "609.6 mm", "914.4 mm"], CollectionOrdering.Matching);
+        }
+    }
+
+    [Test]
+    public async Task GetPreview_ShapeWithoutSides_HasNoSize(CancellationToken cancellationToken)
+    {
+        // Arrange
+        _wall.Shape = new PointModel(new ModelVector(1, 2, 3));
+        var wall = await _client.OpenAsync("42", cancellationToken);
+
+        // Act
+        var preview = await _client.SendAsync(inspection => inspection.GetPreviewAsync(new GetPreviewRequest { ObjectId = wall.ObjectId }, cancellationToken));
+
+        // Assert
+        await Assert.That(((ShapePreview)preview).Size).IsNull();
     }
 
     [Test]

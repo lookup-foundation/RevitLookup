@@ -29,7 +29,6 @@ using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Contracts.Inspection.Previews;
 using RevitLookup.Contracts.Inspection.Values;
 using CompoundStructureLayer = RevitLookup.Contracts.Inspection.Previews.CompoundStructureLayer;
-using UnitSystem = RevitLookup.Contracts.Inspection.UnitSystem;
 
 namespace RevitLookup.Backend.Tests.Inspection.Model;
 
@@ -38,7 +37,6 @@ namespace RevitLookup.Backend.Tests.Inspection.Model;
 /// </summary>
 internal sealed class FakeRevitModel : IRevitDocuments<SampleDocument>, IRevitObjects<SampleDocument>, IRevitValues, IRevitArguments<SampleDocument>, IRevitPreviews<SampleDocument>, IRevitTransactions<SampleDocument>
 {
-    private readonly FakeRevitUnits _units = new();
     private readonly List<SampleDocument> _documents = [];
     private readonly List<SampleDocument> _linkedDocuments = [];
 
@@ -223,22 +221,23 @@ internal sealed class FakeRevitModel : IRevitDocuments<SampleDocument>, IRevitOb
         {
             SampleWallTypeDescriptor => PreviewKind.CompoundStructure,
             SampleImageDescriptor => PreviewKind.Image,
+            SampleElementDescriptor { Element.Shape: not null } => PreviewKind.Shape,
             _ => null
         };
     }
 
     /// <inheritdoc />
     /// <remarks>The content of an image is the text with the limits of the request.</remarks>
-    public ObjectPreview? ReadPreview(Descriptor? descriptor, InspectedSource<SampleDocument> source, GetPreviewRequest request)
+    public ObjectPreview? ReadPreview(Descriptor? descriptor, PreviewRequest<SampleDocument> request)
     {
         return descriptor switch
         {
             SampleWallTypeDescriptor { WallType: var wallType } => new CompoundStructurePreview
             {
-                Layers = wallType.Layers.ConvertAll(layer => new CompoundStructureLayer { Function = layer.Name, WidthMillimeters = layer.Width * FakeRevitUnits.MillimetersInFoot, Width = ConvertLength(layer.Width, request.Units) }),
-                Width = ConvertLength(wallType.Layers.Sum(static layer => layer.Width), request.Units)
+                Layers = wallType.Layers.ConvertAll(layer => new CompoundStructureLayer { Function = layer.Name, WidthMillimeters = layer.Width * FakeRevitUnits.MillimetersInFoot, Width = request.Quantities.Convert(layer.Width, QuantityKind.Length) }),
+                Width = request.Quantities.Convert(wallType.Layers.Sum(static layer => layer.Width), QuantityKind.Length)
             },
-            SampleImageDescriptor => new ImagePreview { MediaType = "image/png", Content = Encoding.UTF8.GetBytes($"{request.MaxWidthPixels} × {request.MaxHeightPixels}") },
+            SampleImageDescriptor => new ImagePreview { MediaType = "image/png", Content = Encoding.UTF8.GetBytes($"{request.Limits.MaxWidthPixels} × {request.Limits.MaxHeightPixels}") },
             _ => null
         };
     }
@@ -349,11 +348,6 @@ internal sealed class FakeRevitModel : IRevitDocuments<SampleDocument>, IRevitOb
 
         return isCommitted;
     }
-
-    private QuantityValue ConvertLength(double feet, UnitSystem unitSystem)
-    {
-        return new QuantityConverter<SampleDocument>(_units, ActiveDocument, unitSystem).Convert(feet, QuantityKind.Length);
-    }
 }
 
 /// <summary>
@@ -429,3 +423,15 @@ internal sealed class SampleRuleDescriptor(SampleRule rule) : Descriptor
 ///     Describes an image, which has a drawing.
 /// </summary>
 internal sealed class SampleImageDescriptor : Descriptor;
+
+/// <summary>
+///     Describes an element whose drawing is its shape.
+/// </summary>
+/// <param name="element">The element.</param>
+internal sealed class SampleElementDescriptor(SampleElement element) : Descriptor
+{
+    /// <summary>
+    ///     Gets the element.
+    /// </summary>
+    public SampleElement Element { get; } = element;
+}

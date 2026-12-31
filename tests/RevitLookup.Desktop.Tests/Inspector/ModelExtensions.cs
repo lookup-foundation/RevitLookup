@@ -51,7 +51,7 @@ internal static class ModelExtensions
         /// <returns>The data, or <see langword="null" /> if no picture shows the element.</returns>
         public ObjectPreview? CreatePreview(ProjectUnits units)
         {
-            return element.PreviewSource?.ToContract(element.Document.Object, element.Document.Id, $"{element.Id}", units.CreateConverter());
+            return element.PreviewSource?.ToContract(element.Document.Object, element.Document.Id, units.CreateConverter());
         }
 
         /// <summary>
