@@ -19,8 +19,8 @@
     <x:Double x:Key="WindowBarSize">48</x:Double>
     <x:Double x:Key="PaneToggleButtonHeight">40</x:Double>
 
-    <!-- The focus rectangle of a compact button fits into the status bar: the button is 28 high, and the rectangle adds 2 on each side -->
-    <x:Double x:Key="StatusBarHeight">34</x:Double>
+    <!-- A button of the status bar is 28 high, and its distance to the islands and to the edge of the window is 4 -->
+    <x:Double x:Key="StatusBarHeight">36</x:Double>
 
     <!-- An icon is as high as a line of text -->
     <x:Double x:Key="IconElementThemeHeight">16</x:Double>
