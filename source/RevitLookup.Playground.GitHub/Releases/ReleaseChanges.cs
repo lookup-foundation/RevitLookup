@@ -68,7 +68,6 @@ internal sealed class ReleaseChanges
         return string.Join('\n', _faker.Make(_faker.Random.Int(minimum, maximum), () => $"- {createItem()}"));
     }
 
-    // The example repository of GitHub contains issues with these numbers
     private string CreateEnd()
     {
         return _faker.Random.Bool() ? $" {ReleaseNotes.RepositoryUrl}/issues/{_faker.Random.Int(min: 1, max: 500)}" : ".";

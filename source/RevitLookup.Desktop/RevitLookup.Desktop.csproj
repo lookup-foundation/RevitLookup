@@ -10,7 +10,6 @@
         <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
     </PropertyGroup>
 
-    <!-- Native AOT -->
     <PropertyGroup>
         <PublishAot>true</PublishAot>
         <TrimmerSingleWarn>false</TrimmerSingleWarn>

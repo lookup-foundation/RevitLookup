@@ -70,7 +70,6 @@ internal sealed partial class RowListView : UserControl
     /// </summary>
     private const double SufficientTextWidth = 296;
 
-    // The list, its items, and the template of a row have these paddings
     private const double RowStart = 36;
     private const double RowEnd = 28;
     private const double IconWidth = 24;

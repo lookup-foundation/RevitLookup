@@ -17,7 +17,6 @@
             <Setter Property="Background" Value="{DynamicResource AccentFillColorDefaultBrush}" />
         </Style>
 
-        <!-- A brush of the palette of the application has the color of the theme that requests it first, and the sample reads the brushes of the library -->
         <Style Selector="Border.frame">
             <Setter Property="Background" Value="{DynamicResource SolidBackgroundFillColorSecondaryBrush}" />
         </Style>

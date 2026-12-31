@@ -147,7 +147,6 @@ internal sealed class ShapeDrawing(IReadOnlyList<ShapeLayer> layers, ModelVector
 
     private static ShapeDrawing CreateSolid(SolidModel solid, double scale)
     {
-        // At the size of the solid, the drawing and the faces of the element would overlap in the view
         var factor = scale == 1 ? (solid.Size + solid.Gap) / solid.Size : scale;
         ShapeLayer[] layers =
         [

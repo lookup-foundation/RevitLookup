@@ -119,7 +119,6 @@ internal sealed class ObjectComposer<TDocument>(DescriptorMap descriptors, Func<
     /// <returns>The item, or a failed member if the collection doesn't contain it.</returns>
     public DecomposedMember ReadItem(object value, TDocument? document, MemberPath step)
     {
-        // The search for a key ends after this number of items
         const int maxItems = int.MaxValue;
 
         return document is null

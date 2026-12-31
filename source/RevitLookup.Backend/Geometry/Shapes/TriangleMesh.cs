@@ -62,7 +62,6 @@ internal sealed class TriangleMesh(ModelVector[] vertices, int[] indices)
     {
         var normals = new ModelVector[vertices.Length];
 
-        // The first triangle writes its normal last
         for (var i = indices.Length - 1; i >= 0; i--)
         {
             normals[indices[i]] = triangleNormals[i / 3];

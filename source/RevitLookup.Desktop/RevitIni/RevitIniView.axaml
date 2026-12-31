@@ -195,7 +195,6 @@
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
-                        <!-- The width fits 90 percent of the section names in Revit 2023-2027, and the smallest one fits 75 percent of the names in the file of the emulator -->
                         <DataGridTemplateColumn
                             Width="150"
                             MinWidth="101"
@@ -213,7 +212,6 @@
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
-                        <!-- The width fits 90 percent of the entry names in the file of the emulator, and the smallest one fits 75 percent -->
                         <DataGridTemplateColumn
                             Width="183"
                             MinWidth="168"
@@ -262,7 +260,6 @@
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellEditingTemplate>
                         </DataGridTemplateColumn>
-                        <!-- The width fits 75 percent of the default values in the file of the emulator, and the smallest one fits the header -->
                         <DataGridTemplateColumn
                             Width="115"
                             MinWidth="90"

@@ -14,7 +14,6 @@
     </Design.PreviewWith>
 
     <ControlTheme x:Key="NamedValueListTheme" BasedOn="{StaticResource {x:Type ui:KeyValueList}}" TargetType="ui:KeyValueList">
-        <!-- The lists of the pane align their values: the longest name, "Previous value", is 89 wide -->
         <Setter Property="MinKeyWidth" Value="92" />
         <Setter Property="ItemContainerTheme">
             <ControlTheme x:DataType="details:NamedValue" BasedOn="{StaticResource {x:Type ui:KeyValueItem}}" TargetType="ui:KeyValueItem">

@@ -10,7 +10,6 @@
         <Configurations>Release.R21;Release.R22;Release.R23;Release.R24;Release.R25;Release.R26;Release.R27</Configurations>
     </PropertyGroup>
 
-    <!-- Revit 2026 is the first version that isolates an add-in through its manifest -->
     <PropertyGroup>
         <IsRepackable Condition="'$(RevitVersion)' &lt; '2026'">true</IsRepackable>
     </PropertyGroup>

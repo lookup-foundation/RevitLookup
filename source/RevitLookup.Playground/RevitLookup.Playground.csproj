@@ -7,7 +7,6 @@
         <JsonSerializerIsReflectionEnabledByDefault>true</JsonSerializerIsReflectionEnabledByDefault>
     </PropertyGroup>
 
-    <!-- The build of a host downloads the Aspire CLI, a package of 180 MB -->
     <PropertyGroup Condition="'$(CI)' == 'true'">
         <IsAspireHost>false</IsAspireHost>
     </PropertyGroup>

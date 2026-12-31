@@ -53,7 +53,6 @@ internal static class OpeningLayout
             "Single Flush 900 x 2100" => (0.9, 2.1),
             "Single Flush 800 x 2100" => (0.8, 2.1),
             "Double Glass 1800 x 2100" => (1.8, 2.1),
-            // The door of 36 x 84 inches in the families of Revit
             CurtainWallDoorType => (0.915, 2.134),
             "Fixed 915 x 1220" => (0.915, 1.22),
             "Casement 610 x 1220" => (0.61, 1.22),

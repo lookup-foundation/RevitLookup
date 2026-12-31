@@ -39,7 +39,6 @@
         <Setter Property="SelectionForegroundBrush" Value="{DynamicResource TextOnAccentFillColorSelectedTextBrush}" />
     </Style>
 
-    <!-- A theme of the typography replaces the pointer, the selection, and the menu of a selectable text -->
     <Style Selector="SelectableTextBlock.title">
         <Setter Property="FontSize" Value="{StaticResource BodyLargeTextBlockFontSize}" />
         <Setter Property="LineHeight" Value="{StaticResource BodyLargeTextBlockLineHeight}" />

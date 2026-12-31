@@ -31,7 +31,6 @@ namespace RevitLookup.Desktop.Reference;
 /// </summary>
 internal sealed partial class ReferenceView : UserControl
 {
-    // The longest number of BuiltInCategory is 71 wide, and the padding of a cell is 24
     private DataGridLength _hiddenValueWidth = new(95);
     private bool _hasNumberWidth;
     private DataGridCollectionView _rows = new(Array.Empty<IdentifierRow>());

@@ -24,7 +24,6 @@ internal sealed class SampleImage(int width, int height)
     private const int RowCount = 8;
     private const int BricksInRow = 4;
 
-    // An image with 32 rows has four pixels in each row of bricks, and the center of the first one is at 1/8 of the row
     private const double JointPart = 0.15;
 
     private const uint BrickColor = 0xFFAA5C46;

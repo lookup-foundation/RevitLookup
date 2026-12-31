@@ -15,7 +15,6 @@
         <ProjectReference Include="..\..\source\RevitLookup\RevitLookup.csproj"/>
     </ItemGroup>
 
-    <!-- The add-in references WPF. The tested types don't use it, and Linux has no desktop runtime. -->
     <Target Name="RemoveDesktopRuntime" BeforeTargets="GenerateBuildRuntimeConfigurationFiles" Condition="!$([MSBuild]::IsOSPlatform('Windows'))">
         <ItemGroup>
             <RuntimeFramework Remove="@(RuntimeFramework)" Condition="$([System.String]::Copy('%(RuntimeFramework.FrameworkName)').StartsWith('Microsoft.WindowsDesktop.App'))"/>

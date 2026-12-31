@@ -135,7 +135,6 @@ internal sealed class MemberCopier(CopiedObject owner, IReadOnlyList<MemberRow> 
         return isUnknown ? null : CodeExpression.CreateMember(owner.Code, owner.Content, row.Declaration, isHidden: FindFirst(row) != row);
     }
 
-    // Revit selects a member by its name in the same order
     private MemberRow FindFirst(MemberRow row)
     {
         var candidates = members.Where(member => member.Path == row.Path).ToArray();

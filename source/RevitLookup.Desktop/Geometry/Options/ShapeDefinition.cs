@@ -27,7 +27,6 @@ internal sealed record ShapeDefinition
 {
     private static readonly Color Orange = Color.FromRgb(0xFF, 0x59, 0x1E);
 
-    // Shades of Fluent 2 with a contrast of at least 3:1 to a card in both themes and to a white and a black view
     private static readonly Color AxisRed = Color.FromRgb(0xD7, 0x49, 0x4C);
     private static readonly Color AxisGreen = Color.FromRgb(0x21, 0x8C, 0x21);
     private static readonly Color AxisBlue = Color.FromRgb(0x00, 0x78, 0xD4);

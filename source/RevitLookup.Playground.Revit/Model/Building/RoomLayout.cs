@@ -41,19 +41,12 @@ internal static class RoomLayout
 
     private static readonly RoomUse[] Uses =
     [
-        // From 10 x 12 ft to 14 x 14 ft
         new("Office") { Width = (3.1, 4.3), Depth = (3.7, 4.6) },
-        // 25 sq ft for each of 6 to 10 people, and 15 sq ft for each of the next ones
         new("Meeting") { Width = (3.7, 6), Depth = (4, 6.2) },
-        // 8 ft and wider
         new("Corridor") { Width = (2.5, 3), Depth = (6, BandDepth) },
-        // From 12 x 12 ft for 5 visitors, and 10 sq ft for each of the next ones
         new("Lobby") { Width = (3.7, 6), Depth = (3.7, 7.6) },
-        // From 70 to 120 sq ft
         new("Storage") { Width = (1.9, 3), Depth = (3.5, 3.7) },
-        // An accessible compartment of 60 x 59 in with a turning space of 60 in, and up to four compartments of 36 in
         new("Restroom") { Width = (3.1, 4.3), Depth = (2.5, 5.2) },
-        // 15 sq ft for each of 6 to 20 seats
         new("Kitchen") { Width = (2.8, 4.6), Depth = (3, 6) }
     ];
 

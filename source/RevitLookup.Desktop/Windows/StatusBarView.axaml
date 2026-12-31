@@ -8,9 +8,7 @@
     x:DataType="bottomPanel:BottomPanelViewModel">
 
     <UserControl.Resources>
-        <!-- The height of the compact density -->
         <x:Double x:Key="ButtonMinHeight">28</x:Double>
-        <!-- The icon of Events starts 16 from the border of the first island: the margin is 4, the border 1, and the padding 11 -->
         <Thickness x:Key="ButtonPadding">11,3</Thickness>
     </UserControl.Resources>
 

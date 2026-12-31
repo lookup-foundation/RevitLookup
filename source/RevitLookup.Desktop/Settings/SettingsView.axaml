@@ -105,7 +105,6 @@
                         </DataTemplate>
                     </ui:BreadcrumbBar.ItemTemplate>
                 </ui:BreadcrumbBar>
-                <!-- A disabled button receives no pointer, and without the background a press on it moves the window -->
                 <Panel
                     Grid.Column="1"
                     Background="Transparent"

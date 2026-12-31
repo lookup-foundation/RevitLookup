@@ -28,7 +28,6 @@ namespace RevitLookup.Desktop.Settings.General;
 /// <remarks>Each property reads the current settings, and a change in one window appears in the other windows.</remarks>
 internal sealed partial class GeneralPageViewModel : SettingsPageViewModel, IDisposable
 {
-    // The internal units of Revit are feet: the number is a width of 125 mm with ten digits
     private const string ExampleNumber = "0.4101049869";
 
     private static readonly int?[] DecimalDigitCounts = [null, 2, 3, 6];

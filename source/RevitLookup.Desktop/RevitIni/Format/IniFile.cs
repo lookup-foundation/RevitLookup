@@ -95,7 +95,6 @@ internal sealed class IniFile(string path)
 
     private static void Replace(string path, byte[] content)
     {
-        // The copy has the permissions of the file
         var temporaryPath = $"{path}.{Environment.ProcessId}.tmp";
         try
         {

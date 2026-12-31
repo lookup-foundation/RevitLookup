@@ -51,7 +51,6 @@
             <Setter Property="Margin" Value="4,4,4,2" />
             <Setter Property="ToolTip.Placement" Value="Right" />
         </Style>
-        <!-- The template also has a name and a tip, and only a style with a condition replaces them -->
         <Style Selector="DrawerPage#Drawer[IsOpen=False] /template/ ToggleButton#PART_CompactPaneToggle">
             <Setter Property="AutomationProperties.Name" Value="Section names" />
             <Setter Property="ToolTip.Tip" Value="Show the names of the sections" />
@@ -91,7 +90,6 @@
                     Classes.update="{Binding HasUpdate}"
                     Margin="0,0,0,2">
                     <ui:NavigationMenu.Resources>
-                        <!-- An item has a margin of 2 above and below its fill, and the fill is as high as the button above the menu -->
                         <x:Double x:Key="NavigationMenuItemMinHeight">44</x:Double>
                         <Thickness x:Key="NavigationMenuItemsPadding">0</Thickness>
                     </ui:NavigationMenu.Resources>
@@ -154,7 +152,6 @@
                 </ui:NavigationMenu>
             </DrawerPage.Drawer>
 
-            <!-- The drawer replaces the inherited context of its content -->
             <Grid
                 x:DataType="bottomPanel:BottomPanelViewModel"
                 DataContext="{Binding #Drawer.((windows:MainViewModel)DataContext)?.BottomPanel}"
