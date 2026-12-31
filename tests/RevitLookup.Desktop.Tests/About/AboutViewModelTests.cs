@@ -240,7 +240,7 @@ internal sealed class AboutViewModelTests : IDisposable
     {
         _session.Initialize(new InitializeResult { ProtocolVersion = "1.0", ProductVersion = productVersion, RevitVersion = "2026", Language = "en-US", Capabilities = [], Documents = [], BackgroundColor = "#FFFFFF" }, processId: null);
 
-        return new AboutViewModel(_session, _update, new ProductFolders { RoamingPath = "Roaming", LocalPath = "Local", WpfPath = "Wpf" });
+        return new AboutViewModel(_session, _update, new ProductFolders { RoamingPath = "Roaming", LocalPath = "Local" });
     }
 
     private void Report(UpdateStage stage, IReadOnlyList<UpdateRelease>? releases)

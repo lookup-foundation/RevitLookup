@@ -52,7 +52,7 @@ internal sealed class EmulatedDesktop : IDisposable
 
         var (roamingPath, localPath) = (GetPath("Roaming"), GetPath("Local"));
         var builder = DesktopHost.CreateBuilder(_ => Task.FromResult(Addin.Connect()), Environments.Production);
-        builder.Services.Replace(ServiceDescriptor.Singleton(new ProductFolders { RoamingPath = roamingPath, LocalPath = localPath, WpfPath = GetPath("Wpf") }));
+        builder.Services.Replace(ServiceDescriptor.Singleton(new ProductFolders { RoamingPath = roamingPath, LocalPath = localPath }));
         builder.Services.Replace(ServiceDescriptor.Singleton(AiClientFolders.Create(GetPath("Profile"), roamingPath, localPath)));
         builder.Services.Replace(ServiceDescriptor.Singleton(new LauncherFolders([GetPath("Launcher")])));
         builder.Services.Replace(ServiceDescriptor.Singleton(new TerminalFolders(() => [GetPath("Terminal")])));

@@ -58,7 +58,7 @@ internal sealed class ConnectedDesktop : IDisposable
 
     private ConnectedDesktop(EmulatedAddin addin, TimeProvider timeProvider, ProductFolders? folders, bool isDirect)
     {
-        Folders = folders ?? new ProductFolders { RoamingPath = Path.Combine(_path, "Roaming"), LocalPath = Path.Combine(_path, "Local"), WpfPath = Path.Combine(_path, "Wpf") };
+        Folders = folders ?? new ProductFolders { RoamingPath = Path.Combine(_path, "Roaming"), LocalPath = Path.Combine(_path, "Local") };
         ClientFolders = AiClientFolders.Create(Path.Combine(_path, "Profile"), Path.Combine(_path, "Roaming"), Path.Combine(_path, "Local"));
         Addin = addin;
         _timeProvider = timeProvider;

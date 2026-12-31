@@ -37,11 +37,6 @@ internal sealed record ProductFolders
     public string LogPath => Path.Combine(LocalPath, "Logs");
 
     /// <summary>
-    ///     Gets or initializes the folder with the settings of RevitLookup with WPF windows, which the window process only reads.
-    /// </summary>
-    public required string WpfPath { get; init; }
-
-    /// <summary>
     ///     Creates the folders from the options of the product.
     /// </summary>
     /// <param name="options">The options with the name of the folder.</param>
@@ -51,19 +46,17 @@ internal sealed record ProductFolders
         return new ProductFolders
         {
             RoamingPath = options.RoamingDataPath,
-            LocalPath = options.LocalDataPath,
-            WpfPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), options.Name)
+            LocalPath = options.LocalDataPath
         };
     }
 
     /// <summary>
     ///     Gets the path of the settings of one version of Revit.
     /// </summary>
-    /// <param name="rootPath"><see cref="RoamingPath" /> or <see cref="WpfPath" />.</param>
     /// <param name="revitVersion">The year in the name of the version.</param>
     /// <returns>The path of the folder.</returns>
-    public static string GetSettingsPath(string rootPath, string revitVersion)
+    public string GetSettingsPath(string revitVersion)
     {
-        return Path.Combine(rootPath, revitVersion, "Settings");
+        return Path.Combine(RoamingPath, revitVersion, "Settings");
     }
 }

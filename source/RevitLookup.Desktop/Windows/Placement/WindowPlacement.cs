@@ -20,11 +20,6 @@ namespace RevitLookup.Desktop.Windows.Placement;
 internal sealed record WindowPlacement
 {
     /// <summary>
-    ///     The name of the file with the last placement.
-    /// </summary>
-    public const string FileName = "Window.json";
-
-    /// <summary>
     ///     The smallest width of a window in device-independent pixels.
     /// </summary>
     public const double MinimumWidth = 800;

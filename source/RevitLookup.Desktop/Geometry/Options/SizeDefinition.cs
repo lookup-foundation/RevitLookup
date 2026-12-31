@@ -178,16 +178,6 @@ internal sealed record SizeDefinition
     }
 
     /// <summary>
-    ///     Finds the nearest value of the slider.
-    /// </summary>
-    /// <param name="value">A finite number, also outside the limits.</param>
-    /// <returns>The nearest value. In the middle between two values, the method returns the larger one.</returns>
-    public double GetNearestValue(double value)
-    {
-        return Math.Clamp(Minimum + Math.Round((value - Minimum) / Step, MidpointRounding.AwayFromZero) * Step, Minimum, Maximum);
-    }
-
-    /// <summary>
     ///     Reads the value for the preview.
     /// </summary>
     /// <param name="settings">The settings of the shape.</param>

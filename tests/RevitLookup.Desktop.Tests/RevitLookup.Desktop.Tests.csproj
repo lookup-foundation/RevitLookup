@@ -27,11 +27,6 @@
         <AssemblyMetadata Include="RevitApi" Value="@(RevitApi)"/>
     </ItemGroup>
 
-    <!-- RevitLookup with WPF windows writes these files -->
-    <ItemGroup>
-        <None Update="Settings\Transfer\WpfSettings\**\*.json" CopyToOutputDirectory="PreserveNewest"/>
-    </ItemGroup>
-
     <ItemGroup>
         <Compile Include="..\RevitLookup.Cli.Tests\TestSession.cs" Link="Sessions\TestSession.cs"/>
         <Compile Include="..\RevitLookup.Contracts.Tests\UnobservedExceptions.cs" Link="UnobservedExceptions.cs"/>

@@ -227,19 +227,9 @@ A released RevitLookup ignores this variable.
 To run the emulated and the installed Revit from one place, use the [dashboard](#running-revit-from-the-dashboard).
 
 At the first start for a version of Revit, the window takes its most recently changed settings of another version.
-If no version has them, it takes the settings of RevitLookup with WPF windows.
 The files `General.json`, `Geometry.json`, and `MemberList.json` determine the time of the last change.
-RevitLookup with WPF windows writes its files each time Revit closes.
-To check the transfer in the playground:
-
-1. Close the playground.
-2. Delete the folder of each version of Revit in the preceding folder of the settings.
-3. Copy the folder `<version of Revit>` from `%AppData%\RevitLookup` to `%AppData%\RevitLookup.Playground`.
-   On Linux, copy it to `~/.config/RevitLookup.Playground`.
-4. Start the playground, select this version of Revit, and open the window.
-
+To check the transfer in the playground, change a setting in one version of Revit and open the window of a version without a folder.
 The log of the window contains the path of the source.
-To check the transfer between two versions of Revit, change a setting in one version and open the window of a version without a folder.
 If you change the theme in the playground, the window follows Revit again.
 
 The **RevitLookup** tab has the commands of the ribbon with the same icons and texts.

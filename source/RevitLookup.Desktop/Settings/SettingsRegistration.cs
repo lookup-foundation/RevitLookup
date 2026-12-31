@@ -25,7 +25,6 @@ using RevitLookup.Desktop.Settings.Geometry;
 using RevitLookup.Desktop.Settings.Mcp;
 using RevitLookup.Desktop.Settings.Mcp.Clients;
 using RevitLookup.Desktop.Settings.Shortcuts;
-using RevitLookup.Desktop.Settings.Transfer;
 
 namespace RevitLookup.Desktop.Settings;
 

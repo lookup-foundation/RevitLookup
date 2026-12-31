@@ -58,7 +58,7 @@ internal static class SampleHost
     private static HostApplicationBuilder CreateBuilder(string path, EmulatedAddin addin)
     {
         var builder = DesktopHost.CreateBuilder(_ => Task.FromResult(addin.Connect()), Environments.Production);
-        builder.Services.Replace(ServiceDescriptor.Singleton(new ProductFolders { RoamingPath = Path.Combine(path, "Roaming"), LocalPath = Path.Combine(path, "Local"), WpfPath = Path.Combine(path, "Wpf") }));
+        builder.Services.Replace(ServiceDescriptor.Singleton(new ProductFolders { RoamingPath = Path.Combine(path, "Roaming"), LocalPath = Path.Combine(path, "Local") }));
 
         return builder;
     }
