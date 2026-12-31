@@ -19,6 +19,7 @@ using RevitLookup.Desktop.Geometry.Options;
 using RevitLookup.Desktop.Inspector.Members;
 using RevitLookup.Desktop.Sessions;
 using RevitLookup.Desktop.Settings.General;
+using RevitLookup.ServiceDefaults;
 using RevitLookup.ServiceDefaults.Folders;
 
 namespace RevitLookup.Desktop.Settings;
@@ -111,9 +112,7 @@ internal sealed partial class SettingsTransfer(ProductFolders folders, RevitSess
                 continue;
             }
 
-            var temporaryPath = $"{targetFilePath}.{Environment.ProcessId}.tmp";
-            File.Copy(sourceFilePath, temporaryPath, overwrite: true);
-            File.Move(temporaryPath, targetFilePath, overwrite: true);
+            AtomicFile.Replace(targetFilePath, temporaryPath => File.Copy(sourceFilePath, temporaryPath, overwrite: true));
         }
     }
 

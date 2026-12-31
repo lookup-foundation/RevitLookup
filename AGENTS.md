@@ -115,7 +115,7 @@ Never change the following identifiers:
 * `source/RevitLookup.Backend` — the implementation of the contracts without the Revit API: the queue of the Revit thread, the open objects, the members, the values, the tree, the search, the selection, the changes, the model of the geometry, the events, the scripts, and the requests for the window.
 * `source/RevitLookup.Descriptors` — the descriptors of `RevitAPI.dll` and the commands of its objects, and the NuGet package with this library.
 * `source/RevitLookup.Contracts` — the interfaces and the data that the processes exchange, the named pipe, the handshake, the start of the window process, the registration of a Revit in the background process, the client of the releases of GitHub, the check, the download, and the wait of the update, and the load context of a script.
-* `source/RevitLookup.ServiceDefaults` — the folders of the settings and the logs, the environment of the build, the log files, and the log for the dashboard of the playground.
+* `source/RevitLookup.ServiceDefaults` — the folders of the settings and the logs, the environment of the build, the log files, the log for the dashboard of the playground, and the replacement of a file through a temporary one.
 * `source/RevitLookup.Desktop` — the window: the views, the view models, and the client of the contracts.
 * `source/RevitLookup.Cli` — the command line, the background process, and the MCP server.
 * `source/RevitLookup.Launcher` — the command `revitlookup`, one program for all installed versions, which starts the command line of the latest one.
@@ -133,7 +133,7 @@ Never change the following identifiers:
 * `tests/RevitLookup.Descriptors.Tests` — the descriptors, the values, the queue, and the contracts in a real Revit.
 * `tests/RevitLookup.Descriptors.Sample` — the add-in that the build pipeline compiles with the package of the descriptors. The project isn't in the solution.
 * `tests/RevitLookup.Contracts.Tests` — the names and the JSON of the contracts, the connection, and the real window process.
-* `tests/RevitLookup.ServiceDefaults.Tests` — the folders of the settings and the logs, and the log files.
+* `tests/RevitLookup.ServiceDefaults.Tests` — the folders of the settings and the logs, the log files, and the replacement of a file.
 * `tests/RevitLookup.Cli.Tests` — the commands and the background process against the emulator, the commands with several open versions of Revit, and the real executables of the command line and the launcher.
 * `tests/RevitLookup.Desktop.Tests` — the window without a display: the sections, the members of an object, the geometry, the events, the profiler, the keys, the themes, the settings, and the place of the window.
 * `tests/RevitLookup.Playground.Tests` — the pages of the gallery in both themes, the folders of its emulated Revit, the routes and the settings of the emulated GitHub, and the contracts, the values, and the paths of the emulated Revit.
