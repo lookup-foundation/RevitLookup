@@ -15,7 +15,7 @@
 using Installer.Msi.Abstractions.Installation;
 using RevitLookup.Launcher.Versions;
 
-namespace Installer.Msi.Tests.Packages;
+namespace Installer.Tests.Packages;
 
 [RequiresPackageTools]
 [RequiresIsolatedRunner]

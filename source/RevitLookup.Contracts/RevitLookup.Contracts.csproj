@@ -69,7 +69,7 @@
         <InternalsVisibleTo Include="RevitLookup.Cli"/>
         <InternalsVisibleTo Include="RevitLookup.Cli.Tests"/>
         <InternalsVisibleTo Include="Installer.Updater"/>
-        <InternalsVisibleTo Include="Installer.Updater.Tests"/>
+        <InternalsVisibleTo Include="Installer.Tests"/>
     </ItemGroup>
 
 </Project>

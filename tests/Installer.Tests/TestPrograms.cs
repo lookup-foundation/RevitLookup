@@ -16,45 +16,25 @@ using System.Diagnostics;
 using WixSharp;
 using File = System.IO.File;
 
-namespace Installer.Msi.Tests;
+namespace Installer.Tests;
 
-/// <summary>
-///     Provides the programs that the tests start under the names of Revit and RevitLookup.
-/// </summary>
-/// <remarks>Each program is a copy of <c>cmd.exe</c>, which runs until its standard input closes.</remarks>
 internal static class TestPrograms
 {
-    /// <summary>
-    ///     Gets the path to a file whose version is higher than the version of <see cref="NewerFile" />.
-    /// </summary>
-    /// <remarks>The version of the file is the version of .NET. A test can't start the file.</remarks>
+    // Windows Installer compares the versions of the files: .NET 11 is above Windows 10, and Windows 10 is above WixSharp 2
     public static string NewestFile => typeof(Enumerable).Assembly.Location;
 
-    /// <summary>
-    ///     Gets the path to a file whose version is higher than the version of <see cref="OlderFile" />.
-    /// </summary>
-    /// <remarks>The version of the file is the version of Windows.</remarks>
     public static string NewerFile => Path.Combine(Environment.SystemDirectory, "cmd.exe");
 
-    /// <summary>
-    ///     Gets the path to a file whose version is lower than the version of <see cref="NewerFile" />.
-    /// </summary>
     public static string OlderFile => typeof(Project).Assembly.Location;
 
-    /// <summary>
-    ///     Copies the program to the specified path.
-    /// </summary>
     public static void Copy(string path)
     {
         File.Copy(NewerFile, path, overwrite: true);
     }
 
-    /// <summary>
-    ///     Starts the program at the specified path.
-    /// </summary>
-    /// <returns>The running process. The caller ends and disposes it.</returns>
     public static Process Start(string path)
     {
+        // The program is cmd.exe, which runs until its standard input closes
         return Process.Start(new ProcessStartInfo(path)
         {
             RedirectStandardInput = true,

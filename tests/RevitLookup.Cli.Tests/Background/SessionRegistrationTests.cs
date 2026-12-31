@@ -17,7 +17,6 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
 using RevitLookup.Cli.Background;
-using RevitLookup.Contracts.Background;
 using TUnit.Assertions.Enums;
 
 namespace RevitLookup.Cli.Tests.Background;
@@ -67,7 +66,7 @@ internal sealed class SessionRegistrationTests
             return logger.Levels.Contains(LogLevel.Error);
         }, cancellationToken);
 
-        var process = new Thread(() => BackgroundProcess.Run(revitVersion, new SessionTable(), updates: null, TimeProvider.System, NullLogger.Instance, stop.Token));
+        var process = new Thread(() => BackgroundProcess.Run(revitVersion, new SessionTable(), updates: null, TimeProvider.System, NullLogger.Instance, stop.Token)) { IsBackground = true };
         process.Start();
         await TestTable.WaitForSessionsAsync(revitVersion, sessions =>
         {

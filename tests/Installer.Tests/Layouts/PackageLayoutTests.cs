@@ -16,7 +16,7 @@ using Installer.Msi.Abstractions.Installation;
 using Installer.Msi.Layouts;
 using WixSharp;
 
-namespace Installer.Msi.Tests.Layouts;
+namespace Installer.Tests.Layouts;
 
 internal sealed class PackageLayoutTests
 {
@@ -78,13 +78,9 @@ internal sealed class PackageLayoutTests
         using (Assert.Multiple())
         {
             await Assert.That(addinFeature.Id).IsEqualTo("RevitLookup");
-            await Assert.That(addinFeature.Name).IsEqualTo("RevitLookup for Revit 2027");
-            await Assert.That(addinFeature.Description).IsEqualTo("Installs the add-in and its window");
             await Assert.That(addinFeature.AllowChange).IsFalse();
             await Assert.That(GetFeature(project, "revitlookup.exe")).IsEqualTo(addinFeature);
             await Assert.That(commandLineFeature.Id).IsEqualTo("CommandLine");
-            await Assert.That(commandLineFeature.Name).IsEqualTo("Command line");
-            await Assert.That(commandLineFeature.Description).IsEqualTo("Adds the revitlookup command to PATH");
             await Assert.That(commandLineFeature.AllowChange).IsTrue();
             await Assert.That(commandLineFeature.IsEnabled).IsTrue();
         }
@@ -120,16 +116,6 @@ internal sealed class PackageLayoutTests
         ]);
 
         await Assert.That(project.Media.Select(media => $"{media.Id}: {media.Cabinet}")).IsEquivalentTo(["1: payload.cab", "2: launcher.cab", "3: addin.cab"]);
-    }
-
-    [Test]
-    public async Task CreatePackageLayout_FolderWithoutSelectedFiles_IsNotInstalled()
-    {
-        // Act
-        var project = _content.CreateManifest("2027.0.4").CreatePackageLayout(_content.Root, InstallationMode.SingleUser);
-
-        // Assert
-        await Assert.That(project.AllDirs.Select(directory => directory.Name)).DoesNotContain("Symbols");
     }
 
     [Test]

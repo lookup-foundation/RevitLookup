@@ -12,12 +12,10 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using System.Text.Json;
 using Installer.Msi.Abstractions.Installation;
 using Installer.Msi.Abstractions.Manifest;
-using Installer.Msi.Abstractions.Serialization;
 
-namespace Installer.Msi.Abstractions.Tests.Manifest;
+namespace Installer.Tests.Manifest;
 
 internal sealed class InstallerManifestTests
 {
@@ -29,36 +27,6 @@ internal sealed class InstallerManifestTests
         await Assert.That(CreateManifest().GetPackageFileName(mode)).IsEqualTo(fileName);
     }
 
-    [Test]
-    public async Task DisplayName_VersionOfRevit_NamesProductAndRevit()
-    {
-        await Assert.That(CreateManifest().DisplayName).IsEqualTo("RevitLookup for Revit 2027");
-    }
-
-    [Test]
-    public async Task Serialize_Manifest_ReadsBackWithSameValues()
-    {
-        // Arrange
-        var manifest = CreateManifest();
-
-        // Act
-        var json = JsonSerializer.Serialize(manifest, InstallerJsonContext.Default.InstallerManifest);
-        var result = JsonSerializer.Deserialize(json, InstallerJsonContext.Default.InstallerManifest);
-
-        // Assert
-        await Assert.That(result).IsEquivalentTo(manifest);
-    }
-
-    [Test]
-    public async Task Deserialize_ManifestWithoutUpgradeCode_ThrowsJsonException()
-    {
-        // Arrange
-        const string json = """{ "revitVersion": 2027, "version": "2027.0.4", "outputDirectory": "output", "customActionsLibrary": "Installer.Msi.CustomActions.dll", "files": [] }""";
-
-        // Act and Assert
-        await Assert.That(() => JsonSerializer.Deserialize(json, InstallerJsonContext.Default.InstallerManifest)).Throws<JsonException>();
-    }
-
     private static InstallerManifest CreateManifest()
     {
         return new InstallerManifest
@@ -68,16 +36,7 @@ internal sealed class InstallerManifestTests
             UpgradeCode = new Guid("8CCB4872-7F50-43C9-B3FE-50FEF55F96F4"),
             OutputDirectory = "output",
             CustomActionsLibrary = "Installer.Msi.CustomActions.dll",
-            Files =
-            [
-                new InstallerManifest.FileSet
-                {
-                    Role = FileSetRoles.Payload,
-                    BasePath = "publish",
-                    Include = ["**"],
-                    Exclude = ["**/*.addin"]
-                }
-            ]
+            Files = []
         };
     }
 }

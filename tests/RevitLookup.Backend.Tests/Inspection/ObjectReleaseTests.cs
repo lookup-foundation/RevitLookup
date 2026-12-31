@@ -202,9 +202,6 @@ internal sealed class ObjectReleaseTests : IDisposable
         var link = _client.Model.OpenDocument("d:2");
         var references = await OpenLayersAsync(link, cancellationToken);
 
-        // The stack of the awaited method references the layers until the test continues on another stack
-        await Task.Yield();
-
         // Act
         switch (cause)
         {
@@ -220,11 +217,8 @@ internal sealed class ObjectReleaseTests : IDisposable
         }
 
         // Assert
-        GC.Collect();
-        GC.WaitForPendingFinalizers();
-        GC.Collect();
-
-        await Assert.That(references.Where(static reference => reference.Layer.IsAlive)).IsEmpty();
+        // The thread that opened the layers can still return from its methods, and their stack references the layers
+        await Assert.That(() => CountReferencedLayers(references)).WaitsFor(static count => count.IsEqualTo(0), TimeSpan.FromSeconds(30));
     }
 
     [Test]
@@ -255,6 +249,15 @@ internal sealed class ObjectReleaseTests : IDisposable
         var result = await _client.SendAsync(inspection => inspection.ConvertAsync(new ConvertNumberRequest { ObjectId = inspectedObject.ObjectId, Value = 1 }, cancellationToken));
 
         return result.Angle.Text;
+    }
+
+    private static int CountReferencedLayers(IReadOnlyList<(string ObjectId, WeakReference Layer)> references)
+    {
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        GC.Collect();
+
+        return references.Count(static reference => reference.Layer.IsAlive);
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]

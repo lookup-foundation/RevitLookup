@@ -128,7 +128,7 @@ Never change the following identifiers:
 * `installer/Installer.Updater` — the program that installs a downloaded update after the last Revit of its version closes.
 * `tests/RevitLookup.Tests` — the settings of the ribbon.
 * `tests/RevitLookup.Backend.Tests` — the implementation of the contracts against a fake Revit: the queue of the Revit thread, the open objects, the values, the tree, the search, the selection, the changes, the geometry in the views, the events, the scripts, and the requests for the window. Also the commands of a type and the identifiers that the add-in finds in `RevitAPI.dll`.
-* `tests/RevitLookup.Backend.Benchmarks` — the time that the add-in adds to the calls of the members and to the events, and the time of the tree and of the vertices of a mesh without the calls of the Revit API.
+* `tests/RevitLookup.Backend.Benchmarks` — the time that the add-in adds to the calls of the members and to the events, and the time of the tree without the calls of the Revit API.
 * `tests/RevitLookup.Descriptors.Tests` — the descriptors, the values, the queue, and the contracts in a real Revit.
 * `tests/RevitLookup.Descriptors.Sample` — the add-in that the build pipeline compiles with the package of the descriptors. The project isn't in the solution.
 * `tests/RevitLookup.Contracts.Tests` — the names and the JSON of the contracts, the connection, and the real window process.
@@ -137,9 +137,7 @@ Never change the following identifiers:
 * `tests/RevitLookup.Playground.Tests` — the pages of the gallery in both themes, the folders of its emulated Revit, the routes and the settings of the emulated GitHub, and the contracts, the values, and the paths of the emulated Revit.
 * `tests/RevitLookup.Contracts.Benchmarks` — the speed of the contracts.
 * `tests/RevitLookup.Desktop.Benchmarks` — the time to draw a mesh in the details and the preview of a shape in the settings, the time between a response of Revit and the next frame of the profiler, the time to open the large model of the emulator, the time to scroll the tree of this model, and the time and the memory of a set of 300,000 objects.
-* `tests/Installer.Msi.Tests` — the identity, the folders, and the features of the MSI packages, and the tables and the installation of real packages on Windows.
-* `tests/Installer.Msi.Abstractions.Tests` — the manifest, the names of the packages, and the product version.
-* `tests/Installer.Updater.Tests` — the verification of the package and the result of the installation.
+* `tests/Installer.Tests` — the identity, the folders, and the features of the MSI packages, the tables and the installation of real packages on Windows, the names of the packages, the product version, and the update that the updater installs.
 * `build` — the build pipeline: the compilation, the tests, the packages, the signatures, and the release.
 
 ## Build and verify

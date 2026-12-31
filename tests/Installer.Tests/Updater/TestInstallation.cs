@@ -1,21 +1,31 @@
+// Copyright (c) Lookup Foundation and Contributors
+// 
+// Permission to use, copy, modify, and distribute this software in
+// object code form for any purpose and without fee is hereby granted,
+// provided that the above copyright notice appears in all copies and
+// that both that copyright notice and the limited warranty and
+// restricted rights notice below appear in all supporting
+// documentation.
+// 
+// THIS PROGRAM IS PROVIDED "AS IS" AND WITH ALL FAULTS.
+// NO IMPLIED WARRANTY OF MERCHANTABILITY OR FITNESS FOR A PARTICULAR USE IS PROVIDED.
+// THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
+// UNINTERRUPTED OR ERROR FREE.
+
 using System.Security.Cryptography;
+using Installer.Updater;
 using Microsoft.Extensions.Logging.Abstractions;
 using RevitLookup.Contracts.Updates.Installation;
+using static Installer.Updater.WindowsInstaller;
 
-namespace Installer.Updater.Tests;
+namespace Installer.Tests.Updater;
 
-/// <summary>
-///     Represents a downloaded package together with Windows Installer and the open Revit of the test.
-/// </summary>
 internal sealed class TestInstallation : ISignatureVerifier, IWindowsInstaller, IDisposable
 {
     private readonly DirectoryInfo _folder = Directory.CreateTempSubdirectory("RevitLookup.Tests.");
     private readonly List<string> _installedPackages = [];
     private readonly string _sha256;
 
-    /// <summary>
-    ///     Initializes a new instance of the <see cref="TestInstallation" /> class.
-    /// </summary>
     public TestInstallation()
     {
         byte[] content = [1, 2, 3];
@@ -24,40 +34,18 @@ internal sealed class TestInstallation : ISignatureVerifier, IWindowsInstaller, 
         File.WriteAllBytes(PackagePath, content);
     }
 
-    /// <summary>
-    ///     Gets the version, which no other test uses.
-    /// </summary>
     public string RevitVersion { get; } = $"{Guid.NewGuid():N}";
 
-    /// <summary>
-    ///     Gets the path of the downloaded package.
-    /// </summary>
     public string PackagePath { get; }
 
-    /// <summary>
-    ///     Gets the packages that Windows Installer received.
-    /// </summary>
     public IReadOnlyList<string> InstalledPackages => _installedPackages;
 
-    /// <summary>
-    ///     Gets or sets the function that installs a package and returns the exit code.
-    /// </summary>
-    public Func<int> Install { get; set; } = static () => WindowsInstaller.Success;
+    public Func<int> Install { get; set; } = static () => Success;
 
-    /// <summary>
-    ///     Gets or sets a value indicating whether a Revit of the same version is open.
-    /// </summary>
     public bool IsRevitOpen { get; set; }
 
-    /// <summary>
-    ///     Gets or sets a value indicating whether the publisher of RevitLookup signed the package.
-    /// </summary>
     public bool IsSigned { get; set; } = true;
 
-    /// <summary>
-    ///     Creates the updater for the downloaded package.
-    /// </summary>
-    /// <returns>The updater.</returns>
     public UpdateInstaller CreateInstaller()
     {
         // No process has the largest identifier, therefore the background process already ended
@@ -66,22 +54,16 @@ internal sealed class TestInstallation : ISignatureVerifier, IWindowsInstaller, 
         return new UpdateInstaller(commandLine, this, this, () => IsRevitOpen, NullLogger.Instance);
     }
 
-    /// <summary>
-    ///     Reads the result that the next background process receives.
-    /// </summary>
-    /// <returns>The result, or <see langword="null" /> if the updater wrote none.</returns>
     public InstallationResult? TakeResult()
     {
         return new UpdateStore(_folder.FullName, NullLogger.Instance).TakeResult();
     }
 
-    /// <inheritdoc />
     bool ISignatureVerifier.IsSignedByPublisher(string path)
     {
         return IsSigned;
     }
 
-    /// <inheritdoc />
     int IWindowsInstaller.Install(string packagePath, string logPath)
     {
         _installedPackages.Add(packagePath);
@@ -89,7 +71,6 @@ internal sealed class TestInstallation : ISignatureVerifier, IWindowsInstaller, 
         return Install();
     }
 
-    /// <inheritdoc />
     public void Dispose()
     {
         _folder.Delete(recursive: true);

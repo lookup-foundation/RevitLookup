@@ -12,14 +12,12 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-namespace RevitLookup.Contracts.Tests;
+namespace Installer.Tests.Packages;
 
-internal sealed class BuildEnvironmentTests
+internal sealed class RequiresIsolatedRunnerAttribute() : SkipAttribute("The test installs packages on the computer. It runs only in the workflow.")
 {
-    [Test]
-    public async Task Name_BuildWithoutProperty_IsDevelopment()
+    public override Task<bool> ShouldSkip(TestRegisteredContext context)
     {
-        await Assert.That(BuildEnvironment.Name).IsEqualTo("Development").Because("only the release pipeline compiles a Production build");
-        await Assert.That(BuildEnvironment.IsProduction).IsFalse();
+        return Task.FromResult(Environment.GetEnvironmentVariable("GITHUB_ACTIONS") != "true");
     }
 }

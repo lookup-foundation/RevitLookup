@@ -35,26 +35,20 @@ internal sealed class RibbonSettingsTests : IDisposable
     }
 
     [Test]
-    public async Task HasModifyTabButton_MissingFile_IsFalse()
-    {
-        // Act
-        using var settings = new RibbonSettings(_filePath, NullLogger.Instance);
-
-        // Assert
-        await Assert.That(settings.HasModifyTabButton).IsFalse();
-    }
-
-    [Test]
+    [Arguments(null, false)]
     [Arguments(EnabledSettings, true)]
     [Arguments("""{ "hasModifyTabButton": false }""", false)]
     [Arguments("""{ "theme": 1 }""", false)]
     [Arguments("[]", false)]
     [Arguments("""{ "hasModifyTabButton": tr""", false)]
     [Arguments("", false)]
-    public async Task HasModifyTabButton_ExistingFile_ReturnsItsValue(string json, bool expectedValue)
+    public async Task HasModifyTabButton_File_ReturnsItsValue(string? json, bool expectedValue)
     {
         // Arrange
-        Write(json);
+        if (json is not null)
+        {
+            Write(json);
+        }
 
         // Act
         using var settings = new RibbonSettings(_filePath, NullLogger.Instance);

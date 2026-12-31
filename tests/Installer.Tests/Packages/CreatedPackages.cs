@@ -16,17 +16,13 @@ using Installer.Msi.Abstractions.Installation;
 using TUnit.Core.Interfaces;
 using WixToolset.Dtf.WindowsInstaller;
 
-namespace Installer.Msi.Tests.Packages;
+namespace Installer.Tests.Packages;
 
-/// <summary>
-///     Represents the packages for Revit 2026 and Revit 2027 that the tests of the database read.
-/// </summary>
 internal sealed class CreatedPackages : IAsyncInitializer, IDisposable
 {
     private readonly Dictionary<int, Dictionary<InstallationMode, string>> _packages = [];
     private PackageContent? _content;
 
-    /// <inheritdoc />
     public async Task InitializeAsync()
     {
         _content = new PackageContent();
@@ -34,13 +30,6 @@ internal sealed class CreatedPackages : IAsyncInitializer, IDisposable
         _packages[2027] = await _content.CreatePackagesAsync("2027.0.4", CancellationToken.None);
     }
 
-    /// <summary>
-    ///     Reads the rows of a query from the database of a package.
-    /// </summary>
-    /// <param name="revitVersion">The version of Revit.</param>
-    /// <param name="mode">The installation mode of the package.</param>
-    /// <param name="query">The <see href="https://learn.microsoft.com/windows/win32/msi/sql-syntax">SQL query</see> of Windows Installer.</param>
-    /// <returns>The text of the fields of each row.</returns>
     public string[][] Read(int revitVersion, InstallationMode mode, string query)
     {
         using var database = new Database(_packages[revitVersion][mode], DatabaseOpenMode.ReadOnly);
@@ -59,7 +48,6 @@ internal sealed class CreatedPackages : IAsyncInitializer, IDisposable
         return [.. rows];
     }
 
-    /// <inheritdoc />
     public void Dispose()
     {
         _content?.Dispose();

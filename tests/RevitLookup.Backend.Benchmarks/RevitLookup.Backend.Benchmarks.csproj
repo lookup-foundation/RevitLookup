@@ -14,9 +14,4 @@
         <ProjectReference Include="..\..\source\RevitLookup.Backend\RevitLookup.Backend.csproj"/>
     </ItemGroup>
 
-    <!-- The drawing of the released version is the baseline -->
-    <ItemGroup>
-        <Compile Include="..\RevitLookup.Backend.Tests\Geometry\Released\*.cs" Exclude="..\RevitLookup.Backend.Tests\Geometry\Released\*Tests.cs" LinkBase="Released"/>
-    </ItemGroup>
-
 </Project>

@@ -14,7 +14,7 @@
 
 using Installer.Msi.Abstractions.Installation;
 
-namespace Installer.Msi.Tests.Packages;
+namespace Installer.Tests.Packages;
 
 [RequiresPackageTools]
 [RequiresIsolatedRunner]
@@ -67,9 +67,6 @@ internal sealed class ReleasedPackageTests
             .Select(path => Path.GetFileName(path));
     }
 
-    /// <summary>
-    ///     Downloads a package of the release 2027.0.4 to the folder of the test.
-    /// </summary>
     private async Task<string> DownloadAsync(string fileName, CancellationToken cancellationToken)
     {
         using var client = new HttpClient();

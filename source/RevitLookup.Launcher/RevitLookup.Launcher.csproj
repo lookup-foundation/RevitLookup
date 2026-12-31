@@ -27,7 +27,7 @@
     </ItemGroup>
 
     <ItemGroup>
-        <InternalsVisibleTo Include="Installer.Msi.Tests"/>
+        <InternalsVisibleTo Include="Installer.Tests"/>
         <InternalsVisibleTo Include="RevitLookup.Cli.Tests"/>
     </ItemGroup>
 

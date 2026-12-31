@@ -14,7 +14,7 @@
 
 using Installer.Msi.Abstractions.WindowsInstaller;
 
-namespace Installer.Msi.Abstractions.Tests.WindowsInstaller;
+namespace Installer.Tests.Manifest;
 
 internal sealed class MsiVersionTests
 {

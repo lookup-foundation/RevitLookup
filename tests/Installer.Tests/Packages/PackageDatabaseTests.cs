@@ -15,20 +15,16 @@
 using Installer.Msi.Abstractions.Installation;
 using RevitLookup.Launcher.Versions;
 
-namespace Installer.Msi.Tests.Packages;
+namespace Installer.Tests.Packages;
 
 [RequiresPackageTools]
 [ClassDataSource<CreatedPackages>(Shared = SharedType.PerClass)]
 internal sealed class PackageDatabaseTests(CreatedPackages packages)
 {
-    /// <summary>
-    ///     The <see href="https://learn.microsoft.com/windows/win32/msi/feature-table">attribute</see> of a feature that a person cannot turn off.
-    /// </summary>
+    // https://learn.microsoft.com/windows/win32/msi/feature-table
     private const int DisallowAbsent = 16;
 
-    /// <summary>
-    ///     The <see href="https://learn.microsoft.com/windows/win32/msi/upgrade-table">attribute</see> of an upgrade that preserves the selection of the features.
-    /// </summary>
+    // https://learn.microsoft.com/windows/win32/msi/upgrade-table
     private const int MigrateFeatures = 1;
 
     private const string LauncherComponentQuery = "SELECT `Component`.`Component`, `Component`.`ComponentId` FROM `Component`, `File` WHERE `Component`.`Component` = `File`.`Component_` AND `Component`.`Directory_` = 'LAUNCHERFOLDER'";
