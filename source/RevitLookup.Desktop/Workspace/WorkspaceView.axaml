@@ -27,6 +27,8 @@
             <explorer:ExplorerView
                 x:Name="Explorer"
                 DataContext="{Binding Explorer}"
+                HasStickyLines="{Binding $parent[windows:MainWindow].((windows:MainViewModel)DataContext).HasStickyLines}"
+                MaxStickyLineCount="{Binding $parent[windows:MainWindow].((windows:MainViewModel)DataContext).MaxStickyLineCount}"
                 OpenNewWindowCommand="{Binding $parent[windows:MainWindow].((windows:MainViewModel)DataContext).OpenNewWindowCommand}" />
         </sections:SectionLayout.LeftPane>
         <sections:SectionLayout.Tools>

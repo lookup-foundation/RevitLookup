@@ -12,6 +12,11 @@
     xmlns:ui="https://github.com/lookup-foundation"
     x:DataType="settings:SettingsViewModel">
 
+    <UserControl.Resources>
+        <GridLength x:Key="SliderPreContentMargin">6</GridLength>
+        <GridLength x:Key="SliderPostContentMargin">6</GridLength>
+    </UserControl.Resources>
+
     <UserControl.DataTemplates>
         <DataTemplate DataType="general:GeneralPageViewModel">
             <general:GeneralPage />

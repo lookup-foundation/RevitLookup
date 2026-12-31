@@ -62,7 +62,6 @@
                             <TextBlock VerticalAlignment="Center" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Text="{Binding Text}" />
                             <Slider
                                 Width="224"
-                                Margin="0,-8"
                                 VerticalAlignment="Center"
                                 AutomationProperties.Name="{Binding Definition.Name}"
                                 IsSnapToTickEnabled="True"

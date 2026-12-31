@@ -4,6 +4,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:tree="using:RevitLookup.Desktop.Reference.Tree"
     xmlns:ui="https://github.com/lookup-foundation"
+    x:Name="View"
     x:DataType="tree:IdentifierTreeViewModel">
 
     <UserControl.Resources>
@@ -33,7 +34,8 @@
             x:Name="Tree"
             Margin="4,4,0,0"
             AutomationProperties.Name="Tree"
-            ui:StickyRows.IsEnabled="True"
+            ui:StickyRows.IsEnabled="{Binding #View.HasStickyLines}"
+            ui:StickyRows.MaxRows="{Binding #View.MaxStickyLineCount}"
             Focusable="True"
             IsTabStop="False"
             IsVisible="{Binding !HasNoMatches}"

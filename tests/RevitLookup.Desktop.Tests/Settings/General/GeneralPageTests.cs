@@ -45,6 +45,7 @@ internal sealed class GeneralPageTests
         FindSegmented(window, "Background").SelectedIndex = 3;
         FindSegmented(window, "Unit system").SelectedIndex = 2;
         FindSegmented(window, "Rounding").SelectedIndex = 2;
+        window.FindVisible<Slider>().Single().Value = 3;
         foreach (var toggle in window.FindVisible<ToggleSwitch>())
         {
             toggle.IsChecked = !toggle.IsChecked;
@@ -58,6 +59,8 @@ internal sealed class GeneralPageTests
             HasWindowsAccentColor = false,
             IsAboveRevit = false,
             IsWindowSizeRemembered = true,
+            HasStickyLines = false,
+            MaxStickyLineCount = 3,
             HasModifyTabButton = true,
             UnitSystem = UnitSystem.Imperial,
             DecimalDigitCount = 3
@@ -81,8 +84,9 @@ internal sealed class GeneralPageTests
 
         using (Assert.Multiple())
         {
-            await Assert.That(groups.Keys).IsEquivalentTo(["Window", "Ribbon", "Values"], CollectionOrdering.Matching);
+            await Assert.That(groups.Keys).IsEquivalentTo(["Window", "Sticky Lines", "Ribbon", "Values"], CollectionOrdering.Matching);
             await Assert.That(groups["Window"]).IsEquivalentTo(["Background", "Windows accent color", "Always on top", "Remember the window size and position"], CollectionOrdering.Matching);
+            await Assert.That(groups["Sticky Lines"]).IsEquivalentTo(["Show sticky lines while scrolling", "Maximum number of lines"], CollectionOrdering.Matching);
             await Assert.That(groups["Ribbon"]).IsEquivalentTo(["Button on the Modify tab"]);
             await Assert.That(groups["Values"]).IsEquivalentTo(["Unit system", "Rounding"], CollectionOrdering.Matching);
             await Assert.That(topmostCard.Description).IsEqualTo("The window remains in front of Revit when you click in Revit");

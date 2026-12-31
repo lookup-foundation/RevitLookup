@@ -27,6 +27,8 @@
             <tree:IdentifierTreeView
                 x:Name="Tree"
                 DataContext="{Binding Tree}"
+                HasStickyLines="{Binding $parent[windows:MainWindow].((windows:MainViewModel)DataContext).HasStickyLines}"
+                MaxStickyLineCount="{Binding $parent[windows:MainWindow].((windows:MainViewModel)DataContext).MaxStickyLineCount}"
                 OpenNewWindowCommand="{Binding $parent[windows:MainWindow].((windows:MainViewModel)DataContext).OpenNewWindowCommand}" />
         </sections:SectionLayout.LeftPane>
         <sections:SectionLayout.Tools>

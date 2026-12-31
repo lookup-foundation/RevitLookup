@@ -45,6 +45,8 @@ internal sealed class SettingsFileTests
                                                                      "hasWindowsAccentColor": true,
                                                                      "isAboveRevit": true,
                                                                      "isWindowSizeRemembered": false,
+                                                                     "hasStickyLines": true,
+                                                                     "maxStickyLineCount": 5,
                                                                      "hasModifyTabButton": false,
                                                                      "unitSystem": "project",
                                                                      "decimalDigitCount": null
@@ -56,6 +58,8 @@ internal sealed class SettingsFileTests
     [Arguments("""{ "theme": "light" }""", WindowTheme.Light)]
     [Arguments("""{ "theme": "sepia", "isAboveRevit": true }""", WindowTheme.UnknownFutureValue)]
     [Arguments("""{ "theme": "dark", "decimalDigitCount": -3 }""", WindowTheme.Dark)]
+    [Arguments("""{ "theme": "dark", "maxStickyLineCount": 0 }""", WindowTheme.Dark)]
+    [Arguments("""{ "theme": "dark", "maxStickyLineCount": 21 }""", WindowTheme.Dark)]
     [Arguments("""{ "theme": "dark", "unitSystem": "japanese" }""", WindowTheme.Dark)]
     public async Task Current_FileOfAnotherVersion_ReadsKnownFields(string text, WindowTheme expectedTheme, CancellationToken cancellationToken)
     {

@@ -50,7 +50,7 @@ internal sealed partial class MainViewModel : ObservableObject, IDisposable
     /// <param name="document">The document of the window.</param>
     /// <param name="session">The session with the version and the documents of Revit.</param>
     /// <param name="waitTime">The time during which a dialog or a command blocks Revit.</param>
-    /// <param name="settings">The settings with the background.</param>
+    /// <param name="settings">The settings with the background and the sticky lines.</param>
     /// <param name="updateMonitor">The update of RevitLookup.</param>
     /// <param name="windowService">The service that opens a new window.</param>
     public MainViewModel(IEnumerable<SectionViewModel> sections, BottomPanelViewModel bottomPanel, ElementsViewModel elements, WindowDocument document, RevitSession session, WaitTime waitTime, SettingsFile<GeneralSettings> settings, UpdateMonitor updateMonitor, IWindowService windowService)
@@ -130,6 +130,16 @@ internal sealed partial class MainViewModel : ObservableObject, IDisposable
     ///     Gets the background behind the islands.
     /// </summary>
     public WindowBackground Background => _settings.Current.Background;
+
+    /// <summary>
+    ///     Gets a value indicating whether the parents and the groups of the first visible row remain at the top of the trees and the lists.
+    /// </summary>
+    public bool HasStickyLines => _settings.Current.HasStickyLines;
+
+    /// <summary>
+    ///     Gets the maximum number of parents at the top of a tree.
+    /// </summary>
+    public int MaxStickyLineCount => _settings.Current.MaxStickyLineCount;
 
     /// <summary>
     ///     Gets the tree of the visible section, or <see langword="null" /> if the section has no tree.
@@ -263,6 +273,8 @@ internal sealed partial class MainViewModel : ObservableObject, IDisposable
     private void OnSettingsChanged(object? sender, EventArgs eventArgs)
     {
         OnPropertyChanged(nameof(Background));
+        OnPropertyChanged(nameof(HasStickyLines));
+        OnPropertyChanged(nameof(MaxStickyLineCount));
     }
 
     private void OnUpdateStateChanged(object? sender, EventArgs eventArgs)

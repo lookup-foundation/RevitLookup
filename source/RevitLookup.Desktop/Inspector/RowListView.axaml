@@ -10,6 +10,7 @@
     xmlns:shares="using:RevitLookup.Desktop.Inspector.Comparison.Shares"
     xmlns:ui="https://github.com/lookup-foundation"
     xmlns:values="using:RevitLookup.Desktop.Inspector.Values"
+    xmlns:windows="using:RevitLookup.Desktop.Windows"
     x:DataType="inspector:InspectorStep">
 
     <UserControl.Resources>
@@ -290,7 +291,7 @@
             SelectionChanged="OnListSelectionChanged">
             <ListBox.ItemsPanel>
                 <ItemsPanelTemplate>
-                    <inspector:StickyGroupPanel IsHeaderSticky="True" />
+                    <inspector:StickyGroupPanel IsHeaderSticky="{Binding $parent[windows:MainWindow].((windows:MainViewModel)DataContext).HasStickyLines}" />
                 </ItemsPanelTemplate>
             </ListBox.ItemsPanel>
         </ListBox>

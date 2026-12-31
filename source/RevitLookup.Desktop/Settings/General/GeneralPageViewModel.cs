@@ -106,6 +106,24 @@ internal sealed class GeneralPageViewModel : SettingsPageViewModel, IDisposable
     }
 
     /// <summary>
+    ///     Gets or sets a value indicating whether the parents and the groups of the first visible row remain at the top of the trees and the lists.
+    /// </summary>
+    public bool HasStickyLines
+    {
+        get => _settings.Current.HasStickyLines;
+        set => _settings.Update(settings => settings with { HasStickyLines = value });
+    }
+
+    /// <summary>
+    ///     Gets or sets the maximum number of parents at the top of a tree.
+    /// </summary>
+    public int MaxStickyLineCount
+    {
+        get => _settings.Current.MaxStickyLineCount;
+        set => _settings.Update(settings => settings with { MaxStickyLineCount = value });
+    }
+
+    /// <summary>
     ///     Gets or sets a value indicating whether the tab Modify has the button Inspect Selection.
     /// </summary>
     public bool HasModifyTabButton
