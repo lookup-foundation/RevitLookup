@@ -19,9 +19,9 @@
         <StackPanel Orientation="Horizontal" Spacing="2">
             <ToggleButton
                 Classes="subtle icon"
-                AutomationProperties.Name="Follow the selection of Revit"
+                AutomationProperties.Name="Follow the selection in the document"
                 IsChecked="{Binding IsFollowing}"
-                ToolTip.Tip="Follow the selection of Revit">
+                ToolTip.Tip="Follow the selection in the document">
                 <ui:SymbolIcon Symbol="Target" />
             </ToggleButton>
             <Button

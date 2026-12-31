@@ -447,7 +447,7 @@ internal sealed class ExplorerViewTests
         var window = await desktop.RequestWindowAsync(cancellationToken, walls[0]);
         await window.WaitAsync(() => window.Explorer.SelectedObjects.Count > 0, cancellationToken);
         var session = desktop.GetService<RevitSession>();
-        var followButton = window.FindVisible<ToggleButton>().Single(button => ToolTip.GetTip(button) is "Follow the selection of Revit");
+        var followButton = window.FindVisible<ToggleButton>().Single(button => ToolTip.GetTip(button) is "Follow the selection in the document");
 
         // Act
         followButton.IsChecked = false;
