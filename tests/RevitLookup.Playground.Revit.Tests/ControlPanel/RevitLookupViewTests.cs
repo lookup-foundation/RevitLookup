@@ -40,6 +40,8 @@ internal sealed class RevitLookupViewTests : IAsyncDisposable
 {
     private const int RibbonIconSize = 32;
 
+    private const string OpenButtonIcon = "RevitLookup32.png";
+
     private readonly TestEmulator _emulator = new();
 
     private DesktopSession Session => _emulator.Session;
@@ -81,7 +83,7 @@ internal sealed class RevitLookupViewTests : IAsyncDisposable
     {
         // Arrange
         var iconNames = (await ReadRibbonButtonsAsync(cancellationToken)).Select(static button => button.IconName).OfType<string>().ToArray();
-        var ribbonIcons = iconNames.ToDictionary(static iconName => iconName, static iconName => Draw(new Image { Source = ReadRibbonIcon(iconName) }));
+        var ribbonIcons = iconNames.ToDictionary(static iconName => iconName, static iconName => Draw(new Image { Source = ReadRibbonIcon($"{iconName}{RibbonIconSize}-Light.png") }));
         Window.ShowTab("RevitLookup");
 
         // Act
@@ -94,6 +96,25 @@ internal sealed class RevitLookupViewTests : IAsyncDisposable
 
         // Assert
         await Assert.That(mostSimilarNames).IsEquivalentTo(iconNames, CollectionOrdering.Matching);
+    }
+
+    [Test]
+    public async Task Show_Header_HasIconOfOpenButton(CancellationToken cancellationToken)
+    {
+        // Arrange
+        var iconFiles = (await ReadRibbonButtonsAsync(cancellationToken)).Select(static button => button.IconName).OfType<string>().Select(static iconName => $"{iconName}{RibbonIconSize}-Light.png").Append(OpenButtonIcon);
+        var ribbonIcons = iconFiles.ToDictionary(static iconFile => iconFile, static iconFile => Draw(new Image { Source = ReadRibbonIcon(iconFile) }));
+        Window.ShowTab("RevitLookup");
+
+        // Act
+        var image = (Image)Window.Header.Picture!;
+        var icon = (Bitmap)image.Source!;
+        Window.Close();
+
+        // Assert
+        var picture = Draw(new Image { Source = icon });
+        await Assert.That(ribbonIcons.MinBy(ribbonIcon => GetDifference(ribbonIcon.Value, picture)).Key).IsEqualTo(OpenButtonIcon);
+        await Assert.That(icon.PixelSize.Width).IsGreaterThanOrEqualTo((int)(2 * image.Width)).Because("a screen can have a scale of 200%");
     }
 
     [Test]
@@ -310,9 +331,9 @@ internal sealed class RevitLookupViewTests : IAsyncDisposable
         }
     }
 
-    private static Bitmap ReadRibbonIcon(string iconName)
+    private static Bitmap ReadRibbonIcon(string iconFile)
     {
-        using var stream = typeof(RevitLookupViewTests).Assembly.GetManifestResourceStream($"{iconName}{RibbonIconSize}-Light.png")!;
+        using var stream = typeof(RevitLookupViewTests).Assembly.GetManifestResourceStream(iconFile)!;
 
         return new Bitmap(stream);
     }

@@ -17,7 +17,7 @@
                 <Image
                     Width="64"
                     Height="64"
-                    Source="/Assets/ProductIcon.png" />
+                    Source="/Assets/ProductIcon.ico" />
             </controlPanel:PageHeader.Picture>
             <Button
                 Classes="accent"

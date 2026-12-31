@@ -38,7 +38,7 @@
 
     <!-- The control panel has the colors, the styles, and the pictures of the window -->
     <ItemGroup>
-        <AvaloniaResource Include="..\RevitLookup.Desktop\Assets\ProductIcon.png" Link="Assets\ProductIcon.png"/>
+        <AvaloniaResource Include="..\RevitLookup.Desktop\Assets\ProductIcon.ico" Link="Assets\ProductIcon.ico"/>
         <AvaloniaXaml Include="..\RevitLookup.Desktop\Appearance\Controls.axaml" Link="Appearance\Controls.axaml"/>
         <AvaloniaXaml Include="..\RevitLookup.Desktop\Appearance\Palette.axaml" Link="Appearance\Palette.axaml"/>
         <AvaloniaXaml Include="..\RevitLookup.Desktop\Settings\General\ThemePreview.axaml" Link="Appearance\ThemePreview.axaml"/>
