@@ -68,11 +68,6 @@
         <Style Selector="ui|NavigationMenu ListBoxItem ContentControl">
             <Setter Property="ClipToBounds" Value="False" />
         </Style>
-        <!-- Settings and About look like the buttons of the status bar beside them: the fill is 28 high, and an item has a margin of 2 above and below it -->
-        <Style Selector="ui|NavigationMenu ListBox#PART_FooterItemsList ListBoxItem">
-            <Setter Property="MinHeight" Value="32" />
-            <Setter Property="CornerRadius" Value="{DynamicResource ControlCornerRadius}" />
-        </Style>
         <!-- About is the last section -->
         <Style Selector="ui|NavigationMenu.update ListBox#PART_FooterItemsList ListBoxItem:nth-last-child(1)">
             <Setter Property="ToolTip.Tip" Value="{Binding #Drawer.((windows:MainViewModel)DataContext).UpdateTip}" />
@@ -201,7 +196,7 @@
                         <bottomPanel:BottomPanelView />
                     </Border>
                 </Grid>
-                <windows:StatusBarView Grid.Row="1" Height="{StaticResource StatusBarHeight}" IsVisible="{Binding IsAvailable}" />
+                <windows:StatusBarView Grid.Row="1" Height="{StaticResource WindowBarSize}" IsVisible="{Binding IsAvailable}" />
             </Grid>
         </DrawerPage>
 
