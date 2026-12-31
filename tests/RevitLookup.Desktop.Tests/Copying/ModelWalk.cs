@@ -27,6 +27,7 @@ using RevitLookup.Desktop.Sessions;
 using RevitLookup.Desktop.Windows;
 using RevitLookup.Playground.Revit;
 using RevitLookup.Playground.Revit.Model.Elements;
+using RevitLookup.ServiceDefaults.Folders;
 
 namespace RevitLookup.Desktop.Tests.Copying;
 

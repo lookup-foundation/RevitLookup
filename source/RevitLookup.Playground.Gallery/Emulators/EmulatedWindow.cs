@@ -116,7 +116,7 @@ internal sealed partial class EmulatedWindow : IDisposable
             Close();
             _model = (revitVersion, modelSize);
             _server ??= GitHubServer.Start();
-            _updates = new EmulatedUpdates(revitVersion, GitHubReleases.Create(_server.Address), TimeProvider.System, _loggerFactory.CreateLogger<EmulatedUpdates>());
+            _updates = new EmulatedUpdates(revitVersion, GitHubReleases.Create(_server.Address), TimeProvider.System, _loggerFactory);
             _desktop = new EmulatedDesktop(revitVersion, modelSize, _loggerFactory, _updates) { MemberDelay = MemberDelay };
             await _desktop.ConnectAsync();
 

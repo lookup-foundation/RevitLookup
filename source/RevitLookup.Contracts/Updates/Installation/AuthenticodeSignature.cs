@@ -27,13 +27,14 @@ namespace RevitLookup.Contracts.Updates.Installation;
 ///     Verifies the Authenticode signature of an installer against the signature of an installed program.
 /// </summary>
 /// <param name="installedPath">The path of the installed program.</param>
+/// <param name="isProduction"><see langword="true" /> for a release, which has a signature; otherwise, <see langword="false" />.</param>
 /// <param name="logger">The logger of the rejected signatures.</param>
 /// <remarks>
 ///     <para>A file passes if Windows trusts its signature and the chain to a trusted root, and if both signatures name the same organization and the same common name.</para>
 ///     <para>The verification checks the revocation of every certificate of the chain except the root. If the revocation servers are unreachable, the Authenticode policy of Windows decides.</para>
 ///     <para>A development build has no signature. It accepts every installer, and the log contains a warning.</para>
 /// </remarks>
-internal sealed partial class AuthenticodeSignature(string installedPath, ILogger logger) : ISignatureVerifier
+internal sealed partial class AuthenticodeSignature(string installedPath, bool isProduction, ILogger logger) : ISignatureVerifier
 {
     private static readonly HWND NoWindow = new(-1);
     private static readonly Guid GenericVerifyV2Action = new("00AAC56B-CD44-11d0-8CC2-00C04FC295EE");
@@ -53,7 +54,7 @@ internal sealed partial class AuthenticodeSignature(string installedPath, ILogge
         {
             expectedPublisher = ReadPublisher(installedPath);
         }
-        catch (Win32Exception exception) when (!BuildEnvironment.IsProduction)
+        catch (Win32Exception exception) when (!isProduction)
         {
             LogSignatureSkipped(exception);
 

@@ -19,9 +19,9 @@ using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 using RevitLookup.Cli.Mcp;
 using RevitLookup.Cli.Sessions;
-using RevitLookup.Contracts;
-using RevitLookup.Contracts.Folders;
 using RevitLookup.Contracts.Mcp;
+using RevitLookup.ServiceDefaults;
+using RevitLookup.ServiceDefaults.Folders;
 
 namespace RevitLookup.Cli.Tests.Mcp;
 

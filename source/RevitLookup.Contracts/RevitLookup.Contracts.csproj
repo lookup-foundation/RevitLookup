@@ -4,14 +4,8 @@
         <TargetFrameworks>net48;net8.0;net10.0</TargetFrameworks>
         <IsAotCompatible Condition="$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net8.0'))">true</IsAotCompatible>
         <EnableStreamJsonRpcInterceptors>true</EnableStreamJsonRpcInterceptors>
-        <EnableConfigurationBindingGenerator>true</EnableConfigurationBindingGenerator>
         <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
         <Optimize Condition="$(Configuration.StartsWith('Release'))">true</Optimize>
-    </PropertyGroup>
-
-    <PropertyGroup>
-        <Environment Condition="'$(Environment)' == ''">Development</Environment>
-        <DefineConstants>$(DefineConstants);ENVIRONMENT_$(Environment.ToUpperInvariant())</DefineConstants>
     </PropertyGroup>
 
     <ItemGroup>
@@ -20,16 +14,6 @@
         <PackageReference Include="StreamJsonRpc"/>
         <PackageReference Include="System.Text.Json"/>
         <PackageReference Include="Microsoft.Bcl.TimeProvider" Condition="!$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net8.0'))"/>
-        <Reference Include="System.ComponentModel.DataAnnotations" Condition="!$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net8.0'))"/>
-    </ItemGroup>
-
-    <ItemGroup Condition="'$(Environment)' != 'Production'">
-        <PackageReference Include="OpenTelemetry.Exporter.OpenTelemetryProtocol"/>
-    </ItemGroup>
-
-    <ItemGroup>
-        <PackageReference Include="Microsoft.Extensions.Options.ConfigurationExtensions" Condition="$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net10.0'))"/>
-        <Compile Remove="Folders\ProductFolderOptionsValidator.cs;Folders\ProductFolderRegistration.cs" Condition="!$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net10.0'))"/>
     </ItemGroup>
 
     <ItemGroup>

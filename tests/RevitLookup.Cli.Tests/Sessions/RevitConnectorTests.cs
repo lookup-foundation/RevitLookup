@@ -13,6 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using Microsoft.Extensions.Time.Testing;
+using RevitLookup.Cli.Background;
 using RevitLookup.Cli.Commands;
 using RevitLookup.Cli.Sessions;
 using RevitLookup.Cli.Tests.Background;
@@ -222,6 +223,6 @@ internal sealed class RevitConnectorTests
 
         // Assert
         await Assert.That(result).IsEqualTo(new CommandResult(ExitCode: 0, Output: "", $"Revit is closed. Open Revit and repeat the command.{Environment.NewLine}"));
-        await Assert.That(versions.Where(static version => BackgroundInstance.Exists(BackgroundPipe.CreateName(version)))).IsEmpty();
+        await Assert.That(versions.Where(static version => BackgroundInstance.Exists(BackgroundPipeName.Create(version)))).IsEmpty();
     }
 }

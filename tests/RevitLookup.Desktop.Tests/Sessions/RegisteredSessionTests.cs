@@ -12,16 +12,20 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
 using RevitLookup.Cli.Background;
 using RevitLookup.Cli.Tests;
 using RevitLookup.Contracts.Background;
-using RevitLookup.Contracts.Pipes;
 using RevitLookup.Desktop.Inspector.Items;
 using RevitLookup.Desktop.Tests.Explorer;
 using RevitLookup.Desktop.Tests.Inspector;
 using RevitLookup.Desktop.Tests.Menus;
+using RevitLookup.ServiceDefaults;
+using RevitLookup.ServiceDefaults.Folders;
 using TUnit.Core.Executors;
 
 namespace RevitLookup.Desktop.Tests.Sessions;
@@ -35,14 +39,17 @@ internal sealed class RegisteredSessionTests
     {
         // Arrange
         var revitVersion = $"{Guid.NewGuid():N}";
-        using var stop = new CancellationTokenSource();
-        var background = new Thread(() => BackgroundProcess.Run(revitVersion, new SessionTable(), updates: null, TimeProvider.System, NullLogger.Instance, stop.Token)) { IsBackground = true };
+        var builder = BackgroundHost.CreateBuilder(revitVersion, product: null, BuildEnvironment.Name);
+        builder.Logging.ClearProviders();
+        using var host = builder.Build();
+        var lifetime = host.Services.GetRequiredService<IHostApplicationLifetime>();
+        var background = new Thread(() => BackgroundHost.Run(revitVersion, host)) { IsBackground = true };
         background.Start();
-        await ConnectedDesktop.WaitAsync(() => BackgroundInstance.Exists(BackgroundPipe.CreateName(revitVersion)), cancellationToken);
+        await ConnectedDesktop.WaitAsync(() => BackgroundInstance.Exists(BackgroundPipeName.Create(revitVersion)), cancellationToken);
 
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: new FakeTimeProvider());
         var session = new TestSession(desktop.Addin.CreateCommandContracts().Session!, revitVersion);
-        using var registration = new SessionRegistration("RevitLookup.Missing", session, desktop.Addin.CreateCommandContracts, TimeProvider.System, NullLogger.Instance);
+        using var registration = new SessionRegistration("RevitLookup.Missing", ProductFolderOptions.FromEnvironment(BuildEnvironment.Name).Name, session, desktop.Addin.CreateCommandContracts, TimeProvider.System, NullLogger.Instance);
         _ = Task.Run(() => registration.RunAsync(cancellationToken), cancellationToken);
         await ConnectedDesktop.WaitAsync(() => session.InitializationCount >= 2, cancellationToken);
 
@@ -61,7 +68,7 @@ internal sealed class RegisteredSessionTests
         await window.WaitAsync(() => session.InitializationCount >= 3, cancellationToken);
         desktop.Addin.Revit.IsCommandActive = false;
         await window.WaitAsync(() => session.InitializationCount >= 4 && step is { IsLoading: false }, cancellationToken);
-        await stop.CancelAsync();
+        lifetime.StopApplication();
         background.Join();
 
         // Assert

@@ -12,6 +12,9 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
 using RevitLookup.Cli.Background;
@@ -19,6 +22,10 @@ using RevitLookup.Cli.Commands;
 using RevitLookup.Cli.Sessions;
 using RevitLookup.Contracts.Background;
 using RevitLookup.Contracts.Updates;
+using RevitLookup.Contracts.Updates.Installation;
+using RevitLookup.Playground.GitHub.Releases;
+using RevitLookup.ServiceDefaults;
+using RevitLookup.ServiceDefaults.Folders;
 
 namespace RevitLookup.Cli.Tests;
 
@@ -27,24 +34,47 @@ namespace RevitLookup.Cli.Tests;
 /// </summary>
 internal sealed class TestTable : IDisposable
 {
+    private readonly DirectoryInfo _folder = Directory.CreateTempSubdirectory("RevitLookup.Tests.");
+    private readonly ProductFolders _folders;
+    private readonly IHost _host;
+    private readonly IHostApplicationLifetime _lifetime;
     private readonly List<TestRevit> _openRevits = [];
-    private readonly CancellationTokenSource _stop = new();
     private readonly Thread _thread;
 
     /// <summary>
     ///     Initializes a new instance of the <see cref="TestTable" /> class.
     /// </summary>
     /// <param name="updates">The update of RevitLookup, or <see langword="null" /> for a background process without updates.</param>
-    public TestTable(UpdateService? updates = null)
+    /// <param name="revitVersion">The version of Revit, or <see langword="null" /> for a version that no other test uses.</param>
+    /// <param name="configure">The action that replaces the services of the background process, or <see langword="null" /> to preserve them.</param>
+    public TestTable(UpdateService? updates = null, string? revitVersion = null, Action<IServiceCollection>? configure = null)
     {
-        _thread = new Thread(() => BackgroundProcess.Run(RevitVersion, new SessionTable(), updates, TimeProvider, NullLogger.Instance, _stop.Token)) { IsBackground = true };
+        RevitVersion = revitVersion ?? CreateVersion();
+        _folders = new ProductFolders { RoamingPath = _folder.FullName, LocalPath = _folder.FullName };
+
+        var product = updates is null ? null : new InstalledProduct(ReleaseCatalog.FirstVersion, InstallationKind.SingleUser);
+        var builder = BackgroundHost.CreateBuilder(RevitVersion, product, BuildEnvironment.Name);
+        builder.Services.Replace(ServiceDescriptor.Singleton<TimeProvider>(TimeProvider));
+        builder.Services.Replace(ServiceDescriptor.Singleton(_folders));
+
+        if (updates is not null)
+        {
+            builder.Services.Replace(ServiceDescriptor.Singleton(updates));
+        }
+
+        configure?.Invoke(builder.Services);
+
+        _host = builder.Build();
+        _lifetime = _host.Services.GetRequiredService<IHostApplicationLifetime>();
+
+        _thread = new Thread(Run) { IsBackground = true };
         _thread.Start();
     }
 
     /// <summary>
-    ///     Gets the version, which no other test uses.
+    ///     Gets the version of Revit.
     /// </summary>
-    public string RevitVersion { get; } = CreateVersion();
+    public string RevitVersion { get; }
 
     /// <summary>
     ///     Gets the clock of the background process.
@@ -78,7 +108,7 @@ internal sealed class TestTable : IDisposable
     /// </returns>
     public async Task<TestRevit> OpenRevitAsync(int processId, CancellationToken cancellationToken, int? year = null, TimeProvider? revitClock = null)
     {
-        await WaitAsync(() => BackgroundInstance.Exists(BackgroundPipe.CreateName(RevitVersion)), cancellationToken);
+        await WaitAsync(() => BackgroundInstance.Exists(BackgroundPipeName.Create(RevitVersion)), cancellationToken);
 
         var revit = new TestRevit(RevitVersion, processId, CliExecutable.Path, TimeProvider, NullLogger.Instance, year, revitClock);
         _openRevits.Add(revit);
@@ -145,6 +175,50 @@ internal sealed class TestTable : IDisposable
         return WaitAsync(() => Task.FromResult(isMet()), cancellationToken);
     }
 
+    /// <summary>
+    ///     Advances the clock in short steps and determines whether the background process ends.
+    /// </summary>
+    /// <param name="duration">The time to advance.</param>
+    /// <returns><see langword="true" /> if the background process ends; otherwise, <see langword="false" />.</returns>
+    public bool EndsWithin(TimeSpan duration)
+    {
+        const int stepCount = 100;
+
+        for (var index = 0; index < stepCount; index++)
+        {
+            TimeProvider.Advance(duration / stepCount);
+
+            if (_thread.Join(TimeSpan.FromMilliseconds(1)))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    ///     Stops the background process and waits for its end.
+    /// </summary>
+    public void Stop()
+    {
+        _lifetime.StopApplication();
+        _thread.Join();
+    }
+
+    /// <summary>
+    ///     Reads the log file of the stopped background process.
+    /// </summary>
+    /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
+    /// <returns>
+    ///     A task that represents the asynchronous read operation.
+    ///     The task result contains the text of the file.
+    /// </returns>
+    public Task<string> ReadLogAsync(CancellationToken cancellationToken)
+    {
+        return File.ReadAllTextAsync(Directory.GetFiles(_folders.LogPath, "Background-*.log").Single(), cancellationToken);
+    }
+
     /// <inheritdoc />
     public void Dispose()
     {
@@ -153,8 +227,21 @@ internal sealed class TestTable : IDisposable
             revit.Dispose();
         }
 
-        _stop.Cancel();
-        _thread.Join();
+        Stop();
+        _host.Dispose();
+        _folder.Delete(recursive: true);
+    }
+
+    private void Run()
+    {
+        try
+        {
+            BackgroundHost.Run(RevitVersion, _host);
+        }
+        catch (OperationCanceledException)
+        {
+            // The test ends before the start of the host
+        }
     }
 
     private static async Task WaitAsync(Func<Task<bool>> isMet, CancellationToken cancellationToken)

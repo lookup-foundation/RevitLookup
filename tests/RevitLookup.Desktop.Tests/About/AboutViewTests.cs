@@ -50,7 +50,7 @@ internal sealed class AboutViewTests : IDisposable
 
     public AboutViewTests()
     {
-        _updates = new EmulatedUpdates(revitVersion: 2027, GitHubReleases.Create(_server.Address), TimeProvider.System, NullLogger.Instance);
+        _updates = new EmulatedUpdates(revitVersion: 2027, GitHubReleases.Create(_server.Address), TimeProvider.System, NullLoggerFactory.Instance);
     }
 
     [Test]

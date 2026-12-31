@@ -21,6 +21,7 @@ using RevitLookup.Playground.Revit.Model.Elements;
 using RevitLookup.Playground.Revit.Model.Session;
 using RevitLookup.Playground.Revit.Sessions;
 using RevitLookup.Playground.Revit.Updates;
+using RevitLookup.ServiceDefaults.Folders;
 
 namespace RevitLookup.Playground.Revit.Desktop;
 
@@ -54,7 +55,7 @@ internal sealed class DesktopSession : IDisposable
         _windowSettings = windowSettings;
         _loggerFactory = loggerFactory;
 
-        Updates = new EmulatedUpdates(EmulatedAddin.RevitVersions[^1], releases, timeProvider, loggerFactory.CreateLogger<EmulatedUpdates>());
+        Updates = new EmulatedUpdates(EmulatedAddin.RevitVersions[^1], releases, timeProvider, loggerFactory);
         (Addin, _launcher) = StartRevit(EmulatedAddin.RevitVersions[^1], ModelSize.Medium);
     }
 
@@ -175,7 +176,10 @@ internal sealed class DesktopSession : IDisposable
     private (EmulatedAddin Addin, DesktopLauncher Launcher) StartRevit(int revitVersion, ModelSize? modelSize)
     {
         EmulatedAddin? addin = null;
-        var launcher = new DesktopLauncher(_executablePath, CreateContracts, _timeProvider, _loggerFactory.CreateLogger<DesktopLauncher>()) { ProductFolderName = _productFolderName };
+        var launcher = new DesktopLauncher(_executablePath, CreateContracts, _timeProvider, _loggerFactory.CreateLogger<DesktopLauncher>())
+        {
+            EnvironmentVariables = new Dictionary<string, string> { [ProductFolderOptions.NameVariable] = _productFolderName }
+        };
         launcher.Failed += (_, eventArgs) => Failed?.Invoke(this, eventArgs);
         launcher.Disconnected += (_, _) => WindowDisconnected?.Invoke(this, EventArgs.Empty);
         addin = new EmulatedAddin(revitVersion, modelSize, _timeProvider, _loggerFactory, Updates, new WindowProcess(launcher));

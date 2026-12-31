@@ -12,7 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using RevitLookup.Contracts.Folders;
+using RevitLookup.ServiceDefaults.Folders;
 
 namespace RevitLookup.Desktop.Settings.CommandLine;
 

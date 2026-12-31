@@ -14,6 +14,7 @@
 
 using System.IO.Pipes;
 using Microsoft.Extensions.Logging.Abstractions;
+using RevitLookup.Cli.Background;
 using RevitLookup.Cli.Commands;
 using RevitLookup.Contracts.Background;
 using RevitLookup.Contracts.Connections;
@@ -117,7 +118,7 @@ internal sealed class RevitConnector(Func<IReadOnlyList<string>> findVersions, T
 
     private static async Task<TableClient?> OpenTableAsync(string revitVersion, CancellationToken cancellationToken)
     {
-        var pipeName = BackgroundPipe.CreateName(revitVersion);
+        var pipeName = BackgroundPipeName.Create(revitVersion);
         if (!BackgroundInstance.Exists(pipeName))
         {
             return null;

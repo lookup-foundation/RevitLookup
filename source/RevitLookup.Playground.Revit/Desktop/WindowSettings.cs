@@ -14,6 +14,7 @@
 
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using RevitLookup.ServiceDefaults;
 
 namespace RevitLookup.Playground.Revit.Desktop;
 
@@ -56,10 +57,11 @@ internal sealed class WindowSettings(string folderPath)
 
         fields[ThemeField] = ThemeOfRevit;
 
-        var temporaryPath = $"{path}.{Environment.ProcessId}.tmp";
-        File.WriteAllText(temporaryPath, fields.ToJsonString());
-        File.SetLastWriteTimeUtc(temporaryPath, File.GetLastWriteTimeUtc(path));
-        File.Move(temporaryPath, path, overwrite: true);
+        AtomicFile.Replace(path, temporaryPath =>
+        {
+            File.WriteAllText(temporaryPath, fields.ToJsonString());
+            File.SetLastWriteTimeUtc(temporaryPath, File.GetLastWriteTimeUtc(path));
+        });
     }
 
     private static JsonObject? ReadFields(string path)

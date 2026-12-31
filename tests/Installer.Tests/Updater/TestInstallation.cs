@@ -14,9 +14,15 @@
 
 using System.Security.Cryptography;
 using Installer.Updater;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging.Abstractions;
 using RevitLookup.Contracts.Updates.Installation;
+using RevitLookup.ServiceDefaults;
+using RevitLookup.ServiceDefaults.Folders;
 using static Installer.Updater.WindowsInstaller;
+using Host = Installer.Updater.Host;
 
 namespace Installer.Tests.Updater;
 
@@ -24,19 +30,23 @@ internal sealed class TestInstallation : ISignatureVerifier, IWindowsInstaller, 
 {
     private readonly DirectoryInfo _folder = Directory.CreateTempSubdirectory("RevitLookup.Tests.");
     private readonly List<string> _installedPackages = [];
-    private readonly string _sha256;
 
     public TestInstallation()
     {
         byte[] content = [1, 2, 3];
-        _sha256 = Convert.ToHexStringLower(SHA256.HashData(content));
         PackagePath = Path.Combine(_folder.FullName, "package.msi");
+        CommandLine = new UpdaterCommandLine(int.MaxValue, RevitVersion, PackagePath, Convert.ToHexStringLower(SHA256.HashData(content)));
+        Folders = new ProductFolders { RoamingPath = _folder.FullName, LocalPath = _folder.FullName };
         File.WriteAllBytes(PackagePath, content);
     }
 
     public string RevitVersion { get; } = $"{Guid.NewGuid():N}";
 
     public string PackagePath { get; }
+
+    public UpdaterCommandLine CommandLine { get; }
+
+    public ProductFolders Folders { get; }
 
     public IReadOnlyList<string> InstalledPackages => _installedPackages;
 
@@ -48,9 +58,19 @@ internal sealed class TestInstallation : ISignatureVerifier, IWindowsInstaller, 
 
     public UpdateInstaller CreateInstaller()
     {
-        var commandLine = new UpdaterCommandLine(int.MaxValue, RevitVersion, PackagePath, _sha256);
+        var processes = new RevitProcesses(RevitVersion, () => IsRevitOpen ? [Environment.ProcessId] : []);
 
-        return new UpdateInstaller(commandLine, this, this, () => IsRevitOpen, NullLogger.Instance);
+        return new UpdateInstaller(CommandLine, new UpdateStore(_folder.FullName, NullLogger.Instance), this, this, processes, NullLogger<UpdateInstaller>.Instance);
+    }
+
+    public IHost CreateHost()
+    {
+        var builder = Host.CreateBuilder(CommandLine, BuildEnvironment.Name);
+        builder.Services.Replace(ServiceDescriptor.Singleton(Folders));
+        builder.Services.Replace(ServiceDescriptor.Singleton<ISignatureVerifier>(this));
+        builder.Services.Replace(ServiceDescriptor.Singleton<IWindowsInstaller>(this));
+
+        return builder.Build();
     }
 
     public InstallationResult? TakeResult()

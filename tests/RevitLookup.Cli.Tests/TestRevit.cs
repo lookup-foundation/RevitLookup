@@ -19,6 +19,8 @@ using Microsoft.Extensions.Logging.Abstractions;
 using RevitLookup.Contracts.Background;
 using RevitLookup.Playground.Revit;
 using RevitLookup.Playground.Revit.Model.Elements;
+using RevitLookup.ServiceDefaults;
+using RevitLookup.ServiceDefaults.Folders;
 
 namespace RevitLookup.Cli.Tests;
 
@@ -41,7 +43,7 @@ internal sealed class TestRevit : IDisposable
     {
         ProcessId = processId;
         Addin = new EmulatedAddin(year ?? EmulatedAddin.RevitVersions[^1], ModelSize.Medium, revitClock ?? TimeProvider.System, NullLoggerFactory.Instance);
-        Registration = new SessionRegistration(executablePath, new TestSession(Addin.Session, revitVersion), Addin.CreateCommandContracts, timeProvider, logger) { ProcessId = processId };
+        Registration = new SessionRegistration(executablePath, ProductFolderOptions.FromEnvironment(BuildEnvironment.Name).Name, new TestSession(Addin.Session, revitVersion), Addin.CreateCommandContracts, timeProvider, logger) { ProcessId = processId };
         Completion = Task.Run(() => Registration.RunAsync(CancellationToken.None));
     }
 

@@ -40,16 +40,4 @@ internal sealed class GitHubOptions
     /// </summary>
     /// <value>The default value is <see cref="DefaultAddress" />.</value>
     public Uri Address { get; set; } = new(DefaultAddress);
-
-    /// <summary>
-    ///     Reads the options in a process without a host.
-    /// </summary>
-    /// <param name="environmentName">The name of the environment from <see cref="BuildEnvironment.Name" />.</param>
-    /// <returns>The options with the address from <see cref="AddressVariable" />, or with <see cref="DefaultAddress" /> if the variable has no value or the environment is <c>Production</c>.</returns>
-    public static GitHubOptions FromEnvironment(string environmentName)
-    {
-        var address = environmentName == "Production" ? null : Environment.GetEnvironmentVariable(AddressVariable);
-
-        return new GitHubOptions { Address = new Uri(address ?? DefaultAddress) };
-    }
 }

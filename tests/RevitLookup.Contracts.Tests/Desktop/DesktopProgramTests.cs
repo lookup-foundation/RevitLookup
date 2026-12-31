@@ -16,10 +16,10 @@ using System.Diagnostics;
 using Microsoft.Extensions.Logging.Abstractions;
 using RevitLookup.Contracts.Connections;
 using RevitLookup.Contracts.Errors;
-using RevitLookup.Contracts.Folders;
 using RevitLookup.Contracts.Pipes;
 using RevitLookup.Contracts.Tests.Connections;
 using RevitLookup.Contracts.Tests.Telemetry;
+using RevitLookup.ServiceDefaults.Folders;
 
 namespace RevitLookup.Contracts.Tests.Desktop;
 

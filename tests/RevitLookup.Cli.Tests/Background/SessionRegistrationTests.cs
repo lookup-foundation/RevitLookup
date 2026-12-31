@@ -16,10 +16,10 @@ using System.Diagnostics;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
-using RevitLookup.Cli.Background;
 using RevitLookup.Contracts.Background;
 using RevitLookup.Playground.Revit;
 using RevitLookup.Playground.Revit.Model.Elements;
+using RevitLookup.ServiceDefaults.Folders;
 using TUnit.Assertions.Enums;
 
 namespace RevitLookup.Cli.Tests.Background;
@@ -58,7 +58,6 @@ internal sealed class SessionRegistrationTests
         // Arrange
         var logger = new RecordingLogger();
         var revitVersion = TestTable.CreateVersion();
-        using var stop = new CancellationTokenSource();
         using var revit = new TestRevit(revitVersion, processId: 100, "RevitLookup.Missing", _timeProvider, logger);
 
         // Act
@@ -69,8 +68,7 @@ internal sealed class SessionRegistrationTests
             return logger.Levels.Contains(LogLevel.Error);
         }, cancellationToken);
 
-        var process = new Thread(() => BackgroundProcess.Run(revitVersion, new SessionTable(), updates: null, TimeProvider.System, NullLogger.Instance, stop.Token)) { IsBackground = true };
-        process.Start();
+        using var table = new TestTable(revitVersion: revitVersion);
         await TestTable.WaitForSessionsAsync(revitVersion, sessions =>
         {
             _timeProvider.Advance(TimeSpan.FromSeconds(5));
@@ -80,8 +78,6 @@ internal sealed class SessionRegistrationTests
 
         // Assert
         await Assert.That(logger.Levels).IsEquivalentTo([LogLevel.Warning, LogLevel.Warning, LogLevel.Warning, LogLevel.Error], CollectionOrdering.Matching);
-        await stop.CancelAsync();
-        process.Join();
     }
 
     [Test]
@@ -106,7 +102,7 @@ internal sealed class SessionRegistrationTests
         // Arrange
         var logger = new RecordingLogger();
         using var addin = new EmulatedAddin(EmulatedAddin.RevitVersions[^1], ModelSize.Medium, TimeProvider.System, NullLoggerFactory.Instance);
-        using var registration = new SessionRegistration("RevitLookup.Missing", new TestSession(addin.Session, TestTable.CreateVersion()), addin.CreateCommandContracts, _timeProvider, logger);
+        using var registration = new SessionRegistration("RevitLookup.Missing", ProductFolderOptions.DefaultName, new TestSession(addin.Session, TestTable.CreateVersion()), addin.CreateCommandContracts, _timeProvider, logger);
         using var stop = new CancellationTokenSource();
         var completion = registration.RunAsync(stop.Token);
         await TestTable.WaitAsync(() => logger.Levels.Contains(LogLevel.Warning), cancellationToken);

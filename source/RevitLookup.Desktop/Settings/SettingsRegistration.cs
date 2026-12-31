@@ -17,7 +17,6 @@ using System.Text.Json.Serialization.Metadata;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
-using RevitLookup.Contracts.Folders;
 using RevitLookup.Desktop.Sessions;
 using RevitLookup.Desktop.Settings.CommandLine;
 using RevitLookup.Desktop.Settings.General;
@@ -25,6 +24,7 @@ using RevitLookup.Desktop.Settings.Geometry;
 using RevitLookup.Desktop.Settings.Mcp;
 using RevitLookup.Desktop.Settings.Mcp.Clients;
 using RevitLookup.Desktop.Settings.Shortcuts;
+using RevitLookup.ServiceDefaults.Folders;
 
 namespace RevitLookup.Desktop.Settings;
 

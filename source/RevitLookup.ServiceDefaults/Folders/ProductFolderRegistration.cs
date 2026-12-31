@@ -16,7 +16,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 
-namespace RevitLookup.Contracts.Folders;
+namespace RevitLookup.ServiceDefaults.Folders;
 
 /// <summary>
 ///     Contains extension members for <see cref="IServiceCollection" /> to add the folder of the product.
@@ -30,7 +30,7 @@ public static class ProductFolderRegistration
     extension(IServiceCollection services)
     {
         /// <summary>
-        ///     Adds the validated <see cref="ProductFolderOptions" /> to the specified <see cref="IServiceCollection" />.
+        ///     Adds the validated <see cref="ProductFolderOptions" /> and the <see cref="ProductFolders" /> to the specified <see cref="IServiceCollection" />.
         /// </summary>
         /// <param name="configuration">The configuration with the section of the options.</param>
         /// <param name="environmentName">The name of the environment, which selects the folder without a configured name.</param>
@@ -41,7 +41,9 @@ public static class ProductFolderRegistration
                 .Configure(options => options.Name = ProductFolderOptions.GetName(environmentName))
                 .Bind(configuration.GetSection(ProductFolderOptions.ConfigurationSectionName));
 
-            return services.AddSingleton<IValidateOptions<ProductFolderOptions>, ProductFolderOptionsValidator>();
+            services.AddSingleton<IValidateOptions<ProductFolderOptions>, ProductFolderOptionsValidator>();
+
+            return services.AddSingleton(static provider => ProductFolders.Create(provider.GetRequiredService<IOptions<ProductFolderOptions>>().Value));
         }
     }
 }

@@ -15,7 +15,7 @@
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 
-namespace RevitLookup.Desktop.Logging;
+namespace RevitLookup.ServiceDefaults.Logging;
 
 /// <summary>
 ///     Writes the unhandled exceptions of the background threads and the tasks to the log.

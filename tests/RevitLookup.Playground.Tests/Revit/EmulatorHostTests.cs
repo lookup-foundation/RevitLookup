@@ -14,9 +14,9 @@
 
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
-using RevitLookup.Contracts;
-using RevitLookup.Contracts.Folders;
 using RevitLookup.Playground.Revit;
+using RevitLookup.ServiceDefaults;
+using RevitLookup.ServiceDefaults.Folders;
 
 namespace RevitLookup.Playground.Tests.Revit;
 

@@ -12,16 +12,15 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using Microsoft.Extensions.Logging.Abstractions;
-using RevitLookup.Cli.Updates;
+namespace RevitLookup.Cli.Background;
 
-namespace RevitLookup.Cli.Tests.Updates;
-
-internal sealed class BackgroundUpdatesTests
+/// <summary>
+///     Represents the Revit version of the background process.
+/// </summary>
+internal sealed class BackgroundOptions
 {
-    [Test]
-    public async Task Create_OutputOfBuild_ReturnsNull()
-    {
-        await Assert.That(BackgroundUpdates.Create("2027", static () => [], NullLogger.Instance)).IsNull().Because("a test and the emulator start the output of the build");
-    }
+    /// <summary>
+    ///     Gets or sets the year in the name of the Revit version.
+    /// </summary>
+    public string RevitVersion { get; set; } = null!;
 }

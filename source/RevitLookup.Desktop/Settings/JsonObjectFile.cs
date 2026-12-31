@@ -14,6 +14,7 @@
 
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using RevitLookup.ServiceDefaults;
 
 namespace RevitLookup.Desktop.Settings;
 
@@ -44,20 +45,11 @@ internal static class JsonObjectFile
     {
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
 
-        var temporaryPath = $"{path}.{Environment.ProcessId}.tmp";
-        try
+        AtomicFile.Replace(path, temporaryPath =>
         {
-            using (var stream = File.Create(temporaryPath))
-            using (var writer = new Utf8JsonWriter(stream, new JsonWriterOptions { Indented = true }))
-            {
-                fields.WriteTo(writer);
-            }
-
-            File.Move(temporaryPath, path, overwrite: true);
-        }
-        finally
-        {
-            File.Delete(temporaryPath);
-        }
+            using var stream = File.Create(temporaryPath);
+            using var writer = new Utf8JsonWriter(stream, new JsonWriterOptions { Indented = true });
+            fields.WriteTo(writer);
+        });
     }
 }

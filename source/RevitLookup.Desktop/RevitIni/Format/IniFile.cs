@@ -13,6 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using System.Text;
+using RevitLookup.ServiceDefaults;
 
 namespace RevitLookup.Desktop.RevitIni.Format;
 
@@ -81,7 +82,11 @@ internal sealed class IniFile(string path)
                 File.Copy(targetPath, backupPath);
             }
 
-            Replace(targetPath, content);
+            AtomicFile.Replace(targetPath, temporaryPath =>
+            {
+                File.Copy(targetPath, temporaryPath, overwrite: true);
+                File.WriteAllBytes(temporaryPath, content);
+            });
         }
         catch (EncoderFallbackException exception)
         {
@@ -90,21 +95,6 @@ internal sealed class IniFile(string path)
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
             throw new IniFileException("Another program blocks Revit.ini, or the file requires other permissions. Close the program or change the permissions, and change the entry again.", exception);
-        }
-    }
-
-    private static void Replace(string path, byte[] content)
-    {
-        var temporaryPath = $"{path}.{Environment.ProcessId}.tmp";
-        try
-        {
-            File.Copy(path, temporaryPath, overwrite: true);
-            File.WriteAllBytes(temporaryPath, content);
-            File.Move(temporaryPath, path, overwrite: true);
-        }
-        finally
-        {
-            File.Delete(temporaryPath);
         }
     }
 }

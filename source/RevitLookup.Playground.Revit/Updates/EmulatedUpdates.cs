@@ -45,7 +45,7 @@ internal sealed class EmulatedUpdates : ISignatureVerifier, IRevitProcesses, IUp
     private readonly DirectoryInfo _folder = Directory.CreateTempSubdirectory("RevitLookup.Playground.Revit.");
     private readonly Dictionary<int, Task> _installations = [];
     private readonly Dictionary<int, InstalledProduct> _installedProducts = [];
-    private readonly ILogger _logger;
+    private readonly ILoggerFactory _loggerFactory;
     private readonly IReleaseSource _releases;
     private readonly TimeProvider _timeProvider;
     private TaskCompletionSource _exit = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -60,13 +60,13 @@ internal sealed class EmulatedUpdates : ISignatureVerifier, IRevitProcesses, IUp
     /// <param name="revitVersion">The year in the name of the Revit version.</param>
     /// <param name="releases">The releases on the server.</param>
     /// <param name="timeProvider">The clock of the installation and the timeouts.</param>
-    /// <param name="logger">The logger of the failures.</param>
-    public EmulatedUpdates(int revitVersion, IReleaseSource releases, TimeProvider timeProvider, ILogger logger)
+    /// <param name="loggerFactory">The factory of the loggers.</param>
+    public EmulatedUpdates(int revitVersion, IReleaseSource releases, TimeProvider timeProvider, ILoggerFactory loggerFactory)
     {
         _revitVersion = revitVersion;
         _releases = releases;
         _timeProvider = timeProvider;
-        _logger = logger;
+        _loggerFactory = loggerFactory;
         _relay = new UpdateRelay(ConnectionTimeout, timeProvider);
         LoadedVersion = InstalledProduct.Version;
 
@@ -244,7 +244,7 @@ internal sealed class EmulatedUpdates : ISignatureVerifier, IRevitProcesses, IUp
 
     private void StartService()
     {
-        _service = new UpdateService(InstalledProduct, CreateStore(_revitVersion), _releases, this, this, this, _timeProvider, _logger);
+        _service = new UpdateService(InstalledProduct, CreateStore(_revitVersion), _releases, this, this, this, _timeProvider, _loggerFactory.CreateLogger<UpdateService>());
         _service.Start();
         _relay.Connect(_service);
         _service.CheckAsync(CancellationToken.None);
@@ -275,6 +275,6 @@ internal sealed class EmulatedUpdates : ISignatureVerifier, IRevitProcesses, IUp
 
     private UpdateStore CreateStore(int revitVersion)
     {
-        return new UpdateStore(Path.Combine(_folder.FullName, $"{revitVersion}"), _logger);
+        return new UpdateStore(Path.Combine(_folder.FullName, $"{revitVersion}"), _loggerFactory.CreateLogger<UpdateStore>());
     }
 }

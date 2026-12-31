@@ -33,7 +33,7 @@ namespace RevitLookup.Contracts.Updates;
 /// <param name="timeProvider">The clock of the timeouts.</param>
 /// <param name="logger">The logger of the failures.</param>
 /// <remarks>All windows of one Revit version share the service. It runs one operation at a time and ignores a command that the current stage doesn't permit.</remarks>
-internal sealed partial class UpdateService(InstalledProduct product, UpdateStore store, IReleaseSource releases, ISignatureVerifier signatures, IRevitProcesses processes, IUpdater updater, TimeProvider timeProvider, ILogger logger) : IUpdates
+internal sealed partial class UpdateService(InstalledProduct product, UpdateStore store, IReleaseSource releases, ISignatureVerifier signatures, IRevitProcesses processes, IUpdater updater, TimeProvider timeProvider, ILogger<UpdateService> logger) : IUpdates
 {
     /// <summary>
     ///     The number of failed installations of a release after which the service offers only the link to the installer.
@@ -60,6 +60,20 @@ internal sealed partial class UpdateService(InstalledProduct product, UpdateStor
     /// </summary>
     /// <remarks>The process then ends, because the updater replaces its files.</remarks>
     public CancellationToken InstallationStarted => _installationStarted.Token;
+
+    /// <summary>
+    ///     Gets a value indicating whether the service downloads an update, waits for the end of Revit, or installs the update.
+    /// </summary>
+    public bool IsActive
+    {
+        get
+        {
+            lock (_lock)
+            {
+                return _state.Stage is UpdateStage.Downloading or UpdateStage.Waiting or UpdateStage.Installing;
+            }
+        }
+    }
 
     /// <summary>
     ///     Reads the result of the last installation and continues a requested installation.

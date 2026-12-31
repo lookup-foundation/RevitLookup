@@ -15,10 +15,6 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Options;
-using RevitLookup.Contracts;
-using RevitLookup.Contracts.Folders;
-using RevitLookup.Contracts.Telemetry;
 using RevitLookup.Desktop.About;
 using RevitLookup.Desktop.About.Updates;
 using RevitLookup.Desktop.Appearance;
@@ -27,7 +23,6 @@ using RevitLookup.Desktop.Events;
 using RevitLookup.Desktop.Explorer;
 using RevitLookup.Desktop.Geometry;
 using RevitLookup.Desktop.Inspector;
-using RevitLookup.Desktop.Logging;
 using RevitLookup.Desktop.Model;
 using RevitLookup.Desktop.Modules;
 using RevitLookup.Desktop.Reference;
@@ -37,6 +32,10 @@ using RevitLookup.Desktop.Sessions;
 using RevitLookup.Desktop.Settings;
 using RevitLookup.Desktop.Windows;
 using RevitLookup.Desktop.Windows.BottomPanel;
+using RevitLookup.ServiceDefaults;
+using RevitLookup.ServiceDefaults.Folders;
+using RevitLookup.ServiceDefaults.Logging;
+using RevitLookup.ServiceDefaults.Telemetry;
 
 namespace RevitLookup.Desktop;
 
@@ -101,8 +100,7 @@ internal static class DesktopHost
         }
 
         builder.Services.AddProductFolder(builder.Configuration, environmentName);
-        builder.Services.AddSingleton(static provider => ProductFolders.Create(provider.GetRequiredService<IOptions<ProductFolderOptions>>().Value));
-        builder.AddFileLogging();
+        builder.AddFileLogging("Desktop");
 
         builder.Services.AddSession(connect);
         builder.Services.AddSettings();

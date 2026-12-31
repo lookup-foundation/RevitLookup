@@ -14,6 +14,7 @@
 
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
+using RevitLookup.Cli.Background;
 using RevitLookup.Contracts.Background;
 using RevitLookup.Contracts.Updates;
 using RevitLookup.Contracts.Updates.Installation;
@@ -74,8 +75,7 @@ internal sealed class BackgroundUpdateTests : ISignatureVerifier, IRevitProcesse
         firstRevit.Dispose();
         secondRevit.Dispose();
         await TestTable.WaitForSessionsAsync(table.RevitVersion, static sessions => sessions.Count == 0, cancellationToken);
-        table.TimeProvider.Advance(TimeSpan.FromMinutes(10));
-        var isRunningDuringWait = table.IsRunning;
+        var isEndedDuringWait = table.EndsWithin(TimeSpan.FromMinutes(10));
         var startCountDuringWait = _startCount;
         _exit.SetResult();
         await TestTable.WaitAsync(() => !table.IsRunning, cancellationToken);
@@ -84,7 +84,7 @@ internal sealed class BackgroundUpdateTests : ISignatureVerifier, IRevitProcesse
         using (Assert.Multiple())
         {
             await Assert.That(secondState.Release!.Version).IsEqualTo("1.1.0");
-            await Assert.That(isRunningDuringWait).IsTrue().Because("the background process waits for the end of Revit without a window");
+            await Assert.That(isEndedDuringWait).IsFalse().Because("the background process waits for the end of Revit without a window");
             await Assert.That(startCountDuringWait).IsEqualTo(0);
             await Assert.That(_startCount).IsEqualTo(1);
         }
@@ -104,7 +104,7 @@ internal sealed class BackgroundUpdateTests : ISignatureVerifier, IRevitProcesse
         // Assert
         await Assert.That(state.Failure).IsNull();
         await Assert.That(revit.Registration.BackgroundProcessId).IsNull();
-        await Assert.That(BackgroundInstance.Exists(BackgroundPipe.CreateName(revitVersion))).IsFalse();
+        await Assert.That(BackgroundInstance.Exists(BackgroundPipeName.Create(revitVersion))).IsFalse();
     }
 
     /// <inheritdoc />
@@ -134,7 +134,7 @@ internal sealed class BackgroundUpdateTests : ISignatureVerifier, IRevitProcesse
 
     private UpdateService CreateService()
     {
-        return new UpdateService(new InstalledProduct(ReleaseCatalog.FirstVersion, InstallationKind.SingleUser), new UpdateStore(_folder.FullName, NullLogger.Instance), GitHubReleases.Create(_server.Address), this, this, this, TimeProvider.System, NullLogger.Instance);
+        return new UpdateService(new InstalledProduct(ReleaseCatalog.FirstVersion, InstallationKind.SingleUser), new UpdateStore(_folder.FullName, NullLogger.Instance), GitHubReleases.Create(_server.Address), this, this, this, TimeProvider.System, NullLogger<UpdateService>.Instance);
     }
 
     private static async Task<UpdateState> WaitForStageAsync(IUpdates updates, UpdateStage stage, CancellationToken cancellationToken, DateTimeOffset? checkedAfter = null)

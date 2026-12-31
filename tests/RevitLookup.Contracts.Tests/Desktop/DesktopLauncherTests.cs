@@ -19,6 +19,7 @@ using RevitLookup.Contracts.Desktop;
 using RevitLookup.Contracts.Errors;
 using RevitLookup.Contracts.Processes;
 using RevitLookup.Contracts.Tests.Connections;
+using RevitLookup.ServiceDefaults.Folders;
 
 namespace RevitLookup.Contracts.Tests.Desktop;
 
@@ -183,7 +184,7 @@ internal sealed class DesktopLauncherTests
         _launcher = new DesktopLauncher(executablePath, () => new AddinContracts { Session = session ?? new FakeSession() }, TimeProvider.System, NullLogger.Instance)
         {
             ConnectTimeout = connectTimeout ?? TimeSpan.FromSeconds(30),
-            ProductFolderName = _productFolder.Name
+            EnvironmentVariables = new Dictionary<string, string> { [ProductFolderOptions.NameVariable] = _productFolder.Name }
         };
 
         return _launcher;

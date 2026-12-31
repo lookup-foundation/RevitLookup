@@ -14,7 +14,7 @@
 
 using System.ComponentModel.DataAnnotations;
 
-namespace RevitLookup.Contracts.Folders;
+namespace RevitLookup.ServiceDefaults.Folders;
 
 /// <summary>
 ///     Represents the folder of the settings and the logs of the product.
@@ -72,7 +72,7 @@ public sealed class ProductFolderOptions
     /// </summary>
     /// <param name="environmentName">The name of the environment from <see cref="BuildEnvironment.Name" />.</param>
     /// <returns>The options with the name from <see cref="NameVariable" />, or with the name from <see cref="GetName" /> if the variable has no value or the environment is <c>Production</c>.</returns>
-    internal static ProductFolderOptions FromEnvironment(string environmentName)
+    public static ProductFolderOptions FromEnvironment(string environmentName)
     {
         var name = environmentName == "Production" ? null : Environment.GetEnvironmentVariable(NameVariable);
 
