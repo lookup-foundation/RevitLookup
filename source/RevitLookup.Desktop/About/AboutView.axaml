@@ -64,7 +64,11 @@
             <ScrollViewer>
                 <StackPanel Margin="16,32,16,16" Spacing="24">
                     <StackPanel Spacing="12">
-                        <Image Width="96" Height="96" Source="/Assets/ProductIcon.png" />
+                        <Image
+                            Width="96"
+                            Height="96"
+                            RenderOptions.BitmapInterpolationMode="HighQuality"
+                            Source="/Assets/ProductIcon.png" />
                         <StackPanel Spacing="4">
                             <TextBlock Theme="{StaticResource TitleTextBlockStyle}" HorizontalAlignment="Center" Text="RevitLookup" />
                             <TextBlock Classes="secondary" HorizontalAlignment="Center" Text="{Binding VersionText}" />
