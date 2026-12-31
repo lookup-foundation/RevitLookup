@@ -182,7 +182,7 @@ internal sealed class InspectorViewTests
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(window.Members.Select(member => member.Member.Name)).Contains("Geometry").And.Contains("GetDependentElements").Because("a descriptor supplies the arguments");
+            await Assert.That(window.Members.Select(member => member.Member.Name)).Contains("Geometry").And.Contains("FindInserts").Because("a descriptor supplies the arguments");
             await Assert.That(window.Members.Select(member => member.Member.Name)).DoesNotContain("IsWrappingAtLocationAllowed").Because("the method requires an argument of a person");
         }
     }
@@ -780,7 +780,7 @@ internal sealed class InspectorViewTests
 
         using (Assert.Multiple())
         {
-            await Assert.That(rows[0].Name).IsEqualTo("APIObject");
+            await Assert.That(rows[0].Name).IsEqualTo("ItemSource");
             await Assert.That(rows[^5]).IsTypeOf<MemberRow>();
             await Assert.That(rows.TakeLast(4).Select(row => row.Name)).IsEquivalentTo(["Items", "[0]", "[1]", "[2]"], CollectionOrdering.Matching);
             await Assert.That(((GroupRow)rows[^4]).Count).IsEqualTo(3);
@@ -930,7 +930,7 @@ internal sealed class InspectorViewTests
 
         // Assert
         await Assert.That(window.Inspector.CurrentStep!.Failure).IsNull();
-        await Assert.That(window.VisibleRows[0].Name).IsEqualTo("APIObject");
+        await Assert.That(window.VisibleRows[0].Name).IsEqualTo("ItemSource");
     }
 
     [Test]

@@ -45,7 +45,7 @@ public abstract class HostObjAttributes : ElementType
 }
 
 /// <summary>The layers of a wall or a floor.</summary>
-public class CompoundStructure : IDisposable
+public class CompoundStructure
 {
     internal readonly SampleElement m_proxy;
 
@@ -55,7 +55,6 @@ public class CompoundStructure : IDisposable
     }
 
     public int LayerCount => WallStructure.GetLayers(m_proxy.Name).Count;
-    public void Dispose() { }
 
     internal static CompoundStructure? Create(SampleElement elementType)
     {

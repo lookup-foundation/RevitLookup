@@ -265,13 +265,14 @@ internal sealed class MemberCallTests
     public async Task Select_MethodWithUnsupportedParameter_DisablesFieldWithReason(CancellationToken cancellationToken)
     {
         // Arrange
-        const string reason = "Only a C# script can pass an argument of the type IList<Subelement>.";
+        const string reason = "Only a C# script can pass an argument of the type IList<Curve>.";
 
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-        var window = await OpenAsync(desktop, desktop.Walls[0], cancellationToken);
+        var sample = ((IEnumerable)desktop.Addin.EntryPoints.Find("Samples")!).Cast<object>().First();
+        var window = await OpenAsync(desktop, sample, cancellationToken);
 
         // Act
-        var member = await SelectAsync(window, "DeleteSubelements", cancellationToken);
+        var member = await SelectAsync(window, "CountCurves", cancellationToken);
         window.Press(PhysicalKey.Enter);
         ConnectedDesktop.Settle();
 

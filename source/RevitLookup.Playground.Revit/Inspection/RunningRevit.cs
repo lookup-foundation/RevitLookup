@@ -32,7 +32,7 @@ internal sealed class RunningRevit(SampleSession session)
     public Document? ActiveDocument => session.ActiveDocument?.Object;
     public Application Application => session.Application;
     public UIApplication UIApplication => session.UiApplication;
-    public UIControlledApplication UIControlledApplication { get; } = new(session);
+    public UIControlledApplication UIControlledApplication { get; } = new();
     public IReadOnlyList<RibbonTab> Ribbon => ComponentManager.Ribbon.Tabs;
     public IReadOnlyList<RevitCommandId> Commands { get; } = [..Enum.GetValues<PostableCommand>().Select(static command => new RevitCommandId(command))];
     public PerformanceAdviser PerformanceAdviser { get; } = PerformanceAdviser.GetPerformanceAdviser();

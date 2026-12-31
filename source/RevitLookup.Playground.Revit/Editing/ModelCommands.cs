@@ -13,7 +13,6 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using RevitLookup.Contracts.Errors;
-using RevitLookup.Editing;
 using RevitLookup.Playground.Revit.Model.Elements;
 using RevitLookup.Playground.Revit.Sessions;
 
@@ -24,7 +23,7 @@ namespace RevitLookup.Playground.Revit.Editing;
 /// </summary>
 internal static class ModelCommands
 {
-    private static readonly RevitTransactions Transactions = new();
+    private static readonly EmulatedTransactions Transactions = new();
 
     /// <summary>
     ///     Renumbers the doors of one level as an add-in does.

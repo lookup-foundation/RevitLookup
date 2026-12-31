@@ -15,7 +15,7 @@
 namespace Autodesk.Revit.DB;
 
 /// <summary>The identifier of a unit, a symbol, a parameter, or a type of data.</summary>
-public class ForgeTypeId : IEquatable<ForgeTypeId>, IDisposable
+public class ForgeTypeId : IEquatable<ForgeTypeId>
 {
     internal readonly string m_proxy;
 
@@ -31,7 +31,6 @@ public class ForgeTypeId : IEquatable<ForgeTypeId>, IDisposable
     public bool Equals(ForgeTypeId? other) => this == other;
     public override bool Equals(object? obj) => obj is ForgeTypeId other && this == other;
     public override int GetHashCode() => StringComparer.Ordinal.GetHashCode(TypeId);
-    public void Dispose() { }
 }
 
 /// <summary>The types of the data of the parameters.</summary>

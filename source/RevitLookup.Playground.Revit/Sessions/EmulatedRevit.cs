@@ -59,6 +59,13 @@ internal sealed class EmulatedRevit
     public event EventHandler<SampleDocument>? UnitsChanged;
 
     /// <summary>
+    ///     Gets the session of the emulated Revit that runs the current thread, or <see langword="null" /> for a thread outside <see cref="Run{TResult}" />.
+    /// </summary>
+    /// <remarks>The tests start several emulators in one process.</remarks>
+    [field: ThreadStatic]
+    public static SampleSession? CurrentSession { get; private set; }
+
+    /// <summary>
     ///     Gets the application and its documents.
     /// </summary>
     public SampleSession Session { get; }
@@ -201,8 +208,8 @@ internal sealed class EmulatedRevit
     {
         lock (_lock)
         {
-            var previousSession = RevitContext.Session;
-            RevitContext.Session = Session;
+            var previousSession = CurrentSession;
+            CurrentSession = Session;
 
             try
             {
@@ -210,7 +217,7 @@ internal sealed class EmulatedRevit
             }
             finally
             {
-                RevitContext.Session = previousSession;
+                CurrentSession = previousSession;
             }
         }
     }

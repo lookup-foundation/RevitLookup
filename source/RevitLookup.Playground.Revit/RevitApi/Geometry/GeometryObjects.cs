@@ -20,7 +20,7 @@ using RevitLookup.Playground.Revit.Model.Geometry;
 namespace Autodesk.Revit.DB;
 
 /// <summary>A part of the geometry of an element.</summary>
-public abstract class GeometryObject : APIObject
+public abstract class GeometryObject
 {
     internal readonly SampleElement? m_proxy;
 
@@ -60,7 +60,7 @@ public class Solid : GeometryObject
 }
 
 /// <summary>The faces of a body.</summary>
-public class FaceArray(Face[] faces) : APIObject, IEnumerable
+public class FaceArray(Face[] faces) : IEnumerable
 {
     internal readonly Face[] m_proxy = faces;
     public int Size => m_proxy.Length;
@@ -68,7 +68,7 @@ public class FaceArray(Face[] faces) : APIObject, IEnumerable
 }
 
 /// <summary>The edges of a body.</summary>
-public class EdgeArray(Edge[] edges) : APIObject, IEnumerable
+public class EdgeArray(Edge[] edges) : IEnumerable
 {
     internal readonly Edge[] m_proxy = edges;
     public int Size => m_proxy.Length;
@@ -146,7 +146,7 @@ public class Mesh : GeometryObject
 }
 
 /// <summary>A reference to an element or to a part of its geometry.</summary>
-public class Reference : APIObject
+public class Reference
 {
     internal readonly (SampleElement Element, GeometryObject? Geometry, SampleElement? Link, XYZ? Point) m_proxy;
 
@@ -170,7 +170,6 @@ public class Reference : APIObject
     };
 
     public XYZ? GlobalPoint => m_proxy.Point;
-    public Reference CreateLinkReference(RevitLinkInstance revitLinkInstance) => new(m_proxy.Element, m_proxy.Geometry, revitLinkInstance.m_proxy);
 
     public string ConvertToStableRepresentation(Document document) => m_proxy.Geometry switch
     {

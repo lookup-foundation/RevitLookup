@@ -19,25 +19,52 @@ using RevitLookup.Backend.Tests.Scripts;
 using RevitLookup.Playground.Revit;
 using RevitLookup.Playground.Revit.Model.Elements;
 using RevitLookup.Playground.Revit.Scripts;
-using RevitLookup.Scripts;
 
 namespace RevitLookup.Playground.Tests.Revit.Scripts;
 
 [InheritsTests]
-internal sealed class EmulatedTransactionsTests : ScriptTransactionsContract<Document>, IDisposable
+internal sealed class EmulatedScriptTransactionsTests : ScriptTransactionsContract<Document>, IDisposable
 {
     private const string ParameterName = "Mark";
     private const string ParameterValue = "W-1";
 
     private readonly EmulatedAddin _addin = new(EmulatedAddin.RevitVersions[^1], ModelSize.Medium, TimeProvider.System, NullLoggerFactory.Instance);
 
-    protected override IScriptTransactions<Document> Transactions { get; } = new ScriptTransactions();
+    protected override IScriptTransactions<Document> Transactions => new EmulatedScriptTransactions(_addin.Revit);
 
     protected override Document Document => _addin.Revit.Session.ActiveDocument!.Object;
 
     protected override bool IsChanged => Wall.LookupParameter(ParameterName)!.AsString() == ParameterValue;
 
     private Element Wall => _addin.Revit.Session.ActiveDocument!.Walls[0].Object;
+
+    [Test]
+    public async Task Undo_ScriptWithTwoTransactions_RestoresBothValues()
+    {
+        // Arrange
+        var walls = _addin.Revit.Session.ActiveDocument!.Walls.Take(2).ToArray();
+        var marks = string.Join(", ", walls.Select(static wall => wall.Mark));
+
+        // Act
+        var changedMarks = Run(() =>
+        {
+            using var group = Transactions.StartGroup(Document, "Number the walls");
+
+            foreach (var (index, wall) in walls.Index())
+            {
+                EmulatedModel.SetParameter(wall.Id, ParameterName, $"N-{index}");
+            }
+
+            group.Assimilate();
+
+            return string.Join(", ", walls.Select(static wall => wall.Mark));
+        });
+        _addin.Revit.Undo();
+
+        // Assert
+        await Assert.That(changedMarks).IsEqualTo("N-0, N-1");
+        await Assert.That(string.Join(", ", walls.Select(static wall => wall.Mark))).IsEqualTo(marks);
+    }
 
     public void Dispose()
     {

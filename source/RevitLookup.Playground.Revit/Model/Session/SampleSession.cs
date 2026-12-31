@@ -14,8 +14,7 @@
 
 using Autodesk.Revit.Exceptions;
 using Autodesk.Revit.UI;
-using Autodesk.Revit.UI.Selection;
-using RevitLookup.Geometry.Rendering;
+using RevitLookup.Playground.Revit.Geometry.Rendering;
 using RevitLookup.Playground.Revit.Model.Elements;
 using Application = Autodesk.Revit.ApplicationServices.Application;
 
@@ -54,7 +53,7 @@ internal sealed class SampleSession
     /// <summary>
     ///     Occurs when a transaction ends, before Revit accepts its changes.
     /// </summary>
-    public event EventHandler<TransactionFailures>? FailuresProcessing;
+    public event EventHandler<SampleTransaction>? FailuresProcessing;
 
     /// <summary>
     ///     Occurs after a document opens.
@@ -107,14 +106,9 @@ internal sealed class SampleSession
     public EventHandlers Handlers { get; } = new();
 
     /// <summary>
-    ///     Gets or sets the function that waits until a person picks an object. It returns <see langword="null" /> if the person cancels the pick.
-    /// </summary>
-    public Func<ObjectType, Reference?> PickObject { get; set; } = static _ => null;
-
-    /// <summary>
     ///     Gets the shapes that the views contain in addition to the model.
     /// </summary>
-    public List<ShapeServer> Shapes { get; } = [];
+    public List<EmulatedViewShape> Shapes { get; } = [];
 
     /// <summary>
     ///     Gets or sets a value indicating whether the drawing of each shape in the views fails.
@@ -277,10 +271,10 @@ internal sealed class SampleSession
     /// <summary>
     ///     Reports the failures of a transaction to the handlers of the add-ins.
     /// </summary>
-    /// <param name="failures">The failures, whose result the handlers change.</param>
-    public void ProcessFailures(TransactionFailures failures)
+    /// <param name="transaction">The transaction with the failures.</param>
+    public void ProcessFailures(SampleTransaction transaction)
     {
-        FailuresProcessing?.Invoke(this, failures);
+        FailuresProcessing?.Invoke(this, transaction);
     }
 
     /// <summary>

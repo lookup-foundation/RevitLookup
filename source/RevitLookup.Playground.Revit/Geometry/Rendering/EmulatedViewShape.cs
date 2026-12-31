@@ -14,53 +14,36 @@
 
 using RevitLookup.Backend.Geometry;
 using RevitLookup.Backend.Geometry.Shapes;
+using RevitLookup.Playground.Revit.Model.Session;
 
-namespace RevitLookup.Geometry.Rendering;
+namespace RevitLookup.Playground.Revit.Geometry.Rendering;
 
 /// <summary>
 ///     Represents a shape in the views of the emulated Revit, which draw nothing.
 /// </summary>
-internal sealed class ShapeServer : IViewShape
+/// <param name="session">The session with the shapes.</param>
+/// <param name="document">The document with the views.</param>
+/// <param name="drawing">The layers of the shape.</param>
+/// <param name="looks">The color of each layer.</param>
+internal sealed class EmulatedViewShape(SampleSession session, Document document, ShapeDrawing drawing, IReadOnlyList<LayerLook> looks) : IViewShape
 {
-    private ShapeServer(Document document, ShapeDrawing drawing, IReadOnlyList<LayerLook> looks)
-    {
-        Document = document;
-        Drawing = drawing;
-        Looks = looks;
-    }
-
     /// <inheritdoc />
     public event EventHandler<Exception>? Failed;
 
     /// <summary>
     ///     Gets the document with the views.
     /// </summary>
-    public Document Document { get; }
+    public Document Document => document;
 
     /// <summary>
     ///     Gets the layers of the shape.
     /// </summary>
-    public ShapeDrawing Drawing { get; private set; }
+    public ShapeDrawing Drawing { get; private set; } = drawing;
 
     /// <summary>
     ///     Gets the color of each layer.
     /// </summary>
-    public IReadOnlyList<LayerLook> Looks { get; private set; }
-
-    /// <summary>
-    ///     Adds a shape to the views of a document.
-    /// </summary>
-    /// <param name="document">The document.</param>
-    /// <param name="drawing">The layers of the shape.</param>
-    /// <param name="looks">The color of each layer.</param>
-    /// <returns>The shape.</returns>
-    public static ShapeServer Register(Document document, ShapeDrawing drawing, IReadOnlyList<LayerLook> looks)
-    {
-        var server = new ShapeServer(document, drawing, looks);
-        document.m_proxy.Session.Shapes.Add(server);
-
-        return server;
-    }
+    public IReadOnlyList<LayerLook> Looks { get; private set; } = looks;
 
     /// <inheritdoc />
     public void Update(ShapeDrawing drawing, IReadOnlyList<LayerLook> looks)
@@ -81,6 +64,6 @@ internal sealed class ShapeServer : IViewShape
     /// <inheritdoc />
     public void Dispose()
     {
-        Document.m_proxy.Session.Shapes.Remove(this);
+        session.Shapes.Remove(this);
     }
 }

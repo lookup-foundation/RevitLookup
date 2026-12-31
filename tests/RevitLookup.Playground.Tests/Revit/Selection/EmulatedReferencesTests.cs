@@ -24,34 +24,40 @@ using RevitLookup.Playground.Revit.Model.Elements;
 namespace RevitLookup.Playground.Tests.Revit.Selection;
 
 [InheritsTests]
-internal sealed class EmulatedWindowSelectionTests : RevitSelectionContract<Document>, IDisposable
+internal sealed class EmulatedReferencesTests : RevitSelectionContract<Document>, IDisposable
 {
     private readonly EmulatedAddin _addin = new(EmulatedAddin.RevitVersions[^1], ModelSize.Medium, TimeProvider.System, NullLoggerFactory.Instance);
 
-    public EmulatedWindowSelectionTests()
+    public EmulatedReferencesTests()
     {
         Selection = _addin.Services.GetRequiredService<IRevitSelection<Document>>();
-        var wall = (Wall)_addin.Revit.Session.ActiveDocument!.Walls[0].Object;
+        var document = _addin.Revit.Session.ActiveDocument!;
+        var wall = (Wall)document.Walls[0].Object;
         Sources = (CreateSource(wall), CreateSource(wall.WallType!));
+        Geometry = new InspectedSource<Document>(FindFace(wall), wall.Document, "Face");
+        LinkedElement = CreateSource(document.GetLinkedDocument(document.GetElements("RVT Links")[0]).Walls[0].Object);
     }
 
     protected override IRevitSelection<Document> Selection { get; }
     protected override (InspectedSource<Document> Element, InspectedSource<Document> Type) Sources { get; }
+    protected override InspectedSource<Document>? Geometry { get; }
+    protected override InspectedSource<Document>? LinkedElement { get; }
 
     [Test]
-    public async Task FindReferences_LinkedElementWhileOtherDocumentIsActive_ReturnsReferencesInDocumentWithLink()
+    [Arguments(2022, false)]
+    [Arguments(2023, true)]
+    public async Task GetReferences_Face_DependsOnVersion(int revitVersion, bool canSelect)
     {
         // Arrange
-        var document = _addin.Revit.Session.ActiveDocument!;
-        var linkedWall = document.GetLinkedDocument(document.GetElements("RVT Links")[0]).Walls[0];
-        _addin.Revit.OpenDocument(ModelSize.Empty);
+        using var addin = new EmulatedAddin(revitVersion, ModelSize.Medium, TimeProvider.System, NullLoggerFactory.Instance);
+        var selection = addin.Services.GetRequiredService<IRevitSelection<Document>>();
+        var face = FindFace(addin.Revit.Session.ActiveDocument!.Walls[0].Object);
 
         // Act
-        var references = Run(() => Selection.FindReferences(CreateSource((Element)linkedWall.Object)));
+        var references = addin.Revit.Run(() => selection.GetReferences(face));
 
         // Assert
-        await Assert.That(references!.Document).IsEqualTo(document.Object);
-        await Assert.That(references.References).IsNotEmpty();
+        await Assert.That(references is not null).IsEqualTo(canSelect);
     }
 
     public void Dispose()
@@ -62,6 +68,11 @@ internal sealed class EmulatedWindowSelectionTests : RevitSelectionContract<Docu
     protected override TResult Run<TResult>(Func<TResult> call)
     {
         return _addin.Revit.Run(call);
+    }
+
+    private static Face FindFace(Element element)
+    {
+        return element[new Options()]!.OfType<Solid>().First().Faces.Cast<Face>().First();
     }
 
     private static InspectedSource<Document> CreateSource(Element element)

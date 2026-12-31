@@ -23,11 +23,8 @@ public enum DecimalSymbol { Dot, Comma }
 /// <summary>The kind of geometry of a reference.</summary>
 public enum ElementReferenceType
 {
-    REFERENCE_TYPE_NONE, REFERENCE_TYPE_LINEAR, REFERENCE_TYPE_SURFACE, REFERENCE_TYPE_SUBELEMENT
+    REFERENCE_TYPE_NONE, REFERENCE_TYPE_LINEAR, REFERENCE_TYPE_SURFACE
 }
-
-/// <summary>The result of the processing of the failures.</summary>
-public enum FailureProcessingResult { Continue, ProceedWithRollBack }
 
 /// <summary>The severity of a failure.</summary>
 public enum FailureSeverity { None, Warning, Error, DocumentCorruption }

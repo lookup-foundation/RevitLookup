@@ -17,12 +17,11 @@ using RevitLookup.Playground.Revit.Events;
 namespace Autodesk.Revit.DB.Events;
 
 /// <summary>The data of a group of events.</summary>
-public abstract class RevitAPIEventArgs : EventArgs, IDisposable
+public abstract class RevitAPIEventArgs : EventArgs
 {
     internal EventValues m_proxy = EventValues.Empty;
     public bool Cancellable => m_proxy.Get<bool>();
     public bool IsCancelled() => m_proxy.Get<bool>();
-    public void Dispose() { }
 }
 
 /// <summary>The data of a group of events.</summary>
@@ -104,8 +103,6 @@ public class DocumentSavingEventArgs : RevitAPIPreDocEventArgs;
 public class FailuresProcessingEventArgs : RevitAPISingleEventArgs
 {
     public FailuresAccessor GetFailuresAccessor() => m_proxy.Get<FailuresAccessor>()!;
-    public FailureProcessingResult GetProcessingResult() => m_proxy.Get<FailuresAccessor>(nameof(GetFailuresAccessor))?.m_proxy.Result ?? m_proxy.Get<FailureProcessingResult>();
-    public void SetProcessingResult(FailureProcessingResult failureProcessingResult) => GetFailuresAccessor().m_proxy.Result = failureProcessingResult;
 }
 
 /// <summary>The data of the event DocumentChanged.</summary>

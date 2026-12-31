@@ -65,7 +65,6 @@ internal sealed class EmulatedObjects : IRevitObjects<Document>
             Document document => document,
             Element element => element.Document,
             Parameter parameter => parameter.m_proxy.Element?.Document.Object,
-            Subelement subelement => subelement.Document,
             UIDocument uiDocument => uiDocument.Document,
             _ => null
         };

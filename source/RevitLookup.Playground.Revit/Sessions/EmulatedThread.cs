@@ -14,16 +14,15 @@
 
 using RevitLookup.Backend.Threading;
 using RevitLookup.Contracts.Sessions;
-using RevitLookup.Playground.Revit.Sessions;
 
-namespace RevitLookup.Threading;
+namespace RevitLookup.Playground.Revit.Sessions;
 
 /// <summary>
 ///     Starts the requests and the picks in the emulated Revit.
 /// </summary>
 /// <param name="revit">The Revit that processes the requests.</param>
 /// <param name="timeProvider">The clock of the delay.</param>
-internal sealed class RevitThread(EmulatedRevit revit, TimeProvider timeProvider) : IRevitThread
+internal sealed class EmulatedThread(EmulatedRevit revit, TimeProvider timeProvider) : IRevitThread
 {
     private volatile Task? _delay;
 

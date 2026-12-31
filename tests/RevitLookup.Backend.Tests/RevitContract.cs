@@ -12,22 +12,22 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using RevitLookup.Playground.Revit.Model.Session;
-
-namespace RevitLookup.Sessions;
+namespace RevitLookup.Backend.Tests;
 
 /// <summary>
-///     Finds the open documents.
+///     Represents the tests that each implementation of an interface for the calls of the Revit API passes.
 /// </summary>
-/// <param name="session">The state of the emulated Revit.</param>
-internal sealed class RevitSession(SampleSession session)
+/// <remarks>The project with the tests in a real Revit replaces the class.</remarks>
+internal abstract class RevitContract
 {
     /// <summary>
-    ///     Returns the open documents without the links.
+    ///     Calls the interface on the thread of the implementation.
     /// </summary>
-    /// <returns>The documents in the order of their opening.</returns>
-    public IReadOnlyList<Document> GetOpenDocuments()
+    /// <typeparam name="TResult">The type of the result.</typeparam>
+    /// <param name="call">The function with the calls.</param>
+    /// <returns>The result of the function.</returns>
+    protected virtual TResult Run<TResult>(Func<TResult> call)
     {
-        return [.. session.Documents.Select(static document => document.Object)];
+        return call.Invoke();
     }
 }

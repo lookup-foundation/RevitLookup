@@ -17,7 +17,7 @@ using RevitLookup.Playground.Revit.Model.Geometry;
 namespace Autodesk.Revit.DB;
 
 /// <summary>A box in the space of the model.</summary>
-public class BoundingBoxXYZ : APIObject
+public class BoundingBoxXYZ
 {
     internal readonly ElementBox m_proxy;
 

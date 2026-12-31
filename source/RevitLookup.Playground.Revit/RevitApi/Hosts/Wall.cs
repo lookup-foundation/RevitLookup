@@ -74,7 +74,7 @@ public static class WallUtils
 }
 
 /// <summary>The lines and the panels of a curtain wall.</summary>
-public class CurtainGrid : APIObject
+public class CurtainGrid
 {
     internal readonly SampleWall m_proxy;
 

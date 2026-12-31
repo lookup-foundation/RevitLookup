@@ -20,7 +20,7 @@ namespace RevitLookup.Backend.Tests.Inspection.Model;
 ///     Defines the tests that each implementation of <see cref="IRevitElements{TDocument}" /> passes.
 /// </summary>
 /// <typeparam name="TDocument">The type of a document.</typeparam>
-internal abstract class RevitElementsContract<TDocument> where TDocument : class
+internal abstract class RevitElementsContract<TDocument> : RevitContract where TDocument : class
 {
     private const long UnknownElementId = 999_999_999;
 
@@ -128,16 +128,5 @@ internal abstract class RevitElementsContract<TDocument> where TDocument : class
         // Assert
         await Assert.That(id).IsEqualTo(Wall.Id);
         await Assert.That(unknownId).IsNull();
-    }
-
-    /// <summary>
-    ///     Calls the interface on the thread of the implementation.
-    /// </summary>
-    /// <typeparam name="TResult">The type of the result.</typeparam>
-    /// <param name="call">The function with the calls.</param>
-    /// <returns>The result of the function.</returns>
-    protected virtual TResult Run<TResult>(Func<TResult> call)
-    {
-        return call();
     }
 }

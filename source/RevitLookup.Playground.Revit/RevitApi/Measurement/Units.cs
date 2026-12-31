@@ -15,8 +15,7 @@
 namespace Autodesk.Revit.DB;
 
 /// <summary>The units of a project.</summary>
-public class Units : IDisposable
+public class Units
 {
     public DecimalSymbol DecimalSymbol => DecimalSymbol.Dot;
-    public void Dispose() { }
 }

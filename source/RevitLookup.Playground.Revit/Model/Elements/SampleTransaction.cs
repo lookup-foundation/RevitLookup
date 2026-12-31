@@ -56,12 +56,12 @@ internal sealed class SampleTransaction : IDisposable
     public TransactionStatus Status { get; private set; } = TransactionStatus.Uninitialized;
 
     /// <summary>
-    ///     Gets or sets the reaction to the failures.
+    ///     Gets the warnings and the errors that Revit found at the end of the transaction.
     /// </summary>
-    public FailureHandlingOptions FailureOptions { get; set; } = new();
+    public IReadOnlyList<FailureMessage> Failures { get; private set; } = [];
 
     /// <summary>
-    ///     Gets or initializes the method of an add-in that changes the model, or <see langword="null" /> for a person.
+    ///     Gets or sets the method of an add-in that changes the model, or <see langword="null" /> for a person.
     /// </summary>
     public string? CalledFrom { get; set; }
 
@@ -106,20 +106,15 @@ internal sealed class SampleTransaction : IDisposable
     }
 
     /// <summary>
-    ///     Accepts the changes if no failure prevents it.
+    ///     Accepts the changes if the model has no error.
     /// </summary>
     /// <returns>The state of the transaction.</returns>
     public TransactionStatus Commit()
     {
-        var failures = new TransactionFailures(this, [.. FindFailures()]);
-        failures.Result = failures.Messages.Count == 0 ? FailureProcessingResult.Continue : FailureOptions.m_proxy?.PreprocessFailures(new FailuresAccessor(failures)) ?? FailureProcessingResult.Continue;
+        Failures = [.. FindFailures()];
+        _document.Session.ProcessFailures(this);
 
-        if (failures.Result is FailureProcessingResult.Continue)
-        {
-            _document.Session.ProcessFailures(failures);
-        }
-
-        if (failures.Result is FailureProcessingResult.ProceedWithRollBack || failures.Messages.Exists(static failure => failure.GetSeverity() is not FailureSeverity.Warning))
+        if (Failures.Any(static failure => failure.GetSeverity() is not FailureSeverity.Warning))
         {
             return RollBack();
         }

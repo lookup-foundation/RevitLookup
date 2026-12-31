@@ -41,7 +41,7 @@ namespace Autodesk.Revit.DB
     }
 
     /// <summary>The rules that find the problems of a model.</summary>
-    public class PerformanceAdviser : IDisposable
+    public class PerformanceAdviser
     {
         private PerformanceAdviser()
         {
@@ -54,11 +54,10 @@ namespace Autodesk.Revit.DB
         public bool IsRuleEnabled(PerformanceAdviserRuleId id) => SamplePerformanceRules.Get(id.Guid).IsEnabled;
         public IList<FailureMessage> ExecuteAllRules(Document? document) => ExecuteRules(document, [.. GetAllRuleIds().Where(IsRuleEnabled)]);
         public IList<FailureMessage> ExecuteRules(Document? document, IList<PerformanceAdviserRuleId> rules) => [.. rules.SelectMany(ruleId => SamplePerformanceRules.Get(ruleId.Guid).Check(document!.m_proxy))];
-        public void Dispose() { }
     }
 
     /// <summary>The description of an updater.</summary>
-    public class UpdaterInfo : IDisposable
+    public class UpdaterInfo
     {
         internal readonly SampleUpdater m_proxy;
 
@@ -70,14 +69,13 @@ namespace Autodesk.Revit.DB
         public string UpdaterName => m_proxy.Name;
         public string ApplicationName => m_proxy.Application;
         public string AdditionalInformation => m_proxy.Information;
-        public void Dispose() { }
     }
 }
 
 namespace Autodesk.Revit.DB.ExternalService
 {
     /// <summary>A service that the servers of the applications extend.</summary>
-    public class ExternalService : IDisposable
+    public class ExternalService
     {
         internal readonly SampleService m_proxy;
 
@@ -89,6 +87,5 @@ namespace Autodesk.Revit.DB.ExternalService
         public string Name => m_proxy.Name;
         public string Description => m_proxy.Description;
         public int NumberOfServers => m_proxy.ServerCount;
-        public void Dispose() { }
     }
 }

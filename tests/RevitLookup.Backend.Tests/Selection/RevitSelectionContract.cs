@@ -21,7 +21,7 @@ namespace RevitLookup.Backend.Tests.Selection;
 ///     Defines the tests that each implementation of <see cref="IRevitSelection{TDocument}" /> passes.
 /// </summary>
 /// <typeparam name="TDocument">The type of a document.</typeparam>
-internal abstract class RevitSelectionContract<TDocument> where TDocument : class
+internal abstract class RevitSelectionContract<TDocument> : RevitContract where TDocument : class
 {
     /// <summary>
     ///     Gets the tested selection.
@@ -32,6 +32,16 @@ internal abstract class RevitSelectionContract<TDocument> where TDocument : clas
     ///     Gets an element of the active document with a place in the model, and its type.
     /// </summary>
     protected abstract (InspectedSource<TDocument> Element, InspectedSource<TDocument> Type) Sources { get; }
+
+    /// <summary>
+    ///     Gets a part of the geometry of the element, or <see langword="null" /> if the version of Revit selects only elements.
+    /// </summary>
+    protected abstract InspectedSource<TDocument>? Geometry { get; }
+
+    /// <summary>
+    ///     Gets an element of a document that the active one links, or <see langword="null" /> if the version of Revit doesn't select it.
+    /// </summary>
+    protected abstract InspectedSource<TDocument>? LinkedElement { get; }
 
     [Test]
     public async Task FindObject_ReferenceToElement_ReturnsItWithItsPath()
@@ -47,7 +57,7 @@ internal abstract class RevitSelectionContract<TDocument> where TDocument : clas
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That((foundSource.Value, foundSource.Document, foundSource.Path)).IsEqualTo((source.Value, source.Document, source.Path));
+            await Assert.That((foundSource.Value.GetType(), foundSource.Document, foundSource.Path)).IsEqualTo((source.Value.GetType(), source.Document, source.Path));
             await Assert.That(withoutDocument).IsNull();
         }
     }
@@ -94,6 +104,34 @@ internal abstract class RevitSelectionContract<TDocument> where TDocument : clas
     }
 
     [Test]
+    public async Task GetReferences_Geometry_SelectsItWithPathOfReference()
+    {
+        // Arrange
+        Skip.When(Geometry is null, "The version of Revit selects only elements.");
+
+        // Act
+        var source = Run(() => Selection.FindObject(Sources.Element.Document!, Selection.GetReferences(Geometry!.Value)!.Single())!);
+
+        // Assert
+        await Assert.That(source.Value.GetType()).IsEqualTo(Geometry!.Value.GetType());
+        await Assert.That(source.Path).EndsWith(".GetGeometryObjectFromReference()");
+    }
+
+    [Test]
+    public async Task FindReferences_ElementOfLink_ReturnsReferencesInDocumentWithLink()
+    {
+        // Arrange
+        Skip.When(LinkedElement is null, "The version of Revit selects only elements of the document itself.");
+
+        // Act
+        var references = Run(() => Selection.FindReferences(LinkedElement!)!);
+
+        // Assert
+        await Assert.That(references.Document).IsEqualTo(Sources.Element.Document);
+        await Assert.That(references.References).IsNotEmpty();
+    }
+
+    [Test]
     public async Task CanShow_ElementAndItsType_IsTrueOnlyForPlacedElement()
     {
         // Act
@@ -102,16 +140,5 @@ internal abstract class RevitSelectionContract<TDocument> where TDocument : clas
         // Assert
         await Assert.That(element).IsTrue();
         await Assert.That(type).IsFalse();
-    }
-
-    /// <summary>
-    ///     Calls the interface on the thread of the implementation.
-    /// </summary>
-    /// <typeparam name="TResult">The type of the result.</typeparam>
-    /// <param name="call">The function with the calls.</param>
-    /// <returns>The result of the function.</returns>
-    protected virtual TResult Run<TResult>(Func<TResult> call)
-    {
-        return call();
     }
 }

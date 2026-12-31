@@ -57,7 +57,7 @@ public class Arc : Curve
 }
 
 /// <summary>The curves of a boundary.</summary>
-public class CurveLoop : IEnumerable<Curve>, IDisposable
+public class CurveLoop : IEnumerable<Curve>
 {
     internal readonly IReadOnlyList<SpaceCurve> m_proxy;
 
@@ -70,11 +70,10 @@ public class CurveLoop : IEnumerable<Curve>, IDisposable
     public bool IsOpen() => false;
     public IEnumerator<Curve> GetEnumerator() => m_proxy.Select(static curve => Curve.Create(curve, element: null)).GetEnumerator();
     IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
-    public void Dispose() { }
 }
 
 /// <summary>The place of an element in the model.</summary>
-public class Location : APIObject
+public class Location
 {
     internal readonly SampleElement m_proxy;
 

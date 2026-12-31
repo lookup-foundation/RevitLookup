@@ -80,7 +80,7 @@ internal sealed class FakeRevitSelection : IRevitSelection<SampleDocument>
     {
         return source.Value switch
         {
-            SampleElement element => new SelectedReferences<SampleDocument>(element.Document, [element.Id]),
+            SampleElement element => new SelectedReferences<SampleDocument>(element.Document.Host ?? element.Document, [element.Id]),
             SampleLayer layer => new SelectedReferences<SampleDocument>(source.Document!, [layer]),
             _ => null
         };

@@ -21,9 +21,9 @@ using RevitLookup.Backend.Inspection.Members;
 using RevitLookup.Backend.Inspection.Objects;
 using RevitLookup.Backend.Inspection.Paths;
 using RevitLookup.Contracts.Errors;
-using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Contracts.Inspection.Values;
+using UnitSystem = RevitLookup.Contracts.Inspection.UnitSystem;
 
 namespace RevitLookup.Backend.Tests.Inspection.Model;
 
@@ -31,7 +31,7 @@ namespace RevitLookup.Backend.Tests.Inspection.Model;
 ///     Defines the tests that the implementations of the documents, the objects, the parameters, the arguments, and the transactions of one Revit pass.
 /// </summary>
 /// <typeparam name="TDocument">The type of a document.</typeparam>
-internal abstract class RevitModelContract<TDocument> where TDocument : class
+internal abstract class RevitModelContract<TDocument> : RevitContract where TDocument : class
 {
     private const string UnknownDocumentId = "d:999";
     private const long UnknownElementId = 999_999_999;
@@ -184,7 +184,7 @@ internal abstract class RevitModelContract<TDocument> where TDocument : class
         var (first, again, second) = Run(() => (GetIdentity(Element), GetIdentity(Element), GetIdentity(Elements.FindElement(Document, ElementIds.Second)!)));
 
         // Assert
-        await Assert.That(first).IsNotNull();
+        await Assert.That(first).IsNotEmpty();
         await Assert.That(again).IsEqualTo(first);
         await Assert.That(second).IsNotEqualTo(first);
     }
@@ -285,24 +285,13 @@ internal abstract class RevitModelContract<TDocument> where TDocument : class
     }
 
     /// <summary>
-    ///     Calls the implementations as Revit does.
-    /// </summary>
-    /// <typeparam name="TResult">The type of the result.</typeparam>
-    /// <param name="call">The call.</param>
-    /// <returns>The result of the call.</returns>
-    protected virtual TResult Run<TResult>(Func<TResult> call)
-    {
-        return call.Invoke();
-    }
-
-    /// <summary>
     ///     Closes the document.
     /// </summary>
     protected abstract void Close();
 
-    private string? GetIdentity(object value)
+    private string GetIdentity(object value)
     {
-        return Paths.GetIdentity(value, Objects.GetDocument(value));
+        return Paths.GetIdentity(value, Objects.GetDocument(value))!;
     }
 
     private string ReadMark()

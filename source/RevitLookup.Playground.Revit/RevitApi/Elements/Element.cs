@@ -47,13 +47,10 @@ public class Element : IDisposable
     public ElementId GetTypeId() => m_proxy.ElementType.ObjectId;
     public Parameter? LookupParameter(string name) => m_proxy.Parameters.FirstOrDefault(parameter => parameter.Name == name)?.Object;
     public IList<Parameter> GetOrderedParameters() => [.. m_proxy.Parameters.Where(static parameter => parameter.IsVisible).Select(static parameter => parameter.Object)];
-    public IList<ElementId> GetDependentElements(ElementFilter? filter) => m_proxy.GetDependents().Prepend(m_proxy).Select(static element => element.ObjectId).ToList();
     public ICollection<ElementId> GetMaterialIds(bool returnPaintMaterials) => returnPaintMaterials ? [] : [.. m_proxy.GetMaterials().Select(static material => material.ObjectId)];
     public double GetMaterialArea(ElementId materialId, bool usePaintMaterial) => SampleGeometry.ToSquareFeet(m_proxy.CreateRandom($"GetMaterialArea/{materialId}").Double(0.5, 40));
     public GeometryObject? GetGeometryObjectFromReference(Reference reference) => reference.m_proxy.Geometry;
     public ExternalFileReference GetExternalFileReference() => throw new InvalidOperationException("This Element does not represent an external file.");
-    public IList<Subelement> GetSubelements() => [];
-    public bool DeleteSubelements(IList<Subelement> subelems) => throw new InvalidOperationException("The element has no subelements.");
     [SpecialName] public BoundingBoxXYZ? get_BoundingBox(View? view) => m_proxy.Geometry is { } geometry ? new BoundingBoxXYZ(geometry.Box) : null;
     [SpecialName] public Parameter? get_Parameter(BuiltInParameter parameterId) => m_proxy.Parameters.FirstOrDefault(parameter => parameter.Identifier == parameterId)?.Object;
     public void Dispose() { }

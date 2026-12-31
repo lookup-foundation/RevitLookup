@@ -18,7 +18,7 @@ using InvalidOperationException = Autodesk.Revit.Exceptions.InvalidOperationExce
 namespace Autodesk.Revit.DB;
 
 /// <summary>An open project.</summary>
-public partial class Document : IDisposable
+public partial class Document
 {
     internal readonly SampleDocument m_proxy;
 
@@ -36,11 +36,8 @@ public partial class Document : IDisposable
     public bool IsValidObject => m_proxy.IsValid;
     public Element GetElement(ElementId? id) => id is null ? null! : m_proxy.FindElement(id.Value)?.Object!;
     public Element? GetElement(string uniqueId) => m_proxy.FindElement(uniqueId)?.Object;
-    public Element GetElement(Reference reference) => GetElement(reference.ElementId);
-    public Subelement? GetSubelement(Reference reference) => GetElement(reference) is { } element ? new Subelement(element) : null;
     public Units GetUnits() => new();
     public ICollection<ElementId> Delete(ElementId elementId) => Delete([elementId]);
     public ICollection<ElementId> Delete(ICollection<ElementId> elementIds) => [.. m_proxy.Delete([.. elementIds.Select(id => m_proxy.FindElement(id.Value) ?? throw new Exceptions.ArgumentException("The element does not exist in the document."))]).Select(static element => element.ObjectId)];
     public bool Close(bool saveModified) => throw new InvalidOperationException("Close is not allowed when API is active.");
-    public void Dispose() { }
 }

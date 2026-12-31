@@ -9,13 +9,13 @@ The window and the command line are separate processes that exchange data with t
 * Only `RevitLookup` and `RevitLookup.Descriptors` reference `RevitAPI.dll`. Only `RevitLookup` references `RevitAPIUI.dll`.
 * No project references WPF. The exception is `RevitLookup`, for the images of the ribbon and the descriptors of its types.
 * `RevitLookup` references `RevitLookup.Backend`, `RevitLookup.Descriptors`, and `RevitLookup.Contracts`. `RevitLookup.Backend`, `RevitLookup.Desktop`, `RevitLookup.Cli`, `RevitLookup.Playground`, and `RevitLookup.Playground.GitHub` reference only `RevitLookup.Contracts`. `RevitLookup.Playground.Revit` also references `RevitLookup.Backend` and `RevitLookup.Playground.GitHub`. `RevitLookup.Playground.Gallery` references `RevitLookup.Desktop` and `RevitLookup.Playground.Revit` with its references. The descriptors, the contracts, and `RevitLookup.Launcher` reference no project of the solution.
-* Write the logic behind the contracts in `RevitLookup.Backend`. A call of the Revit API is a method of an interface in this library, and `RevitLookup` implements the interface.
+* Write the logic behind the contracts in `RevitLookup.Backend`. A call of the Revit API is a method of an interface in this library. `RevitLookup` and `RevitLookup.Playground.Revit` implement the interface and contain no order, limit, state, or text of a result.
 * Every object of the Revit API remains in the Revit process. The other processes receive names, texts, numbers, and the identifiers of open objects.
 * Call the Revit API only on the Revit thread, through the single queue of the add-in.
 * Never open a transaction to read a member.
 * Never store a type or an object of a script after its run. A reference prevents the unload of the script.
 * Implement every contract between two processes in the add-in and in the emulator. Run the same tests against both.
-* The emulator compiles the files of `RevitLookup` and `RevitLookup.Descriptors` that read its sample classes: if a changed file doesn't compile, change the sample class and never exclude the file.
+* The emulator has its own implementation of the interfaces of `RevitLookup.Backend`. Never compile, link, or copy a file of `RevitLookup`, `RevitLookup.Descriptors`, or `RevitLookup.Desktop` in it.
 * The emulator and the product send their requests to GitHub with the same class. Only the address differs, and a release ignores the variable with the address.
 * Develop the window against `RevitLookup.Playground.Revit`. Never replace a service inside `RevitLookup.Desktop` for development or for a test.
 * Each value of the emulated model comes from `SampleRandom`. The exceptions are facts of the project, for example its levels.

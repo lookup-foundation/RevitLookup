@@ -28,7 +28,6 @@ internal static class ElementDescriptors
     public static DescriptorMap Default { get; } = new DescriptorMapBuilder()
         .Add<Element>(static element => Describe(element, members =>
         {
-            members.Member(nameof(Element.GetDependentElements)).Resolve(() => element.GetDependentElements(null));
             members.Member(nameof(Element.GetMaterialArea)).Resolve(() => SampleVariants.Create([.. element.GetMaterialIds(returnPaintMaterials: false)], materialId => element.Document.GetElement(materialId).Name, materialId => element.GetMaterialArea(materialId, usePaintMaterial: false)));
             members.Member("Geometry").Resolve(() => Variants.Values<GeometryElement>(2)
                 .Add(() => element[new Options()], "Active view")

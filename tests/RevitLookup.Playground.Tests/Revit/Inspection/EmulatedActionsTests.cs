@@ -12,24 +12,29 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using Autodesk.Revit.DB;
+using RevitLookup.Playground.Revit.Inspection;
+using RevitLookup.Playground.Revit.Model.Elements;
+using RevitLookup.Playground.Revit.Model.Session;
+
 namespace RevitLookup.Playground.Tests.Revit.Inspection;
 
-internal sealed class EmulatedInspectionTests
+internal sealed class EmulatedActionsTests
 {
-    private const string Wall = "875211";
-
     [Test]
-    [Arguments(2022, false)]
-    [Arguments(2023, true)]
-    public async Task Describe_RevitVersion_ContainsOnlyItsActions(int revitVersion, bool canSelectGeometry, CancellationToken cancellationToken)
+    public async Task Run_PerformanceAdviser_ReturnsMessagesOfDocument()
     {
         // Arrange
-        using var connection = await EmulatedConnection.OpenAsync(cancellationToken, revitVersion);
+        var session = new SampleSession(2027);
+        var document = session.OpenDocument(ModelSize.Medium).Object;
+        var actions = new EmulatedActions(session);
+        var adviser = PerformanceAdviser.GetPerformanceAdviser();
 
         // Act
-        var face = await connection.OpenAsync($"{Wall}.Geometry[0][0].Faces[0]", cancellationToken);
+        var messages = actions.Run(adviser, document);
 
         // Assert
-        await Assert.That(face.Actions.Any(static action => action.Id == "select")).IsEqualTo(canSelectGeometry);
+        await Assert.That(messages.OfType<FailureMessage>()).IsNotEmpty();
+        await Assert.That(actions.CanRun(adviser, document: null)).IsFalse();
     }
 }

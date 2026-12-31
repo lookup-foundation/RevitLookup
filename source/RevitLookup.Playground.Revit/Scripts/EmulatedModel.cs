@@ -13,7 +13,8 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using System.Globalization;
-using RevitLookup.Inspection.Objects;
+using RevitLookup.Playground.Revit.Model.Elements;
+using RevitLookup.Playground.Revit.Sessions;
 
 namespace RevitLookup.Playground.Revit.Scripts;
 
@@ -25,7 +26,7 @@ public static class EmulatedModel
 {
     private const string TransactionName = "Edit parameters";
 
-    private static Document? ActiveDocument => RevitContext.Session is null ? throw new InvalidOperationException("Only the thread of a script reads the emulated model.") : RevitContext.ActiveDocument;
+    private static SampleDocument? ActiveDocument => EmulatedRevit.CurrentSession is { } session ? session.ActiveDocument : throw new InvalidOperationException("Only the thread of a script reads the emulated model.");
 
     /// <summary>
     ///     Gets an element of the active document.
@@ -47,7 +48,7 @@ public static class EmulatedModel
     /// <exception cref="InvalidOperationException">Another thread than the one of the script calls the method.</exception>
     public static IReadOnlyList<object> GetElements(string category)
     {
-        return ActiveDocument is { } document ? [.. document.m_proxy.GetElements(category).Select(static element => element.Object)] : [];
+        return ActiveDocument is { } document ? [.. document.GetElements(category).Select(static element => element.Object)] : [];
     }
 
     /// <summary>
@@ -77,6 +78,6 @@ public static class EmulatedModel
 
     private static Element FindElement(long elementId)
     {
-        return ActiveDocument?.GetElement(elementId.ToElementId()) ?? throw new ArgumentException($"The document has no element '{elementId.ToString(CultureInfo.InvariantCulture)}'.");
+        return ActiveDocument?.FindElement(elementId)?.Object ?? throw new ArgumentException($"The document has no element '{elementId.ToString(CultureInfo.InvariantCulture)}'.");
     }
 }

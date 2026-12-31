@@ -21,7 +21,7 @@ using InvalidOperationException = Autodesk.Revit.Exceptions.InvalidOperationExce
 namespace Autodesk.Revit.DB;
 
 /// <summary>A parameter of an element.</summary>
-public class Parameter : APIObject
+public class Parameter
 {
     internal readonly SampleParameter m_proxy;
 
@@ -90,7 +90,7 @@ public class InternalDefinition : Definition
 }
 
 /// <summary>The parameters of an element.</summary>
-public class ParameterSet : APIObject, IEnumerable
+public class ParameterSet : IEnumerable
 {
     internal readonly IReadOnlyList<SampleParameter> m_proxy;
 

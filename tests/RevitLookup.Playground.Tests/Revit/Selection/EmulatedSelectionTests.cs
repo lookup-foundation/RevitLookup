@@ -15,39 +15,16 @@
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Selection;
 using RevitLookup.Contracts.Sessions;
-using RevitLookup.Contracts.Tools;
 
 namespace RevitLookup.Playground.Tests.Revit.Selection;
 
 internal sealed class EmulatedSelectionTests
 {
-    private const string Wall = "875211";
-
-    [Test]
-    [Arguments("select")]
-    [Arguments("show")]
-    public async Task RunAction_Face_SelectsIt(string actionId, CancellationToken cancellationToken)
-    {
-        // Arrange
-        using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
-        var face = await connection.OpenAsync($"{Wall}.Geometry[0][0].Faces[0]", cancellationToken);
-        var changedState = new TaskCompletionSource<SelectionState>(TaskCreationOptions.RunContinuationsAsynchronously);
-        connection.Client.Selection.Changed += (_, state) => changedState.TrySetResult(state);
-
-        // Act
-        await connection.Client.Tools.RunActionAsync(new RunActionRequest { ObjectId = face.ObjectId, ActionId = actionId }, cancellationToken);
-        var state = await changedState.Task.WaitAsync(cancellationToken);
-        var selection = await connection.Client.Inspection.DescribeAsync(new DescribeObjectsRequest { ObjectIds = state.ObjectIds }, cancellationToken);
-
-        // Assert
-        await Assert.That(selection.Objects.Single().Path).IsEqualTo($"{Wall}.GetGeometryObjectFromReference()");
-    }
-
     [Test]
     [Arguments(PickKind.Face, "Autodesk.Revit.DB.PlanarFace")]
     [Arguments(PickKind.Edge, "Autodesk.Revit.DB.Edge")]
     [Arguments(PickKind.Point, "Autodesk.Revit.DB.XYZ")]
-    [Arguments(PickKind.SubElement, "Autodesk.Revit.DB.Subelement")]
+    [Arguments(PickKind.SubElement, "Autodesk.Revit.DB.FamilyInstance")]
     [Arguments(PickKind.LinkedElement, "Autodesk.Revit.DB.Wall")]
     public async Task Pick_DeveloperPicks_ReturnsObjectOfKind(PickKind pickKind, string expectedType, CancellationToken cancellationToken)
     {

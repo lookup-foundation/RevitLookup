@@ -12,40 +12,26 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using RevitLookup.Backend.Scripts;
+using RevitLookup.Playground.Revit.Model.Elements;
 using RevitLookup.Playground.Revit.Model.Session;
 
-namespace RevitLookup.Playground.Revit.Model.Elements;
+namespace RevitLookup.Playground.Revit.Scripts;
 
 /// <summary>
-///     Represents the transactions of a document that a person undoes together.
+///     Represents the transactions of a script in one document that a person undoes together.
 /// </summary>
 /// <param name="document">The document.</param>
 /// <param name="name">The name that the undo list shows.</param>
-internal sealed class SampleTransactionGroup(SampleDocument document, string name) : IDisposable
+internal sealed class EmulatedTransactionGroup(SampleDocument document, string name) : ITransactionGroup
 {
-    private int _startIndex;
-
     /// <summary>
-    ///     Gets the state of the group.
+    ///     The number of the transactions that <see cref="RollBack" /> doesn't undo.
     /// </summary>
-    public TransactionStatus Status { get; private set; } = TransactionStatus.Uninitialized;
+    private int _savedCount = document.Transactions.Count;
 
-    /// <summary>
-    ///     Starts the group.
-    /// </summary>
-    /// <returns>The state of the group.</returns>
-    public TransactionStatus Start()
-    {
-        _startIndex = document.Transactions.Count;
-
-        return Status = TransactionStatus.Started;
-    }
-
-    /// <summary>
-    ///     Replaces the transactions of the group with one entry of the undo list.
-    /// </summary>
-    /// <returns>The state of the group.</returns>
-    public TransactionStatus Assimilate()
+    /// <inheritdoc />
+    public void Assimilate()
     {
         var transactions = FindTransactions();
         document.Transactions.RemoveAll(transactions.Contains);
@@ -57,35 +43,27 @@ internal sealed class SampleTransactionGroup(SampleDocument document, string nam
             DeletedElements = [.. transactions.SelectMany(static transaction => transaction.DeletedElements)],
             Undo = () => transactions.ForEach(static transaction => transaction.Undo!.Invoke())
         });
-
-        return Status = TransactionStatus.Committed;
+        _savedCount = document.Transactions.Count;
     }
 
-    /// <summary>
-    ///     Undoes the transactions of the group.
-    /// </summary>
-    /// <returns>The state of the group.</returns>
-    public TransactionStatus RollBack()
+    /// <inheritdoc />
+    public void RollBack()
     {
         FindTransactions().ForEach(document.Session.Undo);
-
-        return Status = TransactionStatus.RolledBack;
     }
 
     /// <inheritdoc />
     public void Dispose()
     {
-        if (Status is TransactionStatus.Started)
-        {
-            RollBack();
-        }
+        document.OpenTransaction?.RollBack();
+        RollBack();
     }
 
     /// <summary>
-    ///     Selects the transactions after the start, from the last one to the first one.
+    ///     Selects the transactions of the script, from the last one to the first one.
     /// </summary>
     private List<ModelTransaction> FindTransactions()
     {
-        return [.. document.Transactions.Skip(_startIndex).Reverse()];
+        return [.. document.Transactions.Skip(_savedCount).Reverse()];
     }
 }

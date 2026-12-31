@@ -26,69 +26,23 @@ public class Transaction : IDisposable
         m_proxy = new SampleTransaction(document.m_proxy, name);
     }
 
-    public FailureHandlingOptions GetFailureHandlingOptions() => m_proxy.FailureOptions;
-    public void SetFailureHandlingOptions(FailureHandlingOptions options) => m_proxy.FailureOptions = options;
     public TransactionStatus Start() => m_proxy.Start();
     public TransactionStatus Commit() => m_proxy.Commit();
     public TransactionStatus RollBack() => m_proxy.RollBack();
     public void Dispose() => m_proxy.Dispose();
 }
 
-/// <summary>The transactions of a document that a person undoes together.</summary>
-public class TransactionGroup : IDisposable
-{
-    internal readonly SampleTransactionGroup m_proxy;
-
-    public TransactionGroup(Document document, string transGroupName)
-    {
-        m_proxy = new SampleTransactionGroup(document.m_proxy, transGroupName);
-    }
-
-    public bool IsFailureHandlingForcedModal { get => true; set { } }
-    public TransactionStatus Start() => m_proxy.Start();
-    public TransactionStatus Assimilate() => m_proxy.Assimilate();
-    public TransactionStatus RollBack() => m_proxy.RollBack();
-    public void Dispose() => m_proxy.Dispose();
-}
-
-/// <summary>The reaction of a transaction to a failure.</summary>
-public class FailureHandlingOptions
-{
-    internal IFailuresPreprocessor? m_proxy;
-
-    internal FailureHandlingOptions()
-    {
-    }
-
-    public FailureHandlingOptions SetClearAfterRollback(bool bFlag) => this;
-
-    public FailureHandlingOptions SetFailuresPreprocessor(IFailuresPreprocessor preprocessor)
-    {
-        m_proxy = preprocessor;
-        return this;
-    }
-}
-
-/// <summary>Reads the failures of a transaction before Revit shows them.</summary>
-public interface IFailuresPreprocessor
-{
-    FailureProcessingResult PreprocessFailures(FailuresAccessor failuresAccessor);
-}
-
 /// <summary>The failures of a transaction.</summary>
 public class FailuresAccessor
 {
-    internal readonly TransactionFailures m_proxy;
+    internal readonly SampleTransaction m_proxy;
 
-    internal FailuresAccessor(TransactionFailures failures)
+    internal FailuresAccessor(SampleTransaction transaction)
     {
-        m_proxy = failures;
+        m_proxy = transaction;
     }
 
-    public IList<FailureMessageAccessor> GetFailureMessages() => [.. m_proxy.Messages.Select(static failure => new FailureMessageAccessor(failure))];
-    public void DeleteAllWarnings() => m_proxy.Messages.RemoveAll(static failure => failure.GetSeverity() is FailureSeverity.Warning);
-    public FailureHandlingOptions GetFailureHandlingOptions() => m_proxy.Transaction.FailureOptions;
-    public void SetFailureHandlingOptions(FailureHandlingOptions options) => m_proxy.Transaction.FailureOptions = options;
+    public IList<FailureMessageAccessor> GetFailureMessages() => [.. m_proxy.Failures.Select(static failure => new FailureMessageAccessor(failure))];
 }
 
 /// <summary>A failure of a transaction.</summary>
@@ -106,7 +60,7 @@ public class FailureMessageAccessor
 }
 
 /// <summary>A warning or an error of a document.</summary>
-public class FailureMessage : IDisposable
+public class FailureMessage
 {
     internal readonly (string Text, FailureSeverity Severity, SampleElement[] Elements) m_proxy;
 
@@ -118,5 +72,4 @@ public class FailureMessage : IDisposable
     public string GetDescriptionText() => m_proxy.Text;
     public FailureSeverity GetSeverity() => m_proxy.Severity;
     public ICollection<ElementId> GetFailingElements() => [.. m_proxy.Elements.Select(static element => element.ObjectId)];
-    public void Dispose() { }
 }

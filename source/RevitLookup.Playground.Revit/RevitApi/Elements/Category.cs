@@ -17,7 +17,7 @@ using RevitLookup.Playground.Revit.Model.Elements;
 namespace Autodesk.Revit.DB;
 
 /// <summary>A category of the elements of a document.</summary>
-public class Category : APIObject
+public class Category
 {
     internal readonly (SampleDocument Document, SampleCategory Category) m_proxy;
 
