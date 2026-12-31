@@ -61,6 +61,20 @@ internal sealed class DesktopProgramTests
     }
 
     [Test]
+    public async Task Connect_PipeClosedDuringHandshake_ExitsWithoutError(CancellationToken cancellationToken)
+    {
+        // Act
+        var exitCode = await RunAsync(new FakeSession(), static server =>
+        {
+            server.Dispose();
+            return Task.CompletedTask;
+        }, cancellationToken);
+
+        // Assert
+        await Assert.That(exitCode).IsEqualTo(0);
+    }
+
+    [Test]
     public async Task Connect_DifferentMajorVersion_ExitsWithErrorAndWritesLog(CancellationToken cancellationToken)
     {
         // Arrange

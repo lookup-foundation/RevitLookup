@@ -889,10 +889,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     /// <summary>
     ///     Opens the objects that a command of Revit requested, or finds the other section that contains them.
     /// </summary>
-    /// <remarks>
-    ///     The section reads the objects before Revit describes the first of them.
-    ///     If another section contains this object, the section returns to its open path.
-    /// </remarks>
+    /// <remarks>The previous objects remain open until Revit describes the first of the requested ones, whose path states the section.</remarks>
     [RelayCommand(AllowConcurrentExecutions = true)]
     private async Task OpenRequestedAsync(IReadOnlyList<string> objectIds)
     {
@@ -900,38 +897,27 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
 
         await ChangeObjectsAsync(token => FindRowsAsync(async () =>
         {
-            var previousPath = _openPath;
-            var retainedIds = _openObjects.Retain(ObjectIds);
             var section = _section;
+            IReadOnlyList<InspectedObject> objects = [];
 
             try
             {
                 IsFindingObjects = true;
-                SetPath([objectIds]);
+                objects = await ReadObjectsAsync([objectIds[0]], token);
 
-                if (await ReadObjectsAsync([objectIds[0]], token) is [var firstObject])
+                if (objects is [var firstObject])
                 {
                     section = await _reader.FindSectionAsync(firstObject, token);
-                    token.ThrowIfCancellationRequested();
-
-                    if (section != _section)
-                    {
-                        SetPath(previousPath);
-                    }
-                    else if (objectIds.Count == 1)
-                    {
-                        SelectedObjects = [firstObject];
-                    }
                 }
+
+                token.ThrowIfCancellationRequested();
             }
             finally
             {
                 if (!token.IsCancellationRequested)
                 {
-                    SectionFound?.Invoke(this, new SectionContent(section) { ObjectIds = objectIds });
+                    OpenInSection(section, objectIds, objects);
                 }
-
-                _openObjects.Release(retainedIds);
             }
 
             IsFindingObjects = false;
@@ -939,6 +925,21 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
         }));
 
         _openObjects.Release(objectIds);
+    }
+
+    private void OpenInSection(Section section, IReadOnlyList<string> objectIds, IReadOnlyList<InspectedObject> objects)
+    {
+        if (section == _section)
+        {
+            SetPath([objectIds]);
+
+            if (objects.Count == objectIds.Count)
+            {
+                SelectedObjects = objects;
+            }
+        }
+
+        SectionFound?.Invoke(this, new SectionContent(section) { ObjectIds = objectIds });
     }
 
     /// <summary>

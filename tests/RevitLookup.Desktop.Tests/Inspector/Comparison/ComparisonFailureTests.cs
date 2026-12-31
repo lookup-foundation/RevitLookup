@@ -206,7 +206,7 @@ internal sealed class ComparisonFailureTests
         var window = await desktop.RequestWindowAsync(cancellationToken);
         window.Inspector.Comparison.Layout = layout;
         desktop.AfterNextObjects(() => desktop.Addin.Revit.IsDialogOpen = true);
-        await desktop.RequestWindowAsync(cancellationToken, [.. desktop.Walls.Take(ObjectCount)]);
+        desktop.Addin.Selection.Select([.. desktop.Walls.Take(ObjectCount)]);
         await desktop.ReportWaitAsync(cancellationToken);
         await window.WaitAsync(() => window.Inspector is { IsWaiting: true, CurrentStep: ComparisonStep }, cancellationToken);
 

@@ -668,10 +668,11 @@ internal sealed class InspectorViewTests
         // Arrange
         var timeProvider = new FakeTimeProvider();
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: timeProvider);
+        var window = await desktop.RequestWindowAsync(cancellationToken);
         desktop.AfterNextObjects(() => desktop.Addin.Revit.IsDialogOpen = true);
 
         // Act
-        var window = await desktop.RequestWindowAsync(cancellationToken, GetWalls(desktop)[0]);
+        desktop.Addin.Selection.Select([GetWalls(desktop)[0]]);
         await desktop.ReportWaitAsync(cancellationToken);
         await window.WaitAsync(() => window.Members.Count > 0 && window.Inspector.IsWaiting, cancellationToken);
         timeProvider.Advance(TimeSpan.FromSeconds(30));

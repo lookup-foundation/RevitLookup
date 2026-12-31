@@ -188,7 +188,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     ///     Gets the path from the first object to the visible one.
     /// </summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(CurrentStep), nameof(HasPath), nameof(HasMembers), nameof(HasKinds), nameof(HasLayouts), nameof(ListStep), nameof(TableStep), nameof(ChartsStep), nameof(CanHideCommonValues), nameof(IsFilterChanged))]
+    [NotifyPropertyChangedFor(nameof(CurrentStep), nameof(HasNoObject), nameof(HasPath), nameof(HasMembers), nameof(HasKinds), nameof(HasLayouts), nameof(ListStep), nameof(TableStep), nameof(ChartsStep), nameof(CanHideCommonValues), nameof(IsFilterChanged))]
     public partial IReadOnlyList<InspectorStep> Path { get; private set; } = [];
 
     /// <summary>
@@ -303,6 +303,11 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     public bool IsFilterChanged => Options.IsOrderChanged
                                    || HasKinds && (Options.HasChangedMembers || !HasLayouts && Options.HasMethodsWithParameters)
                                    || CurrentStep is ComparisonStep && Comparison.IsChanged;
+
+    /// <summary>
+    ///     Gets a value indicating whether no object is open and the section requests none.
+    /// </summary>
+    public bool HasNoObject => CurrentStep is null && _pause is null;
 
     /// <summary>
     ///     Gets a value indicating whether <see cref="Cancel" /> stops a reading.
@@ -516,6 +521,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     public void Pause()
     {
         _pause ??= new TaskCompletionSource();
+        OnPropertyChanged(nameof(HasNoObject));
 
         if (CurrentStep is { State: StepState.Open } step)
         {
@@ -530,6 +536,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     {
         var pause = _pause;
         _pause = null;
+        OnPropertyChanged(nameof(HasNoObject));
 
         if (CurrentStep is { State: StepState.Paused } step)
         {
