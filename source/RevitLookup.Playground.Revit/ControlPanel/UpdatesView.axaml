@@ -110,7 +110,7 @@
                     </Grid>
                 </ui:SettingsGroup>
 
-                <ui:SettingsGroup Header="GitHub" Description="Sample releases on this computer. Nothing is published.">
+                <ui:SettingsGroup Header="GitHub" Description="Sample releases on this computer">
                     <ui:SettingsCard
                         Classes.on="{Binding HasDelay}"
                         Header="Response delay"
@@ -145,7 +145,7 @@
                     </ui:SettingsCard>
                 </ui:SettingsGroup>
 
-                <ui:SettingsGroup Header="Installation" Description="Simulated on this computer. Nothing is installed.">
+                <ui:SettingsGroup Header="Installation" Description="Simulated on this computer">
                     <ui:SettingsCard Header="Installation type" Description="An update for all users requires administrator rights">
                         <ui:SettingsCard.HeaderIcon>
                             <ui:SymbolIcon Symbol="People" />
