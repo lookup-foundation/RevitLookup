@@ -132,7 +132,8 @@ internal sealed class ModelWalk : IDisposable
     public void Dispose()
     {
         _scope.Dispose();
-        _host.Dispose();
+        // StreamJsonRpc ends the pending requests during its disposal only on a thread without a synchronization context
+        Task.Run(_host.Dispose).GetAwaiter().GetResult();
         _addin.Dispose();
 
         if (Directory.Exists(_foldersPath))

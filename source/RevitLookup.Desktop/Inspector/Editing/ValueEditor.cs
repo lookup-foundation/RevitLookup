@@ -26,7 +26,7 @@ namespace RevitLookup.Desktop.Inspector.Editing;
 /// <remarks>Revit validates the text in the transaction of the change. If Revit rejects it, the field shows the reason, and the model has the previous value.</remarks>
 internal sealed partial class ValueEditor(Func<string, CancellationToken, Task> write) : TextInput
 {
-    private readonly CancellationTokenSource _writing = new();
+    private readonly RequestCancellation _writing = new();
 
     /// <summary>
     ///     An event that is raised when Revit has the new value or a person cancels the change.
@@ -81,7 +81,7 @@ internal sealed partial class ValueEditor(Func<string, CancellationToken, Task> 
             await write(Text, _writing.Token);
             Close();
         }
-        catch (OperationCanceledException) when (_writing.IsCancellationRequested)
+        catch (OperationCanceledException) when (_writing.Token.IsCancellationRequested)
         {
         }
         catch (RemoteRpcException exception) when (exception.DeserializedErrorData is not (ObjectDeletedError or DocumentClosedError))
@@ -103,7 +103,6 @@ internal sealed partial class ValueEditor(Func<string, CancellationToken, Task> 
     /// <remarks>If Revit already runs the transaction, the model has the new value.</remarks>
     public void Cancel()
     {
-        _writing.Cancel();
         Close();
     }
 
@@ -112,6 +111,7 @@ internal sealed partial class ValueEditor(Func<string, CancellationToken, Task> 
         if (!IsClosed)
         {
             IsClosed = true;
+            _writing.Dispose();
             ShowError(null);
             Closed?.Invoke(this, EventArgs.Empty);
         }

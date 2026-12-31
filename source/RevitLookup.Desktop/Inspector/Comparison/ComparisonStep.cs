@@ -55,6 +55,7 @@ internal sealed partial class ComparisonStep : InspectorStep
     /// </summary>
     private const int BarCount = 6;
 
+    private readonly RequestCancellation _commands = new();
     private readonly ComparisonOptions _comparisonOptions;
     private readonly ComparisonCopier _copier;
     private readonly SettingsFile<GeneralSettings> _generalSettings;
@@ -68,7 +69,6 @@ internal sealed partial class ComparisonStep : InspectorStep
     private readonly ComparisonReader _reader;
     private readonly UpdateThrottle _updates;
     private readonly ValueObjectReader? _valueReader;
-    private CancellationTokenSource _commands = new();
     private TaskCompletionSource? _firstValues;
     private bool _hasOutdatedQuantities;
     private bool _isObjectSearch;
@@ -363,9 +363,7 @@ internal sealed partial class ComparisonStep : InspectorStep
     /// <inheritdoc />
     public override void CancelCommands()
     {
-        _commands.Cancel();
-        _commands.Dispose();
-        _commands = new CancellationTokenSource();
+        _commands.Restart();
     }
 
     /// <inheritdoc />
@@ -637,7 +635,6 @@ internal sealed partial class ComparisonStep : InspectorStep
     {
         base.Dispose();
         _updates.Stop();
-        _commands.Cancel();
         _commands.Dispose();
         _openObjects.Release(_receivedIds);
     }

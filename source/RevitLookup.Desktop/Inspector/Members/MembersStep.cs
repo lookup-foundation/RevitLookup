@@ -39,6 +39,7 @@ namespace RevitLookup.Desktop.Inspector.Members;
 /// </summary>
 internal sealed partial class MembersStep : InspectorStep
 {
+    private readonly RequestCancellation _commands = new();
     private readonly SettingsFile<GeneralSettings> _generalSettings;
     private readonly RowGroups _groups;
     private readonly ItemList _items;
@@ -54,7 +55,6 @@ internal sealed partial class MembersStep : InspectorStep
     private readonly RevitSession _session;
     private readonly UpdateThrottle _summaryUpdates;
     private readonly TimeProvider _timeProvider;
-    private CancellationTokenSource _commands = new();
     private bool _isDisposed;
     private bool _isPreparingHiddenRows;
     private IReadOnlyList<MemberRow> _members = [];
@@ -257,9 +257,7 @@ internal sealed partial class MembersStep : InspectorStep
     /// <inheritdoc />
     public override void CancelCommands()
     {
-        _commands.Cancel();
-        _commands.Dispose();
-        _commands = new CancellationTokenSource();
+        _commands.Restart();
     }
 
     /// <inheritdoc />
@@ -561,7 +559,6 @@ internal sealed partial class MembersStep : InspectorStep
         base.Dispose();
         _isDisposed = true;
         _summaryUpdates.Stop();
-        _commands.Cancel();
         _commands.Dispose();
         _items.Dispose();
         _openObjects.Release(_members.Select(member => member.Member.Value?.ObjectId).OfType<string>());

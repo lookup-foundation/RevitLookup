@@ -59,6 +59,7 @@ internal sealed class ConnectedDesktop : IDisposable
     private readonly List<MainWindow> _windows = [];
 
     private Action? _objectsAction;
+    private Task _services = Task.CompletedTask;
 
     private ConnectedDesktop(EmulatedAddin addin, TimeProvider timeProvider, ProductFolders? folders, bool isDirect)
     {
@@ -162,9 +163,8 @@ internal sealed class ConnectedDesktop : IDisposable
         prepare?.Invoke(desktop);
 
         await desktop._host.StartAsync(cancellationToken);
-        _ = desktop.GetService<EventRecorder>().RunAsync(desktop.GetService<IHostApplicationLifetime>().ApplicationStopping);
-        _ = desktop.GetService<UpdateMonitor>().RunAsync(desktop.GetService<IHostApplicationLifetime>().ApplicationStopping);
-        _ = desktop.GetService<WindowService>().RunAsync(desktop.GetService<IHostApplicationLifetime>().ApplicationStopping);
+        var stoppingToken = desktop.GetService<IHostApplicationLifetime>().ApplicationStopping;
+        desktop._services = Task.WhenAll(desktop.GetService<EventRecorder>().RunAsync(stoppingToken), desktop.GetService<UpdateMonitor>().RunAsync(stoppingToken), desktop.GetService<WindowService>().RunAsync(stoppingToken));
 
         return desktop;
     }
@@ -442,6 +442,17 @@ internal sealed class ConnectedDesktop : IDisposable
 
         _openHandler.Dispose();
         _requestHandler.Dispose();
+        GetService<IHostApplicationLifetime>().StopApplication();
+
+        while (!_services.IsCompleted)
+        {
+            Dispatcher.UIThread.RunJobs();
+        }
+
+        // StreamJsonRpc ends the pending requests during its disposal only on a thread without a synchronization context
+        Task.Run(GetService<AddinConnection>().Dispose).GetAwaiter().GetResult();
+        Dispatcher.UIThread.RunJobs();
+
         _host.Dispose();
         Addin.Dispose();
 

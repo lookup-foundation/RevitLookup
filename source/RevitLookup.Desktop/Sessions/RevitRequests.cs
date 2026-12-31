@@ -59,7 +59,7 @@ internal sealed class RevitRequests : IDisposable
     ///     A task that represents the asynchronous request.
     ///     The task result contains the response of Revit.
     /// </returns>
-    /// <remarks>After a timeout the next attempt starts when the dialog closes or the command ends.</remarks>
+    /// <remarks>After a timeout the next attempt starts when the dialog closes or the command ends. A request that fails after its cancellation is a canceled request.</remarks>
     public async Task<TResult> SendAsync<TResult>(Func<CancellationToken, Task<TResult>> send, CancellationToken cancellationToken)
     {
         var hasTimedOut = false;
@@ -73,6 +73,10 @@ internal sealed class RevitRequests : IDisposable
                 try
                 {
                     return await send(cancellationToken);
+                }
+                catch (Exception exception) when (cancellationToken.IsCancellationRequested && exception is not OperationCanceledException)
+                {
+                    throw new OperationCanceledException(exception.Message, exception, cancellationToken);
                 }
                 catch (RemoteRpcException exception) when (exception.DeserializedErrorData is RequestTimeoutError)
                 {
