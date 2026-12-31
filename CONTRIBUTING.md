@@ -113,7 +113,7 @@ Before you request a review, run the checks of the [Compile solution](.github/wo
 dotnet run --project build -c Release -- compile test
 ```
 
-The workflow runs the same stages on Windows and Linux for each push.
+The workflow runs the same stages on Windows and Linux for each commit of a pull request and for each push to `develop` and `main`.
 On Windows, it also runs the stage `pack` and uploads the packages to the page of the run.
 
 ### Installers and the Autodesk bundle
