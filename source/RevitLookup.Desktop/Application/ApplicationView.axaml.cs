@@ -14,27 +14,27 @@
 
 using Avalonia.Controls;
 
-namespace RevitLookup.Desktop.Revit;
+namespace RevitLookup.Desktop.Application;
 
 /// <summary>
-///     Represents the view of the section Revit.
+///     Represents the view of the section Application.
 /// </summary>
-internal sealed partial class RevitView : UserControl
+internal sealed partial class ApplicationView : UserControl
 {
     /// <summary>
-    ///     Initializes a new instance of the <see cref="RevitView" /> class.
+    ///     Initializes a new instance of the <see cref="ApplicationView" /> class.
     /// </summary>
     [UsedImplicitly(Reason = "Avalonia previewer")]
-    public RevitView()
+    public ApplicationView()
     {
         InitializeComponent();
     }
 
     /// <summary>
-    ///     Initializes a new instance of the <see cref="RevitView" /> class.
+    ///     Initializes a new instance of the <see cref="ApplicationView" /> class.
     /// </summary>
     /// <param name="viewModel">The view model.</param>
-    public RevitView(RevitViewModel viewModel) : this()
+    public ApplicationView(ApplicationViewModel viewModel) : this()
     {
         DataContext = viewModel;
     }

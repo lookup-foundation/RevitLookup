@@ -59,7 +59,7 @@ internal sealed class EventRecorderTests
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, prepare: static desktop => desktop.Addin.Revit.IsDocumentOpen = false);
         var window = await desktop.RequestWindowAsync(cancellationToken);
-        window.Open(Section.Revit);
+        window.Open(Section.Application);
         var events = await window.RecordEventsAsync(desktop, cancellationToken);
 
         // Act
@@ -154,7 +154,7 @@ internal sealed class EventRecorderTests
         // Act
         desktop.Addin.Events.SaveDocument(isCanceled: false);
         await window.WaitAsync(() => desktop.GetService<EventRecorder>().Rows.Count == 2, cancellationToken);
-        window.Open(Section.Revit);
+        window.Open(Section.Application);
         window.BottomPanel.OpenTab = BottomPanelTab.Events;
 
         // Assert

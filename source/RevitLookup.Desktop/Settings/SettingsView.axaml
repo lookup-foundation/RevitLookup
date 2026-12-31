@@ -47,7 +47,7 @@
         </Style>
     </UserControl.Styles>
 
-    <sections:SectionLayout Header="Settings">
+    <sections:SectionLayout Header="{x:Static sections:SectionNames.Settings}">
         <sections:SectionLayout.LeftPane>
             <TreeView
                 Padding="4"

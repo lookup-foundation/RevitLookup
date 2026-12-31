@@ -161,7 +161,7 @@ internal sealed class SampleViewTests
         var window = await desktop.RequestWindowAsync(cancellationToken);
         window.Resize(width: 1400, height: 1000);
         await desktop.OpenSampleAsync();
-        await window.WaitAsync(() => window.ViewModel.Section is Section.Revit, cancellationToken);
+        await window.WaitAsync(() => window.ViewModel.Section is Section.Application, cancellationToken);
         await window.WaitForObjectAsync(cancellationToken);
 
         if (number > 1)

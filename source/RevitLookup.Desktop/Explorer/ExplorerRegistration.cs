@@ -29,14 +29,14 @@ internal static class ExplorerRegistration
     extension(IServiceCollection services)
     {
         /// <summary>
-        ///     Adds the trees of the sections Model and Revit to the specified <see cref="IServiceCollection" />.
+        ///     Adds the trees of the sections Model and Application to the specified <see cref="IServiceCollection" />.
         /// </summary>
         /// <returns>The <see cref="IServiceCollection" /> for chaining.</returns>
         /// <remarks>The key of a tree is its section. Each window has its own trees.</remarks>
         public IServiceCollection AddExplorer()
         {
             services.AddKeyedScoped<ExplorerViewModel>(Section.Model);
-            services.AddKeyedScoped<ExplorerViewModel>(Section.Revit);
+            services.AddKeyedScoped<ExplorerViewModel>(Section.Application);
 
             return services;
         }

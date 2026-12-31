@@ -113,7 +113,7 @@ internal sealed class ExplorerMenuTests
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var window = await desktop.RequestWindowAsync(cancellationToken);
-        window.Open(Section.Revit);
+        window.Open(Section.Application);
         await window.WaitForRowsAsync(cancellationToken);
         var rules = window.FindRow("Performance adviser");
         await window.ExpandAsync(rules, cancellationToken);

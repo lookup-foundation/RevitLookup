@@ -16,7 +16,7 @@
 
     <sections:SectionLayout
         x:Name="Layout"
-        Header="Reference"
+        Header="{x:Static sections:SectionNames.Reference}"
         IsRightPaneVisible="{Binding Inspector.Details.IsVisible, Mode=OneWayToSource}"
         IsRightPaneVisibleInWideWindow="{Binding Inspector.Details.IsVisibleInWideWindow}"
         IsLeftPaneSearchOpen="{Binding Tree.IsSearchOpen}">

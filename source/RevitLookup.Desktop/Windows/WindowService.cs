@@ -13,7 +13,6 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using System.ComponentModel;
-using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Threading;
 using Microsoft.Extensions.DependencyInjection;
@@ -66,7 +65,7 @@ internal sealed partial class WindowService(
     /// <returns>A task that represents the asynchronous operation, which completes together with the application.</returns>
     public async Task RunAsync(CancellationToken cancellationToken)
     {
-        appearance.Attach(Application.Current!);
+        appearance.Attach(Avalonia.Application.Current!);
         settings.Changed += OnSettingsChanged;
         session.StateChanged += OnSessionStateChanged;
 

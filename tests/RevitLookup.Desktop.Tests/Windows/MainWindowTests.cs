@@ -196,7 +196,7 @@ internal sealed class MainWindowTests
 
     [Test]
     [Arguments(PhysicalKey.Digit1, Section.Model)]
-    [Arguments(PhysicalKey.Digit2, Section.Revit)]
+    [Arguments(PhysicalKey.Digit2, Section.Application)]
     [Arguments(PhysicalKey.Digit3, Section.Reference)]
     [Arguments(PhysicalKey.Digit4, Section.Modules)]
     [Arguments(PhysicalKey.Digit5, Section.RevitIni)]
@@ -264,7 +264,7 @@ internal sealed class MainWindowTests
         window.Press(PhysicalKey.Enter);
 
         // Assert
-        await Assert.That(window.ViewModel.Section).IsEqualTo(Section.Revit);
+        await Assert.That(window.ViewModel.Section).IsEqualTo(Section.Application);
     }
 
     [Test]

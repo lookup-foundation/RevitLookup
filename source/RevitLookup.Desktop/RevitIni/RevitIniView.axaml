@@ -19,7 +19,7 @@
         </Style>
     </UserControl.Styles>
 
-    <sections:SectionLayout Header="Revit.ini" SearchBox="{Binding #SearchBox}">
+    <sections:SectionLayout Header="{x:Static sections:SectionNames.RevitIni}" SearchBox="{Binding #SearchBox}">
         <sections:SectionLayout.Tools>
             <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
                 <TextBlock

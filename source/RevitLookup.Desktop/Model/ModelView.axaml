@@ -10,17 +10,17 @@
     x:DataType="model:ModelViewModel">
 
     <Panel>
-        <workspace:WorkspaceView Header="RevitLookup" IsVisible="{Binding Explorer.HasDocument}" />
+        <workspace:WorkspaceView Header="{x:Static sections:SectionNames.Model}" IsVisible="{Binding Explorer.HasDocument}" />
 
-        <sections:SectionLayout Header="RevitLookup" IsVisible="{Binding !Explorer.HasDocument}">
+        <sections:SectionLayout Header="{x:Static sections:SectionNames.Model}" IsVisible="{Binding !Explorer.HasDocument}">
             <ui:EmptyState Header="No open document" Description="Open a project or a family in Revit, and its elements appear here.">
                 <ui:EmptyState.Icon>
                     <ui:SymbolIcon Symbol="Document" />
                 </ui:EmptyState.Icon>
                 <Button
                     Command="{Binding $parent[windows:MainWindow].((windows:MainViewModel)DataContext).ShowSectionCommand}"
-                    CommandParameter="{x:Static sections:Section.Revit}"
-                    Content="Show the Application" />
+                    CommandParameter="{x:Static sections:Section.Application}"
+                    Content="Show Application" />
             </ui:EmptyState>
         </sections:SectionLayout>
     </Panel>

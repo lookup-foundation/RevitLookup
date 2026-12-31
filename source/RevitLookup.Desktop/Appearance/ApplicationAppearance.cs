@@ -12,7 +12,6 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Styling;
 using Avalonia.Threading;
@@ -30,13 +29,13 @@ namespace RevitLookup.Desktop.Appearance;
 /// <param name="session">The session with the theme of Revit.</param>
 internal sealed class ApplicationAppearance(SettingsFile<GeneralSettings> settings, RevitSession session) : IDisposable
 {
-    private Application? _application;
+    private Avalonia.Application? _application;
 
     /// <summary>
     ///     Applies the settings to the application and follows their changes and the theme of Revit.
     /// </summary>
     /// <param name="application">The application with the windows.</param>
-    public void Attach(Application application)
+    public void Attach(Avalonia.Application application)
     {
         _application = application;
 

@@ -651,14 +651,14 @@ internal sealed class ExplorerViewTests
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, prepare: static desktop => desktop.Addin.Revit.IsDocumentOpen = false);
         var window = await desktop.RequestWindowAsync(cancellationToken);
-        var button = window.FindVisible<Button>().Single(button => button.Content is "Show the Application");
+        var button = window.FindVisible<Button>().Single(button => button.Content is "Show Application");
 
         // Act
         button.Command!.Execute(button.CommandParameter);
         await window.WaitAsync(() => window.FindRows().Count > 2, cancellationToken);
 
         // Assert
-        await Assert.That(window.ViewModel.Section).IsEqualTo(Section.Revit);
+        await Assert.That(window.ViewModel.Section).IsEqualTo(Section.Application);
         await Assert.That(window.Explorer.Tree.Root.Children).HasSingleItem();
         await Assert.That(window.FindRows()[0].Name).IsEqualTo("Autodesk Revit 2027");
         await Assert.That(window.FindRow("Commands").Parent).IsEqualTo(window.FindRows()[0]);
@@ -671,7 +671,7 @@ internal sealed class ExplorerViewTests
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var window = await desktop.RequestWindowAsync(cancellationToken);
-        window.Open(Section.Revit);
+        window.Open(Section.Application);
         await window.WaitForRowsAsync(cancellationToken);
 
         // Act
@@ -683,14 +683,14 @@ internal sealed class ExplorerViewTests
     }
 
     [Test]
-    public async Task Search_RibbonButton_SelectsItsRowOnlyInSectionRevit(CancellationToken cancellationToken)
+    public async Task Search_RibbonButton_SelectsItsRowOnlyInSectionApplication(CancellationToken cancellationToken)
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var window = await desktop.RequestWindowAsync(cancellationToken);
         await window.SearchAsync("Dormer", cancellationToken);
         var hasMatchInModel = !window.Explorer.HasNoMatches;
-        window.Open(Section.Revit);
+        window.Open(Section.Application);
         await window.WaitForRowsAsync(cancellationToken);
 
         // Act

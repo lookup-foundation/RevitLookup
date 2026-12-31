@@ -388,7 +388,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     /// <summary>
     ///     Gets a value indicating whether the section has an open document.
     /// </summary>
-    /// <value>Always <see langword="true" /> in the section Revit, whose tree requires no document.</value>
+    /// <value>Always <see langword="true" /> in the section Application, whose tree requires no document.</value>
     public bool HasDocument => _section is not Section.Model || _documentIds.Count > 0;
 
     /// <summary>

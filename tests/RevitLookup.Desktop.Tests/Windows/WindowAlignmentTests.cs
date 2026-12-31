@@ -117,7 +117,7 @@ internal sealed class WindowAlignmentTests
 
     [Test]
     [Arguments(Section.Model)]
-    [Arguments(Section.Revit)]
+    [Arguments(Section.Application)]
     [Arguments(Section.Reference)]
     public async Task StatusBar_EachControl_IsInMiddleBetweenPanelsAndWindowEdge(Section section, CancellationToken cancellationToken)
     {
@@ -238,7 +238,7 @@ internal sealed class WindowAlignmentTests
             {
                 await Assert.That(window.Bounds.Width - right).IsEqualTo(4).Because($"the section is {section}");
 
-                if (section is Section.Model or Section.Revit or Section.Reference)
+                if (section is Section.Model or Section.Application or Section.Reference)
                 {
                     await Assert.That(window.GetPlace(FindStatusBar(window))).IsEqualTo(new Rect(left, bottom, right - left, StatusBarHeight)).Because($"the section is {section}");
                     await Assert.That(window.Bounds.Height - bottom).IsEqualTo(StatusBarHeight).Because($"the section is {section}");

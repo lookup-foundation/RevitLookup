@@ -19,12 +19,12 @@ using RevitLookup.Desktop.Sections;
 using RevitLookup.Desktop.Windows;
 using RevitLookup.Desktop.Workspace;
 
-namespace RevitLookup.Desktop.Revit;
+namespace RevitLookup.Desktop.Application;
 
 /// <summary>
-///     Represents the section Revit.
+///     Represents the section Application.
 /// </summary>
 /// <param name="explorer">The tree with the running Revit and its entry points.</param>
 /// <param name="inspector">The open objects.</param>
 /// <param name="windowService">The service that opens a value in a new window.</param>
-internal sealed class RevitViewModel([FromKeyedServices(Section.Revit)] ExplorerViewModel explorer, InspectorViewModel inspector, IWindowService windowService) : WorkspaceViewModel(Section.Revit, explorer, inspector, windowService);
+internal sealed class ApplicationViewModel([FromKeyedServices(Section.Application)] ExplorerViewModel explorer, InspectorViewModel inspector, IWindowService windowService) : WorkspaceViewModel(Section.Application, explorer, inspector, windowService);

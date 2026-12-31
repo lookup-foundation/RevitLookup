@@ -27,7 +27,7 @@ namespace RevitLookup.Desktop.Explorer;
 /// <summary>
 ///     Reads the rows and the objects of one section from Revit.
 /// </summary>
-/// <param name="section">The section. The running Revit is the only root of the section Revit, and the section Model has the other roots.</param>
+/// <param name="section">The section. The running Revit is the only root of the section Application, and the section Model has the other roots.</param>
 /// <param name="document">The document of the window, whose row is the first one.</param>
 /// <param name="tree">The contract that reads the rows.</param>
 /// <param name="descriptions">The descriptions of the objects.</param>
@@ -224,7 +224,7 @@ internal sealed class ExplorerReader(Section section, WindowDocument document, I
 
         var branches = await FindBranchesAsync([inspectedObject.ObjectId], default, cancellationToken);
 
-        return branches is [{ Rows.Count: > 0 }] ? Section.Revit : section;
+        return branches is [{ Rows.Count: > 0 }] ? Section.Application : section;
     }
 
     /// <summary>
@@ -338,7 +338,7 @@ internal sealed class ExplorerReader(Section section, WindowDocument document, I
             cancellationToken.ThrowIfCancellationRequested();
 
             var revitIds = objects.Where(inspectedObject => inspectedObject.Path is RevitPath).Select(inspectedObject => inspectedObject.ObjectId).ToHashSet();
-            selectedRows = [..rows.Where(row => section is Section.Revit == (row.ObjectId is { } objectId && revitIds.Contains(objectId))).OrderByDescending(row => row.DocumentId is not null && row.DocumentId == document.Id)];
+            selectedRows = [..rows.Where(row => section is Section.Application == (row.ObjectId is { } objectId && revitIds.Contains(objectId))).OrderByDescending(row => row.DocumentId is not null && row.DocumentId == document.Id)];
 
             return selectedRows;
         }

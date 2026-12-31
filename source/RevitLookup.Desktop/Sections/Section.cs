@@ -27,7 +27,7 @@ internal enum Section
     /// <summary>
     ///     The objects of the application.
     /// </summary>
-    Revit,
+    Application,
 
     /// <summary>
     ///     The identifiers of the Revit API.

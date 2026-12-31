@@ -59,7 +59,7 @@
         </ContainerQuery>
     </UserControl.Styles>
 
-    <sections:SectionLayout Header="About">
+    <sections:SectionLayout Header="{x:Static sections:SectionNames.About}">
         <sections:SectionLayout.LeftPane>
             <ScrollViewer>
                 <StackPanel Margin="16,32,16,16" Spacing="24">

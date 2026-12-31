@@ -4,13 +4,13 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:about="using:RevitLookup.Desktop.About"
     xmlns:appearance="using:RevitLookup.Desktop.Appearance"
+    xmlns:application="using:RevitLookup.Desktop.Application"
     xmlns:bottomPanel="using:RevitLookup.Desktop.Windows.BottomPanel"
     xmlns:collections="using:Avalonia.Collections"
     xmlns:model="using:RevitLookup.Desktop.Model"
     xmlns:modules="using:RevitLookup.Desktop.Modules"
     xmlns:placement="using:RevitLookup.Desktop.Windows.Placement"
     xmlns:reference="using:RevitLookup.Desktop.Reference"
-    xmlns:revit="using:RevitLookup.Desktop.Revit"
     xmlns:revitIni="using:RevitLookup.Desktop.RevitIni"
     xmlns:sections="using:RevitLookup.Desktop.Sections"
     xmlns:settings="using:RevitLookup.Desktop.Settings"
@@ -120,27 +120,27 @@
                     <ui:NavigationMenu.ItemsSource>
                         <collections:AvaloniaList x:TypeArguments="ui:NavigationItem">
                             <ui:NavigationItem
-                                Header="Model"
+                                Header="{x:Static sections:SectionNames.Model}"
                                 Icon="{x:Static ui:Symbol.TextBulletListTree}"
                                 PageType="model:ModelView"
                                 Parameter="{x:Static sections:Section.Model}" />
                             <ui:NavigationItem
-                                Header="Revit"
+                                Header="{x:Static sections:SectionNames.Application}"
                                 Icon="{x:Static ui:Symbol.AppGeneric}"
-                                PageType="revit:RevitView"
-                                Parameter="{x:Static sections:Section.Revit}" />
+                                PageType="application:ApplicationView"
+                                Parameter="{x:Static sections:Section.Application}" />
                             <ui:NavigationItem
-                                Header="Reference"
+                                Header="{x:Static sections:SectionNames.Reference}"
                                 Icon="{x:Static ui:Symbol.Library}"
                                 PageType="reference:ReferenceView"
                                 Parameter="{x:Static sections:Section.Reference}" />
                             <ui:NavigationItem
-                                Header="Modules"
+                                Header="{x:Static sections:SectionNames.Modules}"
                                 Icon="{x:Static ui:Symbol.PuzzlePiece}"
                                 PageType="modules:ModulesView"
                                 Parameter="{x:Static sections:Section.Modules}" />
                             <ui:NavigationItem
-                                Header="Revit.ini"
+                                Header="{x:Static sections:SectionNames.RevitIni}"
                                 Icon="{x:Static ui:Symbol.DocumentSettings}"
                                 PageType="revitIni:RevitIniView"
                                 Parameter="{x:Static sections:Section.RevitIni}" />
@@ -149,12 +149,12 @@
                     <ui:NavigationMenu.FooterItemsSource>
                         <collections:AvaloniaList x:TypeArguments="ui:NavigationItem">
                             <ui:NavigationItem
-                                Header="Settings"
+                                Header="{x:Static sections:SectionNames.Settings}"
                                 Icon="{x:Static ui:Symbol.Settings}"
                                 PageType="settings:SettingsView"
                                 Parameter="{x:Static sections:Section.Settings}" />
                             <ui:NavigationItem
-                                Header="About"
+                                Header="{x:Static sections:SectionNames.About}"
                                 Icon="{x:Static ui:Symbol.Info}"
                                 PageType="about:AboutView"
                                 Parameter="{x:Static sections:Section.About}" />
