@@ -18,7 +18,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using RevitLookup.Contracts.Background;
 using RevitLookup.Contracts.Pipes;
-using RevitLookup.Contracts.Updates;
+using RevitLookup.Updates;
 
 namespace RevitLookup.Cli.Background;
 

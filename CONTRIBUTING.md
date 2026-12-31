@@ -542,6 +542,11 @@ Their base classes are in [Contracts](tests/RevitLookup.Testing/Contracts), and 
 
 `RevitLookup.Contracts.Tests` checks the names and the JSON of the [contracts](source/RevitLookup.Contracts) and starts the real window process.
 
+### Tests of the update
+
+`RevitLookup.Updates.Tests` checks the [update](source/RevitLookup.Updates) without a connection to GitHub.
+`TestUpdate` replaces the open Revit, the check of the signature, and the updater.
+
 ### Tests of the command line
 
 `RevitLookup.Cli.Tests` runs the commands against the emulated Revit.

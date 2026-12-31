@@ -17,10 +17,6 @@
     </ItemGroup>
 
     <ItemGroup>
-        <Compile Remove="Updates\UpdateService.cs;Updates\Installation\**;Updates\Releases\**" Condition="!$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net10.0'))"/>
-    </ItemGroup>
-
-    <ItemGroup>
         <Compile Remove="Mcp\**" Condition="!$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net10.0'))"/>
     </ItemGroup>
 
@@ -30,10 +26,8 @@
         <InternalsVisibleTo Include="RevitLookup.Contracts.Tests"/>
         <InternalsVisibleTo Include="RevitLookup.Desktop.Tests"/>
         <InternalsVisibleTo Include="RevitLookup.Contracts.Benchmarks"/>
-        <InternalsVisibleTo Include="RevitLookup.Playground"/>
         <InternalsVisibleTo Include="RevitLookup.Playground.Tests"/>
         <InternalsVisibleTo Include="RevitLookup.Playground.Gallery"/>
-        <InternalsVisibleTo Include="RevitLookup.Playground.GitHub"/>
         <InternalsVisibleTo Include="RevitLookup.Playground.Revit"/>
         <InternalsVisibleTo Include="RevitLookup.Cli"/>
         <InternalsVisibleTo Include="RevitLookup.Cli.Tests"/>

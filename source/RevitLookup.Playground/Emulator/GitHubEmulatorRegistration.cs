@@ -13,7 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using Aspire.Hosting.Dotnet;
-using RevitLookup.Contracts.Updates.Releases;
+using RevitLookup.Updates.Releases;
 
 namespace RevitLookup.Playground.Emulator;
 

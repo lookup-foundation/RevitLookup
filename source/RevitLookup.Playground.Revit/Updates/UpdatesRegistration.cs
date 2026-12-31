@@ -14,8 +14,8 @@
 
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using RevitLookup.Contracts.Updates.Releases;
 using RevitLookup.Playground.GitHub;
+using RevitLookup.Updates.Releases;
 
 namespace RevitLookup.Playground.Revit.Updates;
 

@@ -15,8 +15,8 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
-using RevitLookup.Contracts.Updates.Releases;
 using RevitLookup.ServiceDefaults.Folders;
+using RevitLookup.Updates.Releases;
 
 namespace RevitLookup.Playground.Revit.Desktop;
 

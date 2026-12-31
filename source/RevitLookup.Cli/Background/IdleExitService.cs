@@ -16,6 +16,7 @@ using System.Threading.Channels;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using RevitLookup.Contracts.Updates;
+using RevitLookup.Updates;
 
 namespace RevitLookup.Cli.Background;
 

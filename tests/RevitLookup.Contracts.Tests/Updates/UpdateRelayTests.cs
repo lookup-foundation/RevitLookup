@@ -14,6 +14,7 @@
 
 using Microsoft.Extensions.Time.Testing;
 using RevitLookup.Contracts.Updates;
+using RevitLookup.Testing.Updates;
 
 namespace RevitLookup.Contracts.Tests.Updates;
 
@@ -27,14 +28,14 @@ internal sealed class UpdateRelayTests
     public async Task GetState_LaterConnection_ReturnsStateOfBackgroundProcess(CancellationToken cancellationToken)
     {
         // Arrange
-        await using var update = new TestUpdate();
-        await update.RunAsync(service => service.CheckAsync(cancellationToken), UpdateStage.Available, cancellationToken);
+        var updates = new FakeUpdates();
+        updates.Report(new UpdateState { Stage = UpdateStage.Available });
         var relay = new UpdateRelay(Timeout, _timeProvider);
 
         // Act
         var state = relay.GetStateAsync(cancellationToken);
         var isCompletedBefore = state.IsCompleted;
-        relay.Connect(update.Service);
+        relay.Connect(updates);
 
         // Assert
         await Assert.That(isCompletedBefore).IsFalse();
@@ -56,32 +57,44 @@ internal sealed class UpdateRelayTests
     }
 
     [Test]
-    public async Task Connect_NextBackgroundProcess_RaisesItsEvents(CancellationToken cancellationToken)
+    public async Task Connect_NextBackgroundProcess_RaisesItsEvents()
     {
         // Arrange
-        await using var previousUpdate = new TestUpdate();
-        await using var nextUpdate = new TestUpdate();
+        var previousUpdates = new FakeUpdates();
+        var nextUpdates = new FakeUpdates();
         var relay = new UpdateRelay(Timeout, _timeProvider);
-        relay.Connect(previousUpdate.Service);
-        relay.Disconnect(previousUpdate.Service);
-        relay.Connect(nextUpdate.Service);
-        var available = new TaskCompletionSource<UpdateState>(TaskCreationOptions.RunContinuationsAsynchronously);
-        relay.StateChanged += (_, state) =>
-        {
-            if (state.Stage is UpdateStage.Available)
-            {
-                available.TrySetResult(state);
-            }
-        };
+        relay.Connect(previousUpdates);
+        relay.Disconnect(previousUpdates);
+        relay.Connect(nextUpdates);
+        var states = new List<UpdateState>();
+        relay.StateChanged += (_, state) => states.Add(state);
+        var available = new UpdateState { Stage = UpdateStage.Available };
 
         // Act
-        await previousUpdate.RunAsync(service => service.CheckAsync(cancellationToken), UpdateStage.Available, cancellationToken);
-        var isRaisedByPreviousProcess = available.Task.IsCompleted;
+        previousUpdates.Report(new UpdateState { Stage = UpdateStage.Latest });
+        nextUpdates.Report(available);
+
+        // Assert
+        await Assert.That(states).IsEquivalentTo([available]);
+    }
+
+    [Test]
+    public async Task Check_NextBackgroundProcess_ReachesIt(CancellationToken cancellationToken)
+    {
+        // Arrange
+        var previousUpdates = new FakeUpdates();
+        var nextUpdates = new FakeUpdates();
+        var relay = new UpdateRelay(Timeout, _timeProvider);
+        relay.Connect(previousUpdates);
+        relay.Disconnect(previousUpdates);
+        relay.Connect(nextUpdates);
+
+        // Act
         await relay.CheckAsync(cancellationToken);
 
         // Assert
-        await Assert.That(isRaisedByPreviousProcess).IsFalse();
-        await Assert.That((await available.Task.WaitAsync(cancellationToken)).Release!.Version).IsEqualTo("2027.1.0");
+        await Assert.That(previousUpdates.Commands).IsEmpty();
+        await Assert.That(nextUpdates.Commands).IsEquivalentTo(["Check"]);
     }
 
     [Test]
@@ -106,14 +119,15 @@ internal sealed class UpdateRelayTests
     public async Task Connect_AfterInstallation_ReturnsStateOfNextBackgroundProcess(CancellationToken cancellationToken)
     {
         // Arrange
-        await using var update = new TestUpdate();
+        var updates = new FakeUpdates();
+        updates.Report(new UpdateState { Stage = UpdateStage.Latest });
         var relay = new UpdateRelay(Timeout, _timeProvider);
         relay.ReportInstallation();
 
         // Act
-        relay.Connect(update.Service);
+        relay.Connect(updates);
 
         // Assert
-        await Assert.That((await relay.GetStateAsync(cancellationToken)).Stage).IsEqualTo(UpdateStage.Checking);
+        await Assert.That((await relay.GetStateAsync(cancellationToken)).Stage).IsEqualTo(UpdateStage.Latest);
     }
 }

@@ -21,11 +21,11 @@ using RevitLookup.Cli.Background;
 using RevitLookup.Cli.Commands;
 using RevitLookup.Contracts.Background;
 using RevitLookup.Contracts.Pipes;
-using RevitLookup.Contracts.Updates;
-using RevitLookup.Contracts.Updates.Installation;
-using RevitLookup.Contracts.Updates.Releases;
 using RevitLookup.ServiceDefaults.Folders;
 using RevitLookup.Testing.Timing;
+using RevitLookup.Updates;
+using RevitLookup.Updates.Installation;
+using RevitLookup.Updates.Releases;
 
 namespace RevitLookup.Cli.Tests.Background;
 

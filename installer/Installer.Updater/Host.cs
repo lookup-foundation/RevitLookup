@@ -1,10 +1,10 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
-using RevitLookup.Contracts.Updates.Installation;
 using RevitLookup.ServiceDefaults;
 using RevitLookup.ServiceDefaults.Folders;
 using RevitLookup.ServiceDefaults.Logging;
+using RevitLookup.Updates.Installation;
 
 namespace Installer.Updater;
 

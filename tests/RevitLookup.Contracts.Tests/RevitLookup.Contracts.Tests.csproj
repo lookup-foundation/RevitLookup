@@ -7,11 +7,10 @@
     </PropertyGroup>
 
     <ItemGroup>
-        <Compile Remove="Mcp\**;Updates\**" Condition="'$(TargetFramework)' == 'net48'"/>
+        <Compile Remove="Mcp\**" Condition="'$(TargetFramework)' == 'net48'"/>
     </ItemGroup>
 
     <ItemGroup>
-        <PackageReference Include="Bogus"/>
         <PackageReference Include="Microsoft.Extensions.Diagnostics.Testing"/>
         <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing"/>
         <PackageReference Include="Sourcy.DotNet"/>

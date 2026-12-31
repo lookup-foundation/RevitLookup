@@ -19,7 +19,7 @@
     </ItemGroup>
 
     <ItemGroup>
-        <ProjectReference Include="..\RevitLookup.Contracts\RevitLookup.Contracts.csproj"/>
+        <ProjectReference Include="..\RevitLookup.Updates\RevitLookup.Updates.csproj"/>
     </ItemGroup>
 
     <ItemGroup>

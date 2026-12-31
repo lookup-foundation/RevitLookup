@@ -15,8 +15,8 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using LookupFoundation.UI.Avalonia.Markdown;
 using LookupFoundation.UI.Avalonia.Playground.Markup;
-using RevitLookup.Contracts.Updates.Releases;
 using RevitLookup.Playground.GitHub.Releases;
+using RevitLookup.Updates.Releases;
 
 namespace RevitLookup.Playground.Gallery.ViewModels.Pages.Controls;
 

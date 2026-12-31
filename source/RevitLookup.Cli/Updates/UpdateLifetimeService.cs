@@ -13,7 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using Microsoft.Extensions.Hosting;
-using RevitLookup.Contracts.Updates;
+using RevitLookup.Updates;
 
 namespace RevitLookup.Cli.Updates;
 

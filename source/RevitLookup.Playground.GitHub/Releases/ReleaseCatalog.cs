@@ -13,8 +13,8 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using System.Security.Cryptography;
-using RevitLookup.Contracts.Updates.Installation;
-using RevitLookup.Contracts.Updates.Releases;
+using RevitLookup.Updates.Installation;
+using RevitLookup.Updates.Releases;
 
 namespace RevitLookup.Playground.GitHub.Releases;
 

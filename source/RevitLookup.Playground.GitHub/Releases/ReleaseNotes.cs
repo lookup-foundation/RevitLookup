@@ -12,7 +12,8 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using RevitLookup.Contracts.Updates.Releases;
+
+using RevitLookup.Updates.Releases;
 
 namespace RevitLookup.Playground.GitHub.Releases;
 

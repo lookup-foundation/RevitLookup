@@ -18,7 +18,6 @@ using LookupFoundation.UI.Avalonia.Playground.Appearance;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
-using RevitLookup.Contracts.Updates.Releases;
 using RevitLookup.Desktop.About.Updates;
 using RevitLookup.Desktop.Appearance;
 using RevitLookup.Desktop.Events;
@@ -30,6 +29,7 @@ using RevitLookup.Playground.GitHub;
 using RevitLookup.Playground.Revit.Model.Elements;
 using RevitLookup.Playground.Revit.Model.Session;
 using RevitLookup.Playground.Revit.Updates;
+using RevitLookup.Updates.Releases;
 
 namespace RevitLookup.Playground.Gallery.Emulators;
 

@@ -17,12 +17,14 @@ using Microsoft.Extensions.Time.Testing;
 using RevitLookup.Cli.Background;
 using RevitLookup.Contracts.Background;
 using RevitLookup.Contracts.Updates;
-using RevitLookup.Contracts.Updates.Installation;
-using RevitLookup.Contracts.Updates.Releases;
 using RevitLookup.Playground.GitHub;
 using RevitLookup.Playground.GitHub.Releases;
 using RevitLookup.Playground.GitHub.Settings;
 using RevitLookup.Testing.Timing;
+using RevitLookup.Updates;
+using RevitLookup.Updates.Installation;
+using RevitLookup.Updates.Releases;
+using RevitLookup.Updates.Signatures;
 
 namespace RevitLookup.Cli.Tests.Background;
 

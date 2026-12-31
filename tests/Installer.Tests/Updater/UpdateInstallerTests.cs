@@ -14,7 +14,7 @@
 
 using Installer.Updater;
 using RevitLookup.Contracts.Updates;
-using RevitLookup.Contracts.Updates.Installation;
+using RevitLookup.Updates.Installation;
 using TUnit.Core.Enums;
 using static Installer.Updater.WindowsInstaller;
 

@@ -25,6 +25,7 @@
     <ItemGroup>
         <ProjectReference Include="..\..\source\RevitLookup.Contracts\RevitLookup.Contracts.csproj"/>
         <ProjectReference Include="..\..\source\RevitLookup.ServiceDefaults\RevitLookup.ServiceDefaults.csproj"/>
+        <ProjectReference Include="..\..\source\RevitLookup.Updates\RevitLookup.Updates.csproj"/>
     </ItemGroup>
 
     <ItemGroup>

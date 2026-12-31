@@ -8,7 +8,7 @@ The window and the command line are separate processes that exchange data with t
 
 * Only `RevitLookup` and `RevitLookup.Descriptors` reference `RevitAPI.dll`. Only `RevitLookup` references `RevitAPIUI.dll`.
 * No project references WPF. The exception is `RevitLookup`, for the images of the ribbon and the descriptors of its types.
-* `RevitLookup.Backend` references only `RevitLookup.Contracts`. `RevitLookup.Desktop` and `RevitLookup.Cli` also reference `RevitLookup.ServiceDefaults`.
+* `RevitLookup.Backend` references only `RevitLookup.Contracts`. `RevitLookup.Desktop` and `RevitLookup.Cli` also reference `RevitLookup.ServiceDefaults`. Only `RevitLookup.Cli`, `Installer.Updater`, and the playground reference `RevitLookup.Updates`.
 * Write the logic behind the contracts in `RevitLookup.Backend`. A call of the Revit API is a method of an interface in this library, and `RevitLookup` implements the interface.
 * Every object of the Revit API remains in the Revit process. The other processes receive names, texts, numbers, and the identifiers of open objects.
 * Call the Revit API only on the Revit thread, through the single queue of the add-in.
@@ -114,8 +114,9 @@ Never change the following identifiers:
 * `source/RevitLookup` — the add-in: the ribbon, the calls of the Revit API, the descriptors of `RevitAPIUI.dll`, the commands that require the interface of Revit, and the geometry in the views.
 * `source/RevitLookup.Backend` — the implementation of the contracts without the Revit API: the queue of the Revit thread, the open objects, the members, the values, the tree, the search, the selection, the changes, the model of the geometry, the events, the scripts, and the requests for the window.
 * `source/RevitLookup.Descriptors` — the descriptors of `RevitAPI.dll` and the commands of its objects, and the NuGet package with this library.
-* `source/RevitLookup.Contracts` — the interfaces and the data that the processes exchange, the named pipe, the handshake, the start of the window process, the registration of a Revit in the background process, the client of the releases of GitHub, and the check, the download, and the wait of the update.
+* `source/RevitLookup.Contracts` — the interfaces and the data that the processes exchange, the named pipe, the handshake, the start of the window process, and the registration of a Revit in the background process.
 * `source/RevitLookup.ServiceDefaults` — the folders of the settings and the logs, the environment of the build, the log files, the log for the dashboard of the playground, and the replacement of a file through a temporary one.
+* `source/RevitLookup.Updates` — the update of RevitLookup: the client of the releases of GitHub, the check, the download, the signature of the installer, and the wait for the end of Revit.
 * `source/RevitLookup.Desktop` — the window: the views, the view models, and the client of the contracts.
 * `source/RevitLookup.Cli` — the command line, the background process, and the MCP server.
 * `source/RevitLookup.Launcher` — the command `revitlookup`, one program for all installed versions, which starts the command line of the latest one.
@@ -134,10 +135,11 @@ Never change the following identifiers:
 * `tests/RevitLookup.Descriptors.Sample` — the add-in that the build pipeline compiles with the package of the descriptors. The project isn't in the solution.
 * `tests/RevitLookup.Contracts.Tests` — the names and the JSON of the contracts, the connection, and the real window process.
 * `tests/RevitLookup.ServiceDefaults.Tests` — the folders of the settings and the logs, the log files, and the replacement of a file.
+* `tests/RevitLookup.Updates.Tests` — the check, the download, and the installation of an update, the releases of GitHub, and the files of the update.
 * `tests/RevitLookup.Cli.Tests` — the commands and the background process against the emulator, the commands with several open versions of Revit, and the real executables of the command line and the launcher.
 * `tests/RevitLookup.Desktop.Tests` — the window without a display: the sections, the members of an object, the geometry, the events, the profiler, the keys, the themes, the settings, and the place of the window.
 * `tests/RevitLookup.Playground.Tests` — the pages of the gallery in both themes, the folders of its emulated Revit, the routes and the settings of the emulated GitHub, and the contracts, the values, and the paths of the emulated Revit.
-* `tests/RevitLookup.Testing` — the helpers of several test projects: the tests that the fake and the emulated Revit pass, the sessions, the compiled scripts, the folder of the product, the address of the dashboard, and the waits.
+* `tests/RevitLookup.Testing` — the helpers of several test projects: the tests that the fake and the emulated Revit pass, the sessions, the compiled scripts, the folder of the product, the address of the dashboard, the states of an update, and the waits.
 * `tests/RevitLookup.Desktop.Testing` — the window without a display for the tests and the benchmarks: the application, the threads, the recorded frames, the window process with an emulated Revit, and its requests.
 * `tests/RevitLookup.Contracts.Benchmarks` — the speed of the contracts.
 * `tests/RevitLookup.Desktop.Benchmarks` — the time to draw a mesh in the details and the preview of a shape in the settings, the time between a response of Revit and the next frame of the profiler, the time to open the large model of the emulator, the time to scroll the tree of this model, and the time and the memory of a set of 300,000 objects.

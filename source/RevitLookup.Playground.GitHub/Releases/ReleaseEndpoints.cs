@@ -14,8 +14,8 @@
 
 using System.Net.Mime;
 using Microsoft.AspNetCore.Mvc;
-using RevitLookup.Contracts.Updates.Releases;
 using RevitLookup.Playground.GitHub.Settings;
+using RevitLookup.Updates.Releases;
 
 namespace RevitLookup.Playground.GitHub.Releases;
 

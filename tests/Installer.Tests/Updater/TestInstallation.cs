@@ -18,9 +18,10 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging.Abstractions;
-using RevitLookup.Contracts.Updates.Installation;
 using RevitLookup.ServiceDefaults;
 using RevitLookup.ServiceDefaults.Folders;
+using RevitLookup.Updates.Installation;
+using RevitLookup.Updates.Signatures;
 using static Installer.Updater.WindowsInstaller;
 using Host = Installer.Updater.Host;
 

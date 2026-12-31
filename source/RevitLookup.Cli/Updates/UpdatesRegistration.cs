@@ -19,11 +19,12 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using RevitLookup.Cli.Background;
-using RevitLookup.Contracts.Updates;
-using RevitLookup.Contracts.Updates.Installation;
-using RevitLookup.Contracts.Updates.Releases;
 using RevitLookup.ServiceDefaults;
 using RevitLookup.ServiceDefaults.Folders;
+using RevitLookup.Updates;
+using RevitLookup.Updates.Installation;
+using RevitLookup.Updates.Releases;
+using RevitLookup.Updates.Signatures;
 
 namespace RevitLookup.Cli.Updates;
 
