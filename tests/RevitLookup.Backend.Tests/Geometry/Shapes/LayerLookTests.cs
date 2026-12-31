@@ -75,13 +75,13 @@ internal sealed class LayerLookTests
     [Arguments("#1E90FG")]
     [Arguments("# 1E90F")]
     [Arguments("")]
-    public async Task FromStyle_InvalidColor_NamesTheColor(string color)
+    public async Task FromStyle_InvalidColor_ThrowsInvalidArgument(string color)
     {
         // Arrange
         var style = new ShapeStyle { Color = color, TransparencyPercent = 0 };
 
         // Assert
         var exception = await Assert.That(() => LayerLook.FromStyle(style, Box.Layers[0])).Throws<ContractException>();
-        await Assert.That(exception!.Error).IsEqualTo(new InvalidArgumentError { ParameterName = "Color", Message = $"The color '{color}' doesn't have the form #RRGGBB." });
+        await Assert.That(exception!.Error).IsEqualTo(new InvalidArgumentError { ParameterName = "Color", Message = "Enter a color, for example #0078D4." });
     }
 }
