@@ -111,7 +111,7 @@ internal sealed class ImmediateRevitThread : IRevitThread
 ///     Represents a model with one document.
 /// </summary>
 /// <param name="activeDocument">The active document.</param>
-internal sealed class SampleModel(SampleDocument activeDocument) : IRevitDocuments<SampleDocument>, IRevitObjects<SampleDocument>, IRevitParameters, IRevitValues<SampleDocument>, IRevitArguments<SampleDocument>, IRevitPreviews<SampleDocument>, IRevitActions<SampleDocument>, IRevitTransactions<SampleDocument>
+internal sealed class SampleModel(SampleDocument activeDocument) : IRevitDocuments<SampleDocument>, IRevitObjects<SampleDocument>, IRevitParameters, IRevitValues, IRevitUnits<SampleDocument>, IRevitArguments<SampleDocument>, IRevitPreviews<SampleDocument>, IRevitActions<SampleDocument>, IRevitTransactions<SampleDocument>
 {
     private readonly SampleObject _object = new();
 
@@ -285,25 +285,31 @@ internal sealed class SampleModel(SampleDocument activeDocument) : IRevitDocumen
     }
 
     /// <inheritdoc />
-    public QuantityValue? ConvertQuantity(double value, object owner, MemberInfo? member, SampleDocument? document, UnitSystem unitSystem)
+    public (double X, double Y, double Z, bool IsDirection)? GetCoordinates(object value)
     {
         return null;
     }
 
     /// <inheritdoc />
-    public QuantityValue? ConvertQuantity(Descriptor? descriptor, SampleDocument? document, UnitSystem unitSystem)
+    public object? FindSpecification(object owner, MemberInfo? member)
     {
         return null;
     }
 
     /// <inheritdoc />
-    public IReadOnlyList<QuantityValue>? ConvertCoordinates(object value, SampleDocument? document, UnitSystem unitSystem)
+    public (double Value, object Specification)? GetQuantity(Descriptor? descriptor)
     {
         return null;
     }
 
     /// <inheritdoc />
-    public ConvertNumberResult ConvertNumber(double value, SampleDocument? document, UnitSystem unitSystem)
+    public object GetSpecification(QuantityKind kind)
+    {
+        return kind;
+    }
+
+    /// <inheritdoc />
+    public QuantityFormat GetFormat(object specification, SampleDocument? document, UnitSystem unitSystem)
     {
         throw new NotSupportedException();
     }

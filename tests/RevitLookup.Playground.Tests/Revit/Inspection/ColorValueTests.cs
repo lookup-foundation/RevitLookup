@@ -24,7 +24,7 @@ internal sealed class ColorValueTests
 {
     private const string SamplePath = "Samples[\"Sample 1\"]";
 
-    private readonly RevitValues _values = new(new RevitUnits());
+    private readonly RevitValues _values = new();
 
     [Test]
     [Arguments(nameof(ColorSample.Opaque), "Autodesk.Revit.DB.Color", "#EFA7AE")]

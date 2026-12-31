@@ -220,7 +220,7 @@ internal sealed class UnitSystemTests : IDisposable
         using (Assert.Multiple())
         {
             await Assert.That(result.Length.Text).IsEqualTo("2 ft");
-            await Assert.That(result.Angle.Text).IsEqualTo("d:1");
+            await Assert.That(result.Angle.Unit).IsEqualTo("d:1");
         }
     }
 
@@ -234,7 +234,7 @@ internal sealed class UnitSystemTests : IDisposable
         var result = await ConvertAsync("Height", cancellationToken);
 
         // Assert
-        await Assert.That(result.Angle.Text).IsEqualTo("No document");
+        await Assert.That(result.Angle.Unit).IsEqualTo("No document");
     }
 
     private async Task<ConvertNumberResult> ConvertAsync(string path, CancellationToken cancellationToken)

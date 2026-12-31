@@ -37,10 +37,9 @@ namespace RevitLookup.Backend.Tests.Inspection.Model;
 /// <summary>
 ///     Represents a model whose elements are objects of .NET.
 /// </summary>
-internal sealed class FakeRevitModel : IRevitDocuments<SampleDocument>, IRevitObjects<SampleDocument>, IRevitParameters, IRevitValues<SampleDocument>, IRevitArguments<SampleDocument>, IRevitPreviews<SampleDocument>, IRevitTransactions<SampleDocument>
+internal sealed class FakeRevitModel : IRevitDocuments<SampleDocument>, IRevitObjects<SampleDocument>, IRevitParameters, IRevitValues, IRevitArguments<SampleDocument>, IRevitPreviews<SampleDocument>, IRevitTransactions<SampleDocument>
 {
-    private const double MillimetersInFoot = 304.8;
-
+    private readonly FakeRevitUnits _units = new();
     private readonly List<SampleDocument> _documents = [];
     private readonly List<SampleDocument> _linkedDocuments = [];
 
@@ -307,7 +306,7 @@ internal sealed class FakeRevitModel : IRevitDocuments<SampleDocument>, IRevitOb
         {
             SampleWallTypeDescriptor { WallType: var wallType } => new CompoundStructurePreview
             {
-                Layers = wallType.Layers.ConvertAll(layer => new CompoundStructureLayer { Function = layer.Name, WidthMillimeters = layer.Width * MillimetersInFoot, Width = ConvertLength(layer.Width, request.Units) }),
+                Layers = wallType.Layers.ConvertAll(layer => new CompoundStructureLayer { Function = layer.Name, WidthMillimeters = layer.Width * FakeRevitUnits.MillimetersInFoot, Width = ConvertLength(layer.Width, request.Units) }),
                 Width = ConvertLength(wallType.Layers.Sum(static layer => layer.Width), request.Units)
             },
             SampleImageDescriptor => new ImagePreview { MediaType = "image/png", Content = Encoding.UTF8.GetBytes($"{request.MaxWidthPixels} × {request.MaxHeightPixels}") },
@@ -327,37 +326,27 @@ internal sealed class FakeRevitModel : IRevitDocuments<SampleDocument>, IRevitOb
         return value switch
         {
             SampleColor => new ColorValue { Hex = "#336699", Text = "#336699" },
-            SamplePoint point => new VectorValue { X = point.X, Y = point.Y, Z = point.Z, Text = $"{point.X}, {point.Y}, {point.Z}" },
             _ => null
         };
     }
 
     /// <inheritdoc />
-    public QuantityValue? ConvertQuantity(double value, object owner, MemberInfo? member, SampleDocument? document, UnitSystem unitSystem)
+    /// <remarks>The vector (1, 0, 0) is a direction.</remarks>
+    public (double X, double Y, double Z, bool IsDirection)? GetCoordinates(object value)
     {
-        return owner is SampleLength ? ConvertLength(value, unitSystem) : null;
+        return value is SamplePoint point ? (point.X, point.Y, point.Z, point == new SamplePoint(1, 0, 0)) : null;
     }
 
     /// <inheritdoc />
-    public QuantityValue? ConvertQuantity(Descriptor? descriptor, SampleDocument? document, UnitSystem unitSystem)
+    public object? FindSpecification(object owner, MemberInfo? member)
     {
-        return descriptor is SampleEdgeDescriptor edge ? ConvertLength(edge.Feet, unitSystem) : null;
+        return owner is SampleLength ? QuantityKind.Length : null;
     }
 
     /// <inheritdoc />
-    /// <remarks>The direction (1, 0, 0) has no unit.</remarks>
-    public IReadOnlyList<QuantityValue>? ConvertCoordinates(object value, SampleDocument? document, UnitSystem unitSystem)
+    public (double Value, object Specification)? GetQuantity(Descriptor? descriptor)
     {
-        return value is SamplePoint point && point != new SamplePoint(1, 0, 0) ? [ConvertLength(point.X, unitSystem), ConvertLength(point.Y, unitSystem), ConvertLength(point.Z, unitSystem)] : null;
-    }
-
-    /// <inheritdoc />
-    /// <remarks>Each quantity is a length. The text of the angle is the name of the document.</remarks>
-    public ConvertNumberResult ConvertNumber(double value, SampleDocument? document, UnitSystem unitSystem)
-    {
-        var length = ConvertLength(value, unitSystem);
-
-        return new ConvertNumberResult { Length = length, Area = length, Volume = length, Angle = length with { Text = document?.Id ?? "No document" } };
+        return descriptor is SampleEdgeDescriptor edge ? (edge.Feet, QuantityKind.Length) : null;
     }
 
     /// <inheritdoc />
@@ -469,11 +458,9 @@ internal sealed class FakeRevitModel : IRevitDocuments<SampleDocument>, IRevitOb
         return GetLinkPath(host) is { } hostPath ? $"{hostPath}.{link}" : link;
     }
 
-    private static QuantityValue ConvertLength(double feet, UnitSystem unitSystem)
+    private QuantityValue ConvertLength(double feet, UnitSystem unitSystem)
     {
-        var (value, unit) = unitSystem is UnitSystem.Imperial ? (feet, "ft") : (feet * MillimetersInFoot, "mm");
-
-        return new QuantityValue { Value = value, Unit = unit, InternalValue = feet, Text = $"{value.ToString("G15", CultureInfo.InvariantCulture)} {unit}" };
+        return new QuantityConverter<SampleDocument>(_units, ActiveDocument, unitSystem).Convert(feet, QuantityKind.Length);
     }
 }
 

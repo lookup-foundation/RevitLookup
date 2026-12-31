@@ -33,11 +33,12 @@ namespace RevitLookup.Backend.Inspection.Values;
 /// </summary>
 /// <typeparam name="TDocument">The type of a document.</typeparam>
 /// <param name="revitObjects">The finder of the objects of Revit.</param>
-/// <param name="values">The converter of the values of the Revit types.</param>
+/// <param name="values">The reader of the values of the Revit types.</param>
+/// <param name="revitUnits">The units of Revit.</param>
 /// <param name="previews">The drawings of the objects.</param>
 /// <param name="composer">The reader of the objects.</param>
 /// <remarks>Only the Revit thread calls the methods.</remarks>
-internal sealed class ValueConverter<TDocument>(IRevitObjects<TDocument> revitObjects, IRevitValues<TDocument> values, IRevitPreviews<TDocument> previews, ObjectComposer<TDocument> composer) where TDocument : class
+internal sealed class ValueConverter<TDocument>(IRevitObjects<TDocument> revitObjects, IRevitValues values, IRevitUnits<TDocument> revitUnits, IRevitPreviews<TDocument> previews, ObjectComposer<TDocument> composer) where TDocument : class
 {
     /// <summary>
     ///     The number of the first items that a description of a collection contains.
@@ -65,7 +66,7 @@ internal sealed class ValueConverter<TDocument>(IRevitObjects<TDocument> revitOb
             return ConvertNull(member);
         }
 
-        if (rawValue is double number && values.ConvertQuantity(number, owner.Value, member, owner.Document, format.Units) is { } quantity)
+        if (rawValue is double number && values.FindSpecification(owner.Value, member) is { } specification && CreateQuantityConverter(owner.Document, format.Units).Convert(number, specification) is { } quantity)
         {
             return quantity;
         }
@@ -81,7 +82,7 @@ internal sealed class ValueConverter<TDocument>(IRevitObjects<TDocument> revitOb
             Description = value.Description
         };
 
-        var objectQuantity = values.ConvertQuantity(value.Descriptor, owner.Document, format.Units);
+        var objectQuantity = ReadQuantity(value.Descriptor, owner.Document, format.Units);
 
         return objectQuantity is null && value.Descriptor is IDescriptorEnumerator enumerator
             ? ConvertCollection(enumerator, source, format, batch.Add)
@@ -109,7 +110,7 @@ internal sealed class ValueConverter<TDocument>(IRevitObjects<TDocument> revitOb
             return plainValue;
         }
 
-        var quantity = values.ConvertQuantity(value.Descriptor, source.Document, units);
+        var quantity = ReadQuantity(value.Descriptor, source.Document, units);
 
         if (quantity is not null || value.Descriptor is not IDescriptorEnumerator enumerator)
         {
@@ -124,6 +125,38 @@ internal sealed class ValueConverter<TDocument>(IRevitObjects<TDocument> revitOb
         {
             return ConvertObject(value, source, quantity: null, format, _ => objectId);
         }
+    }
+
+    /// <summary>
+    ///     Reads the quantity that describes an object.
+    /// </summary>
+    /// <param name="descriptor">The descriptor of the object, or <see langword="null" /> if it has none.</param>
+    /// <param name="document">The document of the object, or <see langword="null" /> if the object has none.</param>
+    /// <param name="units">The units of the quantity.</param>
+    /// <returns>The quantity, or <see langword="null" /> if the descriptor defines none.</returns>
+    public QuantityValue? ReadQuantity(Descriptor? descriptor, TDocument? document, UnitSystem units)
+    {
+        return values.GetQuantity(descriptor) is var (value, specification) ? CreateQuantityConverter(document, units).Convert(value, specification) : null;
+    }
+
+    /// <summary>
+    ///     Converts a number without a specification to the quantities that it can mean.
+    /// </summary>
+    /// <param name="value">The finite number in an internal unit.</param>
+    /// <param name="document">The document of the object that returned the number, or <see langword="null" /> if the object has none.</param>
+    /// <param name="units">The units of the quantities.</param>
+    /// <returns>The number as a length, an area, a volume, and an angle.</returns>
+    public ConvertNumberResult ConvertNumber(double value, TDocument? document, UnitSystem units)
+    {
+        var converter = CreateQuantityConverter(document, units);
+
+        return new ConvertNumberResult
+        {
+            Length = converter.Convert(value, QuantityKind.Length),
+            Area = converter.Convert(value, QuantityKind.Area),
+            Volume = converter.Convert(value, QuantityKind.Volume),
+            Angle = converter.Convert(value, QuantityKind.Angle)
+        };
     }
 
     /// <summary>
@@ -188,11 +221,18 @@ internal sealed class ValueConverter<TDocument>(IRevitObjects<TDocument> revitOb
         return descriptor is IDescriptorEnumerator enumerator ? EnumerateItems(enumerator) : [];
     }
 
+    private QuantityConverter<TDocument> CreateQuantityConverter(TDocument? document, UnitSystem units)
+    {
+        return new QuantityConverter<TDocument>(revitUnits, document, units);
+    }
+
     private InspectedValue? ConvertPlainValue(object value, TDocument? document, ValueFormat format)
     {
         var plainValue = ConvertPlainValue(value, format.MaxTextLength);
 
-        return plainValue is VectorValue vector ? vector with { Quantities = values.ConvertCoordinates(value, document, format.Units) } : plainValue;
+        return plainValue is VectorValue vector && values.GetCoordinates(value) is { IsDirection: false }
+            ? vector with { Quantities = CreateQuantityConverter(document, format.Units).ConvertCoordinates(vector.X, vector.Y, vector.Z) }
+            : plainValue;
     }
 
     private InspectedValue? ConvertPlainValue(object value, int maxTextLength)
@@ -210,6 +250,13 @@ internal sealed class ValueConverter<TDocument>(IRevitObjects<TDocument> revitOb
             },
             char or Guid or DateTime or DateTimeOffset or TimeSpan or Version or Uri => ConvertText(ValueText.Format(value), maxTextLength),
             FileSystemInfo file => new FileValue { Path = file.FullName, Text = ValueText.Limit(file.FullName, maxTextLength) },
+            _ when values.GetCoordinates(value) is var (x, y, z, _) => new VectorValue
+            {
+                X = x,
+                Y = y,
+                Z = z,
+                Text = $"{ValueText.FormatNumber(x)}, {ValueText.FormatNumber(y)}, {ValueText.FormatNumber(z)}"
+            },
             _ => values.ConvertValue(value)
         };
     }
@@ -294,7 +341,7 @@ internal sealed class ValueConverter<TDocument>(IRevitObjects<TDocument> revitOb
         }
 
         var itemObject = composer.ReadObject(item!, document);
-        var quantity = values.ConvertQuantity(itemObject.Descriptor, document, format.Units);
+        var quantity = ReadQuantity(itemObject.Descriptor, document, format.Units);
 
         return (ValueText.Join(ValueText.Limit(ObjectType.FromValue(value).GetObjectName(itemObject.Name, itemObject.TypeName), format.MaxTextLength), quantity?.Text), quantity);
     }

@@ -28,7 +28,7 @@ namespace RevitLookup.Inspection.Elements;
 ///     Represents the parameters of the elements in this Revit.
 /// </summary>
 /// <param name="units">The units of the quantities.</param>
-internal sealed class RevitParameters(RevitUnits units) : IRevitParameters
+internal sealed class RevitParameters(IRevitUnits<Document> units) : IRevitParameters
 {
     private static YesNoWords Words => field ??= YesNoWords.Parse(GetYesNoLabel());
 
@@ -81,7 +81,7 @@ internal sealed class RevitParameters(RevitUnits units) : IRevitParameters
     {
         var elementParameter = (Parameter)parameter;
 
-        return Read(elementParameter, units.CreateConverter(unitSystem, elementParameter.Element.Document));
+        return Read(elementParameter, new QuantityConverter<Document>(units, elementParameter.Element.Document, unitSystem));
     }
 
     /// <inheritdoc />
@@ -191,7 +191,7 @@ internal sealed class RevitParameters(RevitUnits units) : IRevitParameters
             .FirstOrDefault() ?? parameter;
     }
 
-    private static object Read(Parameter parameter, QuantityConverter converter)
+    private static object Read(Parameter parameter, QuantityConverter<Document> converter)
     {
         if (!parameter.HasValue)
         {
@@ -201,7 +201,7 @@ internal sealed class RevitParameters(RevitUnits units) : IRevitParameters
         return parameter.StorageType switch
         {
             StorageType.String => parameter.AsString() ?? (object)CreateNull(NullShape.Text),
-            StorageType.Double => converter.Convert(parameter.AsDouble(), parameter.Definition) ?? (object)parameter.AsDouble(),
+            StorageType.Double => converter.Convert(parameter.AsDouble(), RevitValues.GetMeasurableSpec(parameter.Definition)) ?? (object)parameter.AsDouble(),
             StorageType.Integer when IsYesNo(parameter.Definition) => CreateYesNo(parameter),
             StorageType.Integer when parameter.AsValueString() is { Length: > 0 } text && !double.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out _) => new EnumValue { Name = text, Text = text },
             StorageType.Integer => parameter.AsInteger(),

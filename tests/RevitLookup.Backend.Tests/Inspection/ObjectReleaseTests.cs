@@ -248,7 +248,7 @@ internal sealed class ObjectReleaseTests : IDisposable
     {
         var result = await _client.SendAsync(inspection => inspection.ConvertAsync(new ConvertNumberRequest { ObjectId = inspectedObject.ObjectId, Value = 1 }, cancellationToken));
 
-        return result.Angle.Text;
+        return result.Angle.Unit;
     }
 
     private static int CountReferencedLayers(IReadOnlyList<(string ObjectId, WeakReference Layer)> references)

@@ -16,9 +16,9 @@ using LookupEngine.Abstractions.Decomposition;
 using RevitLookup.Backend.Geometry.Shapes;
 using RevitLookup.Backend.Inspection.Objects;
 using RevitLookup.Backend.Inspection.Previews;
+using RevitLookup.Backend.Inspection.Values;
 using RevitLookup.Contracts.Inspection.Previews;
 using RevitLookup.Descriptors.Previews;
-using RevitLookup.Inspection.Values;
 using RevitLookup.Sessions;
 
 namespace RevitLookup.Inspection.Previews;
@@ -28,7 +28,7 @@ namespace RevitLookup.Inspection.Previews;
 /// </summary>
 /// <param name="session">The session with the identifiers of the documents.</param>
 /// <param name="units">The units of the quantities.</param>
-internal sealed class RevitPreviews(RevitSession session, RevitUnits units) : IRevitPreviews<Document>
+internal sealed class RevitPreviews(RevitSession session, IRevitUnits<Document> units) : IRevitPreviews<Document>
 {
     /// <inheritdoc />
     public (int Width, int Height)? GetImageSize(object value)
@@ -48,7 +48,7 @@ internal sealed class RevitPreviews(RevitSession session, RevitUnits units) : IR
         return (descriptor as IDescriptorPreviewer)?.GetPreviewSource() switch
         {
             ImageSource image => RevitImages.CreatePreview(image.Image, request.MaxWidthPixels, request.MaxHeightPixels),
-            { } previewSource when source.Document is { } document => previewSource.ToContract(document, session.GetDocumentId(document), source.Path, units.CreateConverter(request.Units, document)),
+            { } previewSource when source.Document is { } document => previewSource.ToContract(document, session.GetDocumentId(document), source.Path, new QuantityConverter<Document>(units, document, request.Units)),
             _ => null
         };
     }

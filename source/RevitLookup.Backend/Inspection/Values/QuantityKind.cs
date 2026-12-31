@@ -12,30 +12,30 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-namespace RevitLookup.Playground.Revit.Model.Units;
+namespace RevitLookup.Backend.Inspection.Values;
 
 /// <summary>
-///     Determines what a number of the emulated Revit measures.
+///     Determines what a number of Revit measures.
 /// </summary>
 internal enum QuantityKind
 {
     /// <summary>
-    ///     The number is a length. Its internal unit is the foot.
+    ///     A length in feet.
     /// </summary>
     Length,
 
     /// <summary>
-    ///     The number is an area. Its internal unit is the square foot.
+    ///     An area in square feet.
     /// </summary>
     Area,
 
     /// <summary>
-    ///     The number is a volume. Its internal unit is the cubic foot.
+    ///     A volume in cubic feet.
     /// </summary>
     Volume,
 
     /// <summary>
-    ///     The number is an angle. Its internal unit is the radian.
+    ///     An angle in radians.
     /// </summary>
     Angle
 }

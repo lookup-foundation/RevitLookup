@@ -82,6 +82,7 @@ internal static class RevitRegistration
             services.AddHostedService(static provider => provider.GetRequiredService<RevitSession>());
 
             services.AddSingleton<RevitUnits>();
+            services.AddSingleton<IRevitUnits<Document>>(static provider => provider.GetRequiredService<RevitUnits>());
             services.AddSingleton<RevitIdentifiers>();
             services.AddSingleton<IRevitIdentifiers>(static provider => provider.GetRequiredService<RevitIdentifiers>());
             services.AddSingleton<RunningRevit>();
@@ -93,7 +94,7 @@ internal static class RevitRegistration
             services.AddHostedService(static provider => provider.GetRequiredService<RevitElements>());
             services.AddSingleton<IRevitObjects<Document>, RevitObjects>();
             services.AddSingleton<IRevitParameters, RevitParameters>();
-            services.AddSingleton<IRevitValues<Document>, RevitValues>();
+            services.AddSingleton<IRevitValues, RevitValues>();
             services.AddSingleton<IRevitArguments<Document>, RevitArguments>();
             services.AddSingleton<IRevitPreviews<Document>, RevitPreviews>();
             services.AddSingleton<IRevitActions<Document>, RevitActions>();

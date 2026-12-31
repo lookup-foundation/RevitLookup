@@ -12,7 +12,6 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using System.Globalization;
 using RevitLookup.Backend.Inspection.Members;
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Inspection.Objects;
@@ -54,8 +53,8 @@ internal sealed class RevitArguments : IRevitArguments<Document>
             ArgumentKind.ElementId when document is not null && FindElement(text, document) is { } element && type.IsInstanceOfType(element) => element,
             ArgumentKind.CategoryId when document is not null && ParseElementId(text) is { } categoryId => Category.GetCategory(document, categoryId),
             ArgumentKind.ForgeTypeId => new ForgeTypeId(text),
-            ArgumentKind.Vector when ParseCoordinates(text) is [var x, var y, var z] => new XYZ(x, y, z),
-            ArgumentKind.Uv when ParseCoordinates(text) is [var u, var v] => new UV(u, v),
+            ArgumentKind.Vector when ArgumentText.ParseCoordinates(text) is [var x, var y, var z] => new XYZ(x, y, z),
+            ArgumentKind.Uv when ArgumentText.ParseCoordinates(text) is [var u, var v] => new UV(u, v),
             _ => null
         };
     }
@@ -74,22 +73,6 @@ internal sealed class RevitArguments : IRevitArguments<Document>
 
     private static ElementId? ParseElementId(string text)
     {
-        return long.TryParse(text, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var value) ? value.ToElementId() : null;
-    }
-
-    private static double[] ParseCoordinates(string text)
-    {
-        var parts = (text is ['(', .., ')'] ? text[1..^1] : text).Split(',');
-        var coordinates = new double[parts.Length];
-
-        for (var i = 0; i < parts.Length; i++)
-        {
-            if (!double.TryParse(parts[i], NumberStyles.Float, CultureInfo.InvariantCulture, out coordinates[i]))
-            {
-                return [];
-            }
-        }
-
-        return coordinates;
+        return ArgumentText.ParseId(text)?.ToElementId();
     }
 }

@@ -13,6 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using Autodesk.Revit.DB;
+using RevitLookup.Backend.Inspection.Values;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Contracts.Inspection.Previews;
@@ -145,6 +146,6 @@ internal sealed class EmulatedUnitsTests
 
     private static QuantityValue ConvertLength(double feet, UnitSystem units)
     {
-        return new QuantityConverter(new Units(units is UnitSystem.Imperial ? ProjectUnits.Imperial : ProjectUnits.Metric)).Convert(feet, SpecTypeId.Length);
+        return new QuantityConverter<Document>(new RevitUnits(), document: null, units).Convert(feet, QuantityKind.Length);
     }
 }

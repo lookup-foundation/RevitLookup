@@ -34,10 +34,9 @@ namespace RevitLookup.Backend.Inspection.Objects;
 /// <param name="documents">The documents of Revit.</param>
 /// <param name="revitObjects">The finder of the objects of Revit.</param>
 /// <param name="elements">The elements of the documents.</param>
-/// <param name="values">The converter of the quantities.</param>
 /// <param name="previews">The drawings of the objects.</param>
 /// <remarks>Only the Revit thread calls the methods.</remarks>
-internal sealed class ObjectDescriber<TDocument>(OpenObjects<TDocument> objects, IRevitDocuments<TDocument> documents, IRevitObjects<TDocument> revitObjects, IRevitElements<TDocument> elements, IRevitValues<TDocument> values, IRevitPreviews<TDocument> previews) where TDocument : class
+internal sealed class ObjectDescriber<TDocument>(OpenObjects<TDocument> objects, IRevitDocuments<TDocument> documents, IRevitObjects<TDocument> revitObjects, IRevitElements<TDocument> elements, IRevitPreviews<TDocument> previews) where TDocument : class
 {
     /// <summary>
     ///     Describes an open object without its value.
@@ -73,7 +72,7 @@ internal sealed class ObjectDescriber<TDocument>(OpenObjects<TDocument> objects,
             objects.Catalog.Add(type, objects.Composer.ListMembers(source.Value, source.Document, MemberCatalog.CompleteFilter));
         }
 
-        var quantity = values.ConvertQuantity(decomposedObject.Descriptor, source.Document, units);
+        var quantity = objects.Converter.ReadQuantity(decomposedObject.Descriptor, source.Document, units);
         var dictionaryItem = DictionaryItem.Create(source.Value);
         var value = hasValue && exception is null ? ConvertValue(objectId, source, decomposedObject, dictionaryItem, units) : null;
         var description = new InspectedObject

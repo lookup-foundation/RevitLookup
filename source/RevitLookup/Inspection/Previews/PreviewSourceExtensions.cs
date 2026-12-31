@@ -12,14 +12,13 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using Autodesk.Revit.DB;
 using RevitLookup.Backend.Geometry.Shapes;
+using RevitLookup.Backend.Inspection.Values;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Previews;
 using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Descriptors.Previews;
 using RevitLookup.Inspection.Objects;
-using RevitLookup.Inspection.Values;
 using BoundarySegment = RevitLookup.Contracts.Inspection.Previews.BoundarySegment;
 using CompoundStructureLayer = RevitLookup.Contracts.Inspection.Previews.CompoundStructureLayer;
 
@@ -58,12 +57,12 @@ internal static class PreviewSourceExtensions
         /// <param name="converter">The converter to the units of the response.</param>
         /// <returns>The data of the drawing, or <see langword="null" /> if the geometry or the sheet is empty.</returns>
         /// <remarks><see cref="RevitImages" /> reads the pixels of an image, because an image belongs to no document.</remarks>
-        public ObjectPreview? ToContract(Document document, string documentId, string path, QuantityConverter converter)
+        public ObjectPreview? ToContract(Document document, string documentId, string path, QuantityConverter<Document> converter)
         {
             return source switch
             {
                 CompoundStructureSource structure => ConvertStructure(structure.Structure, document, documentId, converter),
-                BoundarySource boundary => new RoomBoundaryPreview { Loops = [.. boundary.Element.GetBoundarySegments(new SpatialElementBoundaryOptions()).Select(ConvertLoop)], Area = converter.Convert(boundary.Element.Area, SpecTypeId.Area) },
+                BoundarySource boundary => new RoomBoundaryPreview { Loops = [.. boundary.Element.GetBoundarySegments(new SpatialElementBoundaryOptions()).Select(ConvertLoop)], Area = converter.Convert(boundary.Element.Area, QuantityKind.Area) },
                 DimensionsSource or ShapeSource => RevitShapes.Convert(source) is { } shape ? ShapePreviews.Create(shape, documentId, path) with { Size = shape is BoxModel box ? ConvertSize(box, converter) : null } : null,
                 SheetSource sheet => ConvertSheet(sheet.Sheet, document, converter),
                 ColorSource color => new ColorPreview { Color = FormatColor(color.Color) },
@@ -72,18 +71,18 @@ internal static class PreviewSourceExtensions
         }
     }
 
-    private static CompoundStructurePreview ConvertStructure(CompoundStructure structure, Document document, string documentId, QuantityConverter converter)
+    private static CompoundStructurePreview ConvertStructure(CompoundStructure structure, Document document, string documentId, QuantityConverter<Document> converter)
     {
         var layers = structure.GetLayers();
 
         return new CompoundStructurePreview
         {
             Layers = [.. layers.Select(layer => ConvertLayer(layer, document, documentId, converter))],
-            Width = converter.Convert(layers.Sum(static layer => layer.Width), SpecTypeId.Length)
+            Width = converter.Convert(layers.Sum(static layer => layer.Width), QuantityKind.Length)
         };
     }
 
-    private static CompoundStructureLayer ConvertLayer(Autodesk.Revit.DB.CompoundStructureLayer layer, Document document, string documentId, QuantityConverter converter)
+    private static CompoundStructureLayer ConvertLayer(Autodesk.Revit.DB.CompoundStructureLayer layer, Document document, string documentId, QuantityConverter<Document> converter)
     {
         var material = document.GetElement(layer.MaterialId) as Material;
         return new CompoundStructureLayer
@@ -93,7 +92,7 @@ internal static class PreviewSourceExtensions
             MaterialElement = material is null ? null : new ElementReference { DocumentId = documentId, ElementId = material.Id.ToInt64() },
             Color = material?.Color is { IsValid: true } color ? FormatColor(color) : null,
             WidthMillimeters = ConvertToMillimeters(layer.Width),
-            Width = converter.Convert(layer.Width, SpecTypeId.Length)
+            Width = converter.Convert(layer.Width, QuantityKind.Length)
         };
     }
 
@@ -101,7 +100,7 @@ internal static class PreviewSourceExtensions
     ///     Converts the sides of a box.
     /// </summary>
     /// <remarks>The second corner of a rotated box can have a smaller coordinate than the first one.</remarks>
-    private static IReadOnlyList<QuantityValue> ConvertSize(BoxModel box, QuantityConverter converter)
+    private static IReadOnlyList<QuantityValue> ConvertSize(BoxModel box, QuantityConverter<Document> converter)
     {
         return [converter.ConvertDistance(box.Min.X, box.Max.X), converter.ConvertDistance(box.Min.Y, box.Max.Y), converter.ConvertDistance(box.Min.Z, box.Max.Z)];
     }
@@ -123,7 +122,7 @@ internal static class PreviewSourceExtensions
         };
     }
 
-    private static SheetPreview? ConvertSheet(ViewSheet sheet, Document document, QuantityConverter converter)
+    private static SheetPreview? ConvertSheet(ViewSheet sheet, Document document, QuantityConverter<Document> converter)
     {
         var (min, max) = GetFrame(sheet, document);
 

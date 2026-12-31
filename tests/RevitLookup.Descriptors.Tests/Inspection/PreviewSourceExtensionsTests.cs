@@ -12,6 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using RevitLookup.Backend.Inspection.Values;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Previews;
 using RevitLookup.Descriptors.Previews;
@@ -30,7 +31,7 @@ internal sealed class PreviewSourceExtensionsTests : DocumentTest
     /// </summary>
     private const double Tolerance = 1e-6;
 
-    private readonly QuantityConverter _converter = new RevitUnits().CreateConverter(UnitSystem.Metric, document: null);
+    private readonly QuantityConverter<Document> _converter = new(new RevitUnits(), document: null, UnitSystem.Metric);
 
     [Test]
     public async Task ToContract_Wall_ReturnsLayersInMillimeters()

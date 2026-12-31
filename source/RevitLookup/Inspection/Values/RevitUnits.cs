@@ -12,37 +12,52 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using RevitLookup.Backend.Inspection.Values;
 using UnitSystem = RevitLookup.Contracts.Inspection.UnitSystem;
 
 namespace RevitLookup.Inspection.Values;
 
 /// <summary>
-///     Selects the units of the quantities in the responses and finds changes of the units of a document.
+///     Represents the units of this Revit and finds changes of the units of a document.
 /// </summary>
-/// <remarks>Only the Revit thread calls the methods.</remarks>
-internal sealed class RevitUnits
+internal sealed class RevitUnits : IRevitUnits<Document>
 {
     private readonly List<(Document Document, Dictionary<string, UnitFormat> UsedFormats)> _projects = [];
 
     private Units? _imperialUnits;
     private Units? _metricUnits;
 
-    /// <summary>
-    ///     Creates a <see cref="QuantityConverter" /> for a response.
-    /// </summary>
-    /// <param name="unitSystem">The units that the client requests.</param>
-    /// <param name="document">The document of the object, or <see langword="null" /> if the object has none.</param>
-    /// <returns>The <see cref="QuantityConverter" /> with the units of the document or with the default metric or imperial units of Revit.</returns>
-    /// <remarks>For an object without a document, the active document determines the units. If no document is open, the units are metric.</remarks>
-    public QuantityConverter CreateConverter(UnitSystem unitSystem, Document? document)
+    /// <inheritdoc />
+    public object GetSpecification(QuantityKind kind)
     {
-        return unitSystem switch
+        return kind switch
         {
-            UnitSystem.Metric => new QuantityConverter(_metricUnits ??= new Units(Autodesk.Revit.DB.UnitSystem.Metric)),
-            UnitSystem.Imperial => new QuantityConverter(_imperialUnits ??= new Units(Autodesk.Revit.DB.UnitSystem.Imperial)),
-            _ when (document ?? RevitContext.ActiveDocument) is { } project => new QuantityConverter(project.GetUnits(), GetUsedFormats(project)),
-            _ => CreateConverter(UnitSystem.Metric, document)
+            QuantityKind.Area => SpecTypeId.Area,
+            QuantityKind.Volume => SpecTypeId.Volume,
+            QuantityKind.Angle => SpecTypeId.Angle,
+            _ => SpecTypeId.Length
         };
+    }
+
+    /// <inheritdoc />
+    public QuantityFormat GetFormat(object specification, Document? document, UnitSystem unitSystem)
+    {
+        var specTypeId = (ForgeTypeId)specification;
+
+        if (unitSystem is UnitSystem.Metric or UnitSystem.Imperial || (document ?? RevitContext.ActiveDocument) is not { } project)
+        {
+            return CreateFormat(specTypeId, unitSystem is UnitSystem.Imperial ? _imperialUnits ??= new Units(Autodesk.Revit.DB.UnitSystem.Imperial) : _metricUnits ??= new Units(Autodesk.Revit.DB.UnitSystem.Metric));
+        }
+
+        var units = project.GetUnits();
+        var usedFormats = GetUsedFormats(project);
+
+        if (!usedFormats.ContainsKey(specTypeId.TypeId))
+        {
+            usedFormats.Add(specTypeId.TypeId, UnitFormat.Create(units.GetFormatOptions(specTypeId)));
+        }
+
+        return CreateFormat(specTypeId, units);
     }
 
     /// <summary>
@@ -50,7 +65,10 @@ internal sealed class RevitUnits
     /// </summary>
     /// <param name="document">The document that changed.</param>
     /// <returns><see langword="true" /> if a quantity of a previous response has another unit or another text; otherwise, <see langword="false" />.</returns>
-    /// <remarks>The next call compares the units with the current ones.</remarks>
+    /// <remarks>
+    ///     Only the Revit thread calls the method.
+    ///     The next call compares the units with the current ones.
+    /// </remarks>
     public bool Update(Document document)
     {
         var usedFormats = GetUsedFormats(document);
@@ -85,5 +103,34 @@ internal sealed class RevitUnits
         _projects.Add((document, newFormats));
 
         return newFormats;
+    }
+
+    private static QuantityFormat CreateFormat(ForgeTypeId specTypeId, Units units)
+    {
+        var options = units.GetFormatOptions(specTypeId);
+        var unitTypeId = options.GetUnitTypeId();
+        var symbol = GetSymbol(options, unitTypeId);
+
+        return new QuantityFormat(
+            symbol ?? LabelUtils.GetLabelForUnit(unitTypeId),
+            options.Accuracy,
+            HasUnit: unitTypeId != UnitTypeId.General && unitTypeId != UnitTypeId.Fixed,
+            value => UnitUtils.ConvertFromInternalUnits(value, unitTypeId),
+            symbol is null ? value => UnitFormatUtils.Format(units, specTypeId, value, forEditing: false) : null);
+    }
+
+    /// <summary>
+    ///     Returns the symbol of a unit, also if the document hides it.
+    /// </summary>
+    private static string? GetSymbol(FormatOptions options, ForgeTypeId unitTypeId)
+    {
+        var symbolTypeId = options.GetSymbolTypeId();
+
+        if (symbolTypeId.Empty())
+        {
+            symbolTypeId = FormatOptions.GetValidSymbols(unitTypeId).FirstOrDefault(static validSymbolTypeId => !validSymbolTypeId.Empty());
+        }
+
+        return symbolTypeId is null ? null : LabelUtils.GetLabelForSymbol(symbolTypeId);
     }
 }

@@ -50,7 +50,8 @@ internal static class FakeRevitRegistration
             services.AddSingleton<IRevitElements<SampleDocument>>(elements);
             services.AddSingleton<IRevitObjects<SampleDocument>>(model);
             services.AddSingleton<IRevitParameters>(model);
-            services.AddSingleton<IRevitValues<SampleDocument>>(model);
+            services.AddSingleton<IRevitValues>(model);
+            services.AddSingleton<IRevitUnits<SampleDocument>, FakeRevitUnits>();
             services.AddSingleton<IRevitArguments<SampleDocument>>(model);
             services.AddSingleton<IRevitPreviews<SampleDocument>>(model);
             services.AddSingleton<IRevitTransactions<SampleDocument>>(model);

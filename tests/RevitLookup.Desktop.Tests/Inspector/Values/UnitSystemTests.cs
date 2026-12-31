@@ -17,6 +17,7 @@ using Autodesk.Revit.DB;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Microsoft.Extensions.Time.Testing;
+using RevitLookup.Backend.Inspection.Values;
 using RevitLookup.Desktop.Inspector;
 using RevitLookup.Desktop.Inspector.Details;
 using RevitLookup.Desktop.Inspector.Members;

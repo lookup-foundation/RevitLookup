@@ -55,7 +55,8 @@ internal static class SampleRevitRegistration
             services.AddSingleton<IRevitDocuments<SampleDocument>>(model);
             services.AddSingleton<IRevitObjects<SampleDocument>>(model);
             services.AddSingleton<IRevitParameters>(model);
-            services.AddSingleton<IRevitValues<SampleDocument>>(model);
+            services.AddSingleton<IRevitValues>(model);
+            services.AddSingleton<IRevitUnits<SampleDocument>>(model);
             services.AddSingleton<IRevitArguments<SampleDocument>>(model);
             services.AddSingleton<IRevitPreviews<SampleDocument>>(model);
             services.AddSingleton<IRevitActions<SampleDocument>>(model);
