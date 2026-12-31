@@ -37,12 +37,12 @@ internal sealed class FileLoggerProviderTests : IDisposable
         var logger = provider.CreateLogger("Windows");
 
         // Act
-        logger.LogError(new InvalidOperationException("The window has no content."), "Main window could not be opened");
+        logger.LogError(new InvalidOperationException("The window has no content."), "The window could not be opened");
 
         // Assert
         var log = await ReadAsync(GetFiles().Single(), cancellationToken);
 
-        await Assert.That(log).StartsWith("2026-12-28T09:30:00.0000000+00:00 [Error] Windows: Main window could not be opened");
+        await Assert.That(log).StartsWith("2026-12-28T09:30:00.0000000+00:00 [Error] Windows: The window could not be opened");
         await Assert.That(log).Contains("System.InvalidOperationException: The window has no content.");
     }
 

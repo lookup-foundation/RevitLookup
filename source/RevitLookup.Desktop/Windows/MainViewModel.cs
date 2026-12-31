@@ -36,7 +36,6 @@ namespace RevitLookup.Desktop.Windows;
 internal sealed partial class MainViewModel : ObservableObject, IDisposable
 {
     private readonly IReadOnlyDictionary<Section, SectionViewModel> _sections;
-    private readonly RevitSession _session;
     private readonly SettingsFile<GeneralSettings> _settings;
     private readonly SynchronizationContext _synchronizationContext = SynchronizationContext.Current ?? new SynchronizationContext();
     private readonly UpdateMonitor _updateMonitor;
@@ -48,23 +47,25 @@ internal sealed partial class MainViewModel : ObservableObject, IDisposable
     /// <param name="sections">The sections of the window.</param>
     /// <param name="bottomPanel">The panel below the sections.</param>
     /// <param name="elements">The elements that the section Reference finds.</param>
+    /// <param name="document">The document of the window.</param>
     /// <param name="session">The session with the version and the documents of Revit.</param>
     /// <param name="waitTime">The time during which a dialog or a command blocks Revit.</param>
     /// <param name="settings">The settings with the background.</param>
     /// <param name="updateMonitor">The update of RevitLookup.</param>
     /// <param name="windowService">The service that opens a new window.</param>
-    public MainViewModel(IEnumerable<SectionViewModel> sections, BottomPanelViewModel bottomPanel, ElementsViewModel elements, RevitSession session, WaitTime waitTime, SettingsFile<GeneralSettings> settings, UpdateMonitor updateMonitor, IWindowService windowService)
+    public MainViewModel(IEnumerable<SectionViewModel> sections, BottomPanelViewModel bottomPanel, ElementsViewModel elements, WindowDocument document, RevitSession session, WaitTime waitTime, SettingsFile<GeneralSettings> settings, UpdateMonitor updateMonitor, IWindowService windowService)
     {
         _sections = sections.ToDictionary(section => section.Section);
-        _session = session;
         _settings = settings;
         _updateMonitor = updateMonitor;
         _windowService = windowService;
 
+        Document = document;
+        Title = new WindowTitle(document, session);
         BottomPanel = bottomPanel;
-        UpdateBottomPanel();
+        UpdateInspector();
         WaitTime = waitTime;
-        Title = CreateTitle();
+        GetWorkspace(Section.Model).Explorer.PropertyChanged += OnModelExplorerPropertyChanged;
         GetWorkspace(Section.Model).Explorer.SectionFound += OnSectionFound;
         GetWorkspace(Section.Revit).Explorer.SectionFound += OnSectionFound;
         bottomPanel.Events.Opened += OnEventsOpened;
@@ -75,7 +76,6 @@ internal sealed partial class MainViewModel : ObservableObject, IDisposable
             section.PropertyChanged += OnSectionPropertyChanged;
         }
 
-        session.StateChanged += OnSessionStateChanged;
         settings.Changed += OnSettingsChanged;
         updateMonitor.StateChanged += OnUpdateStateChanged;
     }
@@ -87,10 +87,24 @@ internal sealed partial class MainViewModel : ObservableObject, IDisposable
     public partial Section Section { get; set; }
 
     /// <summary>
+    ///     Gets the document of the window.
+    /// </summary>
+    public WindowDocument Document { get; }
+
+    /// <summary>
     ///     Gets the title of the window in the taskbar.
     /// </summary>
-    [ObservableProperty]
-    public partial string Title { get; private set; }
+    public WindowTitle Title { get; }
+
+    /// <summary>
+    ///     Gets a value indicating whether a person opened the window from another one, and no command of Revit changes its content.
+    /// </summary>
+    public bool IsPinned { get; private set; }
+
+    /// <summary>
+    ///     Gets a value indicating whether the section Model shows each new selection in the document of the window.
+    /// </summary>
+    public bool IsFollowing => GetWorkspace(Section.Model).Explorer.IsFollowing;
 
     /// <summary>
     ///     Gets a value indicating whether an update of RevitLookup waits for a decision of a person.
@@ -135,6 +149,17 @@ internal sealed partial class MainViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>
+    ///     Pins the content of the window, which then ignores the commands and the selection of Revit.
+    /// </summary>
+    /// <remarks>A person can continue to follow the selection.</remarks>
+    public void Pin()
+    {
+        IsPinned = true;
+        Title.HasObjectName = true;
+        GetWorkspace(Section.Model).Explorer.IsFollowing = false;
+    }
+
+    /// <summary>
     ///     Gets the state of a section.
     /// </summary>
     /// <param name="section">The section.</param>
@@ -157,7 +182,7 @@ internal sealed partial class MainViewModel : ObservableObject, IDisposable
     /// <inheritdoc />
     public void Dispose()
     {
-        _session.StateChanged -= OnSessionStateChanged;
+        Title.Dispose();
         _settings.Changed -= OnSettingsChanged;
         _updateMonitor.StateChanged -= OnUpdateStateChanged;
     }
@@ -177,13 +202,6 @@ internal sealed partial class MainViewModel : ObservableObject, IDisposable
     private WorkspaceViewModel GetWorkspace(Section section)
     {
         return (WorkspaceViewModel)_sections[section];
-    }
-
-    private string CreateTitle()
-    {
-        var title = $"RevitLookup - Revit {_session.RevitVersion}";
-
-        return _session.State.Documents is [var document] ? $"{title} - {document.Name}" : title;
     }
 
     private void OnElementsFound(object? sender, IReadOnlyList<string> objectIds)
@@ -214,28 +232,32 @@ internal sealed partial class MainViewModel : ObservableObject, IDisposable
         GetWorkspace(Section).Inspector.OpenPath(path);
     }
 
-    private void UpdateBottomPanel()
+    private void UpdateInspector()
     {
         BottomPanel.IsAvailable = _sections[Section].HasInspector;
         BottomPanel.Inspector = _sections[Section].VisibleInspector;
+        Title.Inspector = _sections[Section].VisibleInspector;
     }
 
     partial void OnSectionChanged(Section value)
     {
-        UpdateBottomPanel();
+        UpdateInspector();
     }
 
     private void OnSectionPropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)
     {
         if (eventArgs.PropertyName is nameof(SectionViewModel.VisibleInspector) && sender == _sections[Section])
         {
-            UpdateBottomPanel();
+            UpdateInspector();
         }
     }
 
-    private void OnSessionStateChanged(object? sender, EventArgs eventArgs)
+    private void OnModelExplorerPropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)
     {
-        _synchronizationContext.Post(_ => Title = CreateTitle(), null);
+        if (eventArgs.PropertyName is nameof(ExplorerViewModel.IsFollowing))
+        {
+            OnPropertyChanged(nameof(IsFollowing));
+        }
     }
 
     private void OnSettingsChanged(object? sender, EventArgs eventArgs)

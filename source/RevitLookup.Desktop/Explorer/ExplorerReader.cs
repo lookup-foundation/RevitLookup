@@ -18,6 +18,7 @@ using RevitLookup.Contracts.Tree;
 using RevitLookup.Desktop.Inspector.Paths;
 using RevitLookup.Desktop.Sections;
 using RevitLookup.Desktop.Sessions;
+using RevitLookup.Desktop.Windows;
 using StreamJsonRpc;
 using StreamJsonRpc.Protocol;
 
@@ -27,12 +28,13 @@ namespace RevitLookup.Desktop.Explorer;
 ///     Reads the rows and the objects of one section from Revit.
 /// </summary>
 /// <param name="section">The section. The running Revit is the only root of the section Revit, and the section Model has the other roots.</param>
+/// <param name="document">The document of the window, whose row is the first one.</param>
 /// <param name="tree">The contract that reads the rows.</param>
 /// <param name="descriptions">The descriptions of the objects.</param>
 /// <param name="requests">The requests of the view model.</param>
 /// <param name="openObjects">The objects that the windows opened.</param>
 /// <remarks>The caller owns the objects of the returned rows.</remarks>
-internal sealed class ExplorerReader(Section section, ITree tree, ObjectDescriptions descriptions, RevitRequests requests, OpenObjects openObjects)
+internal sealed class ExplorerReader(Section section, WindowDocument document, ITree tree, ObjectDescriptions descriptions, RevitRequests requests, OpenObjects openObjects)
 {
     /// <summary>
     ///     The number of rows or objects in one request.
@@ -61,7 +63,7 @@ internal sealed class ExplorerReader(Section section, ITree tree, ObjectDescript
     /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
     /// <returns>
     ///     A task that represents the asynchronous read operation.
-    ///     The task result contains the rows of the section.
+    ///     The task result contains the rows of the section. The document of the window precedes the other ones, which have the order of Revit.
     /// </returns>
     public async Task<TreeRows> ReadRootsAsync(TreeGrouping grouping, CancellationToken cancellationToken)
     {
@@ -323,7 +325,7 @@ internal sealed class ExplorerReader(Section section, ITree tree, ObjectDescript
     }
 
     /// <summary>
-    ///     Selects the rows of the section and releases the objects of the others. Only the description of an object names the running Revit.
+    ///     Selects the rows of the section, places the document of the window first, and releases the objects of the others. Only the description of an object names the running Revit.
     /// </summary>
     private async Task<IReadOnlyList<TreeRow>> SelectRowsAsync(IReadOnlyList<TreeRow> rows, CancellationToken cancellationToken)
     {
@@ -336,7 +338,7 @@ internal sealed class ExplorerReader(Section section, ITree tree, ObjectDescript
             cancellationToken.ThrowIfCancellationRequested();
 
             var revitIds = objects.Where(inspectedObject => inspectedObject.Path is RevitPath).Select(inspectedObject => inspectedObject.ObjectId).ToHashSet();
-            selectedRows = [..rows.Where(row => section is Section.Revit == (row.ObjectId is { } objectId && revitIds.Contains(objectId)))];
+            selectedRows = [..rows.Where(row => section is Section.Revit == (row.ObjectId is { } objectId && revitIds.Contains(objectId))).OrderByDescending(row => row.DocumentId is not null && row.DocumentId == document.Id)];
 
             return selectedRows;
         }

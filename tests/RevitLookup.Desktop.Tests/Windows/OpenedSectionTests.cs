@@ -62,7 +62,7 @@ internal sealed class OpenedSectionTests
     public async Task Open_SampleWithoutDocument_ShowsItsRowInSectionRevit(CancellationToken cancellationToken)
     {
         // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, prepare: static desktop => desktop.Addin.Revit.Session.CloseDocument());
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, prepare: static desktop => desktop.CloseDocument(desktop.Addin.Revit.Session.Document!));
         var window = await desktop.RequestWindowAsync(cancellationToken);
 
         // Act
@@ -170,7 +170,7 @@ internal sealed class OpenedSectionTests
 
     private static async Task InspectSampleAsync(ConnectedDesktop desktop, MainWindow window, CancellationToken cancellationToken)
     {
-        await desktop.Addin.Window.OpenAsync([desktop.Addin.EntryPoints.GetFirstSample()]);
+        await desktop.OpenSampleAsync();
         await window.WaitAsync(() => window.ViewModel.Section is Section.Revit, cancellationToken);
         await window.WaitForObjectAsync(cancellationToken);
     }

@@ -66,6 +66,7 @@ internal sealed class TreeRootsTests : IDisposable
         using (Assert.Multiple())
         {
             await Assert.That(roots.Select(static row => row.Name)).IsEquivalentTo(["d:1.rvt", "d:2.rvt", "Autodesk Revit 2027"], CollectionOrdering.Matching);
+            await Assert.That(roots.Select(static row => row.DocumentId)).IsEquivalentTo(["d:1", "d:2", null], CollectionOrdering.Matching);
             await Assert.That(readElementCount).IsEqualTo(0).Because("the client requested the elements of no document");
             await Assert.That(secondRoots.Rows.Select(static row => row.Name)).IsEquivalentTo(["Grids"]);
         }

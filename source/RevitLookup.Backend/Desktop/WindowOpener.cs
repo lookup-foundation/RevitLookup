@@ -35,6 +35,7 @@ namespace RevitLookup.Backend.Desktop;
 /// <param name="logger">The logger of the failures.</param>
 /// <remarks>
 ///     <para>Only the Revit thread calls a method that doesn't state another thread in its remarks. The task of a method runs on the thread pool and completes after the request to the window.</para>
+///     <para>Each request contains the document that is active during the call of the method.</para>
 ///     <para>If an object is deleted before the window process is ready, the window opens with its last content.</para>
 /// </remarks>
 internal sealed partial class WindowOpener<TDocument>(IWindowProcess process, IRevitModel<TDocument> model, IRevitElements<TDocument> elements, IRevitSelection<TDocument> selection, ILogger logger) where TDocument : class
@@ -99,13 +100,15 @@ internal sealed partial class WindowOpener<TDocument>(IWindowProcess process, IR
     /// <returns>A task that represents the asynchronous open operation, which completes without the window if the person cancels the pick.</returns>
     public Task PickAsync(PickKind kind)
     {
+        var documentId = FindActiveDocumentId();
+
         return Task.Run(async () =>
         {
             try
             {
                 if (await selection.PickAsync(kind, CancellationToken.None).ConfigureAwait(false) is { } picked)
                 {
-                    await RequestWindowAsync([picked]).ConfigureAwait(false);
+                    await RequestWindowAsync(documentId, [picked]).ConfigureAwait(false);
                 }
             }
             catch (Exception exception)
@@ -120,13 +123,14 @@ internal sealed partial class WindowOpener<TDocument>(IWindowProcess process, IR
     /// </summary>
     /// <param name="sources">The objects, or <see langword="null" /> for the last content of the window. The Revit thread enumerates them in the steps of the request.</param>
     /// <returns>A task that represents the asynchronous open operation.</returns>
-    /// <remarks>Any thread can call the method.</remarks>
     public Task OpenAsync(IEnumerable<InspectedSource<TDocument>>? sources)
     {
-        return Task.Run(() => RequestWindowAsync(sources));
+        var documentId = FindActiveDocumentId();
+
+        return Task.Run(() => RequestWindowAsync(documentId, sources));
     }
 
-    private async Task RequestWindowAsync(IEnumerable<InspectedSource<TDocument>>? sources)
+    private async Task RequestWindowAsync(string? documentId, IEnumerable<InspectedSource<TDocument>>? sources)
     {
         try
         {
@@ -136,7 +140,7 @@ internal sealed partial class WindowOpener<TDocument>(IWindowProcess process, IR
 
                 // The permission ends with the next input of the person, for example when the person releases the key of the shortcut
                 process.AllowForeground();
-                session.RequestWindow(objectIds);
+                session.RequestWindow(documentId, objectIds);
             }
         }
         catch (Exception exception) when (exception is OperationCanceledException or ObjectDisposedException)
@@ -183,6 +187,11 @@ internal sealed partial class WindowOpener<TDocument>(IWindowProcess process, IR
         {
             yield return activeView;
         }
+    }
+
+    private string? FindActiveDocumentId()
+    {
+        return model.ActiveDocument is { } document ? model.GetDocumentId(document) : null;
     }
 
     private InspectedSource<TDocument>? FindActiveView()

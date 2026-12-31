@@ -12,6 +12,8 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using System.Collections.ObjectModel;
+using System.ComponentModel;
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -32,6 +34,7 @@ using RevitLookup.Desktop.Sections;
 using RevitLookup.Desktop.Sessions;
 using RevitLookup.Desktop.Settings;
 using RevitLookup.Desktop.Settings.General;
+using RevitLookup.Desktop.Windows;
 using StreamJsonRpc;
 
 namespace RevitLookup.Desktop.Explorer;
@@ -48,6 +51,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
 
     private readonly CopyOperation _copying = new();
     private readonly ElementDeletion _deletion;
+    private readonly WindowDocument _document;
     private readonly ILogger<ExplorerViewModel> _logger;
     private readonly ObjectReader _objectReader;
     private readonly OpenObjects _openObjects;
@@ -80,6 +84,10 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     private bool _hasMissingRows;
 
     private bool _isLoadPending = true;
+
+    /// <summary>
+    ///     A value indicating whether the section reads the selection when the window becomes visible or receives a document.
+    /// </summary>
     private bool _isSelectionPending;
 
     /// <summary>
@@ -166,6 +174,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     /// <param name="editing">The contract that changes the model.</param>
     /// <param name="tools">The contract that runs the commands of the objects.</param>
     /// <param name="selection">The contract that changes the selection in Revit.</param>
+    /// <param name="document">The document of the window.</param>
     /// <param name="session">The session with the documents and the selection of Revit.</param>
     /// <param name="requests">The requests of this view model.</param>
     /// <param name="openObjects">The objects that the windows opened.</param>
@@ -174,25 +183,27 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     /// <param name="deletionDialog">The dialog before the deletion of elements.</param>
     /// <param name="timeProvider">The clock of the search delay and the updates.</param>
     /// <param name="logger">The logger of the failed requests.</param>
-    public ExplorerViewModel([ServiceKey] Section section, ITree tree, IInspection inspection, IEditing editing, ITools tools, ISelection selection, RevitSession session, RevitRequests requests, OpenObjects openObjects, ObjectDescriptions descriptions, SettingsFile<GeneralSettings> generalSettings, IDeletionDialog deletionDialog, TimeProvider timeProvider, ILogger<ExplorerViewModel> logger)
+    public ExplorerViewModel([ServiceKey] Section section, ITree tree, IInspection inspection, IEditing editing, ITools tools, ISelection selection, WindowDocument document, RevitSession session, RevitRequests requests, OpenObjects openObjects, ObjectDescriptions descriptions, SettingsFile<GeneralSettings> generalSettings, IDeletionDialog deletionDialog, TimeProvider timeProvider, ILogger<ExplorerViewModel> logger)
     {
         _section = section;
         _selection = selection;
+        _document = document;
         _session = session;
         _requests = requests;
         _openObjects = openObjects;
         _timeProvider = timeProvider;
         _logger = logger;
-        _reader = new ExplorerReader(section, tree, descriptions, requests, openObjects);
+        _reader = new ExplorerReader(section, document, tree, descriptions, requests, openObjects);
         _objectReader = new ObjectReader(inspection, editing, tools, selection, requests, openObjects, descriptions, generalSettings);
         _deletion = new ElementDeletion(deletionDialog, _objectReader);
-        _pathReader = new PathReader(_objectReader, openObjects, session);
+        _pathReader = new PathReader(_objectReader, openObjects, session, document);
         _updates = new TreeUpdates(timeProvider, UpdateAsync);
         _documentIds = GetDocumentIds();
 
-        Tree = new ExplorerTree(openObjects);
+        Tree = new ExplorerTree(openObjects) { ExpandedDocumentId = document.Id };
         _rowFinder = new RowFinder(Tree, _reader, session);
         Tree.SelectionChanged += OnTreeSelectionChanged;
+        document.PropertyChanged += OnDocumentPropertyChanged;
         requests.IsWaitingChanged += OnRequestsIsWaitingChanged;
         session.StateChanged += OnSessionStateChanged;
 
@@ -297,7 +308,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     public partial bool IsSearchOpen { get; set; }
 
     /// <summary>
-    ///     Gets or sets a value indicating whether the section shows each new selection of Revit.
+    ///     Gets or sets a value indicating whether the section shows each new selection in the document of the window.
     /// </summary>
     [ObservableProperty]
     public partial bool IsFollowing { get; set; } = true;
@@ -458,10 +469,10 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     /// <summary>
     ///     Preserves the open path when Revit reports a selection that this window sends.
     /// </summary>
-    /// <param name="objects">The objects of the selection.</param>
+    /// <param name="objects">The objects of the selection. Revit reports the elements of another open document as the selection of that document.</param>
     public void IgnoreSelection(IReadOnlyList<InspectedObject> objects)
     {
-        _sentObjects = objects;
+        _sentObjects = [..objects.Where(sentObject => sentObject.Element?.DocumentId is not { } documentId || documentId == _document.Id || !_documentIds.Contains(documentId))];
     }
 
     /// <summary>
@@ -482,12 +493,11 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     }
 
     /// <summary>
-    ///     Copies the grouping, the search, and the expanded branches of another window. The new window doesn't follow the selection of Revit.
+    ///     Copies the grouping, the search, and the expanded branches of another window.
     /// </summary>
     /// <param name="source">The same section of the other window.</param>
     public void CopyFrom(ExplorerViewModel source)
     {
-        IsFollowing = false;
         Grouping = source.Grouping;
         SearchText = source.SearchText;
         IsSearchOpen = source.IsSearchOpen;
@@ -596,6 +606,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     /// <inheritdoc />
     public void Dispose()
     {
+        _document.PropertyChanged -= OnDocumentPropertyChanged;
         _session.StateChanged -= OnSessionStateChanged;
         _session.ModelChanged -= OnSessionModelChanged;
         _session.SelectionChanged -= OnSessionSelectionChanged;
@@ -659,11 +670,11 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
         var hasOtherDocuments = !documentIds.SequenceEqual(_loadedDocumentIds);
         var hasOtherRoots = searchText != _loadedText || grouping != _loadedGrouping || !Tree.HasFirstLevel;
         var isReplaced = isSearch || hasOtherRoots;
-        var rootExpansions = isSearch || _loadedText.Length > 0 ? [] : Tree.RootExpansions;
+        var documentExpansions = isSearch || _loadedText.Length > 0 ? ReadOnlyDictionary<string, bool>.Empty : Tree.DocumentExpansions;
         FoundRows? foundRows = null;
 
         using var pages = new PendingPages(_reader, _openObjects);
-        var reading = ReadFirstLevelAsync(searchText, grouping, rootExpansions, pages, cancellationToken);
+        var reading = ReadFirstLevelAsync(searchText, grouping, documentExpansions, pages, cancellationToken);
 
         if (Tree.HasFirstLevel)
         {
@@ -750,21 +761,20 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     ///     A task that represents the asynchronous read operation.
     ///     The task result contains the path in the text of the search, or <see langword="null" />.
     /// </returns>
-    private async Task<ValuePath?> ReadFirstLevelAsync(string searchText, TreeGrouping grouping, IReadOnlyList<bool> rootExpansions, PendingPages pages, CancellationToken cancellationToken)
+    private async Task<ValuePath?> ReadFirstLevelAsync(string searchText, TreeGrouping grouping, IReadOnlyDictionary<string, bool> documentExpansions, PendingPages pages, CancellationToken cancellationToken)
     {
         var rows = searchText.Length > 0 ? await _reader.FindAsync(searchText, skip: 0, cancellationToken) : await _reader.ReadRootsAsync(grouping, cancellationToken);
         pages.Add(new LevelPage(ParentId: null, rows));
 
         if (searchText.Length == 0)
         {
-            Tree.SetExpansions(rows.Rows, rootExpansions);
+            Tree.SetExpansions(rows.Rows, documentExpansions);
 
             return null;
         }
 
         // The rows of the documents contain the matches
-        var branches = rows.Rows.Where(row => row is { ObjectId: not null, ChildCount: > 0 }).ToArray();
-        Tree.SetExpansions(branches, [..branches.Select(_ => true)]);
+        Tree.Expand(rows.Rows.Where(row => row is { ObjectId: not null, ChildCount: > 0 }));
 
         return rows.TotalCount <= 1 ? await FindPathAsync(searchText, rows, cancellationToken) : null;
     }
@@ -943,7 +953,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     }
 
     /// <summary>
-    ///     Opens the selection of Revit.
+    ///     Opens the selection of the document.
     /// </summary>
     /// <remarks>
     ///     The section reads the objects before Revit describes them.
@@ -953,7 +963,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     [RelayCommand(AllowConcurrentExecutions = true)]
     private async Task FollowAsync(IReadOnlyList<string> objectIds)
     {
-        if (await IsSentSelectionAsync(objectIds) || _session.SelectedObjectIds != objectIds)
+        if (await IsSentSelectionAsync(objectIds) || _document.Id is not { } documentId || _session.GetSelection(documentId) != objectIds)
         {
             return;
         }
@@ -1853,9 +1863,37 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
         _synchronizationContext.Post(_ => UpdateDocuments(), null);
     }
 
-    private void OnSessionSelectionChanged(object? sender, EventArgs eventArgs)
+    private void OnSessionSelectionChanged(object? sender, string documentId)
     {
-        _synchronizationContext.Post(_ => FollowRevit(), null);
+        _synchronizationContext.Post(_ =>
+        {
+            if (documentId == _document.Id)
+            {
+                FollowRevit();
+            }
+        }, null);
+    }
+
+    private void OnDocumentPropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)
+    {
+        _sentObjects = [];
+        Tree.ExpandedDocumentId = _document.Id;
+
+        if (_section is not Section.Model || _document.Id is null)
+        {
+            return;
+        }
+
+        Load(TimeSpan.Zero);
+
+        if (!IsWindowVisible)
+        {
+            _isSelectionPending = HasRevitSelection;
+        }
+        else if (_isSelectionPending)
+        {
+            FollowRevit();
+        }
     }
 
     private void OnSessionModelChanged(object? sender, EventArgs eventArgs)
@@ -1891,9 +1929,9 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
 
     private void FollowRevit()
     {
-        _isSelectionPending = !IsWindowVisible;
+        _isSelectionPending = !IsWindowVisible || _document.Id is null;
 
-        if (IsFollowing && IsWindowVisible && _session.SelectedObjectIds is { Count: > 0 } objectIds)
+        if (IsFollowing && IsWindowVisible && _document.Id is { } documentId && _session.GetSelection(documentId) is { Count: > 0 } objectIds)
         {
             FollowCommand.Execute(objectIds);
         }

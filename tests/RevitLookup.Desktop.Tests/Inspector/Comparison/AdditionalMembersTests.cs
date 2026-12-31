@@ -40,7 +40,7 @@ internal sealed class AdditionalMembersTests
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var window = await desktop.RequestWindowAsync(cancellationToken);
         window.Resize(width: 1400, height: 1000);
-        await desktop.Addin.Window.OpenAsync([desktop.Addin.EntryPoints.GetFirstSample()]);
+        await desktop.OpenSampleAsync();
         await window.WaitAsync(() => window.ViewModel.Section is Section.Revit, cancellationToken);
         await window.WaitForObjectAsync(cancellationToken);
         var options = window.Inspector.Options;

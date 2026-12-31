@@ -47,7 +47,7 @@ internal sealed class WindowSessionTests : IDisposable
     }
 
     [Test]
-    public async Task RequestWindow_OpenObject_SendsIdentifierThatWindowDescribes(CancellationToken cancellationToken)
+    public async Task RequestWindow_OpenObject_SendsDocumentAndObjectThatWindowDescribes(CancellationToken cancellationToken)
     {
         // Arrange
         var wall = _addin.Document.Add(new SampleWall { Id = 42, Name = "Partition" });
@@ -56,11 +56,12 @@ internal sealed class WindowSessionTests : IDisposable
 
         // Act
         var objectIds = await _addin.CompleteAsync(_session.OpenAsync([_addin.Objects.CreateSource(wall, _addin.Document)], cancellationToken));
-        _session.RequestWindow(objectIds);
+        _session.RequestWindow(_addin.Document.Id, objectIds);
         var windowRequest = await completion.Task.WaitAsync(cancellationToken);
 
         // Assert
         var description = await _addin.SendAsync(inspection => inspection.DescribeAsync(new DescribeObjectsRequest { ObjectIds = windowRequest.ObjectIds }, cancellationToken));
+        await Assert.That(windowRequest.DocumentId).IsEqualTo(_addin.Document.Id);
         await Assert.That(description.Objects.Single().Name).IsEqualTo("Partition");
     }
 

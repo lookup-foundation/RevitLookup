@@ -21,7 +21,7 @@ using RevitLookup.Desktop.Settings.General;
 namespace RevitLookup.Desktop.Windows.Placement;
 
 /// <summary>
-///     Places a window before it opens and saves the place of the main window after it closes.
+///     Places a window before it opens and saves its place.
 /// </summary>
 /// <param name="generalSettings">The settings with the choice to remember the size.</param>
 /// <param name="savedPlacement">The file with the last place.</param>
@@ -33,35 +33,39 @@ internal sealed class WindowPlacer(SettingsFile<GeneralSettings> generalSettings
     /// </summary>
     private const int NewWindowOffset = 32;
 
-    private WindowPlacement _restoredPlacement = new();
+    /// <summary>
+    ///     The place of each window while it is neither maximized nor minimized.
+    /// </summary>
+    private readonly Dictionary<Window, WindowPlacement> _restoredPlacements = [];
 
     /// <summary>
-    ///     Observes the place and the size of the main window.
+    ///     Observes the place and the size of a window until it closes.
     /// </summary>
-    /// <param name="window">The main window.</param>
+    /// <param name="window">The window.</param>
     public void Attach(Window window)
     {
         window.PositionChanged += (_, _) => RememberLater(window);
         window.SizeChanged += (_, _) => RememberLater(window);
+        window.Closed += (_, _) => _restoredPlacements.Remove(window);
     }
 
     /// <summary>
-    ///     Places the main window on a connected display.
+    ///     Places a window on a connected display.
     /// </summary>
-    /// <param name="window">The hidden main window.</param>
+    /// <param name="window">The hidden window.</param>
     public void Place(Window window)
     {
         var requestedPlacement = generalSettings.Current.IsWindowSizeRemembered ? savedPlacement.Current : new WindowPlacement();
 
-        _restoredPlacement = Apply(window, requestedPlacement, revitWindow.FindDisplayCenter());
+        Apply(window, requestedPlacement, revitWindow.FindDisplayCenter());
     }
 
     /// <summary>
-    ///     Places a new window beside the window that opens it.
+    ///     Places a window beside another one.
     /// </summary>
-    /// <param name="window">The hidden new window.</param>
-    /// <param name="source">The visible window.</param>
-    /// <remarks>The new window has the size of the visible one only if the settings request to remember the size.</remarks>
+    /// <param name="window">The hidden window.</param>
+    /// <param name="source">The visible window, which isn't minimized.</param>
+    /// <remarks>The hidden window receives the size of the visible one only if the settings request to remember the size.</remarks>
     public void PlaceBeside(Window window, Window source)
     {
         var requestedPlacement = new WindowPlacement();
@@ -84,7 +88,7 @@ internal sealed class WindowPlacer(SettingsFile<GeneralSettings> generalSettings
     /// <summary>
     ///     Writes the place and the size of the window if the settings request it.
     /// </summary>
-    /// <param name="window">The visible main window.</param>
+    /// <param name="window">The visible window.</param>
     public void Save(Window window)
     {
         if (!generalSettings.Current.IsWindowSizeRemembered)
@@ -93,10 +97,10 @@ internal sealed class WindowPlacer(SettingsFile<GeneralSettings> generalSettings
         }
 
         Remember(window);
-        savedPlacement.Update(_ => _restoredPlacement with { IsMaximized = window.WindowState is WindowState.Maximized });
+        savedPlacement.Update(_ => _restoredPlacements[window] with { IsMaximized = window.WindowState is WindowState.Maximized });
     }
 
-    private static WindowPlacement Apply(Window window, WindowPlacement requestedPlacement, PixelPoint? displayCenter)
+    private void Apply(Window window, WindowPlacement requestedPlacement, PixelPoint? displayCenter)
     {
         var displays = window.Screens.All
             .OrderByDescending(screen => screen.IsPrimary)
@@ -111,8 +115,7 @@ internal sealed class WindowPlacer(SettingsFile<GeneralSettings> generalSettings
         window.Width = placement.Width;
         window.Height = placement.Height;
         window.WindowState = placement.IsMaximized ? WindowState.Maximized : WindowState.Normal;
-
-        return placement;
+        _restoredPlacements[window] = placement;
     }
 
     // Windows reports the size of a maximized window before its state
@@ -128,7 +131,7 @@ internal sealed class WindowPlacer(SettingsFile<GeneralSettings> generalSettings
             return;
         }
 
-        _restoredPlacement = new WindowPlacement
+        _restoredPlacements[window] = new WindowPlacement
         {
             X = window.Position.X,
             Y = window.Position.Y,

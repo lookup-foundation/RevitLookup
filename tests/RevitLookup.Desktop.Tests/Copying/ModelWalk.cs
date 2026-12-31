@@ -24,6 +24,7 @@ using RevitLookup.Desktop.Inspector.Items;
 using RevitLookup.Desktop.Inspector.Members;
 using RevitLookup.Desktop.Inspector.Paths;
 using RevitLookup.Desktop.Sessions;
+using RevitLookup.Desktop.Windows;
 using RevitLookup.Playground.Revit;
 using RevitLookup.Playground.Revit.Model.Elements;
 
@@ -49,7 +50,7 @@ internal sealed class ModelWalk : IDisposable
         _scope = host.Services.CreateScope();
         Inspector = _scope.ServiceProvider.GetRequiredService<InspectorViewModel>();
         ObjectReader = _scope.ServiceProvider.GetRequiredService<ObjectReader>();
-        PathReader = new PathReader(ObjectReader, host.Services.GetRequiredService<OpenObjects>(), host.Services.GetRequiredService<RevitSession>());
+        PathReader = new PathReader(ObjectReader, host.Services.GetRequiredService<OpenObjects>(), host.Services.GetRequiredService<RevitSession>(), _scope.ServiceProvider.GetRequiredService<WindowDocument>());
     }
 
     /// <summary>

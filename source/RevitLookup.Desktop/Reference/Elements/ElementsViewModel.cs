@@ -12,6 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using System.ComponentModel;
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -19,16 +20,19 @@ using Microsoft.Extensions.Logging;
 using RevitLookup.Contracts.Search;
 using RevitLookup.Desktop.Inspector.Details;
 using RevitLookup.Desktop.Sessions;
+using RevitLookup.Desktop.Windows;
 using StreamJsonRpc;
 
 namespace RevitLookup.Desktop.Reference.Elements;
 
 /// <summary>
-///     Represents the elements of the active document that have a parameter or belong to a category.
+///     Represents the elements that have a parameter or belong to a category.
 /// </summary>
+/// <remarks>The elements belong to the document of the window, or to the active document if the window has none.</remarks>
 internal sealed partial class ElementsViewModel : ObservableObject, IDisposable
 {
     private readonly Dictionary<IdentifierRow, int> _counts = [];
+    private readonly WindowDocument _document;
     private readonly ILogger<ElementsViewModel> _logger;
     private readonly OpenObjects _openObjects;
     private readonly RevitRequests _requests;
@@ -42,14 +46,16 @@ internal sealed partial class ElementsViewModel : ObservableObject, IDisposable
     ///     Initializes a new instance of the <see cref="ElementsViewModel" /> class.
     /// </summary>
     /// <param name="search">The contract that finds the elements.</param>
+    /// <param name="document">The document of the window.</param>
     /// <param name="session">The session with the changes of the model.</param>
     /// <param name="requests">The requests of this view model.</param>
     /// <param name="openObjects">The objects that the windows opened.</param>
     /// <param name="timeProvider">The clock of the delay.</param>
     /// <param name="logger">The logger of the failures.</param>
-    public ElementsViewModel(ISearch search, RevitSession session, RevitRequests requests, OpenObjects openObjects, TimeProvider timeProvider, ILogger<ElementsViewModel> logger)
+    public ElementsViewModel(ISearch search, WindowDocument document, RevitSession session, RevitRequests requests, OpenObjects openObjects, TimeProvider timeProvider, ILogger<ElementsViewModel> logger)
     {
         _search = search;
+        _document = document;
         _session = session;
         _requests = requests;
         _openObjects = openObjects;
@@ -57,12 +63,13 @@ internal sealed partial class ElementsViewModel : ObservableObject, IDisposable
         _logger = logger;
         _documentIds = GetDocumentIds();
 
+        document.PropertyChanged += OnDocumentPropertyChanged;
         session.ModelChanged += OnSessionModelChanged;
         session.StateChanged += OnSessionStateChanged;
     }
 
     /// <summary>
-    ///     An event that is raised when a document opens or closes, because the known numbers are out of date.
+    ///     An event that is raised when a document opens or closes and when the window receives another document, because the known numbers are out of date.
     /// </summary>
     public event EventHandler? DocumentsChanged;
 
@@ -175,6 +182,7 @@ internal sealed partial class ElementsViewModel : ObservableObject, IDisposable
     /// <inheritdoc />
     public void Dispose()
     {
+        _document.PropertyChanged -= OnDocumentPropertyChanged;
         _session.ModelChanged -= OnSessionModelChanged;
         _session.StateChanged -= OnSessionStateChanged;
         Show(null);
@@ -262,10 +270,11 @@ internal sealed partial class ElementsViewModel : ObservableObject, IDisposable
         }
     }
 
-    private static FindElementsRequest CreateRequest(IdentifierRow identifier, int take)
+    private FindElementsRequest CreateRequest(IdentifierRow identifier, int take)
     {
         return new FindElementsRequest
         {
+            DocumentId = _document.Id,
             Category = identifier.IsCategory ? identifier.Name : null,
             Parameter = identifier.IsParameter ? identifier.Name : null,
             Conditions = [],
@@ -289,10 +298,20 @@ internal sealed partial class ElementsViewModel : ObservableObject, IDisposable
         }
 
         _documentIds = documentIds;
+        ForgetCounts();
+    }
+
+    private void ForgetCounts()
+    {
         _counts.Clear();
         StopCounting();
         Count = null;
         DocumentsChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    private void OnDocumentPropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)
+    {
+        ForgetCounts();
     }
 
     private void OnSessionModelChanged(object? sender, EventArgs eventArgs)

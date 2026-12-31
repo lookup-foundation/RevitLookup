@@ -178,7 +178,7 @@ internal sealed partial class EmulatedWindow : IDisposable
 
     private void Close()
     {
-        // The main window cancels its closing
+        // The window of a document cancels its closing
         foreach (var window in _windows.ToArray())
         {
             window.PlatformImpl?.Dispose();
@@ -196,6 +196,6 @@ internal sealed partial class EmulatedWindow : IDisposable
         ShowTheme();
     }
 
-    [LoggerMessage(LogLevel.Critical, "Main window could not be opened")]
+    [LoggerMessage(LogLevel.Critical, "The window could not be opened")]
     private static partial void LogWindowsFailed(ILogger logger, Exception exception);
 }

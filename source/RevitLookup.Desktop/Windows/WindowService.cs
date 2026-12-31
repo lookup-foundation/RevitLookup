@@ -12,8 +12,10 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using System.ComponentModel;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Threading;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using RevitLookup.Contracts.Sessions;
@@ -27,10 +29,10 @@ using RevitLookup.Desktop.Windows.Placement;
 namespace RevitLookup.Desktop.Windows;
 
 /// <summary>
-///     Opens the main window by the requests of Revit and the new windows by the requests of a person.
+///     Opens the windows of the documents by the requests of Revit and the pinned windows by the requests of a person.
 /// </summary>
 /// <param name="scopeFactory">The factory of the service scope of each window.</param>
-/// <param name="session">The session with the requests of Revit.</param>
+/// <param name="session">The session with the requests and the documents of Revit.</param>
 /// <param name="settings">The settings with the choice to place the windows in front of Revit.</param>
 /// <param name="appearance">The theme and the accent color of the windows.</param>
 /// <param name="placer">The places of the windows.</param>
@@ -38,7 +40,8 @@ namespace RevitLookup.Desktop.Windows;
 /// <param name="logger">The logger of the windows.</param>
 /// <remarks>
 ///     <para>The user interface thread calls the service.</para>
-///     <para>The close of the main window hides it, and the next request shows it with the same content.</para>
+///     <para>Each document has at most one window that isn't pinned. If a person closes this window, it is hidden, and the next request for the document shows it with the same content. Only the window that was closed last is hidden.</para>
+///     <para>A pinned window contains what a person opened from another window. No request of Revit changes it.</para>
 /// </remarks>
 internal sealed partial class WindowService(
     IServiceScopeFactory scopeFactory,
@@ -49,11 +52,15 @@ internal sealed partial class WindowService(
     IRevitWindow revitWindow,
     ILogger<WindowService> logger) : IWindowService
 {
+    /// <summary>
+    ///     The windows from the one that was active last.
+    /// </summary>
     private readonly List<OpenWindow> _windows = [];
-    private OpenWindow? _mainWindow;
+
+    private bool _isShuttingDown;
 
     /// <summary>
-    ///     Prepares the main window and shows it at each request of Revit.
+    ///     Prepares the first window and shows a window at each request of Revit.
     /// </summary>
     /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
     /// <returns>A task that represents the asynchronous operation, which completes together with the application.</returns>
@@ -61,14 +68,15 @@ internal sealed partial class WindowService(
     {
         appearance.Attach(Application.Current!);
         settings.Changed += OnSettingsChanged;
+        session.StateChanged += OnSessionStateChanged;
 
         try
         {
-            _mainWindow = CreateMainWindow();
+            CreateWindow();
 
             await foreach (var request in session.WindowRequests.ReadAllAsync(cancellationToken))
             {
-                ShowMainWindow(_mainWindow, request);
+                Show(request);
             }
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -96,49 +104,83 @@ internal sealed partial class WindowService(
 
     private void OpenNewWindow(MainViewModel source, Action<MainViewModel> open)
     {
-        var sourceWindow = _windows.Single(window => window.ViewModel == source).Window;
+        var sourceWindow = _windows.Single(window => window.ViewModel == source);
         var openWindow = CreateWindow();
+        openWindow.ViewModel.Document.Id = sourceWindow.ViewModel.Document.Id;
+        openWindow.ViewModel.Pin();
+        openWindow.ViewModel.PropertyChanged += OnPinnedViewModelPropertyChanged;
         open(openWindow.ViewModel);
 
-        var window = openWindow.Window;
-        window.Closed += (_, _) => Close(openWindow);
-
-        placer.PlaceBeside(window, sourceWindow);
-        window.Show();
-        PlaceAboveRevit(openWindow);
-    }
-
-    private OpenWindow CreateMainWindow()
-    {
-        var mainWindow = CreateWindow();
-        placer.Attach(mainWindow.Window);
-        mainWindow.Window.Closing += OnMainWindowClosing;
-
-        return mainWindow;
+        Open(openWindow, sourceWindow);
     }
 
     private OpenWindow CreateWindow()
     {
         var scope = scopeFactory.CreateScope();
         var openWindow = new OpenWindow(scope.ServiceProvider.GetRequiredService<MainWindow>(), scope.ServiceProvider.GetRequiredService<MainViewModel>(), scope);
+        var window = openWindow.Window;
+
+        placer.Attach(window);
+        window.Activated += (_, _) => MoveToStart(openWindow);
+        window.Closing += (_, eventArgs) => OnWindowClosing(openWindow, eventArgs);
+        window.Closed += (_, _) => Release(openWindow);
         _windows.Add(openWindow);
 
         return openWindow;
     }
 
-    private void ShowMainWindow(OpenWindow mainWindow, WindowRequest request)
+    private void Show(WindowRequest request)
     {
-        mainWindow.ViewModel.Open(request);
+        // The document can close between the command and its request
+        var documentId = request.DocumentId is { } requestedId && !session.IsClosed(requestedId) ? requestedId : null;
+        var openWindow = FindWindow(documentId, hasObjects: request.ObjectIds.Count > 0) ?? CreateWindow();
+        openWindow.ViewModel.Document.Id ??= documentId;
+        openWindow.ViewModel.Open(request);
 
-        if (!mainWindow.Window.IsVisible)
+        if (!openWindow.Window.IsVisible)
         {
-            placer.Place(mainWindow.Window);
-            mainWindow.Window.Show();
-            PlaceAboveRevit(mainWindow);
+            Open(openWindow, _windows.Find(static window => window.Window is { IsVisible: true, WindowState: not WindowState.Minimized }));
         }
 
-        BringToFront(mainWindow.Window);
+        BringToFront(openWindow.Window);
+        // Windows can reject the activation
+        MoveToStart(openWindow);
+        AssignActiveDocument();
         LogWindowShown(logger, request.ObjectIds.Count);
+    }
+
+    /// <summary>
+    ///     Finds the window for a request.
+    /// </summary>
+    /// <param name="documentId">The identifier of the document, or <see langword="null" /> for a request without an open document.</param>
+    /// <param name="hasObjects"><see langword="true" /> if the request replaces the content of the window; otherwise, <see langword="false" />.</param>
+    /// <returns>The window, or <see langword="null" /> if the request requires a new one.</returns>
+    private OpenWindow? FindWindow(string? documentId, bool hasObjects)
+    {
+        if (documentId is null && !hasObjects && _windows.Find(static window => window.Window.IsVisible) is { } visibleWindow)
+        {
+            return visibleWindow;
+        }
+
+        var windows = _windows.Where(static window => !window.ViewModel.IsPinned).OrderByDescending(static window => window.Window.IsVisible).ToArray();
+
+        return Array.Find(windows, window => window.ViewModel.Document.Id == documentId && !window.IsNew) ?? Array.Find(windows, static window => window.ViewModel.Document.Id is null && (window.Window.IsVisible || window.IsNew));
+    }
+
+    private void Open(OpenWindow openWindow, OpenWindow? neighbor)
+    {
+        if (neighbor is null)
+        {
+            placer.Place(openWindow.Window);
+        }
+        else
+        {
+            placer.PlaceBeside(openWindow.Window, neighbor.Window);
+        }
+
+        openWindow.IsNew = false;
+        openWindow.Window.Show();
+        PlaceAboveRevit(openWindow);
     }
 
     // Windows activates a window only for the active process, and a topmost window is in front without an activation
@@ -154,31 +196,140 @@ internal sealed partial class WindowService(
         window.Topmost = false;
     }
 
-    private void OnMainWindowClosing(object? sender, WindowClosingEventArgs eventArgs)
+    /// <summary>
+    ///     Separates the windows from the closed documents.
+    /// </summary>
+    private void UpdateDocuments()
     {
-        if (_mainWindow is null)
+        foreach (var openWindow in _windows.ToArray())
+        {
+            if (openWindow.ViewModel.Document.Id is not { } documentId || !session.IsClosed(documentId))
+            {
+                continue;
+            }
+
+            if (openWindow.Window.IsVisible)
+            {
+                openWindow.ViewModel.Document.Id = null;
+            }
+            else
+            {
+                Close(openWindow);
+            }
+        }
+
+        AssignActiveDocument();
+    }
+
+    /// <summary>
+    ///     Assigns the active document to the visible windows without a document.
+    /// </summary>
+    /// <remarks>A pinned window receives it only while it follows the selection.</remarks>
+    private void AssignActiveDocument()
+    {
+        if (session.State.Documents.FirstOrDefault(static document => document.IsActive) is not { Id: var documentId })
         {
             return;
         }
 
-        if (_mainWindow.Window.IsVisible)
+        foreach (var pinnedWindow in _windows.Where(static window => window.ViewModel is { IsPinned: true, IsFollowing: true, Document.Id: null }))
         {
-            placer.Save(_mainWindow.Window);
+            pinnedWindow.ViewModel.Document.Id = documentId;
         }
 
+        var windows = _windows.Where(static window => !window.ViewModel.IsPinned).ToArray();
+
+        if (Array.Exists(windows, window => window.Window.IsVisible && window.ViewModel.Document.Id == documentId) || Array.Find(windows, static window => window.Window.IsVisible && window.ViewModel.Document.Id is null) is not { } openWindow)
+        {
+            return;
+        }
+
+        if (Array.Find(windows, window => window.ViewModel.Document.Id == documentId) is { } hiddenWindow)
+        {
+            Close(hiddenWindow);
+        }
+
+        openWindow.ViewModel.Document.Id = documentId;
+    }
+
+    private void MoveToStart(OpenWindow openWindow)
+    {
+        if (_windows.Remove(openWindow))
+        {
+            _windows.Insert(0, openWindow);
+        }
+    }
+
+    private void OnWindowClosing(OpenWindow openWindow, WindowClosingEventArgs eventArgs)
+    {
         if (eventArgs.CloseReason is WindowCloseReason.ApplicationShutdown or WindowCloseReason.OSShutdown)
         {
+            SaveLastPlacement();
+        }
+        else if (!openWindow.ViewModel.IsPinned && _windows.Contains(openWindow))
+        {
+            eventArgs.Cancel = true;
+            Hide(openWindow);
+        }
+    }
+
+    // The windows close one after another, and only the first of them finds the one that was active last
+    private void SaveLastPlacement()
+    {
+        if (!_isShuttingDown && _windows.Find(static window => window.Window.IsVisible && !window.ViewModel.IsPinned) is { } openWindow)
+        {
+            placer.Save(openWindow.Window);
+        }
+
+        _isShuttingDown = true;
+    }
+
+    private void Hide(OpenWindow openWindow)
+    {
+        if (!openWindow.Window.IsVisible)
+        {
             return;
         }
 
-        eventArgs.Cancel = true;
-        _mainWindow.StopPlacementAboveRevit();
-        _mainWindow.Window.Hide();
+        if (_windows.Find(static window => window is { IsNew: false, Window.IsVisible: false }) is { } hiddenWindow)
+        {
+            Close(hiddenWindow);
+        }
+
+        placer.Save(openWindow.Window);
+        openWindow.StopPlacementAboveRevit();
+        openWindow.Window.Hide();
+    }
+
+    private void Close(OpenWindow openWindow)
+    {
+        _windows.Remove(openWindow);
+        openWindow.Window.Close();
+    }
+
+    private void Release(OpenWindow openWindow)
+    {
+        _windows.Remove(openWindow);
+        openWindow.StopPlacementAboveRevit();
+        openWindow.Scope.Dispose();
+    }
+
+    private void OnSessionStateChanged(object? sender, EventArgs eventArgs)
+    {
+        Dispatcher.UIThread.Post(UpdateDocuments);
+    }
+
+    private void OnPinnedViewModelPropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)
+    {
+        if (eventArgs.PropertyName is nameof(MainViewModel.IsFollowing))
+        {
+            AssignActiveDocument();
+        }
     }
 
     private void OnSettingsChanged(object? sender, EventArgs eventArgs)
     {
-        foreach (var openWindow in _windows)
+        foreach (var openWindow in _windows.ToArray())
         {
             openWindow.StopPlacementAboveRevit();
             PlaceAboveRevit(openWindow);
@@ -193,14 +344,7 @@ internal sealed partial class WindowService(
         }
     }
 
-    private void Close(OpenWindow openWindow)
-    {
-        _windows.Remove(openWindow);
-        openWindow.StopPlacementAboveRevit();
-        openWindow.Scope.Dispose();
-    }
-
-    [LoggerMessage(LogLevel.Information, "The main window is open for {ObjectCount} objects")]
+    [LoggerMessage(LogLevel.Information, "The window is open for {ObjectCount} objects")]
     private static partial void LogWindowShown(ILogger logger, int objectCount);
 
     /// <summary>
@@ -211,6 +355,11 @@ internal sealed partial class WindowService(
     /// <param name="Scope">The scope with the views and the view models of the sections.</param>
     private sealed record OpenWindow(MainWindow Window, MainViewModel ViewModel, IServiceScope Scope)
     {
+        /// <summary>
+        ///     Gets or sets a value indicating whether the window was never visible.
+        /// </summary>
+        public bool IsNew { get; set; } = true;
+
         /// <summary>
         ///     Gets or sets the object that places the window in front of Revit, or <see langword="null" /> if the settings or the system exclude it.
         /// </summary>

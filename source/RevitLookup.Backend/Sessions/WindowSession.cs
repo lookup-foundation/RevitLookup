@@ -66,12 +66,13 @@ internal sealed class WindowSession<TDocument>(ISession session, OpenObjects<TDo
     }
 
     /// <summary>
-    ///     Requests the window with open objects.
+    ///     Requests the window of a document with open objects.
     /// </summary>
+    /// <param name="documentId">The identifier of the active document, or <see langword="null" /> if no document is active.</param>
     /// <param name="objectIds">The identifiers of the objects, or an empty list for the last content of the window.</param>
-    public void RequestWindow(IReadOnlyList<string> objectIds)
+    public void RequestWindow(string? documentId, IReadOnlyList<string> objectIds)
     {
-        WindowRequested?.Invoke(this, new WindowRequest { ObjectIds = objectIds });
+        WindowRequested?.Invoke(this, new WindowRequest { DocumentId = documentId, ObjectIds = objectIds });
     }
 
     private IEnumerable<IReadOnlyList<string>?> Open(IEnumerable<InspectedSource<TDocument>> sources, ObjectBatch<TDocument> batch)

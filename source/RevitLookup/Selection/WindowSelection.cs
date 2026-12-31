@@ -39,11 +39,13 @@ namespace RevitLookup.Selection;
 /// </remarks>
 internal sealed class WindowSelection : IRevitSelection<Document>
 {
+    /// <summary>
+    ///     The last selection of each open document.
+    /// </summary>
+    private readonly Dictionary<string, HashSet<ReferenceKey>> _lastSelections = [];
+
     private readonly RevitModel _model;
     private readonly RevitThread _revitThread;
-
-    private Document? _lastDocument;
-    private HashSet<ReferenceKey> _lastSelection = [];
 
     /// <summary>
     ///     Initializes a new instance of the <see cref="WindowSelection" /> class.
@@ -56,6 +58,7 @@ internal sealed class WindowSelection : IRevitSelection<Document>
     {
         _revitThread = revitThread;
         _model = model;
+        model.DocumentClosed += OnModelDocumentClosed;
 #if REVIT2023_OR_GREATER
         application.SelectionChanged += OnApplicationSelectionChanged;
 #else
@@ -86,7 +89,7 @@ internal sealed class WindowSelection : IRevitSelection<Document>
     }
 
     /// <inheritdoc />
-    /// <remarks>An object of a linked document has one reference for each instance of the link in the active document.</remarks>
+    /// <remarks>An object of a linked document has one reference for each instance of the link in the active document, or in another open one if the active document has no such link.</remarks>
     public SelectedReferences<Document>? FindReferences(InspectedSource<Document> source)
     {
         if (source.Document is not { } document)
@@ -104,13 +107,7 @@ internal sealed class WindowSelection : IRevitSelection<Document>
 
         if (document.IsLinked)
         {
-            if (_model.ActiveDocument is not { } activeDocument)
-            {
-                return null;
-            }
-
-            references = CreateLinkReferences(references, document, activeDocument);
-            document = activeDocument;
+            (document, references) = FindLinkReferences(references, document);
         }
 
         return references.Count == 0 ? null : new SelectedReferences<Document>(document, references);
@@ -207,6 +204,14 @@ internal sealed class WindowSelection : IRevitSelection<Document>
     }
 #endif
 
+    private void OnModelDocumentClosed(object? sender, EventArgs eventArgs)
+    {
+        foreach (var documentId in _lastSelections.Keys.Where(documentId => _model.FindDocument(documentId) is null).ToArray())
+        {
+            _lastSelections.Remove(documentId);
+        }
+    }
+
     private static IReadOnlyList<object> ReadReferences(UIDocument uiDocument)
     {
 #if REVIT2023_OR_GREATER
@@ -218,16 +223,15 @@ internal sealed class WindowSelection : IRevitSelection<Document>
 
     private void RaiseChanged(Document document, IReadOnlyList<object> references)
     {
+        var documentId = _model.GetDocumentId(document);
         var selection = references.Select(reference => ReferenceKey.Create(reference, document)).ToHashSet();
-        var isLastDocument = _lastDocument is { IsValidObject: true } && document.Equals(_lastDocument);
 
-        if (selection.SetEquals(_lastSelection) && (isLastDocument || selection.Count == 0))
+        if (_lastSelections.TryGetValue(documentId, out var lastSelection) ? selection.SetEquals(lastSelection) : selection.Count == 0)
         {
             return;
         }
 
-        _lastDocument = document;
-        _lastSelection = selection;
+        _lastSelections[documentId] = selection;
         Changed?.Invoke(this, new SelectedReferences<Document>(document, references));
     }
 
@@ -329,13 +333,25 @@ internal sealed class WindowSelection : IRevitSelection<Document>
     }
 #if REVIT2023_OR_GREATER
 
-    private static IReadOnlyList<Reference> CreateLinkReferences(IReadOnlyList<Reference> references, Document linkedDocument, Document activeDocument)
+    private (Document Document, IReadOnlyList<Reference> References) FindLinkReferences(IReadOnlyList<Reference> references, Document linkedDocument)
     {
-        using var collector = new FilteredElementCollector(activeDocument);
+        if (_model.ActiveDocument is { } activeDocument && CreateLinkReferences(references, linkedDocument, activeDocument) is { Count: > 0 } activeReferences)
+        {
+            return (activeDocument, activeReferences);
+        }
+
+        var hostDocument = _model.GetHostDocument(linkedDocument);
+
+        return (hostDocument, CreateLinkReferences(references, linkedDocument, hostDocument));
+    }
+
+    private static IReadOnlyList<Reference> CreateLinkReferences(IReadOnlyList<Reference> references, Document linkedDocument, Document document)
+    {
+        using var collector = new FilteredElementCollector(document);
         var links = collector
             .OfClass(typeof(RevitLinkInstance))
             .Cast<RevitLinkInstance>()
-            .Where(link => link.GetLinkDocument() is { } document && document.Equals(linkedDocument))
+            .Where(link => link.GetLinkDocument() is { } linkDocument && linkDocument.Equals(linkedDocument))
             .ToList();
 
         return [..references.SelectMany(reference => links.Select(reference.CreateLinkReference))];

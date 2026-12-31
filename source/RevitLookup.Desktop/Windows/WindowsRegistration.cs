@@ -33,7 +33,7 @@ internal static class WindowsRegistration
     extension(IServiceCollection services)
     {
         /// <summary>
-        ///     Adds the window, its view model, and the service that opens it to the specified <see cref="IServiceCollection" />.
+        ///     Adds the window, its document, its view model, and the service that opens it to the specified <see cref="IServiceCollection" />.
         /// </summary>
         /// <returns>The <see cref="IServiceCollection" /> for chaining.</returns>
         public IServiceCollection AddWindows()
@@ -48,6 +48,7 @@ internal static class WindowsRegistration
             services.AddScoped<INavigationPageFactory, NavigationPageFactory>();
             services.AddScoped<IContentDialogService, ContentDialogService>();
             services.AddScoped<IDeletionDialog, DeletionDialog>();
+            services.AddScoped<WindowDocument>();
             services.AddScoped<MainViewModel>();
             services.AddScoped<MainWindow>();
 

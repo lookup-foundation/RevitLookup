@@ -680,6 +680,22 @@ internal sealed class AboutViewTests : IDisposable
     }
 
     [Test]
+    public async Task SectionMenu_NewVersion_HasDotInWindowOfEachDocument(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await StartAsync(cancellationToken);
+        await desktop.OpenTwoWindowsAsync(cancellationToken);
+
+        // Act
+        await OfferUpdateAsync(cancellationToken);
+        await ConnectedDesktop.WaitAsync(() => desktop.Windows.All(static window => window.ViewModel.HasUpdate), cancellationToken);
+        ConnectedDesktop.Settle();
+
+        // Assert
+        await Assert.That(desktop.Windows.Select(static window => window.FindVisible<InfoBadge>().Count())).IsEquivalentTo([1, 1]);
+    }
+
+    [Test]
     public async Task Copy_ContextMenuOfValue_PutsReportOnClipboard(CancellationToken cancellationToken)
     {
         // Arrange

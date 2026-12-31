@@ -39,6 +39,23 @@ internal sealed class EmulatedWindowSelectionTests : RevitSelectionContract<Docu
     protected override IRevitSelection<Document> Selection { get; }
     protected override (InspectedSource<Document> Element, InspectedSource<Document> Type) Sources { get; }
 
+    [Test]
+    public async Task FindReferences_LinkedElementWhileOtherDocumentIsActive_ReturnsReferencesInDocumentWithLink()
+    {
+        // Arrange
+        var document = _addin.Revit.Session.Document!;
+        var linkedWall = document.GetLinkedDocument(document.GetElements("RVT Links")[0]).Walls[0];
+        _addin.Revit.IsNewProjectOpen = true;
+        _addin.Revit.IsNewProjectActive = true;
+
+        // Act
+        var references = Run(() => Selection.FindReferences(CreateSource((Element)linkedWall.Object)));
+
+        // Assert
+        await Assert.That(references!.Document).IsEqualTo(document.Object);
+        await Assert.That(references.References).IsNotEmpty();
+    }
+
     public void Dispose()
     {
         _addin.Dispose();

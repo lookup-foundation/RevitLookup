@@ -61,7 +61,7 @@ internal sealed class WindowOpenerTests : IDisposable
         await _opener.OpenAsync().WaitAsync(cancellationToken);
 
         // Assert
-        await AssertRequestAsync();
+        await AssertRequestAsync("d:1");
     }
 
     [Test]
@@ -75,7 +75,7 @@ internal sealed class WindowOpenerTests : IDisposable
         await RunAsync(_opener.OpenSelectionAsync(), cancellationToken);
 
         // Assert
-        await AssertRequestAsync(document.Elements[301], document.Elements[201]);
+        await AssertRequestAsync("d:1", document.Elements[301], document.Elements[201]);
     }
 
     [Test]
@@ -89,7 +89,7 @@ internal sealed class WindowOpenerTests : IDisposable
         await RunAsync(_opener.OpenSelectionAsync(), cancellationToken);
 
         // Assert
-        await AssertRequestAsync(document.ActiveView!);
+        await AssertRequestAsync("d:1", document.ActiveView!);
     }
 
     [Test]
@@ -103,7 +103,7 @@ internal sealed class WindowOpenerTests : IDisposable
         await RunAsync(_opener.OpenSelectionAsync(), cancellationToken);
 
         // Assert
-        await AssertRequestAsync(document.ActiveView!);
+        await AssertRequestAsync("d:1", document.ActiveView!);
     }
 
     [Test]
@@ -117,7 +117,7 @@ internal sealed class WindowOpenerTests : IDisposable
         await RunAsync(_opener.OpenActiveViewAsync(), cancellationToken);
 
         // Assert
-        await AssertRequestAsync(document.ActiveView!);
+        await AssertRequestAsync("d:1", document.ActiveView!);
     }
 
     [Test]
@@ -130,7 +130,7 @@ internal sealed class WindowOpenerTests : IDisposable
         await RunAsync(_opener.OpenDocumentAsync(), cancellationToken);
 
         // Assert
-        await AssertRequestAsync(document);
+        await AssertRequestAsync("d:1", document);
     }
 
     [Test]
@@ -150,7 +150,7 @@ internal sealed class WindowOpenerTests : IDisposable
         }, cancellationToken);
 
         // Assert
-        await AssertRequestAsync();
+        await AssertRequestAsync(documentId: null);
     }
 
     [Test]
@@ -170,7 +170,7 @@ internal sealed class WindowOpenerTests : IDisposable
 
         // Assert
         await Assert.That(_selection.PickKind).IsEqualTo(kind);
-        await AssertRequestAsync(document.Elements[201]);
+        await AssertRequestAsync("d:1", document.Elements[201]);
     }
 
     [Test]
@@ -233,7 +233,7 @@ internal sealed class WindowOpenerTests : IDisposable
 
         // Assert
         await Assert.That(_process.StartCount).IsEqualTo(2);
-        await AssertRequestAsync(document.ActiveView!);
+        await AssertRequestAsync("d:1", document.ActiveView!);
     }
 
     [Test]
@@ -267,7 +267,7 @@ internal sealed class WindowOpenerTests : IDisposable
 
         // Assert
         await Assert.That(_process.StartCount).IsEqualTo(2);
-        await AssertRequestAsync(document.ActiveView!);
+        await AssertRequestAsync("d:1", document.ActiveView!);
     }
 
     [Test]
@@ -283,7 +283,26 @@ internal sealed class WindowOpenerTests : IDisposable
         await RunAsync(request, cancellationToken);
 
         // Assert
-        await AssertRequestAsync();
+        await AssertRequestAsync("d:1");
+    }
+
+    [Test]
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task Open_OtherDocumentIsActivatedBeforeRequest_RequestsDocumentOfCommand(bool isPick, CancellationToken cancellationToken)
+    {
+        // Arrange
+        var document = OpenDocument();
+        var otherDocument = _model.OpenDocument("d:2");
+        var request = isPick ? _opener.PickAsync(PickKind.Face) : _opener.OpenDocumentAsync();
+
+        // Act
+        _model.Activate(otherDocument);
+        _selection.Pick.SetResult(new InspectedSource<SampleDocument>(document, document, "Document"));
+        await RunAsync(request, cancellationToken);
+
+        // Assert
+        await AssertRequestAsync("d:1", document);
     }
 
     private SampleDocument OpenDocument()
@@ -314,12 +333,13 @@ internal sealed class WindowOpenerTests : IDisposable
         }
     }
 
-    private async Task AssertRequestAsync(params object[] values)
+    private async Task AssertRequestAsync(string? documentId, params object[] values)
     {
-        var (requestedValues, isInFront) = await Assert.That(_process.Requests).HasSingleItem();
+        var (requestedDocumentId, requestedValues, isInFront) = await Assert.That(_process.Requests).HasSingleItem();
 
         using (Assert.Multiple())
         {
+            await Assert.That(requestedDocumentId).IsEqualTo(documentId);
             await Assert.That(requestedValues).IsEquivalentTo(values, CollectionOrdering.Matching);
             await Assert.That(isInFront).IsTrue();
         }

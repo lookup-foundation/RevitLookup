@@ -50,6 +50,7 @@ internal sealed class RowFactory<TDocument>(OpenObjects<TDocument> objects, IRev
             RowId = rowId,
             Name = elements.GetDocumentName(document),
             ObjectId = batch.Add(objects.CreateSource(document, document)),
+            DocumentId = objects.Model.GetDocumentId(document),
             ChildCount = childCount ?? UncountedChildren
         };
     }

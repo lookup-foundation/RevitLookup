@@ -12,6 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using System.Collections.Concurrent;
 using RevitLookup.Backend.Inspection.Objects;
 using RevitLookup.Backend.Selection;
 using RevitLookup.Backend.Tests.Inspection;
@@ -210,6 +211,40 @@ internal sealed class RevitSelectionTests : IDisposable
     }
 
     [Test]
+    public async Task Changed_SelectionsOfTwoDocumentsBeforeRead_RaisesOneForEachDocument(CancellationToken cancellationToken)
+    {
+        // Arrange
+        var secondDocument = _client.Model.OpenDocument("d:2");
+        secondDocument.Add(new SampleElement { Id = 1, Name = "Grid A" });
+        var changes = WaitForChangesAsync(count: 2);
+
+        // Act
+        _window.Change(_client.Document, 201);
+        _window.Change(secondDocument, 1);
+        _client.RevitThread.RunAll();
+
+        // Assert
+        await Assert.That(await DescribeChangesAsync(await changes.WaitAsync(cancellationToken), cancellationToken)).IsEquivalentTo([("d:1", "201"), ("d:2", "1")]);
+    }
+
+    [Test]
+    public async Task Changed_RequestWithObjectsOfTwoDocuments_ContainsObjectsOfItsDocument(CancellationToken cancellationToken)
+    {
+        // Arrange
+        var secondDocument = _client.Model.OpenDocument("d:2");
+        secondDocument.Add(new SampleElement { Id = 1, Name = "Grid A" });
+        var objectIds = new List<string> { await OpenAsync("201", "d:1", cancellationToken), await OpenAsync("1", "d:2", cancellationToken) };
+        var changes = WaitForChangesAsync(count: 2);
+
+        // Act
+        await RunAsync(_selection.SelectAsync(new SelectObjectsRequest { ObjectIds = objectIds }, cancellationToken));
+        _client.RevitThread.RunAll();
+
+        // Assert
+        await Assert.That(await DescribeChangesAsync(await changes.WaitAsync(cancellationToken), cancellationToken)).IsEquivalentTo([("d:1", "201"), ("d:2", "1")]);
+    }
+
+    [Test]
     public async Task Pick_Object_OpensIt(CancellationToken cancellationToken)
     {
         // Arrange
@@ -288,6 +323,18 @@ internal sealed class RevitSelectionTests : IDisposable
         return [..description.Objects.Select(static selectedObject => selectedObject.Path)];
     }
 
+    private async Task<IReadOnlyList<(string DocumentId, string Path)>> DescribeChangesAsync(IReadOnlyList<SelectionState> changes, CancellationToken cancellationToken)
+    {
+        var descriptions = new List<(string DocumentId, string Path)>();
+
+        foreach (var change in changes)
+        {
+            descriptions.AddRange((await DescribePathsAsync(change.ObjectIds, cancellationToken)).Select(path => (change.DocumentId, path)));
+        }
+
+        return descriptions;
+    }
+
     private async Task RunAsync(Task response)
     {
         _client.RevitThread.RunAll();
@@ -298,6 +345,23 @@ internal sealed class RevitSelectionTests : IDisposable
     {
         var completion = new TaskCompletionSource<SelectionState>(TaskCreationOptions.RunContinuationsAsynchronously);
         _selection.Changed += (_, state) => completion.TrySetResult(state);
+
+        return completion.Task;
+    }
+
+    private Task<IReadOnlyList<SelectionState>> WaitForChangesAsync(int count)
+    {
+        var completion = new TaskCompletionSource<IReadOnlyList<SelectionState>>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var changes = new ConcurrentQueue<SelectionState>();
+        _selection.Changed += (_, state) =>
+        {
+            changes.Enqueue(state);
+
+            if (changes.Count == count)
+            {
+                completion.TrySetResult([..changes]);
+            }
+        };
 
         return completion.Task;
     }

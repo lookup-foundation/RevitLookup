@@ -40,6 +40,11 @@ public sealed record TreeRow
     public string? ObjectId { get; init; }
 
     /// <summary>
+    ///     Gets or initializes the identifier of the document that the row represents, or <see langword="null" /> if the row isn't a document.
+    /// </summary>
+    public string? DocumentId { get; init; }
+
+    /// <summary>
     ///     Gets or initializes the number of children.
     /// </summary>
     /// <remarks>

@@ -133,7 +133,7 @@ internal sealed class IdentifierMembersTests
         await Assert.That(window.FindVisible<Button>().Single(static button => button.Content is "Try Again").IsFocused).IsTrue();
         await Assert.That(window.FindVisible<InspectorToolsView>()).IsEmpty();
         await Assert.That(copiedCode).IsEqualTo(code).Because("the pane describes the identifier");
-        await Assert.That(emptyState.Description).IsEqualTo($"The active document doesn't contain the {(code.Contains("Parameter") ? "parameter" : "category")} INVALID.");
+        await Assert.That(emptyState.Description).IsEqualTo($"The document doesn't contain the {(code.Contains("Parameter") ? "parameter" : "category")} INVALID.");
     }
 
     [Test]

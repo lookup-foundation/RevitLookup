@@ -19,7 +19,7 @@
     x:DataType="windows:MainViewModel"
     MinWidth="{x:Static placement:WindowPlacement.MinimumWidth}"
     MinHeight="{x:Static placement:WindowPlacement.MinimumHeight}"
-    Title="{Binding Title}"
+    Title="{Binding Title.Text}"
     Icon="/Assets/ProductIcon.ico"
     ExtendClientAreaToDecorationsHint="True"
     ExtendClientAreaTitleBarHeightHint="{StaticResource WindowBarSize}"

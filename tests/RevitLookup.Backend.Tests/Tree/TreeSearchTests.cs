@@ -240,6 +240,7 @@ internal sealed class TreeSearchTests : IDisposable
         using (Assert.Multiple())
         {
             await Assert.That(result.Rows.GetTexts()).IsEquivalentTo(["d:2.rvt"]);
+            await Assert.That(result.Rows[0].DocumentId).IsEqualTo("d:2");
             await Assert.That(matches.Rows.GetTexts()).IsEquivalentTo(["Grid A | 1"]);
         }
     }

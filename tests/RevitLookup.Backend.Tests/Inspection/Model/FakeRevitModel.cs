@@ -41,6 +41,8 @@ internal sealed class FakeRevitModel(DescriptorMap descriptors) : IRevitModel<Sa
     private readonly List<SampleDocument> _documents = [];
     private readonly List<SampleDocument> _linkedDocuments = [];
 
+    private SampleDocument? _activeDocument;
+
     /// <inheritdoc />
     public event EventHandler? DocumentClosed;
 
@@ -83,19 +85,28 @@ internal sealed class FakeRevitModel(DescriptorMap descriptors) : IRevitModel<Sa
     public Dictionary<string, object> PathStarts { get; } = [];
 
     /// <inheritdoc />
-    public SampleDocument? ActiveDocument => _documents.Count > 0 ? _documents[0] : null;
+    public SampleDocument? ActiveDocument => _activeDocument is { IsOpen: true } ? _activeDocument : _documents.FirstOrDefault();
 
     /// <summary>
     ///     Opens a document.
     /// </summary>
     /// <param name="id">The identifier of the document.</param>
-    /// <returns>The document. The first one is active.</returns>
+    /// <returns>The document. The first one is active until another one is activated.</returns>
     public SampleDocument OpenDocument(string id)
     {
         var document = new SampleDocument(id);
         _documents.Add(document);
 
         return document;
+    }
+
+    /// <summary>
+    ///     Activates the window of a document.
+    /// </summary>
+    /// <param name="document">The open document.</param>
+    public void Activate(SampleDocument document)
+    {
+        _activeDocument = document;
     }
 
     /// <summary>
