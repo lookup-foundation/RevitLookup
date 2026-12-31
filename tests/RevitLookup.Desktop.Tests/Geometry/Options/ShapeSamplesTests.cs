@@ -12,6 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using System.Numerics;
 using RevitLookup.Contracts.Inspection.Previews;
 using RevitLookup.Desktop.Geometry.Options;
 
@@ -66,8 +67,38 @@ internal sealed class ShapeSamplesTests
             .ToArray();
 
         // Assert
-        await Assert.That(upwardAreas).Count().IsEqualTo(162);
+        await Assert.That(upwardAreas).Count().IsEqualTo(200);
         await Assert.That(upwardAreas).All(static area => area > 0);
+    }
+
+    [Test]
+    public async Task Mesh_EachExtrusion_HasNoFoldedTriangle()
+    {
+        // Arrange
+        var triangles = ShapeSamples.Mesh.Triangles.Chunk(3).ToArray();
+        var corners = ShapeSamples.Mesh.Points.Select(static point => new Vector3((float)point.XMillimeters, (float)point.YMillimeters, (float)point.ZMillimeters)).ToArray();
+        var normals = triangles.Select(triangle => GetNormal(corners, triangle)).ToArray();
+
+        // The picture moves a corner along the sum of the normals of its triangles
+        var directions = corners.Index().Select(corner => Vector3.Normalize(triangles.Zip(normals).Where(pair => pair.First.Contains(corner.Index)).Aggregate(Vector3.Zero, static (sum, pair) => sum + pair.Second))).ToArray();
+        var extrusions = Enumerable.Range(0, (int)((SizeDefinition.Extrusion.Maximum - SizeDefinition.Extrusion.Minimum) / SizeDefinition.Extrusion.Step) + 1).Select(static step => SizeDefinition.Extrusion.Minimum + step * SizeDefinition.Extrusion.Step);
+
+        // Act
+        var foldedCounts = extrusions.ToDictionary(static extrusion => extrusion, extrusion =>
+        {
+            var movedCorners = corners.Zip(directions, (corner, direction) => corner + direction * (float)extrusion).ToArray();
+
+            return triangles.Zip(normals).Count(pair => Vector3.Dot(GetNormal(movedCorners, pair.First), pair.Second) <= 0);
+        });
+
+        // Assert
+        await Assert.That(foldedCounts.Keys).Contains(SizeDefinition.Extrusion.Maximum);
+        await Assert.That(foldedCounts.Where(static folded => folded.Value > 0)).IsEmpty();
+    }
+
+    private static Vector3 GetNormal(Vector3[] corners, int[] triangle)
+    {
+        return Vector3.Cross(corners[triangle[1]] - corners[triangle[0]], corners[triangle[2]] - corners[triangle[0]]);
     }
 
     // The sum over a closed body with outward normals is its volume

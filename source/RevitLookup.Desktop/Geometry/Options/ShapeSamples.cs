@@ -40,8 +40,12 @@ internal static class ShapeSamples
     };
 
     /// <summary>
-    ///     Gets a terrain of 1350 × 1350 mm with 162 triangles.
+    ///     Gets a terrain of 2 × 2 m with a hill, a valley, and 200 triangles.
     /// </summary>
+    /// <remarks>
+    ///     The radius of the valley is larger than 1.1 m.
+    ///     An extrusion that is larger than this radius folds the surface, and the maximum of <see cref="SizeDefinition.Extrusion" /> is 600 mm.
+    /// </remarks>
     public static ShapePreview Mesh { get; } = CreateTerrain();
 
     /// <summary>
@@ -72,12 +76,12 @@ internal static class ShapeSamples
 
     private static ShapePreview CreateTerrain()
     {
-        const int pointsPerSide = 10;
+        const int pointsPerSide = 11;
 
         var points =
             from row in Enumerable.Range(0, pointsPerSide)
             from column in Enumerable.Range(0, pointsPerSide)
-            select ((double)column, (double)row, 1.05 * Math.Sin(column * 0.75) * Math.Cos(row * 0.6));
+            select ((double)column, (double)row, 1.4 * Math.Sin((column + 0.5) * 0.4) * Math.Cos((row - 2) * 0.3));
 
         var triangles =
             from row in Enumerable.Range(0, pointsPerSide - 1)
@@ -86,7 +90,7 @@ internal static class ShapeSamples
             from index in (int[]) [corner, corner + 1, corner + pointsPerSide + 1, corner, corner + pointsPerSide + 1, corner + pointsPerSide]
             select index;
 
-        return Create(ShapeKind.Mesh, points, unitMillimeters: 150) with { Triangles = triangles.ToArray() };
+        return Create(ShapeKind.Mesh, points, unitMillimeters: 200) with { Triangles = triangles.ToArray() };
     }
 
     private static ShapePreview CreateBeam()
