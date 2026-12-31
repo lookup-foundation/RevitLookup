@@ -139,9 +139,9 @@ internal sealed partial class EventRow : InspectorRow
     public string Caller => Event.CalledFrom ?? "Revit";
 
     /// <summary>
-    ///     Gets the name, the class of the arguments, the class that raised the event, and the result of the operation.
+    ///     Gets the name, the class of the arguments if it is known, the class that raised the event, and the result of the operation.
     /// </summary>
-    public string Description => $"{Name}: {Arguments.ClassName}, raised by {_name.Sender}{(IsCanceled ? ", canceled" : HasFailed ? ", failed" : string.Empty)}";
+    public string Description => $"{Name}{(Arguments.ClassName is { } className ? $": {className}" : string.Empty)}, raised by {_name.Sender}{(IsCanceled ? ", canceled" : HasFailed ? ", failed" : string.Empty)}";
 
     /// <summary>
     ///     Gets the arguments that open as an object.

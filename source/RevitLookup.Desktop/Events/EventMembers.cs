@@ -38,9 +38,9 @@ internal sealed record EventMembers
     public required IReadOnlyList<InspectedMember> Members { get; init; }
 
     /// <summary>
-    ///     Gets the class of the arguments.
+    ///     Gets the class of the arguments, or <see langword="null" /> if it is unknown.
     /// </summary>
-    public required string ClassName { get; init; }
+    public required string? ClassName { get; init; }
 
     /// <summary>
     ///     Gets the paths that Revit reads: the members and the state of the cancellation.
@@ -66,7 +66,7 @@ internal sealed record EventMembers
         return new EventMembers
         {
             Members = members,
-            ClassName = revitMembers.LastOrDefault()?.DeclaringType ?? string.Empty,
+            ClassName = revitMembers.LastOrDefault()?.DeclaringType,
             Paths = [.. members.Select(member => member.Path), .. revitMembers.Where(member => member.Name is CancellationMember).Select(member => member.Path)]
         };
     }
