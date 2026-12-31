@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Installer.Msi;
 using Installer.Msi.Abstractions.Installation;
 using Installer.Msi.Abstractions.Serialization;
 using Installer.Msi.Layouts;
@@ -17,5 +18,5 @@ foreach (var installationMode in Enum.GetValues<InstallationMode>())
 {
     var package = manifest.CreatePackageLayout(contentRoot, installationMode);
     package.AddDialogs();
-    package.BuildMsi();
+    await package.CompileAsync();
 }
