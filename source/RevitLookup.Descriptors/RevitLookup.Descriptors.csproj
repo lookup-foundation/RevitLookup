@@ -32,7 +32,7 @@
     <ItemGroup>
         <None Include="README.md" Pack="true" PackagePath="" Visible="false"/>
         <None Include="..\..\LICENSE.md" Pack="true" PackagePath="" Visible="false"/>
-        <None Include="..\RevitLookup.Desktop\Assets\ProductIcon.png" Pack="true" PackagePath="icon.png" Visible="false"/>
+        <None Include="..\..\brand\ProductIcon.png" Pack="true" PackagePath="icon.png" Visible="false"/>
     </ItemGroup>
 
     <ItemGroup>

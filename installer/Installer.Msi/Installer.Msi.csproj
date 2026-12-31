@@ -8,6 +8,7 @@
 
     <ItemGroup>
         <None Update="Resources\**" CopyToOutputDirectory="PreserveNewest"/>
+        <None Include="..\..\brand\ProductIcon.ico" LinkBase="Resources\Icons" CopyToOutputDirectory="PreserveNewest"/>
     </ItemGroup>
 
     <ItemGroup>

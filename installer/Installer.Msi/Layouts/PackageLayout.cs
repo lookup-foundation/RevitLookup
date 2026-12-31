@@ -69,7 +69,7 @@ public static class PackageLayout
                 {
                     Manufacturer = "Lookup Foundation",
                     HelpLink = "https://github.com/lookup-foundation/RevitLookup/issues",
-                    ProductIcon = Path.Combine(AppContext.BaseDirectory, "Resources", "Icons", "ShellIcon.ico")
+                    ProductIcon = Path.Combine(AppContext.BaseDirectory, "Resources", "Icons", "ProductIcon.ico")
                 }
             };
 
