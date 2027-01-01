@@ -15,6 +15,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using Microsoft.Extensions.DependencyInjection;
 using RevitLookup.Contracts.Inspection;
+using RevitLookup.Contracts.Tree;
 using RevitLookup.Desktop.Objects;
 using RevitLookup.Desktop.Sessions;
 
@@ -159,6 +160,55 @@ internal sealed partial class OpenObjectPath([FromKeyedServices] ExplorerReader 
         }
 
         return HasDescriptions ? SelectedObjects : await ReadObjectsAsync(ObjectIds, cancellationToken);
+    }
+
+    /// <summary>
+    ///     Determines whether the model contains one of the open objects.
+    /// </summary>
+    /// <param name="grouping">The property that groups the elements.</param>
+    /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
+    /// <returns>
+    ///     A task that represents the asynchronous read operation.
+    ///     The task result is <see langword="false" /> if Revit deleted all open objects; otherwise, <see langword="true" />.
+    /// </returns>
+    public async Task<bool> HasRemainingObjectsAsync(TreeGrouping grouping, CancellationToken cancellationToken)
+    {
+        if (Branch is { } branch)
+        {
+            foreach (var rowId in branch.RowIds)
+            {
+                if (await reader.HasChildrenAsync(rowId, cancellationToken))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        return (await reader.FindBranchesAsync(ObjectIds, grouping, cancellationToken)).Any(static branch => branch.Rows.Count > 0) || (await ReadObjectsAsync([..ObjectIds.Take(1)], cancellationToken)).Count > 0;
+    }
+
+    /// <summary>
+    ///     Determines whether Revit deleted or returned an open object after the last description.
+    /// </summary>
+    /// <param name="grouping">The property that groups the elements.</param>
+    /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
+    /// <returns>
+    ///     A task that represents the asynchronous read operation.
+    ///     The task result is <see langword="true" /> if <see cref="SelectedObjects" /> differs from the model; otherwise, <see langword="false" />.
+    /// </returns>
+    public async Task<bool> HasOtherObjectsAsync(TreeGrouping grouping, CancellationToken cancellationToken)
+    {
+        string[] knownIds = [..SelectedObjects.Select(selectedObject => selectedObject.ObjectId)];
+        string[] deletedIds = [..ObjectIds.Except(knownIds)];
+
+        if (knownIds.Length > 0 && (await ReadObjectsAsync(knownIds, cancellationToken)).Count < knownIds.Length)
+        {
+            return true;
+        }
+
+        return deletedIds.Length > 0 && (await reader.FindBranchesAsync(deletedIds, grouping, cancellationToken)).Any(static branch => branch.Rows.Count > 0);
     }
 
     /// <inheritdoc />

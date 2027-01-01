@@ -298,7 +298,7 @@ internal abstract class WorkspaceViewModel : SectionViewModel
     /// </summary>
     private async Task ShowDeletionAsync(Task deletion)
     {
-        var hasNextRow = await Explorer.SelectNextRowAsync(deletion);
+        var hasNextRow = await Explorer.ChangeTracker.SelectNextRowAsync(deletion);
 
         if (deletion.IsCompletedSuccessfully && !hasNextRow && (!Explorer.ObjectPath.IsObserved || Inspector.CurrentStep?.Target.ObjectIds.SequenceEqual(Explorer.ObjectPath.ObjectIds) is not true))
         {

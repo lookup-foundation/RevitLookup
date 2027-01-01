@@ -26,7 +26,6 @@ using RevitLookup.Desktop.Explorer.Rows;
 using RevitLookup.Desktop.Inspector.Paths;
 using RevitLookup.Desktop.Objects;
 using RevitLookup.Desktop.Objects.Copying;
-using RevitLookup.Desktop.Sections;
 using RevitLookup.Desktop.Sessions;
 using RevitLookup.Desktop.Trees;
 using RevitLookup.Desktop.Windows;
@@ -34,7 +33,7 @@ using RevitLookup.Desktop.Windows;
 namespace RevitLookup.Desktop.Explorer;
 
 /// <summary>
-///     Represents the tree of a section, its search, and the selection of Revit.
+///     Represents the tree of a section, its search, and the commands on the selected objects.
 /// </summary>
 internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch, IDisposable
 {
@@ -46,15 +45,8 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     private readonly ObjectCommands _commands;
     private readonly WindowDocument _document;
     private readonly ObjectReader _objectReader;
-    private readonly ExplorerReader _reader;
-    private readonly TreeRefreshSchedule _refreshSchedule;
     private readonly ExplorerSection _section;
     private readonly RevitSession _session;
-
-    /// <summary>
-    ///     The search for the open objects after a deletion from this window. The task result contains the place of their row if Revit deleted all of them.
-    /// </summary>
-    private Task<DeletedPlace?>? _deletionCheck;
 
     private IReadOnlyList<string> _documentIds;
 
@@ -64,25 +56,22 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     /// <param name="section">The section with the tree.</param>
     /// <param name="document">The document of the window.</param>
     /// <param name="session">The session with the documents of Revit.</param>
-    /// <param name="reader">The reader of the rows.</param>
     /// <param name="tree">The rows of the tree.</param>
     /// <param name="objectPath">The open objects.</param>
     /// <param name="rowSelection">The rows that mark the open objects.</param>
     /// <param name="loader">The loading of the rows.</param>
     /// <param name="navigator">The navigator that replaces the open objects.</param>
     /// <param name="selectionTracker">The tracker of the selection in Revit.</param>
+    /// <param name="changeTracker">The tracker of the changes of the model.</param>
     /// <param name="objectReader">The reader of the objects.</param>
     /// <param name="commands">The commands on the selected objects.</param>
-    /// <param name="timeProvider">The clock of the updates.</param>
-    public ExplorerViewModel([FromKeyedServices] ExplorerSection section, WindowDocument document, RevitSession session, [FromKeyedServices] ExplorerReader reader, [FromKeyedServices] ExplorerTree tree, [FromKeyedServices] OpenObjectPath objectPath, [FromKeyedServices] OpenRowSelection rowSelection, [FromKeyedServices] LevelLoader loader, [FromKeyedServices] ObjectNavigator navigator, [FromKeyedServices] RevitSelectionTracker selectionTracker, [FromKeyedServices] ObjectReader objectReader, [FromKeyedServices] ObjectCommands commands, TimeProvider timeProvider)
+    public ExplorerViewModel([FromKeyedServices] ExplorerSection section, WindowDocument document, RevitSession session, [FromKeyedServices] ExplorerTree tree, [FromKeyedServices] OpenObjectPath objectPath, [FromKeyedServices] OpenRowSelection rowSelection, [FromKeyedServices] LevelLoader loader, [FromKeyedServices] ObjectNavigator navigator, [FromKeyedServices] RevitSelectionTracker selectionTracker, [FromKeyedServices] ModelChangeTracker changeTracker, [FromKeyedServices] ObjectReader objectReader, [FromKeyedServices] ObjectCommands commands)
     {
         _section = section;
         _document = document;
         _session = session;
-        _reader = reader;
         _objectReader = objectReader;
         _commands = commands;
-        _refreshSchedule = new TreeRefreshSchedule(timeProvider, UpdateAsync);
         _documentIds = GetDocumentIds();
 
         Tree = tree;
@@ -91,18 +80,13 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
         Loader = loader;
         Navigator = navigator;
         SelectionTracker = selectionTracker;
+        ChangeTracker = changeTracker;
         tree.ExpandedDocumentId = document.Id;
-        navigator.ObjectsChanging += OnNavigatorObjectsChanging;
         navigator.PathShown += OnNavigatorPathShown;
         document.PropertyChanged += OnDocumentPropertyChanged;
         selectionTracker.PropertyChanged += OnSelectionTrackerPropertyChanged;
         commands.IsWaitingChanged += OnCommandsIsWaitingChanged;
         session.StateChanged += OnSessionStateChanged;
-
-        if (section.HasDocuments)
-        {
-            session.ModelChanged += OnSessionModelChanged;
-        }
     }
 
     /// <summary>
@@ -134,6 +118,11 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     ///     Gets the tracker of the selection in Revit.
     /// </summary>
     public RevitSelectionTracker SelectionTracker { get; }
+
+    /// <summary>
+    ///     Gets the tracker of the changes of the model.
+    /// </summary>
+    public ModelChangeTracker ChangeTracker { get; }
 
     /// <summary>
     ///     Gets the runner with the message about the last failed request.
@@ -223,23 +212,6 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     public void HideRow(ExplorerRow row)
     {
         Tree.Hide(row);
-    }
-
-    /// <summary>
-    ///     Selects the next row if a deletion from this window removes all open objects.
-    /// </summary>
-    /// <param name="deletion">The running deletion.</param>
-    /// <returns>
-    ///     A task that represents the asynchronous operation.
-    ///     The task result is <see langword="true" /> if the next update of the tree replaces or refreshes the open objects; otherwise, <see langword="false" />.
-    /// </returns>
-    /// <remarks>If Revit rejects the deletion or no row marks the open objects, the selection is unchanged.</remarks>
-    public async Task<bool> SelectNextRowAsync(Task deletion)
-    {
-        var check = CheckDeletionAsync(deletion);
-        _deletionCheck = check;
-
-        return await check is not null;
     }
 
     /// <summary>
@@ -355,10 +327,8 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     {
         _document.PropertyChanged -= OnDocumentPropertyChanged;
         _session.StateChanged -= OnSessionStateChanged;
-        _session.ModelChanged -= OnSessionModelChanged;
         _commands.IsWaitingChanged -= OnCommandsIsWaitingChanged;
 
-        _refreshSchedule.Dispose();
         PickCommand.Cancel();
         OpenPathCommand.Cancel();
         _commands.TryCancelCopying();
@@ -373,135 +343,6 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
         Tree.Invalidate();
         Load(TimeSpan.Zero);
         Navigator.Refresh();
-    }
-
-    /// <summary>
-    ///     Reads the rows and compares the open objects with the model after its change.
-    /// </summary>
-    private async Task UpdateAsync()
-    {
-        if (!IsWindowVisible)
-        {
-            Loader.Postpone();
-            return;
-        }
-
-        var objectToken = ObjectPath.RequestToken;
-        var deletedPlace = await FindDeletedPlaceAsync();
-
-        if (deletedPlace is null)
-        {
-            await CheckObjectsAsync();
-        }
-
-        await Loader.WaitAsync();
-        Tree.Invalidate();
-        RowSelection.NextPlace = objectToken.IsCancellationRequested ? null : deletedPlace;
-        await Loader.ReloadAsync();
-        await Loader.WaitAsync();
-        await Runner.RunAsync(Loader.LoadNextRowAsync, ObjectPath.RequestToken);
-
-        if (RowSelection.NextPlace is not null)
-        {
-            RowSelection.NextPlace = null;
-            Navigator.Refresh();
-        }
-    }
-
-    /// <summary>
-    ///     Waits for the running deletion from this window.
-    /// </summary>
-    /// <returns>
-    ///     A task that represents the asynchronous operation.
-    ///     The task result contains the place of the deleted row once for each deletion, or <see langword="null" />.
-    /// </returns>
-    private async Task<DeletedPlace?> FindDeletedPlaceAsync()
-    {
-        DeletedPlace? place = null;
-
-        while (_deletionCheck is { } check)
-        {
-            place = await check;
-            _deletionCheck = _deletionCheck == check ? null : _deletionCheck;
-        }
-
-        return place;
-    }
-
-    /// <summary>
-    ///     Determines whether a deletion removed all open objects.
-    /// </summary>
-    /// <returns>
-    ///     A task that represents the asynchronous operation.
-    ///     The task result contains the place of the first selected row before the deletion, or <see langword="null" /> if the tree doesn't select the next row.
-    /// </returns>
-    private async Task<DeletedPlace?> CheckDeletionAsync(Task deletion)
-    {
-        var place = new DeletedPlace(Tree.GetSelectedPath(), Tree.Content.Grouping, Tree.Content.SearchText);
-        var objectToken = ObjectPath.RequestToken;
-        var hasObjects = true;
-
-        await Task.WhenAny(deletion);
-
-        if (deletion.IsCompletedSuccessfully && place.Path.Count > 0 && _section.HasDocuments && IsWindowVisible)
-        {
-            await Runner.RunAsync(async token => hasObjects = await HasOpenObjectsAsync(token), objectToken);
-        }
-
-        return hasObjects ? null : place;
-    }
-
-    private async Task<bool> HasOpenObjectsAsync(CancellationToken cancellationToken)
-    {
-        if (ObjectPath.Branch is { } branch)
-        {
-            foreach (var rowId in branch.RowIds)
-            {
-                if (await _reader.HasChildrenAsync(rowId, cancellationToken))
-                {
-                    return true;
-                }
-            }
-
-            return false;
-        }
-
-        return (await _reader.FindBranchesAsync(ObjectPath.ObjectIds, Grouping, cancellationToken)).Any(static branch => branch.Rows.Count > 0) || (await ObjectPath.ReadObjectsAsync([..ObjectPath.ObjectIds.Take(1)], cancellationToken)).Count > 0;
-    }
-
-    /// <summary>
-    ///     Finds the open objects that Revit deleted or returned.
-    /// </summary>
-    private async Task CheckObjectsAsync()
-    {
-        await Navigator.WaitAsync();
-
-        if (!ObjectPath.IsObserved)
-        {
-            return;
-        }
-
-        await Runner.RunAsync(async token =>
-        {
-            if (await HasOtherObjectsAsync(token))
-            {
-                ObjectPath.SelectedObjects = await ObjectPath.ReadObjectsAsync(ObjectPath.ObjectIds, token);
-                RowSelection.RepeatSearch();
-            }
-        }, ObjectPath.RequestToken);
-    }
-
-    private async Task<bool> HasOtherObjectsAsync(CancellationToken cancellationToken)
-    {
-        var knownIds = GetObjectIds(ObjectPath.SelectedObjects);
-        string[] deletedIds = [..ObjectPath.ObjectIds.Except(knownIds)];
-
-        if (knownIds.Count > 0 && (await ObjectPath.ReadObjectsAsync(knownIds, cancellationToken)).Count < knownIds.Count)
-        {
-            return true;
-        }
-
-        return deletedIds.Length > 0 && (await _reader.FindBranchesAsync(deletedIds, Grouping, cancellationToken)).Any(static branch => branch.Rows.Count > 0);
     }
 
     /// <summary>
@@ -569,7 +410,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     {
         return _commands.DeleteAsync(DescribeSelectionAsync, async deletion =>
         {
-            var hasNextRow = await SelectNextRowAsync(deletion);
+            var hasNextRow = await ChangeTracker.SelectNextRowAsync(deletion);
             await deletion;
 
             if (!hasNextRow && !ObjectPath.IsObserved)
@@ -601,19 +442,9 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
         return [..RowObjects.Select(rowObject => CopiedObject.Create(rowObject, _session))];
     }
 
-    private static IReadOnlyList<string> GetObjectIds(IEnumerable<InspectedObject> objects)
-    {
-        return [..objects.Select(inspectedObject => inspectedObject.ObjectId)];
-    }
-
     private IReadOnlyList<string> GetDocumentIds()
     {
         return [.._session.State.Documents.Select(document => document.Id)];
-    }
-
-    private void OnNavigatorObjectsChanging(object? sender, EventArgs eventArgs)
-    {
-        _deletionCheck = null;
     }
 
     private void OnNavigatorPathShown(object? sender, EventArgs eventArgs)
@@ -649,11 +480,6 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
         }
 
         SelectionTracker.UpdateDocument();
-    }
-
-    private void OnSessionModelChanged(object? sender, EventArgs eventArgs)
-    {
-        _refreshSchedule.Report();
     }
 
     private void UpdateDocuments()
