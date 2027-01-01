@@ -35,14 +35,10 @@
                     <ui:SearchToolbar.SearchBox>
                         <TextBox
                             x:Name="SearchBox"
-                            Classes="clearButton"
+                            Classes="search clearButton"
                             AutomationProperties.Name="Search"
                             PlaceholderText="Search identifiers"
-                            Text="{Binding SearchText}">
-                            <TextBox.InnerLeftContent>
-                                <ui:SymbolIcon Margin="8,0,0,0" Symbol="Search" />
-                            </TextBox.InnerLeftContent>
-                        </TextBox>
+                            Text="{Binding SearchText}" />
                     </ui:SearchToolbar.SearchBox>
                     <TextBlock
                         Margin="12,0,0,0"

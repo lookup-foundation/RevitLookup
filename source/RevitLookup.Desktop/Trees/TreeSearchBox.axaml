@@ -3,15 +3,8 @@
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:trees="using:RevitLookup.Desktop.Trees"
-    xmlns:ui="https://github.com/lookup-foundation"
     x:DataType="trees:ITreeSearch"
-    Classes="clearButton"
+    Classes="search clearButton"
     AutomationProperties.Name="Search"
     PlaceholderText="{Binding SearchPrompt}"
-    Text="{Binding SearchText}">
-
-    <TextBox.InnerLeftContent>
-        <ui:SymbolIcon Margin="8,0,0,0" Symbol="Search" />
-    </TextBox.InnerLeftContent>
-
-</TextBox>
+    Text="{Binding SearchText}" />

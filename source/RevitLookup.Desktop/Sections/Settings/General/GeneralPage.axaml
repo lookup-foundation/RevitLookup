@@ -142,7 +142,10 @@
         </ui:SettingsGroup>
 
         <ui:SettingsGroup Header="Sticky Lines">
-            <ui:SettingsCard Header="Show sticky lines while scrolling" Description="Parent rows and group names remain at the top">
+            <ui:SettingsCard
+                Classes="inline"
+                Header="Show sticky lines while scrolling"
+                Description="Parent rows and group names remain at the top">
                 <ToggleSwitch AutomationProperties.Name="Show sticky lines while scrolling" IsChecked="{Binding HasStickyLines}" />
             </ui:SettingsCard>
             <ui:SettingsCard

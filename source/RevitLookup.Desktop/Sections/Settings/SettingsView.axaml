@@ -53,18 +53,8 @@
             <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}" />
         </Style>
 
-        <Style Selector="ui|SettingsCard.inline:wrapped">
-            <Style Selector="^ /template/ Grid#PART_RootGrid">
-                <Setter Property="RowSpacing" Value="0" />
-            </Style>
-            <Style Selector="^ /template/ StackPanel#HeaderPanel">
-                <Setter Property="Margin" Value="{DynamicResource SettingsCardHeaderPanelMargin}" />
-            </Style>
-            <Style Selector="^ /template/ ContentPresenter#PART_ContentPresenter">
-                <Setter Property="Grid.Row" Value="0" />
-                <Setter Property="Grid.Column" Value="2" />
-                <Setter Property="HorizontalAlignment" Value="Right" />
-            </Style>
+        <Style Selector="ui|SettingsCard.inline">
+            <Setter Property="WrapThreshold" Value="0" />
         </Style>
 
         <Style Selector="ui|SettingsCard:wrapped ui|SegmentedItem">

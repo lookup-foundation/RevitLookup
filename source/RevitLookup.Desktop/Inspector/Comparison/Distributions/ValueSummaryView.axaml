@@ -52,7 +52,7 @@
             <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="distributions:DistributionSegment">
                     <Button
-                        Classes="text"
+                        Classes="transparent text"
                         VerticalAlignment="Stretch"
                         Command="{Binding FilterCommand}"
                         CommandParameter="{Binding Values}"
