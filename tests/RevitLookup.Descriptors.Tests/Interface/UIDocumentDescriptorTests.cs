@@ -21,7 +21,7 @@ using Nice3point.TUnit.Revit;
 
 namespace RevitLookup.Descriptors.Tests.Interface;
 
-internal sealed class UiDocumentDescriptorTests : RevitApiUiTest
+internal sealed class UIDocumentDescriptorTests : RevitApiUiTest
 {
     private readonly string _documentPath = Path.Combine(Path.GetTempPath(), $"RevitLookup.Descriptors.Tests.{Guid.NewGuid()}.rvt");
 

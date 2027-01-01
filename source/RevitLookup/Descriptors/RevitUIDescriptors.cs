@@ -31,14 +31,14 @@ namespace RevitLookup.Descriptors;
 /// <summary>
 ///     Represents the descriptors of the interface of Revit.
 /// </summary>
-internal static class RevitUiDescriptors
+internal static class RevitUIDescriptors
 {
     /// <summary>
     ///     Gets the map of the types of <c>RevitAPIUI.dll</c>, the ribbon, WPF, and the images of <c>System.Drawing</c>.
     /// </summary>
     public static DescriptorMap Default { get; } = new DescriptorMapBuilder()
-        .Add<UIApplication>(static _ => new UiApplicationDescriptor())
-        .Add<UIDocument>(static _ => new UiDocumentDescriptor())
+        .Add<UIApplication>(static _ => new UIApplicationDescriptor())
+        .Add<UIDocument>(static _ => new UIDocumentDescriptor())
         .Add<Autodesk.Revit.UI.Selection.Selection>(static _ => new SelectionDescriptor())
         .Add<RevitCommandId>(static commandId => new RevitCommandIdDescriptor(commandId))
         .Add<RibbonItem>(static item => new RibbonItemDescriptor(item))
@@ -47,7 +47,7 @@ internal static class RevitUiDescriptors
         .Add<WindowsRibbonPanel>(static panel => new RibbonPanelDescriptor(panel))
         .Add<WindowsRibbonTab>(static tab => new RibbonTabDescriptor(tab))
         .Add<DependencyObject>(static dependencyObject => new DependencyObjectDescriptor(dependencyObject))
-        .Add<UIElement>(static _ => new UiElementDescriptor())
+        .Add<UIElement>(static _ => new UIElementDescriptor())
         .Add<MediaColor>(static color => new MediaColorDescriptor(color))
         .Add<BitmapSource>(static image => new ImageDescriptor(image))
         .Add<DrawingImage>(static image => new ImageDescriptor(image))

@@ -18,7 +18,7 @@ using LookupEngine.Abstractions.Decomposition;
 
 namespace RevitLookup.Descriptors;
 
-internal sealed class UiDocumentDescriptor : Descriptor, IDescriptorConfigurator
+internal sealed class UIDocumentDescriptor : Descriptor, IDescriptorConfigurator
 {
     /// <inheritdoc />
     public void Configure(IMemberConfigurator configuration)

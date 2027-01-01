@@ -17,4 +17,4 @@ using LookupEngine.Abstractions.Decomposition;
 
 namespace RevitLookup.Descriptors.Wpf;
 
-internal sealed class UiElementDescriptor : Descriptor, IDescriptorCollector;
+internal sealed class UIElementDescriptor : Descriptor, IDescriptorCollector;
