@@ -27,7 +27,7 @@ using RevitLookup.Testing.Sessions;
 namespace RevitLookup.Cli.Tests;
 
 /// <summary>
-///     Represents an emulated Revit with its registration in the registry.
+///     Represents an emulated Revit with its connection to the registry.
 /// </summary>
 internal sealed class RegisteredRevit : IDisposable
 {
@@ -38,14 +38,14 @@ internal sealed class RegisteredRevit : IDisposable
     /// <param name="processId">The identifier of the process in the registry.</param>
     /// <param name="executablePath">The path of the background process.</param>
     /// <param name="timeProvider">The clock of the attempts.</param>
-    /// <param name="logger">The logger of the registration.</param>
+    /// <param name="logger">The logger of the connection.</param>
     /// <param name="year">The year of the emulated Revit, or <see langword="null" /> for the latest one.</param>
     /// <param name="revitClock">The clock of the emulated Revit, or <see langword="null" /> for the clock of the operating system.</param>
     public RegisteredRevit(string revitVersion, int processId, string executablePath, TimeProvider timeProvider, ILogger logger, int? year = null, TimeProvider? revitClock = null)
     {
         Addin = new EmulatedAddin(year ?? EmulatedAddin.RevitVersions[^1], ModelSize.Medium, revitClock ?? TimeProvider.System, NullLoggerFactory.Instance);
-        Registration = new SessionRegistration(executablePath, ProductFolderOptions.FromEnvironment(BuildEnvironment.Name).Name, new TestSession(Addin.Session, revitVersion), Addin.CreateCommandContracts, timeProvider, logger) { ProcessId = processId };
-        Completion = Task.Run(() => Registration.RunAsync(CancellationToken.None));
+        Connection = new SessionRegistryConnection(executablePath, ProductFolderOptions.FromEnvironment(BuildEnvironment.Name).Name, new TestSession(Addin.Session, revitVersion), Addin.CreateCommandContracts, timeProvider, logger) { ProcessId = processId };
+        Completion = Task.Run(() => Connection.RunAsync(CancellationToken.None));
     }
 
     /// <summary>
@@ -54,12 +54,12 @@ internal sealed class RegisteredRevit : IDisposable
     public EmulatedAddin Addin { get; }
 
     /// <summary>
-    ///     Gets the registration.
+    ///     Gets the connection to the registry.
     /// </summary>
-    public SessionRegistration Registration { get; }
+    public SessionRegistryConnection Connection { get; }
 
     /// <summary>
-    ///     Gets the task that completes when the registration ends.
+    ///     Gets the task that completes when the connection ends.
     /// </summary>
     public Task Completion { get; }
 
@@ -84,6 +84,6 @@ internal sealed class RegisteredRevit : IDisposable
     /// <remarks>The pipes close, as they do when Revit closes or crashes.</remarks>
     public void Dispose()
     {
-        Registration.Dispose();
+        Connection.Dispose();
     }
 }

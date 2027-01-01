@@ -39,7 +39,7 @@ internal sealed class EmulatedUpdates : ISignatureVerifier, IRevitProcesses, IUp
     private const int UserExitErrorCode = 1602;
 
     /// <summary>
-    ///     The time to wait for the background process, which is the one of <c>SessionRegistration</c>.
+    ///     The time to wait for the background process, which is the one of <c>SessionRegistryConnection</c>.
     /// </summary>
     public static readonly TimeSpan ConnectionTimeout = TimeSpan.FromSeconds(15);
 

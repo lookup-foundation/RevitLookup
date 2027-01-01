@@ -29,7 +29,7 @@ namespace RevitLookup.Playground.Revit.Background;
 /// <param name="logger">The logger of the connections.</param>
 internal sealed class SessionRegistrationService(string executablePath, string productFolderName, DesktopSession session, TimeProvider timeProvider, ILogger<SessionRegistrationService> logger) : IHostedService
 {
-    private SessionRegistration? _registration;
+    private SessionRegistryConnection? _connection;
 
     /// <inheritdoc />
     public Task StartAsync(CancellationToken cancellationToken)
@@ -44,7 +44,7 @@ internal sealed class SessionRegistrationService(string executablePath, string p
     public Task StopAsync(CancellationToken cancellationToken)
     {
         session.Restarted -= OnSessionRestarted;
-        _registration?.Dispose();
+        _connection?.Dispose();
 
         return Task.CompletedTask;
     }
@@ -56,10 +56,10 @@ internal sealed class SessionRegistrationService(string executablePath, string p
 
     private void Register()
     {
-        _registration?.Dispose();
+        _connection?.Dispose();
 
-        var registration = new SessionRegistration(executablePath, productFolderName, session.Addin.Session, session.Addin.CreateCommandContracts, timeProvider, logger);
-        _ = Task.Run(() => registration.RunAsync(CancellationToken.None));
-        _registration = registration;
+        var connection = new SessionRegistryConnection(executablePath, productFolderName, session.Addin.Session, session.Addin.CreateCommandContracts, timeProvider, logger);
+        _ = Task.Run(() => connection.RunAsync(CancellationToken.None));
+        _connection = connection;
     }
 }

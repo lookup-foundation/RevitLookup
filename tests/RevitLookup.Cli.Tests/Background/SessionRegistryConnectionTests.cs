@@ -27,7 +27,7 @@ using TUnit.Assertions.Enums;
 
 namespace RevitLookup.Cli.Tests.Background;
 
-internal sealed class SessionRegistrationTests
+internal sealed class SessionRegistryConnectionTests
 {
     private readonly FakeTimeProvider _timeProvider = new();
 
@@ -38,7 +38,7 @@ internal sealed class SessionRegistrationTests
         var revitVersion = TestRegistry.CreateVersion();
         using var revit = new RegisteredRevit(revitVersion, processId: 100, CliExecutable.Path, _timeProvider, NullLogger.Instance);
         await TestRegistry.WaitForSessionsAsync(revitVersion, static sessions => sessions.Count == 1, cancellationToken);
-        var firstProcessId = revit.Registration.BackgroundProcessId!.Value;
+        var firstProcessId = revit.Connection.BackgroundProcessId!.Value;
 
         // Act
         await KillAsync(firstProcessId, cancellationToken);
@@ -51,7 +51,7 @@ internal sealed class SessionRegistrationTests
         }, cancellationToken);
 
         // Assert
-        await KillAsync(revit.Registration.BackgroundProcessId.Value, cancellationToken);
+        await KillAsync(revit.Connection.BackgroundProcessId.Value, cancellationToken);
         await Assert.That(revit.Completion.IsCompleted).IsFalse();
     }
 
@@ -105,9 +105,9 @@ internal sealed class SessionRegistrationTests
         // Arrange
         var logger = new FakeLogger();
         using var addin = new EmulatedAddin(EmulatedAddin.RevitVersions[^1], ModelSize.Medium, TimeProvider.System, NullLoggerFactory.Instance);
-        using var registration = new SessionRegistration("RevitLookup.Missing", ProductFolderOptions.DefaultName, new TestSession(addin.Session, TestRegistry.CreateVersion()), addin.CreateCommandContracts, _timeProvider, logger);
+        using var connection = new SessionRegistryConnection("RevitLookup.Missing", ProductFolderOptions.DefaultName, new TestSession(addin.Session, TestRegistry.CreateVersion()), addin.CreateCommandContracts, _timeProvider, logger);
         using var stop = new CancellationTokenSource();
-        var completion = registration.RunAsync(stop.Token);
+        var completion = connection.RunAsync(stop.Token);
         await Polling.WaitUntilAsync(() => logger.Collector.GetSnapshot().Any(static record => record.Level is LogLevel.Warning), cancellationToken);
 
         // Act
@@ -121,7 +121,7 @@ internal sealed class SessionRegistrationTests
     {
         _timeProvider.Advance(TimeSpan.FromSeconds(5));
 
-        return revit.Registration.BackgroundProcessId != previousProcessId;
+        return revit.Connection.BackgroundProcessId != previousProcessId;
     }
 
     private static async Task KillAsync(int processId, CancellationToken cancellationToken)

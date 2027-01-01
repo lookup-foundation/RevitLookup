@@ -36,8 +36,8 @@ namespace RevitLookup.Ipc.Background;
 /// <param name="createContracts">The function that creates the implementations of the contracts for one client. The thread pool calls it.</param>
 /// <param name="timeProvider">The clock of the attempts and the failures.</param>
 /// <param name="logger">The logger of the connections.</param>
-/// <remarks>If the background process ends, the registration starts it again and repeats the request. After the third failure within five minutes, it only connects to a running process.</remarks>
-public sealed partial class SessionRegistration(string executablePath, string productFolderName, ISession session, Func<AddinContracts> createContracts, TimeProvider timeProvider, ILogger logger) : IDisposable
+/// <remarks>If the background process ends, the connection starts it again and repeats the request. After the third failure within five minutes, it only connects to a running process.</remarks>
+public sealed partial class SessionRegistryConnection(string executablePath, string productFolderName, ISession session, Func<AddinContracts> createContracts, TimeProvider timeProvider, ILogger logger) : IDisposable
 {
     private static readonly TimeSpan ProbeTimeout = TimeSpan.FromSeconds(1);
     private static readonly TimeSpan StartTimeout = TimeSpan.FromSeconds(15);
@@ -61,7 +61,7 @@ public sealed partial class SessionRegistration(string executablePath, string pr
     internal int ProcessId { get; init; } = Environment.ProcessId;
 
     /// <summary>
-    ///     Gets the identifier of the last background process that the registration started.
+    ///     Gets the identifier of the last background process that the connection started.
     /// </summary>
     internal int? BackgroundProcessId { get; private set; }
 
@@ -260,13 +260,13 @@ public sealed partial class SessionRegistration(string executablePath, string pr
     /// <summary>
     ///     Receives the requests of the background process.
     /// </summary>
-    /// <param name="registration">The registration that owns the connections of the clients.</param>
-    private sealed class ClientConnector(SessionRegistration registration) : IClientConnector
+    /// <param name="connection">The connection to the background process.</param>
+    private sealed class ClientConnector(SessionRegistryConnection connection) : IClientConnector
     {
         /// <inheritdoc />
         public Task ConnectAsync(ConnectClientRequest request, CancellationToken cancellationToken)
         {
-            return registration.ConnectClientAsync(request.PipeName, cancellationToken);
+            return connection.ConnectClientAsync(request.PipeName, cancellationToken);
         }
     }
 }
