@@ -13,6 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using RevitLookup.Contracts.Events;
+using StreamJsonRpc;
 
 namespace RevitLookup.Desktop.Tests.BottomPanel.Events;
 
@@ -42,12 +43,17 @@ internal sealed class FailingEvents(IEvents events) : IEvents
     /// <inheritdoc />
     public Task<GetEventNamesResult> GetNamesAsync(CancellationToken cancellationToken)
     {
-        return IsFailing ? Task.FromException<GetEventNamesResult>(new InvalidOperationException(Message)) : events.GetNamesAsync(cancellationToken);
+        return IsFailing ? Task.FromException<GetEventNamesResult>(CreateError()) : events.GetNamesAsync(cancellationToken);
     }
 
     /// <inheritdoc />
     public Task SubscribeAsync(SubscribeRequest request, CancellationToken cancellationToken)
     {
-        return IsFailing ? Task.FromException(new InvalidOperationException(Message)) : events.SubscribeAsync(request, cancellationToken);
+        return IsFailing ? Task.FromException(CreateError()) : events.SubscribeAsync(request, cancellationToken);
+    }
+
+    private static RemoteInvocationException CreateError()
+    {
+        return new RemoteInvocationException(Message, errorCode: 0, errorData: null);
     }
 }

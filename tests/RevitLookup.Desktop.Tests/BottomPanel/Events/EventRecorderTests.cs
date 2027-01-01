@@ -15,6 +15,7 @@
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using LookupFoundation.UI.Avalonia.Controls;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
 using RevitLookup.Contracts.Events;
 using RevitLookup.Contracts.Inspection;
@@ -23,6 +24,7 @@ using RevitLookup.Desktop.BottomPanel.Events;
 using RevitLookup.Desktop.Objects;
 using RevitLookup.Desktop.Sections;
 using RevitLookup.Desktop.Sessions;
+using RevitLookup.Desktop.Settings;
 using RevitLookup.Desktop.Tests.Explorer;
 using RevitLookup.Desktop.Tests.Inspector;
 using RevitLookup.Playground.Revit.Model.Documents;
@@ -90,6 +92,27 @@ internal sealed class EventRecorderTests
             await Assert.That(isRecordingAfterFailure).IsFalse();
             await Assert.That(window.BottomPanel.Events.IsRecording).IsTrue();
             await Assert.That(view.FindVisible<InfoBar>()).IsEmpty();
+        }
+    }
+
+    [Test]
+    public async Task IsRecording_RequestThatFailsAtOnce_ReturnsAfterChoiceOfPerson(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        using var recorder = new EventRecorder(new FailingEvents(desktop.Contracts.Events!), desktop.GetService<ObjectReader>(), desktop.GetService<RevitRequests>(), desktop.GetService<OpenObjects>(), desktop.GetService<RevitSession>(), desktop.GetService<SettingsFile<EventSettings>>(), TimeProvider.System, NullLogger<EventRecorder>.Instance);
+
+        // Act
+        recorder.IsRecording = true;
+        var isRecordingAfterChoice = recorder.IsRecording;
+        ConnectedDesktop.Settle();
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(isRecordingAfterChoice).IsTrue();
+            await Assert.That(recorder.IsRecording).IsFalse();
+            await Assert.That(recorder.ErrorMessage).IsEqualTo(FailingEvents.Message);
         }
     }
 

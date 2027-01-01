@@ -223,6 +223,9 @@ internal sealed partial class EventRecorder : BackgroundService
     {
         _isSubscribing = true;
 
+        // The button ignores a value that returns before the end of its own change, for example after an immediate error
+        await Task.Yield();
+
         try
         {
             while (!_isSubscribed)

@@ -17,6 +17,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using LookupFoundation.UI.Avalonia.Controls;
 using LookupFoundation.UI.Avalonia.Inspection;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
 using RevitLookup.Backend.Geometry.Shapes;
 using RevitLookup.Contracts.Geometry;
@@ -257,6 +258,30 @@ internal sealed class GeometryPreviewTests
         // Assert
         await Assert.That(window.FindVisible<InfoBar>().Single().Title).IsEqualTo("Drawing failed");
         await Assert.That(window.ShowButton.IsChecked).IsFalse();
+    }
+
+    [Test]
+    public async Task IsShown_RequestThatFailsAtOnce_ReturnsAfterChoiceOfPerson(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.OpenPictureAsync(desktop.Door, cancellationToken);
+        var picture = ((GeometryPreviewViewModel)window.Inspector.Details.Picture!).Picture;
+        using var shapes = new DrawnShapes(new FailingGeometry(), desktop.GetService<RevitRequests>(), desktop.GetService<GeometryStyles>(), desktop.GetService<RevitSession>(), SynchronizationContext.Current!, NullLogger<DrawnShapes>.Instance);
+        using var preview = new GeometryPreviewViewModel(picture, desktop.GetKindStyle(picture.Kind), shapes, NullLogger.Instance);
+
+        // Act
+        preview.IsShown = true;
+        var isShownAfterChoice = preview.IsShown;
+        ConnectedDesktop.Settle();
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(isShownAfterChoice).IsTrue();
+            await Assert.That(preview.IsShown).IsFalse();
+            await Assert.That(preview.ErrorMessage).IsEqualTo(FailingGeometry.Message);
+        }
     }
 
     [Test]
