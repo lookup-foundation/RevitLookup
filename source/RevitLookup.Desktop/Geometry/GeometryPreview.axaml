@@ -9,7 +9,7 @@
     x:DataType="geometry:GeometryPreviewViewModel">
 
     <StackPanel Spacing="8">
-        <Border Classes="picture large" Margin="9,0">
+        <Border Classes="picture large inset">
             <Panel>
                 <inspection:GeometryView
                     AutomationProperties.Name="Geometry"
@@ -55,7 +55,7 @@
             </Button>
         </Grid>
         <ui:InfoBar
-            Margin="9,0"
+            Classes="inset"
             IsClosable="False"
             IsOpen="{Binding ErrorMessage, Mode=OneWay, Converter={x:Static ObjectConverters.IsNotNull}}"
             Message="{Binding ErrorMessage}"

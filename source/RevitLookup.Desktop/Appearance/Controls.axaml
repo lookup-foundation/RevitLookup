@@ -52,6 +52,20 @@
         <Setter Property="TextElement.Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
     </Style>
 
+    <Style Selector="Button.text">
+        <Setter Property="MinHeight" Value="0" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+    </Style>
+    <Style Selector="Button.text:pointerover TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+    </Style>
+
+    <Style Selector=":is(Control).inset">
+        <Setter Property="Margin" Value="9,0" />
+    </Style>
+
     <Style Selector="Border.island">
         <Setter Property="Background" Value="{DynamicResource IslandFillBrush}" />
         <Setter Property="BorderBrush" Value="{DynamicResource IslandStrokeBrush}" />

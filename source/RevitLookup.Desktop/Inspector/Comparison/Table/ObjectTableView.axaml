@@ -30,16 +30,6 @@
         <Style Selector="editing|ValueEditorView TextBox /template/ DataValidationErrors, editing|ValueEditorView ComboBox /template/ DataValidationErrors">
             <Setter Property="Theme" Value="{DynamicResource TooltipDataValidationErrors}" />
         </Style>
-        <Style Selector="Button.name">
-            <Setter Property="Padding" Value="0" />
-            <Setter Property="MinHeight" Value="0" />
-            <Setter Property="Background" Value="Transparent" />
-            <Setter Property="BorderThickness" Value="0" />
-            <Setter Property="Focusable" Value="False" />
-        </Style>
-        <Style Selector="Button.name:pointerover TextBlock">
-            <Setter Property="Foreground" Value="{DynamicResource AccentTextFillColorPrimaryBrush}" />
-        </Style>
     </UserControl.Styles>
 
     <Panel>
@@ -81,9 +71,10 @@
                                     IsVisible="{Binding IsPending}" />
                                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                                     <Button
-                                        Classes="name"
+                                        Classes="text"
                                         HorizontalAlignment="Left"
-                                        Command="{Binding OpenCommand}">
+                                        Command="{Binding OpenCommand}"
+                                        Focusable="False">
                                         <TextBlock
                                             Text="{Binding Name}"
                                             TextTrimming="CharacterEllipsis"

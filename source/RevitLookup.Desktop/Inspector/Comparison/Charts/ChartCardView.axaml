@@ -5,18 +5,6 @@
     xmlns:charts="using:RevitLookup.Desktop.Inspector.Comparison.Charts"
     x:DataType="charts:ChartCard">
 
-    <UserControl.Styles>
-        <Style Selector="Button.title">
-            <Setter Property="Padding" Value="0" />
-            <Setter Property="MinHeight" Value="0" />
-            <Setter Property="Background" Value="Transparent" />
-            <Setter Property="BorderThickness" Value="0" />
-        </Style>
-        <Style Selector="Button.title:pointerover TextBlock">
-            <Setter Property="Foreground" Value="{DynamicResource AccentTextFillColorPrimaryBrush}" />
-        </Style>
-    </UserControl.Styles>
-
     <StackPanel Spacing="8">
         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
             <TextBlock
@@ -25,7 +13,7 @@
                 Text="{Binding Name}" />
             <Button
                 x:Name="NameButton"
-                Classes="title"
+                Classes="text"
                 HorizontalAlignment="Left"
                 Command="{Binding SelectCommand}"
                 IsVisible="{Binding Member, Converter={x:Static ObjectConverters.IsNotNull}}"

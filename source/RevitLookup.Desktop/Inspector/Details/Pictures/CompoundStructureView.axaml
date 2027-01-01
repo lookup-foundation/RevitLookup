@@ -8,7 +8,7 @@
     x:DataType="pictures:LayersPicture">
 
     <StackPanel Spacing="8">
-        <Border Classes="picture" Margin="9,0">
+        <Border Classes="picture inset">
             <inspection:MaterialLayersView
                 AutomationProperties.Name="Layers"
                 EndText="Interior"

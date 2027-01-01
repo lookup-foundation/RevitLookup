@@ -17,16 +17,6 @@
         <Style Selector="Border.segment.rest">
             <Setter Property="Background" Value="{DynamicResource ControlStrongFillColorDisabledBrush}" />
         </Style>
-        <Style Selector="Button.segment">
-            <Setter Property="Padding" Value="0" />
-            <Setter Property="Background" Value="Transparent" />
-            <Setter Property="BorderThickness" Value="0" />
-            <Setter Property="Focusable" Value="False" />
-            <Setter Property="VerticalAlignment" Value="Stretch" />
-        </Style>
-        <Style Selector="Button.segment:pointerover TextBlock">
-            <Setter Property="Foreground" Value="{DynamicResource AccentTextFillColorPrimaryBrush}" />
-        </Style>
     </UserControl.Styles>
 
     <DockPanel HorizontalSpacing="12">
@@ -62,9 +52,11 @@
             <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="distributions:DistributionSegment">
                     <Button
-                        Classes="segment"
+                        Classes="text"
+                        VerticalAlignment="Stretch"
                         Command="{Binding FilterCommand}"
-                        CommandParameter="{Binding Values}">
+                        CommandParameter="{Binding Values}"
+                        Focusable="False">
                         <TextBlock Text="{Binding Text}" ToolTip.Tip="{Binding Text}" />
                     </Button>
                 </DataTemplate>
