@@ -12,7 +12,6 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using System.Net;
 using System.Net.Http.Headers;
 using System.Runtime.CompilerServices;
 using RevitLookup.Contracts.Sessions;
@@ -34,27 +33,13 @@ public sealed class GitHubReleases : IReleaseSource
     /// <summary>
     ///     Initializes a new instance of the <see cref="GitHubReleases" /> class.
     /// </summary>
-    /// <param name="address">The address from <see cref="GitHubOptions.Address" />.</param>
-    /// <param name="handler">The handler that sends the requests.</param>
-    /// <remarks>The update service limits the time of a request.</remarks>
-    public GitHubReleases(Uri address, HttpMessageHandler handler)
+    /// <param name="client">The client with the address from <see cref="GitHubOptions.Address" />.</param>
+    /// <remarks>The client has no timeout, because the update service limits the time of a request.</remarks>
+    public GitHubReleases(HttpClient client)
     {
-        _client = new HttpClient(handler) { BaseAddress = address, Timeout = Timeout.InfiniteTimeSpan };
+        _client = client;
+        _client.Timeout = Timeout.InfiniteTimeSpan;
         _client.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("RevitLookup", ProductVersion.Current));
-    }
-
-    /// <summary>
-    ///     Creates the source with the proxy of Windows.
-    /// </summary>
-    /// <param name="address">The address from <see cref="GitHubOptions.Address" />.</param>
-    /// <returns>The source.</returns>
-    public static GitHubReleases Create(Uri address)
-    {
-        return new GitHubReleases(address, new SocketsHttpHandler
-        {
-            AutomaticDecompression = DecompressionMethods.All,
-            DefaultProxyCredentials = CredentialCache.DefaultCredentials
-        });
     }
 
     /// <inheritdoc />

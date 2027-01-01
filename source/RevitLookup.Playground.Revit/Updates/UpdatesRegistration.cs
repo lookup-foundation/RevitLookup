@@ -35,7 +35,8 @@ internal static class UpdatesRegistration
         /// <returns>The <see cref="IServiceCollection" /> for chaining.</returns>
         public IServiceCollection AddEmulatedGitHub(Uri address)
         {
-            services.AddSingleton<IReleaseSource>(_ => GitHubReleases.Create(address));
+            services.Configure<GitHubOptions>(options => options.Address = address);
+            services.AddGitHubReleases();
             services.AddSingleton(_ => new GitHubSettingsClient(address));
 
             return services;
