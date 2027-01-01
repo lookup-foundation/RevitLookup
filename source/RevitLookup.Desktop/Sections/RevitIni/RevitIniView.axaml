@@ -8,6 +8,10 @@
     xmlns:ui="https://github.com/lookup-foundation"
     x:DataType="revitIni:RevitIniViewModel">
 
+    <UserControl.Resources>
+        <x:Double x:Key="CheckBoxMinHeight">30</x:Double>
+    </UserControl.Resources>
+
     <UserControl.Styles>
         <Style Selector="TextBlock.secondary">
             <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
@@ -191,7 +195,7 @@
                                     <CheckBox
                                         Theme="{StaticResource DataGridCellCheckBoxTheme}"
                                         MinWidth="0"
-                                        Margin="12,-1"
+                                        Margin="12,0"
                                         HorizontalAlignment="Left"
                                         AutomationProperties.Name="{Binding State.Key.Name}"
                                         IsChecked="{Binding State.IsEnabled, Mode=OneWay}"
