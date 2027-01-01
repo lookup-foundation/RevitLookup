@@ -20,4 +20,4 @@ namespace RevitLookup.Backend.Inspection.Elements;
 /// <typeparam name="TDocument">The type of a document.</typeparam>
 /// <param name="Document">The changed document.</param>
 /// <param name="ElementIds">The IDs of the added, the modified, and the deleted elements.</param>
-internal sealed record DocumentChange<TDocument>(TDocument Document, IReadOnlyCollection<long> ElementIds) where TDocument : class;
+internal sealed record DocumentChangedEventArgs<TDocument>(TDocument Document, IReadOnlyCollection<long> ElementIds) where TDocument : class;

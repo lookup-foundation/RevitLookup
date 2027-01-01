@@ -25,7 +25,7 @@ internal interface IRevitElements<TDocument> where TDocument : class
     ///     An event that is raised after a change of a document.
     /// </summary>
     /// <remarks>The Revit thread raises the event.</remarks>
-    event EventHandler<DocumentChange<TDocument>>? DocumentChanged;
+    event EventHandler<DocumentChangedEventArgs<TDocument>>? DocumentChanged;
 
     /// <summary>
     ///     Finds an element.

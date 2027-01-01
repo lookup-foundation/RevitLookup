@@ -97,7 +97,7 @@ internal sealed class ScriptTransactionScope<TDocument> : IDisposable where TDoc
         }
     }
 
-    private void OnElementsDocumentChanged(object? sender, DocumentChange<TDocument> change)
+    private void OnElementsDocumentChanged(object? sender, DocumentChangedEventArgs<TDocument> change)
     {
         _changedDocuments.Add(change.Document);
     }

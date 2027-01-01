@@ -26,7 +26,7 @@ internal sealed class FakeRevitElements(FakeTimeProvider timeProvider) : IRevitE
     private readonly List<string> _categories = [];
 
     /// <inheritdoc />
-    public event EventHandler<DocumentChange<SampleDocument>>? DocumentChanged;
+    public event EventHandler<DocumentChangedEventArgs<SampleDocument>>? DocumentChanged;
 
     /// <summary>
     ///     Gets the IDs of the elements whose properties were read.
@@ -50,7 +50,7 @@ internal sealed class FakeRevitElements(FakeTimeProvider timeProvider) : IRevitE
     /// <param name="elementIds">The IDs of the added, the modified, and the deleted elements.</param>
     public void Change(SampleDocument document, params long[] elementIds)
     {
-        DocumentChanged?.Invoke(this, new DocumentChange<SampleDocument>(document, elementIds));
+        DocumentChanged?.Invoke(this, new DocumentChangedEventArgs<SampleDocument>(document, elementIds));
     }
 
     /// <inheritdoc />

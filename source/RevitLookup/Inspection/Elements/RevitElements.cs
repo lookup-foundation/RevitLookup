@@ -28,7 +28,7 @@ namespace RevitLookup.Inspection.Elements;
 internal sealed class RevitElements(ControlledApplication application) : IRevitElements<Document>, IHostedService
 {
     /// <inheritdoc />
-    public event EventHandler<DocumentChange<Document>>? DocumentChanged;
+    public event EventHandler<DocumentChangedEventArgs<Document>>? DocumentChanged;
 
     /// <inheritdoc />
     public Task StartAsync(CancellationToken cancellationToken)
@@ -201,7 +201,7 @@ internal sealed class RevitElements(ControlledApplication application) : IRevitE
             .Concat(eventArgs.GetDeletedElementIds())
             .Select(static elementId => elementId.ToInt64());
 
-        documentChanged.Invoke(this, new DocumentChange<Document>(eventArgs.GetDocument(), [..elementIds]));
+        documentChanged.Invoke(this, new DocumentChangedEventArgs<Document>(eventArgs.GetDocument(), [..elementIds]));
     }
 
     private static List<long> GetIds(FilteredElementCollector collector)
