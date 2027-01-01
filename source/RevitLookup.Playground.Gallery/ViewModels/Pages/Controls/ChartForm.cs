@@ -19,6 +19,7 @@ using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Desktop.Inspector;
 using RevitLookup.Desktop.Inspector.Comparison;
 using RevitLookup.Desktop.Inspector.Members;
+using RevitLookup.Playground.Revit.Model.Units;
 
 namespace RevitLookup.Playground.Gallery.ViewModels.Pages.Controls;
 
@@ -41,7 +42,6 @@ internal sealed record ChartForm(string Name, string CardName, InspectedMember D
     /// </summary>
     private const int MarkCount = 15;
 
-    private const double MillimetersInFoot = 304.8;
     private const string WallClass = "Autodesk.Revit.DB.Wall";
 
     private static readonly string[] Functions = ["Exterior", "Interior", "Exterior", "Foundation", "Interior", "Exterior", "Retaining", "Exterior"];
@@ -112,7 +112,7 @@ internal sealed record ChartForm(string Name, string CardName, InspectedMember D
 
     private static QuantityValue CreateLength(double millimeters)
     {
-        return new QuantityValue { Text = $"{millimeters} mm", Value = millimeters, Unit = "mm", InternalValue = millimeters / MillimetersInFoot };
+        return new QuantityValue { Text = $"{millimeters} mm", Value = millimeters, Unit = "mm", InternalValue = SampleQuantity.FromMillimeters(millimeters).InternalValue };
     }
 
     private static VectorValue CreateDirection(int point)
