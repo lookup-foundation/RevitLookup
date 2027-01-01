@@ -17,6 +17,7 @@ using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Previews;
 using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Desktop.Geometry;
+using RevitLookup.Desktop.Inspector.Values;
 using Geometry3D = LookupFoundation.UI.Avalonia.Inspection.Geometry3D;
 
 namespace RevitLookup.Desktop.Inspector.Details.Pictures;
@@ -70,11 +71,11 @@ internal sealed record ShapePicture : Picture
     /// </summary>
     /// <param name="preview">The data.</param>
     /// <param name="inspectedObject">The object.</param>
-    /// <param name="decimalDigitCount">The number of digits after the point, or <see langword="null" /> for all digits.</param>
+    /// <param name="numberFormat">The format of the numbers.</param>
     /// <returns>The <see cref="ShapePicture" />, or <see langword="null" /> if the data contains nothing to draw.</returns>
-    public static ShapePicture? Create(ShapePreview preview, InspectedObject inspectedObject, int? decimalDigitCount)
+    public static ShapePicture? Create(ShapePreview preview, InspectedObject inspectedObject, NumberFormat numberFormat)
     {
-        var point = preview.ShapeKind is ShapeKind.Point && inspectedObject.Value is VectorValue { Quantities: { } coordinates } ? PointPicture.Create(coordinates, decimalDigitCount) : null;
+        var point = preview.ShapeKind is ShapeKind.Point && inspectedObject.Value is VectorValue { Quantities: { } coordinates } ? PointPicture.Create(coordinates, numberFormat) : null;
         var geometry = preview.ShapeKind is ShapeKind.Point ? null : preview.CreateGeometry();
 
         if (point is null && geometry is null)

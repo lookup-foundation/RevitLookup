@@ -18,6 +18,7 @@ using RevitLookup.Desktop.Inspector.Editing;
 using RevitLookup.Desktop.Inspector.Members.Filters;
 using RevitLookup.Desktop.Inspector.Rows;
 using RevitLookup.Desktop.Inspector.Steps;
+using RevitLookup.Desktop.Inspector.Values;
 using RevitLookup.Desktop.Objects;
 using RevitLookup.Desktop.Sessions;
 using RevitLookup.Desktop.Settings;
@@ -63,9 +64,9 @@ internal abstract class MemberListStep : InspectorStep
     public bool HasKinds => !Target.HasOnlyParameters;
 
     /// <summary>
-    ///     Gets the number of digits after the point that the settings select, or <see langword="null" /> for all digits.
+    ///     Gets the format of the numbers that the settings select.
     /// </summary>
-    public int? DecimalDigitCount => _generalSettings.Current.DecimalDigitCount;
+    public NumberFormat NumberFormat => new(_generalSettings.Current.DecimalDigitCount);
 
     /// <inheritdoc />
     public override string SearchPrompt => SelectedKind.SearchPrompt;

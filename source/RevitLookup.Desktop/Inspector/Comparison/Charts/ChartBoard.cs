@@ -20,6 +20,7 @@ using RevitLookup.Contracts.Tree;
 using RevitLookup.Desktop.Inspector.Comparison.Distributions;
 using RevitLookup.Desktop.Inspector.Members;
 using RevitLookup.Desktop.Inspector.Rows;
+using RevitLookup.Desktop.Inspector.Values;
 
 namespace RevitLookup.Desktop.Inspector.Comparison.Charts;
 
@@ -166,8 +167,8 @@ internal sealed partial class ChartBoard(ComparisonStep step, int barCount) : Ob
         var summary = new ChartSummary(() => ChartFactory.Create(step, member, measure, barCount))
         {
             CountText = distribution.CountText,
-            Average = numbers?.FormatResult(numbers.Average, step.DecimalDigitCount),
-            Sum = numbers?.FormatResult(numbers.Sum, step.DecimalDigitCount),
+            Average = numbers?.FormatResult(numbers.Average, step.NumberFormat),
+            Sum = numbers?.FormatResult(numbers.Sum, step.NumberFormat),
             SameMembers = partition.CreateText(member.Name)
         };
 
@@ -206,7 +207,7 @@ internal sealed partial class ChartBoard(ComparisonStep step, int barCount) : Ob
                 bars.Add(new ChartBar { Name = name, Value = otherIndexes.Sum(index => sums[index]), Open = isNewWindow => step.Navigator.OpenPart(name, index => otherIndexes.Contains(partition.GetIndex(index)), isNewWindow) });
             }
 
-            return new ChartContent { Bars = bars, Maximum = sums.Sum(), Format = measure.CreateFormat(step.DecimalDigitCount) };
+            return new ChartContent { Bars = bars, Maximum = sums.Sum(), Format = measure.CreateFormat(step.NumberFormat) };
         }
     }
 
@@ -250,7 +251,7 @@ internal sealed partial class ChartBoard(ComparisonStep step, int barCount) : Ob
             {
                 Bars = [..parameters.Take(barCount).Select(item => new ChartBar { Name = item.Member.Name, Value = item.Values.ObjectCount, Open = step.Navigator.CreateFilter(item.Member, item.Values) })],
                 Maximum = step.Comparison.ReadCount,
-                Format = ChartMeasure.ObjectCount.CreateFormat(decimalDigitCount: null)
+                Format = ChartMeasure.ObjectCount.CreateFormat(NumberFormat.AllDigits)
             };
         }
     }

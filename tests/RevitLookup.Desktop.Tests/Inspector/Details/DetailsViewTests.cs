@@ -33,6 +33,7 @@ using RevitLookup.Desktop.Inspector.Items;
 using RevitLookup.Desktop.Inspector.Members;
 using RevitLookup.Desktop.Inspector.Rows;
 using RevitLookup.Desktop.Sessions;
+using RevitLookup.Desktop.Settings;
 using RevitLookup.Desktop.Tests.Inspector.Comparison;
 using RevitLookup.Desktop.Windows;
 using RevitLookup.Playground.Revit.Model;
@@ -547,6 +548,35 @@ internal sealed class DetailsViewTests
     }
 
     [Test]
+    public async Task Show_MemberOfSetWithRounding_RoundsNumbersAndHasCompleteText(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        desktop.GetService<SettingsFile<GeneralSettings>>().Update(static settings => settings with { DecimalDigitCount = 1 });
+        var window = await desktop.RequestWindowAsync(cancellationToken, new ItemWithPoint(1.2345), new ItemWithPoint(2.3456));
+        window.Resize(width: 1400, height: 860);
+        await window.WaitForSetAsync(objectCount: 2, cancellationToken);
+
+        // Act
+        var numberContent = await ShowAsync(nameof(ItemWithPoint.Number));
+        var pointContent = await ShowAsync(nameof(ItemWithPoint.Point));
+
+        // Assert
+        var minimum = numberContent.Values.Single(static namedValue => namedValue.Name == "Minimum");
+
+        await Assert.That((minimum.Text, minimum.CompleteText)).IsEqualTo(("1.2", "1.2345"));
+        await Assert.That(((PointPicture)pointContent.Picture!).YText).IsEqualTo("-2952.8 mm");
+
+        async Task<DetailsContent> ShowAsync(string name)
+        {
+            window.Comparison.SelectedRow = window.Comparison.Rows.OfType<ComparedMemberRow>().Single(row => row.Name == name);
+            await window.WaitForDetailsAsync(cancellationToken);
+
+            return window.Inspector.Details.Content!;
+        }
+    }
+
+    [Test]
     public async Task Select_EachRowWithArrowKey_RequestsOnlyLastValue(CancellationToken cancellationToken)
     {
         // Arrange
@@ -810,5 +840,13 @@ internal sealed class DetailsViewTests
         public BitmapImage LargeImage => new(new SampleImage(4000, 3000));
 
         public string Title => "RevitLookup";
+    }
+
+    [UsedImplicitly(ImplicitUseTargetFlags.Members)]
+    private sealed class ItemWithPoint(double number)
+    {
+        public double Number => number;
+
+        public XYZ Point => new(100, -9.6875, 0);
     }
 }

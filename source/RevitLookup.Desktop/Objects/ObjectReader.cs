@@ -76,9 +76,9 @@ internal sealed class ObjectReader(IInspection inspection, [FromKeyedServices] R
     public bool IsWaiting => requests.IsWaiting;
 
     /// <summary>
-    ///     Gets the number of digits after the point that the settings select, or <see langword="null" /> for all digits.
+    ///     Gets the format of the numbers that the settings select.
     /// </summary>
-    public int? DecimalDigitCount => generalSettings.Current.DecimalDigitCount;
+    public NumberFormat NumberFormat => new(generalSettings.Current.DecimalDigitCount);
 
     /// <summary>
     ///     Opens the object at a path.

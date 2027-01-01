@@ -57,9 +57,9 @@ internal sealed record LayerItem
     ///     Creates a <see cref="LayerItem" /> from a layer of the contract.
     /// </summary>
     /// <param name="layer">The layer.</param>
-    /// <param name="decimalDigitCount">The number of digits after the point, or <see langword="null" /> for all digits.</param>
+    /// <param name="numberFormat">The format of the numbers.</param>
     /// <returns>The <see cref="LayerItem" />.</returns>
-    public static LayerItem Create(CompoundStructureLayer layer, int? decimalDigitCount)
+    public static LayerItem Create(CompoundStructureLayer layer, NumberFormat numberFormat)
     {
         return new LayerItem
         {
@@ -67,7 +67,7 @@ internal sealed record LayerItem
             MaterialElement = layer.MaterialElement,
             Function = layer.Function,
             Color = Avalonia.Media.Color.TryParse(layer.Color, out var color) ? color : null,
-            Detail = layer.WidthMillimeters > 0 ? NumberText.Round(layer.Width, layer.Width.Text, decimalDigitCount) : layer.Function
+            Detail = layer.WidthMillimeters > 0 ? numberFormat.Format(layer.Width) : layer.Function
         };
     }
 }

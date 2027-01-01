@@ -82,7 +82,7 @@ internal sealed partial class ItemRow : InspectorRow
     {
         { IsDeleted: true } => Deleted,
         { Failure.Error: { } error } => error,
-        { Value: { } value } content => ValueFormatter.Format(value, OpenCommand, content.DecimalDigitCount),
+        { Value: { } value } content => ValueFormatter.Format(value, OpenCommand, content.NumberFormat),
         _ => null
     };
 
@@ -154,11 +154,11 @@ internal sealed partial class ItemRow : InspectorRow
     ///     Shows the object after a reading.
     /// </summary>
     /// <param name="item">The object.</param>
-    /// <param name="decimalDigitCount">The number of digits after the point, or <see langword="null" /> for all digits.</param>
-    public void Show(InspectedObject item, int? decimalDigitCount)
+    /// <param name="numberFormat">The format of the numbers.</param>
+    public void Show(InspectedObject item, NumberFormat numberFormat)
     {
         Item = item;
-        Show(CreateContent(item, decimalDigitCount));
+        Show(CreateContent(item, numberFormat));
     }
 
     /// <summary>
@@ -191,12 +191,12 @@ internal sealed partial class ItemRow : InspectorRow
     /// <summary>
     ///     Shows the numbers with the digits that the settings select.
     /// </summary>
-    /// <param name="decimalDigitCount">The number of digits after the point, or <see langword="null" /> for all digits.</param>
-    public void UpdateNumbers(int? decimalDigitCount)
+    /// <param name="numberFormat">The format of the numbers.</param>
+    public void UpdateNumbers(NumberFormat numberFormat)
     {
         if (Item is { } item)
         {
-            Content = CreateContent(item, decimalDigitCount);
+            Content = CreateContent(item, numberFormat);
         }
     }
 
@@ -213,15 +213,15 @@ internal sealed partial class ItemRow : InspectorRow
         return true;
     }
 
-    private ItemContent CreateContent(InspectedObject item, int? decimalDigitCount)
+    private ItemContent CreateContent(InspectedObject item, NumberFormat numberFormat)
     {
         return new ItemContent
         {
             Name = CreateName(item),
             ObjectName = item.Name,
-            Description = item.Description is { } description ? NumberText.RoundEnd(item.Quantity, description, decimalDigitCount) : null,
+            Description = item.Description is { } description ? numberFormat.RoundEnd(item.Quantity, description) : null,
             Value = item.Value,
-            DecimalDigitCount = decimalDigitCount,
+            NumberFormat = numberFormat,
             Failure = item.Exception is { } exception ? InspectorFailure.Create(exception) : null
         };
     }

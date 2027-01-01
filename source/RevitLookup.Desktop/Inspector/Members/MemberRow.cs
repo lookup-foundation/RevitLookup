@@ -70,12 +70,12 @@ internal sealed partial class MemberRow : MemberRowBase
     /// <summary>
     ///     Gets <see cref="PreviousText" /> with the digits that the settings select.
     /// </summary>
-    public string? RoundedPreviousText => PreviousText is { } previousText && Member.Value is { } value ? NumberText.RoundPrevious(value, previousText, _step.DecimalDigitCount) : PreviousText;
+    public string? RoundedPreviousText => PreviousText is { } previousText && Member.Value is { } value ? _step.NumberFormat.RoundPrevious(value, previousText) : PreviousText;
 
     /// <summary>
     ///     Gets the member and the command that opens its value.
     /// </summary>
-    public MemberContent Content => new(Member, OpenCommand, _step.DecimalDigitCount) { Editor = Editor, IsTransactionRequired = IsTransactionRequired };
+    public MemberContent Content => new(Member, OpenCommand, _step.NumberFormat) { Editor = Editor, IsTransactionRequired = IsTransactionRequired };
 
     /// <summary>
     ///     Gets a value indicating whether Revit hasn't returned the value.
@@ -134,7 +134,7 @@ internal sealed partial class MemberRow : MemberRowBase
     public bool HasValueWithPath => Declaration.State is MemberState.Pending && Member.Value?.CanOpenByPath is true;
 
     /// <inheritdoc />
-    protected override IEnumerable<string?> ValueTexts => [ValueFormatter.FormatText(Member, _step.DecimalDigitCount)];
+    protected override IEnumerable<string?> ValueTexts => [ValueFormatter.FormatText(Member, _step.NumberFormat)];
 
     /// <inheritdoc />
     protected override IEnumerable<string?> HiddenTexts => [..base.HiddenTexts, Member.Value?.CompleteText];

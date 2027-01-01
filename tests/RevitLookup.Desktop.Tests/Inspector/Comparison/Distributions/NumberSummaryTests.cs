@@ -14,6 +14,7 @@
 
 using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Desktop.Inspector.Comparison.Distributions;
+using RevitLookup.Desktop.Inspector.Values;
 
 namespace RevitLookup.Desktop.Tests.Inspector.Comparison.Distributions;
 
@@ -74,7 +75,7 @@ internal sealed class NumberSummaryTests
         var summary = NumberSummary.Create(SampleSet.CreateValues(SampleSet.CreateLength(minimum), SampleSet.CreateLength(maximum)))!;
 
         // Act
-        var text = summary.FormatResult(number, digitCount);
+        var text = summary.FormatResult(number, new NumberFormat(digitCount));
 
         // Assert
         await Assert.That(text).IsEqualTo(expectedText);
@@ -93,7 +94,7 @@ internal sealed class NumberSummaryTests
             new QuantityValue { Text = secondText, Value = secondNumber, Unit = unit, InternalValue = secondNumber }))!;
 
         // Act
-        var text = summary.FormatResult(1012.6328125, digitCount: null);
+        var text = summary.FormatResult(1012.6328125, NumberFormat.AllDigits);
 
         // Assert
         await Assert.That(text).IsEqualTo(expectedText);

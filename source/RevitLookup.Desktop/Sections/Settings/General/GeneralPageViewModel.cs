@@ -168,7 +168,7 @@ internal sealed partial class GeneralPageViewModel : SettingsPageViewModel, IDis
     ///     Gets the effect of the selected number of digits with an example.
     /// </summary>
     public string RoundingDescription => _settings.Current.DecimalDigitCount is { } digitCount
-        ? $"Digits after the decimal point, for example {NumberText.Round(ExampleNumber, digitCount)}"
+        ? $"Digits after the decimal point, for example {new NumberFormat(digitCount).Round(ExampleNumber)}"
         : $"Full precision, for example {ExampleNumber}";
 
     /// <inheritdoc />

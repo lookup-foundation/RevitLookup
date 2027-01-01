@@ -17,6 +17,7 @@ using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Previews;
 using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Desktop.Inspector.Details.Pictures;
+using RevitLookup.Desktop.Inspector.Values;
 
 namespace RevitLookup.Desktop.Inspector.Details.NamedValues;
 
@@ -32,10 +33,10 @@ internal static class ShapeValues
     /// </summary>
     /// <param name="inspectedObject">The object.</param>
     /// <param name="supplement">The data that the list doesn't contain, or <see langword="null" /> if Revit hasn't returned it.</param>
-    /// <param name="decimalDigitCount">The number of digits after the point, or <see langword="null" /> for all digits.</param>
+    /// <param name="numberFormat">The format of the numbers.</param>
     /// <returns>The sizes, or an empty list for an object without them.</returns>
     /// <remarks>While Revit reads the geometry, the named values have no text.</remarks>
-    public static IEnumerable<NamedValue> Create(InspectedObject inspectedObject, DetailsSupplement? supplement, int? decimalDigitCount)
+    public static IEnumerable<NamedValue> Create(InspectedObject inspectedObject, DetailsSupplement? supplement, NumberFormat numberFormat)
     {
         return (inspectedObject.PreviewKind, supplement) switch
         {
@@ -43,9 +44,9 @@ internal static class ShapeValues
             (PreviewKind.Shape, null) => CreatePending("Bounding box"),
             (PreviewKind.RoomBoundary, null) => CreatePending("Area", "Segments"),
             (PreviewKind.Sheet, null) => CreatePending("Size", "Views"),
-            (_, { Preview: ShapePreview { Size: { Count: > 0 } size } }) => [CreateSize("Bounding box", size, decimalDigitCount)],
-            (_, { Preview: RoomBoundaryPreview preview }) when BoundaryPicture.Create(preview) is { } boundary => [MemberValues.CreateQuantity("Area", preview.Area, decimalDigitCount), CreateCount("Segments", boundary.Loops.Sum(static loop => loop.Segments.Count))],
-            (_, { Preview: SheetPreview sheet }) => [CreateSize("Size", [sheet.Width, sheet.Height], decimalDigitCount), CreateCount("Views", sheet.Viewports.Count)],
+            (_, { Preview: ShapePreview { Size: { Count: > 0 } size } }) => [CreateSize("Bounding box", size, numberFormat)],
+            (_, { Preview: RoomBoundaryPreview preview }) when BoundaryPicture.Create(preview) is { } boundary => [NamedValue.CreateQuantity("Area", preview.Area, numberFormat), CreateCount("Segments", boundary.Loops.Sum(static loop => loop.Segments.Count))],
+            (_, { Preview: SheetPreview sheet }) => [CreateSize("Size", [sheet.Width, sheet.Height], numberFormat), CreateCount("Views", sheet.Viewports.Count)],
             _ => []
         };
     }
@@ -60,8 +61,8 @@ internal static class ShapeValues
         return new NamedValue { Name = name, Text = count.ToString("N0", CultureInfo.InvariantCulture) };
     }
 
-    private static NamedValue CreateSize(string name, IReadOnlyList<QuantityValue> sizes, int? decimalDigitCount)
+    private static NamedValue CreateSize(string name, IReadOnlyList<QuantityValue> sizes, NumberFormat numberFormat)
     {
-        return MemberValues.CreateQuantities(name, sizes, Separator, decimalDigitCount);
+        return NamedValue.CreateQuantities(name, sizes, Separator, numberFormat);
     }
 }

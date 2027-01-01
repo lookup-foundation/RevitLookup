@@ -14,6 +14,7 @@
 
 using System.Globalization;
 using RevitLookup.Desktop.Inspector.Comparison.Distributions;
+using RevitLookup.Desktop.Inspector.Values;
 
 namespace RevitLookup.Desktop.Inspector.Comparison.Charts;
 
@@ -72,9 +73,9 @@ internal sealed record ChartMeasure(ComparedMember? Member)
     /// <summary>
     ///     Creates the function that formats the sums of a chart.
     /// </summary>
-    /// <param name="decimalDigitCount">The number of digits after the point, or <see langword="null" /> for all digits.</param>
+    /// <param name="numberFormat">The format of the numbers.</param>
     /// <returns>The function that returns the text of a sum with the unit.</returns>
-    public Func<double, string> CreateFormat(int? decimalDigitCount)
+    public Func<double, string> CreateFormat(NumberFormat numberFormat)
     {
         if (Member is null)
         {
@@ -83,6 +84,6 @@ internal sealed record ChartMeasure(ComparedMember? Member)
 
         var numbers = NumberSummary.Create(Member)!;
 
-        return sum => numbers.FormatResult(sum, decimalDigitCount);
+        return sum => numbers.FormatResult(sum, numberFormat);
     }
 }

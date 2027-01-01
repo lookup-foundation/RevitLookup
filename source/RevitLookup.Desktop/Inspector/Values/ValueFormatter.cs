@@ -48,7 +48,7 @@ internal static class ValueFormatter
     /// <summary>
     ///     Converts a member to the value that its row shows.
     /// </summary>
-    /// <param name="content">The member, the command that opens its value, and the number of digits.</param>
+    /// <param name="content">The member, the command that opens its value, and the format of the numbers.</param>
     /// <returns>The value.</returns>
     public static FormattedValue Format(MemberContent content)
     {
@@ -57,7 +57,7 @@ internal static class ValueFormatter
         return member.State switch
         {
             MemberState.Pending => Pending,
-            MemberState.Evaluated when member.Value is not null => Format(member.Value, content.OpenCommand, content.DecimalDigitCount),
+            MemberState.Evaluated when member.Value is not null => Format(member.Value, content.OpenCommand, content.NumberFormat),
             MemberState.Deferred => content.IsTransactionRequired ? TransactionRequired : Deferred,
             MemberState.ArgumentsRequired => FormatRequirement(member),
             MemberState.Disabled => FormatDisabled(member),
@@ -71,9 +71,9 @@ internal static class ValueFormatter
     /// </summary>
     /// <param name="value">The value.</param>
     /// <param name="openCommand">The command that opens the value.</param>
-    /// <param name="decimalDigitCount">The number of digits after the point, or <see langword="null" /> for all digits.</param>
+    /// <param name="numberFormat">The format of the numbers.</param>
     /// <returns>The value.</returns>
-    public static FormattedValue Format(InspectedValue value, ICommand openCommand, int? decimalDigitCount)
+    public static FormattedValue Format(InspectedValue value, ICommand openCommand, NumberFormat numberFormat)
     {
         return value switch
         {
@@ -81,9 +81,9 @@ internal static class ValueFormatter
             VoidValue => Void,
             Contracts.Inspection.Values.TextValue text => ConvertText(text),
             BooleanValue boolean => new FlagValue(boolean.Value),
-            NumberValue number => new TextValue(NumberText.Round(number, number.Text, decimalDigitCount)),
-            Contracts.Inspection.Values.QuantityValue quantity => FormatQuantity(quantity, NumberText.Round(quantity, quantity.Text, decimalDigitCount)),
-            Contracts.Inspection.Values.VectorValue vector => FormatVector(NumberText.Round(vector, vector.Text, decimalDigitCount)),
+            NumberValue number => new TextValue(numberFormat.Format(number)),
+            Contracts.Inspection.Values.QuantityValue quantity => FormatQuantity(quantity, numberFormat.Format(quantity)),
+            Contracts.Inspection.Values.VectorValue vector => FormatVector(numberFormat.Format(vector)),
             Contracts.Inspection.Values.ColorValue color => Color.TryParse(color.Hex, out var parsedColor) ? new ColorValue(parsedColor) : new TextValue(color.Text),
             EnumValue enumeration => new TextValue(enumeration.Text),
             FileValue file => new PathValue(file.Path),
@@ -91,9 +91,9 @@ internal static class ValueFormatter
             ForgeTypeIdValue typeId => new TextValue(typeId.Id),
             InvalidElementIdValue elementId => new AbsentValue { Name = "no element", Detail = $"ElementId.InvalidElementId ({elementId.Text})" },
             ImageValue image => new PictureValue { Width = image.WidthPixels, Height = image.HeightPixels },
-            ObjectValue item => new LinkValue(NumberText.Round(item, item.Text, decimalDigitCount), Detail: null, openCommand),
+            ObjectValue item => new LinkValue(numberFormat.Format(item), Detail: null, openCommand),
             CollectionValue { ItemCount: 0 } => new AbsentValue { Name = value.Text },
-            CollectionValue collection => new LinkValue(collection.Text, NumberText.JoinItems(collection, decimalDigitCount), openCommand),
+            CollectionValue collection => new LinkValue(collection.Text, numberFormat.JoinItems(collection), openCommand),
             UnknownValue unknown => new TextValue(unknown.Text)
         };
     }
@@ -112,11 +112,11 @@ internal static class ValueFormatter
     ///     Creates the text of a member for a place where the value isn't a link.
     /// </summary>
     /// <param name="member">The member.</param>
-    /// <param name="decimalDigitCount">The number of digits after the point, or <see langword="null" /> for all digits.</param>
+    /// <param name="numberFormat">The format of the numbers.</param>
     /// <returns>The text of the value, the type of the exception, or the state.</returns>
-    public static string FormatText(InspectedMember member, int? decimalDigitCount)
+    public static string FormatText(InspectedMember member, NumberFormat numberFormat)
     {
-        return GetText(Format(new MemberContent(member, DisabledCommand, decimalDigitCount)));
+        return GetText(Format(new MemberContent(member, DisabledCommand, numberFormat)));
     }
 
     /// <summary>

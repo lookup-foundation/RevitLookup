@@ -245,9 +245,9 @@ internal sealed class ObjectQuantityTests
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(openAreas).IsEquivalentTo(areas.Select(static area => $"{NumberText.Round(area[..^3], digitCount: 2)} m²"), CollectionOrdering.Matching);
+            await Assert.That(openAreas).IsEquivalentTo(areas.Select(static area => $"{new NumberFormat(2).Round(area[..^3])} m²"), CollectionOrdering.Matching);
             await Assert.That(requestCountAfterChange).IsEqualTo(requestCount);
-            await Assert.That(ReadAreas(window)).IsEquivalentTo(areas.Select(static area => $"{NumberText.Round(area[..^3], digitCount: 1)} m²"), CollectionOrdering.Matching);
+            await Assert.That(ReadAreas(window)).IsEquivalentTo(areas.Select(static area => $"{new NumberFormat(1).Round(area[..^3])} m²"), CollectionOrdering.Matching);
         }
     }
 

@@ -149,7 +149,7 @@ internal sealed class EventsViewTests
         // Assert
         var values = events.Arguments.Content!.Members.SelectMany(member => member.Items.Prepend(member.Value));
 
-        await Assert.That(values).All(value => value.Content.DecimalDigitCount is 2);
+        await Assert.That(values).All(value => value.Content.NumberFormat.DecimalDigitCount is 2);
     }
 
     [Test]

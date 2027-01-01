@@ -14,6 +14,7 @@
 
 using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Desktop.Inspector.Steps;
+using RevitLookup.Desktop.Inspector.Values;
 
 namespace RevitLookup.Desktop.Inspector.Items;
 
@@ -43,9 +44,9 @@ internal sealed record ItemContent
     public InspectedValue? Value { get; init; }
 
     /// <summary>
-    ///     Gets the number of digits after the point in <see cref="Value" />, or <see langword="null" /> for all digits.
+    ///     Gets the format of the numbers in <see cref="Value" />.
     /// </summary>
-    public int? DecimalDigitCount { get; init; }
+    public NumberFormat NumberFormat { get; init; }
 
     /// <summary>
     ///     Gets the reason why the object doesn't exist or Revit returned no description, or <see langword="null" />.

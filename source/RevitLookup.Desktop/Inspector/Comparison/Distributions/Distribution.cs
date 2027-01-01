@@ -38,17 +38,17 @@ internal sealed class Distribution
     private const double RangeTolerance = 1e-6;
 
     private readonly ComparedMember _member;
-    private readonly int? _decimalDigitCount;
+    private readonly NumberFormat _numberFormat;
 
     /// <summary>
     ///     Initializes a new instance of the <see cref="Distribution" /> class.
     /// </summary>
     /// <param name="member">The member with the values of the objects.</param>
-    /// <param name="decimalDigitCount">The number of digits after the point, or <see langword="null" /> for all digits.</param>
-    public Distribution(ComparedMember member, int? decimalDigitCount)
+    /// <param name="numberFormat">The format of the numbers.</param>
+    public Distribution(ComparedMember member, NumberFormat numberFormat)
     {
         _member = member;
-        _decimalDigitCount = decimalDigitCount;
+        _numberFormat = numberFormat;
         Numbers = NumberSummary.Create(member);
     }
 
@@ -133,7 +133,7 @@ internal sealed class Distribution
         var size = Math.Ceiling(stepCount / RangeCount) * step;
         var ranges = _member.Frequencies.Index().Where(item => item.Item.Number is not null).ToLookup(item => Math.Min((int)((item.Item.Number!.Value - numbers.Minimum) / size + RangeTolerance), RangeCount - 1));
 
-        return [..Enumerable.Range(0, ranges.Max(range => range.Key) + 1).Select(index => CreateGroup($"{numbers.FormatResult(numbers.Minimum + index * size, _decimalDigitCount)} – {numbers.FormatResult(numbers.Minimum + (index + 1) * size, _decimalDigitCount)}", [..ranges[index].Select(item => item.Index)]))];
+        return [..Enumerable.Range(0, ranges.Max(range => range.Key) + 1).Select(index => CreateGroup($"{numbers.FormatResult(numbers.Minimum + index * size, _numberFormat)} – {numbers.FormatResult(numbers.Minimum + (index + 1) * size, _numberFormat)}", [..ranges[index].Select(item => item.Index)]))];
     }
 
     /// <summary>
@@ -143,7 +143,7 @@ internal sealed class Distribution
     /// <returns>The text that the list of one object also shows.</returns>
     public string FormatValue(ValueFrequency frequency)
     {
-        var text = ValueFormatter.FormatText(frequency.Member, _decimalDigitCount);
+        var text = ValueFormatter.FormatText(frequency.Member, _numberFormat);
 
         return text.Length == 0 ? EmptyText : text;
     }
@@ -157,7 +157,7 @@ internal sealed class Distribution
 
     private (string? Text, ArraySegment<int> ValueIndexes)[] GroupEqualTexts()
     {
-        if (_decimalDigitCount is null && Numbers?.InchDenominator is null || !_member.Frequencies.Any(frequency => frequency.HasDigits))
+        if (_numberFormat == NumberFormat.AllDigits && Numbers?.InchDenominator is null || !_member.Frequencies.Any(frequency => frequency.HasDigits))
         {
             int[] indexes = [..Enumerable.Range(0, ValueCount)];
 

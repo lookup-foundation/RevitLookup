@@ -48,11 +48,11 @@ internal closed record Picture
     /// </summary>
     /// <param name="member">The member with its value.</param>
     /// <param name="fullText">The full text of the value, or <see langword="null" /> if the member contains it.</param>
-    /// <param name="decimalDigitCount">The number of digits after the point, or <see langword="null" /> for all digits.</param>
+    /// <param name="numberFormat">The format of the numbers.</param>
     /// <returns>The <see cref="Picture" />, or <see langword="null" /> if a line of the details is sufficient for the value.</returns>
-    public static Picture? Create(InspectedMember member, string? fullText, int? decimalDigitCount)
+    public static Picture? Create(InspectedMember member, string? fullText, NumberFormat numberFormat)
     {
-        return member is { Value: { } value, Options: { Count: > 1 } options } && OptionsPicture.Create(options, value) is { } picture ? picture : Create(member.Value, fullText, decimalDigitCount);
+        return member is { Value: { } value, Options: { Count: > 1 } options } && OptionsPicture.Create(options, value) is { } picture ? picture : Create(member.Value, fullText, numberFormat);
     }
 
     /// <summary>
@@ -60,14 +60,14 @@ internal closed record Picture
     /// </summary>
     /// <param name="value">The value, or <see langword="null" />.</param>
     /// <param name="fullText">The full text of the value, or <see langword="null" /> if the value contains it.</param>
-    /// <param name="decimalDigitCount">The number of digits after the point, or <see langword="null" /> for all digits.</param>
+    /// <param name="numberFormat">The format of the numbers.</param>
     /// <returns>The <see cref="Picture" />, or <see langword="null" /> if a line of the details is sufficient for the value.</returns>
-    public static Picture? Create(InspectedValue? value, string? fullText, int? decimalDigitCount)
+    public static Picture? Create(InspectedValue? value, string? fullText, NumberFormat numberFormat)
     {
         return value switch
         {
             VectorValue vector when Math.Abs(Math.Sqrt(vector.X * vector.X + vector.Y * vector.Y + vector.Z * vector.Z) - 1) <= CoordinateTolerance => new DirectionPicture(new Vector3D(vector.X, vector.Y, vector.Z)),
-            VectorValue { Quantities: { } coordinates } => PointPicture.Create(coordinates, decimalDigitCount),
+            VectorValue { Quantities: { } coordinates } => PointPicture.Create(coordinates, numberFormat),
             ColorValue colorValue when Color.TryParse(colorValue.Hex, out var color) => new ColorPicture(color),
             TextValue { IsLong: true } text => new TextPicture(fullText ?? (text.IsCut ? $"{text.Text}…" : text.Text)),
             _ => null
@@ -79,15 +79,15 @@ internal closed record Picture
     /// </summary>
     /// <param name="preview">The data.</param>
     /// <param name="inspectedObject">The object that has the data.</param>
-    /// <param name="decimalDigitCount">The number of digits after the point, or <see langword="null" /> for all digits.</param>
+    /// <param name="numberFormat">The format of the numbers.</param>
     /// <returns>The <see cref="Picture" />, or <see langword="null" /> if the data contains nothing to draw.</returns>
-    public static Picture? Create(ObjectPreview preview, InspectedObject inspectedObject, int? decimalDigitCount)
+    public static Picture? Create(ObjectPreview preview, InspectedObject inspectedObject, NumberFormat numberFormat)
     {
         return preview switch
         {
-            CompoundStructurePreview { Layers.Count: > 0 } structure => LayersPicture.Create(structure, decimalDigitCount),
+            CompoundStructurePreview { Layers.Count: > 0 } structure => LayersPicture.Create(structure, numberFormat),
             RoomBoundaryPreview boundary => BoundaryPicture.Create(boundary),
-            ShapePreview shape => ShapePicture.Create(shape, inspectedObject, decimalDigitCount),
+            ShapePreview shape => ShapePicture.Create(shape, inspectedObject, numberFormat),
             SheetPreview { WidthMillimeters: > 0, HeightMillimeters: > 0 } sheet => SheetPicture.Create(sheet),
             ColorPreview value when Color.TryParse(value.Color, out var color) => new ColorPicture(color),
             ImagePreview image => ImagePicture.Create(image),
@@ -160,9 +160,9 @@ internal sealed record PointPicture : Picture
     ///     Creates a <see cref="PointPicture" /> from the coordinates of a point.
     /// </summary>
     /// <param name="coordinates">The three coordinates.</param>
-    /// <param name="decimalDigitCount">The number of digits after the point, or <see langword="null" /> for all digits.</param>
+    /// <param name="numberFormat">The format of the numbers.</param>
     /// <returns>The <see cref="PointPicture" />.</returns>
-    public static PointPicture Create(IReadOnlyList<QuantityValue> coordinates, int? decimalDigitCount)
+    public static PointPicture Create(IReadOnlyList<QuantityValue> coordinates, NumberFormat numberFormat)
     {
         return new PointPicture
         {
@@ -179,7 +179,7 @@ internal sealed record PointPicture : Picture
 
         string GetText(QuantityValue coordinate)
         {
-            return NumberText.Round(coordinate, coordinate.Text, decimalDigitCount);
+            return numberFormat.Format(coordinate);
         }
     }
 }
@@ -225,17 +225,17 @@ internal sealed record LayersPicture : Picture
     ///     Creates a <see cref="LayersPicture" /> from the data of a descriptor.
     /// </summary>
     /// <param name="structure">The layers and their thickness.</param>
-    /// <param name="decimalDigitCount">The number of digits after the point, or <see langword="null" /> for all digits.</param>
+    /// <param name="numberFormat">The format of the numbers.</param>
     /// <returns>The <see cref="LayersPicture" />.</returns>
-    public static LayersPicture Create(CompoundStructurePreview structure, int? decimalDigitCount)
+    public static LayersPicture Create(CompoundStructurePreview structure, NumberFormat numberFormat)
     {
-        var layers = structure.Layers.Select(layer => LayerItem.Create(layer, decimalDigitCount)).ToArray();
+        var layers = structure.Layers.Select(layer => LayerItem.Create(layer, numberFormat)).ToArray();
 
         return new LayersPicture
         {
             Layers = layers,
             CrossSection = structure.Layers.Zip(layers, static (layer, item) => new MaterialLayer(layer.WidthMillimeters, item.Color)).ToArray(),
-            Thickness = NumberText.Round(structure.Width, structure.Width.Text, decimalDigitCount)
+            Thickness = numberFormat.Format(structure.Width)
         };
     }
 }

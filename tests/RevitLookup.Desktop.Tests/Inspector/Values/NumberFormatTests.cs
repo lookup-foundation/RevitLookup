@@ -17,7 +17,7 @@ using RevitLookup.Desktop.Inspector.Values;
 
 namespace RevitLookup.Desktop.Tests.Inspector.Values;
 
-internal sealed class NumberTextTests
+internal sealed class NumberFormatTests
 {
     private static readonly QuantityValue Area = new() { Value = 12.4567, Unit = "m²", InternalValue = 134.0828, Text = "12.4567 m²" };
 
@@ -45,14 +45,21 @@ internal sealed class NumberTextTests
     [Arguments("∞", 2, "∞")]
     public async Task Round_Number_ReturnsDigitsOfSettings(string number, int? digitCount, string expectedText)
     {
-        await Assert.That(NumberText.Round(number, digitCount)).IsEqualTo(expectedText);
+        await Assert.That(new NumberFormat(digitCount).Round(number)).IsEqualTo(expectedText);
+    }
+
+    [Test]
+    public async Task Format_DefaultFormat_ReturnsAllDigits()
+    {
+        await Assert.That(default(NumberFormat).Format(Area)).IsEqualTo("12.4567 m²");
+        await Assert.That(NumberFormat.AllDigits).IsEqualTo(default);
     }
 
     [Test]
     [MethodDataSource(nameof(GetValues))]
-    public async Task Round_Value_ReturnsNumbersWithTwoDigits(InspectedValue value, string expectedText)
+    public async Task Format_Value_ReturnsNumbersWithTwoDigits(InspectedValue value, string expectedText)
     {
-        await Assert.That(NumberText.Round(value, value.Text, 2)).IsEqualTo(expectedText);
+        await Assert.That(new NumberFormat(2).Format(value)).IsEqualTo(expectedText);
     }
 
     [Test]
@@ -64,7 +71,7 @@ internal sealed class NumberTextTests
         var collection = new CollectionValue { ObjectId = "o:1", ItemCount = 3, FirstItems = ["PlanarFace, 12.4567 m²", "12.4567 m²", "Wall 0.4567"], FirstQuantities = [Area, Area, null], Text = "3 items" };
 
         // Act
-        var text = NumberText.JoinItems(collection, digitCount);
+        var text = new NumberFormat(digitCount).JoinItems(collection);
 
         // Assert
         await Assert.That(text).IsEqualTo(expectedText);
@@ -90,7 +97,7 @@ internal sealed class NumberTextTests
         var value = new NumberValue { Value = 0.4123, Text = "0.4123" };
 
         // Act
-        var text = NumberText.RoundPrevious(value, previousText, 2);
+        var text = new NumberFormat(2).RoundPrevious(value, previousText);
 
         // Assert
         await Assert.That(text).IsEqualTo(expectedText);

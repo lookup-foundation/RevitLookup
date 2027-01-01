@@ -17,6 +17,7 @@ using CommunityToolkit.Mvvm.Input;
 using LookupFoundation.UI.Avalonia.Playground.Markup;
 using RevitLookup.Contracts.Inspection.Previews;
 using RevitLookup.Desktop.Inspector.Details.Pictures;
+using RevitLookup.Desktop.Inspector.Values;
 using RevitLookup.Playground.Gallery.Emulators;
 using RevitLookup.Playground.Revit.Model.Constructions;
 
@@ -84,7 +85,7 @@ internal sealed partial class CompoundStructurePageViewModel(PageDesktop desktop
 
         if (!cancellationToken.IsCancellationRequested)
         {
-            Picture = LayersPicture.Create((CompoundStructurePreview)preview, decimalDigitCount: null);
+            Picture = LayersPicture.Create((CompoundStructurePreview)preview, NumberFormat.AllDigits);
         }
     }
 

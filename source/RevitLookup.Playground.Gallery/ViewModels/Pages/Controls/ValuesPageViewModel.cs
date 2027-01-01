@@ -17,6 +17,7 @@ using CommunityToolkit.Mvvm.Input;
 using LookupFoundation.UI.Avalonia.Playground.Markup;
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Desktop.Inspector.Members;
+using RevitLookup.Desktop.Inspector.Values;
 using RevitLookup.Playground.Gallery.Emulators;
 
 namespace RevitLookup.Playground.Gallery.ViewModels.Pages.Controls;
@@ -74,7 +75,7 @@ internal sealed partial class ValuesPageViewModel(PageDesktop desktop) : Observa
             await ReadAsync(wall, "Rotate")
         ];
 
-        Members = [.. members.Append(members[0] with { State = MemberState.UnknownFutureValue }).Select(static member => new MemberContent(member, OpenCommand, DecimalDigitCount: null))];
+        Members = [.. members.Append(members[0] with { State = MemberState.UnknownFutureValue }).Select(static member => new MemberContent(member, OpenCommand, NumberFormat.AllDigits))];
     }
 
     private async Task<InspectedMember> ReadAsync(string path, string memberName)

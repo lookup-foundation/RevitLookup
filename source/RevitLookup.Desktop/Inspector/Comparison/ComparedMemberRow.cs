@@ -65,7 +65,7 @@ internal sealed partial class ComparedMemberRow : MemberRowBase
     /// <summary>
     ///     Gets the values as the window shows them.
     /// </summary>
-    public Distribution Distribution => _distribution ??= new Distribution(Values, _step.DecimalDigitCount);
+    public Distribution Distribution => _distribution ??= new Distribution(Values, _step.NumberFormat);
 
     /// <summary>
     ///     Gets the field that changes the values of the objects, or <see langword="null" />.
@@ -78,7 +78,7 @@ internal sealed partial class ComparedMemberRow : MemberRowBase
     /// <summary>
     ///     Gets the value of all objects or the field that changes it, or <see langword="null" /> if the objects have different values.
     /// </summary>
-    public MemberContent? CommonValue => HasCommonValue ? new MemberContent(Values.Frequencies[0].Member, OpenCommand, _step.DecimalDigitCount) { Editor = Editor } : null;
+    public MemberContent? CommonValue => HasCommonValue ? new MemberContent(Values.Frequencies[0].Member, OpenCommand, _step.NumberFormat) { Editor = Editor } : null;
 
     /// <summary>
     ///     Gets a value indicating whether the row shows <see cref="CommonValue" /> in place of the different values.
@@ -113,7 +113,7 @@ internal sealed partial class ComparedMemberRow : MemberRowBase
     /// <summary>
     ///     Gets the smallest and the largest number, or <see langword="null" /> if the row shows <see cref="Segments" /> or the values aren't numbers.
     /// </summary>
-    public string? Range => Values.IsDifferent && !HasSegments && Distribution.Numbers is { NumberCount: > 1 } numbers ? $"{numbers.FormatResult(numbers.Minimum, _step.DecimalDigitCount)} – {numbers.FormatResult(numbers.Maximum, _step.DecimalDigitCount)}" : null;
+    public string? Range => Values.IsDifferent && !HasSegments && Distribution.Numbers is { NumberCount: > 1 } numbers ? $"{numbers.FormatResult(numbers.Minimum, _step.NumberFormat)} – {numbers.FormatResult(numbers.Maximum, _step.NumberFormat)}" : null;
 
     /// <summary>
     ///     Gets the text with the number of the different values, or an empty text if the row shows <see cref="Segments" />.
@@ -128,7 +128,7 @@ internal sealed partial class ComparedMemberRow : MemberRowBase
         {
             if (!Values.IsDifferent)
             {
-                return [ValueFormatter.FormatText(Values.Frequencies[0].Member, _step.DecimalDigitCount)];
+                return [ValueFormatter.FormatText(Values.Frequencies[0].Member, _step.NumberFormat)];
             }
 
             return HasSegments ? FrequentValues.Values.Select(static string? (value) => value.Text) : [Range];
