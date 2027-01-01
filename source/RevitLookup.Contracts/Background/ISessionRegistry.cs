@@ -23,20 +23,20 @@ namespace RevitLookup.Contracts.Background;
 /// <remarks>The background process implements the contract for the add-ins and the command line.</remarks>
 [JsonRpcContract]
 [GenerateShape(IncludeMethods = MethodShapeFlags.PublicInstance)]
-public partial interface ISessionTable
+public partial interface ISessionRegistry
 {
     /// <summary>
-    ///     Writes the row of the Revit that opened the connection.
+    ///     Registers the Revit that opened the connection.
     /// </summary>
     /// <param name="request">The process, the version, and the open documents of Revit.</param>
     /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
-    /// <returns>A task that represents the asynchronous write operation.</returns>
-    /// <remarks>The next call replaces the row. The table deletes the row when the connection closes.</remarks>
-    [JsonRpcMethod("sessionTable/register")]
+    /// <returns>A task that represents the asynchronous registration.</returns>
+    /// <remarks>The next call replaces the documents of this Revit. The registry deletes the Revit when the connection closes.</remarks>
+    [JsonRpcMethod("sessions/register")]
     Task RegisterAsync(RegisterSessionRequest request, CancellationToken cancellationToken);
 
     /// <summary>
-    ///     Reads the rows of the table.
+    ///     Reads the open Revit processes.
     /// </summary>
     /// <param name="request">The version of the protocol.</param>
     /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
@@ -44,7 +44,7 @@ public partial interface ISessionTable
     ///     A task that represents the asynchronous read operation.
     ///     The task result contains the open Revit processes.
     /// </returns>
-    [JsonRpcMethod("sessionTable/list")]
+    [JsonRpcMethod("sessions/list")]
     Task<ListSessionsResult> ListAsync(ListSessionsRequest request, CancellationToken cancellationToken);
 
     /// <summary>
@@ -53,6 +53,6 @@ public partial interface ISessionTable
     /// <param name="request">The process of Revit and the pipe of the client.</param>
     /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
     /// <returns>A task that represents the asynchronous connect operation.</returns>
-    [JsonRpcMethod("sessionTable/connect")]
+    [JsonRpcMethod("sessions/connect")]
     Task ConnectAsync(ConnectSessionRequest request, CancellationToken cancellationToken);
 }

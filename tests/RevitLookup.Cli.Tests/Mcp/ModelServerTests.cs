@@ -44,11 +44,11 @@ internal sealed class ModelServerTests
     public async Task Get_ParametersOfDoor_ReturnsValuesOfWindow(CancellationToken cancellationToken)
     {
         // Arrange
-        using var table = new TestTable();
-        var revit = await table.OpenRevitAsync(processId: 100, cancellationToken);
+        using var registry = new TestRegistry();
+        var revit = await registry.OpenRevitAsync(processId: 100, cancellationToken);
         using var window = AddinClient.Open(revit.Addin.Connect(), NullLogger.Instance);
         await window.InitializeAsync(cancellationToken);
-        await using var agent = await TestAgent.ConnectAsync(table.RevitVersion, cancellationToken);
+        await using var agent = await TestAgent.ConnectAsync(registry.RevitVersion, cancellationToken);
 
         var doors = await window.Search.FindAsync(new FindElementsRequest { Category = "Doors", Conditions = [], Skip = 0, Take = 1 }, cancellationToken);
         var members = await window.Inspection.ReadMembersAsync(new ReadMembersRequest { ObjectIds = [doors.Objects[0].ObjectId], MaxItemCount = 0, MaxTextLength = int.MaxValue, TimeLimitMilliseconds = int.MaxValue }, cancellationToken);
@@ -79,13 +79,13 @@ internal sealed class ModelServerTests
     public async Task Get_SamePath_ReturnsOutputOfCommandLine(string arguments, string commandLine, CancellationToken cancellationToken)
     {
         // Arrange
-        using var table = new TestTable();
-        await table.OpenRevitAsync(processId: 100, cancellationToken);
-        await using var agent = await TestAgent.ConnectAsync(table.RevitVersion, cancellationToken);
+        using var registry = new TestRegistry();
+        await registry.OpenRevitAsync(processId: 100, cancellationToken);
+        await using var agent = await TestAgent.ConnectAsync(registry.RevitVersion, cancellationToken);
 
         // Act
         var result = await agent.CallForTextsAsync("get", arguments, cancellationToken);
-        var output = await table.RunAsync(commandLine.Split(' '), cancellationToken);
+        var output = await registry.RunAsync(commandLine.Split(' '), cancellationToken);
 
         // Assert
         await Assert.That(output.ExitCode).IsEqualTo(0);
@@ -96,10 +96,10 @@ internal sealed class ModelServerTests
     public async Task Find_MoreElementsThanLimit_ReturnsCountInSeparateText(CancellationToken cancellationToken)
     {
         // Arrange
-        using var table = new TestTable();
-        var revit = await table.OpenRevitAsync(processId: 100, cancellationToken);
+        using var registry = new TestRegistry();
+        var revit = await registry.OpenRevitAsync(processId: 100, cancellationToken);
         var brickWalls = revit.Walls.Where(static wall => wall.Name.Contains("Brick", StringComparison.Ordinal)).ToArray();
-        await using var agent = await TestAgent.ConnectAsync(table.RevitVersion, cancellationToken);
+        await using var agent = await TestAgent.ConnectAsync(registry.RevitVersion, cancellationToken);
 
         // Act
         var result = await agent.CallForTextsAsync("find", """{ "text": "Brick", "category": "Walls", "where": ["Length > 0"], "fields": ["Name"], "limit": 1 }""", cancellationToken);
@@ -119,16 +119,16 @@ internal sealed class ModelServerTests
     public async Task Set_ClientThatConfirmsChanges_AsksPersonFirst(bool isConfirmed, string expectedMark, CancellationToken cancellationToken)
     {
         // Arrange
-        using var table = new TestTable();
-        await table.OpenRevitAsync(processId: 100, cancellationToken);
-        await table.RunAsync(["set", "875267", "--parameter", "Mark=W-1"], cancellationToken);
-        await using var agent = await TestAgent.ConnectAsync(table.RevitVersion, cancellationToken);
+        using var registry = new TestRegistry();
+        await registry.OpenRevitAsync(processId: 100, cancellationToken);
+        await registry.RunAsync(["set", "875267", "--parameter", "Mark=W-1"], cancellationToken);
+        await using var agent = await TestAgent.ConnectAsync(registry.RevitVersion, cancellationToken);
         agent.IsChangeConfirmed = isConfirmed;
 
         // Act
         await agent.CallAsync("find", """{ "category": "Walls" }""", cancellationToken);
         await agent.CallAsync("set", """{ "ids": [875267], "parameters": { "Mark": "W-2" } }""", cancellationToken);
-        var mark = await table.RunAsync(["get", "875267.Parameters['Mark']"], cancellationToken);
+        var mark = await registry.RunAsync(["get", "875267.Parameters['Mark']"], cancellationToken);
 
         // Assert
         using (Assert.Multiple())
@@ -142,9 +142,9 @@ internal sealed class ModelServerTests
     public async Task Set_SeveralElements_ReturnsValuesAndWarnings(CancellationToken cancellationToken)
     {
         // Arrange
-        using var table = new TestTable();
-        await table.OpenRevitAsync(processId: 100, cancellationToken);
-        await using var agent = await TestAgent.ConnectAsync(table.RevitVersion, cancellationToken);
+        using var registry = new TestRegistry();
+        await registry.OpenRevitAsync(processId: 100, cancellationToken);
+        await using var agent = await TestAgent.ConnectAsync(registry.RevitVersion, cancellationToken);
 
         // Act
         var result = await agent.CallForTextsAsync("set", """{ "ids": [875267, "875344"], "parameters": { "Mark": "W-12", "Comments": 5 } }""", cancellationToken);
@@ -162,14 +162,14 @@ internal sealed class ModelServerTests
     public async Task Set_RejectedValue_ReturnsErrorAndChangesNothing(CancellationToken cancellationToken)
     {
         // Arrange
-        using var table = new TestTable();
-        await table.OpenRevitAsync(processId: 100, cancellationToken);
-        await table.RunAsync(["set", "875267", "--parameter", "Mark=W-1"], cancellationToken);
-        await using var agent = await TestAgent.ConnectAsync(table.RevitVersion, cancellationToken);
+        using var registry = new TestRegistry();
+        await registry.OpenRevitAsync(processId: 100, cancellationToken);
+        await registry.RunAsync(["set", "875267", "--parameter", "Mark=W-1"], cancellationToken);
+        await using var agent = await TestAgent.ConnectAsync(registry.RevitVersion, cancellationToken);
 
         // Act
         var result = await agent.CallForTextsAsync("set", """{ "ids": [875267], "parameters": { "Mark": "W-2", "Length": "1000" } }""", cancellationToken);
-        var mark = await table.RunAsync(["get", "875267.Parameters['Mark']"], cancellationToken);
+        var mark = await registry.RunAsync(["get", "875267.Parameters['Mark']"], cancellationToken);
 
         // Assert
         using (Assert.Multiple())
@@ -185,9 +185,9 @@ internal sealed class ModelServerTests
     public async Task Run_ScriptWithoutCommit_ReturnsOutputAndUndoesChanges(CancellationToken cancellationToken)
     {
         // Arrange
-        using var table = new TestTable();
-        var revit = await table.OpenRevitAsync(processId: 100, cancellationToken);
-        await using var agent = await TestAgent.ConnectAsync(table.RevitVersion, cancellationToken);
+        using var registry = new TestRegistry();
+        var revit = await registry.OpenRevitAsync(processId: 100, cancellationToken);
+        await using var agent = await TestAgent.ConnectAsync(registry.RevitVersion, cancellationToken);
         using var script = new ScriptFile("""
                                           using RevitLookup.Playground.Revit.Model.Scripts;
                                           EmulatedModel.SetParameter(875267, "Comments", args[0]);
@@ -198,7 +198,7 @@ internal sealed class ModelServerTests
 
         // Act
         var result = await agent.CallForTextsAsync("run", $$"""{ "script": "{{JsonEncodedText.Encode(script.Path)}}", "arguments": ["Checked", "Level 1"] }""", cancellationToken);
-        var comments = await table.RunAsync(["get", "875267.Parameters['Comments']"], cancellationToken);
+        var comments = await registry.RunAsync(["get", "875267.Parameters['Comments']"], cancellationToken);
 
         // Assert
         using (Assert.Multiple())
@@ -222,15 +222,15 @@ internal sealed class ModelServerTests
     public async Task Run_ScriptWithCommit_AsksPersonFirst(bool isConfirmed, string expectedComments, CancellationToken cancellationToken)
     {
         // Arrange
-        using var table = new TestTable();
-        await table.OpenRevitAsync(processId: 100, cancellationToken);
-        await using var agent = await TestAgent.ConnectAsync(table.RevitVersion, cancellationToken);
+        using var registry = new TestRegistry();
+        await registry.OpenRevitAsync(processId: 100, cancellationToken);
+        await using var agent = await TestAgent.ConnectAsync(registry.RevitVersion, cancellationToken);
         agent.IsChangeConfirmed = isConfirmed;
         using var script = new ScriptFile("""RevitLookup.Playground.Revit.Model.Scripts.EmulatedModel.SetParameter(875267, "Comments", "Checked");""");
 
         // Act
         await agent.CallAsync("run", $$"""{ "script": "{{JsonEncodedText.Encode(script.Path)}}", "commit": true }""", cancellationToken);
-        var comments = await table.RunAsync(["get", "875267.Parameters['Comments']"], cancellationToken);
+        var comments = await registry.RunAsync(["get", "875267.Parameters['Comments']"], cancellationToken);
 
         // Assert
         await Assert.That(comments.Output).IsEqualTo($"{expectedComments}{Environment.NewLine}");
@@ -243,9 +243,9 @@ internal sealed class ModelServerTests
     public async Task Run_FailedScript_ReturnsErrorWithLine(string argument, CancellationToken cancellationToken)
     {
         // Arrange
-        using var table = new TestTable();
-        await table.OpenRevitAsync(processId: 100, cancellationToken);
-        await using var agent = await TestAgent.ConnectAsync(table.RevitVersion, cancellationToken);
+        using var registry = new TestRegistry();
+        await registry.OpenRevitAsync(processId: 100, cancellationToken);
+        await using var agent = await TestAgent.ConnectAsync(registry.RevitVersion, cancellationToken);
         using var script = new ScriptFile(string.Empty);
         var name = argument is "script" ? script.Path : "code";
 
@@ -280,9 +280,9 @@ internal sealed class ModelServerTests
     public async Task Run_Code_RunsIt(CancellationToken cancellationToken)
     {
         // Arrange
-        using var table = new TestTable();
-        await table.OpenRevitAsync(processId: 100, cancellationToken);
-        await using var agent = await TestAgent.ConnectAsync(table.RevitVersion, cancellationToken);
+        using var registry = new TestRegistry();
+        await registry.OpenRevitAsync(processId: 100, cancellationToken);
+        await using var agent = await TestAgent.ConnectAsync(registry.RevitVersion, cancellationToken);
         const string code = """
                             using RevitLookup.Playground.Revit.Model.Scripts;
                             EmulatedModel.SetParameter(875267, "Comments", args[0]);
@@ -291,7 +291,7 @@ internal sealed class ModelServerTests
 
         // Act
         var result = await agent.CallForTextsAsync("run", $$"""{ "code": "{{JsonEncodedText.Encode(code)}}", "arguments": ["Checked"], "commit": true }""", cancellationToken);
-        var comments = await table.RunAsync(["get", "875267.Parameters['Comments']"], cancellationToken);
+        var comments = await registry.RunAsync(["get", "875267.Parameters['Comments']"], cancellationToken);
 
         // Assert
         using (Assert.Multiple())
@@ -307,9 +307,9 @@ internal sealed class ModelServerTests
     public async Task Run_LongOutput_ReturnsFirstLinesAndFullSize(CancellationToken cancellationToken)
     {
         // Arrange
-        using var table = new TestTable();
-        await table.OpenRevitAsync(processId: 100, cancellationToken);
-        await using var agent = await TestAgent.ConnectAsync(table.RevitVersion, cancellationToken);
+        using var registry = new TestRegistry();
+        await registry.OpenRevitAsync(processId: 100, cancellationToken);
+        await using var agent = await TestAgent.ConnectAsync(registry.RevitVersion, cancellationToken);
         using var script = new ScriptFile("""
                                           for (var index = 0; index < 100_000; index++)
                                           {
@@ -334,9 +334,9 @@ internal sealed class ModelServerTests
     public async Task Get_Selection_ReturnsSelectedWalls(CancellationToken cancellationToken)
     {
         // Arrange
-        using var table = new TestTable();
-        var revit = await table.OpenRevitAsync(processId: 100, cancellationToken);
-        await using var agent = await TestAgent.ConnectAsync([table.RevitVersion], TimeProvider.System, cancellationToken);
+        using var registry = new TestRegistry();
+        var revit = await registry.OpenRevitAsync(processId: 100, cancellationToken);
+        await using var agent = await TestAgent.ConnectAsync([registry.RevitVersion], TimeProvider.System, cancellationToken);
         var emptyResult = await agent.CallForTextsAsync("get", """{ "paths": ["Selection"] }""", cancellationToken);
         revit.Addin.Selection.Select(revit.Walls.Take(2));
 
@@ -357,10 +357,10 @@ internal sealed class ModelServerTests
     public async Task Get_SeveralSessions_ListsSessionsAndRequestsArgument(CancellationToken cancellationToken)
     {
         // Arrange
-        using var table = new TestTable();
-        await table.OpenRevitAsync(processId: 100, cancellationToken);
-        var revit = await table.OpenRevitAsync(processId: 200, cancellationToken);
-        await using var agent = await TestAgent.ConnectAsync(table.RevitVersion, cancellationToken);
+        using var registry = new TestRegistry();
+        await registry.OpenRevitAsync(processId: 100, cancellationToken);
+        var revit = await registry.OpenRevitAsync(processId: 200, cancellationToken);
+        await using var agent = await TestAgent.ConnectAsync(registry.RevitVersion, cancellationToken);
 
         // Act
         var sessions = await agent.CallForTextsAsync("sessions", "{}", cancellationToken);
@@ -382,9 +382,9 @@ internal sealed class ModelServerTests
     public async Task Get_ObjectWithEmptyFields_ReturnsTableOfMembers(CancellationToken cancellationToken)
     {
         // Arrange
-        using var table = new TestTable();
-        var revit = await table.OpenRevitAsync(processId: 100, cancellationToken);
-        await using var agent = await TestAgent.ConnectAsync(table.RevitVersion, cancellationToken);
+        using var registry = new TestRegistry();
+        var revit = await registry.OpenRevitAsync(processId: 100, cancellationToken);
+        await using var agent = await TestAgent.ConnectAsync(registry.RevitVersion, cancellationToken);
 
         // Act
         var result = await agent.CallForTextsAsync("get", """{ "paths": ["875267"], "fields": [] }""", cancellationToken);
@@ -398,17 +398,17 @@ internal sealed class ModelServerTests
     public async Task Get_LongResponse_ReturnsFirstLinesAndFullSize(CancellationToken cancellationToken)
     {
         // Arrange
-        using var table = new TestTable();
-        await table.OpenRevitAsync(processId: 100, cancellationToken);
-        await using var agent = await TestAgent.ConnectAsync(table.RevitVersion, cancellationToken);
-        var names = await table.RunAsync(["get", "875267", "--json"], cancellationToken);
+        using var registry = new TestRegistry();
+        await registry.OpenRevitAsync(processId: 100, cancellationToken);
+        await using var agent = await TestAgent.ConnectAsync(registry.RevitVersion, cancellationToken);
+        var names = await registry.RunAsync(["get", "875267", "--json"], cancellationToken);
         var fields = names.Output.Split(Environment.NewLine).Where(static name => name.Length > 0).ToArray();
-        var walls = await table.RunAsync(["find", "--category", "Walls"], cancellationToken);
+        var walls = await registry.RunAsync(["find", "--category", "Walls"], cancellationToken);
         var ids = walls.Output.Split(Environment.NewLine).Skip(1).Where(static line => line.Length > 0).Select(static line => line.Split(' ')[0]).ToArray();
 
         // Act
         var result = await agent.CallForTextsAsync("get", $$"""{ "paths": {{InspectionJson.FormatTexts(ids)}}, "fields": {{InspectionJson.FormatTexts(fields)}} }""", cancellationToken);
-        var output = await table.RunAsync(["get", ..ids, "--json", string.Join(',', fields)], cancellationToken);
+        var output = await registry.RunAsync(["get", ..ids, "--json", string.Join(',', fields)], cancellationToken);
 
         // Assert
         var fullText = output.Output.ReplaceLineEndings("\n").TrimEnd('\n');
@@ -447,9 +447,9 @@ internal sealed class ModelServerTests
     public async Task Call_WrongArguments_ReturnsNextAction(string tool, string arguments, string expectedText, CancellationToken cancellationToken)
     {
         // Arrange
-        using var table = new TestTable();
-        await table.OpenRevitAsync(processId: 100, cancellationToken);
-        await using var agent = await TestAgent.ConnectAsync(table.RevitVersion, cancellationToken);
+        using var registry = new TestRegistry();
+        await registry.OpenRevitAsync(processId: 100, cancellationToken);
+        await using var agent = await TestAgent.ConnectAsync(registry.RevitVersion, cancellationToken);
 
         // Act
         var result = await agent.CallForTextsAsync(tool, arguments, cancellationToken);
@@ -483,10 +483,10 @@ internal sealed class ModelServerTests
     public async Task Call_RevitThatOpensLater_ReadsModel(CancellationToken cancellationToken)
     {
         // Arrange
-        using var table = new TestTable();
-        await using var agent = await TestAgent.ConnectAsync(table.RevitVersion, cancellationToken);
+        using var registry = new TestRegistry();
+        await using var agent = await TestAgent.ConnectAsync(registry.RevitVersion, cancellationToken);
         var closedResult = await agent.CallForTextsAsync("get", """{ "paths": ["875267.Width"] }""", cancellationToken);
-        await table.OpenRevitAsync(processId: 100, cancellationToken);
+        await registry.OpenRevitAsync(processId: 100, cancellationToken);
 
         // Act
         var result = await agent.CallForTextsAsync("get", """{ "paths": ["875267.Width"] }""", cancellationToken);

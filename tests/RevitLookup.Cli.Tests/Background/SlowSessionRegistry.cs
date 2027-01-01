@@ -13,27 +13,47 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using RevitLookup.Contracts.Background;
-using RevitLookup.Contracts.Errors;
 
 namespace RevitLookup.Cli.Tests.Background;
 
 /// <summary>
-///     Represents the table of a background process with another major version of the protocol.
+///     Represents a registry whose connection needs time to close.
 /// </summary>
-/// <param name="protocolVersion">The version of the protocol.</param>
-/// <param name="productVersion">The version of RevitLookup.</param>
-internal sealed class IncompatibleTable(string protocolVersion, string productVersion) : ISessionTable
+internal sealed class SlowSessionRegistry : ISessionRegistry, IDisposable
 {
+    private readonly TaskCompletionSource _opening = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    /// <summary>
+    ///     Gets the task that completes when a connection opens.
+    /// </summary>
+    public Task Opened => _opening.Task;
+
+    /// <summary>
+    ///     Gets a value indicating whether the connection is closed.
+    /// </summary>
+    public bool IsClosed { get; private set; }
+
+    /// <summary>
+    ///     Reports the open connection.
+    /// </summary>
+    /// <returns>This registry.</returns>
+    public ISessionRegistry Open()
+    {
+        _opening.SetResult();
+
+        return this;
+    }
+
     /// <inheritdoc />
     public Task RegisterAsync(RegisterSessionRequest request, CancellationToken cancellationToken)
     {
-        throw CreateException();
+        throw new NotSupportedException();
     }
 
     /// <inheritdoc />
     public Task<ListSessionsResult> ListAsync(ListSessionsRequest request, CancellationToken cancellationToken)
     {
-        throw CreateException();
+        throw new NotSupportedException();
     }
 
     /// <inheritdoc />
@@ -42,8 +62,10 @@ internal sealed class IncompatibleTable(string protocolVersion, string productVe
         throw new NotSupportedException();
     }
 
-    private ContractException CreateException()
+    /// <inheritdoc />
+    public void Dispose()
     {
-        return new ContractException(new ProtocolMismatchError { ProtocolVersion = protocolVersion, ProductVersion = productVersion });
+        Thread.Sleep(TimeSpan.FromMilliseconds(100));
+        IsClosed = true;
     }
 }

@@ -15,7 +15,7 @@
 namespace RevitLookup.Contracts.Background;
 
 /// <summary>
-///     Represents the row that an add-in writes to the table.
+///     Represents a request of an add-in to register its Revit.
 /// </summary>
 public sealed record RegisterSessionRequest
 {

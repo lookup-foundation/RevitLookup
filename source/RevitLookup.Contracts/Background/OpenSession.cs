@@ -17,7 +17,7 @@ using RevitLookup.Contracts.Sessions;
 namespace RevitLookup.Contracts.Background;
 
 /// <summary>
-///     Represents an open Revit in the table.
+///     Represents an open Revit in the registry of the background process.
 /// </summary>
 public sealed record OpenSession
 {

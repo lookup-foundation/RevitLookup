@@ -28,7 +28,7 @@ using StreamJsonRpc;
 namespace RevitLookup.Ipc.Background;
 
 /// <summary>
-///     Registers this Revit in the table of the background process and connects the clients of the command line to the add-in.
+///     Registers this Revit in the background process and connects the clients of the command line to the add-in.
 /// </summary>
 /// <param name="executablePath">The path of <c>RevitLookup.Cli</c>, which contains the background process.</param>
 /// <param name="productFolderName">The name of the folder with the settings and the logs, which is a part of the name of the pipe.</param>
@@ -92,7 +92,7 @@ public sealed partial class SessionRegistration(string executablePath, string pr
     }
 
     /// <inheritdoc />
-    /// <remarks>The disposal closes the connections of the clients. The background process deletes the row.</remarks>
+    /// <remarks>The disposal closes the connections of the clients. The background process deletes this Revit from its registry.</remarks>
     public void Dispose()
     {
         _shutdown.Cancel();
@@ -176,7 +176,7 @@ public sealed partial class SessionRegistration(string executablePath, string pr
         var changes = new SemaphoreSlim(initialCount: 1);
         IReadOnlyList<OpenDocument>? documents = null;
 
-        using var client = TableClient.Open(pipe, new ClientConnector(this), logger);
+        using var client = SessionRegistryClient.Open(pipe, new ClientConnector(this), logger);
         session.StateChanged += OnSessionStateChanged;
         _updates.Connect(client.Updates);
 
@@ -199,8 +199,8 @@ public sealed partial class SessionRegistration(string executablePath, string pr
                 }
 
                 documents = state.Documents;
-                var row = new OpenSession { ProcessId = ProcessId, RevitVersion = state.RevitVersion, Documents = documents };
-                await client.Sessions.RegisterAsync(new RegisterSessionRequest { ProtocolVersion = ProtocolVersion.Current, Session = row }, cancellationToken).ConfigureAwait(false);
+                var openSession = new OpenSession { ProcessId = ProcessId, RevitVersion = state.RevitVersion, Documents = documents };
+                await client.Sessions.RegisterAsync(new RegisterSessionRequest { ProtocolVersion = ProtocolVersion.Current, Session = openSession }, cancellationToken).ConfigureAwait(false);
             }
         }
         finally

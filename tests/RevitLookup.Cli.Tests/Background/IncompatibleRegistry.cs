@@ -13,30 +13,37 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using RevitLookup.Contracts.Background;
+using RevitLookup.Contracts.Errors;
 
 namespace RevitLookup.Cli.Tests.Background;
 
 /// <summary>
-///     Represents a table whose list the test selects.
+///     Represents the registry of a background process with another major version of the protocol.
 /// </summary>
-/// <param name="listSessions">The function that returns the list.</param>
-internal sealed class TestSessionTable(Func<Task<ListSessionsResult>> listSessions) : ISessionTable
+/// <param name="protocolVersion">The version of the protocol.</param>
+/// <param name="productVersion">The version of RevitLookup.</param>
+internal sealed class IncompatibleRegistry(string protocolVersion, string productVersion) : ISessionRegistry
 {
     /// <inheritdoc />
     public Task RegisterAsync(RegisterSessionRequest request, CancellationToken cancellationToken)
     {
-        throw new NotSupportedException();
+        throw CreateException();
     }
 
     /// <inheritdoc />
     public Task<ListSessionsResult> ListAsync(ListSessionsRequest request, CancellationToken cancellationToken)
     {
-        return listSessions();
+        throw CreateException();
     }
 
     /// <inheritdoc />
     public Task ConnectAsync(ConnectSessionRequest request, CancellationToken cancellationToken)
     {
         throw new NotSupportedException();
+    }
+
+    private ContractException CreateException()
+    {
+        return new ContractException(new ProtocolMismatchError { ProtocolVersion = protocolVersion, ProductVersion = productVersion });
     }
 }

@@ -23,14 +23,14 @@ internal sealed class GetCommandTests
     public async Task Get_TwoOpenSessions_PrintsTableAndRequestsOption(CancellationToken cancellationToken)
     {
         // Arrange
-        using var table = new TestTable();
-        await table.OpenRevitAsync(processId: 100, cancellationToken);
-        await table.OpenRevitAsync(processId: 200, cancellationToken);
+        using var registry = new TestRegistry();
+        await registry.OpenRevitAsync(processId: 100, cancellationToken);
+        await registry.OpenRevitAsync(processId: 200, cancellationToken);
 
         // Act
-        var result = await table.RunAsync(["get", "875267"], cancellationToken);
-        var selectedResult = await table.RunAsync(["get", "875267.Width", "--session", "200"], cancellationToken);
-        var yearResult = await table.RunAsync(["get", "875267.Width", "--session", table.RevitVersion], cancellationToken);
+        var result = await registry.RunAsync(["get", "875267"], cancellationToken);
+        var selectedResult = await registry.RunAsync(["get", "875267.Width", "--session", "200"], cancellationToken);
+        var yearResult = await registry.RunAsync(["get", "875267.Width", "--session", registry.RevitVersion], cancellationToken);
 
         // Assert
         using (Assert.Multiple())
@@ -42,7 +42,7 @@ internal sealed class GetCommandTests
             await Assert.That(result.Error).EndsWith($"Several Revit sessions are open. Select one with '--session <id>'.{Environment.NewLine}");
             await Assert.That(selectedResult.ExitCode).IsEqualTo(0);
             await Assert.That(yearResult.ExitCode).IsEqualTo(1);
-            await Assert.That(yearResult.Error).EndsWith($"Several sessions of Revit {table.RevitVersion} are open. Select one with '--session <id>'.{Environment.NewLine}");
+            await Assert.That(yearResult.Error).EndsWith($"Several sessions of Revit {registry.RevitVersion} are open. Select one with '--session <id>'.{Environment.NewLine}");
         }
     }
 
@@ -50,11 +50,11 @@ internal sealed class GetCommandTests
     public async Task Get_Width_PrintsOnlyWidth(CancellationToken cancellationToken)
     {
         // Arrange
-        using var table = new TestTable();
-        var revit = await table.OpenRevitAsync(processId: 100, cancellationToken);
+        using var registry = new TestRegistry();
+        var revit = await registry.OpenRevitAsync(processId: 100, cancellationToken);
 
         // Act
-        var result = await table.RunAsync(["get", "875267.Width"], cancellationToken);
+        var result = await registry.RunAsync(["get", "875267.Width"], cancellationToken);
 
         // Assert
         await Assert.That(result).IsEqualTo(new CommandResult(ExitCode: 0, $"{revit.GetWall(875267).Width}{Environment.NewLine}", Error: string.Empty));
@@ -64,16 +64,16 @@ internal sealed class GetCommandTests
     public async Task Get_Selection_PrintsSelectedWalls(CancellationToken cancellationToken)
     {
         // Arrange
-        using var table = new TestTable();
-        var revit = await table.OpenRevitAsync(processId: 100, cancellationToken);
-        var emptyResult = await table.RunAsync(["get", "Selection"], cancellationToken);
+        using var registry = new TestRegistry();
+        var revit = await registry.OpenRevitAsync(processId: 100, cancellationToken);
+        var emptyResult = await registry.RunAsync(["get", "Selection"], cancellationToken);
         revit.Addin.Selection.Select(revit.Walls.Take(2));
 
         // Act
-        var result = await table.RunAsync(["get", "Selection"], cancellationToken);
-        var limitedResult = await table.RunAsync(["get", "Selection", "--limit", "1"], cancellationToken);
-        var jsonResult = await table.RunAsync(["get", "Selection", "--json", "Name"], cancellationToken);
-        var widthResult = await table.RunAsync(["get", "Selection[1].Width"], cancellationToken);
+        var result = await registry.RunAsync(["get", "Selection"], cancellationToken);
+        var limitedResult = await registry.RunAsync(["get", "Selection", "--limit", "1"], cancellationToken);
+        var jsonResult = await registry.RunAsync(["get", "Selection", "--json", "Name"], cancellationToken);
+        var widthResult = await registry.RunAsync(["get", "Selection[1].Width"], cancellationToken);
 
         // Assert
         using (Assert.Multiple())
@@ -91,12 +91,12 @@ internal sealed class GetCommandTests
     public async Task Get_VariantsAndOneOfThem_PrintsArgumentsAndValue(CancellationToken cancellationToken)
     {
         // Arrange
-        using var table = new TestTable();
-        await table.OpenRevitAsync(processId: 100, cancellationToken);
+        using var registry = new TestRegistry();
+        await registry.OpenRevitAsync(processId: 100, cancellationToken);
 
         // Act
-        var result = await table.RunAsync(["get", "Samples['Sample 1'].GetNextDay()", "--limit", "2"], cancellationToken);
-        var variantResult = await table.RunAsync(["get", "Samples['Sample 1'].GetNextDay()['Sunday']"], cancellationToken);
+        var result = await registry.RunAsync(["get", "Samples['Sample 1'].GetNextDay()", "--limit", "2"], cancellationToken);
+        var variantResult = await registry.RunAsync(["get", "Samples['Sample 1'].GetNextDay()['Sunday']"], cancellationToken);
 
         // Assert
         using (Assert.Multiple())
@@ -112,11 +112,11 @@ internal sealed class GetCommandTests
     public async Task Get_PathOfVariant_PrintsSameVariant(string path, string field, string expectedPath, CancellationToken cancellationToken)
     {
         // Arrange
-        using var table = new TestTable();
-        await table.OpenRevitAsync(processId: 100, cancellationToken);
+        using var registry = new TestRegistry();
+        await registry.OpenRevitAsync(processId: 100, cancellationToken);
 
         // Act
-        var result = await table.RunAsync(["get", path, "--json", field], cancellationToken);
+        var result = await registry.RunAsync(["get", path, "--json", field], cancellationToken);
 
         // Assert
         using var document = JsonDocument.Parse(result.Output);
@@ -127,8 +127,8 @@ internal sealed class GetCommandTests
 
             for (var index = 0; index < variants.Length; index++)
             {
-                var resultByName = await table.RunAsync(["get", variants[index].GetProperty("$path").GetString()!, "--json", field], cancellationToken);
-                var resultByIndex = await table.RunAsync(["get", $"{path}[{index}]", "--json", field], cancellationToken);
+                var resultByName = await registry.RunAsync(["get", variants[index].GetProperty("$path").GetString()!, "--json", field], cancellationToken);
+                var resultByIndex = await registry.RunAsync(["get", $"{path}[{index}]", "--json", field], cancellationToken);
 
                 await Assert.That(resultByName.Output).Contains(variants[index].GetRawText());
                 await Assert.That(resultByIndex.Output).IsEqualTo(resultByName.Output);
@@ -140,13 +140,13 @@ internal sealed class GetCommandTests
     public async Task Get_JsonFieldsOfTwoWalls_PrintsOneObjectOnEachLine(CancellationToken cancellationToken)
     {
         // Arrange
-        using var table = new TestTable();
-        var revit = await table.OpenRevitAsync(processId: 100, cancellationToken);
+        using var registry = new TestRegistry();
+        var revit = await registry.OpenRevitAsync(processId: 100, cancellationToken);
         var firstWall = revit.GetWall(875267);
         var secondWall = revit.GetWall(875344);
 
         // Act
-        var result = await table.RunAsync(["get", "875267", "875344", "--json", "WallType.Name,Width"], cancellationToken);
+        var result = await registry.RunAsync(["get", "875267", "875344", "--json", "WallType.Name,Width"], cancellationToken);
 
         // Assert
         await Assert.That(result.Output).IsEqualTo($$"""
@@ -162,11 +162,11 @@ internal sealed class GetCommandTests
     public async Task Get_JsonOfObjectWithItems_ContainsTheirNumber(CancellationToken cancellationToken)
     {
         // Arrange
-        using var table = new TestTable();
-        await table.OpenRevitAsync(processId: 100, cancellationToken);
+        using var registry = new TestRegistry();
+        await registry.OpenRevitAsync(processId: 100, cancellationToken);
 
         // Act
-        var result = await table.RunAsync(["get", "875267.Geometry", "--json", "[0].Volume"], cancellationToken);
+        var result = await registry.RunAsync(["get", "875267.Geometry", "--json", "[0].Volume"], cancellationToken);
 
         // Assert
         await Assert.That(result.Output).Contains("\"$itemCount\": 1, \"[0].Volume\": ");
@@ -176,12 +176,12 @@ internal sealed class GetCommandTests
     public async Task Get_ElementOfLinkedDocument_PrintsItsValue(CancellationToken cancellationToken)
     {
         // Arrange
-        using var table = new TestTable();
-        var revit = await table.OpenRevitAsync(processId: 100, cancellationToken);
+        using var registry = new TestRegistry();
+        var revit = await registry.OpenRevitAsync(processId: 100, cancellationToken);
         var link = revit.Addin.Revit.Session.ActiveDocument!.GetElements("RVT Links")[0];
 
         // Act
-        var result = await table.RunAsync(["get", $"{link.Id}.GetLinkDocument().875267", "--json", "Id"], cancellationToken);
+        var result = await registry.RunAsync(["get", $"{link.Id}.GetLinkDocument().875267", "--json", "Id"], cancellationToken);
 
         // Assert
         using (Assert.Multiple())
@@ -195,11 +195,11 @@ internal sealed class GetCommandTests
     public async Task Get_JsonWithoutFields_ListsMembers(CancellationToken cancellationToken)
     {
         // Arrange
-        using var table = new TestTable();
-        await table.OpenRevitAsync(processId: 100, cancellationToken);
+        using var registry = new TestRegistry();
+        await registry.OpenRevitAsync(processId: 100, cancellationToken);
 
         // Act
-        var result = await table.RunAsync(["get", "875267", "--json"], cancellationToken);
+        var result = await registry.RunAsync(["get", "875267", "--json"], cancellationToken);
 
         // Assert
         var members = result.Output.Split(Environment.NewLine);
@@ -215,12 +215,12 @@ internal sealed class GetCommandTests
     public async Task Get_LengthParameter_PrintsNumberOfApiAndTextInUnitsOfProject(CancellationToken cancellationToken)
     {
         // Arrange
-        using var table = new TestTable();
-        await table.OpenRevitAsync(processId: 100, cancellationToken);
+        using var registry = new TestRegistry();
+        await registry.OpenRevitAsync(processId: 100, cancellationToken);
 
         // Act
-        var result = await table.RunAsync(["get", "875267.Parameters['Length']"], cancellationToken);
-        var jsonResult = await table.RunAsync(["get", "875267", "--json", "Parameters['Length']"], cancellationToken);
+        var result = await registry.RunAsync(["get", "875267.Parameters['Length']"], cancellationToken);
+        var jsonResult = await registry.RunAsync(["get", "875267", "--json", "Parameters['Length']"], cancellationToken);
 
         // Assert
         using (Assert.Multiple())
@@ -237,12 +237,12 @@ internal sealed class GetCommandTests
     public async Task Get_ParameterKey_PrintsValue(string path, CancellationToken cancellationToken)
     {
         // Arrange
-        using var table = new TestTable();
-        await table.OpenRevitAsync(processId: 100, cancellationToken);
-        await table.RunAsync(["set", "875267", "--parameter", "Mark=W-12"], cancellationToken);
+        using var registry = new TestRegistry();
+        await registry.OpenRevitAsync(processId: 100, cancellationToken);
+        await registry.RunAsync(["set", "875267", "--parameter", "Mark=W-12"], cancellationToken);
 
         // Act
-        var result = await table.RunAsync(["get", path], cancellationToken);
+        var result = await registry.RunAsync(["get", path], cancellationToken);
 
         // Assert
         await Assert.That(result.Output).IsEqualTo($"W-12{Environment.NewLine}");
@@ -252,13 +252,13 @@ internal sealed class GetCommandTests
     public async Task Get_MethodWithoutParentheses_PrintsSameItems(CancellationToken cancellationToken)
     {
         // Arrange
-        using var table = new TestTable();
-        var revit = await table.OpenRevitAsync(processId: 100, cancellationToken);
+        using var registry = new TestRegistry();
+        var revit = await registry.OpenRevitAsync(processId: 100, cancellationToken);
         var wall = revit.Walls.Single(static wall => wall.Id == 875267);
 
         // Act
-        var result = await table.RunAsync(["get", "875267.FindInserts"], cancellationToken);
-        var resultWithParentheses = await table.RunAsync(["get", "875267.FindInserts()"], cancellationToken);
+        var result = await registry.RunAsync(["get", "875267.FindInserts"], cancellationToken);
+        var resultWithParentheses = await registry.RunAsync(["get", "875267.FindInserts()"], cancellationToken);
 
         // Assert
         await Assert.That(result.Output).IsEqualTo(string.Concat(wall.Document.GetOpenings(wall).Select(static opening => $"{opening.Name}, ID{opening.Id}{Environment.NewLine}")));
@@ -269,12 +269,12 @@ internal sealed class GetCommandTests
     public async Task Get_LongList_StatesFullSize(CancellationToken cancellationToken)
     {
         // Arrange
-        using var table = new TestTable();
-        await table.OpenRevitAsync(processId: 100, cancellationToken);
+        using var registry = new TestRegistry();
+        await registry.OpenRevitAsync(processId: 100, cancellationToken);
 
         // Act
-        var result = await table.RunAsync(["get", "875267.Parameters", "--limit", "3"], cancellationToken);
-        var jsonResult = await table.RunAsync(["get", "875267.Parameters", "--limit", "3", "--json", "Definition.Name"], cancellationToken);
+        var result = await registry.RunAsync(["get", "875267.Parameters", "--limit", "3"], cancellationToken);
+        var jsonResult = await registry.RunAsync(["get", "875267.Parameters", "--limit", "3", "--json", "Definition.Name"], cancellationToken);
 
         // Assert
         using (Assert.Multiple())
@@ -290,11 +290,11 @@ internal sealed class GetCommandTests
     public async Task Get_Element_PrintsTableOfMembers(CancellationToken cancellationToken)
     {
         // Arrange
-        using var table = new TestTable();
-        var revit = await table.OpenRevitAsync(processId: 100, cancellationToken);
+        using var registry = new TestRegistry();
+        var revit = await registry.OpenRevitAsync(processId: 100, cancellationToken);
 
         // Act
-        var result = await table.RunAsync(["get", "875267"], cancellationToken);
+        var result = await registry.RunAsync(["get", "875267"], cancellationToken);
 
         // Assert
         var lines = result.Output.Split(Environment.NewLine);
@@ -315,11 +315,11 @@ internal sealed class GetCommandTests
     public async Task Get_MemberWithoutValue_PrintsError(string path, string expectedError, CancellationToken cancellationToken)
     {
         // Arrange
-        using var table = new TestTable();
-        await table.OpenRevitAsync(processId: 100, cancellationToken);
+        using var registry = new TestRegistry();
+        await registry.OpenRevitAsync(processId: 100, cancellationToken);
 
         // Act
-        var result = await table.RunAsync(["get", path], cancellationToken);
+        var result = await registry.RunAsync(["get", path], cancellationToken);
 
         // Assert
         using (Assert.Multiple())
@@ -339,11 +339,11 @@ internal sealed class GetCommandTests
     public async Task Get_JsonOfSimpleValue_PrintsError(string path, string fields, CancellationToken cancellationToken)
     {
         // Arrange
-        using var table = new TestTable();
-        await table.OpenRevitAsync(processId: 100, cancellationToken);
+        using var registry = new TestRegistry();
+        await registry.OpenRevitAsync(processId: 100, cancellationToken);
 
         // Act
-        var result = await table.RunAsync(fields.Length == 0 ? ["get", path, "--json"] : ["get", path, "--json", fields], cancellationToken);
+        var result = await registry.RunAsync(fields.Length == 0 ? ["get", path, "--json"] : ["get", path, "--json", fields], cancellationToken);
 
         // Assert
         await Assert.That(result.ExitCode).IsEqualTo(1);
@@ -354,11 +354,11 @@ internal sealed class GetCommandTests
     public async Task Get_JsonOfColor_ListsMembers(CancellationToken cancellationToken)
     {
         // Arrange
-        using var table = new TestTable();
-        await table.OpenRevitAsync(processId: 100, cancellationToken);
+        using var registry = new TestRegistry();
+        await registry.OpenRevitAsync(processId: 100, cancellationToken);
 
         // Act
-        var result = await table.RunAsync(["get", "575211.Color", "--json"], cancellationToken);
+        var result = await registry.RunAsync(["get", "575211.Color", "--json"], cancellationToken);
 
         // Assert
         await Assert.That(result.Output.Split(Environment.NewLine)).Contains("Red");
@@ -368,11 +368,11 @@ internal sealed class GetCommandTests
     public async Task Get_UnknownField_PrintsError(CancellationToken cancellationToken)
     {
         // Arrange
-        using var table = new TestTable();
-        await table.OpenRevitAsync(processId: 100, cancellationToken);
+        using var registry = new TestRegistry();
+        await registry.OpenRevitAsync(processId: 100, cancellationToken);
 
         // Act
-        var result = await table.RunAsync(["get", "875267", "--json", "Width,Missing"], cancellationToken);
+        var result = await registry.RunAsync(["get", "875267", "--json", "Width,Missing"], cancellationToken);
 
         // Assert
         await Assert.That(result.ExitCode).IsEqualTo(1);
@@ -386,11 +386,11 @@ internal sealed class GetCommandTests
     public async Task Get_DocumentTitle_SelectsDocument(string title, int expectedExitCode, CancellationToken cancellationToken)
     {
         // Arrange
-        using var table = new TestTable();
-        await table.OpenRevitAsync(processId: 100, cancellationToken);
+        using var registry = new TestRegistry();
+        await registry.OpenRevitAsync(processId: 100, cancellationToken);
 
         // Act
-        var result = await table.RunAsync(["get", "875267.Width", "--document", title], cancellationToken);
+        var result = await registry.RunAsync(["get", "875267.Width", "--document", title], cancellationToken);
 
         // Assert
         await Assert.That(result.ExitCode).IsEqualTo(expectedExitCode);

@@ -24,22 +24,22 @@ namespace RevitLookup.Ipc.Background;
 ///     Represents the end of a connection to the background process in the add-in or in the command line.
 /// </summary>
 /// <remarks>If the background process rejects a request, its task fails with <see cref="RemoteInvocationException" />.</remarks>
-public sealed class TableClient : IDisposable
+public sealed class SessionRegistryClient : IDisposable
 {
     private readonly JsonRpc _rpc;
 
-    private TableClient(JsonRpc rpc, Task completion)
+    private SessionRegistryClient(JsonRpc rpc, Task completion)
     {
         _rpc = rpc;
-        Sessions = rpc.Attach<ISessionTable>();
+        Sessions = rpc.Attach<ISessionRegistry>();
         Updates = rpc.Attach<IUpdates>();
         Completion = completion;
     }
 
     /// <summary>
-    ///     Gets the table of the open Revit processes.
+    ///     Gets the registry of the open Revit processes.
     /// </summary>
-    public ISessionTable Sessions { get; }
+    public ISessionRegistry Sessions { get; }
 
     /// <summary>
     ///     Gets the update of RevitLookup.
@@ -60,7 +60,7 @@ public sealed class TableClient : IDisposable
     /// <returns>The open connection.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="stream" /> or <paramref name="logger" /> is <see langword="null" />.</exception>
     /// <remarks>The connection disposes the stream.</remarks>
-    public static TableClient Open(Stream stream, IClientConnector? connector, ILogger logger)
+    public static SessionRegistryClient Open(Stream stream, IClientConnector? connector, ILogger logger)
     {
         ArgumentNullException.ThrowIfNull(stream);
         ArgumentNullException.ThrowIfNull(logger);
@@ -68,7 +68,7 @@ public sealed class TableClient : IDisposable
         var rpc = new ContractRpc(stream, logger);
         AddinServer.AddContract(rpc, connector);
 
-        var client = new TableClient(rpc, rpc.WaitForCloseAsync());
+        var client = new SessionRegistryClient(rpc, rpc.WaitForCloseAsync());
         rpc.StartListening();
 
         return client;

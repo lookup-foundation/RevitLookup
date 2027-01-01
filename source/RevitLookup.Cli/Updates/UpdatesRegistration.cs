@@ -60,9 +60,9 @@ internal static class UpdatesRegistration
             services.AddSingleton<ISignatureVerifier>(static provider => new AuthenticodeSignature(Environment.ProcessPath!, BuildEnvironment.IsProduction, provider.GetRequiredService<ILogger<AuthenticodeSignature>>()));
             services.AddSingleton<IRevitProcesses>(provider =>
             {
-                var table = provider.GetRequiredService<SessionTable>();
+                var registry = provider.GetRequiredService<SessionRegistry>();
 
-                return new RevitProcesses(revitVersion, () => table.GetSessions().Select(static session => session.ProcessId));
+                return new RevitProcesses(revitVersion, () => registry.GetSessions().Select(static session => session.ProcessId));
             });
 
             services.AddSingleton<IUpdater>(provider =>

@@ -17,33 +17,11 @@ using RevitLookup.Contracts.Background;
 namespace RevitLookup.Cli.Tests.Background;
 
 /// <summary>
-///     Represents a table whose connection needs time to close.
+///     Represents a registry whose list the test selects.
 /// </summary>
-internal sealed class SlowSessionTable : ISessionTable, IDisposable
+/// <param name="listSessions">The function that returns the list.</param>
+internal sealed class TestSessionRegistry(Func<Task<ListSessionsResult>> listSessions) : ISessionRegistry
 {
-    private readonly TaskCompletionSource _opening = new(TaskCreationOptions.RunContinuationsAsynchronously);
-
-    /// <summary>
-    ///     Gets the task that completes when a connection opens.
-    /// </summary>
-    public Task Opened => _opening.Task;
-
-    /// <summary>
-    ///     Gets a value indicating whether the connection is closed.
-    /// </summary>
-    public bool IsClosed { get; private set; }
-
-    /// <summary>
-    ///     Reports the open connection.
-    /// </summary>
-    /// <returns>This table.</returns>
-    public ISessionTable Open()
-    {
-        _opening.SetResult();
-
-        return this;
-    }
-
     /// <inheritdoc />
     public Task RegisterAsync(RegisterSessionRequest request, CancellationToken cancellationToken)
     {
@@ -53,19 +31,12 @@ internal sealed class SlowSessionTable : ISessionTable, IDisposable
     /// <inheritdoc />
     public Task<ListSessionsResult> ListAsync(ListSessionsRequest request, CancellationToken cancellationToken)
     {
-        throw new NotSupportedException();
+        return listSessions();
     }
 
     /// <inheritdoc />
     public Task ConnectAsync(ConnectSessionRequest request, CancellationToken cancellationToken)
     {
         throw new NotSupportedException();
-    }
-
-    /// <inheritdoc />
-    public void Dispose()
-    {
-        Thread.Sleep(TimeSpan.FromMilliseconds(100));
-        IsClosed = true;
     }
 }

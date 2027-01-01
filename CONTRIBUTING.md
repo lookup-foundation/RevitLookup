@@ -339,7 +339,7 @@ The first command prints the process of the playground and its document.
 The second one prints the identifiers of the walls, which you can pass to `get` and `set`.
 
 The playground and the add-in start `RevitLookup.Cli` as a background process.
-It contains the table of the open Revit processes and ends five minutes after the last connection.
+It contains the registry of the open Revit processes and ends five minutes after the last connection.
 Each version of Revit and each product folder have a separate background process.
 By default, a development build of the command line finds the playground and your build of the add-in.
 To find the Revit processes of an installed RevitLookup, set `ProductFolder__Name` to `RevitLookup`.

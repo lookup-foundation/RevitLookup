@@ -20,13 +20,13 @@ internal sealed class FindCommandTests
     public async Task Find_ManyElements_PrintsFirstElementsAndFullSize(CancellationToken cancellationToken)
     {
         // Arrange
-        using var table = new TestTable();
-        var revit = await table.OpenRevitAsync(processId: 100, cancellationToken);
+        using var registry = new TestRegistry();
+        var revit = await registry.OpenRevitAsync(processId: 100, cancellationToken);
         var brickWalls = revit.Walls.Where(static wall => wall.Name.Contains("Brick", StringComparison.Ordinal)).ToArray();
 
         // Act
-        var result = await table.RunAsync(["find", "Brick", "--category", "Walls"], cancellationToken);
-        var limitedResult = await table.RunAsync(["find", "Brick", "--category", "Walls", "--limit", "1"], cancellationToken);
+        var result = await registry.RunAsync(["find", "Brick", "--category", "Walls"], cancellationToken);
+        var limitedResult = await registry.RunAsync(["find", "Brick", "--category", "Walls", "--limit", "1"], cancellationToken);
 
         // Assert
         using (Assert.Multiple())
@@ -45,12 +45,12 @@ internal sealed class FindCommandTests
     public async Task Find_View_PrintsSameNameAsGet(CancellationToken cancellationToken)
     {
         // Arrange
-        using var table = new TestTable();
-        await table.OpenRevitAsync(processId: 100, cancellationToken);
+        using var registry = new TestRegistry();
+        await registry.OpenRevitAsync(processId: 100, cancellationToken);
 
         // Act
-        var result = await table.RunAsync(["find", "Floor Plan", "--limit", "1"], cancellationToken);
-        var valueResult = await table.RunAsync(["get", "Document", "--json", "ActiveView"], cancellationToken);
+        var result = await registry.RunAsync(["find", "Floor Plan", "--limit", "1"], cancellationToken);
+        var valueResult = await registry.RunAsync(["get", "Document", "--json", "ActiveView"], cancellationToken);
 
         // Assert
         using (Assert.Multiple())
@@ -69,14 +69,14 @@ internal sealed class FindCommandTests
     public async Task Find_SeveralConditions_ReturnsElementsThatMeetAll(CancellationToken cancellationToken)
     {
         // Arrange
-        using var table = new TestTable();
-        await table.OpenRevitAsync(processId: 100, cancellationToken);
-        await table.RunAsync(["set", "875267", "875344", "--parameter", "Mark=W-12"], cancellationToken);
-        await table.RunAsync(["set", "875344", "--parameter", "Comments=Checked"], cancellationToken);
+        using var registry = new TestRegistry();
+        await registry.OpenRevitAsync(processId: 100, cancellationToken);
+        await registry.RunAsync(["set", "875267", "875344", "--parameter", "Mark=W-12"], cancellationToken);
+        await registry.RunAsync(["set", "875344", "--parameter", "Comments=Checked"], cancellationToken);
 
         // Act
-        var result = await table.RunAsync(["find", "--where", "Mark = W-12", "--where", "Comments = Checked", "--where", "Length > 1000", "--json", "Id"], cancellationToken);
-        var emptyResult = await table.RunAsync(["find", "--where", "Mark = W-12", "--where", "Length < 0"], cancellationToken);
+        var result = await registry.RunAsync(["find", "--where", "Mark = W-12", "--where", "Comments = Checked", "--where", "Length > 1000", "--json", "Id"], cancellationToken);
+        var emptyResult = await registry.RunAsync(["find", "--where", "Mark = W-12", "--where", "Length < 0"], cancellationToken);
 
         // Assert
         using (Assert.Multiple())
@@ -91,11 +91,11 @@ internal sealed class FindCommandTests
     public async Task Find_ClassAndLevel_ReturnsMatchingElements(CancellationToken cancellationToken)
     {
         // Arrange
-        using var table = new TestTable();
-        await table.OpenRevitAsync(processId: 100, cancellationToken);
+        using var registry = new TestRegistry();
+        await registry.OpenRevitAsync(processId: 100, cancellationToken);
 
         // Act
-        var result = await table.RunAsync(["find", "--class", "Wall", "--level", "Level 1", "--limit", "1000", "--json", "LevelId,Category"], cancellationToken);
+        var result = await registry.RunAsync(["find", "--class", "Wall", "--level", "Level 1", "--limit", "1000", "--json", "LevelId,Category"], cancellationToken);
 
         // Assert
         var rows = result.Output.Split(Environment.NewLine).Where(static line => line.Contains("$path", StringComparison.Ordinal)).ToArray();
@@ -111,12 +111,12 @@ internal sealed class FindCommandTests
     public async Task Find_ClosedDocument_PrintsError(CancellationToken cancellationToken)
     {
         // Arrange
-        using var table = new TestTable();
-        var revit = await table.OpenRevitAsync(processId: 100, cancellationToken);
+        using var registry = new TestRegistry();
+        var revit = await registry.OpenRevitAsync(processId: 100, cancellationToken);
         revit.Addin.Revit.CloseDocument(revit.Addin.Revit.Session.ActiveDocument!);
 
         // Act
-        var result = await table.RunAsync(["find", "Brick"], cancellationToken);
+        var result = await registry.RunAsync(["find", "Brick"], cancellationToken);
 
         // Assert
         await Assert.That(result).IsEqualTo(new CommandResult(ExitCode: 1, Output: string.Empty, $"The document is closed. Open it in Revit and repeat the command.{Environment.NewLine}"));

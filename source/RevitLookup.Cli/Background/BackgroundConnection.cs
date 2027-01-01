@@ -22,11 +22,11 @@ namespace RevitLookup.Cli.Background;
 /// <summary>
 ///     Processes the requests of one add-in or one command.
 /// </summary>
-/// <param name="table">The table of all connections.</param>
+/// <param name="registry">The registry of all connections.</param>
 /// <param name="updates">The update of RevitLookup, or <see langword="null" /> if the program is outside an installation.</param>
 /// <param name="connector">The connector of the add-in at the other end.</param>
 /// <remarks>The end of the connection disposes the instance.</remarks>
-internal sealed class TableConnection(SessionTable table, IUpdates? updates, IClientConnector connector) : ISessionTable, IDisposable
+internal sealed class BackgroundConnection(SessionRegistry registry, IUpdates? updates, IClientConnector connector) : ISessionRegistry, IDisposable
 {
     private int? _processId;
 
@@ -38,7 +38,7 @@ internal sealed class TableConnection(SessionTable table, IUpdates? updates, ICl
 
         var isFirst = _processId is null;
         _processId = request.Session.ProcessId;
-        table.Write(request.Session, connector);
+        registry.Write(request.Session, connector);
 
         if (isFirst && updates is not null)
         {
@@ -51,13 +51,13 @@ internal sealed class TableConnection(SessionTable table, IUpdates? updates, ICl
     {
         ThrowIfIncompatible(request.ProtocolVersion);
 
-        return Task.FromResult(new ListSessionsResult { Sessions = table.GetSessions() });
+        return Task.FromResult(new ListSessionsResult { Sessions = registry.GetSessions() });
     }
 
     /// <inheritdoc />
     public Task ConnectAsync(ConnectSessionRequest request, CancellationToken cancellationToken)
     {
-        var addin = table.FindConnector(request.ProcessId) ?? throw new ContractException(new NotFoundError { MissingPart = $"{request.ProcessId}" });
+        var addin = registry.FindConnector(request.ProcessId) ?? throw new ContractException(new NotFoundError { MissingPart = $"{request.ProcessId}" });
 
         return addin.ConnectAsync(new ConnectClientRequest { PipeName = request.PipeName }, cancellationToken);
     }
@@ -67,7 +67,7 @@ internal sealed class TableConnection(SessionTable table, IUpdates? updates, ICl
     {
         if (_processId is { } processId)
         {
-            table.Delete(processId, connector);
+            registry.Delete(processId, connector);
         }
     }
 

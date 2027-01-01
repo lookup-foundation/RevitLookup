@@ -38,9 +38,9 @@ internal sealed class LauncherExecutableTests
     public async Task Run_AnyCommand_HasResultOfLatestProgram(string[] arguments, CancellationToken cancellationToken)
     {
         // Arrange
-        using var table = new TestTable();
-        await table.OpenRevitAsync(processId: 100, cancellationToken);
-        var command = arguments[0] is "find" or "get" ? [..arguments, "--session", table.RevitVersion] : arguments;
+        using var registry = new TestRegistry();
+        await registry.OpenRevitAsync(processId: 100, cancellationToken);
+        var command = arguments[0] is "find" or "get" ? [..arguments, "--session", registry.RevitVersion] : arguments;
 
         // Act
         var program = await CliExecutable.RunAsync(command, cancellationToken);
@@ -88,17 +88,17 @@ internal sealed class LauncherExecutableTests
     public async Task Run_SessionList_ContainsOpenRevitOfEachVersion(CancellationToken cancellationToken)
     {
         // Arrange
-        using var firstTable = new TestTable();
-        using var secondTable = new TestTable();
-        await firstTable.OpenRevitAsync(processId: 100, cancellationToken);
-        await secondTable.OpenRevitAsync(processId: 200, cancellationToken);
+        using var firstRegistry = new TestRegistry();
+        using var secondRegistry = new TestRegistry();
+        await firstRegistry.OpenRevitAsync(processId: 100, cancellationToken);
+        await secondRegistry.OpenRevitAsync(processId: 200, cancellationToken);
 
         // Act
         var result = await LauncherExecutable.RunAsync([CliExecutable.Path], ["session", "list", "--json", "id,revitVersion"], cancellationToken);
 
         // Assert
         await Assert.That(result.ExitCode).IsEqualTo(0);
-        await Assert.That(result.Output).Contains($$"""{ "id": 100, "revitVersion": "{{firstTable.RevitVersion}}" }""").And.Contains($$"""{ "id": 200, "revitVersion": "{{secondTable.RevitVersion}}" }""");
+        await Assert.That(result.Output).Contains($$"""{ "id": 100, "revitVersion": "{{firstRegistry.RevitVersion}}" }""").And.Contains($$"""{ "id": 200, "revitVersion": "{{secondRegistry.RevitVersion}}" }""");
     }
 
     [Test]

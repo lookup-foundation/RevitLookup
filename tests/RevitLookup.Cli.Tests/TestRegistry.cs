@@ -35,7 +35,7 @@ namespace RevitLookup.Cli.Tests;
 /// <summary>
 ///     Runs the background process on a thread of the test and connects emulated Revit processes to it.
 /// </summary>
-internal sealed class TestTable : IDisposable
+internal sealed class TestRegistry : IDisposable
 {
     private readonly DirectoryInfo _folder = Directory.CreateTempSubdirectory("RevitLookup.Tests.");
     private readonly ProductFolderOptions _folders;
@@ -45,12 +45,12 @@ internal sealed class TestTable : IDisposable
     private readonly Thread _thread;
 
     /// <summary>
-    ///     Initializes a new instance of the <see cref="TestTable" /> class.
+    ///     Initializes a new instance of the <see cref="TestRegistry" /> class.
     /// </summary>
     /// <param name="updates">The update of RevitLookup, or <see langword="null" /> for a background process without updates.</param>
     /// <param name="revitVersion">The version of Revit, or <see langword="null" /> for a version that no other test uses.</param>
     /// <param name="configure">The action that replaces the services of the background process, or <see langword="null" /> to preserve them.</param>
-    public TestTable(UpdateService? updates = null, string? revitVersion = null, Action<IServiceCollection>? configure = null)
+    public TestRegistry(UpdateService? updates = null, string? revitVersion = null, Action<IServiceCollection>? configure = null)
     {
         RevitVersion = revitVersion ?? CreateVersion();
         _folders = new ProductFolderOptions { RoamingDataPath = _folder.FullName, LocalDataPath = _folder.FullName };
@@ -99,9 +99,9 @@ internal sealed class TestTable : IDisposable
     }
 
     /// <summary>
-    ///     Opens a Revit and waits until the table contains its row.
+    ///     Opens a Revit and waits until the registry contains it.
     /// </summary>
-    /// <param name="processId">The identifier of the process in the table.</param>
+    /// <param name="processId">The identifier of the process in the registry.</param>
     /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
     /// <param name="year">The year of the emulated Revit, or <see langword="null" /> for the latest one.</param>
     /// <param name="revitClock">The clock of the emulated Revit, or <see langword="null" /> for the clock of the operating system.</param>
@@ -154,10 +154,10 @@ internal sealed class TestTable : IDisposable
     }
 
     /// <summary>
-    ///     Waits until the table has the expected rows.
+    ///     Waits until the registry contains the expected Revit processes.
     /// </summary>
     /// <param name="revitVersion">The version of Revit.</param>
-    /// <param name="isExpected">The function that checks the rows.</param>
+    /// <param name="isExpected">The function that checks the processes.</param>
     /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
     /// <returns>A task that represents the asynchronous wait.</returns>
     public static Task WaitForSessionsAsync(string revitVersion, Func<IReadOnlyList<OpenSession>, bool> isExpected, CancellationToken cancellationToken)

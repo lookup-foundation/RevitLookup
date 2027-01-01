@@ -78,13 +78,13 @@ internal sealed class RevitConnector(Func<IReadOnlyList<string>> findVersions, T
     /// <exception cref="CommandException">Revit is closed or doesn't respond.</exception>
     public async Task<AddinClient> ConnectAsync(OpenSession session, CancellationToken cancellationToken)
     {
-        using var table = await OpenTableAsync(session.RevitVersion, cancellationToken) ?? throw new CommandException(CreateClosedMessage($"Revit {session.RevitVersion}"));
+        using var registry = await OpenRegistryAsync(session.RevitVersion, cancellationToken) ?? throw new CommandException(CreateClosedMessage($"Revit {session.RevitVersion}"));
         var pipeName = $"RevitLookup.{Guid.NewGuid():N}";
         var pipe = PipeServer.Create(pipeName);
 
         try
         {
-            await ConnectAsync(table, session.ProcessId, pipe, pipeName, cancellationToken);
+            await ConnectAsync(registry, session.ProcessId, pipe, pipeName, cancellationToken);
 
             return AddinClient.Open(pipe, NullLogger.Instance);
         }
@@ -100,7 +100,7 @@ internal sealed class RevitConnector(Func<IReadOnlyList<string>> findVersions, T
         return $"{name} is closed. Open Revit and repeat the command.";
     }
 
-    private static async Task ConnectAsync(TableClient table, int processId, NamedPipeServerStream pipe, string pipeName, CancellationToken cancellationToken)
+    private static async Task ConnectAsync(SessionRegistryClient registry, int processId, NamedPipeServerStream pipe, string pipeName, CancellationToken cancellationToken)
     {
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         cancellation.CancelAfter(ConnectTimeout);
@@ -108,7 +108,7 @@ internal sealed class RevitConnector(Func<IReadOnlyList<string>> findVersions, T
         try
         {
             var connection = pipe.WaitForConnectionAsync(cancellation.Token);
-            await table.Sessions.ConnectAsync(new ConnectSessionRequest { ProcessId = processId, PipeName = pipeName }, cancellation.Token);
+            await registry.Sessions.ConnectAsync(new ConnectSessionRequest { ProcessId = processId, PipeName = pipeName }, cancellation.Token);
             await connection;
         }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
@@ -117,7 +117,7 @@ internal sealed class RevitConnector(Func<IReadOnlyList<string>> findVersions, T
         }
     }
 
-    private static async Task<TableClient?> OpenTableAsync(string revitVersion, CancellationToken cancellationToken)
+    private static async Task<SessionRegistryClient?> OpenRegistryAsync(string revitVersion, CancellationToken cancellationToken)
     {
         var pipeName = BackgroundPipeName.Create(revitVersion);
         if (!BackgroundInstance.Exists(pipeName))
@@ -129,7 +129,7 @@ internal sealed class RevitConnector(Func<IReadOnlyList<string>> findVersions, T
         {
             var pipe = await PipeClient.ConnectAsync(pipeName, ProbeTimeout, cancellationToken);
 
-            return TableClient.Open(pipe, connector: null, NullLogger.Instance);
+            return SessionRegistryClient.Open(pipe, connector: null, NullLogger.Instance);
         }
         catch (TimeoutException)
         {
@@ -141,14 +141,14 @@ internal sealed class RevitConnector(Func<IReadOnlyList<string>> findVersions, T
     {
         try
         {
-            using var table = await OpenTableAsync(revitVersion, cancellationToken);
-            if (table is null)
+            using var registry = await OpenRegistryAsync(revitVersion, cancellationToken);
+            if (registry is null)
             {
                 return new VersionSessions(revitVersion, []);
             }
 
             // A canceled request waits for the response of the process, therefore the limit applies to the wait
-            var result = await table.Sessions.ListAsync(new ListSessionsRequest { ProtocolVersion = ProtocolVersion.Current }, cancellationToken).WaitAsync(ConnectTimeout, timeProvider, cancellationToken);
+            var result = await registry.Sessions.ListAsync(new ListSessionsRequest { ProtocolVersion = ProtocolVersion.Current }, cancellationToken).WaitAsync(ConnectTimeout, timeProvider, cancellationToken);
 
             return new VersionSessions(revitVersion, result.Sessions);
         }
