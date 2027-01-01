@@ -16,7 +16,7 @@ using Autodesk.RevitSamples;
 using Bogus;
 using RevitLookup.Backend.Inspection.EntryPoints;
 using RevitLookup.Backend.Inspection.Objects;
-using RevitLookup.Backend.Inspection.Paths;
+using RevitLookup.Contracts.Inspection;
 using RevitLookup.Playground.Revit.Model.Sessions;
 
 namespace RevitLookup.Playground.Revit.Model.Samples;
@@ -72,7 +72,7 @@ internal sealed class SampleEntryPoints(RevitEntryPoints<Document> revitEntryPoi
 
     private IReadOnlyList<EntryPoint> GetSamples()
     {
-        return [..Samples.Select(static sample => new EntryPoint(sample.Name, SamplesStart + ItemStep.FormatKey(sample.Name)) { Value = sample })];
+        return [..Samples.Select(static sample => new EntryPoint(sample.Name, SamplesStart + InspectionPath.FormatKey(sample.Name)) { Value = sample })];
     }
 
     private EnumerableSample CreateSample(int itemCount, int index)

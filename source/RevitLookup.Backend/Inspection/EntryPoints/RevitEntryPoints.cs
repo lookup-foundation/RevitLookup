@@ -15,6 +15,7 @@
 using System.Collections;
 using RevitLookup.Backend.Inspection.Objects;
 using RevitLookup.Backend.Inspection.Paths;
+using RevitLookup.Contracts.Inspection;
 
 namespace RevitLookup.Backend.Inspection.EntryPoints;
 
@@ -153,7 +154,7 @@ internal sealed class RevitEntryPoints<TDocument>(IRevitRegistries registries, I
                 {
                     var key = registries.GetKey(item);
 
-                    return new EntryPoint(getName.Invoke(item, key), path + ItemStep.FormatKey(key))
+                    return new EntryPoint(getName.Invoke(item, key), path + InspectionPath.FormatKey(key))
                     {
                         Value = item,
                         Alias = key

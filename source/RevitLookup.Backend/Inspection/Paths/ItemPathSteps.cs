@@ -13,6 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using LookupEngine.Abstractions.Decomposition;
+using RevitLookup.Contracts.Inspection;
 
 namespace RevitLookup.Backend.Inspection.Paths;
 
@@ -45,7 +46,7 @@ internal sealed class ItemPathSteps(IReadOnlyList<string?> names)
     /// <returns>The name or the index in square brackets.</returns>
     public string Format(int index)
     {
-        return index < names.Count && names[index] is { Length: > 0 } name && _uniqueNames.Contains(name) && !name.Any(char.IsControl) ? ItemStep.FormatKey(name) : ItemStep.FormatIndex(index);
+        return index < names.Count && names[index] is { Length: > 0 } name && _uniqueNames.Contains(name) && !name.Any(char.IsControl) ? InspectionPath.FormatKey(name) : ItemStep.FormatIndex(index);
     }
 
     /// <summary>
