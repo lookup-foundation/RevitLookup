@@ -18,14 +18,13 @@ using LookupFoundation.UI.Avalonia.Controls;
 using Microsoft.Extensions.Time.Testing;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Values;
-using RevitLookup.Desktop.Inspector;
-using RevitLookup.Desktop.Inspector.Details;
 using RevitLookup.Desktop.Inspector.Items;
 using RevitLookup.Desktop.Inspector.Members;
 using RevitLookup.Desktop.Inspector.Rows;
 using RevitLookup.Desktop.Inspector.Steps;
 using RevitLookup.Desktop.Objects;
 using RevitLookup.Desktop.Objects.Copying;
+using RevitLookup.Desktop.Sessions;
 using RevitLookup.Desktop.Tests.BottomPanel.Events;
 using RevitLookup.Desktop.Tests.Explorer;
 using RevitLookup.Desktop.Tests.Inspector.Comparison;
@@ -52,7 +51,7 @@ internal sealed class ObjectReplacementTests
         var objectReader = desktop.GetService<ObjectReader>();
         var previousWall = await objectReader.OpenAsync($"{desktop.Walls[2].Id}", documentId: null, cancellationToken);
         var nextWall = await objectReader.OpenAsync($"{desktop.Walls[1].Id}", documentId: null, cancellationToken);
-        await desktop.ChangeDelayAsync(InspectorViewModel.ReplacementDelay, cancellationToken);
+        await desktop.ChangeDelayAsync(ContentDelays.Replacement, cancellationToken);
         window.Inspector.Open([previousWall.ObjectId]);
         await desktop.WaitForNextObjectAsync(window, _timeProvider, cancellationToken);
         window.Inspector.IsFindingRows = true;
@@ -140,7 +139,7 @@ internal sealed class ObjectReplacementTests
 
         // Act
         window.Inspector.Open([typeId]);
-        _timeProvider.Advance(InspectorViewModel.ReplacementDelay - TimeSpan.FromMilliseconds(1));
+        _timeProvider.Advance(ContentDelays.Replacement - TimeSpan.FromMilliseconds(1));
         ConnectedDesktop.Settle();
         var stepBeforeDelay = window.Inspector.CurrentStep!;
         var rowCountBeforeDelay = window.VisibleRows.Count;
@@ -172,7 +171,7 @@ internal sealed class ObjectReplacementTests
         desktop.Select(desktop.Walls[1]);
         await window.WaitAsync(() => window.IsReplacing, cancellationToken);
         var statusBeforeDelay = window.Inspector.CurrentStep!.Status;
-        _timeProvider.Advance(InspectorViewModel.ReplacementDelay);
+        _timeProvider.Advance(ContentDelays.Replacement);
         await window.WaitAsync(() => !window.IsReplacing, cancellationToken);
 
         // Assert
@@ -347,7 +346,7 @@ internal sealed class ObjectReplacementTests
         DirectRequests.Current!.Duration = TimeSpan.FromSeconds(1);
         desktop.Addin.Selection.Select([desktop.Walls[1]]);
         await window.WaitAsync(() => window.IsReplacing, cancellationToken);
-        _timeProvider.Advance(InspectorViewModel.ReplacementDelay);
+        _timeProvider.Advance(ContentDelays.Replacement);
         await window.WaitAsync(() => window is { IsReplacing: false, VisibleRows.Count: > 0 }, cancellationToken);
         var previousStep = window.Inspector.CurrentStep!;
 
@@ -461,7 +460,7 @@ internal sealed class ObjectReplacementTests
             return isDescribingItems;
         }, cancellationToken);
 
-        _timeProvider.Advance(InspectorViewModel.ReplacementDelay - TimeSpan.FromMilliseconds(1));
+        _timeProvider.Advance(ContentDelays.Replacement - TimeSpan.FromMilliseconds(1));
         ConnectedDesktop.Settle();
         var itemCountBeforeDelay = GetItems(step).Length;
         _timeProvider.Advance(TimeSpan.FromMilliseconds(1));
@@ -498,7 +497,7 @@ internal sealed class ObjectReplacementTests
         var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0]);
         window.Resize(width: 1400, height: 860);
         await window.WaitForMembersAsync(cancellationToken);
-        _timeProvider.Advance(DetailsViewModel.RequestDelay);
+        _timeProvider.Advance(ContentDelays.Request);
         await window.WaitForDetailsAsync(cancellationToken);
 
         return window;

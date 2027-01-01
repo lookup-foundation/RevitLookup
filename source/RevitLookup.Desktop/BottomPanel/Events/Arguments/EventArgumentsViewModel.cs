@@ -16,7 +16,6 @@ using System.ComponentModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Microsoft.Extensions.Logging;
 using RevitLookup.Contracts.Inspection.Members;
-using RevitLookup.Desktop.Inspector;
 using RevitLookup.Desktop.Inspector.Steps;
 using RevitLookup.Desktop.Sessions;
 using RevitLookup.Desktop.Settings;
@@ -27,7 +26,7 @@ namespace RevitLookup.Desktop.BottomPanel.Events.Arguments;
 /// <summary>
 ///     Represents the arguments of the selected event.
 /// </summary>
-/// <remarks>The arguments of the previous event are visible until Revit returns the ones of the next event, but at most during <see cref="InspectorViewModel.ReplacementDelay" />.</remarks>
+/// <remarks>The arguments of the previous event are visible until Revit returns the ones of the next event, but at most during <see cref="ContentDelays.Replacement" />.</remarks>
 internal sealed partial class EventArgumentsViewModel : ObservableObject, IDisposable
 {
     private readonly EventArgumentsReader _argumentsReader;

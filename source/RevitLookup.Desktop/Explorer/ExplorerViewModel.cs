@@ -27,7 +27,6 @@ using RevitLookup.Contracts.Tree;
 using RevitLookup.Desktop.CommandLine;
 using RevitLookup.Desktop.Explorer.OpenRows;
 using RevitLookup.Desktop.Explorer.Rows;
-using RevitLookup.Desktop.Inspector;
 using RevitLookup.Desktop.Inspector.Paths;
 using RevitLookup.Desktop.Objects;
 using RevitLookup.Desktop.Objects.Copying;
@@ -661,7 +660,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     ///     A task that represents the asynchronous operation.
     ///     The task result is <see langword="true" /> if the control scrolls to the open objects in the new rows; otherwise, <see langword="false" />.
     /// </returns>
-    /// <remarks>The previous rows are visible at most during <see cref="InspectorViewModel.ReplacementDelay" />. After this time, the tree shows each page as soon as Revit returns it.</remarks>
+    /// <remarks>The previous rows are visible at most during <see cref="ContentDelays.Replacement" />. After this time, the tree shows each page as soon as Revit returns it.</remarks>
     private async Task<bool> LoadFirstLevelAsync(string searchText, TreeGrouping grouping, CancellationToken cancellationToken)
     {
         var documentIds = _documentIds;
@@ -677,7 +676,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
 
         if (Tree.HasFirstLevel)
         {
-            using var delay = new CancellationTokenSource(InspectorViewModel.ReplacementDelay, _timeProvider);
+            using var delay = new CancellationTokenSource(ContentDelays.Replacement, _timeProvider);
             using var waiting = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, delay.Token);
 
             try

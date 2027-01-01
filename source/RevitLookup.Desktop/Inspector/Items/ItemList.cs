@@ -100,7 +100,7 @@ internal sealed class ItemList : IDisposable
     /// <param name="rowCount">The number of the rows that fit into the list, or <see langword="null" /> if a search requires the texts of all objects.</param>
     /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
     /// <returns>A task that represents the asynchronous read operation.</returns>
-    /// <remarks>If the number of the objects changed, <see cref="Rows" /> contains the previous objects until Revit returns the texts of the next ones, but at most during <see cref="InspectorViewModel.ReplacementDelay" />.</remarks>
+    /// <remarks>If the number of the objects changed, <see cref="Rows" /> contains the previous objects until Revit returns the texts of the next ones, but at most during <see cref="ContentDelays.Replacement" />.</remarks>
     public async Task LoadAsync(GetItemsResult items, int? rowCount, CancellationToken cancellationToken)
     {
         var kind = items.AreVariants ? ItemKind.Variant : ItemKind.Item;
@@ -301,7 +301,7 @@ internal sealed class ItemList : IDisposable
     /// </summary>
     private async Task PrepareAsync(IReadOnlyList<ItemRow> rows, CancellationToken cancellationToken)
     {
-        using var delay = new CancellationTokenSource(InspectorViewModel.ReplacementDelay, _timeProvider);
+        using var delay = new CancellationTokenSource(ContentDelays.Replacement, _timeProvider);
         using var waiting = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, delay.Token);
 
         try

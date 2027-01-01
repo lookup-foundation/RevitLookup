@@ -17,7 +17,6 @@ using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Time.Testing;
 using RevitLookup.Contracts.Sessions;
 using RevitLookup.Contracts.Updates;
-using RevitLookup.Desktop.Inspector;
 using RevitLookup.Desktop.Sections.About;
 using RevitLookup.Desktop.Sections.About.Updates;
 using RevitLookup.Desktop.Sessions;
@@ -254,7 +253,7 @@ internal sealed class AboutViewModelTests : IDisposable
     private void Report(UpdateStage stage, IReadOnlyList<UpdateRelease>? releases)
     {
         _updates.Report(new UpdateState { Stage = stage, Releases = releases, Failure = stage is UpdateStage.Failed ? new UpdateFailure { Step = UpdateStep.Check, Cause = UpdateFailureCause.Connection, CanRetry = true } : null });
-        _timeProvider.Advance(InspectorViewModel.ReplacementDelay);
+        _timeProvider.Advance(ContentDelays.Replacement);
     }
 
     private static UpdateRelease CreateRelease(string name, string? version)

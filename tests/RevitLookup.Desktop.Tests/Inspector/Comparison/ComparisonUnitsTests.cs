@@ -16,12 +16,12 @@ using System.Text.RegularExpressions;
 using Avalonia.Controls;
 using Microsoft.Extensions.Time.Testing;
 using RevitLookup.Contracts.Inspection;
-using RevitLookup.Desktop.Inspector;
 using RevitLookup.Desktop.Inspector.Comparison;
 using RevitLookup.Desktop.Inspector.Comparison.Charts;
 using RevitLookup.Desktop.Inspector.Comparison.Table;
 using RevitLookup.Desktop.Inspector.Details;
 using RevitLookup.Desktop.Inspector.Values;
+using RevitLookup.Desktop.Sessions;
 using RevitLookup.Desktop.Settings;
 using RevitLookup.Desktop.Tests.Inspector.Details;
 using RevitLookup.Desktop.Windows;
@@ -71,7 +71,7 @@ internal sealed partial class ComparisonUnitsTests
             await Assert.That(recorder.Frames[0].Content).Matches(MetricNumber);
             await Assert.That(recorder.Frames[^1].Content).DoesNotMatch(MetricNumber).And.Matches(ImperialNumber);
             await Assert.That(recorder.Frames[^1].Content).DoesNotContain("Feet and fractional inches");
-            await Assert.That(recorder.Frames[^1].Time).IsLessThanOrEqualTo(InspectorViewModel.ReplacementDelay);
+            await Assert.That(recorder.Frames[^1].Time).IsLessThanOrEqualTo(ContentDelays.Replacement);
         }
     }
 
@@ -109,7 +109,7 @@ internal sealed partial class ComparisonUnitsTests
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider, isDirect: true);
         var window = await OpenAsync(desktop, ComparisonLayout.List, cancellationToken, objectCount);
         window.Comparison.SelectedRow = window.Comparison.Rows.OfType<ComparedMemberRow>().FirstOrDefault(member => member.Name == memberName);
-        _timeProvider.Advance(DetailsViewModel.RequestDelay);
+        _timeProvider.Advance(ContentDelays.Request);
         await window.WaitForDetailsAsync(cancellationToken);
         await desktop.ChangeDelayAsync(TimeSpan.FromMilliseconds(responseMilliseconds), cancellationToken);
         var recorder = new FrameRecorder<string>(_timeProvider, () => ReadDetails(window));
@@ -123,7 +123,7 @@ internal sealed partial class ComparisonUnitsTests
             await Assert.That(recorder.Frames).Count().IsEqualTo(2);
             await Assert.That(recorder.Frames[0].Content).Matches(MetricNumber);
             await Assert.That(recorder.Frames[^1].Content).DoesNotMatch(MetricNumber).And.Matches(ImperialNumber);
-            await Assert.That(recorder.Frames[^1].Time).IsLessThanOrEqualTo(InspectorViewModel.ReplacementDelay);
+            await Assert.That(recorder.Frames[^1].Time).IsLessThanOrEqualTo(ContentDelays.Replacement);
         }
     }
 
@@ -185,7 +185,7 @@ internal sealed partial class ComparisonUnitsTests
             await Assert.That(recorder.Frames.Select(static frame => frame.Content.StepCount)).IsEquivalentTo([2, 1], CollectionOrdering.Matching);
             await Assert.That(recorder.Frames.Select(static frame => frame.Content.List)).ContainsOnly(static list => !MetricNumber.IsMatch(list));
             await Assert.That(recorder.Frames[^1].Content.List).Matches(ImperialNumber);
-            await Assert.That(recorder.Frames[^1].Time).IsLessThanOrEqualTo(InspectorViewModel.ReplacementDelay);
+            await Assert.That(recorder.Frames[^1].Time).IsLessThanOrEqualTo(ContentDelays.Replacement);
         }
     }
 

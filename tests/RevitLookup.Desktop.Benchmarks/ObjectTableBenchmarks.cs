@@ -23,6 +23,7 @@ using Microsoft.Extensions.Time.Testing;
 using RevitLookup.Desktop.Inspector;
 using RevitLookup.Desktop.Inspector.Comparison;
 using RevitLookup.Desktop.Inspector.Comparison.Table;
+using RevitLookup.Desktop.Sessions;
 using RevitLookup.Desktop.Testing.Headless;
 
 namespace RevitLookup.Desktop.Benchmarks;
@@ -90,7 +91,7 @@ public class ObjectTableBenchmarks
             while (inspector.CurrentStep is not ComparisonStep { Comparison.ReadCount: var readCount } || readCount < ObjectCount)
             {
                 inspector.ReadAllCommand.Execute(null);
-                _timeProvider.Advance(InspectorViewModel.ReplacementDelay);
+                _timeProvider.Advance(ContentDelays.Replacement);
                 ShowFrame();
             }
 

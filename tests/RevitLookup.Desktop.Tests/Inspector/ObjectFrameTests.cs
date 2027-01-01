@@ -16,9 +16,8 @@ using Avalonia.Controls;
 using Microsoft.Extensions.Time.Testing;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Desktop.BottomPanel.Profiler;
-using RevitLookup.Desktop.Inspector;
-using RevitLookup.Desktop.Inspector.Details;
 using RevitLookup.Desktop.Objects;
+using RevitLookup.Desktop.Sessions;
 using RevitLookup.Desktop.Tests.BottomPanel.Events;
 using RevitLookup.Desktop.Tests.Explorer;
 using RevitLookup.Desktop.Tests.Inspector.Details;
@@ -63,7 +62,7 @@ internal sealed class ObjectFrameTests
         using (Assert.Multiple())
         {
             await Assert.That(recorder.Frames).Count().IsEqualTo(2);
-            await Assert.That(recorder.Frames[^1].Time).IsLessThanOrEqualTo(InspectorViewModel.ReplacementDelay);
+            await Assert.That(recorder.Frames[^1].Time).IsLessThanOrEqualTo(ContentDelays.Replacement);
             await Assert.That(recorder.Frames[^1].Content.Path).IsEqualTo($"Wall {desktop.Walls[1].Id}");
             await Assert.That(recorder.Frames[^1].Content.UnreadRowCount).IsEqualTo(0);
             await Assert.That(recorder.Frames[^1].Content.Status).StartsWith($"{profiler.Members.Count} evaluated, ");
@@ -242,7 +241,7 @@ internal sealed class ObjectFrameTests
         {
             return window.WaitAsync(() =>
             {
-                _timeProvider.Advance(InspectorViewModel.ReplacementDelay);
+                _timeProvider.Advance(ContentDelays.Replacement);
 
                 return condition();
             }, cancellationToken);
@@ -270,7 +269,7 @@ internal sealed class ObjectFrameTests
         using (Assert.Multiple())
         {
             await Assert.That(times.Length).IsGreaterThan(2);
-            await Assert.That(times.Zip(times.Skip(1), (time, nextTime) => nextTime - time)).All(interval => interval >= InspectorViewModel.ReplacementDelay);
+            await Assert.That(times.Zip(times.Skip(1), (time, nextTime) => nextTime - time)).All(interval => interval >= ContentDelays.Replacement);
             await Assert.That(recorder.Frames.Select(frame => frame.Content.MemberCount)).DoesNotContain(0);
             await Assert.That(window.Members).All(member => !member.IsUnread);
         }
@@ -316,7 +315,7 @@ internal sealed class ObjectFrameTests
             await Assert.That(contents.Select(content => content.Path)).IsEquivalentTo([previousPath, nextPath], CollectionOrdering.Matching);
             await Assert.That(contents[^1].UnreadRowCount).IsEqualTo(0);
             await Assert.That(contents[^1].Status).StartsWith($"{profiler.Members.Count} evaluated, ");
-            await Assert.That(recorder.Frames.First(frame => frame.Content.Path == nextPath).Time).IsLessThanOrEqualTo(InspectorViewModel.ReplacementDelay);
+            await Assert.That(recorder.Frames.First(frame => frame.Content.Path == nextPath).Time).IsLessThanOrEqualTo(ContentDelays.Replacement);
         }
     }
 
@@ -342,7 +341,7 @@ internal sealed class ObjectFrameTests
         var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0]);
         window.Resize(width: 1400, height: 1000);
         await window.WaitForMembersAsync(cancellationToken);
-        _timeProvider.Advance(DetailsViewModel.RequestDelay);
+        _timeProvider.Advance(ContentDelays.Request);
         await window.WaitForDetailsAsync(cancellationToken);
 
         return window;

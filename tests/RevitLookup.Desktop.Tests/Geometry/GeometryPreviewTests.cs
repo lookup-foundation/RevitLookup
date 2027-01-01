@@ -24,10 +24,9 @@ using RevitLookup.Contracts.Inspection;
 using RevitLookup.Desktop.Geometry;
 using RevitLookup.Desktop.Geometry.Styles;
 using RevitLookup.Desktop.Geometry.Styles.Definitions;
-using RevitLookup.Desktop.Inspector;
-using RevitLookup.Desktop.Inspector.Details;
 using RevitLookup.Desktop.Inspector.Details.Pictures;
 using RevitLookup.Desktop.Inspector.Items;
+using RevitLookup.Desktop.Sessions;
 using RevitLookup.Desktop.Settings;
 using RevitLookup.Desktop.Tests.Explorer;
 using RevitLookup.Desktop.Tests.Inspector;
@@ -406,7 +405,7 @@ internal sealed class GeometryPreviewTests
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: timeProvider);
         var window = await OpenFacesAsync(desktop, cancellationToken);
         SelectFace(window, 0);
-        timeProvider.Advance(DetailsViewModel.RequestDelay);
+        timeProvider.Advance(ContentDelays.Request);
         await window.WaitForDetailsAsync(cancellationToken);
         var details = window.Inspector.Details;
         var previousPicture = details.Picture;
@@ -421,7 +420,7 @@ internal sealed class GeometryPreviewTests
 
         // Act
         SelectFace(window, 1);
-        timeProvider.Advance(DetailsViewModel.RequestDelay);
+        timeProvider.Advance(ContentDelays.Request);
         await window.WaitForDetailsAsync(cancellationToken);
 
         // Assert
@@ -437,7 +436,7 @@ internal sealed class GeometryPreviewTests
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: timeProvider);
         var window = await OpenFacesAsync(desktop, cancellationToken);
         SelectFace(window, 0);
-        timeProvider.Advance(DetailsViewModel.RequestDelay);
+        timeProvider.Advance(ContentDelays.Request);
         await window.WaitForDetailsAsync(cancellationToken);
         var details = window.Inspector.Details;
         var previousPicture = details.Picture;
@@ -445,13 +444,13 @@ internal sealed class GeometryPreviewTests
 
         // Act
         SelectFace(window, 1);
-        timeProvider.Advance(InspectorViewModel.ReplacementDelay - TimeSpan.FromMilliseconds(1));
+        timeProvider.Advance(ContentDelays.Replacement - TimeSpan.FromMilliseconds(1));
         ConnectedDesktop.Settle();
         var pictureBeforeDelay = details.Picture;
         timeProvider.Advance(TimeSpan.FromMilliseconds(1));
         await window.WaitAsync(() => details.Picture is PendingPicture, cancellationToken);
         desktop.Addin.Revit.IsDialogOpen = false;
-        timeProvider.Advance(InspectorViewModel.ReplacementDelay);
+        timeProvider.Advance(ContentDelays.Replacement);
         await window.WaitAsync(() => details.Picture is GeometryPreviewViewModel, cancellationToken);
 
         // Assert

@@ -12,7 +12,6 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using RevitLookup.Desktop.Inspector;
 using RevitLookup.Desktop.Sessions;
 
 namespace RevitLookup.Desktop.Explorer.Rows;
@@ -23,7 +22,7 @@ namespace RevitLookup.Desktop.Explorer.Rows;
 /// <param name="timeProvider">The clock of the updates.</param>
 /// <param name="update">The function that reads the current state of the model.</param>
 /// <remarks>
-///     The first change starts an update at once. The changes during this update start the next one after <see cref="InspectorViewModel.ReplacementDelay" />.
+///     The first change starts an update at once. The changes during this update start the next one after <see cref="ContentDelays.Replacement" />.
 ///     The user interface thread calls the methods.
 /// </remarks>
 internal sealed class TreeRefreshSchedule(TimeProvider timeProvider, Func<Task> update) : IDisposable
@@ -61,7 +60,7 @@ internal sealed class TreeRefreshSchedule(TimeProvider timeProvider, Func<Task> 
             {
                 _isOutdated = false;
                 await update.Invoke();
-                await Task.Delay(InspectorViewModel.ReplacementDelay, timeProvider, _cancellation.Token);
+                await Task.Delay(ContentDelays.Replacement, timeProvider, _cancellation.Token);
             }
         }
         catch (OperationCanceledException) when (_cancellation.Token.IsCancellationRequested)

@@ -182,7 +182,7 @@ internal sealed partial class MembersStep : InspectorStep
     /// </summary>
     /// <remarks>
     ///     The list also contains the members that a filter hides.
-    ///     While Revit reads the members, the property notifies about a change at most once in <see cref="InspectorViewModel.ReplacementDelay" />.
+    ///     While Revit reads the members, the property notifies about a change at most once in <see cref="ContentDelays.Replacement" />.
     /// </remarks>
     public IReadOnlyList<MemberRow> EvaluatedMembers => ListedMembers.Where(member => member.Member.ComputationMilliseconds is not null).ToArray();
 

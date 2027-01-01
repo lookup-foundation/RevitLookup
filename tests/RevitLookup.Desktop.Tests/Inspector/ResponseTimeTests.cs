@@ -14,11 +14,11 @@
 
 using Microsoft.Extensions.Time.Testing;
 using RevitLookup.Contracts.Inspection;
-using RevitLookup.Desktop.Inspector;
 using RevitLookup.Desktop.Inspector.Comparison;
 using RevitLookup.Desktop.Inspector.Items;
 using RevitLookup.Desktop.Inspector.Members;
 using RevitLookup.Desktop.Objects;
+using RevitLookup.Desktop.Sessions;
 using TUnit.Assertions.Enums;
 using TUnit.Core.Executors;
 
@@ -60,7 +60,7 @@ internal sealed class ResponseTimeTests
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider, isDirect: true);
         var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0]);
         await window.WaitForMembersAsync(cancellationToken);
-        ((DirectInspection)desktop.GetService<IInspection>()).BusyTime = InspectorViewModel.ReplacementDelay;
+        ((DirectInspection)desktop.GetService<IInspection>()).BusyTime = ContentDelays.Replacement;
 
         // Act
         window.GetMember("WallType").OpenCommand.Execute(null);

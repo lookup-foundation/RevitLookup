@@ -25,7 +25,6 @@ using Microsoft.Extensions.Time.Testing;
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Contracts.Inspection.Previews;
 using RevitLookup.Contracts.Inspection.Values;
-using RevitLookup.Desktop.Inspector;
 using RevitLookup.Desktop.Inspector.Comparison;
 using RevitLookup.Desktop.Inspector.Details;
 using RevitLookup.Desktop.Inspector.Details.NamedValues;
@@ -33,6 +32,7 @@ using RevitLookup.Desktop.Inspector.Details.Pictures;
 using RevitLookup.Desktop.Inspector.Items;
 using RevitLookup.Desktop.Inspector.Members;
 using RevitLookup.Desktop.Inspector.Rows;
+using RevitLookup.Desktop.Sessions;
 using RevitLookup.Desktop.Tests.Inspector.Comparison;
 using RevitLookup.Desktop.Windows;
 using RevitLookup.Playground.Revit.Model;
@@ -556,7 +556,7 @@ internal sealed class DetailsViewTests
         var window = await desktop.RequestWindowAsync(cancellationToken, elements);
         window.Resize(width: 1400, height: 860);
         await window.WaitForMembersAsync(cancellationToken);
-        timeProvider.Advance(DetailsViewModel.RequestDelay);
+        timeProvider.Advance(ContentDelays.Request);
         await window.WaitForDetailsAsync(cancellationToken);
         window.Select("Element1");
         var countBefore = desktop.Requests!.Count("inspection/describe");
@@ -564,13 +564,13 @@ internal sealed class DetailsViewTests
         // Act
         for (var index = 0; index < 3; index++)
         {
-            timeProvider.Advance(DetailsViewModel.RequestDelay - TimeSpan.FromMilliseconds(1));
+            timeProvider.Advance(ContentDelays.Request - TimeSpan.FromMilliseconds(1));
             window.Press(PhysicalKey.ArrowDown);
         }
 
         var titleBeforeRequest = window.DetailsTexts[0];
         var countDuringMovement = desktop.Requests.Count("inspection/describe");
-        timeProvider.Advance(DetailsViewModel.RequestDelay);
+        timeProvider.Advance(ContentDelays.Request);
         await window.WaitForDetailsAsync(cancellationToken);
 
         // Assert
@@ -614,11 +614,11 @@ internal sealed class DetailsViewTests
         // Act
         await desktop.Addin.OpenWindowAsync(GetWall(desktop).Object);
         await window.WaitForMembersAsync(cancellationToken);
-        timeProvider.Advance(DetailsViewModel.RequestDelay);
+        timeProvider.Advance(ContentDelays.Request);
         ConnectedDesktop.Settle();
         var hiddenPaneCount = desktop.Requests!.Count("inspection/getPreview");
         window.Press(PhysicalKey.F4);
-        timeProvider.Advance(DetailsViewModel.RequestDelay);
+        timeProvider.Advance(ContentDelays.Request);
         await window.WaitForDetailsAsync(cancellationToken);
 
         // Assert
@@ -639,7 +639,7 @@ internal sealed class DetailsViewTests
         var window = await desktop.RequestWindowAsync(cancellationToken, GetWall(desktop));
         window.Resize(width: 1400, height: 860);
         await window.WaitForMembersAsync(cancellationToken);
-        timeProvider.Advance(DetailsViewModel.RequestDelay);
+        timeProvider.Advance(ContentDelays.Request);
         await window.WaitForDetailsAsync(cancellationToken);
         var pictures = new List<Picture?>();
         window.Inspector.Details.PropertyChanged += (_, eventArgs) =>
@@ -653,7 +653,7 @@ internal sealed class DetailsViewTests
         // Act
         window.Press(PhysicalKey.F5);
         await window.WaitAsync(() => window.Inspector.Details.ReadCommand.IsRunning, cancellationToken);
-        timeProvider.Advance(DetailsViewModel.RequestDelay);
+        timeProvider.Advance(ContentDelays.Request);
         await window.WaitAsync(() => desktop.Requests!.Count("inspection/getPreview") == 2, cancellationToken);
         await window.WaitForDetailsAsync(cancellationToken);
 
@@ -685,20 +685,20 @@ internal sealed class DetailsViewTests
         var window = await desktop.RequestWindowAsync(cancellationToken, GetWall(desktop));
         window.Resize(width: 1400, height: 860);
         await window.WaitForMembersAsync(cancellationToken);
-        timeProvider.Advance(DetailsViewModel.RequestDelay);
+        timeProvider.Advance(ContentDelays.Request);
         await window.WaitForDetailsAsync(cancellationToken);
         var typeId = ((ObjectValue)window.GetMember("WallType").Member.Value!).ObjectId;
         desktop.Addin.Revit.IsDialogOpen = true;
 
         // Act
         window.Inspector.Open([typeId]);
-        timeProvider.Advance(InspectorViewModel.ReplacementDelay - TimeSpan.FromMilliseconds(1));
+        timeProvider.Advance(ContentDelays.Replacement - TimeSpan.FromMilliseconds(1));
         ConnectedDesktop.Settle();
         var titleBeforeDelay = window.Inspector.Details.Content?.Title;
         timeProvider.Advance(TimeSpan.FromMilliseconds(1));
         await window.WaitAsync(() => window.Inspector.Details.Content is null, cancellationToken);
         desktop.Addin.Revit.IsDialogOpen = false;
-        timeProvider.Advance(InspectorViewModel.ReplacementDelay);
+        timeProvider.Advance(ContentDelays.Replacement);
         await window.WaitAsync(() => window.Inspector.Details.Content is not null, cancellationToken);
 
         // Assert

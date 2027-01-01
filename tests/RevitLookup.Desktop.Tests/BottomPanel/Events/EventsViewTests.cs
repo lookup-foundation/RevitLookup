@@ -20,8 +20,8 @@ using Microsoft.Extensions.Time.Testing;
 using RevitLookup.Desktop.BottomPanel;
 using RevitLookup.Desktop.BottomPanel.Events;
 using RevitLookup.Desktop.BottomPanel.Events.Arguments;
-using RevitLookup.Desktop.Inspector;
 using RevitLookup.Desktop.Sections;
+using RevitLookup.Desktop.Sessions;
 using RevitLookup.Desktop.Settings;
 using RevitLookup.Desktop.Tests.Inspector;
 using RevitLookup.Desktop.Windows;
@@ -127,7 +127,7 @@ internal sealed class EventsViewTests
         using (Assert.Multiple())
         {
             await Assert.That(recorder.Frames.Select(frame => $"{frame.Content.Event}: {frame.Content.ItemCount} items, {frame.Content.PendingItemCount} pending")).IsEquivalentTo(["DocumentSaving: 0 items, 0 pending", "DocumentChanged: 13 items, 13 pending", "DocumentChanged: 13 items, 0 pending"], CollectionOrdering.Matching);
-            await Assert.That(recorder.Frames[1].Time).IsEqualTo(InspectorViewModel.ReplacementDelay);
+            await Assert.That(recorder.Frames[1].Time).IsEqualTo(ContentDelays.Replacement);
         }
     }
 

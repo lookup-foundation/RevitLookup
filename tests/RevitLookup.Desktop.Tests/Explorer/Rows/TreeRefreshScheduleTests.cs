@@ -14,7 +14,7 @@
 
 using Microsoft.Extensions.Time.Testing;
 using RevitLookup.Desktop.Explorer.Rows;
-using RevitLookup.Desktop.Inspector;
+using RevitLookup.Desktop.Sessions;
 
 namespace RevitLookup.Desktop.Tests.Explorer.Rows;
 
@@ -40,7 +40,7 @@ internal sealed class TreeRefreshScheduleTests
         schedule.Report();
         schedule.Report();
         update.SetResult();
-        timeProvider.Advance(InspectorViewModel.ReplacementDelay - TimeSpan.FromMilliseconds(1));
+        timeProvider.Advance(ContentDelays.Replacement - TimeSpan.FromMilliseconds(1));
         var countBeforeDelay = updateCount;
         timeProvider.Advance(TimeSpan.FromMilliseconds(1));
 

@@ -15,6 +15,7 @@
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Desktop.Inspector.Rows;
 using RevitLookup.Desktop.Objects;
+using RevitLookup.Desktop.Sessions;
 
 namespace RevitLookup.Desktop.Inspector.Members;
 
@@ -104,7 +105,7 @@ internal sealed class MemberReader(string objectId, ObjectReader objectReader, O
     ///     Each row has a separate request, because Revit returns all values of a request together.
     ///     Only the previous quantities have a common request, because they change together with the units.
     ///     If Revit responds slowly, one request reads several fast rows.
-    ///     It also reads the ones of the queue if their values can arrive within <see cref="InspectorViewModel.ReplacementDelay" />.
+    ///     It also reads the ones of the queue if their values can arrive within <see cref="ContentDelays.Replacement" />.
     /// </remarks>
     protected override IEnumerable<MemberRow[]> SplitVisibleRows(MemberRow[] rows, IEnumerable<MemberRow> queue)
     {
@@ -116,7 +117,7 @@ internal sealed class MemberReader(string objectId, ObjectReader objectReader, O
             return [quantities, .. SplitVisibleRows([.. rows.Except(quantities)], waitingRows.Except(quantities))];
         }
 
-        var hiddenRows = MinRequestCount * memberTimes.ResponseTime < InspectorViewModel.ReplacementDelay ? queue.Where(IsFast) : [];
+        var hiddenRows = MinRequestCount * memberTimes.ResponseTime < ContentDelays.Replacement ? queue.Where(IsFast) : [];
         var fastRows = Sort(rows.Where(IsFast)).Concat(hiddenRows).ToArray();
         var portions = fastRows.Chunk(GetPortionSize(fastRows.Length)).TakeWhile(portion => portion.Any(rows.Contains));
 
@@ -152,7 +153,7 @@ internal sealed class MemberReader(string objectId, ObjectReader objectReader, O
     }
 
     /// <summary>
-    ///     Finds the smallest portion with which Revit returns fast rows within <see cref="InspectorViewModel.ReplacementDelay" />.
+    ///     Finds the smallest portion with which Revit returns fast rows within <see cref="ContentDelays.Replacement" />.
     /// </summary>
     private int GetPortionSize(int rowCount)
     {
@@ -161,7 +162,7 @@ internal sealed class MemberReader(string objectId, ObjectReader objectReader, O
             return 1;
         }
 
-        var requestCount = InspectorViewModel.ReplacementDelay / memberTimes.ResponseTime - OtherRequestCount;
+        var requestCount = ContentDelays.Replacement / memberTimes.ResponseTime - OtherRequestCount;
 
         return (int)Math.Ceiling(Math.Max(rowCount, 1) / Math.Max(requestCount, 1));
     }

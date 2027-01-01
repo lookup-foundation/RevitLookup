@@ -18,6 +18,7 @@ using Microsoft.Extensions.Time.Testing;
 using RevitLookup.Desktop.Inspector;
 using RevitLookup.Desktop.Inspector.Comparison;
 using RevitLookup.Desktop.Inspector.Comparison.Charts;
+using RevitLookup.Desktop.Sessions;
 using RevitLookup.Desktop.Tests.Explorer;
 using RevitLookup.Desktop.Tests.Inspector.Comparison;
 using RevitLookup.Desktop.Windows;
@@ -48,7 +49,7 @@ internal sealed class PendingContentTests
         await window.WaitAsync(() => window.IsReplacing, cancellationToken);
         var barsBeforeDelay = window.FindVisible<Skeleton>().ToArray();
         var stepBeforeDelay = window.Inspector.CurrentStep;
-        _timeProvider.Advance(InspectorViewModel.ReplacementDelay);
+        _timeProvider.Advance(ContentDelays.Replacement);
         await window.WaitAsync(() => !window.IsReplacing, cancellationToken);
         ConnectedDesktop.Settle();
 

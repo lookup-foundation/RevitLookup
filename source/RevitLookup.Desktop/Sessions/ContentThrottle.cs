@@ -12,8 +12,6 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using RevitLookup.Desktop.Inspector;
-
 namespace RevitLookup.Desktop.Sessions;
 
 /// <summary>
@@ -23,7 +21,7 @@ namespace RevitLookup.Desktop.Sessions;
 /// <param name="update">The function that shows the content that Revit has returned.</param>
 /// <remarks>
 ///     The complete content replaces the previous one at once.
-///     The incomplete content appears after <see cref="InspectorViewModel.ReplacementDelay" />, and the same time passes between its updates.
+///     The incomplete content appears after <see cref="ContentDelays.Replacement" />, and the same time passes between its updates.
 /// </remarks>
 internal sealed class ContentThrottle(TimeProvider timeProvider, Action update)
 {
@@ -100,7 +98,7 @@ internal sealed class ContentThrottle(TimeProvider timeProvider, Action update)
 
     private async Task UpdateAfterDelayAsync()
     {
-        var delay = _startTimestamp is { } startTimestamp ? InspectorViewModel.ReplacementDelay - timeProvider.GetElapsedTime(startTimestamp) : TimeSpan.Zero;
+        var delay = _startTimestamp is { } startTimestamp ? ContentDelays.Replacement - timeProvider.GetElapsedTime(startTimestamp) : TimeSpan.Zero;
         if (delay > TimeSpan.Zero)
         {
             using var waiting = new CancellationTokenSource();

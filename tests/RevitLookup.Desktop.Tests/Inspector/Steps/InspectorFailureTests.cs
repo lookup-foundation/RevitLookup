@@ -17,11 +17,11 @@ using Avalonia.Input;
 using LookupFoundation.UI.Avalonia.Controls;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Time.Testing;
-using RevitLookup.Desktop.Inspector;
 using RevitLookup.Desktop.Inspector.Items;
 using RevitLookup.Desktop.Inspector.Rows;
 using RevitLookup.Desktop.Inspector.Steps;
 using RevitLookup.Desktop.Objects;
+using RevitLookup.Desktop.Sessions;
 using RevitLookup.Desktop.Tests.Explorer;
 using RevitLookup.Desktop.Windows;
 using RevitLookup.Playground.Revit.Model.Editing;
@@ -144,11 +144,11 @@ internal sealed class InspectorFailureTests
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: timeProvider);
         var window = await OpenDeletedElementAsync(desktop, desktop.Walls[0], cancellationToken);
         desktop.Addin.Revit.Undo();
-        await desktop.ChangeDelayAsync(InspectorViewModel.ReplacementDelay * 2, cancellationToken);
+        await desktop.ChangeDelayAsync(ContentDelays.Replacement * 2, cancellationToken);
 
         // Act
         ClickTryAgain(window);
-        timeProvider.Advance(InspectorViewModel.ReplacementDelay - TimeSpan.FromMilliseconds(1));
+        timeProvider.Advance(ContentDelays.Replacement - TimeSpan.FromMilliseconds(1));
         ConnectedDesktop.Settle();
         var hasMessageBeforeDelay = window.FindVisible<EmptyState>().Any();
         timeProvider.Advance(TimeSpan.FromMilliseconds(1));
@@ -172,7 +172,7 @@ internal sealed class InspectorFailureTests
         window.GetMember("GetValidWrappingLocationIndices()").OpenCommand.Execute(null);
         await desktop.ReportWaitAsync(cancellationToken);
         await window.WaitAsync(() => window.Inspector.IsWaiting, cancellationToken);
-        timeProvider.Advance(InspectorViewModel.ReplacementDelay);
+        timeProvider.Advance(ContentDelays.Replacement);
         ConnectedDesktop.Settle();
         var countText = window.Inspector.CurrentStep!.CountText;
 

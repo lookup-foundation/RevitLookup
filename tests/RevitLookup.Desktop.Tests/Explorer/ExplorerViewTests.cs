@@ -24,7 +24,6 @@ using RevitLookup.Backend.Threading;
 using RevitLookup.Contracts.Selection;
 using RevitLookup.Contracts.Tree;
 using RevitLookup.Desktop.Explorer;
-using RevitLookup.Desktop.Inspector;
 using RevitLookup.Desktop.Sections;
 using RevitLookup.Desktop.Sessions;
 using RevitLookup.Desktop.Tests.Inspector;
@@ -587,7 +586,7 @@ internal sealed class ExplorerViewTests
         // Act
         window.Explorer.Grouping = TreeGrouping.Class;
         ConnectedDesktop.Settle();
-        timeProvider.Advance(InspectorViewModel.ReplacementDelay - TimeSpan.FromMilliseconds(1));
+        timeProvider.Advance(ContentDelays.Replacement - TimeSpan.FromMilliseconds(1));
         ConnectedDesktop.Settle();
         var isLoadedBeforeDelay = window.Explorer.Tree.HasFirstLevel;
         timeProvider.Advance(TimeSpan.FromMilliseconds(1));

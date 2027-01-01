@@ -18,10 +18,10 @@ using Avalonia.Input;
 using Avalonia.VisualTree;
 using Microsoft.Extensions.Time.Testing;
 using RevitLookup.Contracts.Inspection;
-using RevitLookup.Desktop.Inspector;
 using RevitLookup.Desktop.Inspector.Members;
 using RevitLookup.Desktop.Inspector.Rows;
 using RevitLookup.Desktop.Objects;
+using RevitLookup.Desktop.Sessions;
 using RevitLookup.Desktop.Windows;
 using RevitLookup.Playground.Revit.Model.Elements;
 
@@ -166,7 +166,7 @@ internal static class InspectorExtensions
         /// </summary>
         /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
         /// <returns>A task that represents the asynchronous operation.</returns>
-        /// <remarks>The last update can follow the last value after <see cref="InspectorViewModel.ReplacementDelay" />.</remarks>
+        /// <remarks>The last update can follow the last value after <see cref="ContentDelays.Replacement" />.</remarks>
         public async Task WaitForSummaryAsync(CancellationToken cancellationToken)
         {
             await window.WaitForMembersAsync(cancellationToken);
@@ -227,7 +227,7 @@ internal static class InspectorExtensions
         /// <remarks>The window measures the time of a response with the same clock, therefore one step of the clock is one response of the emulated Revit.</remarks>
         public async Task WaitForNextObjectAsync(LookupWindow window, FakeTimeProvider timeProvider, CancellationToken cancellationToken)
         {
-            var step = new[] { desktop.Addin.Revit.Settings.Delay, DirectRequests.Current?.Duration ?? TimeSpan.Zero, InspectorViewModel.ReplacementDelay / 30 }.Max();
+            var step = new[] { desktop.Addin.Revit.Settings.Delay, DirectRequests.Current?.Duration ?? TimeSpan.Zero, ContentDelays.Replacement / 30 }.Max();
             await window.WaitAsync(() =>
             {
                 timeProvider.Advance(step);

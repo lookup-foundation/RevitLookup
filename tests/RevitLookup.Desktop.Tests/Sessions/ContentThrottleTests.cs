@@ -13,7 +13,6 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using Microsoft.Extensions.Time.Testing;
-using RevitLookup.Desktop.Inspector;
 using RevitLookup.Desktop.Sessions;
 using TUnit.Core.Executors;
 
@@ -42,7 +41,7 @@ internal sealed class ContentThrottleTests
         var countBeforeResponse = _updateCount;
         _throttle.Report(isComplete: true);
         var countAfterResponse = _updateCount;
-        Advance(InspectorViewModel.ReplacementDelay);
+        Advance(ContentDelays.Replacement);
 
         // Assert
         using (Assert.Multiple())
@@ -81,7 +80,7 @@ internal sealed class ContentThrottleTests
     {
         // Arrange
         _throttle.Start();
-        Advance(InspectorViewModel.ReplacementDelay);
+        Advance(ContentDelays.Replacement);
 
         // Act
         _throttle.SkipInterval();
@@ -102,7 +101,7 @@ internal sealed class ContentThrottleTests
     {
         // Act
         _throttle.Start();
-        Advance(InspectorViewModel.ReplacementDelay - Millisecond);
+        Advance(ContentDelays.Replacement - Millisecond);
         _throttle.Start();
         Advance(Millisecond);
 
@@ -116,7 +115,7 @@ internal sealed class ContentThrottleTests
         // Act
         _throttle.Start();
         _throttle.Stop();
-        Advance(InspectorViewModel.ReplacementDelay);
+        Advance(ContentDelays.Replacement);
 
         // Assert
         await Assert.That(_updateCount).IsEqualTo(0);

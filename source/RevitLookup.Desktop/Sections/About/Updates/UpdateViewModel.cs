@@ -17,7 +17,6 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Humanizer;
 using RevitLookup.Contracts.Updates;
-using RevitLookup.Desktop.Inspector;
 using RevitLookup.Desktop.Sessions;
 
 namespace RevitLookup.Desktop.Sections.About.Updates;
@@ -26,7 +25,7 @@ namespace RevitLookup.Desktop.Sections.About.Updates;
 ///     Represents the state of the update with its next step.
 /// </summary>
 /// <remarks>
-///     A search and a download become visible after <see cref="InspectorViewModel.ReplacementDelay" />, and a visible one ends not earlier than after the same time.
+///     A search and a download become visible after <see cref="ContentDelays.Replacement" />, and a visible one ends not earlier than after the same time.
 ///     The previous state is visible until then.
 /// </remarks>
 internal sealed partial class UpdateViewModel : ObservableObject, IDisposable
@@ -271,9 +270,9 @@ internal sealed partial class UpdateViewModel : ObservableObject, IDisposable
     {
         if (stage is UpdateStage.Checking or UpdateStage.Downloading)
         {
-            return InspectorViewModel.ReplacementDelay - _timeProvider.GetElapsedTime(_nextStageStart);
+            return ContentDelays.Replacement - _timeProvider.GetElapsedTime(_nextStageStart);
         }
 
-        return State.Stage is UpdateStage.Checking or UpdateStage.Downloading ? InspectorViewModel.ReplacementDelay - _timeProvider.GetElapsedTime(_visibleStageStart) : TimeSpan.Zero;
+        return State.Stage is UpdateStage.Checking or UpdateStage.Downloading ? ContentDelays.Replacement - _timeProvider.GetElapsedTime(_visibleStageStart) : TimeSpan.Zero;
     }
 }

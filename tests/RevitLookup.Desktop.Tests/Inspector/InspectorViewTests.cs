@@ -26,6 +26,7 @@ using RevitLookup.Desktop.Inspector.Items;
 using RevitLookup.Desktop.Inspector.Members;
 using RevitLookup.Desktop.Inspector.Rows;
 using RevitLookup.Desktop.Objects;
+using RevitLookup.Desktop.Sessions;
 using RevitLookup.Desktop.Tests.Explorer;
 using RevitLookup.Desktop.Tests.Inspector.Comparison;
 using RevitLookup.Desktop.Windows;
@@ -129,7 +130,7 @@ internal sealed class InspectorViewTests
         // Act
         await desktop.Addin.OpenWindowAsync(GetWalls(desktop)[1].Object);
         await window.WaitAsync(() => window.IsReplacing, cancellationToken);
-        timeProvider.Advance(InspectorViewModel.ReplacementDelay);
+        timeProvider.Advance(ContentDelays.Replacement);
         await window.WaitAsync(() => !window.IsReplacing && window.Members[0] != previousMembers[0] && window.VisibleRows.Take(window.Inspector.VisibleRowCount).OfType<MemberRow>().All(member => !member.IsUnread), cancellationToken);
 
         // Assert
