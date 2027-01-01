@@ -22,7 +22,7 @@ namespace RevitLookup.Desktop.Sections.RevitIni.Entries;
 /// </summary>
 /// <param name="state">The entry.</param>
 /// <remarks>A change of the entry replaces only its state. The table preserves the selection and the scroll position.</remarks>
-internal sealed partial class EntryRow(SettingState state) : ObservableObject
+internal sealed partial class EntryRow(EntryState state) : ObservableObject
 {
     /// <summary>
     ///     Gets the comparer that puts the enabled entries first.
@@ -53,7 +53,7 @@ internal sealed partial class EntryRow(SettingState state) : ObservableObject
     ///     Gets or sets the entry.
     /// </summary>
     [ObservableProperty]
-    public partial SettingState State { get; set; } = state;
+    public partial EntryState State { get; set; } = state;
 
     /// <summary>
     ///     Checks whether the section, the name, or the value contains a text.

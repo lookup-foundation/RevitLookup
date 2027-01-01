@@ -220,7 +220,7 @@ internal sealed partial class RevitIniView : UserControl
         ViewModel.Delete(SelectedRows);
     }
 
-    private Task CopyAsync(Func<SettingState, string> select)
+    private Task CopyAsync(Func<EntryState, string> select)
     {
         return _window!.Clipboard!.SetTextAsync(string.Join(Environment.NewLine, SelectedRows.Select(row => select(row.State))));
     }

@@ -21,7 +21,7 @@ namespace RevitLookup.Desktop.Sections.RevitIni.Entries;
 /// </summary>
 /// <param name="name">The text of the choice.</param>
 /// <param name="section">The name of the section, or <see langword="null" /> for all of them.</param>
-internal sealed partial class SectionFilter(string name, string? section) : ObservableObject
+internal sealed partial class IniSectionFilter(string name, string? section) : ObservableObject
 {
     /// <summary>
     ///     Gets the text of the choice.

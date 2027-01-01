@@ -73,13 +73,13 @@ internal sealed partial class RevitIniViewModel : SectionViewModel, IDisposable
     ///     Gets the sections with the number of their entries.
     /// </summary>
     /// <remarks>The first one shows all sections.</remarks>
-    public ObservableCollection<SectionFilter> SectionFilters { get; } = [new("All sections", section: null)];
+    public ObservableCollection<IniSectionFilter> SectionFilters { get; } = [new("All sections", section: null)];
 
     /// <summary>
     ///     Gets or sets the visible section.
     /// </summary>
     [ObservableProperty]
-    public partial SectionFilter? SelectedFilter { get; set; }
+    public partial IniSectionFilter? SelectedFilter { get; set; }
 
     /// <summary>
     ///     Gets or sets the index of the <see cref="ShownEntries" /> value.
@@ -291,7 +291,7 @@ internal sealed partial class RevitIniViewModel : SectionViewModel, IDisposable
         ApplyFilters([]);
     }
 
-    partial void OnSelectedFilterChanged(SectionFilter? value)
+    partial void OnSelectedFilterChanged(IniSectionFilter? value)
     {
         ApplyFilters([]);
     }
@@ -358,7 +358,7 @@ internal sealed partial class RevitIniViewModel : SectionViewModel, IDisposable
         {
             if (index == SectionFilters.Count || !section.Equals(SectionFilters[index].Section, StringComparison.OrdinalIgnoreCase))
             {
-                SectionFilters.Insert(index, new SectionFilter(section is "" ? "Before the first section" : section, section));
+                SectionFilters.Insert(index, new IniSectionFilter(section is "" ? "Before the first section" : section, section));
             }
 
             SectionFilters[index].Count = count;

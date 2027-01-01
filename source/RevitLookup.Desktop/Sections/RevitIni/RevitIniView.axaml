@@ -116,7 +116,7 @@
                     ItemsSource="{Binding SectionFilters}"
                     SelectedItem="{Binding SelectedFilter}">
                     <ComboBox.ItemTemplate>
-                        <DataTemplate x:DataType="entries:SectionFilter">
+                        <DataTemplate x:DataType="entries:IniSectionFilter">
                             <StackPanel Orientation="Horizontal" Spacing="8">
                                 <TextBlock Text="{Binding Name}" />
                                 <TextBlock Classes="secondary" Text="{Binding Count}" />
@@ -252,9 +252,9 @@
                                             HorizontalAlignment="Right"
                                             Background="{DynamicResource SystemFillColorCautionBackgroundBrush}"
                                             Foreground="{DynamicResource TextFillColorPrimaryBrush}"
-                                            IsVisible="{Binding State.Note, Converter={x:Static ObjectConverters.IsNotNull}}"
-                                            ToolTip.Tip="{Binding State.Note?.Detail}">
-                                            <TextBlock Text="{Binding State.Note?.Text}" TextTrimming="CharacterEllipsis" />
+                                            IsVisible="{Binding State.Change, Converter={x:Static ObjectConverters.IsNotNull}}"
+                                            ToolTip.Tip="{Binding State.Change?.Detail}">
+                                            <TextBlock Text="{Binding State.Change?.Text}" TextTrimming="CharacterEllipsis" />
                                         </ui:Badge>
                                     </UniformGrid>
                                 </DataTemplate>

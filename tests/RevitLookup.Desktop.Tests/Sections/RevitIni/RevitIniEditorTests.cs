@@ -75,10 +75,10 @@ internal sealed class RevitIniEditorTests : IDisposable
         // Assert
         await Assert.That(entries.Values).IsEquivalentTo(
         [
-            new SettingState(AntiAliasing, "1") { DefaultValue = "0", IsEnabled = true, IsInFile = true },
-            new SettingState(Shadows, "0") { DefaultValue = "1", IsInFile = true },
-            new SettingState(TextSize, "8") { DefaultValue = "8" },
-            new SettingState(PressAndDrag, "0") { IsEnabled = true, IsInFile = true }
+            new EntryState(AntiAliasing, "1") { DefaultValue = "0", IsEnabled = true, IsInFile = true },
+            new EntryState(Shadows, "0") { DefaultValue = "1", IsInFile = true },
+            new EntryState(TextSize, "8") { DefaultValue = "8" },
+            new EntryState(PressAndDrag, "0") { IsEnabled = true, IsInFile = true }
         ]);
     }
 
@@ -106,7 +106,7 @@ internal sealed class RevitIniEditorTests : IDisposable
         var content = await File.ReadAllBytesAsync(_configuration.Path, cancellationToken);
         byte[] expectedContent = [0xFF, 0xFE, ..Encoding.Unicode.GetBytes(Text.Replace("AntiAliasing=1", "AntiAliasing=2", StringComparison.Ordinal))];
         await Assert.That(content).IsEquivalentTo(expectedContent, CollectionOrdering.Matching);
-        await Assert.That(_editor.GetEntries()[AntiAliasing].Note?.Text).IsEqualTo("Previous: 1");
+        await Assert.That(_editor.GetEntries()[AntiAliasing].Change?.Text).IsEqualTo("Previous: 1");
         await Assert.That(_editor.ChangeCount).IsEqualTo(1);
     }
 
@@ -188,7 +188,7 @@ internal sealed class RevitIniEditorTests : IDisposable
         using (Assert.Multiple())
         {
             await Assert.That(_editor.GetEntries()[AntiAliasing].Value).IsEqualTo("5");
-            await Assert.That(_editor.GetEntries()[AntiAliasing].Note).IsNull();
+            await Assert.That(_editor.GetEntries()[AntiAliasing].Change).IsNull();
             await Assert.That(_editor.ChangeCount).IsEqualTo(0);
             await Assert.That(changeEventCount).IsEqualTo(1);
         }
@@ -265,12 +265,12 @@ internal sealed class RevitIniEditorTests : IDisposable
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(entries[smoothing].Note).IsEqualTo(new SettingNote("Previous: Graphics, AntiAliasing", "Previous name: Graphics, AntiAliasing"));
-            await Assert.That(entries[AntiAliasing].Note).IsNull();
-            await Assert.That(entries[Shadows].Note).IsEqualTo(new SettingNote("Previous: disabled", "Previous state: disabled"));
-            await Assert.That(entries[PressAndDrag].Note?.Text).IsEqualTo("Previous: enabled");
-            await Assert.That(entries[TextSize].Note).IsEqualTo(new SettingNote("Previous: 8", "Previous value: 8"));
-            await Assert.That(entries[background].Note).IsEqualTo(SettingNote.Added);
+            await Assert.That(entries[smoothing].Change).IsEqualTo(new EntryChange("Previous: Graphics, AntiAliasing", "Previous name: Graphics, AntiAliasing"));
+            await Assert.That(entries[AntiAliasing].Change).IsNull();
+            await Assert.That(entries[Shadows].Change).IsEqualTo(new EntryChange("Previous: disabled", "Previous state: disabled"));
+            await Assert.That(entries[PressAndDrag].Change?.Text).IsEqualTo("Previous: enabled");
+            await Assert.That(entries[TextSize].Change).IsEqualTo(new EntryChange("Previous: 8", "Previous value: 8"));
+            await Assert.That(entries[background].Change).IsEqualTo(EntryChange.Added);
         }
     }
 
@@ -285,12 +285,12 @@ internal sealed class RevitIniEditorTests : IDisposable
         _editor.Replace(AntiAliasing, new IniEntry(smoothing, "1", IsEnabled: true));
         _editor.Replace(smoothing, new IniEntry(antialias, "1", IsEnabled: true));
         var changeCount = _editor.ChangeCount;
-        var note = _editor.GetEntries()[antialias].Note;
+        var change = _editor.GetEntries()[antialias].Change;
         _editor.Replace(antialias, new IniEntry(AntiAliasing, "1", IsEnabled: true));
 
         // Assert
         await Assert.That(changeCount).IsEqualTo(1);
-        await Assert.That(note?.Text).IsEqualTo("Previous: Graphics, AntiAliasing");
+        await Assert.That(change?.Text).IsEqualTo("Previous: Graphics, AntiAliasing");
         await Assert.That(_editor.ChangeCount).IsEqualTo(0);
     }
 }

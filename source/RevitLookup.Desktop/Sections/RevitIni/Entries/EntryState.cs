@@ -21,7 +21,7 @@ namespace RevitLookup.Desktop.Sections.RevitIni.Entries;
 /// </summary>
 /// <param name="Key">The section and the name.</param>
 /// <param name="Value">The value of the entry. An entry that is missing from the file has the default value.</param>
-internal sealed record SettingState(EntryKey Key, string Value)
+internal sealed record EntryState(EntryKey Key, string Value)
 {
     /// <summary>
     ///     Gets or initializes the value in a new installation, or <see langword="null" /> if it is unknown.
@@ -41,7 +41,7 @@ internal sealed record SettingState(EntryKey Key, string Value)
     /// <summary>
     ///     Gets or initializes the change of the entry in this session, or <see langword="null" /> if the entry is the same.
     /// </summary>
-    public SettingNote? Note { get; init; }
+    public EntryChange? Change { get; init; }
 
     /// <summary>
     ///     Gets a value indicating whether Revit uses another value than a new installation.

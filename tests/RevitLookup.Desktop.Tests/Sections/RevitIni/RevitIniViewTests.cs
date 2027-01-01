@@ -48,7 +48,7 @@ internal sealed class RevitIniViewTests
         window.Press(PhysicalKey.Enter);
 
         // Assert
-        await Assert.That(FindRow(window, "BackgroundColor").State).Member(static state => state.Value, static value => value.IsEqualTo("1")).And.Member(static state => state.Note!.Text, static note => note.IsEqualTo("Previous: 0"));
+        await Assert.That(FindRow(window, "BackgroundColor").State).Member(static state => state.Value, static value => value.IsEqualTo("1")).And.Member(static state => state.Change!.Text, static change => change.IsEqualTo("Previous: 0"));
         await Assert.That(await ReadLinesAsync(window, cancellationToken)).Contains("BackgroundColor=1");
         await Assert.That(window.FindVisible<InfoBar>().Single().Message).IsEqualTo("Restart Revit to apply 1 change. A copy of the original file is in the same folder.");
     }
@@ -102,7 +102,7 @@ internal sealed class RevitIniViewTests
         Click(window, FindCheckBox(window, "BackgroundColor"));
 
         // Assert
-        await Assert.That(FindRow(window, "BackgroundColor").State).Member(static state => state.IsEnabled, static isEnabled => isEnabled.IsFalse()).And.Member(static state => state.Note!.Text, static note => note.IsEqualTo("Previous: enabled"));
+        await Assert.That(FindRow(window, "BackgroundColor").State).Member(static state => state.IsEnabled, static isEnabled => isEnabled.IsFalse()).And.Member(static state => state.Change!.Text, static change => change.IsEqualTo("Previous: enabled"));
         await Assert.That(await ReadLinesAsync(window, cancellationToken)).Contains(";BackgroundColor=0");
     }
 
@@ -271,7 +271,7 @@ internal sealed class RevitIniViewTests
 
         // Assert
         await Assert.That(viewModel.SelectedRow!.State).IsEqualTo(FindRow(window, "SampleOption").State);
-        await Assert.That(viewModel.SelectedRow.State.Note).IsEqualTo(SettingNote.Added);
+        await Assert.That(viewModel.SelectedRow.State.Change).IsEqualTo(EntryChange.Added);
         await Assert.That(window.FindVisible<DataGridRow>().Select(static row => row.DataContext)).Contains(viewModel.SelectedRow);
         await Assert.That(FindNewEntryButton(window).Flyout!.IsOpen).IsFalse();
         await Assert.That(await ReadLinesAsync(window, cancellationToken)).Contains("SampleOption=1");
@@ -318,7 +318,7 @@ internal sealed class RevitIniViewTests
 
         // Assert
         await Assert.That(texts).Contains("Edit Entry").And.Contains("Save");
-        await Assert.That(viewModel.SelectedRow.State).Member(static state => state.Key.Name, static name => name.IsEqualTo("DXFExportPath")).And.Member(static state => state.Note!.Text, static note => note.IsEqualTo("Previous: Directories, DWGExportPath"));
+        await Assert.That(viewModel.SelectedRow.State).Member(static state => state.Key.Name, static name => name.IsEqualTo("DXFExportPath")).And.Member(static state => state.Change!.Text, static change => change.IsEqualTo("Previous: Directories, DWGExportPath"));
         await Assert.That(await ReadLinesAsync(window, cancellationToken)).Contains(@"DXFExportPath=D:\Projects\Export").And.DoesNotContain(@"DWGExportPath=D:\Projects\Export");
     }
 
@@ -386,7 +386,7 @@ internal sealed class RevitIniViewTests
         Click(window, window.FindVisible<Button>().Single(static button => button.Content is "Undo"));
 
         // Assert
-        await Assert.That(state).Member(static state => state.Value, static value => value.IsEqualTo("5")).And.Member(static state => state.Note, static note => note.IsNull());
+        await Assert.That(state).Member(static state => state.Value, static value => value.IsEqualTo("5")).And.Member(static state => state.Change, static change => change.IsNull());
         await Assert.That(await ReadLinesAsync(window, cancellationToken)).Contains("BackgroundColor=5").And.DoesNotContain("SelectionColor=1");
     }
 

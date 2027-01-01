@@ -23,7 +23,7 @@ namespace RevitLookup.Desktop.Sections.RevitIni.Entries;
 /// <param name="editor">The file.</param>
 /// <param name="editedEntry">The entry that the form changes, or <see langword="null" /> for a new one.</param>
 /// <param name="sectionNames">The sections that the form suggests.</param>
-internal sealed partial class EntryForm(RevitIniEditor editor, SettingState? editedEntry, IReadOnlyList<string> sectionNames) : ObservableObject
+internal sealed partial class EntryForm(RevitIniEditor editor, EntryState? editedEntry, IReadOnlyList<string> sectionNames) : ObservableObject
 {
     /// <summary>
     ///     Gets the title of the form.

@@ -89,7 +89,7 @@ internal sealed partial class RevitIniEditor(ISession session, TimeProvider time
     ///     Returns the entries of the file and the entries that have only a default value.
     /// </summary>
     /// <returns>The entries by their section and name.</returns>
-    public IReadOnlyDictionary<EntryKey, SettingState> GetEntries()
+    public IReadOnlyDictionary<EntryKey, EntryState> GetEntries()
     {
         return _document.Entries.Keys
             .Union(_defaultValues.Keys)
@@ -237,21 +237,21 @@ internal sealed partial class RevitIniEditor(ISession session, TimeProvider time
         }
     }
 
-    private SettingState GetEntry(EntryKey key)
+    private EntryState GetEntry(EntryKey key)
     {
         var entry = _document.Entries.GetValueOrDefault(key);
         var defaultValue = _defaultValues.GetValueOrDefault(key);
 
-        return new SettingState(entry?.Key ?? key, entry?.Value ?? defaultValue ?? string.Empty)
+        return new EntryState(entry?.Key ?? key, entry?.Value ?? defaultValue ?? string.Empty)
         {
             DefaultValue = defaultValue,
             IsEnabled = entry is { IsEnabled: true },
             IsInFile = entry is not null,
-            Note = GetNote(key, entry, defaultValue)
+            Change = GetChange(key, entry, defaultValue)
         };
     }
 
-    private SettingNote? GetNote(EntryKey key, IniEntry? entry, string? defaultValue)
+    private EntryChange? GetChange(EntryKey key, IniEntry? entry, string? defaultValue)
     {
         if (!IsChanged(key) || _originalKeys.ContainsValue(key))
         {
@@ -260,18 +260,18 @@ internal sealed partial class RevitIniEditor(ISession session, TimeProvider time
 
         if (_originalKeys.TryGetValue(key, out var originalKey))
         {
-            return SettingNote.CreateName(originalKey);
+            return EntryChange.CreateName(originalKey);
         }
 
         var original = _originalEntries[key];
         if (original is null && defaultValue is null)
         {
-            return SettingNote.Added;
+            return EntryChange.Added;
         }
 
         var originalValue = original?.Value ?? defaultValue ?? string.Empty;
 
-        return originalValue != (entry?.Value ?? defaultValue) ? SettingNote.CreateValue(originalValue) : SettingNote.CreateState(original is { IsEnabled: true });
+        return originalValue != (entry?.Value ?? defaultValue) ? EntryChange.CreateValue(originalValue) : EntryChange.CreateState(original is { IsEnabled: true });
     }
 
     private bool IsChanged(EntryKey key)
