@@ -70,10 +70,6 @@
         <Style Selector="ui|SettingsCard:wrapped ui|SegmentedItem">
             <Setter Property="Padding" Value="8,0" />
         </Style>
-
-        <Style Selector="ui|SettingsCard Button.icon">
-            <Setter Property="Margin" Value="0,0,-8,0" />
-        </Style>
     </UserControl.Styles>
 
     <sections:SectionLayout Header="{x:Static sections:SectionNames.Settings}">

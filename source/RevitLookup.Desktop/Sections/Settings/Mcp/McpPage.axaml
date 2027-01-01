@@ -55,7 +55,10 @@
             ItemsSource="{Binding Clients}">
             <ui:SettingsGroup.ItemTemplate>
                 <DataTemplate x:DataType="mcp:AiClientViewModel">
-                    <ui:SettingsCard Classes="inline" Header="{Binding Name}">
+                    <ui:SettingsCard
+                        Classes="inline"
+                        Padding="16,8,8,8"
+                        Header="{Binding Name}">
                         <ui:SettingsCard.HeaderIcon>
                             <ui:SymbolIcon
                                 Classes="state"
