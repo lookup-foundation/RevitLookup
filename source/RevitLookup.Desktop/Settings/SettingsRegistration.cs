@@ -16,13 +16,15 @@ using System.Text.Json.Serialization.Metadata;
 using Microsoft.Extensions.DependencyInjection;
 using RevitLookup.Desktop.CommandLine;
 using RevitLookup.Desktop.Sections;
+using RevitLookup.Desktop.Sections.Settings;
+using RevitLookup.Desktop.Sections.Settings.CommandLine;
+using RevitLookup.Desktop.Sections.Settings.General;
+using RevitLookup.Desktop.Sections.Settings.Geometry;
+using RevitLookup.Desktop.Sections.Settings.Mcp;
+using RevitLookup.Desktop.Sections.Settings.Mcp.Clients;
+using RevitLookup.Desktop.Sections.Settings.Shortcuts;
 using RevitLookup.Desktop.Sessions;
-using RevitLookup.Desktop.Settings.CommandLine;
 using RevitLookup.Desktop.Settings.General;
-using RevitLookup.Desktop.Settings.Geometry;
-using RevitLookup.Desktop.Settings.Mcp;
-using RevitLookup.Desktop.Settings.Mcp.Clients;
-using RevitLookup.Desktop.Settings.Shortcuts;
 
 namespace RevitLookup.Desktop.Settings;
 

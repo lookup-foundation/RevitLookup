@@ -25,7 +25,7 @@ using RevitLookup.Desktop.Settings.General;
 using RevitLookup.Desktop.Tests.Explorer;
 using RevitLookup.Desktop.Tests.Inspector;
 using RevitLookup.Desktop.Tests.Inspector.Details;
-using RevitLookup.Desktop.Tests.Reference;
+using RevitLookup.Desktop.Tests.Sections.Reference;
 using RevitLookup.Testing.Timing;
 using TUnit.Assertions.Enums;
 using TUnit.Core.Executors;

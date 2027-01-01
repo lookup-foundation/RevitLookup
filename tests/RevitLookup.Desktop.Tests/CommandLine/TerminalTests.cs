@@ -16,7 +16,7 @@ using System.ComponentModel;
 using System.Diagnostics;
 using Microsoft.Extensions.Logging.Abstractions;
 using RevitLookup.Desktop.CommandLine;
-using RevitLookup.Desktop.Settings.CommandLine;
+using RevitLookup.Desktop.Sections.Settings.CommandLine;
 using TUnit.Assertions.Enums;
 
 namespace RevitLookup.Desktop.Tests.CommandLine;

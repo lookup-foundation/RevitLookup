@@ -20,12 +20,12 @@ using RevitLookup.Desktop.BottomPanel.Events;
 using RevitLookup.Desktop.BottomPanel.Profiler;
 using RevitLookup.Desktop.Inspector;
 using RevitLookup.Desktop.Sections;
+using RevitLookup.Desktop.Sections.Workspace;
 using RevitLookup.Desktop.Tests.BottomPanel.Events;
 using RevitLookup.Desktop.Tests.Inspector;
 using RevitLookup.Desktop.Tests.Inspector.Comparison;
-using RevitLookup.Desktop.Tests.Reference;
+using RevitLookup.Desktop.Tests.Sections.Reference;
 using RevitLookup.Desktop.Windows;
-using RevitLookup.Desktop.Workspace;
 using TUnit.Assertions.Enums;
 using TUnit.Core.Executors;
 

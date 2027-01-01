@@ -18,10 +18,10 @@ using RevitLookup.Contracts.Sessions;
 using RevitLookup.Desktop.Inspector;
 using RevitLookup.Desktop.Objects;
 using RevitLookup.Desktop.Sections;
+using RevitLookup.Desktop.Sections.Workspace;
 using RevitLookup.Desktop.Tests.Explorer;
 using RevitLookup.Desktop.Tests.Inspector;
 using RevitLookup.Desktop.Windows;
-using RevitLookup.Desktop.Workspace;
 using TUnit.Core.Executors;
 
 namespace RevitLookup.Desktop.Tests.Windows;

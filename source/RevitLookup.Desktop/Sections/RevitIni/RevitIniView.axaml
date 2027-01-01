@@ -1,0 +1,342 @@
+<UserControl
+    x:Class="RevitLookup.Desktop.Sections.RevitIni.RevitIniView"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:revitIni="using:RevitLookup.Desktop.Sections.RevitIni"
+    xmlns:entries="using:RevitLookup.Desktop.Sections.RevitIni.Entries"
+    xmlns:sections="using:RevitLookup.Desktop.Sections"
+    xmlns:ui="https://github.com/lookup-foundation"
+    x:DataType="revitIni:RevitIniViewModel">
+
+    <UserControl.Styles>
+        <Style Selector="TextBlock.secondary">
+            <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+        </Style>
+        <Style Selector="StackPanel.actions">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
+        <Style Selector="DataGridRow:pointerover StackPanel.actions, DataGridRow:selected StackPanel.actions">
+            <Setter Property="IsVisible" Value="True" />
+        </Style>
+    </UserControl.Styles>
+
+    <sections:SectionLayout Header="{x:Static sections:SectionNames.RevitIni}" SearchBox="{Binding #SearchBox}">
+        <sections:SectionLayout.Tools>
+            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+                <TextBlock
+                    Classes="secondary"
+                    Margin="12,0,0,0"
+                    VerticalAlignment="Center"
+                    Text="{Binding FilePath}"
+                    TextTrimming="PathSegmentEllipsis"
+                    ui:TrimmedText.HasToolTip="True" />
+                <Button
+                    x:Name="NewEntryButton"
+                    Grid.Column="1"
+                    IsEnabled="{Binding HasFilePath}"
+                    Click="OnNewEntryClick">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <ui:SymbolIcon Symbol="Add" />
+                        <TextBlock Text="New Entry" />
+                    </StackPanel>
+                    <Button.Flyout>
+                        <Flyout Placement="BottomEdgeAlignedRight">
+                            <StackPanel
+                                Width="320"
+                                x:DataType="entries:EntryForm"
+                                DataContext="{Binding $parent[revitIni:RevitIniView].((revitIni:RevitIniViewModel)DataContext)?.Form}"
+                                Spacing="12"
+                                KeyDown="OnFormKeyDown">
+                                <TextBlock Theme="{StaticResource BodyStrongTextBlockStyle}" Text="{Binding Title}" />
+                                <StackPanel Spacing="4">
+                                    <TextBlock Text="Section" />
+                                    <AutoCompleteBox
+                                        x:Name="FormSectionBox"
+                                        AutomationProperties.Name="Section"
+                                        ItemsSource="{Binding SectionNames}"
+                                        PlaceholderText="Graphics"
+                                        Text="{Binding Section, Mode=TwoWay}" />
+                                </StackPanel>
+                                <StackPanel Spacing="4">
+                                    <TextBlock Text="Name" />
+                                    <TextBox x:Name="FormNameBox" AutomationProperties.Name="Name" Text="{Binding Name}" />
+                                </StackPanel>
+                                <StackPanel Spacing="4">
+                                    <TextBlock Text="Value" />
+                                    <TextBox x:Name="FormValueBox" AutomationProperties.Name="Value" Text="{Binding Value}" />
+                                </StackPanel>
+                                <TextBlock
+                                    Classes="secondary"
+                                    IsVisible="{Binding Message, Converter={x:Static ObjectConverters.IsNotNull}}"
+                                    Text="{Binding Message}"
+                                    TextWrapping="Wrap" />
+                                <Button
+                                    Classes="accent"
+                                    HorizontalAlignment="Stretch"
+                                    HorizontalContentAlignment="Center"
+                                    Content="{Binding SaveText}"
+                                    IsEnabled="{Binding CanSave}"
+                                    Click="OnSaveClick" />
+                            </StackPanel>
+                        </Flyout>
+                    </Button.Flyout>
+                </Button>
+                <Button
+                    Classes="subtle icon"
+                    Grid.Column="2"
+                    AutomationProperties.Name="More"
+                    ToolTip.Tip="More">
+                    <ui:SymbolIcon Symbol="MoreHorizontal" />
+                    <Button.Flyout>
+                        <MenuFlyout Placement="BottomEdgeAlignedRight">
+                            <MenuItem Header="Open File" IsEnabled="{Binding HasFilePath}" Click="OnOpenFileClick" />
+                            <MenuItem Header="Copy Path" IsEnabled="{Binding HasFilePath}" Click="OnCopyPathClick" />
+                            <MenuItem Header="Description of the Entries" Click="OnHelpClick" />
+                        </MenuFlyout>
+                    </Button.Flyout>
+                </Button>
+            </Grid>
+        </sections:SectionLayout.Tools>
+
+        <Grid RowDefinitions="Auto,Auto,Auto,*">
+            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8" Margin="12">
+                <TextBox
+                    x:Name="SearchBox"
+                    Classes="clearButton"
+                    AutomationProperties.Name="Search entries"
+                    PlaceholderText="Name or value"
+                    Text="{Binding SearchText}">
+                    <TextBox.InnerLeftContent>
+                        <ui:SymbolIcon Symbol="Search" />
+                    </TextBox.InnerLeftContent>
+                </TextBox>
+                <ComboBox
+                    Grid.Column="1"
+                    AutomationProperties.Name="Section"
+                    ItemsSource="{Binding SectionFilters}"
+                    SelectedItem="{Binding SelectedFilter}">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate x:DataType="entries:SectionFilter">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <TextBlock Text="{Binding Name}" />
+                                <TextBlock Classes="secondary" Text="{Binding Count}" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+                <ui:Segmented Grid.Column="2" SelectedIndex="{Binding ShownIndex}">
+                    <ui:SegmentedItem Content="All" />
+                    <ui:SegmentedItem Content="Enabled" ToolTip.Tip="Only the entries that Revit reads from your file" />
+                    <ui:SegmentedItem Content="Modified" ToolTip.Tip="Only the values that differ from a new installation" />
+                </ui:Segmented>
+            </Grid>
+
+            <ui:InfoBar
+                Grid.Row="1"
+                Margin="12,0,12,8"
+                IsClosable="False"
+                IsOpen="{Binding ChangeError, Converter={x:Static ObjectConverters.IsNotNull}}"
+                IsVisible="{Binding ChangeError, Converter={x:Static ObjectConverters.IsNotNull}}"
+                Message="{Binding ChangeError}"
+                Severity="Error" />
+            <ui:InfoBar
+                Grid.Row="2"
+                Margin="12,0,12,8"
+                IsClosable="False"
+                IsOpen="{Binding HasChanges, Mode=OneWay}"
+                IsVisible="{Binding HasChanges}"
+                Message="{Binding ChangesText}">
+                <ui:InfoBar.ActionButton>
+                    <Button Command="{Binding UndoCommand}" Content="Undo" />
+                </ui:InfoBar.ActionButton>
+            </ui:InfoBar>
+
+            <Panel Grid.Row="3">
+                <DataGrid
+                    x:Name="Table"
+                    Classes="subtle"
+                    AutoGenerateColumns="False"
+                    CanUserAddRows="False"
+                    CanUserDeleteRows="False"
+                    CanUserResizeColumns="True"
+                    GridLinesVisibility="None"
+                    IsVisible="{Binding ReadError, Converter={x:Static ObjectConverters.IsNull}}"
+                    ItemsSource="{Binding Rows}"
+                    SelectedItem="{Binding SelectedRow}"
+                    CellEditEnding="OnValueEditEnding"
+                    PreparingCellForEdit="OnValueEditStarting">
+                    <DataGrid.ContextMenu>
+                        <ContextMenu>
+                            <MenuItem Header="Copy Name" Click="OnCopyNamesClick" />
+                            <MenuItem Header="Copy Value" Click="OnCopyValuesClick" />
+                            <MenuItem Header="Copy Line" Click="OnCopyLinesClick" />
+                            <Separator />
+                            <MenuItem Header="Edit…" Click="OnEditClick" />
+                            <MenuItem Header="Revert to Default" IsEnabled="{Binding SelectedRow?.State.CanRevertToDefault, TargetNullValue=False}" Click="OnRevertSelectedClick" />
+                            <MenuItem Header="Enable" IsEnabled="{Binding SelectedRow, Converter={x:Static ObjectConverters.IsNotNull}}" IsVisible="{Binding !SelectedRow?.State.IsEnabled, TargetNullValue=True}" Click="OnEnableSelectedClick" />
+                            <MenuItem Header="Disable" IsVisible="{Binding SelectedRow?.State.IsEnabled, TargetNullValue=False}" Click="OnDisableSelectedClick" />
+                            <MenuItem Header="Delete" IsEnabled="{Binding SelectedRow?.State.IsInFile, TargetNullValue=False}" Click="OnDeleteSelectedClick" />
+                        </ContextMenu>
+                    </DataGrid.ContextMenu>
+                    <DataGrid.Columns>
+                        <DataGridTemplateColumn
+                            Width="95"
+                            MinWidth="95"
+                            CanUserSort="True"
+                            CustomSortComparer="{x:Static entries:EntryRow.EnabledComparer}"
+                            Header="Enabled"
+                            IsReadOnly="True">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate x:DataType="entries:EntryRow">
+                                    <CheckBox
+                                        Theme="{StaticResource DataGridCellCheckBoxTheme}"
+                                        MinWidth="0"
+                                        Margin="12,-1"
+                                        HorizontalAlignment="Left"
+                                        AutomationProperties.Name="{Binding State.Key.Name}"
+                                        IsChecked="{Binding State.IsEnabled, Mode=OneWay}"
+                                        ToolTip.Tip="Revit reads only the entries with a mark"
+                                        Click="OnEnabledClick" />
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTemplateColumn
+                            Width="150"
+                            MinWidth="101"
+                            CanUserSort="True"
+                            CustomSortComparer="{x:Static entries:EntryRow.SectionComparer}"
+                            Header="Section"
+                            IsReadOnly="True">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate x:DataType="entries:EntryRow">
+                                    <TextBlock
+                                        Classes.secondary="{Binding !State.IsEnabled}"
+                                        Theme="{StaticResource DataGridCellTextBlockTheme}"
+                                        Text="{Binding State.Key.Section}"
+                                        ui:TrimmedText.HasToolTip="True" />
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTemplateColumn
+                            Width="183"
+                            MinWidth="168"
+                            CanUserSort="True"
+                            CustomSortComparer="{x:Static entries:EntryRow.NameComparer}"
+                            Header="Name"
+                            IsReadOnly="True">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate x:DataType="entries:EntryRow">
+                                    <TextBlock
+                                        Classes.secondary="{Binding !State.IsEnabled}"
+                                        Theme="{StaticResource DataGridCellTextBlockTheme}"
+                                        Text="{Binding State.Key.Name}"
+                                        ui:TrimmedText.HasToolTip="True" />
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTemplateColumn
+                            Width="*"
+                            MinWidth="80"
+                            CanUserSort="True"
+                            CustomSortComparer="{x:Static entries:EntryRow.ValueComparer}"
+                            Header="Value">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate x:DataType="entries:EntryRow">
+                                    <UniformGrid Rows="1">
+                                        <TextBlock
+                                            Classes.secondary="{Binding !State.IsEnabled}"
+                                            Theme="{StaticResource DataGridCellTextBlockTheme}"
+                                            Text="{Binding State.Value}"
+                                            ui:TrimmedText.HasToolTip="True" />
+                                        <ui:Badge
+                                            HorizontalAlignment="Right"
+                                            Background="{DynamicResource SystemFillColorCautionBackgroundBrush}"
+                                            Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                                            IsVisible="{Binding State.Note, Converter={x:Static ObjectConverters.IsNotNull}}"
+                                            ToolTip.Tip="{Binding State.Note?.Detail}">
+                                            <TextBlock Text="{Binding State.Note?.Text}" TextTrimming="CharacterEllipsis" />
+                                        </ui:Badge>
+                                    </UniformGrid>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                            <DataGridTemplateColumn.CellEditingTemplate>
+                                <DataTemplate x:DataType="entries:EntryRow">
+                                    <TextBox Theme="{StaticResource DataGridCellTextBoxTheme}" AutomationProperties.Name="{Binding State.Key.Name}" Text="{Binding State.Value, Mode=OneTime}" />
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellEditingTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTemplateColumn
+                            Width="115"
+                            MinWidth="90"
+                            CanUserSort="True"
+                            CustomSortComparer="{x:Static entries:EntryRow.DefaultValueComparer}"
+                            Header="Default"
+                            IsReadOnly="True">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate x:DataType="entries:EntryRow">
+                                    <TextBlock
+                                        Classes="secondary"
+                                        Theme="{StaticResource DataGridCellTextBlockTheme}"
+                                        Text="{Binding State.DefaultValue}"
+                                        ui:TrimmedText.HasToolTip="True" />
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTemplateColumn
+                            Width="76"
+                            MinWidth="76"
+                            CanUserResize="False"
+                            CanUserSort="False"
+                            IsReadOnly="True">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate x:DataType="entries:EntryRow">
+                                    <StackPanel
+                                        Classes="actions"
+                                        Margin="0,0,12,0"
+                                        HorizontalAlignment="Right"
+                                        Orientation="Horizontal">
+                                        <Button
+                                            Classes="subtle icon"
+                                            AutomationProperties.Name="Revert to Default"
+                                            IsVisible="{Binding State.CanRevertToDefault}"
+                                            ToolTip.Tip="Revert to Default"
+                                            Click="OnRevertClick">
+                                            <ui:SymbolIcon Symbol="ArrowReset" />
+                                        </Button>
+                                        <Button
+                                            Classes="subtle icon"
+                                            AutomationProperties.Name="Delete the entry"
+                                            IsVisible="{Binding State.IsInFile}"
+                                            ToolTip.Tip="Delete the entry"
+                                            Click="OnDeleteClick">
+                                            <ui:SymbolIcon Symbol="Delete" />
+                                        </Button>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                    </DataGrid.Columns>
+                </DataGrid>
+
+                <ui:EmptyState Header="No entries found" IsVisible="{Binding IsEmpty}">
+                    <ui:EmptyState.Icon>
+                        <ui:SymbolIcon Symbol="Search" />
+                    </ui:EmptyState.Icon>
+                    <Button Command="{Binding ClearFiltersCommand}" Content="Clear Search" />
+                </ui:EmptyState>
+
+                <ui:EmptyState
+                    Margin="24"
+                    Description="{Binding ReadError}"
+                    Header="Reading Revit.ini failed"
+                    IsVisible="{Binding ReadError, Converter={x:Static ObjectConverters.IsNotNull}}">
+                    <ui:EmptyState.Icon>
+                        <ui:SymbolIcon Symbol="ErrorCircle" />
+                    </ui:EmptyState.Icon>
+                    <Button Command="{Binding RefreshCommand}" Content="Try Again" />
+                </ui:EmptyState>
+            </Panel>
+        </Grid>
+    </sections:SectionLayout>
+
+</UserControl>

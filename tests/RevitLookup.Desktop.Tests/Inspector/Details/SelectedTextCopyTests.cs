@@ -18,10 +18,10 @@ using Avalonia.VisualTree;
 using LookupFoundation.UI.Avalonia.Controls;
 using LookupFoundation.UI.Avalonia.Icons;
 using RevitLookup.Desktop.Inspector.Details.NamedValues;
-using RevitLookup.Desktop.Modules;
-using RevitLookup.Desktop.Reference;
 using RevitLookup.Desktop.Sections;
-using RevitLookup.Desktop.Tests.Reference;
+using RevitLookup.Desktop.Sections.Modules;
+using RevitLookup.Desktop.Sections.Reference.Identifiers;
+using RevitLookup.Desktop.Tests.Sections.Reference;
 using TUnit.Core.Executors;
 
 namespace RevitLookup.Desktop.Tests.Inspector.Details;

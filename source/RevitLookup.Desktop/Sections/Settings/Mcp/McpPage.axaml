@@ -1,0 +1,153 @@
+<UserControl
+    x:Class="RevitLookup.Desktop.Sections.Settings.Mcp.McpPage"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:mcp="using:RevitLookup.Desktop.Sections.Settings.Mcp"
+    xmlns:ui="https://github.com/lookup-foundation"
+    x:DataType="mcp:McpPageViewModel">
+
+    <UserControl.Resources>
+        <MenuFlyout
+            x:Key="ClientMenu"
+            x:DataType="mcp:AiClientViewModel"
+            Placement="BottomEdgeAlignedRight">
+            <MenuItem Header="Copy Stdio Config" Click="OnCopyClientConfigurationClick" />
+            <MenuItem Header="Open Settings File" Click="OnOpenSettingsFileClick" />
+            <Separator />
+            <MenuItem Command="{Binding RemoveCommand}" Header="Remove Configuration" />
+        </MenuFlyout>
+    </UserControl.Resources>
+
+    <UserControl.Styles>
+        <Style Selector="ui|SymbolIcon.state">
+            <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+        </Style>
+        <Style Selector="ui|SymbolIcon.state.success">
+            <Setter Property="Foreground" Value="{DynamicResource SystemFillColorSuccessBrush}" />
+        </Style>
+        <Style Selector="ui|SymbolIcon.state.caution">
+            <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCautionBrush}" />
+        </Style>
+        <Style Selector="ui|SymbolIcon.state.critical">
+            <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCriticalBrush}" />
+        </Style>
+        <Style Selector="TextBlock.critical">
+            <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCriticalBrush}" />
+        </Style>
+    </UserControl.Styles>
+
+    <StackPanel Spacing="24">
+        <ui:SettingsGroup
+            Header="Clients Auto-Configuration"
+            Description="Set up the AI clients installed on this computer"
+            IsVisible="{Binding !HasClients}">
+            <ui:SettingsCard Header="No supported clients detected" Description="Install Claude Code, Codex, Cursor, or another supported client, or set up a client manually">
+                <ui:SettingsCard.HeaderIcon>
+                    <ui:SymbolIcon Symbol="PlugDisconnected" />
+                </ui:SettingsCard.HeaderIcon>
+            </ui:SettingsCard>
+        </ui:SettingsGroup>
+
+        <ui:SettingsGroup
+            Header="Clients Auto-Configuration"
+            Description="Set up the AI clients installed on this computer"
+            IsVisible="{Binding HasClients}"
+            ItemsSource="{Binding Clients}">
+            <ui:SettingsGroup.ItemTemplate>
+                <DataTemplate x:DataType="mcp:AiClientViewModel">
+                    <ui:SettingsCard Classes="inline" Header="{Binding Name}">
+                        <ui:SettingsCard.HeaderIcon>
+                            <ui:SymbolIcon
+                                Classes="state"
+                                Classes.success="{Binding IsConfigured}"
+                                Classes.caution="{Binding IsOutdated}"
+                                Classes.critical="{Binding HasFileError}"
+                                Symbol="{Binding StateIcon}" />
+                        </ui:SettingsCard.HeaderIcon>
+                        <ui:SettingsCard.Description>
+                            <TextBlock Classes.critical="{Binding HasFileError}" Text="{Binding StateText}" TextWrapping="Wrap" />
+                        </ui:SettingsCard.Description>
+                        <StackPanel Orientation="Horizontal" Spacing="4">
+                            <Button
+                                IsVisible="{Binding CanConfigure}"
+                                Command="{Binding ConfigureCommand}"
+                                Content="Auto-Configure"
+                                Click="OnAutoConfigureClick" />
+                            <Button
+                                IsVisible="{Binding HasFileError}"
+                                Content="Open Settings File"
+                                Click="OnOpenSettingsFileClick" />
+                            <Button
+                                Classes="subtle icon"
+                                AutomationProperties.Name="More Actions"
+                                Flyout="{StaticResource ClientMenu}"
+                                ToolTip.Tip="More Actions">
+                                <ui:SymbolIcon Symbol="MoreHorizontal" />
+                            </Button>
+                        </StackPanel>
+                    </ui:SettingsCard>
+                </DataTemplate>
+            </ui:SettingsGroup.ItemTemplate>
+        </ui:SettingsGroup>
+
+        <ui:SettingsGroup Header="Manual Client Configuration" Description="For clients that are not in the list">
+            <ui:SettingsExpander
+                Header="Stdio configuration"
+                Description="Paste it into the settings of the client"
+                IsExpanded="{Binding !HasClients, Mode=OneWay}">
+                <ui:SettingsExpander.HeaderIcon>
+                    <ui:SymbolIcon Symbol="Braces" />
+                </ui:SettingsExpander.HeaderIcon>
+                <Button AutomationProperties.Name="Copy Stdio Config" Click="OnCopyConfigurationClick">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <ui:SymbolIcon Symbol="{Binding Confirmation.Icon}" />
+                        <TextBlock VerticalAlignment="Center" Text="Copy Stdio Config" />
+                    </StackPanel>
+                </Button>
+                <ui:SettingsExpander.ItemsHeader>
+                    <SelectableTextBlock
+                        Classes="caption"
+                        Margin="16,12"
+                        AutomationProperties.Name="Configuration"
+                        Text="{Binding Configuration}"
+                        TextWrapping="Wrap" />
+                </ui:SettingsExpander.ItemsHeader>
+            </ui:SettingsExpander>
+        </ui:SettingsGroup>
+
+        <ui:SettingsGroup
+            Header="Exposed Tools"
+            Description="Choose what AI clients can do"
+            ItemsSource="{Binding Tools}">
+            <ui:SettingsGroup.ItemTemplate>
+                <DataTemplate x:DataType="mcp:McpToolViewModel">
+                    <ui:SettingsCard Classes="inline" Header="{Binding Name}">
+                        <ui:SettingsCard.HeaderIcon>
+                            <ui:SymbolIcon Symbol="{Binding Icon}" />
+                        </ui:SettingsCard.HeaderIcon>
+                        <ui:SettingsCard.Description>
+                            <StackPanel>
+                                <TextBlock Text="{Binding Description}" TextWrapping="Wrap" />
+                                <TextBlock
+                                    Classes="critical"
+                                    IsVisible="{Binding FailureText, Converter={x:Static ObjectConverters.IsNotNull}}"
+                                    Text="{Binding FailureText}"
+                                    TextWrapping="Wrap" />
+                            </StackPanel>
+                        </ui:SettingsCard.Description>
+                        <StackPanel Orientation="Horizontal" Spacing="16">
+                            <TextBlock
+                                Theme="{StaticResource CaptionTextBlockStyle}"
+                                VerticalAlignment="Center"
+                                Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                IsVisible="{Binding ChangesModel}"
+                                Text="Changes the model" />
+                            <ToggleSwitch AutomationProperties.Name="{Binding Name}" IsChecked="{Binding IsEnabled}" />
+                        </StackPanel>
+                    </ui:SettingsCard>
+                </DataTemplate>
+            </ui:SettingsGroup.ItemTemplate>
+        </ui:SettingsGroup>
+    </StackPanel>
+
+</UserControl>

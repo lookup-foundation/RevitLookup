@@ -1,0 +1,214 @@
+<UserControl
+    x:Class="RevitLookup.Desktop.Sections.Reference.ReferenceView"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:details="using:RevitLookup.Desktop.Inspector.Details"
+    xmlns:elements="using:RevitLookup.Desktop.Sections.Reference.Elements"
+    xmlns:trees="using:RevitLookup.Desktop.Trees"
+    xmlns:inspector="using:RevitLookup.Desktop.Inspector"
+    xmlns:reference="using:RevitLookup.Desktop.Sections.Reference"
+    xmlns:identifiers="using:RevitLookup.Desktop.Sections.Reference.Identifiers"
+    xmlns:sections="using:RevitLookup.Desktop.Sections"
+    xmlns:tree="using:RevitLookup.Desktop.Sections.Reference.Tree"
+    xmlns:ui="https://github.com/lookup-foundation"
+    xmlns:windows="using:RevitLookup.Desktop.Windows"
+    x:Name="View"
+    x:DataType="reference:ReferenceViewModel">
+
+    <sections:SectionLayout
+        x:Name="Layout"
+        Header="{x:Static sections:SectionNames.Reference}"
+        IsRightPaneVisible="{Binding Inspector.Details.IsVisible, Mode=OneWayToSource}"
+        IsRightPaneVisibleInWideWindow="{Binding Inspector.Details.IsVisibleInWideWindow}"
+        IsLeftPaneSearchOpen="{Binding Tree.IsSearchOpen}">
+        <sections:SectionLayout.LeftPaneSearchBox>
+            <trees:TreeSearchBox DataContext="{Binding Tree}" Tree="{Binding #Tree}" />
+        </sections:SectionLayout.LeftPaneSearchBox>
+        <sections:SectionLayout.LeftPane>
+            <tree:IdentifierTreeView
+                x:Name="Tree"
+                DataContext="{Binding Tree}"
+                HasStickyLines="{Binding $parent[windows:MainWindow].((windows:MainViewModel)DataContext)?.HasStickyLines}"
+                MaxStickyLineCount="{Binding $parent[windows:MainWindow].((windows:MainViewModel)DataContext)?.MaxStickyLineCount}"
+                OpenNewWindowCommand="{Binding $parent[windows:MainWindow].((windows:MainViewModel)DataContext)?.OpenNewWindowCommand}" />
+        </sections:SectionLayout.LeftPane>
+        <sections:SectionLayout.Tools>
+            <Panel>
+                <ui:SearchToolbar IsVisible="{Binding !IsInspecting}" SearchToolTip="Search (Ctrl+F)">
+                    <ui:SearchToolbar.SearchBox>
+                        <TextBox
+                            x:Name="SearchBox"
+                            Classes="clearButton"
+                            AutomationProperties.Name="Search"
+                            PlaceholderText="Search identifiers"
+                            Text="{Binding SearchText}">
+                            <TextBox.InnerLeftContent>
+                                <ui:SymbolIcon Margin="8,0,0,0" Symbol="Search" />
+                            </TextBox.InnerLeftContent>
+                        </TextBox>
+                    </ui:SearchToolbar.SearchBox>
+                    <TextBlock
+                        Margin="12,0,0,0"
+                        VerticalAlignment="Center"
+                        Text="{Binding CountText}" />
+                </ui:SearchToolbar>
+                <inspector:InspectorToolsView
+                    x:Name="MemberTools"
+                    DataContext="{Binding Inspector}"
+                    IsVisible="{Binding #View.((reference:ReferenceViewModel)DataContext)?.HasMembers}" />
+            </Panel>
+        </sections:SectionLayout.Tools>
+        <sections:SectionLayout.RightPane>
+            <Panel>
+                <identifiers:IdentifierView IsVisible="{Binding !HasMembers}" />
+                <details:DetailsView
+                    DataContext="{Binding Inspector.Details}"
+                    Action="{Binding #View.((reference:ReferenceViewModel)DataContext)?.ElementsOfObject}"
+                    IsVisible="{Binding #View.((reference:ReferenceViewModel)DataContext)?.HasMembers}">
+                    <details:DetailsView.ActionTemplate>
+                        <DataTemplate x:DataType="elements:ElementsViewModel">
+                            <elements:ElementsView />
+                        </DataTemplate>
+                    </details:DetailsView.ActionTemplate>
+                </details:DetailsView>
+            </Panel>
+        </sections:SectionLayout.RightPane>
+
+        <Grid RowDefinitions="Auto,*">
+            <Panel IsVisible="{Binding !HasMembers}">
+                <ui:InfoBar
+                    Margin="8,8,8,0"
+                    IsClosable="False"
+                    IsOpen="{Binding IsWaiting, Mode=OneWay}"
+                    IsVisible="{Binding IsWaiting}"
+                    Message="{Binding $parent[windows:MainWindow].((windows:MainViewModel)DataContext)?.WaitTime.Message}"
+                    Severity="Warning"
+                    Title="Waiting for Revit" />
+            </Panel>
+            <Grid
+                Grid.Row="1"
+                IsVisible="{Binding !IsInspecting}"
+                RowDefinitions="Auto,*">
+                <ui:InfoBar
+                    Margin="8,8,8,0"
+                    IsClosable="False"
+                    IsOpen="{Binding ErrorMessage, Mode=OneWay, Converter={x:Static ObjectConverters.IsNotNull}}"
+                    IsVisible="{Binding ErrorMessage, Converter={x:Static ObjectConverters.IsNotNull}}"
+                    Message="{Binding ErrorMessage}"
+                    Severity="Error"
+                    Title="Reading the identifiers failed">
+                    <ui:InfoBar.ActionButton>
+                        <Button Command="{Binding LoadCommand}" Content="Try Again" />
+                    </ui:InfoBar.ActionButton>
+                </ui:InfoBar>
+                <DataGrid
+                    x:Name="Table"
+                    Classes="subtle"
+                    Grid.Row="1"
+                    AutoGenerateColumns="False"
+                    CanUserResizeColumns="True"
+                    GridLinesVisibility="None"
+                    IsReadOnly="True"
+                    IsVisible="{Binding !IsEmpty}"
+                    SelectedItem="{Binding SelectedRow}"
+                    ContextRequested="OnTableContextRequested"
+                    DoubleTapped="OnTableDoubleTapped">
+                    <DataGrid.Columns>
+                        <DataGridTemplateColumn
+                            Width="3*"
+                            MinWidth="81"
+                            x:DataType="identifiers:IdentifierRow"
+                            CanUserSort="True"
+                            CustomSortComparer="{x:Static identifiers:IdentifierRow.NameComparer}"
+                            Header="Name">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate x:DataType="identifiers:IdentifierRow">
+                                    <TextBlock Theme="{StaticResource DataGridCellTextBlockTheme}" Text="{Binding Name}" ui:TrimmedText.HasToolTip="True" />
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTextColumn
+                            Width="130"
+                            MinWidth="79"
+                            x:DataType="identifiers:IdentifierRow"
+                            Binding="{Binding ClassName}"
+                            CustomSortComparer="{x:Static identifiers:IdentifierRow.ClassComparer}"
+                            Header="Class"
+                            IsVisible="{Binding #View.((reference:ReferenceViewModel)DataContext)?.HasSeveralClasses, TargetNullValue=False}" />
+                        <DataGridTemplateColumn
+                            Width="2*"
+                            MinWidth="79"
+                            x:DataType="identifiers:IdentifierRow"
+                            CanUserSort="True"
+                            CustomSortComparer="{x:Static identifiers:IdentifierRow.LabelComparer}"
+                            Header="Label">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate x:DataType="identifiers:IdentifierRow">
+                                    <Panel>
+                                        <TextBlock Theme="{StaticResource DataGridCellTextBlockTheme}" Text="{Binding Label}" ui:TrimmedText.HasToolTip="True" />
+                                        <ui:Skeleton
+                                            Width="80"
+                                            Margin="12,0"
+                                            HorizontalAlignment="Left"
+                                            VerticalAlignment="Center"
+                                            IsVisible="{Binding !IsRead}" />
+                                    </Panel>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTemplateColumn
+                            Width="3*"
+                            MinWidth="85"
+                            x:DataType="identifiers:IdentifierRow"
+                            CanUserSort="True"
+                            CustomSortComparer="{x:Static identifiers:IdentifierRow.ValueComparer}"
+                            Header="Value">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate x:DataType="identifiers:IdentifierRow">
+                                    <Panel>
+                                        <TextBlock Theme="{StaticResource DataGridCellTextBlockTheme}" Text="{Binding Value}" ui:TrimmedText.HasToolTip="True" />
+                                        <ui:Skeleton
+                                            Width="80"
+                                            Margin="12,0"
+                                            HorizontalAlignment="Left"
+                                            VerticalAlignment="Center"
+                                            IsVisible="{Binding IsValuePending}" />
+                                    </Panel>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                    </DataGrid.Columns>
+                </DataGrid>
+                <ui:EmptyState Grid.Row="1" Header="No identifiers found" IsVisible="{Binding IsEmpty}">
+                    <ui:EmptyState.Icon>
+                        <ui:SymbolIcon Symbol="Search" />
+                    </ui:EmptyState.Icon>
+                    <Button Command="{Binding ClearSearchCommand}" Content="Clear Search" />
+                </ui:EmptyState>
+            </Grid>
+
+            <inspector:InspectorView
+                x:Name="Members"
+                Grid.RowSpan="2"
+                DataContext="{Binding Inspector}"
+                IsVisible="{Binding #View.((reference:ReferenceViewModel)DataContext)?.HasMembers}"
+                IsWaiting="{Binding #View.((reference:ReferenceViewModel)DataContext)?.IsWaiting}" />
+            <ui:EmptyState
+                Grid.Row="1"
+                Margin="24"
+                Description="{Binding Failure?.Reason}"
+                Header="{Binding Failure?.Title}"
+                IsVisible="{Binding Failure, Converter={x:Static ObjectConverters.IsNotNull}}">
+                <ui:EmptyState.Icon>
+                    <ui:SymbolIcon Symbol="ErrorCircle" />
+                </ui:EmptyState.Icon>
+                <Button
+                    x:Name="RetryButton"
+                    Command="{Binding OpenMembersCommand}"
+                    CommandParameter="{Binding OpenIdentifier}"
+                    Content="Try Again" />
+            </ui:EmptyState>
+        </Grid>
+    </sections:SectionLayout>
+
+</UserControl>

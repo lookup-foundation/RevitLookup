@@ -18,7 +18,7 @@ using RevitLookup.Playground.Gallery.ViewModels.Pages.Controls;
 namespace RevitLookup.Playground.Gallery.Views.Pages.Controls;
 
 /// <summary>
-///     Represents the page of <see cref="RevitLookup.Desktop.Settings.General.ThemePreview" />.
+///     Represents the page of <see cref="RevitLookup.Desktop.Sections.Settings.General.ThemePreview" />.
 /// </summary>
 internal sealed partial class ThemePreviewPage : UserControl
 {

@@ -1,0 +1,47 @@
+<UserControl
+    x:Class="RevitLookup.Desktop.Sections.Settings.Geometry.GeometryPage"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:geometry="using:RevitLookup.Desktop.Sections.Settings.Geometry"
+    xmlns:inspection="using:LookupFoundation.UI.Avalonia.Inspection"
+    xmlns:settings="using:RevitLookup.Desktop.Sections.Settings"
+    xmlns:shapes="using:RevitLookup.Desktop.Geometry"
+    xmlns:ui="https://github.com/lookup-foundation"
+    x:DataType="geometry:GeometryPageViewModel">
+
+    <ui:SettingsGroup
+        Header="Shapes"
+        Description="Choose how RevitLookup draws the geometry of elements in the model"
+        ItemsSource="{Binding Children}">
+        <ui:SettingsGroup.ItemTemplate>
+            <DataTemplate x:DataType="geometry:ShapePageViewModel">
+                <ui:SettingsCard
+                    AutomationProperties.Name="{Binding Name}"
+                    Command="{Binding $parent[settings:SettingsView].((settings:SettingsViewModel)DataContext)?.OpenPageCommand}"
+                    CommandParameter="{Binding}"
+                    IsClickEnabled="True">
+                    <ui:SettingsCard.Header>
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="16">
+                            <Viewbox Width="60" Height="40" IsHitTestVisible="False">
+                                <inspection:GeometryView
+                                    Width="192"
+                                    Height="128"
+                                    shapes:ShapeAppearance.Style="{Binding Shape.DefaultColors.Style}"
+                                    Geometry="{Binding Shape.Options.Sample}" />
+                            </Viewbox>
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                <TextBlock Text="{Binding Name}" />
+                                <TextBlock
+                                    Theme="{StaticResource CaptionTextBlockStyle}"
+                                    Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                    Text="{Binding Shape.Options.Description}"
+                                    TextWrapping="Wrap" />
+                            </StackPanel>
+                        </Grid>
+                    </ui:SettingsCard.Header>
+                </ui:SettingsCard>
+            </DataTemplate>
+        </ui:SettingsGroup.ItemTemplate>
+    </ui:SettingsGroup>
+
+</UserControl>

@@ -1,0 +1,44 @@
+<UserControl
+    x:Class="RevitLookup.Desktop.Sections.Workspace.WorkspaceView"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:details="using:RevitLookup.Desktop.Inspector.Details"
+    xmlns:explorer="using:RevitLookup.Desktop.Explorer"
+    xmlns:trees="using:RevitLookup.Desktop.Trees"
+    xmlns:inspector="using:RevitLookup.Desktop.Inspector"
+    xmlns:sections="using:RevitLookup.Desktop.Sections"
+    xmlns:windows="using:RevitLookup.Desktop.Windows"
+    xmlns:workspace="using:RevitLookup.Desktop.Sections.Workspace"
+    x:Name="View"
+    x:DataType="workspace:WorkspaceViewModel">
+
+    <sections:SectionLayout
+        x:Name="Layout"
+        Header="{Binding #View.Header}"
+        IsRightPaneVisible="{Binding Inspector.Details.IsVisible, Mode=OneWayToSource}"
+        IsRightPaneVisibleInWideWindow="{Binding Inspector.Details.IsVisibleInWideWindow}"
+        IsLeftPaneSearchOpen="{Binding Explorer.IsSearchOpen}">
+        <sections:SectionLayout.LeftPaneTools>
+            <explorer:ExplorerTools DataContext="{Binding Explorer}" />
+        </sections:SectionLayout.LeftPaneTools>
+        <sections:SectionLayout.LeftPaneSearchBox>
+            <trees:TreeSearchBox DataContext="{Binding Explorer}" Tree="{Binding #Explorer}" />
+        </sections:SectionLayout.LeftPaneSearchBox>
+        <sections:SectionLayout.LeftPane>
+            <explorer:ExplorerView
+                x:Name="Explorer"
+                DataContext="{Binding Explorer}"
+                HasStickyLines="{Binding $parent[windows:MainWindow].((windows:MainViewModel)DataContext)?.HasStickyLines}"
+                MaxStickyLineCount="{Binding $parent[windows:MainWindow].((windows:MainViewModel)DataContext)?.MaxStickyLineCount}"
+                OpenNewWindowCommand="{Binding $parent[windows:MainWindow].((windows:MainViewModel)DataContext)?.OpenNewWindowCommand}" />
+        </sections:SectionLayout.LeftPane>
+        <sections:SectionLayout.Tools>
+            <inspector:InspectorToolsView x:Name="InspectorTools" DataContext="{Binding Inspector}" />
+        </sections:SectionLayout.Tools>
+        <sections:SectionLayout.RightPane>
+            <details:DetailsView DataContext="{Binding Inspector.Details}" />
+        </sections:SectionLayout.RightPane>
+        <inspector:InspectorView DataContext="{Binding Inspector}" IsWaiting="{Binding #View.((workspace:WorkspaceViewModel)DataContext)?.IsWaiting}" />
+    </sections:SectionLayout>
+
+</UserControl>

@@ -21,7 +21,7 @@ using RevitLookup.Contracts.Inspection;
 using RevitLookup.Desktop;
 using RevitLookup.Desktop.CommandLine;
 using RevitLookup.Desktop.Objects;
-using RevitLookup.Desktop.Settings.Mcp.Clients;
+using RevitLookup.Desktop.Sections.Settings.Mcp.Clients;
 using RevitLookup.Desktop.Windows.Placement;
 using RevitLookup.Playground.Revit.Model;
 using RevitLookup.Playground.Revit.Model.Documents;

@@ -21,8 +21,8 @@ using Avalonia.Input;
 using Avalonia.VisualTree;
 using RevitLookup.Desktop.Inspector;
 using RevitLookup.Desktop.Sections;
+using RevitLookup.Desktop.Sections.Workspace;
 using RevitLookup.Desktop.Windows;
-using RevitLookup.Desktop.Workspace;
 using RevitLookup.Testing.Timing;
 
 namespace RevitLookup.Desktop.Testing.Windows;

@@ -13,7 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using System.Text.RegularExpressions;
-using RevitLookup.Desktop.Settings.Mcp.Clients;
+using RevitLookup.Desktop.Sections.Settings.Mcp.Clients;
 
 namespace RevitLookup.Desktop.CommandLine;
 

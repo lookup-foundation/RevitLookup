@@ -16,17 +16,17 @@ using System.ComponentModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using RevitLookup.Contracts.Sessions;
-using RevitLookup.Desktop.About.Updates;
 using RevitLookup.Desktop.Appearance;
 using RevitLookup.Desktop.BottomPanel;
 using RevitLookup.Desktop.Explorer;
 using RevitLookup.Desktop.Inspector.Steps;
-using RevitLookup.Desktop.Reference.Elements;
 using RevitLookup.Desktop.Sections;
+using RevitLookup.Desktop.Sections.About.Updates;
+using RevitLookup.Desktop.Sections.Reference.Elements;
+using RevitLookup.Desktop.Sections.Workspace;
 using RevitLookup.Desktop.Sessions;
 using RevitLookup.Desktop.Settings;
 using RevitLookup.Desktop.Settings.General;
-using RevitLookup.Desktop.Workspace;
 
 namespace RevitLookup.Desktop.Windows;
 

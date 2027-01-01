@@ -17,6 +17,7 @@ using Avalonia.Media;
 using Avalonia.Styling;
 using RevitLookup.Desktop.Appearance;
 using RevitLookup.Desktop.Sections;
+using RevitLookup.Desktop.Sections.Settings.General;
 using RevitLookup.Desktop.Settings;
 using RevitLookup.Desktop.Settings.General;
 using RevitLookup.Playground.Revit.Model.Sessions;
