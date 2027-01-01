@@ -7,6 +7,7 @@
     </PropertyGroup>
 
     <ItemGroup>
+        <Compile Include="..\TestTimeLimit.cs" Link="TestTimeLimit.cs"/>
         <Compile Remove="Mcp\**" Condition="'$(TargetFramework)' == 'net48'"/>
     </ItemGroup>
 
