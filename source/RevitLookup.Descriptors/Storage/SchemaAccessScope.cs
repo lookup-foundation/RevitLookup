@@ -14,6 +14,8 @@
 
 using System.ComponentModel;
 using System.Runtime.InteropServices;
+using Windows.Win32;
+using Windows.Win32.System.Memory;
 
 namespace RevitLookup.Descriptors.Storage;
 
@@ -25,11 +27,7 @@ namespace RevitLookup.Descriptors.Storage;
 ///     The scope replaces the pointer to this check for the whole process until <see cref="Dispose" />.
 ///     Only the Revit thread opens a scope.
 /// </remarks>
-#if NET
-internal sealed partial class SchemaAccessScope : IDisposable
-#else
 internal sealed class SchemaAccessScope : IDisposable
-#endif
 {
     /// <summary>
     ///     The library of Revit that checks the access.
@@ -40,11 +38,6 @@ internal sealed class SchemaAccessScope : IDisposable
     ///     The exported name of the variable <c>s_checkAccess</c>, a pointer to the function that checks the access.
     /// </summary>
     private const string ExportSymbol = "?s_checkAccess@@3P6A_NW4Enum@ESAccessLevel@@AEBVAString@@AEBVGUIDvalue@@@ZEA";
-
-    /// <summary>
-    ///     The memory protection constant <see href="https://learn.microsoft.com/windows/win32/memory/memory-protection-constants">PAGE_READWRITE</see>.
-    /// </summary>
-    private const uint PageReadWrite = 0x04;
 
     private readonly nint _address;
     private readonly nint _original;
@@ -84,46 +77,23 @@ internal sealed class SchemaAccessScope : IDisposable
 
     private static nint FindCheck()
     {
-#if NET
-        if (NativeLibrary.TryLoad(ModuleName, out var module) && NativeLibrary.TryGetExport(module, ExportSymbol, out var address))
+        using var module = DescriptorMethods.GetModuleHandle(ModuleName);
+        if (!module.IsInvalid && DescriptorMethods.GetProcAddress(module, ExportSymbol) is { IsNull: false } address)
         {
             return address;
         }
-#else
-        var module = LoadLibrary(ModuleName);
-        if (module != IntPtr.Zero && GetProcAddress(module, ExportSymbol) is var address && address != IntPtr.Zero)
-        {
-            return address;
-        }
-#endif
 
         throw new InvalidOperationException($"RevitLookup reads the schemas with restricted access only if the library '{ModuleName}' of Revit exports '{ExportSymbol}'.");
     }
 
-    private static void Write(nint address, nint value)
+    private static unsafe void Write(nint address, nint value)
     {
-        if (!VirtualProtect(address, (nuint)IntPtr.Size, PageReadWrite, out var protection))
+        if (!DescriptorMethods.VirtualProtect((void*)address, (nuint)IntPtr.Size, PAGE_PROTECTION_FLAGS.PAGE_READWRITE, out var protection))
         {
             throw new InvalidOperationException("Windows rejected the access to the memory of Revit. RevitLookup requires this access to read the schemas with restricted access.", new Win32Exception(Marshal.GetLastWin32Error()));
         }
 
         Marshal.WriteIntPtr(address, value);
-        VirtualProtect(address, (nuint)IntPtr.Size, protection, out _);
+        DescriptorMethods.VirtualProtect((void*)address, (nuint)IntPtr.Size, protection, out _);
     }
-
-#if NET
-    [LibraryImport("kernel32.dll", SetLastError = true)]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    private static partial bool VirtualProtect(nint address, nuint size, uint newProtection, out uint oldProtection);
-#else
-    [DllImport("kernel32.dll", SetLastError = true)]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool VirtualProtect(nint address, nuint size, uint newProtection, out uint oldProtection);
-
-    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
-    private static extern nint LoadLibrary(string fileName);
-
-    [DllImport("kernel32.dll", CharSet = CharSet.Ansi, SetLastError = true)]
-    private static extern nint GetProcAddress(nint module, string name);
-#endif
 }

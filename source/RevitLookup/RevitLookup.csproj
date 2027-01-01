@@ -2,6 +2,7 @@
 
     <PropertyGroup>
         <UseWPF>true</UseWPF>
+        <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
         <DeployAddin>true</DeployAddin>
         <LaunchRevit>true</LaunchRevit>
         <EnableDynamicLoading>true</EnableDynamicLoading>
@@ -23,6 +24,7 @@
 
     <ItemGroup>
         <PackageReference Include="Microsoft.Extensions.Hosting"/>
+        <PackageReference Include="Microsoft.Windows.CsWin32" PrivateAssets="all"/>
         <PackageReference Include="Nice3point.Revit.Extensions"/>
         <PackageReference Include="Nice3point.Revit.Logging"/>
         <PackageReference Include="Nice3point.Revit.Toolkit"/>

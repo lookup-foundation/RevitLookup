@@ -12,7 +12,9 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using System.Runtime.InteropServices;
+using Windows.Win32;
+using Windows.Win32.Foundation;
+using Windows.Win32.UI.Input.KeyboardAndMouse;
 using Autodesk.Revit.UI;
 using Nice3point.Revit.Toolkit.External;
 using RevitLookup.Backend.Threading;
@@ -26,17 +28,7 @@ namespace RevitLookup.Threading;
 /// <param name="mainWindowHandle">The handle of the main window of Revit.</param>
 internal sealed partial class RevitThread(nint mainWindowHandle) : IRevitThread
 {
-    private const uint NullMessage = 0;
-
-    /// <summary>
-    ///     The message <see href="https://learn.microsoft.com/windows/win32/inputdev/wm-keydown">WM_KEYDOWN</see>.
-    /// </summary>
-    private const uint KeyDownMessage = 0x0100;
-
-    /// <summary>
-    ///     The <see href="https://learn.microsoft.com/windows/win32/inputdev/virtual-key-codes">code of the Esc key</see>.
-    /// </summary>
-    private const nint EscapeKey = 0x1B;
+    private readonly HWND _mainWindow = (HWND)mainWindowHandle;
 
     /// <inheritdoc />
     public bool TryPost(Action action)
@@ -47,7 +39,7 @@ internal sealed partial class RevitThread(nint mainWindowHandle) : IRevitThread
         }
 
         // Revit runs the event after the next message of its window, and a window without input receives none
-        PostMessage(mainWindowHandle, NullMessage, 0, 0);
+        PInvoke.PostMessage(_mainWindow, PInvoke.WM_NULL, default, default);
 
         return true;
     }
@@ -61,7 +53,7 @@ internal sealed partial class RevitThread(nint mainWindowHandle) : IRevitThread
             return false;
         }
 
-        PostMessage(mainWindowHandle, NullMessage, 0, 0);
+        PInvoke.PostMessage(_mainWindow, PInvoke.WM_NULL, default, default);
 
         return true;
     }
@@ -70,7 +62,7 @@ internal sealed partial class RevitThread(nint mainWindowHandle) : IRevitThread
     /// <remarks>The Revit API has no method that ends a pick. A <see href="https://github.com/jeremytammik/the_building_coder_samples/blob/master/BuildingCoder/CmdPlaceFamilyInstance.cs">sample of The Building Coder</see> posts the same message to the main window.</remarks>
     public void CancelInteraction()
     {
-        PostMessage(mainWindowHandle, KeyDownMessage, EscapeKey, 0);
+        PInvoke.PostMessage(_mainWindow, PInvoke.WM_KEYDOWN, (nuint)VIRTUAL_KEY.VK_ESCAPE, default);
     }
 
     /// <inheritdoc />
@@ -81,7 +73,7 @@ internal sealed partial class RevitThread(nint mainWindowHandle) : IRevitThread
     /// </remarks>
     public WaitReason GetWaitReason()
     {
-        return IsWindowEnabled(mainWindowHandle) ? WaitReason.CommandActive : WaitReason.DialogOpen;
+        return PInvoke.IsWindowEnabled(_mainWindow) ? WaitReason.CommandActive : WaitReason.DialogOpen;
     }
 
     [ExternalEvent]
@@ -95,12 +87,4 @@ internal sealed partial class RevitThread(nint mainWindowHandle) : IRevitThread
     {
         action.Invoke();
     }
-
-    [DllImport("user32.dll", ExactSpelling = true)]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool IsWindowEnabled(nint window);
-
-    [DllImport("user32.dll", EntryPoint = "PostMessageW", ExactSpelling = true)]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool PostMessage(nint window, uint message, nint wordParameter, nint longParameter);
 }
