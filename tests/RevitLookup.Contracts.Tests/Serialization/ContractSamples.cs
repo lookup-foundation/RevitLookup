@@ -73,10 +73,10 @@ internal static class ContractSamples
         BaseTypes = ["Autodesk.Revit.DB.HostObject", "Autodesk.Revit.DB.Element"],
         Element = new ElementReference { DocumentId = "d:1", ElementId = 850211 },
         PreviewKind = PreviewKind.CompoundStructure,
-        Actions = [new ObjectAction { Id = "delete", Name = "Delete", Shortcut = "Delete", CanExecute = true, ChangesModel = true }]
+        Actions = [new ObjectAction { Id = "delete", Name = "Delete", Shortcut = "Delete", CanExecute = true }]
     };
 
-    private const string WallJson = """{"objectId":"o:41","path":"850211","name":"Interior - Partition","description":"850211","type":"Autodesk.Revit.DB.Wall","baseTypes":["Autodesk.Revit.DB.HostObject","Autodesk.Revit.DB.Element"],"element":{"documentId":"d:1","elementId":850211},"previewKind":"compoundStructure","actions":[{"id":"delete","name":"Delete","shortcut":"Delete","canExecute":true,"changesModel":true}]}""";
+    private const string WallJson = """{"objectId":"o:41","path":"850211","name":"Interior - Partition","description":"850211","type":"Autodesk.Revit.DB.Wall","baseTypes":["Autodesk.Revit.DB.HostObject","Autodesk.Revit.DB.Element"],"element":{"documentId":"d:1","elementId":850211},"previewKind":"compoundStructure","actions":[{"id":"delete","name":"Delete","shortcut":"Delete","canExecute":true}]}""";
 
     /// <summary>
     ///     Returns the samples of the requests, the responses, the events, and the errors.

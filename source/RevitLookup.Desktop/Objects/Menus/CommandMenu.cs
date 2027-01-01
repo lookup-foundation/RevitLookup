@@ -113,7 +113,7 @@ internal static class CommandMenu
 
         if (objects is [var inspectedObject])
         {
-            foreach (var action in inspectedObject.Actions.Where(action => action is { Shortcut: null, ChangesModel: false }))
+            foreach (var action in inspectedObject.Actions.Where(action => action.Shortcut is null))
             {
                 var item = CreateItem(action.Name, gesture: null, () => runAction(inspectedObject, action));
                 item.IsEnabled = action.CanExecute;

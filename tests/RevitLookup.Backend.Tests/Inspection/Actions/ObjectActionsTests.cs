@@ -48,9 +48,9 @@ internal sealed class ObjectActionsTests : IDisposable
         // Assert
         await Assert.That(actions).IsEquivalentTo(
         [
-            new ObjectAction { Id = "select", Name = "Select in Revit", Shortcut = "F6", CanExecute = true, ChangesModel = false },
-            new ObjectAction { Id = "show", Name = "Zoom to Selection", Shortcut = "F7", CanExecute = true, ChangesModel = false },
-            new ObjectAction { Id = "delete", Name = "Delete", Shortcut = "Delete", CanExecute = true, ChangesModel = true }
+            new ObjectAction { Id = "select", Name = "Select in Revit", Shortcut = "F6", CanExecute = true },
+            new ObjectAction { Id = "show", Name = "Zoom to Selection", Shortcut = "F7", CanExecute = true },
+            new ObjectAction { Id = "delete", Name = "Delete", Shortcut = "Delete", CanExecute = true }
         ], CollectionOrdering.Matching);
     }
 
@@ -108,8 +108,8 @@ internal sealed class ObjectActionsTests : IDisposable
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(command).IsEquivalentTo([new ObjectAction { Id = "runInRevit", Name = "Run in Revit", CanExecute = true, ChangesModel = false }]);
-            await Assert.That(disabledRule).IsEquivalentTo([new ObjectAction { Id = "checkModel", Name = "Check the Model", CanExecute = false, ChangesModel = false }]);
+            await Assert.That(command).IsEquivalentTo([new ObjectAction { Id = "runInRevit", Name = "Run in Revit", CanExecute = true }]);
+            await Assert.That(disabledRule).IsEquivalentTo([new ObjectAction { Id = "checkModel", Name = "Check the Model", CanExecute = false }]);
             await Assert.That(length).IsEmpty();
         }
     }

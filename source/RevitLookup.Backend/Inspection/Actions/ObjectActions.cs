@@ -49,13 +49,13 @@ internal sealed class ObjectActions<TDocument>(IRevitActions<TDocument> actions,
         if (selection.GetReferences(source.Value) is { } references)
         {
             var canSelect = references.Count > 0 && source.Document is { } document && documents.FindLink(document) is null;
-            objectActions.Add(new ObjectAction { Id = SelectId, Name = "Select in Revit", Shortcut = "F6", CanExecute = canSelect, ChangesModel = false });
-            objectActions.Add(new ObjectAction { Id = ShowId, Name = "Zoom to Selection", Shortcut = "F7", CanExecute = canSelect && selection.CanShow(source), ChangesModel = false });
+            objectActions.Add(new ObjectAction { Id = SelectId, Name = "Select in Revit", Shortcut = "F6", CanExecute = canSelect });
+            objectActions.Add(new ObjectAction { Id = ShowId, Name = "Zoom to Selection", Shortcut = "F7", CanExecute = canSelect && selection.CanShow(source) });
         }
 
         if (elements.GetElementId(source.Value) is not null)
         {
-            objectActions.Add(new ObjectAction { Id = DeleteId, Name = "Delete", Shortcut = "Delete", CanExecute = elements.CanDelete(source.Value), ChangesModel = true });
+            objectActions.Add(new ObjectAction { Id = DeleteId, Name = "Delete", Shortcut = "Delete", CanExecute = elements.CanDelete(source.Value) });
         }
 
         if (actions.GetKind(source.Value) is { } kind)
@@ -107,8 +107,8 @@ internal sealed class ObjectActions<TDocument>(IRevitActions<TDocument> actions,
     {
         return kind switch
         {
-            RevitActionKind.RunInRevit => new ObjectAction { Id = "runInRevit", Name = "Run in Revit", CanExecute = canRun, ChangesModel = false },
-            RevitActionKind.CheckModel => new ObjectAction { Id = "checkModel", Name = "Check the Model", CanExecute = canRun, ChangesModel = false },
+            RevitActionKind.RunInRevit => new ObjectAction { Id = "runInRevit", Name = "Run in Revit", CanExecute = canRun },
+            RevitActionKind.CheckModel => new ObjectAction { Id = "checkModel", Name = "Check the Model", CanExecute = canRun },
             _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, message: null)
         };
     }

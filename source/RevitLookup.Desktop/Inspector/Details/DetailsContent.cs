@@ -163,7 +163,7 @@ internal sealed record DetailsContent
             Summary = string.IsNullOrWhiteSpace(inspectedObject.Summary) ? null : inspectedObject.Summary,
             Picture = CreatePicture(inspectedObject, supplement, decimalDigitCount),
             ObjectId = inspectedObject.ObjectId,
-            Actions = inspectedObject.Actions.Where(action => action is { Shortcut: null, ChangesModel: false }).ToArray(),
+            Actions = inspectedObject.Actions.Where(action => action.Shortcut is null).ToArray(),
             Values =
             [
                 .. CreateDescription(inspectedObject, decimalDigitCount),

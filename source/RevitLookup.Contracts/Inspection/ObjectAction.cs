@@ -38,9 +38,4 @@ public sealed record ObjectAction
     ///     Gets a value indicating whether Revit permits the command now.
     /// </summary>
     public required bool CanExecute { get; init; }
-
-    /// <summary>
-    ///     Gets a value indicating whether the command changes the model.
-    /// </summary>
-    public required bool ChangesModel { get; init; }
 }
