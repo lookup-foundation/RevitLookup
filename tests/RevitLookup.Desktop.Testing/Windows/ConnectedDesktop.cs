@@ -28,6 +28,7 @@ using RevitLookup.Contracts;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Sessions;
 using RevitLookup.Contracts.Tree;
+using RevitLookup.Desktop.About.Updates;
 using RevitLookup.Desktop.Sessions;
 using RevitLookup.Desktop.Settings.CommandLine;
 using RevitLookup.Desktop.Settings.Mcp.Clients;
@@ -477,6 +478,7 @@ internal sealed class ConnectedDesktop : IDisposable
     /// <inheritdoc />
     public void Dispose()
     {
+        StopUpdateMonitor();
         Addin.Revit.Settings = Addin.Revit.Settings with { MemberDelay = new MemberDelay() };
         (_timeProvider as FakeTimeProvider)?.Advance(TimeSpan.FromHours(1));
 
@@ -500,19 +502,28 @@ internal sealed class ConnectedDesktop : IDisposable
         }
     }
 
+    private void StopUpdateMonitor()
+    {
+        // StreamJsonRpc forgets the failed task of a cancellation at the end of the connection. The add-in responds to this request only after its cancellation, therefore the monitor stops before the clock advances
+        RunJobsUntilEnd(GetService<UpdateMonitor>().StopAsync(CancellationToken.None));
+    }
+
     private void StopHost()
     {
         GetService<IHostApplicationLifetime>().StopApplication();
-        var stopping = Task.WhenAll(_host.Services.GetServices<IHostedService>().Select(static service => service.StopAsync(CancellationToken.None)));
-
-        while (!stopping.IsCompleted)
-        {
-            Dispatcher.UIThread.RunJobs();
-        }
+        RunJobsUntilEnd(Task.WhenAll(_host.Services.GetServices<IHostedService>().Select(static service => service.StopAsync(CancellationToken.None))));
 
         // StreamJsonRpc ends the pending requests during its disposal only on a thread without a synchronization context
         Task.Run(StopConnectionAsync).GetAwaiter().GetResult();
         Dispatcher.UIThread.RunJobs();
+    }
+
+    private static void RunJobsUntilEnd(Task task)
+    {
+        while (!task.IsCompleted)
+        {
+            Dispatcher.UIThread.RunJobs();
+        }
     }
 
     private async Task CloseStreamAsync()
