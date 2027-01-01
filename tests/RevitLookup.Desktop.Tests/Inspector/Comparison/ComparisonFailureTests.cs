@@ -61,7 +61,7 @@ internal sealed class ComparisonFailureTests
         using (Assert.Multiple())
         {
             await Assert.That(deletedRows).IsEquivalentTo([false, true, false, false], CollectionOrdering.Matching);
-            await Assert.That(window.Comparison.UnreadableCount).IsEqualTo(0);
+            await Assert.That(window.Comparison.ComparedObjects.UnreadableCount).IsEqualTo(0);
             await Assert.That(window.FindVisible<EmptyState>()).IsEmpty();
         }
     }

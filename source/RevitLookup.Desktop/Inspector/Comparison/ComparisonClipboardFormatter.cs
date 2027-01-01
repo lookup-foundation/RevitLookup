@@ -28,10 +28,10 @@ namespace RevitLookup.Desktop.Inspector.Comparison;
 /// </summary>
 /// <param name="set">The set.</param>
 /// <param name="table">The table with the columns.</param>
-/// <param name="reader">The reader with the values of the set.</param>
+/// <param name="comparedObjects">The objects of the set with their values.</param>
 /// <param name="objectReader">The requests to Revit.</param>
 /// <param name="session">The session with the open documents.</param>
-internal sealed class ComparisonClipboardFormatter(ItemsTarget set, ObjectTable table, ComparisonReader reader, ObjectReader objectReader, RevitSession session)
+internal sealed class ComparisonClipboardFormatter(ItemsTarget set, ObjectTable table, ComparedObjects comparedObjects, ObjectReader objectReader, RevitSession session)
 {
     /// <summary>
     ///     Selects the texts that a person can copy from members.
@@ -85,8 +85,8 @@ internal sealed class ComparisonClipboardFormatter(ItemsTarget set, ObjectTable 
     /// <remarks>Revit reads the objects without values first.</remarks>
     public async Task<string> CreateAsync(CopyFormat format, IReadOnlyList<ItemRow> rows, CancellationToken cancellationToken)
     {
-        await reader.ReadMissingAsync(rows, cancellationToken);
-        var comparison = reader.Comparison;
+        await comparedObjects.ReadMissingAsync(rows, cancellationToken);
+        var comparison = comparedObjects.NextComparison;
 
         return format switch
         {

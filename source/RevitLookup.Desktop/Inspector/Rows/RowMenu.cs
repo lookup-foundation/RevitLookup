@@ -100,7 +100,7 @@ internal sealed class RowMenu(InspectorViewModel inspector, InspectorStep step, 
 
         if (value is not null && Cell!.Member.Values.IsDifferent)
         {
-            items.Add(CommandMenu.CreateItem("Keep Only This Value", gesture: null, () => table.FilterByValue(Cell.Member, value)));
+            items.Add(CommandMenu.CreateItem("Keep Only This Value", gesture: null, () => table.Navigator.FilterByValue(Cell.Member, value)));
         }
 
         return items;

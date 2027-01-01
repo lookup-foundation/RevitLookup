@@ -203,7 +203,7 @@ internal sealed partial class ChartBoard(ComparisonStep step, int barCount) : Ob
             if (indexes.Skip(visibleCount).ToHashSet() is { Count: > 0 } otherIndexes)
             {
                 var name = string.Create(CultureInfo.InvariantCulture, $"{otherIndexes.Count:N0} other branches");
-                bars.Add(new ChartBar { Name = name, Value = otherIndexes.Sum(index => sums[index]), Open = isNewWindow => step.OpenPart(name, index => otherIndexes.Contains(partition.GetIndex(index)), isNewWindow) });
+                bars.Add(new ChartBar { Name = name, Value = otherIndexes.Sum(index => sums[index]), Open = isNewWindow => step.Navigator.OpenPart(name, index => otherIndexes.Contains(partition.GetIndex(index)), isNewWindow) });
             }
 
             return new ChartContent { Bars = bars, Maximum = sums.Sum(), Format = measure.CreateFormat(step.DecimalDigitCount) };
@@ -248,7 +248,7 @@ internal sealed partial class ChartBoard(ComparisonStep step, int barCount) : Ob
         {
             return new ChartContent
             {
-                Bars = [..parameters.Take(barCount).Select(item => new ChartBar { Name = item.Member.Name, Value = item.Values.ObjectCount, Open = step.CreateFilter(item.Member, item.Values) })],
+                Bars = [..parameters.Take(barCount).Select(item => new ChartBar { Name = item.Member.Name, Value = item.Values.ObjectCount, Open = step.Navigator.CreateFilter(item.Member, item.Values) })],
                 Maximum = step.Comparison.ReadCount,
                 Format = ChartMeasure.ObjectCount.CreateFormat(decimalDigitCount: null)
             };

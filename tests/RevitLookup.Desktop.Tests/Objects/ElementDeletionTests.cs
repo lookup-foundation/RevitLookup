@@ -214,7 +214,7 @@ internal sealed class ElementDeletionTests
         // Act
         window.Press(PhysicalKey.Delete);
         var (title, _) = await ConfirmAsync(window, cancellationToken);
-        await window.WaitAsync(() => window.Comparison.UnreadableCount == 2, cancellationToken);
+        await window.WaitAsync(() => window.Comparison.ComparedObjects.UnreadableCount == 2, cancellationToken);
         await window.WaitForSetAsync(walls.Length - 2, cancellationToken);
         await window.WaitAsync(() => window.Explorer.Tree.SelectedRows.Count == walls.Length - 2, cancellationToken);
         var deletedRows = window.Comparison.Rows.OfType<ItemRow>().Select(static row => row.Failure == InspectorFailure.ObjectDeleted).ToArray();
@@ -229,7 +229,7 @@ internal sealed class ElementDeletionTests
             await Assert.That(title).IsEqualTo("Delete 2 elements?");
             await Assert.That(deletedRows).IsEquivalentTo([false, true, false, true, false], CollectionOrdering.Matching);
             await Assert.That(selectedNames).IsEquivalentTo(remainingIds).Because("the name of a wall without a mark is its ID");
-            await Assert.That(window.Comparison.UnreadableCount).IsEqualTo(0);
+            await Assert.That(window.Comparison.ComparedObjects.UnreadableCount).IsEqualTo(0);
         }
     }
 

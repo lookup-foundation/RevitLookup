@@ -102,7 +102,7 @@ internal abstract partial class WorkspaceViewModel : SectionViewModel
     private int UnreadableCount => Inspector.CurrentStep switch
     {
         { Failure: { } failure } => failure == InspectorFailure.Canceled ? 0 : Explorer.ObjectPath.ObjectIds.Count,
-        ComparisonStep set => set.UnreadableCount,
+        ComparisonStep set => set.ComparedObjects.UnreadableCount,
         _ => 0
     };
 

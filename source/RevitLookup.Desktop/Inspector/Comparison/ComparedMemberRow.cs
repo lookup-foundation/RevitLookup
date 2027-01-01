@@ -91,7 +91,7 @@ internal sealed partial class ComparedMemberRow : MemberRowBase
 
     /// <inheritdoc />
     /// <remarks>In the table, the command acts on the selected objects.</remarks>
-    public override bool CanRestore => _step.FindOriginalTexts(this).Count > 0;
+    public override bool CanRestore => _step.CanRestore(this);
 
     /// <summary>
     ///     Gets the texts that write the values before the first change in the window, with the index of each object.
@@ -268,7 +268,7 @@ internal sealed partial class ComparedMemberRow : MemberRowBase
     [RelayCommand]
     public void Filter(ValueGroup values)
     {
-        _step.Filter(this, values, isNewWindow: false);
+        _step.Navigator.Filter(this, values, isNewWindow: false);
     }
 
     /// <summary>
@@ -277,7 +277,7 @@ internal sealed partial class ComparedMemberRow : MemberRowBase
     /// <param name="values">The values.</param>
     public void FilterInNewWindow(ValueGroup values)
     {
-        _step.Filter(this, values, isNewWindow: true);
+        _step.Navigator.Filter(this, values, isNewWindow: true);
     }
 
     [RelayCommand(CanExecute = nameof(CanOpen))]

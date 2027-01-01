@@ -335,7 +335,7 @@ internal sealed class ComparisonStepTests
         using (Assert.Multiple())
         {
             await Assert.That(lines.Select(line => line.Length)).IsEquivalentTo([step.Table.Columns.Count + 1, step.Table.Columns.Count + 1]);
-            await Assert.That(lines[1][column]).IsEqualTo(step.FindValue(step.Objects[1], step.Table.Columns[column - 1])!.CompleteText!);
+            await Assert.That(lines[1][column]).IsEqualTo(step.ComparedObjects.FindValue(step.Objects[1], step.Table.Columns[column - 1])!.CompleteText!);
             await Assert.That(currentValue).IsEqualTo(lines[1][column]);
             await Assert.That(elementIds.Split(Environment.NewLine)).IsEquivalentTo(desktop.Walls.Take(2).Select(wall => $"{wall.Id}"), CollectionOrdering.Matching);
         }
