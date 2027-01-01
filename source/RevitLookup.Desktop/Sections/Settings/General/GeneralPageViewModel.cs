@@ -83,6 +83,11 @@ internal sealed partial class GeneralPageViewModel : SettingsPageViewModel, IDis
     }
 
     /// <summary>
+    ///     Gets the background of the windows.
+    /// </summary>
+    public WindowBackground Background => _settings.Current.Background;
+
+    /// <summary>
     ///     Gets or sets the index of the background in the order solid, blur, acrylic, Mica.
     /// </summary>
     /// <remarks>A control without a selected item sends -1, and the background is unchanged.</remarks>

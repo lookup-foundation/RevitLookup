@@ -101,9 +101,9 @@
                 <ui:SettingsCard.Description>
                     <TextBlock TextWrapping="Wrap">
                         <TextBlock.Text>
-                            <MultiBinding Converter="{x:Static appearance:WindowBackdrop.ToDescription}">
-                                <Binding Path="$parent[Window].(appearance:WindowBackdrop.Background)" />
-                                <Binding Path="$parent[Window].(appearance:WindowBackdrop.IsReplaced)" />
+                            <MultiBinding Converter="{x:Static appearance:WindowBackgroundConverters.ToDescription}">
+                                <Binding Path="Background" />
+                                <Binding Path="$parent[Window].ActualTransparencyLevel" />
                             </MultiBinding>
                         </TextBlock.Text>
                     </TextBlock>

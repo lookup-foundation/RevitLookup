@@ -14,7 +14,6 @@
 
 using System.Globalization;
 using Avalonia.Controls;
-using Avalonia.Media;
 using RevitLookup.Desktop.Appearance;
 using RevitLookup.Desktop.Sections;
 using RevitLookup.Desktop.Settings;
@@ -24,13 +23,13 @@ namespace RevitLookup.Desktop.Tests.Appearance;
 
 [NotInParallel("headless")]
 [TestExecutor<HeadlessTestExecutor>]
-internal sealed class WindowBackdropTests
+internal sealed class WindowBackgroundTests
 {
     [Test]
     [Arguments(WindowBackground.Blur)]
     [Arguments(WindowBackground.Acrylic)]
     [Arguments(WindowBackground.Mica)]
-    public async Task Background_SystemWithoutEffect_ShowsSolidBackgroundAndReason(WindowBackground background, CancellationToken cancellationToken)
+    public async Task Background_SystemWithoutEffect_RequestsEffectAndShowsReason(WindowBackground background, CancellationToken cancellationToken)
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
@@ -42,8 +41,7 @@ internal sealed class WindowBackdropTests
         ConnectedDesktop.Settle();
 
         // Assert
-        await Assert.That(WindowBackdrop.GetIsReplaced(window)).IsTrue();
-        await Assert.That(((ISolidColorBrush)window.Background!).Color.A).IsEqualTo(byte.MaxValue);
+        await Assert.That(window.TransparencyLevelHint).IsEquivalentTo([FindRequestedLevel(background)]);
         await Assert.That(window.FindVisible<TextBlock>().Select(text => text.Text)).Contains($"{background} isn't available on this computer");
     }
 
@@ -55,7 +53,7 @@ internal sealed class WindowBackdropTests
     public async Task ToDescription_DrawnBackground_ReturnsLook(WindowBackground background, string expectedDescription)
     {
         // Act
-        var description = WindowBackdrop.ToDescription.Convert([background, false], typeof(string), parameter: null, CultureInfo.InvariantCulture);
+        var description = WindowBackgroundConverters.ToDescription.Convert([background, FindRequestedLevel(background)], typeof(string), parameter: null, CultureInfo.InvariantCulture);
 
         // Assert
         await Assert.That(description).IsEqualTo(expectedDescription);
@@ -73,5 +71,16 @@ internal sealed class WindowBackdropTests
 
         // Assert
         await Assert.That(window.FindVisible<TextBlock>().Select(text => text.Text)).Contains("Plain color");
+    }
+
+    private static WindowTransparencyLevel FindRequestedLevel(WindowBackground background)
+    {
+        return background switch
+        {
+            WindowBackground.Blur => WindowTransparencyLevel.Blur,
+            WindowBackground.Acrylic => WindowTransparencyLevel.AcrylicBlur,
+            WindowBackground.Mica => WindowTransparencyLevel.Mica,
+            _ => WindowTransparencyLevel.None
+        };
     }
 }

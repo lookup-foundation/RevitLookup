@@ -26,7 +26,7 @@
     WindowDrawnDecorations.TitleBarDecorations="MinimizeButton, MaximizeButton, CloseButton"
     ui:StickyRows.IsEnabled="{Binding HasStickyLines}"
     ui:StickyRows.MaxRows="{Binding MaxStickyLineCount}"
-    appearance:WindowBackdrop.Background="{Binding Background}">
+    TransparencyLevelHint="{Binding Background, Converter={x:Static appearance:WindowBackgroundConverters.ToTransparencyLevelHint}}">
 
     <Window.WindowDecorationsTheme>
         <!-- On Linux the shadow and the border of the frame move the window buttons below the line of the tools -->
@@ -45,9 +45,6 @@
     <Window.Styles>
         <Style Selector="Window">
             <Setter Property="Background" Value="{DynamicResource WindowFillBrush}" />
-        </Style>
-        <Style Selector="Window.translucent">
-            <Setter Property="Background" Value="Transparent" />
         </Style>
         <Style Selector="DrawerPage#Drawer /template/ ToggleButton#PART_CompactPaneToggle">
             <Setter Property="Margin" Value="4,4,4,2" />
