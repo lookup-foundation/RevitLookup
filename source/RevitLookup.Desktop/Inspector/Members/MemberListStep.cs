@@ -80,6 +80,9 @@ internal abstract class MemberListStep : InspectorStep
     /// <remarks>The list of the kinds shows the number of the members.</remarks>
     public override string CountText => !HasKinds && HasList ? RowNoun.Parameter.Format(Members.Count) : string.Empty;
 
+    /// <inheritdoc />
+    public override MemberRowBase? EditableMember => SelectedRow is MemberRowBase { CanEdit: true } member ? member : null;
+
     /// <summary>
     ///     Gets every member, also the ones that the filters hide.
     /// </summary>

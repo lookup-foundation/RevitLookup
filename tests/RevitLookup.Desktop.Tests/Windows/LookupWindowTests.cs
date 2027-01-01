@@ -123,12 +123,14 @@ internal sealed class LookupWindowTests
 
         // Act
         window.Open(section);
-
-        // Assert
         var header = window.Layout.FindVisible<Border>().Where(static border => border.Classes.Contains("strip")).ToArray();
         var name = header.SelectMany(static part => part.FindVisible<TextBlock>()).Single(static text => text.TemplatedParent is SectionLayout);
         var buttons = header.SelectMany(static part => part.FindVisible<Button>());
 
+        // The button of a new entry receives no clicks until the window reads Revit.ini
+        await window.WaitAsync(() => buttons.Select(window.GetRole).All(static role => role is WindowDecorationsElementRole.User), cancellationToken);
+
+        // Assert
         await Assert.That(window.GetRole(name)).IsEqualTo(WindowDecorationsElementRole.TitleBar);
         await Assert.That(buttons.Select(window.GetRole)).All(static role => role is WindowDecorationsElementRole.User);
     }
@@ -206,6 +208,34 @@ internal sealed class LookupWindowTests
 
         // Assert
         await Assert.That(window.ViewModel.Section).IsEqualTo(Section.Application);
+    }
+
+    [Test]
+    [Arguments(true)]
+    [Arguments(false)]
+    public async Task OnKeyDown_F6AndF7WithoutSelectedRow_SelectsAndShowsObjectOfTree(bool isMenu, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0]);
+        await window.WaitForMembersAsync(cancellationToken);
+        window.Inspector.CurrentStep!.SelectedRow = null;
+        var control = isMenu ? window.FindVisible<ListBoxItem>().Single(static item => item.DataContext is NavigationItem { Parameter: Section.Model }) : (Control)window.RowList;
+        control.Focus(NavigationMethod.Tab);
+
+        // Act
+        window.Press(PhysicalKey.F6);
+        await window.Explorer.SelectInRevitCommand.ExecutionTask!.WaitAsync(cancellationToken);
+        window.Press(PhysicalKey.F7);
+        await window.Explorer.ShowInRevitCommand.ExecutionTask!.WaitAsync(cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(desktop.Addin.Selection.SelectedElements).IsEquivalentTo([desktop.Walls[0]]);
+            await Assert.That(desktop.Requests!.Count("selection/select")).IsEqualTo(1);
+            await Assert.That(desktop.Requests.Count("selection/show")).IsEqualTo(1);
+        }
     }
 
     [Test]

@@ -24,7 +24,6 @@ using RevitLookup.Desktop.Inspector.Editing;
 using RevitLookup.Desktop.Inspector.Items;
 using RevitLookup.Desktop.Inspector.Members;
 using RevitLookup.Desktop.Inspector.Steps;
-using RevitLookup.Desktop.Objects;
 using RevitLookup.Desktop.Objects.Copying;
 using RevitLookup.Desktop.Objects.Menus;
 
@@ -58,12 +57,12 @@ internal sealed class RowMenu(InspectorViewModel inspector, InspectorStep step, 
             row switch
             {
                 MemberRow member => CreateMemberItems(member),
-                ComparedMemberRow member => [..member.CanOpen ? CreateOpenItems("Open Value", () => member.OpenCommand.Execute(null), member.OpenInNewWindow) : [], ..CreateEditItems(member, member.CanEdit)],
+                ComparedMemberRow member => [..member.CanOpen ? CreateOpenItems("Open Value", isNewWindow => member.TryOpen(isNewWindow)) : [], ..CreateEditItems(member, member.CanEdit)],
                 _ when step is ComparisonStep { Layout: ComparisonLayout.Table } table => CreateTableItems(table, row as ItemRow),
-                ItemRow { CanOpen: true } item => CreateOpenItems("Open Value", () => item.OpenCommand.Execute(null), item.OpenInNewWindow),
+                ItemRow { CanOpen: true } item => CreateOpenItems("Open Value", isNewWindow => item.TryOpen(isNewWindow)),
                 _ => []
             },
-            CommandMenu.CreateObjectItems(objects, (inspectedObject, action) => inspector.RunActionCommand.Execute(new TargetedAction(inspectedObject.ObjectId, action)), () => inspector.SelectInRevitCommand.Execute(null), () => inspector.ShowInRevitCommand.Execute(null), () => inspector.DeleteCommand.Execute(null)),
+            CommandMenu.CreateObjectItems(objects, inspector),
             [
                 ..row is MemberRowBase pinnedMember ? [CommandMenu.CreateItem(pinnedMember.PinCommandName, gesture: null, () => pinnedMember.TogglePinCommand.Execute(null), pinnedMember.IsPinned ? Symbol.PinOff : Symbol.Pin)] : Array.Empty<Control>(),
                 CommandMenu.CreateItem(MenuCommand.Refresh, () => inspector.RefreshCommand.Execute(null))
@@ -85,12 +84,12 @@ internal sealed class RowMenu(InspectorViewModel inspector, InspectorStep step, 
         }
         else if (value is { CanOpen: true })
         {
-            items.AddRange(CreateOpenItems("Open Value", () => table.OpenValue(row, Cell!.Member, isNewWindow: false), () => table.OpenValue(row, Cell!.Member, isNewWindow: true)));
-            items.Insert(0, CommandMenu.CreateItem("Open Object", gesture: null, () => row.OpenCommand.Execute(null)));
+            items.AddRange(CreateOpenItems("Open Value", isNewWindow => table.OpenValue(row, Cell!.Member, isNewWindow)));
+            items.Insert(0, CommandMenu.CreateItem("Open Object", gesture: null, () => table.Open(row, isNewWindow: false)));
         }
         else if (row.CanOpen)
         {
-            items.AddRange(CreateOpenItems("Open Object", () => row.OpenCommand.Execute(null), row.OpenInNewWindow));
+            items.AddRange(CreateOpenItems("Open Object", isNewWindow => table.Open(row, isNewWindow)));
         }
 
         if (Cell is not null)
@@ -112,12 +111,12 @@ internal sealed class RowMenu(InspectorViewModel inspector, InspectorStep step, 
 
         if (member.CanOpen)
         {
-            items.AddRange(CreateOpenItems("Open Value", () => member.OpenCommand.Execute(null), member.OpenInNewWindow));
+            items.AddRange(CreateOpenItems("Open Value", isNewWindow => member.TryOpen(isNewWindow)));
         }
 
         if (member.IsParameter)
         {
-            items.AddRange(member.CanOpen ? [CommandMenu.CreateItem("Open Parameter", gesture: null, () => member.OpenParameter(isNewWindow: false))] : CreateOpenItems("Open Parameter", () => member.OpenParameter(isNewWindow: false), () => member.OpenParameter(isNewWindow: true)));
+            items.AddRange(member.CanOpen ? [CommandMenu.CreateItem("Open Parameter", gesture: null, () => member.OpenParameter(isNewWindow: false))] : CreateOpenItems("Open Parameter", member.OpenParameter));
         }
 
         if (member.CanRepeat)
@@ -149,12 +148,12 @@ internal sealed class RowMenu(InspectorViewModel inspector, InspectorStep step, 
         }
     }
 
-    private static IReadOnlyList<Control> CreateOpenItems(string header, Action open, Action openInNewWindow)
+    private static IReadOnlyList<Control> CreateOpenItems(string header, Action<bool> open)
     {
         return
         [
-            CommandMenu.CreateItem(header, new KeyGesture(Key.Enter), open),
-            CommandMenu.CreateItem(MenuCommand.OpenInNewWindow, openInNewWindow)
+            CommandMenu.CreateItem(header, new KeyGesture(Key.Enter), () => open(false)),
+            CommandMenu.CreateItem(MenuCommand.OpenInNewWindow, () => open(true))
         ];
     }
 }

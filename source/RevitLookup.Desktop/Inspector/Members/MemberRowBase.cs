@@ -78,11 +78,6 @@ internal abstract partial class MemberRowBase(MemberListStep step, InspectedMemb
     protected override IEnumerable<string?> HiddenTexts => [Declaration.Identifier];
 
     /// <summary>
-    ///     Gets a value indicating whether a person can change the value in its row.
-    /// </summary>
-    public abstract bool CanEdit { get; }
-
-    /// <summary>
     ///     Gets a value indicating whether the window changed the value.
     /// </summary>
     public abstract bool CanRestore { get; }

@@ -13,7 +13,10 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Input.Platform;
+using Avalonia.Interactivity;
+using RevitLookup.Desktop.Objects.Copying;
 
 namespace RevitLookup.Desktop.Objects.Menus;
 
@@ -39,6 +42,43 @@ internal static class ControlExtensions
             {
                 await clipboard.SetTextAsync(text);
             }
+        }
+
+        /// <summary>
+        ///     Puts a text on the clipboard without a wait for the result.
+        /// </summary>
+        /// <param name="text">The text.</param>
+        /// <remarks>The application logs an exception of the clipboard.</remarks>
+        public async void Copy(string text)
+        {
+            await control.CopyAsync(text);
+        }
+
+        /// <summary>
+        ///     Puts the text of the selected rows on the clipboard without a wait for the result.
+        /// </summary>
+        /// <param name="commands">The commands on the selected objects.</param>
+        /// <param name="format">The format, or <see langword="null" /> for the one of the key Ctrl+C.</param>
+        /// <remarks>The application logs an exception of the clipboard.</remarks>
+        public async void Copy(ISelectionCommands commands, CopyFormat? format)
+        {
+            await control.CopyAsync(await commands.CreateCopyTextAsync(format));
+        }
+
+        /// <summary>
+        ///     Adds a handler for the clicks with the key Ctrl, which open a new window.
+        /// </summary>
+        /// <param name="handler">The function that opens the content of the button in a new window. It returns <see langword="false" /> for a button without such content.</param>
+        public void AddNewWindowClickHandler(Func<Button, bool> handler)
+        {
+            var isNewWindowClick = false;
+
+            control.AddHandler(InputElement.PointerReleasedEvent, (_, eventArgs) => isNewWindowClick = eventArgs.KeyModifiers is KeyModifiers.Control, RoutingStrategies.Tunnel);
+            control.AddHandler(Button.ClickEvent, (_, eventArgs) =>
+            {
+                eventArgs.Handled = isNewWindowClick && eventArgs.Source is Button { Command: not null } button && handler(button);
+                isNewWindowClick = false;
+            }, RoutingStrategies.Bubble);
         }
 
         /// <summary>

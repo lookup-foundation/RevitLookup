@@ -26,6 +26,7 @@ using RevitLookup.Desktop.Inspector.Items;
 using RevitLookup.Desktop.Inspector.Members;
 using RevitLookup.Desktop.Inspector.Members.Filters;
 using RevitLookup.Desktop.Inspector.Paths;
+using RevitLookup.Desktop.Inspector.Rows;
 using RevitLookup.Desktop.Inspector.Steps;
 using RevitLookup.Desktop.Objects;
 using RevitLookup.Desktop.Objects.Copying;
@@ -38,7 +39,7 @@ namespace RevitLookup.Desktop.Inspector;
 /// <summary>
 ///     Represents the open object with the path that leads to it.
 /// </summary>
-internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
+internal sealed partial class InspectorViewModel : ObservableObject, ISelectionCommands, IDisposable
 {
     private readonly ObjectCommands _commands;
     private readonly SettingsFile<GeneralSettings> _generalSettings;
@@ -376,17 +377,11 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
         }
     }
 
-    /// <summary>
-    ///     Creates the text of the selected rows for the clipboard.
-    /// </summary>
-    /// <param name="format">The format, or <see langword="null" /> for the one of the key Ctrl+C.</param>
-    /// <returns>
-    ///     A task that represents the asynchronous operation.
-    ///     The task result contains the text, or <see langword="null" /> if a person canceled the operation or a request failed.
-    /// </returns>
+    /// <inheritdoc />
+    /// <remarks>The header of a group has no text.</remarks>
     public async Task<string?> CreateCopyTextAsync(CopyFormat? format)
     {
-        if (CurrentStep is not { State: not StepState.Replaced } step)
+        if (CurrentStep is not { State: not StepState.Replaced, SelectedRow: not (null or GroupRow) } step)
         {
             return null;
         }

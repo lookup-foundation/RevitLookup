@@ -35,7 +35,7 @@ namespace RevitLookup.Desktop.Explorer;
 /// <summary>
 ///     Represents the tree of a section, its search, and the commands on the selected objects.
 /// </summary>
-internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch, IDisposable
+internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch, ISelectionCommands, IDisposable
 {
     /// <summary>
     ///     The time between the last typed character and the search.
@@ -261,14 +261,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
         return RowObjects;
     }
 
-    /// <summary>
-    ///     Creates the text of the selected rows for the clipboard.
-    /// </summary>
-    /// <param name="format">The format, or <see langword="null" /> for the one of the key Ctrl+C.</param>
-    /// <returns>
-    ///     A task that represents the asynchronous operation.
-    ///     The task result contains one line for each row with this text or a JSON array, or <see langword="null" /> if a person canceled the operation or a request failed.
-    /// </returns>
+    /// <inheritdoc />
     /// <remarks>A row without an ID, for example a group, has its name in place of the ID.</remarks>
     public Task<string?> CreateCopyTextAsync(CopyFormat? format)
     {

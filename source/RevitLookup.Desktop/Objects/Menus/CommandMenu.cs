@@ -33,6 +33,11 @@ internal static class CommandMenu
     private static readonly TimeSpan MaxDelay = TimeSpan.FromMilliseconds(100);
 
     /// <summary>
+    ///     Gets the keys that copy the selected rows.
+    /// </summary>
+    public static KeyGesture CopyGesture { get; } = new(Key.C, KeyModifiers.Control);
+
+    /// <summary>
     ///     Gets the description of rows without objects.
     /// </summary>
     public static Task<IReadOnlyList<InspectedObject>> NoObjects { get; } = Task.FromResult<IReadOnlyList<InspectedObject>>([]);
@@ -102,12 +107,9 @@ internal static class CommandMenu
     ///     Creates the commands of objects.
     /// </summary>
     /// <param name="objects">The objects.</param>
-    /// <param name="runAction">The function that runs a command of the descriptor. Only a single object has these commands.</param>
-    /// <param name="selectInRevit">The function that selects the elements in Revit.</param>
-    /// <param name="showInRevit">The function that zooms the view of Revit to the elements.</param>
-    /// <param name="delete">The function that deletes the elements after a confirmation.</param>
-    /// <returns>The items.</returns>
-    public static IReadOnlyList<Control> CreateObjectItems(IReadOnlyList<InspectedObject> objects, Action<InspectedObject, ObjectAction> runAction, Action selectInRevit, Action showInRevit, Action delete)
+    /// <param name="commands">The commands on the selected objects.</param>
+    /// <returns>The items. Only a single object has the commands of its descriptor.</returns>
+    public static IReadOnlyList<Control> CreateObjectItems(IReadOnlyList<InspectedObject> objects, ISelectionCommands commands)
     {
         var items = new List<Control>();
 
@@ -115,7 +117,7 @@ internal static class CommandMenu
         {
             foreach (var action in inspectedObject.Actions.Where(action => action.Shortcut is null))
             {
-                var item = CreateItem(action.Name, gesture: null, () => runAction(inspectedObject, action));
+                var item = CreateItem(action.Name, gesture: null, () => commands.RunActionCommand.Execute(new TargetedAction(inspectedObject.ObjectId, action)));
                 item.IsEnabled = action.CanExecute;
                 items.Add(item);
             }
@@ -123,13 +125,13 @@ internal static class CommandMenu
 
         if (objects.Any(static item => item.IsSelectable))
         {
-            items.Add(CreateItem(MenuCommand.SelectInRevit, selectInRevit));
-            items.Add(CreateItem(MenuCommand.ZoomToSelection, showInRevit));
+            items.Add(CreateItem(MenuCommand.SelectInRevit, () => commands.SelectInRevitCommand.Execute(null)));
+            items.Add(CreateItem(MenuCommand.ZoomToSelection, () => commands.ShowInRevitCommand.Execute(null)));
         }
 
         if (objects.Any(static item => item.Element is not null))
         {
-            var item = CreateItem(MenuCommand.Delete, delete);
+            var item = CreateItem(MenuCommand.Delete, () => commands.DeleteCommand.Execute(null));
             item.IsEnabled = objects.Any(static item => item.IsDeletable);
             items.Add(item);
         }
@@ -171,7 +173,7 @@ internal static class CommandMenu
 
     private static IReadOnlyList<Control> CreateCopyItems(CopyChoices choices, Action<CopyFormat> copy, IEnumerable<CopyFormat> formats)
     {
-        return [..formats.Where(choices.Formats.Contains).Select(format => CreateItem(GetHeader(format, choices), format == choices.MainFormat ? new KeyGesture(Key.C, KeyModifiers.Control) : null, () => copy(format)))];
+        return [..formats.Where(choices.Formats.Contains).Select(format => CreateItem(GetHeader(format, choices), format == choices.MainFormat ? CopyGesture : null, () => copy(format)))];
     }
 
     private static string GetHeader(CopyFormat format, CopyChoices choices)

@@ -25,8 +25,6 @@ using Avalonia.VisualTree;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Selection;
 using RevitLookup.Desktop.Explorer.Rows;
-using RevitLookup.Desktop.Objects;
-using RevitLookup.Desktop.Objects.Copying;
 using RevitLookup.Desktop.Objects.Menus;
 using RevitLookup.Desktop.Trees;
 
@@ -239,19 +237,7 @@ internal sealed partial class ExplorerView : UserControl, ITreeView
 
     private void OnTreeKeyDown(object? sender, KeyEventArgs eventArgs)
     {
-        switch (eventArgs.KeyModifiers, eventArgs.Key)
-        {
-            case (KeyModifiers.Control, Key.C):
-                Copy(format: null);
-                break;
-            case (KeyModifiers.None, Key.Delete):
-                _viewModel!.DeleteCommand.Execute(null);
-                break;
-            default:
-                return;
-        }
-
-        eventArgs.Handled = true;
+        eventArgs.Handled = SelectionShortcuts.TryExecute(this, _viewModel!, eventArgs);
     }
 
     private void OnTreeTextInput(object? sender, TextInputEventArgs eventArgs)
@@ -282,15 +268,10 @@ internal sealed partial class ExplorerView : UserControl, ITreeView
         return
         [
             [CommandMenu.CreateItem(MenuCommand.OpenInNewWindow, () => OpenNewWindowCommand?.Execute(null))],
-            CommandMenu.CreateObjectItems(objects, (inspectedObject, action) => viewModel.RunActionCommand.Execute(new TargetedAction(inspectedObject.ObjectId, action)), () => viewModel.SelectInRevitCommand.Execute(null), () => viewModel.ShowInRevitCommand.Execute(null), () => viewModel.DeleteCommand.Execute(null)),
-            CommandMenu.CreateCopyItems(viewModel.GetCopyChoices(), format => Copy(format)),
+            CommandMenu.CreateObjectItems(objects, viewModel),
+            CommandMenu.CreateCopyItems(viewModel.GetCopyChoices(), format => this.Copy(viewModel, format)),
             CommandMenu.CreateDocumentationItems(viewModel.FindDocumentation(), this.OpenPage)
         ];
-    }
-
-    private async void Copy(CopyFormat? format)
-    {
-        await this.CopyAsync(await _viewModel!.CreateCopyTextAsync(format));
     }
 
     /// <summary>

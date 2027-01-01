@@ -54,6 +54,11 @@ internal sealed record DistributionSegment
     public required ICommand FilterCommand { get; init; }
 
     /// <summary>
+    ///     Gets the command that opens the objects with the value in a new window.
+    /// </summary>
+    public required ICommand FilterInNewWindowCommand { get; init; }
+
+    /// <summary>
     ///     Gets the width of the bar.
     /// </summary>
     public required double Width { get; init; }

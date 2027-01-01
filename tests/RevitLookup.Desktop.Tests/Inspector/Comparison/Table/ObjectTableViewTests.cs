@@ -17,6 +17,7 @@ using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Input;
+using Avalonia.VisualTree;
 using LookupFoundation.UI.Avalonia.Controls;
 using Microsoft.Extensions.Time.Testing;
 using RevitLookup.Contracts.Inspection.Values;
@@ -266,23 +267,113 @@ internal sealed class ObjectTableViewTests
     }
 
     [Test]
-    public async Task Press_EnterInCellWithObject_OpensValueAfterObject(CancellationToken cancellationToken)
+    [Arguments(true)]
+    [Arguments(false)]
+    public async Task Open_CellByKeyOrDoubleClick_OpensValueAfterObject(bool isKey, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await OpenTableAsync(desktop, cancellationToken);
+        window.ShowColumn("WallType");
+
+        // Act
+        window.ClickOutsideLink(window.GetCells("WallType")[1]);
+
+        if (isKey)
+        {
+            window.Press(PhysicalKey.Enter);
+        }
+        else
+        {
+            window.ClickOutsideLink(window.GetCells("WallType")[1]);
+        }
+
+        await window.WaitForMembersAsync(cancellationToken);
+
+        // Assert
+        await Assert.That(window.Inspector.Path.Select(step => step.Target.Name)).IsEquivalentTo([$"{ObjectCount} objects", $"Wall {desktop.Walls[1].Id}", "WallType"], CollectionOrdering.Matching);
+    }
+
+    [Test]
+    public async Task Press_EnterInCellWithNumber_OpensObject(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await OpenTableAsync(desktop, cancellationToken);
+        window.ShowColumn("Width");
+
+        // Act
+        window.ClickOutsideLink(window.GetCells("Width")[1]);
+        window.Press(PhysicalKey.Enter);
+        await window.WaitForMembersAsync(cancellationToken);
+
+        // Assert
+        await Assert.That(window.Inspector.Path.Select(step => step.Target.Name)).IsEquivalentTo([$"{ObjectCount} objects", $"Wall {desktop.Walls[1].Id}"], CollectionOrdering.Matching);
+    }
+
+    [Test]
+    public async Task Press_ShiftEnterInCellWithObject_OpensValueInNewWindow(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await OpenTableAsync(desktop, cancellationToken);
+        window.ShowColumn("WallType");
+        window.ClickOutsideLink(window.GetCells("WallType")[1]);
+
+        // Act
+        window.Press(PhysicalKey.Enter, RawInputModifiers.Shift);
+        await window.WaitAsync(() => desktop.Windows.Count == 2, cancellationToken);
+        await desktop.Windows[1].WaitForMembersAsync(cancellationToken);
+
+        // Assert
+        await Assert.That(window.Inspector.Path).HasSingleItem();
+        await Assert.That(desktop.Windows[1].OpenedObject!.Type).IsEqualTo("Autodesk.Revit.DB.WallType");
+    }
+
+    [Test]
+    [Arguments(true, "Autodesk.Revit.DB.WallType")]
+    [Arguments(false, "Autodesk.Revit.DB.Wall")]
+    public async Task Click_LinkWithControl_OpensNewWindow(bool isValue, string expectedType, CancellationToken cancellationToken)
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var window = await OpenTableAsync(desktop, cancellationToken);
         window.ShowColumn("WallType");
         var cell = window.GetCells("WallType")[1];
-        var pointOutsideLink = window.GetPlace(cell).Position + new Point(4, 4);
+        var link = isValue ? cell.FindVisible<Button>().First() : cell.FindAncestorOfType<DataGridRow>()!.FindVisible<Button>().First(static button => button.DataContext is ItemRow);
 
         // Act
-        window.MouseDown(pointOutsideLink, MouseButton.Left);
-        window.MouseUp(pointOutsideLink, MouseButton.Left);
-        window.Press(PhysicalKey.Enter);
-        await window.WaitForMembersAsync(cancellationToken);
+        window.Click(link, RawInputModifiers.Control);
+        await window.WaitAsync(() => desktop.Windows.Count == 2, cancellationToken);
+        await desktop.Windows[1].WaitForMembersAsync(cancellationToken);
 
         // Assert
-        await Assert.That(window.Inspector.Path.Select(step => step.Target.Name)).IsEquivalentTo([$"{ObjectCount} objects", $"Wall {desktop.Walls[1].Id}", "WallType"], CollectionOrdering.Matching);
+        await Assert.That(window.Inspector.Path).HasSingleItem();
+        await Assert.That(desktop.Windows[1].OpenedObject!.Type).IsEqualTo(expectedType);
+    }
+
+    [Test]
+    public async Task Press_F6AndF7OnRow_SelectsAndShowsObjectInRevit(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await OpenTableAsync(desktop, cancellationToken);
+        window.ShowColumn("Length");
+        window.Click(window.GetCells("Length")[1]);
+
+        // Act
+        window.Press(PhysicalKey.F6);
+        await window.Inspector.SelectInRevitCommand.ExecutionTask!.WaitAsync(cancellationToken);
+        window.Press(PhysicalKey.F7);
+        await window.Inspector.ShowInRevitCommand.ExecutionTask!.WaitAsync(cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(desktop.Addin.Selection.SelectedElements).IsEquivalentTo([desktop.Walls[1]]);
+            await Assert.That(desktop.Requests!.Count("selection/select")).IsEqualTo(1);
+            await Assert.That(desktop.Requests.Count("selection/show")).IsEqualTo(1);
+        }
     }
 
     [Test]

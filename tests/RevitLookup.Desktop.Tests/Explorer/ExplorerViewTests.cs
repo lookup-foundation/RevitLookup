@@ -528,6 +528,7 @@ internal sealed class ExplorerViewTests
 
         // Assert
         await Assert.That(desktop.Addin.Selection.SelectedElements).IsEquivalentTo([desktop.FindElement(row)]);
+        await Assert.That(desktop.Requests!.Count("selection/show")).IsEqualTo(1);
         await Assert.That(window.Explorer.Runner.ErrorMessage).IsNull();
     }
 

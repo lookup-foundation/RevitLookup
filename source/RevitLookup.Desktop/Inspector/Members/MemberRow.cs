@@ -82,10 +82,9 @@ internal sealed partial class MemberRow : MemberRowBase
     /// </summary>
     public bool IsPending => Member.State is MemberState.Pending;
 
-    /// <summary>
-    ///     Gets a value indicating whether the value opens as an object or a collection.
-    /// </summary>
-    public bool CanOpen => Member.Value is ObjectValue or ImageValue or CollectionValue { ItemCount: > 0 } || HasValueWithPath;
+    /// <inheritdoc />
+    /// <remarks>The value opens as an object or a collection.</remarks>
+    public override bool CanOpen => Member.Value is ObjectValue or ImageValue or CollectionValue { ItemCount: > 0 } || HasValueWithPath;
 
     /// <inheritdoc />
     /// <remarks>The property <c>Parameters</c> of an element opens its parameters. The list contains only the pinned ones.</remarks>
@@ -340,12 +339,49 @@ internal sealed partial class MemberRow : MemberRowBase
         _step.Find(this);
     }
 
-    /// <summary>
-    ///     Opens the value in a new window.
-    /// </summary>
-    public void OpenInNewWindow()
+    /// <inheritdoc />
+    /// <remarks>If the value of a parameter doesn't open, the parameter itself opens.</remarks>
+    public override bool TryOpen(bool isNewWindow)
     {
-        _step.Open(this, isNewWindow: true);
+        if (CanOpen)
+        {
+            _step.Open(this, isNewWindow);
+            return true;
+        }
+
+        if (IsParameter)
+        {
+            OpenParameter(isNewWindow);
+            return true;
+        }
+
+        return false;
+    }
+
+    /// <inheritdoc />
+    public override bool TryEvaluate()
+    {
+        return (CanEvaluate || IsWaitingForArguments) && TryEvaluateAgain(isInTransaction: false);
+    }
+
+    /// <inheritdoc />
+    public override bool TryEvaluateAgain(bool isInTransaction)
+    {
+        if (!CanRepeat)
+        {
+            return false;
+        }
+
+        if (isInTransaction)
+        {
+            EvaluateInTransaction();
+        }
+        else
+        {
+            Evaluate();
+        }
+
+        return true;
     }
 
     /// <summary>
@@ -395,11 +431,5 @@ internal sealed partial class MemberRow : MemberRowBase
         {
             _step.RequestDetails();
         }
-    }
-
-    [RelayCommand(CanExecute = nameof(CanOpen))]
-    private void Open()
-    {
-        _step.Open(this, isNewWindow: false);
     }
 }

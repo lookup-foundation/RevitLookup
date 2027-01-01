@@ -162,10 +162,9 @@ internal sealed partial class ComparedMemberRow : MemberRowBase
         set => _step.Table.ChooseColumn(this, value);
     }
 
-    /// <summary>
-    ///     Gets a value indicating whether the values open as an object, a collection, or a set.
-    /// </summary>
-    public bool CanOpen => Values.HasObjects || Values.Frequencies is [{ CanOpen: true }];
+    /// <inheritdoc />
+    /// <remarks>The values open as an object, a collection, or a set.</remarks>
+    public override bool CanOpen => Values.HasObjects || Values.Frequencies is [{ CanOpen: true }];
 
     private FrequentValues FrequentValues => _frequentValues ??= Distribution.GetFrequentValues(VisibleValueCount);
 
@@ -253,12 +252,17 @@ internal sealed partial class ComparedMemberRow : MemberRowBase
         OnPropertyChanged(nameof(IsColumn));
     }
 
-    /// <summary>
-    ///     Opens the common value in a new window.
-    /// </summary>
-    public void OpenInNewWindow()
+    /// <inheritdoc />
+    public override bool TryOpen(bool isNewWindow)
     {
-        _step.OpenValues(this, isNewWindow: true);
+        if (!CanOpen)
+        {
+            return false;
+        }
+
+        _step.OpenValues(this, isNewWindow);
+
+        return true;
     }
 
     /// <summary>
@@ -275,15 +279,10 @@ internal sealed partial class ComparedMemberRow : MemberRowBase
     ///     Opens the objects with some of the values in a new window.
     /// </summary>
     /// <param name="values">The values.</param>
-    public void FilterInNewWindow(ValueGroup values)
+    [RelayCommand]
+    private void FilterInNewWindow(ValueGroup values)
     {
         _step.Navigator.Filter(this, values, isNewWindow: true);
-    }
-
-    [RelayCommand(CanExecute = nameof(CanOpen))]
-    private void Open()
-    {
-        _step.OpenValues(this, isNewWindow: false);
     }
 
     private DistributionSegment[] CreateSegments()
@@ -291,6 +290,6 @@ internal sealed partial class ComparedMemberRow : MemberRowBase
         var groups = FrequentValues.All;
         var widths = DistributionSegment.GetWidths(groups);
 
-        return [..groups.Select((values, index) => new DistributionSegment { Values = values, Width = widths[index], Index = index, IsRest = values == FrequentValues.Rest, FilterCommand = FilterCommand })];
+        return [..groups.Select((values, index) => new DistributionSegment { Values = values, Width = widths[index], Index = index, IsRest = values == FrequentValues.Rest, FilterCommand = FilterCommand, FilterInNewWindowCommand = FilterInNewWindowCommand })];
     }
 }

@@ -96,6 +96,24 @@ internal sealed class CopyTests
     }
 
     [Test]
+    public async Task Copy_HeaderOfGroup_PreservesClipboard(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0]);
+        await window.WaitForMembersAsync(cancellationToken);
+        await window.Clipboard!.SetTextAsync("Previous text");
+        window.Select("Element");
+
+        // Act
+        window.Press(PhysicalKey.C, RawInputModifiers.Control);
+        ConnectedDesktop.Settle();
+
+        // Assert
+        await Assert.That(await window.Clipboard!.TryGetTextAsync()).IsEqualTo("Previous text");
+    }
+
+    [Test]
     public async Task Copy_RowsSelectedFromEnd_CopiesLinesInOrderOfList(CancellationToken cancellationToken)
     {
         // Arrange
@@ -111,6 +129,26 @@ internal sealed class CopyTests
 
         // Assert
         await Assert.That(text.Split(Environment.NewLine)).IsEquivalentTo(["Vertical", "true", "NonBearing"], CollectionOrdering.Matching);
+    }
+
+    [Test]
+    public async Task Copy_CellOfTable_CopiesValue(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken, [..desktop.Walls.Take(3)]);
+        await window.WaitForSetAsync(objectCount: 3, cancellationToken);
+        window.Inspector.Comparison.Layout = ComparisonLayout.Table;
+        ConnectedDesktop.Settle();
+        window.ShowColumn("Unconnected Height");
+        var cell = window.GetCells("Unconnected Height")[1];
+        window.Click(cell);
+
+        // Act
+        var text = await window.CopyAsync(() => window.Press(PhysicalKey.C, RawInputModifiers.Control), cancellationToken);
+
+        // Assert
+        await Assert.That(text).IsEqualTo(cell.Value!.CompleteText);
     }
 
     [Test]

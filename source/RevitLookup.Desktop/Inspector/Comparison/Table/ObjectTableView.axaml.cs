@@ -27,7 +27,6 @@ using RevitLookup.Desktop.Inspector.Members;
 using RevitLookup.Desktop.Inspector.Rows;
 using RevitLookup.Desktop.Inspector.Steps;
 using RevitLookup.Desktop.Inspector.Values;
-using RevitLookup.Desktop.Objects.Copying;
 using RevitLookup.Desktop.Objects.Menus;
 
 namespace RevitLookup.Desktop.Inspector.Comparison.Table;
@@ -45,7 +44,6 @@ internal sealed partial class ObjectTableView : UserControl
     private readonly MemberColumns _columns;
     private readonly HashSet<DataGridRow> _loadedRows = [];
     private readonly ObjectRows _rows = new();
-    private bool _isNewWindowClick;
     private bool _isUpdating;
 
     /// <summary>
@@ -71,10 +69,9 @@ internal sealed partial class ObjectTableView : UserControl
         Objects.SortingModel.SortingChanged += OnSortingChanged;
         Objects.LayoutUpdated += OnObjectsLayoutUpdated;
 
-        AddHandler(PointerReleasedEvent, OnPointerReleasedPreview, RoutingStrategies.Tunnel);
-        AddHandler(Button.ClickEvent, OnButtonClick, RoutingStrategies.Bubble);
         AddHandler(DoubleTappedEvent, OnRowDoubleTapped, RoutingStrategies.Bubble);
         AddHandler(KeyDownEvent, OnKeyDownPreview, RoutingStrategies.Tunnel);
+        this.AddNewWindowClickHandler(TryOpenNewWindow);
     }
 
     /// <summary>
@@ -306,20 +303,16 @@ internal sealed partial class ObjectTableView : UserControl
         Inspector.Comparison.MoveColumn(column.Member.Values.Key, _columns.FindPrevious(column)?.Member.Values.Key);
     }
 
-    private void OnPointerReleasedPreview(object? sender, PointerReleasedEventArgs eventArgs)
+    private bool TryOpenNewWindow(Button button)
     {
-        _isNewWindowClick = eventArgs.KeyModifiers is KeyModifiers.Control;
-    }
-
-    private void OnButtonClick(object? sender, RoutedEventArgs eventArgs)
-    {
-        if (_isNewWindowClick && eventArgs.Source is Button { Command: not null } button && FindRow(button) is { } row)
+        if (FindRow(button) is not { } row)
         {
-            Open(row, button.DataContext is LinkValue ? button.FindAncestorOfType<ComparedCell>() : null, isNewWindow: true);
-            eventArgs.Handled = true;
+            return false;
         }
 
-        _isNewWindowClick = false;
+        _step!.Open(row, button.FindAncestorOfType<ComparedCell>()?.Member, isNewWindow: true);
+
+        return true;
     }
 
     private void OnRowDoubleTapped(object? sender, TappedEventArgs eventArgs)
@@ -332,7 +325,7 @@ internal sealed partial class ObjectTableView : UserControl
         var cell = FindCell(source);
         if (cell?.Value is { CanOpen: true } || !TryEdit(cell))
         {
-            Open(row, cell, isNewWindow: false);
+            _step!.Open(row, cell?.Member, isNewWindow: false);
         }
 
         eventArgs.Handled = true;
@@ -375,66 +368,16 @@ internal sealed partial class ObjectTableView : UserControl
 
         var cell = FindCell(source) ?? FindCurrentCell();
         step.Table.CurrentMember = cell?.Member;
-        var menu = new RowMenu(inspector, step, format => Copy(format), this.OpenPage) { Cell = cell is null ? null : new ValueCell(cell.Member, cell.Value) };
+        var menu = new RowMenu(inspector, step, format => this.Copy(inspector, format), this.OpenPage) { Cell = cell is null ? null : new ValueCell(cell.Member, cell.Value) };
         await CommandMenu.ShowAsync(Objects, eventArgs, inspector.DescribeSelectionAsync(), menu.CreateGroups);
-    }
-
-    private async void Copy(CopyFormat? format)
-    {
-        await this.CopyAsync(await Inspector!.CreateCopyTextAsync(format));
     }
 
     private void OnKeyDownPreview(object? sender, KeyEventArgs eventArgs)
     {
-        if (_step is not { State: not StepState.Replaced, SelectedRow: ItemRow row } step || ValueEditorView.Contains(eventArgs.Source))
+        if (_step is { State: not StepState.Replaced, SelectedRow: ItemRow } step && !ValueEditorView.Contains(eventArgs.Source))
         {
-            return;
-        }
-
-        switch (eventArgs.KeyModifiers, eventArgs.Key)
-        {
-            case (KeyModifiers.None, Key.Enter):
-                Open(row, FindCurrentCell(), isNewWindow: false);
-                break;
-            case (KeyModifiers.Shift, Key.Enter):
-                Open(row, FindCurrentCell(), isNewWindow: true);
-                break;
-            case (KeyModifiers.Control, Key.C):
-                step.Table.CurrentMember = FindCurrentCell()?.Member;
-                Copy(format: null);
-                break;
-            case (KeyModifiers.None, Key.F2):
-                TryEdit(FindCurrentCell());
-                break;
-            case (KeyModifiers.None, Key.F6):
-                Inspector?.SelectInRevitCommand.Execute(null);
-                break;
-            case (KeyModifiers.None, Key.F7):
-                Inspector?.ShowInRevitCommand.Execute(null);
-                break;
-            case (KeyModifiers.None, Key.Delete):
-                Inspector?.DeleteCommand.Execute(null);
-                break;
-            default:
-                return;
-        }
-
-        eventArgs.Handled = true;
-    }
-
-    private void Open(ItemRow row, ComparedCell? cell, bool isNewWindow)
-    {
-        if (cell?.Value is { CanOpen: true })
-        {
-            _step!.OpenValue(row, cell.Member, isNewWindow);
-        }
-        else if (isNewWindow)
-        {
-            row.OpenInNewWindow();
-        }
-        else
-        {
-            row.OpenCommand.Execute(null);
+            step.Table.CurrentMember = FindCurrentCell()?.Member;
+            eventArgs.Handled = RowShortcuts.TryExecute(this, Inspector!, step, eventArgs);
         }
     }
 
