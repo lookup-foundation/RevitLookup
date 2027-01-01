@@ -94,7 +94,7 @@ internal sealed class GeometryServiceTests : IDisposable
     }
 
     [Test]
-    public async Task Draw_ColorOfVisibleShape_ChangesOnlyLook(CancellationToken cancellationToken)
+    public async Task Draw_ColorOfVisibleShape_ChangesOnlyStyle(CancellationToken cancellationToken)
     {
         // Arrange
         var objectId = await OpenAsync("201", cancellationToken);
@@ -109,7 +109,7 @@ internal sealed class GeometryServiceTests : IDisposable
         {
             await Assert.That(secondResult).IsEqualTo(firstResult);
             await Assert.That(_views.Shapes).Count().IsEqualTo(1);
-            await Assert.That(_views.Shapes[0].Looks[0]).IsEqualTo(new LayerLook(0xFF, 0, 0, Transparency: 0.2, IsVisible: true));
+            await Assert.That(_views.Shapes[0].Styles[0]).IsEqualTo(new LayerStyle(0xFF, 0, 0, Transparency: 0.2, IsVisible: true));
             await Assert.That(_views.Shapes[0].Drawing).IsSameReferenceAs(drawing).Because("a color doesn't change the vertices");
             await Assert.That(_views.RefreshedDocumentIds).Count().IsEqualTo(2);
             await Assert.That(_states).Count().IsEqualTo(1).Because("the list of the shapes is the same");
@@ -147,7 +147,7 @@ internal sealed class GeometryServiceTests : IDisposable
         await DrawAsync(objectId, BlueStyle with { TransparencyPercent = 80 }, cancellationToken);
 
         // Assert
-        await Assert.That(_views.Shapes[0].Looks[0].Transparency).IsEqualTo(0.8);
+        await Assert.That(_views.Shapes[0].Styles[0].Transparency).IsEqualTo(0.8);
     }
 
     [Test]
@@ -286,7 +286,7 @@ internal sealed class GeometryServiceTests : IDisposable
         await DrawAsync(objectId, BlueStyle with { Color = "#00FF00" }, cancellationToken);
 
         // Assert
-        await Assert.That(_views.Shapes[0].Looks[0].Green).IsEqualTo((byte)0xFF).Because("the drawing is a copy of the geometry");
+        await Assert.That(_views.Shapes[0].Styles[0].Green).IsEqualTo((byte)0xFF).Because("the drawing is a copy of the geometry");
     }
 
     [Test]

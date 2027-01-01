@@ -33,7 +33,7 @@ namespace RevitLookup.Backend.Tree.Search;
 ///     <para>The parts of the last result don't repeat the search. The identifier of a row repeats the search of its text.</para>
 ///     <para>Only the Revit thread calls the methods.</para>
 /// </remarks>
-internal sealed class TreeSearch<TDocument>(TreeFinder<TDocument> finder, RowFactory<TDocument> rows, IRevitDocuments<TDocument> documents, IRevitEntryPoints entryPoints) where TDocument : class
+internal sealed class TreeSearch<TDocument>(TreeFinder<TDocument> finder, TreeRowFactory<TDocument> rows, IRevitDocuments<TDocument> documents, IRevitEntryPoints entryPoints) where TDocument : class
 {
     private const string ElementTypesPart = "types";
     private const string RevitPart = "revit";
@@ -175,7 +175,7 @@ internal sealed class TreeSearch<TDocument>(TreeFinder<TDocument> finder, RowFac
 
         foreach (var category in page.Select(matches.Categories))
         {
-            page.Add(RowFactory<TDocument>.CreateBranch(category, groupsId));
+            page.Add(TreeRowFactory<TDocument>.CreateBranch(category, groupsId));
             yield return null;
         }
 
@@ -188,7 +188,7 @@ internal sealed class TreeSearch<TDocument>(TreeFinder<TDocument> finder, RowFac
 
         foreach (var elementTypes in page.Select(typeBranches))
         {
-            page.Add(RowFactory<TDocument>.CreateBranch(TreeRowId.Append(rowId, ElementTypesPart), "Element types", elementTypes.Count, elementTypes.Count));
+            page.Add(TreeRowFactory<TDocument>.CreateBranch(TreeRowId.Append(rowId, ElementTypesPart), "Element types", elementTypes.Count, elementTypes.Count));
         }
     }
 

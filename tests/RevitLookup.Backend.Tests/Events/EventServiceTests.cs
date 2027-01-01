@@ -45,7 +45,7 @@ internal sealed class EventServiceTests : IDisposable
     public EventServiceTests()
     {
         _senders = new FakeEventSenders(_client.Model);
-        _events = ActivatorUtilities.CreateInstance<EventService<SampleDocument>>(_client.Services, _senders, new AddinCallFinder(typeof(RecordedEvent).Assembly), NullLogger<EventService<SampleDocument>>.Instance);
+        _events = ActivatorUtilities.CreateInstance<EventService<SampleDocument>>(_client.Services, _senders, new AddinCallerFinder(typeof(RecordedEvent).Assembly), NullLogger<EventService<SampleDocument>>.Instance);
         _events.Raised += (_, recordedEvent) => _recordedEvents.Writer.TryWrite(recordedEvent);
     }
 

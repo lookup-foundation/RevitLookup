@@ -22,7 +22,7 @@ namespace RevitLookup.Backend.Events;
 ///     Finds the method of an add-in that called Revit.
 /// </summary>
 /// <param name="apiAssembly">The assembly of the Revit API. An add-in references it and has another folder.</param>
-internal sealed class AddinCallFinder(Assembly apiAssembly) : IEventCallerFinder
+internal sealed class AddinCallerFinder(Assembly apiAssembly) : IEventCallerFinder
 {
     private readonly ConditionalWeakTable<Assembly, StrongBox<bool>> _addins = new();
     private readonly string? _apiName = apiAssembly.GetName().Name;
@@ -39,7 +39,7 @@ internal sealed class AddinCallFinder(Assembly apiAssembly) : IEventCallerFinder
         var methods = new StackTrace(fNeedFileInfo: false)
             .GetFrames()
             .Select(static frame => frame.GetMethod())
-            .SkipWhile(static method => method?.Module.Assembly == typeof(AddinCallFinder).Assembly);
+            .SkipWhile(static method => method?.Module.Assembly == typeof(AddinCallerFinder).Assembly);
 
         foreach (var method in methods)
         {

@@ -50,12 +50,12 @@ internal sealed class ShapeServer : IDirectContext3DServer, IViewShape
     /// </summary>
     /// <param name="document">The document.</param>
     /// <param name="drawing">The layers of the shape.</param>
-    /// <param name="looks">The color of each layer.</param>
+    /// <param name="styles">The color of each layer.</param>
     /// <returns>The shape.</returns>
-    public static ShapeServer Register(Document document, ShapeDrawing drawing, IReadOnlyList<LayerLook> looks)
+    public static ShapeServer Register(Document document, ShapeDrawing drawing, IReadOnlyList<LayerStyle> styles)
     {
         var server = new ShapeServer(document, drawing);
-        server.Update(drawing, looks);
+        server.Update(drawing, styles);
 
         var service = GetService();
         service.AddServer(server);
@@ -65,7 +65,7 @@ internal sealed class ShapeServer : IDirectContext3DServer, IViewShape
     }
 
     /// <inheritdoc />
-    public void Update(ShapeDrawing drawing, IReadOnlyList<LayerLook> looks)
+    public void Update(ShapeDrawing drawing, IReadOnlyList<LayerStyle> styles)
     {
         lock (_lock)
         {
@@ -78,7 +78,7 @@ internal sealed class ShapeServer : IDirectContext3DServer, IViewShape
 
             for (var i = 0; i < _buffers.Length; i++)
             {
-                _buffers[i].Look = looks[i];
+                _buffers[i].Style = styles[i];
             }
         }
     }

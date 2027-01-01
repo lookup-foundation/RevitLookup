@@ -31,9 +31,9 @@ internal sealed class EmulatedViews(SampleSession session) : IRevitViews<Documen
     }
 
     /// <inheritdoc />
-    public IViewShape Add(Document document, ShapeDrawing drawing, IReadOnlyList<LayerLook> looks)
+    public IViewShape Add(Document document, ShapeDrawing drawing, IReadOnlyList<LayerStyle> styles)
     {
-        var shape = new EmulatedViewShape(session, document, drawing, looks);
+        var shape = new EmulatedViewShape(session, document, drawing, styles);
         session.Shapes.Add(shape);
 
         return shape;

@@ -37,7 +37,7 @@ internal sealed class LayerBuffer(ShapeLayer layer) : IDisposable
     /// <summary>
     ///     Gets or sets the color of the layer.
     /// </summary>
-    public LayerLook Look
+    public LayerStyle Style
     {
         get;
         set
@@ -50,7 +50,7 @@ internal sealed class LayerBuffer(ShapeLayer layer) : IDisposable
     /// <summary>
     ///     Gets a value indicating whether Revit draws the layer after the opaque objects of the model.
     /// </summary>
-    public bool IsTransparent => Look is { IsVisible: true, Transparency: > 0 };
+    public bool IsTransparent => Style is { IsVisible: true, Transparency: > 0 };
 
     /// <summary>
     ///     Draws the layer in the current view.
@@ -61,7 +61,7 @@ internal sealed class LayerBuffer(ShapeLayer layer) : IDisposable
     /// </remarks>
     public void Draw()
     {
-        if (!Look.IsVisible || (layer.IsSurface && DrawContext.IsTransparentPass() != IsTransparent))
+        if (!Style.IsVisible || (layer.IsSurface && DrawContext.IsTransparentPass() != IsTransparent))
         {
             return;
         }
@@ -112,11 +112,11 @@ internal sealed class LayerBuffer(ShapeLayer layer) : IDisposable
             _effect = new EffectInstance(VertexFormatBits.Position);
         }
 
-        _effect.SetColor(new Color(Look.Red, Look.Green, Look.Blue));
+        _effect.SetColor(new Color(Style.Red, Style.Green, Style.Blue));
 
         if (layer.IsSurface)
         {
-            _effect.SetTransparency(Look.Transparency);
+            _effect.SetTransparency(Style.Transparency);
         }
 
         _isEffectOutdated = false;

@@ -35,10 +35,10 @@ internal interface IRevitViews<TDocument> where TDocument : class
     /// </summary>
     /// <param name="document">The document with the views.</param>
     /// <param name="drawing">The layers of the shape.</param>
-    /// <param name="looks">The color of each layer.</param>
+    /// <param name="styles">The color of each layer.</param>
     /// <returns>The shape. The caller disposes it.</returns>
     /// <remarks>The views contain the shape after the next <see cref="Refresh" />.</remarks>
-    IViewShape Add(TDocument document, ShapeDrawing drawing, IReadOnlyList<LayerLook> looks);
+    IViewShape Add(TDocument document, ShapeDrawing drawing, IReadOnlyList<LayerStyle> styles);
 
     /// <summary>
     ///     Draws the open views of a document again.

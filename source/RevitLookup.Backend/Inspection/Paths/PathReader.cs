@@ -89,7 +89,7 @@ internal sealed class PathReader<TDocument>(IRevitObjects<TDocument> revitObject
         StepText = step switch
         {
             MemberStep when Member is not null => Member.PathStep,
-            ItemStep item when ItemSteps.Create(Owner.Value) is var itemSteps && itemSteps.FindIndex(item) is { } index => itemSteps.Format(index),
+            ItemStep item when ItemPathSteps.Create(Owner.Value) is var itemSteps && itemSteps.FindIndex(item) is { } index => itemSteps.Format(index),
             _ => step.ToString()
         };
 

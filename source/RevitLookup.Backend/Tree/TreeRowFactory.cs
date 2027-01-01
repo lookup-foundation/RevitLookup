@@ -32,7 +32,7 @@ namespace RevitLookup.Backend.Tree;
 /// <param name="revitObjects">The objects of Revit.</param>
 /// <param name="elements">The elements of the documents.</param>
 /// <remarks>Only the Revit thread calls the methods.</remarks>
-internal sealed class RowFactory<TDocument>(OpenObjects<TDocument> objects, ObjectDescriber<TDocument> describer, IRevitDocuments<TDocument> documents, IRevitObjects<TDocument> revitObjects, IRevitElements<TDocument> elements) where TDocument : class
+internal sealed class TreeRowFactory<TDocument>(OpenObjects<TDocument> objects, ObjectDescriber<TDocument> describer, IRevitDocuments<TDocument> documents, IRevitObjects<TDocument> revitObjects, IRevitElements<TDocument> elements) where TDocument : class
 {
     /// <summary>
     ///     Creates the row of a document.

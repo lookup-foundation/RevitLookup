@@ -24,7 +24,7 @@ namespace RevitLookup.Backend.Inspection.Paths;
 ///     A step contains the name of the item. If the item has no name or another item has the same name, the step contains the index.
 ///     A name with a line break also results in an index, because a path has one line.
 /// </remarks>
-internal sealed class ItemSteps(IReadOnlyList<string?> names)
+internal sealed class ItemPathSteps(IReadOnlyList<string?> names)
 {
     private readonly HashSet<string?> _uniqueNames = [..names.GroupBy(static name => name).Where(static group => group.Count() == 1).Select(static group => group.Key)];
 
@@ -33,9 +33,9 @@ internal sealed class ItemSteps(IReadOnlyList<string?> names)
     /// </summary>
     /// <param name="collection">The collection.</param>
     /// <returns>The steps.</returns>
-    public static ItemSteps Create(object collection)
+    public static ItemPathSteps Create(object collection)
     {
-        return new ItemSteps(collection is IEnumerable<IVariant> variants ? [..variants.Select(static variant => variant.Description)] : []);
+        return new ItemPathSteps(collection is IEnumerable<IVariant> variants ? [..variants.Select(static variant => variant.Description)] : []);
     }
 
     /// <summary>

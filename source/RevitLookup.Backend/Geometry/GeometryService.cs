@@ -101,15 +101,15 @@ internal sealed partial class GeometryService<TDocument> : IGeometry, IDisposabl
             shape.Sizes = sizes;
         }
 
-        var looks = shape.Drawing.Layers.Select(layer => LayerLook.FromStyle(request.Style, layer)).ToArray();
+        var styles = shape.Drawing.Layers.Select(layer => LayerStyle.FromStyle(request.Style, layer)).ToArray();
 
         if (shape.View is not null)
         {
-            shape.View.Update(shape.Drawing, looks);
+            shape.View.Update(shape.Drawing, styles);
         }
         else
         {
-            shape.View = _views.Add(shape.ViewDocument, shape.Drawing, looks);
+            shape.View = _views.Add(shape.ViewDocument, shape.Drawing, styles);
             shape.View.Failed += (view, eventArgs) => OnShapeFailed(shape, view, eventArgs.Exception);
             shape.ErrorMessage = null;
         }

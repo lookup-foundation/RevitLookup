@@ -45,9 +45,9 @@ internal sealed class FakeRevitViews : IRevitViews<SampleDocument>
     }
 
     /// <inheritdoc />
-    public IViewShape Add(SampleDocument document, ShapeDrawing drawing, IReadOnlyList<LayerLook> looks)
+    public IViewShape Add(SampleDocument document, ShapeDrawing drawing, IReadOnlyList<LayerStyle> styles)
     {
-        var shape = new FakeViewShape(this, document, drawing, looks);
+        var shape = new FakeViewShape(this, document, drawing, styles);
         Shapes.Add(shape);
 
         return shape;
@@ -67,8 +67,8 @@ internal sealed class FakeRevitViews : IRevitViews<SampleDocument>
 /// <param name="views">The views.</param>
 /// <param name="document">The document with the views.</param>
 /// <param name="drawing">The layers of the shape.</param>
-/// <param name="looks">The color of each layer.</param>
-internal sealed class FakeViewShape(FakeRevitViews views, SampleDocument document, ShapeDrawing drawing, IReadOnlyList<LayerLook> looks) : IViewShape
+/// <param name="styles">The color of each layer.</param>
+internal sealed class FakeViewShape(FakeRevitViews views, SampleDocument document, ShapeDrawing drawing, IReadOnlyList<LayerStyle> styles) : IViewShape
 {
     /// <inheritdoc />
     public event EventHandler<ShapeFailedEventArgs>? Failed;
@@ -86,13 +86,13 @@ internal sealed class FakeViewShape(FakeRevitViews views, SampleDocument documen
     /// <summary>
     ///     Gets the color of each layer.
     /// </summary>
-    public IReadOnlyList<LayerLook> Looks { get; private set; } = looks;
+    public IReadOnlyList<LayerStyle> Styles { get; private set; } = styles;
 
     /// <inheritdoc />
-    public void Update(ShapeDrawing changedDrawing, IReadOnlyList<LayerLook> changedLooks)
+    public void Update(ShapeDrawing changedDrawing, IReadOnlyList<LayerStyle> changedStyles)
     {
         Drawing = changedDrawing;
-        Looks = changedLooks;
+        Styles = changedStyles;
     }
 
     /// <inheritdoc />

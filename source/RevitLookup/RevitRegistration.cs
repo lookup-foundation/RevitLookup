@@ -103,7 +103,7 @@ internal static class RevitRegistration
             services.AddSingleton<IRevitViews<Document>, RevitViews>();
 
             services.AddSingleton<IRevitEventSenders, RevitEventSenders>();
-            services.AddSingleton<IEventCallerFinder>(new AddinCallFinder(typeof(Document).Assembly));
+            services.AddSingleton<IEventCallerFinder>(new AddinCallerFinder(typeof(Document).Assembly));
 
 #if REVIT2025_OR_GREATER
             services.AddSingleton<IScriptTransactions<Document>, ScriptTransactions>();

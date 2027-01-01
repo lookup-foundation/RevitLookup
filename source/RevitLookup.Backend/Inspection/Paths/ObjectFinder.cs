@@ -136,7 +136,7 @@ internal sealed class ObjectFinder<TDocument>(OpenObjects<TDocument> objects, IR
     private InspectedSource<TDocument>? FindFailedVariant(InspectedSource<TDocument> collection, PathStep step)
     {
         return step is ItemStep itemStep
-               && ItemSteps.Create(collection.Value).FindIndex(itemStep) is { } index
+               && ItemPathSteps.Create(collection.Value).FindIndex(itemStep) is { } index
                && objects.CreateItems((IEnumerable<IVariant>)collection.Value, collection).ElementAt(index) is { Exception: not null } variant
             ? variant
             : null;

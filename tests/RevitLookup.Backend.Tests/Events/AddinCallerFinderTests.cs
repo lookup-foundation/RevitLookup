@@ -18,7 +18,7 @@ using RevitLookup.Contracts.Events;
 
 namespace RevitLookup.Backend.Tests.Events;
 
-internal sealed class AddinCallFinderTests
+internal sealed class AddinCallerFinderTests
 {
     [Test]
     [Arguments("Execute", "DoorTools.RenumberCommand.Execute")]
@@ -27,7 +27,7 @@ internal sealed class AddinCallFinderTests
     public async Task FindCaller_CommitOfAddin_ReturnsItsMethod(string methodName, string expectedCaller)
     {
         // Arrange
-        var finder = new AddinCallFinder(typeof(RecordedEvent).Assembly);
+        var finder = new AddinCallerFinder(typeof(RecordedEvent).Assembly);
         string? caller = null;
 
         // Act
@@ -41,7 +41,7 @@ internal sealed class AddinCallFinderTests
     public async Task FindCaller_CallOfRevit_ReturnsNull()
     {
         // Arrange
-        var finder = new AddinCallFinder(typeof(RecordedEvent).Assembly);
+        var finder = new AddinCallerFinder(typeof(RecordedEvent).Assembly);
 
         // Act
         var caller = finder.FindCaller();

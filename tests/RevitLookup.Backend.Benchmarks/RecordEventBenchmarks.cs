@@ -62,7 +62,7 @@ public class RecordEventBenchmarks
         _services = new ServiceCollection()
             .AddSampleRevit(new SampleDocument())
             .AddSingleton<IRevitEventSenders>(_sender)
-            .AddSingleton<IEventCallerFinder>(new AddinCallFinder(typeof(RecordedEvent).Assembly))
+            .AddSingleton<IEventCallerFinder>(new AddinCallerFinder(typeof(RecordedEvent).Assembly))
             .AddBackend<SampleDocument>()
             .BuildServiceProvider();
 

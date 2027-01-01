@@ -26,7 +26,7 @@ namespace RevitLookup.Backend.Geometry.Shapes;
 /// <param name="Blue">The blue channel.</param>
 /// <param name="Transparency">The transparency from 0 to 1.</param>
 /// <param name="IsVisible"><see langword="true" /> if the view contains the layer; otherwise, <see langword="false" />.</param>
-internal readonly record struct LayerLook(byte Red, byte Green, byte Blue, double Transparency, bool IsVisible)
+internal readonly record struct LayerStyle(byte Red, byte Green, byte Blue, double Transparency, bool IsVisible)
 {
     /// <summary>
     ///     Reads the color of a layer from the look of its shape.
@@ -35,7 +35,7 @@ internal readonly record struct LayerLook(byte Red, byte Green, byte Blue, doubl
     /// <param name="layer">The layer.</param>
     /// <returns>The color. Lines aren't transparent.</returns>
     /// <exception cref="ContractException">The color doesn't have the form <c>#RRGGBB</c>.</exception>
-    public static LayerLook FromStyle(ShapeStyle style, ShapeLayer layer)
+    public static LayerStyle FromStyle(ShapeStyle style, ShapeLayer layer)
     {
         var color = FindPart(style, layer.ColorPart)?.Color ?? style.Color;
         if (color is not ['#', .. { Length: 6 } digits] || !int.TryParse(digits, NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out var channels))
@@ -45,7 +45,7 @@ internal readonly record struct LayerLook(byte Red, byte Green, byte Blue, doubl
 
         var isVisible = FindPart(style, layer.Part)?.IsVisible != false && FindPart(style, layer.ColorPart)?.IsVisible != false;
 
-        return new LayerLook((byte)(channels >> 16), (byte)(channels >> 8), (byte)channels, layer.IsSurface ? style.TransparencyPercent / 100d : 0, isVisible);
+        return new LayerStyle((byte)(channels >> 16), (byte)(channels >> 8), (byte)channels, layer.IsSurface ? style.TransparencyPercent / 100d : 0, isVisible);
     }
 
     private static ShapePartStyle? FindPart(ShapeStyle style, ShapePart part)

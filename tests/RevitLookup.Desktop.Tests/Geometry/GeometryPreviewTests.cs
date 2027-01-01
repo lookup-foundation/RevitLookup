@@ -69,7 +69,7 @@ internal sealed class GeometryPreviewTests
             await Assert.That(window.ShowButton.IsChecked).IsTrue();
             await Assert.That(desktop.VisibleShapes.Single()).All(static layer => layer.Look.IsVisible);
             await Assert.That(desktop.VisibleShapes.Single().Select(static layer => layer.Part).Distinct()).IsEquivalentTo([ShapePart.Surface, ShapePart.Edges, ShapePart.Axes]);
-            await Assert.That(desktop.VisibleShapes.Single().First(static layer => layer.Part is ShapePart.Surface).Look).IsEqualTo(new LayerLook(0x12, 0x34, 0x56, Transparency: 0.9, IsVisible: true));
+            await Assert.That(desktop.VisibleShapes.Single().First(static layer => layer.Part is ShapePart.Surface).Look).IsEqualTo(new LayerStyle(0x12, 0x34, 0x56, Transparency: 0.9, IsVisible: true));
         }
     }
 

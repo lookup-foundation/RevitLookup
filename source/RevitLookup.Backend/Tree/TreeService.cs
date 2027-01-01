@@ -36,7 +36,7 @@ internal sealed class TreeService<TDocument> : ITree, IDisposable where TDocumen
     private readonly IRevitEntryPoints _entryPoints;
     private readonly Dictionary<string, ElementIndex<TDocument>> _indexes = [];
     private readonly OpenObjects<TDocument> _objects;
-    private readonly RowFactory<TDocument> _rows;
+    private readonly TreeRowFactory<TDocument> _rows;
     private readonly TreeSearch<TDocument> _search;
 
     /// <summary>
@@ -49,7 +49,7 @@ internal sealed class TreeService<TDocument> : ITree, IDisposable where TDocumen
     /// <param name="rows">The factory of the rows.</param>
     /// <param name="branches">The finder of the rows above an object.</param>
     /// <param name="search">The searches of the client.</param>
-    public TreeService(OpenObjects<TDocument> objects, IRevitDocuments<TDocument> documents, IRevitElements<TDocument> elements, IRevitEntryPoints entryPoints, RowFactory<TDocument> rows, BranchFinder<TDocument> branches, TreeSearch<TDocument> search)
+    public TreeService(OpenObjects<TDocument> objects, IRevitDocuments<TDocument> documents, IRevitElements<TDocument> elements, IRevitEntryPoints entryPoints, TreeRowFactory<TDocument> rows, BranchFinder<TDocument> branches, TreeSearch<TDocument> search)
     {
         _objects = objects;
         _documents = documents;
@@ -227,7 +227,7 @@ internal sealed class TreeService<TDocument> : ITree, IDisposable where TDocumen
 
         foreach (var child in page.Select(branch.Branches))
         {
-            page.Add(RowFactory<TDocument>.CreateBranch(child, rowId));
+            page.Add(TreeRowFactory<TDocument>.CreateBranch(child, rowId));
             yield return null;
         }
 

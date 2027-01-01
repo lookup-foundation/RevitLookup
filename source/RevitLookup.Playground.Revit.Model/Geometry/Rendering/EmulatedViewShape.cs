@@ -24,8 +24,8 @@ namespace RevitLookup.Playground.Revit.Model.Geometry.Rendering;
 /// <param name="session">The session with the shapes.</param>
 /// <param name="document">The document with the views.</param>
 /// <param name="drawing">The layers of the shape.</param>
-/// <param name="looks">The color of each layer.</param>
-internal sealed class EmulatedViewShape(SampleSession session, Document document, ShapeDrawing drawing, IReadOnlyList<LayerLook> looks) : IViewShape
+/// <param name="styles">The color of each layer.</param>
+internal sealed class EmulatedViewShape(SampleSession session, Document document, ShapeDrawing drawing, IReadOnlyList<LayerStyle> styles) : IViewShape
 {
     /// <inheritdoc />
     public event EventHandler<ShapeFailedEventArgs>? Failed;
@@ -43,13 +43,13 @@ internal sealed class EmulatedViewShape(SampleSession session, Document document
     /// <summary>
     ///     Gets the color of each layer.
     /// </summary>
-    public IReadOnlyList<LayerLook> Looks { get; private set; } = looks;
+    public IReadOnlyList<LayerStyle> Styles { get; private set; } = styles;
 
     /// <inheritdoc />
-    public void Update(ShapeDrawing drawing, IReadOnlyList<LayerLook> looks)
+    public void Update(ShapeDrawing drawing, IReadOnlyList<LayerStyle> styles)
     {
         Drawing = drawing;
-        Looks = looks;
+        Styles = styles;
     }
 
     /// <summary>

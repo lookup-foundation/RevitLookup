@@ -33,9 +33,9 @@ internal sealed class RevitViews(RevitSession session) : IRevitViews<Document>
     }
 
     /// <inheritdoc />
-    public IViewShape Add(Document document, ShapeDrawing drawing, IReadOnlyList<LayerLook> looks)
+    public IViewShape Add(Document document, ShapeDrawing drawing, IReadOnlyList<LayerStyle> styles)
     {
-        return ShapeServer.Register(document, drawing, looks);
+        return ShapeServer.Register(document, drawing, styles);
     }
 
     /// <inheritdoc />
