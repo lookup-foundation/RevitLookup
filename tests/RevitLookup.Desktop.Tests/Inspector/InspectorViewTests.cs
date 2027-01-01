@@ -581,6 +581,32 @@ internal sealed class InspectorViewTests
     }
 
     [Test]
+    public async Task SelectKind_NoMemberOfKind_ShowsAllAfterClick(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken, GetWalls(desktop)[0]);
+        await window.WaitForMembersAsync(cancellationToken);
+        var memberListState = window.Inspector.MemberList;
+        var memberCount = window.Members.Count;
+
+        // Act
+        memberListState.SelectedKind = memberListState.Kinds.Single(static kind => kind.Kind is MemberKind.Event);
+        ConnectedDesktop.Settle();
+        var emptyState = window.FindVisible<EmptyState>().Single();
+        var header = emptyState.Header;
+        window.Click(emptyState.FindVisible<Button>().Single());
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(header).IsEqualTo("No events found");
+            await Assert.That(window.Members).Count().IsEqualTo(memberCount);
+            await Assert.That(memberListState.SelectedKind).IsEqualTo(memberListState.Kinds[0]);
+        }
+    }
+
+    [Test]
     public async Task Press_Letter_StartsSearch(CancellationToken cancellationToken)
     {
         // Arrange

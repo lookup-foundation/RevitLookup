@@ -38,7 +38,7 @@ internal sealed partial class MemberRow : MemberRowBase
     /// </summary>
     /// <param name="step">The step with the object.</param>
     /// <param name="declaration">The member without a value.</param>
-    public MemberRow(MembersStep step, InspectedMember declaration) : base(declaration)
+    public MemberRow(MembersStep step, InspectedMember declaration) : base(step, declaration)
     {
         _step = step;
         Member = declaration;
@@ -401,11 +401,5 @@ internal sealed partial class MemberRow : MemberRowBase
     private void Open()
     {
         _step.Open(this, isNewWindow: false);
-    }
-
-    /// <inheritdoc />
-    protected override void TogglePin()
-    {
-        _step.TogglePin(this);
     }
 }

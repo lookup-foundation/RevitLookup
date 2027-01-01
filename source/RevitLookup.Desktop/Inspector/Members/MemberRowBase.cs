@@ -22,8 +22,9 @@ namespace RevitLookup.Desktop.Inspector.Members;
 /// <summary>
 ///     Represents a row for a member of one object or of several objects.
 /// </summary>
+/// <param name="step">The step with the list.</param>
 /// <param name="declaration">The member without a value.</param>
-internal abstract partial class MemberRowBase(InspectedMember declaration) : InspectorRow
+internal abstract partial class MemberRowBase(MemberListStep step, InspectedMember declaration) : InspectorRow
 {
     /// <inheritdoc />
     public override string Name { get; } = declaration.DisplayName;
@@ -102,5 +103,8 @@ internal abstract partial class MemberRowBase(InspectedMember declaration) : Ins
     ///     Pins or unpins the member for each object.
     /// </summary>
     [RelayCommand]
-    protected abstract void TogglePin();
+    private void TogglePin()
+    {
+        step.TogglePin(this);
+    }
 }

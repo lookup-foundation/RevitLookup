@@ -12,10 +12,10 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-namespace RevitLookup.Desktop.Inspector.Steps;
+namespace RevitLookup.Desktop.Inspector.Members;
 
 /// <summary>
-///     Represents the data of the <see cref="InspectorStep.ChangeRejected" /> event.
+///     Represents the data of the <see cref="MemberListStep.ChangeRejected" /> event.
 /// </summary>
 /// <param name="reason">The reason, or <see langword="null" /> after a person changes the text again.</param>
 internal sealed class ChangeRejectedEventArgs(string? reason) : EventArgs

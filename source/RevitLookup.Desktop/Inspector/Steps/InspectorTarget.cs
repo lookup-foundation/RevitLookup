@@ -64,6 +64,11 @@ internal closed record InspectorTarget
     };
 
     /// <summary>
+    ///     Gets a value indicating whether the content is only parameters.
+    /// </summary>
+    public bool HasOnlyParameters => this is ParametersTarget or SelectionTarget { Parameters: not null };
+
+    /// <summary>
     ///     Creates an <see cref="InspectorTarget" /> with the same content and its current identifier.
     /// </summary>
     /// <param name="objectId">The identifier of the object that Revit opened again.</param>

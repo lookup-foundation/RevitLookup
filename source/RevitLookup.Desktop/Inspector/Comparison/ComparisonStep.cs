@@ -29,7 +29,6 @@ using RevitLookup.Desktop.Inspector.Editing;
 using RevitLookup.Desktop.Inspector.Items;
 using RevitLookup.Desktop.Inspector.Members;
 using RevitLookup.Desktop.Inspector.Members.Filters;
-using RevitLookup.Desktop.Inspector.Rows;
 using RevitLookup.Desktop.Inspector.Steps;
 using RevitLookup.Desktop.Inspector.Values;
 using RevitLookup.Desktop.Objects;
@@ -43,7 +42,7 @@ namespace RevitLookup.Desktop.Inspector.Comparison;
 ///     Represents a set of objects with the values of their common members.
 /// </summary>
 /// <remarks>The list, the table, and the charts show the same values.</remarks>
-internal sealed partial class ComparisonStep : InspectorStep
+internal sealed partial class ComparisonStep : MemberListStep
 {
     /// <summary>
     ///     The number of the objects that Revit reads without a command of a person.
@@ -60,17 +59,14 @@ internal sealed partial class ComparisonStep : InspectorStep
     private const int BarCount = 6;
 
     private readonly ComparisonClipboardFormatter _clipboardFormatter;
-    private readonly RequestCancellation _commands = new();
     private readonly ComparisonState _comparisonState;
     private readonly SettingsFile<GeneralSettings> _generalSettings;
-    private readonly RowGroups _groups;
     private readonly ComparisonNavigator _navigator;
     private readonly MemberWriter _memberWriter;
     private readonly ObjectReader _objectReader;
     private readonly OpenObjects _openObjects;
     private readonly ChartBoard _overviewCharts;
     private readonly MemberListState _memberListState;
-    private readonly SettingsFile<PinnedMembers> _pinnedMembers;
     private readonly ComparisonReader _reader;
     private readonly ContentThrottle _throttle;
     private readonly ValueObjectReader? _valueReader;
@@ -112,16 +108,14 @@ internal sealed partial class ComparisonStep : InspectorStep
     /// <param name="generalSettings">The settings with the number of digits.</param>
     /// <param name="session">The connection with Revit.</param>
     /// <param name="timeProvider">The clock of the delays.</param>
-    public ComparisonStep(ItemsTarget target, ObjectReader objectReader, MemberWriter memberWriter, OpenObjects openObjects, ComparisonState comparisonState, MemberListState memberListState, SettingsFile<PinnedMembers> pinnedMembers, SettingsFile<GeneralSettings> generalSettings, RevitSession session, TimeProvider timeProvider) : base(target, openObjects, timeProvider)
+    public ComparisonStep(ItemsTarget target, ObjectReader objectReader, MemberWriter memberWriter, OpenObjects openObjects, ComparisonState comparisonState, MemberListState memberListState, SettingsFile<PinnedMembers> pinnedMembers, SettingsFile<GeneralSettings> generalSettings, RevitSession session, TimeProvider timeProvider) : base(target, openObjects, memberListState, pinnedMembers, generalSettings, timeProvider)
     {
         _objectReader = objectReader;
         _memberWriter = memberWriter;
         _openObjects = openObjects;
         _comparisonState = comparisonState;
         _memberListState = memberListState;
-        _pinnedMembers = pinnedMembers;
         _generalSettings = generalSettings;
-        _groups = new RowGroups(this);
         _navigator = new ComparisonNavigator(target, objectReader, openObjects, session);
         _reader = new ComparisonReader(objectReader, timeProvider) { Comparison = new ObjectComparison(0) };
         _reader.RowsRead += OnReaderRowsRead;
@@ -201,37 +195,23 @@ internal sealed partial class ComparisonStep : InspectorStep
     public partial bool CanReadAll { get; private set; }
 
     /// <summary>
-    ///     Gets a value indicating whether a person selects the kind of the members.
-    /// </summary>
-    public bool HasKinds => Parameters is null;
-
-    /// <summary>
     ///     Gets the number of the objects that Revit can't return.
     /// </summary>
     public int UnreadableCount => _rows.Count(static row => row.Failure is not null);
 
-    /// <summary>
-    ///     Gets the number of digits after the point that the settings select, or <see langword="null" /> for all digits.
-    /// </summary>
-    public int? DecimalDigitCount => _generalSettings.Current.DecimalDigitCount;
-
     /// <inheritdoc />
-    public override string SearchPrompt => Layout is ComparisonLayout.Table ? "Search objects" : SelectedKind.SearchPrompt;
+    public override string SearchPrompt => Layout is ComparisonLayout.Table ? "Search objects" : base.SearchPrompt;
 
     /// <inheritdoc />
     public override string EmptyText => Layout switch
     {
         ComparisonLayout.Table => CanShowAll ? "No objects found" : "No items",
         ComparisonLayout.Charts => "Nothing to show",
-        _ => SelectedKind.EmptyText
+        _ => base.EmptyText
     };
 
     /// <inheritdoc />
-    public override bool CanShowAll => SearchText.Length > 0 || HasKinds && _memberListState.SelectedKind != _memberListState.Kinds[0] || Layout is ComparisonLayout.List && !_comparisonState.HasCommonValues;
-
-    /// <inheritdoc />
-    /// <remarks>The list of the kinds shows the number of the members.</remarks>
-    public override string CountText => !HasKinds && HasList ? RowNoun.Parameter.Format(_members.Count) : string.Empty;
+    public override bool CanShowAll => base.CanShowAll || Layout is ComparisonLayout.List && !_comparisonState.HasCommonValues;
 
     /// <inheritdoc />
     public override bool CanCancel => IsLoading || _reader.HasUnreadRows;
@@ -239,6 +219,9 @@ internal sealed partial class ComparisonStep : InspectorStep
     /// <inheritdoc />
     // ReSharper disable once ConvertToAutoPropertyWithPrivateSetter
     public override bool HasOutdatedQuantities => _hasOutdatedQuantities;
+
+    /// <inheritdoc />
+    protected override IReadOnlyList<MemberRowBase> Members => _members;
 
     /// <inheritdoc />
     /// <remarks>A row of the table has a fixed height.</remarks>
@@ -257,7 +240,7 @@ internal sealed partial class ComparisonStep : InspectorStep
         var members = GetListedMembers();
         UpdateCounts(members);
 
-        var groups = new MemberArrangement(_memberListState, SelectedKind, _pinnedMembers.Current).CreateGroups(members.Where(SelectedKind.Contains).ToArray()).ToArray();
+        var groups = CreateGroups(members.Where(SelectedKind.Contains).ToArray()).ToArray();
         ComparedMemberRow[] arrangedMembers = [..groups.SelectMany(group => group.Members)];
 
         switch (Layout)
@@ -369,19 +352,8 @@ internal sealed partial class ComparisonStep : InspectorStep
     }
 
     /// <inheritdoc />
-    public override void CancelCommands()
-    {
-        _commands.Restart();
-    }
-
-    /// <inheritdoc />
     public override void ShowAll()
     {
-        if (HasKinds)
-        {
-            _memberListState.SelectedKind = _memberListState.Kinds[0];
-        }
-
         _comparisonState.HasCommonValues = true;
         base.ShowAll();
     }
@@ -493,7 +465,7 @@ internal sealed partial class ComparisonStep : InspectorStep
             return;
         }
 
-        var cancellationToken = _commands.Token;
+        var cancellationToken = CommandToken;
         var values = member.Values.CreateSubset([..readRows.Select(row => row.Index)], [..Enumerable.Range(0, readRows.Length)]);
         var editedRow = Layout is ComparisonLayout.Table ? SelectedRow as ItemRow : null;
 
@@ -532,15 +504,6 @@ internal sealed partial class ComparisonStep : InspectorStep
         return member.OriginalTexts is { Count: > 0 } originalTexts
             ? [..GetEditedRows().Where(row => originalTexts.TryGetValue(row.Index, out var text) && Comparison.Find(row.Index, member.Values.Key) is { } value && value.Member.EditedText != text).Select(row => (row, originalTexts[row.Index]))]
             : [];
-    }
-
-    /// <summary>
-    ///     Pins or unpins a member for each object.
-    /// </summary>
-    /// <param name="member">The member.</param>
-    public void TogglePin(ComparedMemberRow member)
-    {
-        _pinnedMembers.Update(pinnedMembers => pinnedMembers.Toggle(member));
     }
 
     /// <summary>
@@ -643,7 +606,6 @@ internal sealed partial class ComparisonStep : InspectorStep
     {
         base.Dispose();
         _throttle.Stop();
-        _commands.Dispose();
         _openObjects.Release(_receivedIds);
     }
 
@@ -686,13 +648,18 @@ internal sealed partial class ComparisonStep : InspectorStep
                 _throttle.Stop();
             }
 
-            UpdateCounts(GetListedMembers());
             UpdateStatus();
         }
         else if (eventArgs.PropertyName is nameof(IsPending) && IsLoaded && !IsLoading)
         {
             UpdateStatus();
         }
+    }
+
+    /// <inheritdoc />
+    protected override ComparedMemberRow[] GetListedMembers()
+    {
+        return [.._members.Where(member => _memberListState.Contains(member) && IsInLayout(member))];
     }
 
     /// <inheritdoc />
@@ -713,19 +680,6 @@ internal sealed partial class ComparisonStep : InspectorStep
         _throttle.Start();
         RemoveTargetValues();
         MarkValuesUnread();
-    }
-
-    private ComparedMemberRow[] GetListedMembers()
-    {
-        return [.._members.Where(member => _memberListState.Contains(member) && IsInLayout(member))];
-    }
-
-    private void UpdateCounts(IReadOnlyList<ComparedMemberRow> members)
-    {
-        if (HasKinds && IsVisible)
-        {
-            _memberListState.UpdateCounts(HasList ? members : null);
-        }
     }
 
     private void ReadAdditionalMembers()
@@ -859,7 +813,7 @@ internal sealed partial class ComparisonStep : InspectorStep
 
     private async Task RunCommandAsync(Func<CancellationToken, Task> command)
     {
-        var cancellationToken = _commands.Token;
+        var cancellationToken = CommandToken;
 
         try
         {
@@ -1029,7 +983,7 @@ internal sealed partial class ComparisonStep : InspectorStep
 
     private SetOverview CreateOverview()
     {
-        var groups = new MemberArrangement(_memberListState, _memberListState.Kinds[0], _pinnedMembers.Current).CreateGroups(_members.Where(_memberListState.Contains).ToArray());
+        var groups = CreateGroups(_members.Where(_memberListState.Contains).ToArray());
         _overviewCharts.Update([..groups.SelectMany(group => group.Members)], Groups);
         var signature = (Target as SelectionTarget)?.Signature;
         var commonObject = signature is null ? Comparison.FindCommonObject() : null;
@@ -1057,8 +1011,6 @@ internal sealed partial class ComparisonStep : InspectorStep
 
     private MemberFilter ComparedMembers => HasKinds ? _memberListState.ComparedMembers : new MemberFilter();
 
-    private MemberKindFilter SelectedKind => HasKinds ? _memberListState.SelectedKind : MemberKindFilter.OnlyParameters;
-
     private IReadOnlyList<ObjectGroup> Groups => (Target as SelectionTarget)?.Groups ?? [];
 
     private bool IsInLayout(ComparedMemberRow member)
@@ -1068,21 +1020,6 @@ internal sealed partial class ComparisonStep : InspectorStep
             ComparisonLayout.Table or ComparisonLayout.Charts => true,
             _ => _comparisonState.HasCommonValues || member.Values.IsDifferent || member.IsPinned
         };
-    }
-
-    private IEnumerable<InspectorRow> CreateRows(IEnumerable<(string Name, IReadOnlyList<ComparedMemberRow> Members)> groups)
-    {
-        return groups.Select(group => group with { Members = SearchText.Length == 0 ? group.Members : [..group.Members.Where(member => member.IsFound(SearchText))] }).Where(group => group.Members.Count > 0).SelectMany(group => _groups.Create(group.Name, group.Members));
-    }
-
-    private void UpdatePins()
-    {
-        var pinnedMembers = _pinnedMembers.Current.Find(_members).ToHashSet();
-
-        foreach (var member in _members)
-        {
-            member.IsPinned = pinnedMembers.Contains(member);
-        }
     }
 
     private void UpdateStatus()
@@ -1113,10 +1050,5 @@ internal sealed partial class ComparisonStep : InspectorStep
         }
 
         CompletePreparation();
-    }
-
-    private void OnReaderFailed(object? sender, RequestFailedEventArgs eventArgs)
-    {
-        Fail(eventArgs.Exception);
     }
 }
