@@ -357,7 +357,7 @@
       <BuildType Solution="Release.R26|*" Project="Release"/>
       <BuildType Solution="Release.R27|*" Project="Release"/>
     </Project>
-    <Project Path="tests/RevitLookup.Backend.Benchmarks/RevitLookup.Backend.Benchmarks.csproj">
+    <Project Path="tests/RevitLookup.Backend.Tests/RevitLookup.Backend.Tests.csproj">
       <BuildType Solution="Debug.R21|*" Project="Debug"/>
       <BuildType Solution="Debug.R22|*" Project="Debug"/>
       <BuildType Solution="Debug.R23|*" Project="Debug"/>
@@ -373,7 +373,7 @@
       <BuildType Solution="Release.R26|*" Project="Release"/>
       <BuildType Solution="Release.R27|*" Project="Release"/>
     </Project>
-    <Project Path="tests/RevitLookup.Backend.Tests/RevitLookup.Backend.Tests.csproj">
+    <Project Path="tests/RevitLookup.Benchmarks/RevitLookup.Benchmarks.csproj">
       <BuildType Solution="Debug.R21|*" Project="Debug"/>
       <BuildType Solution="Debug.R22|*" Project="Debug"/>
       <BuildType Solution="Debug.R23|*" Project="Debug"/>

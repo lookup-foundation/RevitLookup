@@ -638,7 +638,7 @@ dotnet run --project tests/RevitLookup.Desktop.Benchmarks -c Release -- --filter
 To measure the time that the add-in adds to the calls of the Revit API:
 
 ```shell
-dotnet run --project tests/RevitLookup.Backend.Benchmarks -c Release -- --filter "*"
+dotnet run --project tests/RevitLookup.Benchmarks -c Release -- --filter "*"
 ```
 
 The report of the last run is a comment above the class of the benchmark.

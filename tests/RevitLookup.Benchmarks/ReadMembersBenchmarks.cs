@@ -17,12 +17,13 @@ using LookupEngine;
 using LookupEngine.Abstractions;
 using LookupEngine.Abstractions.Decomposition;
 using Microsoft.Extensions.DependencyInjection;
+using RevitLookup.Backend;
 using RevitLookup.Backend.Threading;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Contracts.Inspection.Values;
 
-namespace RevitLookup.Backend.Benchmarks;
+namespace RevitLookup.Benchmarks;
 
 // BenchmarkDotNet v0.15.8, Linux CachyOS
 // AMD Ryzen 9 9950X3D 0.62GHz, 1 CPU, 32 logical and 16 physical cores

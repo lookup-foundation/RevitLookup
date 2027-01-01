@@ -14,7 +14,7 @@
 
 using RevitLookup.Backend.Inspection.Elements;
 
-namespace RevitLookup.Backend.Benchmarks;
+namespace RevitLookup.Benchmarks;
 
 /// <summary>
 ///     Represents an element, a type, or a level.

@@ -16,7 +16,7 @@ using RevitLookup.Backend.Inspection.Objects;
 using RevitLookup.Backend.Selection;
 using RevitLookup.Contracts.Selection;
 
-namespace RevitLookup.Backend.Benchmarks;
+namespace RevitLookup.Benchmarks;
 
 /// <summary>
 ///     Represents a window of Revit without a selection.

@@ -14,9 +14,10 @@
 
 using BenchmarkDotNet.Attributes;
 using Microsoft.Extensions.DependencyInjection;
+using RevitLookup.Backend;
 using RevitLookup.Contracts.Search;
 
-namespace RevitLookup.Backend.Benchmarks;
+namespace RevitLookup.Benchmarks;
 
 // BenchmarkDotNet v0.15.8, Linux CachyOS
 // AMD Ryzen 9 9950X3D 5.29GHz, 1 CPU, 32 logical and 16 physical cores

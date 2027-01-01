@@ -23,8 +23,8 @@
 
     <ItemGroup>
         <InternalsVisibleTo Include="RevitLookup"/>
-        <InternalsVisibleTo Include="RevitLookup.Backend.Benchmarks"/>
         <InternalsVisibleTo Include="RevitLookup.Backend.Tests"/>
+        <InternalsVisibleTo Include="RevitLookup.Benchmarks"/>
         <InternalsVisibleTo Include="RevitLookup.Descriptors.Tests"/>
         <InternalsVisibleTo Include="RevitLookup.Desktop.Testing"/>
         <InternalsVisibleTo Include="RevitLookup.Desktop.Tests"/>

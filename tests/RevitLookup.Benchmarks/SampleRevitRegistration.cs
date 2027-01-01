@@ -28,7 +28,7 @@ using RevitLookup.Backend.Inspection.Values;
 using RevitLookup.Backend.Selection;
 using RevitLookup.Backend.Threading;
 
-namespace RevitLookup.Backend.Benchmarks;
+namespace RevitLookup.Benchmarks;
 
 /// <summary>
 ///     Contains extension members for <see cref="IServiceCollection" /> to add a Revit with one document.

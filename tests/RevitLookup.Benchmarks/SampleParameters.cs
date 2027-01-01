@@ -15,7 +15,7 @@
 using RevitLookup.Backend.Inspection.Elements;
 using RevitLookup.Backend.Inspection.Values;
 
-namespace RevitLookup.Backend.Benchmarks;
+namespace RevitLookup.Benchmarks;
 
 /// <summary>
 ///     Represents the length of an element.
