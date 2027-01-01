@@ -15,6 +15,7 @@
 using RevitLookup.Backend.Inspection.Values;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Previews;
+using RevitLookup.Descriptors.Appearance;
 using RevitLookup.Descriptors.Previews;
 using RevitLookup.Inspection.Objects;
 using BoundarySegment = RevitLookup.Contracts.Inspection.Previews.BoundarySegment;
@@ -61,7 +62,7 @@ internal static class PreviewSourceExtensions
                 CompoundStructureSource structure => ConvertStructure(structure.Structure, document, documentId, converter),
                 BoundarySource boundary => new RoomBoundaryPreview { Loops = [.. boundary.Element.GetBoundarySegments(new SpatialElementBoundaryOptions()).Select(ConvertLoop)], Area = converter.Convert(boundary.Element.Area, QuantityKind.Area) },
                 SheetSource sheet => ConvertSheet(sheet.Sheet, document, converter),
-                ColorSource color => new ColorPreview { Color = FormatColor(color.Color) },
+                ColorSource color => new ColorPreview { Color = ValueText.FormatColor(color.Color.ToDrawingColor()) },
                 DimensionsSource or ShapeSource or ImageSource => null
             };
         }
@@ -86,7 +87,7 @@ internal static class PreviewSourceExtensions
             Function = layer.Function.ToString(),
             Material = material?.Name,
             MaterialElement = material is null ? null : new ElementReference { DocumentId = documentId, ElementId = material.Id.ToInt64() },
-            Color = material?.Color is { IsValid: true } color ? FormatColor(color) : null,
+            Color = material?.Color is { IsValid: true } color ? ValueText.FormatColor(color.ToDrawingColor()) : null,
             WidthMillimeters = ConvertToMillimeters(layer.Width),
             Width = converter.Convert(layer.Width, QuantityKind.Length)
         };
@@ -168,11 +169,6 @@ internal static class PreviewSourceExtensions
         var outline = sheet.Outline;
 
         return (outline.Min, outline.Max);
-    }
-
-    private static string FormatColor(Color color)
-    {
-        return $"#{color.Red:X2}{color.Green:X2}{color.Blue:X2}";
     }
 
     private static double ConvertToMillimeters(double feet)

@@ -17,6 +17,7 @@ using LookupEngine.Abstractions.Decomposition;
 using RevitLookup.Backend.Inspection.Values;
 using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Descriptors;
+using RevitLookup.Descriptors.Appearance;
 using DrawingColor = System.Drawing.Color;
 using MediaColor = System.Windows.Media.Color;
 using SolidColorBrush = System.Windows.Media.SolidColorBrush;
@@ -34,7 +35,7 @@ internal sealed class RevitValues : IRevitValues
     {
         return value switch
         {
-            Color { IsValid: true } color => ConvertColor(DrawingColor.FromArgb(color.Red, color.Green, color.Blue)),
+            Color { IsValid: true } color => ConvertColor(color.ToDrawingColor()),
             MediaColor color => ConvertColor(DrawingColor.FromArgb(color.A, color.R, color.G, color.B)),
             DrawingColor color => ConvertColor(color),
             SolidColorBrush brush when brush.CheckAccess() => ConvertBrush(brush),
