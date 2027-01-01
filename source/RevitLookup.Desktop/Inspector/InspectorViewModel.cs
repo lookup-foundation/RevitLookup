@@ -435,16 +435,14 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     /// </returns>
     public async Task<IReadOnlyList<InspectedObject>> DescribeSelectionAsync()
     {
-        try
-        {
-            return CurrentStep is { } step ? await step.DescribeSelectionAsync(includesUnread: false, CancellationToken.None) : [];
-        }
-        catch (Exception exception) when (exception is RemoteRpcException || exception.IsConnectionClosed)
-        {
-            LogRequestFailed(_logger, exception);
+        IReadOnlyList<InspectedObject> objects = [];
 
-            return [];
+        if (CurrentStep is { } step)
+        {
+            await Runner.RunAsync(async token => objects = await step.DescribeSelectionAsync(includesUnread: false, token), CancellationToken.None);
         }
+
+        return objects;
     }
 
     /// <summary>

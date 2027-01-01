@@ -13,6 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using Avalonia.Input;
+using RevitLookup.Contracts.Inspection;
 using RevitLookup.Desktop.Inspector.Comparison;
 using RevitLookup.Desktop.Inspector.Members;
 using RevitLookup.Desktop.Objects;
@@ -123,6 +124,27 @@ internal sealed class RowMenuTests
 
         // Assert
         await Assert.That(window.Inspector.Runner.ErrorMessage).IsEqualTo("Revit selects and shows only the objects that a view contains.");
+    }
+
+    [Test]
+    public async Task Open_ObjectThatRevitReleased_ShowsReason(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0]);
+        await window.WaitForMembersAsync(cancellationToken);
+        await desktop.GetService<IInspection>().ReleaseAsync(new ReleaseObjectsRequest { ObjectIds = MemberRow.GetObjectIds([window.GetMember("WallType")]) }, cancellationToken);
+
+        // Act
+        await window.OpenMenuAsync(window.FindListRow("WallType"), cancellationToken);
+        await window.WaitAsync(() => window.Inspector.Runner.ErrorMessage is not null, cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(window.Inspector.Runner.ErrorMessage).IsEqualTo("Select the object again.");
+            await Assert.That(window.MenuTexts).Contains("Open Value (Enter)").And.DoesNotContain("Select in Revit (F6)");
+        }
     }
 
     [Test]
