@@ -6,7 +6,7 @@
     xmlns:comparison="using:RevitLookup.Desktop.Inspector.Comparison"
     x:DataType="comparison:ComparedMemberRow">
 
-    <StackPanel Margin="0,8" Spacing="4">
+    <StackPanel Spacing="4">
         <TextBlock
             Text="{Binding Name}"
             TextTrimming="CharacterEllipsis"

@@ -24,8 +24,8 @@
     ExtendClientAreaToDecorationsHint="True"
     ExtendClientAreaTitleBarHeightHint="{x:Static sections:SectionLayout.HeaderHeight}"
     WindowDrawnDecorations.TitleBarDecorations="MinimizeButton, MaximizeButton, CloseButton"
-    appearance:StickyLines.IsEnabled="{Binding HasStickyLines}"
-    appearance:StickyLines.MaxCount="{Binding MaxStickyLineCount}"
+    ui:StickyRows.IsEnabled="{Binding HasStickyLines}"
+    ui:StickyRows.MaxRows="{Binding MaxStickyLineCount}"
     appearance:WindowBackdrop.Background="{Binding Background}">
 
     <Window.WindowDecorationsTheme>

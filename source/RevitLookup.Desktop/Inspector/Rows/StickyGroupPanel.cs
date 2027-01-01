@@ -20,7 +20,7 @@ using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Markup.Xaml.MarkupExtensions;
 using Avalonia.VisualTree;
-using RevitLookup.Desktop.Appearance;
+using LookupFoundation.UI.Avalonia.Controls;
 
 namespace RevitLookup.Desktop.Inspector.Rows;
 
@@ -36,7 +36,7 @@ internal sealed class StickyGroupPanel : VirtualizingStackPanel
 
     static StickyGroupPanel()
     {
-        AffectsArrange<StickyGroupPanel>(StickyLines.IsEnabledProperty);
+        AffectsArrange<StickyGroupPanel>(StickyRows.IsEnabledProperty);
     }
 
     /// <summary>
@@ -61,7 +61,7 @@ internal sealed class StickyGroupPanel : VirtualizingStackPanel
     /// <summary>
     ///     Gets a value indicating whether the rows have groups whose header remains at the top.
     /// </summary>
-    public bool HasStickyHeader => StickyLines.GetIsEnabled(this) && Items is [GroupRow, ..];
+    public bool HasStickyHeader => StickyRows.GetIsEnabled(this) && Items is [GroupRow, ..];
 
     /// <inheritdoc />
     protected override Size ArrangeOverride(Size finalSize)

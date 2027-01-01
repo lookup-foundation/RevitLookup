@@ -9,9 +9,6 @@
     x:DataType="about:AboutViewModel">
 
     <UserControl.Styles>
-        <Style Selector="TextBlock.replaced">
-            <Setter Property="Opacity" Value="0" />
-        </Style>
         <Style Selector="ui|KeyValueItem">
             <Setter Property="Padding" Value="0,8" />
         </Style>
@@ -89,8 +86,8 @@
                                     <TextBlock
                                         x:Name="UpdateDescription"
                                         Classes="secondary"
-                                        Classes.replaced="{Binding Update.IsChecking}"
                                         Theme="{StaticResource CaptionTextBlockStyle}"
+                                        Opacity="{Binding !Update.IsChecking, Converter={x:Static ui:BooleanConverters.ToOpacity}}"
                                         Text="{Binding Update.Description}"
                                         TextWrapping="Wrap" />
                                     <ProgressBar
