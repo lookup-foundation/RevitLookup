@@ -18,6 +18,7 @@ using CommunityToolkit.Mvvm.Input;
 using RevitLookup.Contracts.Sessions;
 using RevitLookup.Desktop.About.Updates;
 using RevitLookup.Desktop.Appearance;
+using RevitLookup.Desktop.BottomPanel;
 using RevitLookup.Desktop.Explorer;
 using RevitLookup.Desktop.Inspector;
 using RevitLookup.Desktop.Reference.Elements;
@@ -25,7 +26,6 @@ using RevitLookup.Desktop.Sections;
 using RevitLookup.Desktop.Sessions;
 using RevitLookup.Desktop.Settings;
 using RevitLookup.Desktop.Settings.General;
-using RevitLookup.Desktop.Windows.BottomPanel;
 using RevitLookup.Desktop.Workspace;
 
 namespace RevitLookup.Desktop.Windows;

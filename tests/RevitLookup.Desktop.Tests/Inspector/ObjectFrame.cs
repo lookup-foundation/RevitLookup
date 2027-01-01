@@ -12,7 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using RevitLookup.Desktop.Profiler;
+using RevitLookup.Desktop.BottomPanel.Profiler;
 using RevitLookup.Desktop.Tests.Explorer;
 using RevitLookup.Desktop.Windows;
 

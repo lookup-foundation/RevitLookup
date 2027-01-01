@@ -19,8 +19,8 @@ using Avalonia.Input;
 using Avalonia.VisualTree;
 using LookupFoundation.UI.Avalonia.Controls;
 using LookupFoundation.UI.Avalonia.Navigation;
+using RevitLookup.Desktop.BottomPanel;
 using RevitLookup.Desktop.Sections;
-using RevitLookup.Desktop.Windows.BottomPanel;
 
 namespace RevitLookup.Desktop.Windows;
 

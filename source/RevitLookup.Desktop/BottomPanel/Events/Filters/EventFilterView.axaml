@@ -1,0 +1,87 @@
+<UserControl
+    x:Class="RevitLookup.Desktop.BottomPanel.Events.Filters.EventFilterView"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:filters="using:RevitLookup.Desktop.BottomPanel.Events.Filters"
+    xmlns:ui="https://github.com/lookup-foundation"
+    x:DataType="filters:EventFilterViewModel">
+
+    <Grid
+        Width="320"
+        RowDefinitions="Auto,320,Auto"
+        RowSpacing="8">
+        <TextBox
+            x:Name="SearchBox"
+            Classes="clearButton"
+            AutomationProperties.Name="Search by name"
+            PlaceholderText="Search by name"
+            Text="{Binding SearchText}">
+            <TextBox.InnerLeftContent>
+                <ui:SymbolIcon Margin="8,0,0,0" Symbol="Search" />
+            </TextBox.InnerLeftContent>
+        </TextBox>
+        <ScrollViewer Grid.Row="1">
+            <ItemsControl ItemsSource="{Binding Groups}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="filters:EventOptionGroup">
+                        <StackPanel Margin="0,0,0,8">
+                            <TextBlock
+                                Theme="{StaticResource BodyStrongTextBlockStyle}"
+                                Margin="0,4"
+                                Text="{Binding Name}" />
+                            <ItemsControl ItemsSource="{Binding Options}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="filters:EventOption">
+                                        <CheckBox Content="{Binding Event.Name}" IsChecked="{Binding IsSelected}" />
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </ScrollViewer>
+        <TextBlock
+            Grid.Row="1"
+            HorizontalAlignment="Center"
+            VerticalAlignment="Center"
+            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+            Text="No events found"
+            IsVisible="{Binding IsEmpty}" />
+        <ui:EmptyState
+            Grid.Row="1"
+            Description="{Binding ErrorMessage}"
+            Header="Reading the events failed"
+            IsVisible="{Binding ErrorMessage, Converter={x:Static ObjectConverters.IsNotNull}}">
+            <ui:EmptyState.Icon>
+                <ui:SymbolIcon Symbol="ErrorCircle" />
+            </ui:EmptyState.Icon>
+            <Button Command="{Binding LoadCommand}" Content="Try Again" />
+        </ui:EmptyState>
+        <Grid
+            Grid.Row="2"
+            ColumnDefinitions="*,Auto,Auto,Auto"
+            ColumnSpacing="4">
+            <TextBlock
+                VerticalAlignment="Center"
+                Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                Text="{Binding CountText}" />
+            <Button
+                Classes="subtle"
+                Grid.Column="1"
+                Command="{Binding SelectAllCommand}"
+                Content="All" />
+            <Button
+                Classes="subtle"
+                Grid.Column="2"
+                Command="{Binding SelectNoneCommand}"
+                Content="None" />
+            <Button
+                Classes="subtle"
+                Grid.Column="3"
+                Command="{Binding ResetCommand}"
+                Content="Default" />
+        </Grid>
+    </Grid>
+
+</UserControl>

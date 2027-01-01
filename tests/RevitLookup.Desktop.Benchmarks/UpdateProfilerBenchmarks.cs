@@ -19,9 +19,9 @@ using BenchmarkDotNet.Attributes;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Time.Testing;
+using RevitLookup.Desktop.BottomPanel.Profiler;
 using RevitLookup.Desktop.Inspector;
 using RevitLookup.Desktop.Inspector.Members;
-using RevitLookup.Desktop.Profiler;
 using RevitLookup.Desktop.Testing.Headless;
 
 namespace RevitLookup.Desktop.Benchmarks;

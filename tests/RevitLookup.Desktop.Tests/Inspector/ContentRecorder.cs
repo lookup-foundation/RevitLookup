@@ -13,8 +13,8 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using System.ComponentModel;
+using RevitLookup.Desktop.BottomPanel.Profiler;
 using RevitLookup.Desktop.Inspector;
-using RevitLookup.Desktop.Profiler;
 
 namespace RevitLookup.Desktop.Tests.Inspector;
 

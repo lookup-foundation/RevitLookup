@@ -19,7 +19,7 @@ using Avalonia.Input.Platform;
 using RevitLookup.Desktop.Inspector.Details;
 using RevitLookup.Desktop.Settings;
 using RevitLookup.Desktop.Settings.General;
-using RevitLookup.Desktop.Tests.Events;
+using RevitLookup.Desktop.Tests.BottomPanel.Events;
 using RevitLookup.Desktop.Tests.Inspector.Details;
 using RevitLookup.Desktop.Windows;
 using RevitLookup.Playground.Revit.Model.Units;

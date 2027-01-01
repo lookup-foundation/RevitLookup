@@ -5,7 +5,7 @@
     xmlns:about="using:RevitLookup.Desktop.About"
     xmlns:appearance="using:RevitLookup.Desktop.Appearance"
     xmlns:application="using:RevitLookup.Desktop.Application"
-    xmlns:bottomPanel="using:RevitLookup.Desktop.Windows.BottomPanel"
+    xmlns:bottomPanel="using:RevitLookup.Desktop.BottomPanel"
     xmlns:collections="using:Avalonia.Collections"
     xmlns:model="using:RevitLookup.Desktop.Model"
     xmlns:modules="using:RevitLookup.Desktop.Modules"

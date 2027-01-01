@@ -15,7 +15,7 @@
 using System.ComponentModel;
 using Avalonia.Controls;
 using Avalonia.Input;
-using RevitLookup.Desktop.Windows.BottomPanel;
+using RevitLookup.Desktop.BottomPanel;
 
 namespace RevitLookup.Desktop.Windows;
 
