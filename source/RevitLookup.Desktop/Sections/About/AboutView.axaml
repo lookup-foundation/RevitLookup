@@ -72,7 +72,7 @@
                         x:Name="UpdateBox"
                         Margin="12,0"
                         Padding="16"
-                        Background="{DynamicResource SettingsGroupFillBrush}"
+                        Background="{DynamicResource SettingsGroupBackground}"
                         CornerRadius="{DynamicResource OverlayCornerRadius}">
                         <StackPanel Spacing="12">
                             <StackPanel Spacing="4">
@@ -154,9 +154,9 @@
                                             <ui:SymbolIcon Symbol="{Binding Icon}" />
                                             <TextBlock Grid.Column="1" Text="{Binding Name}" />
                                             <ui:SymbolIcon
+                                                Classes="secondary"
                                                 Grid.Column="2"
                                                 FontSize="12"
-                                                Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                                                 Symbol="Open" />
                                         </Grid>
                                     </Button>
@@ -173,9 +173,9 @@
                                 <ui:SymbolIcon Symbol="FolderOpen" />
                                 <TextBlock Grid.Column="1" Text="Open Log Folder" />
                                 <ui:SymbolIcon
+                                    Classes="secondary"
                                     Grid.Column="2"
                                     FontSize="12"
-                                    Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                                     Symbol="Open" />
                             </Grid>
                         </Button>
@@ -226,8 +226,8 @@
                                                     LineHeight="{StaticResource TitleTextBlockLineHeight}"
                                                     Text="{Binding Name}" />
                                                 <SelectableTextBlock
+                                                    Classes="secondary"
                                                     VerticalAlignment="Center"
-                                                    Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                                                     Text="{Binding Date}" />
                                                 <ui:Badge
                                                     HorizontalAlignment="Left"

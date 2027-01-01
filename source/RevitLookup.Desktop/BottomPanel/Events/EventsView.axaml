@@ -8,15 +8,6 @@
     xmlns:ui="https://github.com/lookup-foundation"
     x:DataType="events:EventsViewModel">
 
-    <UserControl.Styles>
-        <Style Selector="ui|Badge.canceled">
-            <Setter Property="Background" Value="{DynamicResource SystemFillColorCautionBackgroundBrush}" />
-        </Style>
-        <Style Selector="ui|Badge.failed">
-            <Setter Property="Background" Value="{DynamicResource SystemFillColorCriticalBackgroundBrush}" />
-        </Style>
-    </UserControl.Styles>
-
     <Grid RowDefinitions="Auto,Auto,*">
         <Grid
             Margin="12,8,8,8"
@@ -64,7 +55,7 @@
                     <Panel>
                         <ui:SymbolIcon IsVisible="{Binding !Filter.IsChanged}" Symbol="Filter" />
                         <ui:SymbolIcon
-                            Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}"
+                            Classes="accent"
                             IsVisible="{Binding Filter.IsChanged}"
                             Symbol="Filter" />
                     </Panel>
@@ -142,14 +133,14 @@
                                     VerticalAlignment="Center"
                                     HorizontalSpacing="8">
                                     <TextBlock
+                                        Classes="secondary"
                                         DockPanel.Dock="Right"
                                         VerticalAlignment="Center"
-                                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                                         Text="{Binding CountText}"
                                         IsVisible="{Binding CountText, Converter={x:Static ObjectConverters.IsNotNull}}" />
                                     <ui:Badge
-                                        Classes.canceled="{Binding IsCanceled}"
-                                        Classes.failed="{Binding HasFailed}"
+                                        Classes.caution="{Binding IsCanceled}"
+                                        Classes.critical="{Binding HasFailed}"
                                         Padding="6,2"
                                         Foreground="{DynamicResource TextFillColorPrimaryBrush}"
                                         ToolTip.Tip="{Binding Description}">

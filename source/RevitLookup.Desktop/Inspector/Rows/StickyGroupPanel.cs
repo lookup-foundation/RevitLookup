@@ -51,7 +51,7 @@ internal sealed class StickyGroupPanel : VirtualizingStackPanel
         AutomationProperties.SetAccessibilityView(_header, AccessibilityView.Raw);
 
         _headerLayer = new Panel { Children = { _header, line }, IsVisible = false, ZIndex = 1 };
-        _headerLayer.Bind(BackgroundProperty, new DynamicResourceExtension("IslandFillBrush"));
+        _headerLayer.Bind(BackgroundProperty, new DynamicResourceExtension("IslandBackground"));
 
         EffectiveViewportChanged += OnEffectiveViewportChanged;
         AddHandler(RequestBringIntoViewEvent, OnBringIntoViewRequested);

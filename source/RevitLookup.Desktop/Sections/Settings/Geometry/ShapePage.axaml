@@ -28,10 +28,10 @@
                 <ThemeVariantScope.Styles>
                     <!-- Avalonia 12.2.2: a DynamicResource of an attribute can return the brush of the light theme if the theme of the scope has a binding -->
                     <Style Selector="Border.preview">
-                        <Setter Property="Background" Value="{DynamicResource IslandFillBrush}" />
+                        <Setter Property="Background" Value="{DynamicResource IslandBackground}" />
                     </Style>
                     <Style Selector="Border.group">
-                        <Setter Property="Background" Value="{DynamicResource SettingsGroupFillBrush}" />
+                        <Setter Property="Background" Value="{DynamicResource SettingsGroupBackground}" />
                     </Style>
                 </ThemeVariantScope.Styles>
 
@@ -67,10 +67,10 @@
                                     IsEnabled="{Binding IsVisible}"
                                     IsVisible="{Binding HasColor}" />
                                 <TextBlock
+                                    Classes="secondary"
                                     Theme="{StaticResource CaptionTextBlockStyle}"
                                     HorizontalAlignment="Center"
                                     VerticalAlignment="Center"
-                                    Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                                     IsVisible="{Binding !HasColor}"
                                     Text="Colors of the axes" />
                             </Panel>
@@ -89,7 +89,7 @@
                             <ui:SymbolIcon Symbol="{Binding Definition.Icon}" />
                         </ui:SettingsCard.HeaderIcon>
                         <StackPanel Orientation="Horizontal" Spacing="12">
-                            <TextBlock VerticalAlignment="Center" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Text="{Binding Text}" />
+                            <TextBlock Classes="secondary" VerticalAlignment="Center" Text="{Binding Text}" />
                             <Slider
                                 Width="224"
                                 VerticalAlignment="Center"

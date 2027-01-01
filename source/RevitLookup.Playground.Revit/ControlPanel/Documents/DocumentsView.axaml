@@ -22,7 +22,7 @@
             <StackPanel Classes="page">
                 <ui:SettingsGroup
                     x:Name="OpenProject"
-                    Classes="tiles"
+                    Classes="subtle"
                     Header="Open Project"
                     Description="Projects of one size contain the same elements with different values">
                     <ItemsControl ItemsSource="{Binding ModelSizes}">
@@ -45,9 +45,9 @@
                                         <StackPanel>
                                             <TextBlock HorizontalAlignment="Center" Text="{Binding Converter={x:Static controlPanel:ControlPanelConverters.ModelSizeToText}}" />
                                             <TextBlock
+                                                Classes="secondary"
                                                 Theme="{StaticResource CaptionTextBlockStyle}"
                                                 HorizontalAlignment="Center"
-                                                Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                                                 Text="{Binding Converter={x:Static controlPanel:ControlPanelConverters.ModelSizeToContent}}" />
                                         </StackPanel>
                                     </StackPanel>

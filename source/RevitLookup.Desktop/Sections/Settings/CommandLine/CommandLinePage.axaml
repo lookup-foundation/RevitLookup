@@ -38,9 +38,9 @@
                             ColumnSpacing="4"
                             IsVisible="{Binding IsInPath}">
                             <ui:SymbolIcon
+                                Classes="success"
                                 VerticalAlignment="Center"
                                 FontSize="16"
-                                Foreground="{DynamicResource SystemFillColorSuccessBrush}"
                                 Symbol="CheckmarkCircle" />
                             <TextBlock Grid.Column="1" Text="Available in the terminal as revitlookup" TextWrapping="Wrap" />
                         </Grid>
@@ -49,14 +49,14 @@
                             ColumnSpacing="4"
                             IsVisible="{Binding !IsInPath}">
                             <ui:SymbolIcon
+                                Classes="caution"
                                 VerticalAlignment="Center"
                                 FontSize="16"
-                                Foreground="{DynamicResource SystemFillColorCautionBrush}"
                                 Symbol="Warning" />
                             <TextBlock Grid.Column="1" Text="The revitlookup command is not in PATH" TextWrapping="Wrap" />
                         </Grid>
                         <TextBlock
-                            Foreground="{DynamicResource SystemFillColorCriticalBrush}"
+                            Classes="critical"
                             IsVisible="{Binding FailureText, Converter={x:Static ObjectConverters.IsNotNull}}"
                             Text="{Binding FailureText}"
                             TextWrapping="Wrap" />

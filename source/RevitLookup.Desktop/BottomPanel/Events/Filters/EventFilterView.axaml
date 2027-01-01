@@ -38,10 +38,10 @@
             </ItemsControl>
         </ScrollViewer>
         <TextBlock
+            Classes="secondary"
             Grid.Row="1"
             HorizontalAlignment="Center"
             VerticalAlignment="Center"
-            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
             Text="No events found"
             IsVisible="{Binding IsEmpty}" />
         <ui:EmptyState
@@ -59,8 +59,8 @@
             ColumnDefinitions="*,Auto,Auto,Auto"
             ColumnSpacing="4">
             <TextBlock
+                Classes="secondary"
                 VerticalAlignment="Center"
-                Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                 Text="{Binding CountText}" />
             <Button
                 Classes="subtle"

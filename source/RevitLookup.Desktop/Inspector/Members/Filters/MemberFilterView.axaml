@@ -29,7 +29,7 @@
                 Grid.Column="1"
                 HorizontalAlignment="Stretch"
                 AutomationProperties.Name="Sort by"
-                SelectedIndex="{Binding MemberList.IsAlphabetical, Converter={x:Static filters:BooleanIndexConverter.Instance}}">
+                SelectedIndex="{Binding MemberList.IsAlphabetical, Converter={x:Static ui:BooleanConverters.ToIndex}}">
                 <ui:SegmentedItem Content="Original" />
                 <ui:SegmentedItem Content="Alphabetical" />
             </ui:Segmented>
@@ -44,7 +44,7 @@
                 Margin="0,12,0,0"
                 HorizontalAlignment="Stretch"
                 AutomationProperties.Name="Order"
-                SelectedIndex="{Binding MemberList.IsReversed, Converter={x:Static filters:BooleanIndexConverter.Instance}}">
+                SelectedIndex="{Binding MemberList.IsReversed, Converter={x:Static ui:BooleanConverters.ToIndex}}">
                 <ui:SegmentedItem AutomationProperties.Name="Ascending" ToolTip.Tip="Ascending">
                     <ui:SegmentedItem.Icon>
                         <ui:SymbolIcon Symbol="ArrowDown" />

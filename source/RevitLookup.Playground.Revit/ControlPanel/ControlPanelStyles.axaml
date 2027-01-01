@@ -29,15 +29,15 @@
             <ResourceDictionary.ThemeDictionaries>
                 <ResourceDictionary x:Key="Default">
                     <StaticResource x:Key="WindowFillBrush" ResourceKey="SolidBackgroundFillColorSecondaryBrush" />
-                    <StaticResource x:Key="IslandFillBrush" ResourceKey="SolidBackgroundFillColorQuarternaryBrush" />
-                    <StaticResource x:Key="IslandStrokeBrush" ResourceKey="CardStrokeColorDefaultBrush" />
-                    <StaticResource x:Key="SettingsGroupFillBrush" ResourceKey="ControlAltFillColorSecondaryBrush" />
+                    <StaticResource x:Key="IslandBackground" ResourceKey="SolidBackgroundFillColorQuarternaryBrush" />
+                    <StaticResource x:Key="IslandBorderBrush" ResourceKey="CardStrokeColorDefaultBrush" />
+                    <StaticResource x:Key="SettingsGroupBackground" ResourceKey="ControlAltFillColorSecondaryBrush" />
                 </ResourceDictionary>
                 <ResourceDictionary x:Key="Dark">
                     <StaticResource x:Key="WindowFillBrush" ResourceKey="SolidBackgroundFillColorQuarternaryBrush" />
-                    <StaticResource x:Key="IslandFillBrush" ResourceKey="SolidBackgroundFillColorSecondaryBrush" />
-                    <StaticResource x:Key="IslandStrokeBrush" ResourceKey="SubtleFillColorTransparentBrush" />
-                    <StaticResource x:Key="SettingsGroupFillBrush" ResourceKey="CardBackgroundFillColorDefaultBrush" />
+                    <StaticResource x:Key="IslandBackground" ResourceKey="SolidBackgroundFillColorSecondaryBrush" />
+                    <StaticResource x:Key="IslandBorderBrush" ResourceKey="SubtleFillColorTransparentBrush" />
+                    <StaticResource x:Key="SettingsGroupBackground" ResourceKey="CardBackgroundFillColorDefaultBrush" />
                 </ResourceDictionary>
             </ResourceDictionary.ThemeDictionaries>
 
@@ -69,25 +69,6 @@
     <Style Selector="ui|InfoBar.message, ui|SettingsCard.message">
         <Setter Property="MaxWidth" Value="{StaticResource ControlPanelContentMaxWidth}" />
         <Setter Property="Margin" Value="20,8,20,16" />
-    </Style>
-
-    <Style Selector="ui|SettingsGroup">
-        <Setter Property="Background" Value="{DynamicResource SettingsGroupFillBrush}" />
-    </Style>
-    <Style Selector="ui|SettingsGroup.tiles">
-        <Setter Property="Background" Value="Transparent" />
-        <Setter Property="BorderThickness" Value="0" />
-    </Style>
-    <Style Selector="ui|SettingsGroup.tiles /template/ Border#RowsBorder">
-        <Setter Property="ClipToBounds" Value="False" />
-    </Style>
-
-    <Style Selector="Border.island">
-        <Setter Property="Background" Value="{DynamicResource IslandFillBrush}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource IslandStrokeBrush}" />
-        <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="ClipToBounds" Value="True" />
-        <Setter Property="CornerRadius" Value="{DynamicResource OverlayCornerRadius}" />
     </Style>
 
     <Style Selector="ListBox.tiles">

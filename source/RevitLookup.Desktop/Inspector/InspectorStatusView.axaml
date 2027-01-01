@@ -27,8 +27,8 @@
         </Button>
         <geometry:DrawnShapesView DataContext="{Binding Details.Shapes}" />
         <TextBlock
+            Classes="secondary"
             VerticalAlignment="Center"
-            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
             Text="{Binding CurrentStep?.Status}" />
         <ContentControl VerticalAlignment="Center" Content="{Binding CurrentStep}">
             <ContentControl.DataTemplates>

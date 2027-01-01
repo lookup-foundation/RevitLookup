@@ -12,10 +12,10 @@
         <DataTemplate x:Key="IdentifierNode" x:DataType="tree:IdentifierNode">
             <DockPanel>
                 <TextBlock
+                    Classes="secondary"
                     DockPanel.Dock="Right"
                     Margin="8,0,16,0"
                     VerticalAlignment="Center"
-                    Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                     Text="{Binding CountText}" />
                 <TextBlock
                     VerticalAlignment="Center"

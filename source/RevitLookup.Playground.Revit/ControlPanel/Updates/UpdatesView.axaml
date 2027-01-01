@@ -20,7 +20,7 @@
     <UserControl.Styles>
         <Style Selector="Border.version">
             <Setter Property="Padding" Value="16,12" />
-            <Setter Property="Background" Value="{DynamicResource SettingsGroupFillBrush}" />
+            <Setter Property="Background" Value="{DynamicResource SettingsGroupBackground}" />
             <Setter Property="CornerRadius" Value="{DynamicResource OverlayCornerRadius}" />
         </Style>
         <Style Selector="ui|SymbolIcon.step">
@@ -56,7 +56,7 @@
         <ScrollViewer Grid.Row="2">
             <StackPanel Classes="page">
                 <ui:SettingsGroup
-                    Classes="tiles"
+                    Classes="subtle"
                     Header="Versions"
                     Description="RevitLookup offers a newer version from GitHub. Revit loads it after a restart.">
                     <Grid ColumnDefinitions="*,Auto,*,Auto,*" ColumnSpacing="12">

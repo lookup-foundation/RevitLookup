@@ -25,8 +25,8 @@
                 Orientation="Horizontal"
                 Spacing="8">
                 <TextBlock
+                    Classes="secondary"
                     VerticalAlignment="Center"
-                    Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                     Text="Bars show" />
                 <ComboBox
                     AutomationProperties.Name="Bars show"

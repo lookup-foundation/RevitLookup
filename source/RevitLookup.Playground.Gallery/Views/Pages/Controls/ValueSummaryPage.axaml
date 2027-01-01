@@ -27,7 +27,7 @@
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="comparison:ComparedMemberRow">
                                     <StackPanel Margin="0,4" Spacing="2">
-                                        <TextBlock Foreground="{DynamicResource TextFillColorSecondaryBrush}" Text="{Binding Name}" />
+                                        <TextBlock Classes="secondary" Text="{Binding Name}" />
                                         <distributions:ValueSummaryView />
                                     </StackPanel>
                                 </DataTemplate>

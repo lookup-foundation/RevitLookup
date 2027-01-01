@@ -166,7 +166,6 @@
                         Grid.Row="1"
                         MinHeight="1"
                         AutomationProperties.Name="Height of the panel"
-                        Background="Transparent"
                         IsVisible="{Binding IsOpen}"
                         ResizeDirection="Rows"
                         DragCompleted="OnPanelSplitterDragCompleted"

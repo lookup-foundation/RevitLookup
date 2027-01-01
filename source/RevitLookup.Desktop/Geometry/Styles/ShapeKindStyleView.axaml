@@ -64,10 +64,10 @@
                             IsEnabled="{Binding IsVisible}"
                             IsVisible="{Binding HasColor}" />
                         <TextBlock
+                            Classes="secondary"
                             Grid.Column="1"
                             HorizontalAlignment="Center"
                             VerticalAlignment="Center"
-                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                             IsVisible="{Binding !HasColor}"
                             Text="Inherited from axes" />
                     </Grid>
@@ -94,10 +94,10 @@
                             Maximum="{Binding Definition.Maximum}"
                             Value="{Binding Value}" />
                         <TextBlock
+                            Classes="secondary"
                             Grid.Column="2"
                             HorizontalAlignment="Right"
                             VerticalAlignment="Center"
-                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                             Text="{Binding Text}" />
                     </Grid>
                 </DataTemplate>

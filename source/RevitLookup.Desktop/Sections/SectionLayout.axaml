@@ -127,7 +127,6 @@
         <Style Selector="^ /template/ GridSplitter">
             <Setter Property="MinWidth" Value="1" />
             <Setter Property="MinHeight" Value="1" />
-            <Setter Property="Background" Value="Transparent" />
         </Style>
 
         <Style Selector="^:has-left-pane /template/ TextBlock#Header">
