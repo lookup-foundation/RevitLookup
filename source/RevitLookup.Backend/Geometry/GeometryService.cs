@@ -202,7 +202,7 @@ internal sealed partial class GeometryService<TDocument> : IGeometry, IDisposabl
     private IEnumerable<object?> Fail(ObjectShape shape, object? view, string message)
     {
         // A request can hide the shape or draw it again before the removal
-        if (shape.View is not null && shape.View == view)
+        if (shape.View == view)
         {
             shape.ErrorMessage = message;
             Release([shape]);

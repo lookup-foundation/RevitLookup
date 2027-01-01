@@ -229,7 +229,6 @@ public sealed class RevitQueue : IDisposable
         lock (_lock)
         {
             _requests.Remove(request);
-            UpdateWaitTimer();
         }
     }
 
