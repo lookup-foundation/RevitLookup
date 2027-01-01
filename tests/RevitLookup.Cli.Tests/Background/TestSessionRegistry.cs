@@ -17,7 +17,7 @@ using RevitLookup.Contracts.Background;
 namespace RevitLookup.Cli.Tests.Background;
 
 /// <summary>
-///     Represents a registry whose list the test selects.
+///     Represents a registry whose list the test selects and whose Revit processes don't connect to a command.
 /// </summary>
 /// <param name="listSessions">The function that returns the list.</param>
 internal sealed class TestSessionRegistry(Func<Task<ListSessionsResult>> listSessions) : ISessionRegistry
@@ -37,6 +37,6 @@ internal sealed class TestSessionRegistry(Func<Task<ListSessionsResult>> listSes
     /// <inheritdoc />
     public Task ConnectAsync(ConnectSessionRequest request, CancellationToken cancellationToken)
     {
-        throw new NotSupportedException();
+        return Task.CompletedTask;
     }
 }

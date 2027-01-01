@@ -195,6 +195,28 @@ internal sealed class RevitConnectorTests
     }
 
     [Test]
+    public async Task Connect_RevitWithoutResponse_FailsAfterTimeLimit(CancellationToken cancellationToken)
+    {
+        // Arrange
+        var timeProvider = new FakeTimeProvider();
+        var session = new OpenSession { ProcessId = 100, RevitVersion = TestRegistry.CreateVersion(), Documents = [] };
+        await using var background = new FakeBackground(session.RevitVersion, new TestSessionRegistry(() => Task.FromResult(new ListSessionsResult { Sessions = [session] })));
+        var connector = new RevitConnector(() => [session.RevitVersion], timeProvider);
+
+        // Act
+        var connection = connector.ConnectAsync(session, cancellationToken);
+        await Polling.WaitUntilAsync(() =>
+        {
+            timeProvider.Advance(TimeSpan.FromSeconds(10));
+
+            return connection.IsCompleted;
+        }, cancellationToken);
+
+        // Assert
+        await Assert.That(() => connection).Throws<CommandException>().WithMessage("Revit took more than 10 seconds to respond. Repeat the command, or restart Revit.");
+    }
+
+    [Test]
     [Arguments("session list")]
     [Arguments("session list --json id,revitVersion,documents")]
     [Arguments("find Brick --limit 5")]

@@ -27,7 +27,7 @@ namespace RevitLookup.Cli.Sessions;
 ///     Finds the open Revit processes and connects a command to one of them.
 /// </summary>
 /// <param name="findVersions">The function that returns the years of the versions with a background process, the latest one first.</param>
-/// <param name="timeProvider">The clock of the time limit for a background process.</param>
+/// <param name="timeProvider">The clock of the time limits for a background process and a Revit.</param>
 internal sealed class RevitConnector(Func<IReadOnlyList<string>> findVersions, TimeProvider timeProvider)
 {
     private static readonly TimeSpan ProbeTimeout = TimeSpan.FromSeconds(1);
@@ -99,10 +99,10 @@ internal sealed class RevitConnector(Func<IReadOnlyList<string>> findVersions, T
         return $"{name} is closed. Open Revit and repeat the command.";
     }
 
-    private static async Task ConnectAsync(SessionRegistryClient registry, int processId, NamedPipeServerStream pipe, string pipeName, CancellationToken cancellationToken)
+    private async Task ConnectAsync(SessionRegistryClient registry, int processId, NamedPipeServerStream pipe, string pipeName, CancellationToken cancellationToken)
     {
-        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        cancellation.CancelAfter(ConnectTimeout);
+        using var timeout = new CancellationTokenSource(ConnectTimeout, timeProvider);
+        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timeout.Token);
 
         try
         {
