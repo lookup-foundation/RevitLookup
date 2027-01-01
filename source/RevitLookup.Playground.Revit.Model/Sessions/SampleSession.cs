@@ -16,6 +16,7 @@ using Autodesk.Revit.Exceptions;
 using Autodesk.Revit.UI;
 using RevitLookup.Playground.Revit.Model.Documents;
 using RevitLookup.Playground.Revit.Model.Elements;
+using RevitLookup.Playground.Revit.Model.Events;
 using RevitLookup.Playground.Revit.Model.Geometry.Rendering;
 using Application = Autodesk.Revit.ApplicationServices.Application;
 

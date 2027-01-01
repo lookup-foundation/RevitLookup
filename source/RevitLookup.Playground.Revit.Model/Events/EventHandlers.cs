@@ -14,7 +14,7 @@
 
 using System.Runtime.CompilerServices;
 
-namespace RevitLookup.Playground.Revit.Model.Sessions;
+namespace RevitLookup.Playground.Revit.Model.Events;
 
 /// <summary>
 ///     Represents the handlers that programs added to the events of a sample object.
