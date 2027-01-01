@@ -25,14 +25,18 @@ namespace RevitLookup.Playground.Tests.Revit;
 /// </summary>
 internal sealed class EmulatorServices : IAsyncDisposable
 {
-    private readonly GitHubServer _gitHub;
     private readonly ServiceProvider _services;
 
     private EmulatorServices(GitHubServer gitHub, ServiceProvider services)
     {
-        _gitHub = gitHub;
+        GitHub = gitHub;
         _services = services;
     }
+
+    /// <summary>
+    ///     Gets the emulated GitHub.
+    /// </summary>
+    public GitHubServer GitHub { get; }
 
     /// <summary>
     ///     Starts the emulated GitHub and creates the services.
@@ -65,6 +69,6 @@ internal sealed class EmulatorServices : IAsyncDisposable
     public async ValueTask DisposeAsync()
     {
         await _services.DisposeAsync();
-        await _gitHub.DisposeAsync();
+        await GitHub.DisposeAsync();
     }
 }
