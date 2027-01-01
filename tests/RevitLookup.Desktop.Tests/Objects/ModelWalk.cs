@@ -17,7 +17,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging.Abstractions;
-using Microsoft.Extensions.Options;
 using RevitLookup.Backend.Inspection.EntryPoints;
 using RevitLookup.Desktop.Inspector;
 using RevitLookup.Desktop.Inspector.Items;
@@ -30,7 +29,6 @@ using RevitLookup.Desktop.Sessions;
 using RevitLookup.Desktop.Windows;
 using RevitLookup.Playground.Revit.Model;
 using RevitLookup.Playground.Revit.Model.Documents;
-using RevitLookup.ServiceDefaults.Folders;
 using RevitLookup.Testing.Timing;
 
 namespace RevitLookup.Desktop.Tests.Objects;
@@ -87,10 +85,8 @@ internal sealed class ModelWalk : IDisposable
         var addin = new EmulatedAddin(revitVersion, ModelSize.Medium, TimeProvider.System, NullLoggerFactory.Instance);
         var foldersPath = Path.Combine(Path.GetTempPath(), "RevitLookup.Desktop.Tests", Guid.NewGuid().ToString("N"));
 
-        var builder = Host.CreateBuilder(pipeName: string.Empty, Environments.Production);
-        builder.Services.Replace(ServiceDescriptor.Singleton<Func<CancellationToken, Task<Stream>>>(_ => Task.FromResult(addin.Connect())));
+        var builder = new DesktopFolders(foldersPath).CreateBuilder(() => addin.Connect());
         builder.Services.RemoveAll<IHostedService>();
-        builder.Services.AddSingleton(Options.Create(new ProductFolderOptions { RoamingDataPath = Path.Combine(foldersPath, "Roaming"), LocalDataPath = Path.Combine(foldersPath, "Local") }));
         var host = builder.Build();
         await host.StartAsync(cancellationToken);
 
