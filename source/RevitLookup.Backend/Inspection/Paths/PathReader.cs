@@ -64,15 +64,22 @@ internal sealed class PathReader<TDocument>(IRevitObjects<TDocument> revitObject
     public PathStep? MissingStep { get; private set; }
 
     /// <summary>
+    ///     Gets a value indicating whether the path has a further step.
+    /// </summary>
+    public bool HasNextStep => _position < steps.Count;
+
+    /// <summary>
     ///     Reads the value of the next step.
     /// </summary>
-    /// <returns><see langword="true" /> if the path has a further step; otherwise, <see langword="false" />.</returns>
-    /// <remarks>The reader calls neither a deferred member, a disabled member, nor a generic method.</remarks>
-    public bool ReadNext()
+    /// <remarks>
+    ///     A step without an object ends the path.
+    ///     The reader calls neither a deferred member, a disabled member, nor a generic method.
+    /// </remarks>
+    public void ReadNext()
     {
-        if (_position == steps.Count)
+        if (!HasNextStep)
         {
-            return false;
+            return;
         }
 
         var step = steps[_position];
@@ -81,7 +88,7 @@ internal sealed class PathReader<TDocument>(IRevitObjects<TDocument> revitObject
         {
             _position++;
 
-            return _position < steps.Count;
+            return;
         }
 
         Owner = Source;
@@ -98,7 +105,7 @@ internal sealed class PathReader<TDocument>(IRevitObjects<TDocument> revitObject
             MissingStep = step;
             _position = steps.Count;
 
-            return false;
+            return;
         }
 
         var source = new InspectedSource<TDocument>(value, revitObjects.GetDocument(value) ?? Owner.Document, paths.GetStart(value) ?? $"{Owner.Path}{StepText}")
@@ -109,8 +116,6 @@ internal sealed class PathReader<TDocument>(IRevitObjects<TDocument> revitObject
 
         _members = new MemberList<TDocument>(composer, source);
         _position++;
-
-        return _position < steps.Count;
     }
 
     private DecomposedMember? ReadMember(PathStep step)

@@ -264,7 +264,9 @@ internal sealed class RevitQueue : IDisposable
 
         while (FindNextRequest() is { } request)
         {
-            if (request.RunStep())
+            request.RunStep();
+
+            if (!request.HasNextStep)
             {
                 Remove(request);
             }

@@ -54,9 +54,12 @@ internal sealed class ObjectFinder<TDocument>(OpenObjects<TDocument> objects, IR
         var reader = new PathReader<TDocument>(revitObjects, elements, paths, objects.Composer, new MemberList<TDocument>(objects.Composer, source), [..steps.Skip(nameLength)]);
         batch.Use(source);
 
-        while (reader.ReadNext())
+        reader.ReadNext();
+
+        while (reader.HasNextStep)
         {
             yield return null;
+            reader.ReadNext();
         }
 
         if (reader.MissingStep is { } missingStep)
@@ -83,8 +86,9 @@ internal sealed class ObjectFinder<TDocument>(OpenObjects<TDocument> objects, IR
     {
         var reader = new PathReader<TDocument>(revitObjects, elements, paths, objects.Composer, new MemberList<TDocument>(objects.Composer, source), path);
 
-        while (reader.ReadNext())
+        while (reader.HasNextStep)
         {
+            reader.ReadNext();
         }
 
         return reader.MissingStep is { } missingStep ? throw new ContractException(new NotFoundError { MissingPart = missingStep.ToString() }) : reader.Source;
