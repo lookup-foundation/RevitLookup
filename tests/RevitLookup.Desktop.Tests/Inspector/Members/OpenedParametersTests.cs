@@ -15,6 +15,7 @@
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Input;
+using RevitLookup.Desktop.Inspector.Comparison;
 using RevitLookup.Desktop.Inspector.Items;
 using RevitLookup.Desktop.Inspector.Members;
 using RevitLookup.Desktop.Inspector.Rows;
@@ -55,6 +56,21 @@ internal sealed class OpenedParametersTests
             await Assert.That(window.Inspector.Path.Select(static step => step.Target.Name)).IsEquivalentTo([$"Wall {desktop.Walls[0].Id}", $"{member} ({expectedCount})"], CollectionOrdering.Matching);
             await Assert.That(window.FindVisible<ComboBox>()).IsEmpty().Because("the list has members of one kind");
         }
+    }
+
+    [Test]
+    public async Task Open_ParametersInLayoutOfTable_ShowsTheirValues(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0]);
+        window.Inspector.Comparison.Layout = ComparisonLayout.Table;
+
+        // Act
+        await window.OpenParametersAsync(cancellationToken, "GetOrderedParameters()");
+
+        // Assert
+        await Assert.That(window.GetMember("Unconnected Height").Text).IsEqualTo(GetHeight(desktop.Walls[0]).ValueText);
     }
 
     [Test]
