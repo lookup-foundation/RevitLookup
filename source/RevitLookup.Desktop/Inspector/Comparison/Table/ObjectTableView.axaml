@@ -54,7 +54,7 @@
             FrozenColumnCount="1"
             GridLinesVisibility="Horizontal"
             IsReadOnly="True"
-            RowHeight="36"
+            RowHeight="{x:Static table:ObjectTableView.TableRowHeight}"
             SelectionMode="Extended"
             ColumnReordered="OnObjectsColumnReordered"
             ContextRequested="OnObjectsContextRequested"
@@ -107,7 +107,7 @@
             IsHitTestVisible="False">
             <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="x:Int32">
-                    <Grid Height="36" ColumnDefinitions="176,176,*">
+                    <Grid Height="{x:Static table:ObjectTableView.TableRowHeight}" ColumnDefinitions="176,176,*">
                         <ui:Skeleton
                             Width="{Binding Converter={x:Static values:ContentConverters.PendingRowWidth}}"
                             HorizontalAlignment="Left"

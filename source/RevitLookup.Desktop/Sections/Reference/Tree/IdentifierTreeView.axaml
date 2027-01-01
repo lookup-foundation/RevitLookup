@@ -8,7 +8,6 @@
     x:DataType="tree:IdentifierTreeViewModel">
 
     <UserControl.Resources>
-        <x:Double x:Key="TableViewRowMinHeight">32</x:Double>
         <Thickness x:Key="TreeViewItemPresenterMargin">4,2,8,2</Thickness>
 
         <DataTemplate x:Key="IdentifierNode" x:DataType="tree:IdentifierNode">

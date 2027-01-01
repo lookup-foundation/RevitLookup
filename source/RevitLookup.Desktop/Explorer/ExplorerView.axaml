@@ -9,8 +9,6 @@
     x:DataType="explorer:ExplorerViewModel">
 
     <UserControl.Resources>
-        <x:Double x:Key="TableViewRowMinHeight">32</x:Double>
-
         <Thickness x:Key="TreeViewItemPresenterMargin">4,2,8,2</Thickness>
 
         <DataTemplate x:Key="ExplorerRow" x:DataType="rows:ExplorerRow">

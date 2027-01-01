@@ -75,8 +75,7 @@
 
     <UserControl.Styles>
         <Style Selector="ListBox.rows ListBoxItem">
-            <Setter Property="MinHeight" Value="32" />
-            <Setter Property="Height" Value="32" />
+            <Setter Property="Height" Value="{x:Static rows:RowListView.RowHeight}" />
         </Style>
         <Style Selector="ListBox.rows ListBoxItem.edited">
             <Setter Property="Height" Value="NaN" />
@@ -299,7 +298,7 @@
             <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="x:Int32">
                     <Grid
-                        Height="32"
+                        Height="{x:Static rows:RowListView.RowHeight}"
                         Margin="28,0"
                         ColumnDefinitions="Auto,*">
                         <Panel Width="{Binding $parent[rows:RowListView].NameWidth}" Margin="0,0,16,0">
