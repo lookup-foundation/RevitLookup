@@ -19,7 +19,7 @@ namespace RevitLookup.Playground.GitHub.Settings;
 /// <summary>
 ///     Represents the releases and the errors that a developer selects for the emulated GitHub.
 /// </summary>
-internal sealed record GitHubSettings
+public sealed record GitHubSettings
 {
     /// <summary>
     ///     Gets or initializes a value indicating whether <see cref="Releases.ReleaseCatalog.NewVersion" /> is published.
@@ -42,4 +42,4 @@ internal sealed record GitHubSettings
 /// </summary>
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase, UseStringEnumConverter = true)]
 [JsonSerializable(typeof(GitHubSettings))]
-internal sealed partial class GitHubSettingsJsonContext : JsonSerializerContext;
+public sealed partial class GitHubSettingsJsonContext : JsonSerializerContext;

@@ -25,7 +25,7 @@ namespace RevitLookup.Playground.Revit.Model.Sessions;
 /// <summary>
 ///     Represents the application with its documents.
 /// </summary>
-internal sealed class SampleSession
+public sealed class SampleSession
 {
     /// <summary>
     ///     The shortest time that a timer measures. The default resolution of a timer in Windows is 15.6 ms.

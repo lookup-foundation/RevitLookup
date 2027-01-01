@@ -25,7 +25,7 @@ namespace RevitLookup.Playground.Revit.Model.Elements;
 /// <param name="category">The category of the instance.</param>
 /// <param name="index">The index of the instance in the category.</param>
 /// <param name="id">The ID of the instance.</param>
-internal sealed class SampleFamilyInstance(SampleDocument document, SampleCategory category, int index, long id) : SampleElement(document, category, index, id)
+public sealed class SampleFamilyInstance(SampleDocument document, SampleCategory category, int index, long id) : SampleElement(document, category, index, id)
 {
     /// <summary>
     ///     Gets a value indicating whether the instance cuts an opening in a wall.

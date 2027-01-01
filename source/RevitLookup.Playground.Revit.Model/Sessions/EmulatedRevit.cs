@@ -22,7 +22,7 @@ namespace RevitLookup.Playground.Revit.Model.Sessions;
 ///     Represents a running Revit with the state that a developer changes.
 /// </summary>
 /// <remarks>A developer and the requests of the clients use the instance at the same time.</remarks>
-internal sealed class EmulatedRevit
+public sealed class EmulatedRevit
 {
     private readonly Lock _lock = new();
     private TaskCompletionSource _ready = CreateReadySource(isReady: true);

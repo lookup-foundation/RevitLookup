@@ -21,7 +21,7 @@ namespace RevitLookup.Playground.Revit.Model.Editing;
 /// <summary>
 ///     Runs the commands that change the document of the emulated Revit.
 /// </summary>
-internal static class ModelCommands
+public static class ModelCommands
 {
     private static readonly EmulatedTransactions Transactions = new();
 

@@ -39,7 +39,7 @@ namespace RevitLookup.Playground.Revit.Model;
 ///     Represents the add-in of an emulated Revit.
 /// </summary>
 /// <remarks>The emulator gives the contracts to the window process. A test of the window connects in the same process.</remarks>
-internal sealed class EmulatedAddin : IDisposable
+public sealed class EmulatedAddin : IDisposable
 {
     private readonly IHost _host;
     private readonly RevitQueue _queue;

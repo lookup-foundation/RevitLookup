@@ -18,7 +18,7 @@ namespace RevitLookup.Playground.Revit.Model.Geometry;
 ///     Represents a flat figure with openings, for example the plan of a floor or the section of a beam.
 /// </summary>
 /// <param name="Outline">The counterclockwise loop around the figure.</param>
-internal sealed record PlanRegion(IReadOnlyList<PlanCurve> Outline)
+public sealed record PlanRegion(IReadOnlyList<PlanCurve> Outline)
 {
     /// <summary>
     ///     The number of the digits after the point that distinguish two coordinates in meters.

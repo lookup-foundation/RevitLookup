@@ -19,4 +19,4 @@ namespace RevitLookup.Playground.Revit.Model.Geometry;
 /// </summary>
 /// <param name="X">The first coordinate.</param>
 /// <param name="Y">The second coordinate.</param>
-internal readonly record struct PlanPoint(double X, double Y);
+public readonly record struct PlanPoint(double X, double Y);

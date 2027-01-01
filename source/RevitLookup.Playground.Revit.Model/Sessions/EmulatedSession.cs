@@ -23,7 +23,7 @@ namespace RevitLookup.Playground.Revit.Model.Sessions;
 /// <summary>
 ///     Represents the versions, the capabilities, the state, and the files with the settings of the emulated Revit.
 /// </summary>
-internal sealed class EmulatedSession : ISession, IHostedService
+public sealed class EmulatedSession : ISession, IHostedService
 {
     private readonly RevitFolders _folders;
     private readonly string _productVersion;

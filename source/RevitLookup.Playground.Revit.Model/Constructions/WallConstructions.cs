@@ -31,7 +31,7 @@ namespace RevitLookup.Playground.Revit.Model.Constructions;
 ///     the air space of a <see href="https://www.gobrick.com/media/file/28b-brick-veneer-steel-stud-walls.pdf">brick veneer</see>,
 ///     and the <see href="https://commercial.owenscorning.com/assets/0/321/333/7c0fa13d-e9f1-48ad-93b3-0a24b36578de.pdf">insulation boards</see> of Owens Corning.
 /// </remarks>
-internal static class WallConstructions
+public static class WallConstructions
 {
     /// <summary>
     ///     The distance between the types of two neighboring walls.

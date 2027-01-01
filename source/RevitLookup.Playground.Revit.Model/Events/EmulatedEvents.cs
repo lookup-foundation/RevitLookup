@@ -25,7 +25,7 @@ namespace RevitLookup.Playground.Revit.Model.Events;
 /// <summary>
 ///     Raises the events of the emulated Revit.
 /// </summary>
-internal sealed class EmulatedEvents : IRevitEventSenders, IEventCallerFinder, IHostedService
+public sealed class EmulatedEvents : IRevitEventSenders, IEventCallerFinder, IHostedService
 {
     private const string DocumentClosed = "Autodesk.Revit.ApplicationServices.Application.DocumentClosed";
     private const string DocumentOpened = "Autodesk.Revit.ApplicationServices.Application.DocumentOpened";

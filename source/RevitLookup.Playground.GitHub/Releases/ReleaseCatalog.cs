@@ -21,7 +21,7 @@ namespace RevitLookup.Playground.GitHub.Releases;
 /// <summary>
 ///     Contains the releases of the emulated GitHub.
 /// </summary>
-internal static class ReleaseCatalog
+public static class ReleaseCatalog
 {
     /// <summary>
     ///     The path of the page with the releases.

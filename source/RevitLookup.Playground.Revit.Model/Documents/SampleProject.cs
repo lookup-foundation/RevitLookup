@@ -22,7 +22,7 @@ namespace RevitLookup.Playground.Revit.Model.Documents;
 /// <param name="Name">The name of the file, or the title of a project without a file.</param>
 /// <param name="Size">The size of the model.</param>
 /// <param name="Variant">The variant of the values, from 1. Two projects of one size and of different variants have the same IDs and different values.</param>
-internal sealed record SampleProject(string Name, ModelSize Size, int Variant)
+public sealed record SampleProject(string Name, ModelSize Size, int Variant)
 {
     /// <summary>
     ///     The name of the first file.

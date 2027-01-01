@@ -22,7 +22,7 @@ namespace RevitLookup.Playground.Revit.Model.Documents;
 /// <summary>
 ///     Represents the changes of a document that a person undoes together.
 /// </summary>
-internal sealed class SampleTransaction : IDisposable
+public sealed class SampleTransaction : IDisposable
 {
     private readonly List<SampleElement> _deletedElements = [];
     private readonly SampleDocument _document;

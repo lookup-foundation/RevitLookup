@@ -17,7 +17,7 @@ namespace RevitLookup.Playground.Revit.Model.Documents;
 /// <summary>
 ///     Determines the number of the model elements in the sample document.
 /// </summary>
-internal enum ModelSize
+public enum ModelSize
 {
     /// <summary>
     ///     A project without model elements: two levels, their views, and materials.

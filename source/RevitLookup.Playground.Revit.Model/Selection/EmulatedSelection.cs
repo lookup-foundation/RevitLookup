@@ -23,7 +23,7 @@ namespace RevitLookup.Playground.Revit.Model.Selection;
 ///     Represents the actions of a person in the views of the emulated Revit.
 /// </summary>
 /// <param name="revit">The Revit with the documents.</param>
-internal sealed class EmulatedSelection(EmulatedRevit revit) : IHostedService
+public sealed class EmulatedSelection(EmulatedRevit revit) : IHostedService
 {
     private volatile PendingPick? _pick;
 

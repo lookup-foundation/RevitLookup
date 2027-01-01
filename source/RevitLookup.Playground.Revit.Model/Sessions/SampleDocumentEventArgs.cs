@@ -20,7 +20,7 @@ namespace RevitLookup.Playground.Revit.Model.Sessions;
 ///     Represents the data of the <see cref="SampleSession.SelectionChanged" /> and <see cref="EmulatedRevit.UnitsChanged" /> events.
 /// </summary>
 /// <param name="document">The changed document.</param>
-internal sealed class SampleDocumentEventArgs(SampleDocument document) : EventArgs
+public sealed class SampleDocumentEventArgs(SampleDocument document) : EventArgs
 {
     /// <summary>
     ///     Gets the changed document.

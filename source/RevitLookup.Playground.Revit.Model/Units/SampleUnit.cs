@@ -24,7 +24,7 @@ namespace RevitLookup.Playground.Revit.Model.Units;
 /// <param name="Accuracy">The smallest difference that the user interface of Revit shows.</param>
 /// <param name="FromInternal">The function that converts a number from the internal unit of Revit.</param>
 /// <param name="ToInternal">The function that converts a number to the internal unit of Revit.</param>
-internal sealed record SampleUnit(string Name, double Accuracy, Func<double, double> FromInternal, Func<double, double> ToInternal)
+public sealed record SampleUnit(string Name, double Accuracy, Func<double, double> FromInternal, Func<double, double> ToInternal)
 {
     /// <summary>
     ///     Gets the metric unit of the lengths.
