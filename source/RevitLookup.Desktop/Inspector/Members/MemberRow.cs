@@ -157,6 +157,16 @@ internal sealed partial class MemberRow : DeclaredRow
     public bool HasOutdatedQuantity => IsUnread && Member.Value?.HasUnits is true;
 
     /// <summary>
+    ///     Selects the identifiers of the objects that members returned.
+    /// </summary>
+    /// <param name="rows">The members.</param>
+    /// <returns>The different identifiers in the order of the members.</returns>
+    public static IReadOnlyList<string> GetObjectIds(IReadOnlyList<MemberRow> rows)
+    {
+        return rows.Select(row => row.Member.Value).Where(value => value is ObjectValue or ImageValue).Select(value => value!.ObjectId!).Distinct().ToArray();
+    }
+
+    /// <summary>
     ///     Reads the complete text of the value.
     /// </summary>
     /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the waiting.</param>

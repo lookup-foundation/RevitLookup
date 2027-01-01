@@ -23,7 +23,7 @@ namespace RevitLookup.Desktop.Objects.Copying;
 ///     Creates the texts of objects for the clipboard.
 /// </summary>
 /// <param name="objectReader">The requests to Revit.</param>
-internal sealed class ObjectCopier(ObjectReader objectReader)
+internal sealed class ObjectClipboardFormatter(ObjectReader objectReader)
 {
     /// <summary>
     ///     Selects the texts that at least one object has.

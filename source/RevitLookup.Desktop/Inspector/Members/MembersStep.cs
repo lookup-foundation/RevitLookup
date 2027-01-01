@@ -349,8 +349,8 @@ internal sealed partial class MembersStep : InspectorStep
     {
         return SelectedRow switch
         {
-            ItemRow => ObjectCopier.GetOptions(CreateCopiedItems()),
-            MemberRow when CreateMemberCopier() is { } copier => copier.GetOptions(GetSelectedRows<MemberRow>(), objects),
+            ItemRow => ObjectClipboardFormatter.GetOptions(CreateCopiedItems()),
+            MemberRow when CreateClipboardFormatter() is { } formatter => formatter.GetOptions(GetSelectedRows<MemberRow>(), objects),
             _ => CopyOptions.Empty
         };
     }
@@ -363,7 +363,7 @@ internal sealed partial class MembersStep : InspectorStep
         {
             await _items.ReadAsync(GetSelectedRows<ItemRow>(), cancellationToken);
 
-            return await new ObjectCopier(_objectReader).CreateAsync(format, CreateCopiedItems(), cancellationToken);
+            return await new ObjectClipboardFormatter(_objectReader).CreateAsync(format, CreateCopiedItems(), cancellationToken);
         }
 
         if (HasKinds && InspectedObject is null)
@@ -371,7 +371,7 @@ internal sealed partial class MembersStep : InspectorStep
             await LoadObjectAsync(cancellationToken);
         }
 
-        return CreateMemberCopier() is { } copier ? await copier.CreateAsync(format, GetSelectedRows<MemberRow>(), cancellationToken) : string.Empty;
+        return CreateClipboardFormatter() is { } formatter ? await formatter.CreateAsync(format, GetSelectedRows<MemberRow>(), cancellationToken) : string.Empty;
     }
 
     /// <inheritdoc />
@@ -382,7 +382,7 @@ internal sealed partial class MembersStep : InspectorStep
             return await _items.DescribeAsync(GetSelectedRows<ItemRow>(), includesUnread, cancellationToken);
         }
 
-        var valueIds = MemberCopier.GetObjectIds(GetSelectedRows<MemberRow>());
+        var valueIds = MemberRow.GetObjectIds(GetSelectedRows<MemberRow>());
 
         return valueIds.Count == 0 ? [] : await _objectReader.DescribeAsync(valueIds, cancellationToken);
     }
@@ -746,9 +746,9 @@ internal sealed partial class MembersStep : InspectorStep
             : InspectedObject is { } inspectedObject ? CopiedObject.Create(inspectedObject, _session, DocumentId, Target.Path is not null, Target.Code) : null;
     }
 
-    private MemberCopier? CreateMemberCopier()
+    private MemberClipboardFormatter? CreateClipboardFormatter()
     {
-        return GetSource() is { } source ? new MemberCopier(source, _members, _objectReader, _session) : null;
+        return GetSource() is { } source ? new MemberClipboardFormatter(source, _members, _objectReader, _session) : null;
     }
 
     private IReadOnlyList<CopiedObject> CreateCopiedItems()
@@ -760,12 +760,12 @@ internal sealed partial class MembersStep : InspectorStep
 
     private CodeExpression? GetCode(MemberRow member)
     {
-        return CreateMemberCopier()?.GetCode(member);
+        return CreateClipboardFormatter()?.GetCode(member);
     }
 
     private string? GetPath(MemberRow member)
     {
-        return member.Declaration.State is MemberState.Pending ? CreateMemberCopier()?.GetPath(member) : null;
+        return member.Declaration.State is MemberState.Pending ? CreateClipboardFormatter()?.GetPath(member) : null;
     }
 
     private IEnumerable<InspectorRow> CreateItemRows()

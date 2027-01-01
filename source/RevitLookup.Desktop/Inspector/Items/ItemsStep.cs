@@ -148,7 +148,7 @@ internal sealed class ItemsStep : InspectorStep
     /// <inheritdoc />
     public override CopyOptions GetCopyOptions(IReadOnlyList<InspectedObject> objects)
     {
-        return ObjectCopier.GetOptions(CreateCopiedItems());
+        return ObjectClipboardFormatter.GetOptions(CreateCopiedItems());
     }
 
     /// <inheritdoc />
@@ -156,7 +156,7 @@ internal sealed class ItemsStep : InspectorStep
     {
         await _items.ReadAsync(GetSelectedRows<ItemRow>(), cancellationToken);
 
-        return await new ObjectCopier(_objectReader).CreateAsync(format, CreateCopiedItems(), cancellationToken);
+        return await new ObjectClipboardFormatter(_objectReader).CreateAsync(format, CreateCopiedItems(), cancellationToken);
     }
 
     /// <inheritdoc />

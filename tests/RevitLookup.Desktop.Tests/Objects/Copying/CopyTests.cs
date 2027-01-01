@@ -584,7 +584,7 @@ internal sealed class CopyTests
         {
             await Assert.That((copiedWall.Path, copiedWall.Code?.Text)).IsEqualTo(($"{desktop.Walls[0].Id}", $"doc.GetElement(new ElementId({desktop.Walls[0].Id}))"));
             await Assert.That((copiedOtherWall.Path, copiedOtherWall.Code)).IsEqualTo((null, null)).Because("the ID identifies another element in the active document");
-            await Assert.That(ObjectCopier.GetOptions([copiedOtherWall]).Formats).IsEquivalentTo([CopyFormat.Id, CopyFormat.ObjectName, CopyFormat.Json]);
+            await Assert.That(ObjectClipboardFormatter.GetOptions([copiedOtherWall]).Formats).IsEquivalentTo([CopyFormat.Id, CopyFormat.ObjectName, CopyFormat.Json]);
         }
     }
 

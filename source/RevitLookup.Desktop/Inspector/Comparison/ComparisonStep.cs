@@ -59,15 +59,15 @@ internal sealed partial class ComparisonStep : InspectorStep
     /// </summary>
     private const int BarCount = 6;
 
+    private readonly ComparisonClipboardFormatter _clipboardFormatter;
     private readonly RequestCancellation _commands = new();
     private readonly ComparisonOptions _comparisonOptions;
-    private readonly ComparisonCopier _copier;
     private readonly SettingsFile<GeneralSettings> _generalSettings;
     private readonly RowGroups _groups;
-    private readonly ObjectReader _objectReader;
     private readonly ComparisonNavigator _navigator;
-    private readonly ChartBoard _overviewCharts;
+    private readonly ObjectReader _objectReader;
     private readonly OpenObjects _openObjects;
+    private readonly ChartBoard _overviewCharts;
     private readonly MemberListOptions _options;
     private readonly SettingsFile<PinnedMembers> _pinnedMembers;
     private readonly ComparisonReader _reader;
@@ -128,7 +128,7 @@ internal sealed partial class ComparisonStep : InspectorStep
         Charts = new ChartBoard(this, BarCount);
         _overviewCharts = new ChartBoard(this, ComparedRow.VisibleShareCount);
         Table = new ObjectTable(this, comparisonOptions);
-        _copier = new ComparisonCopier(target, Table, _reader, objectReader, session);
+        _clipboardFormatter = new ComparisonClipboardFormatter(target, Table, _reader, objectReader, session);
         _valueReader = target is ValuesTarget values ? new ValueObjectReader(values, objectReader, openObjects, timeProvider) : null;
     }
 
@@ -615,8 +615,8 @@ internal sealed partial class ComparisonStep : InspectorStep
     {
         return SelectedRow switch
         {
-            ItemRow => _copier.GetOptions(GetSelectedRows<ItemRow>()),
-            ComparedRow => ComparisonCopier.GetMemberOptions(SelectedRows.Count),
+            ItemRow => _clipboardFormatter.GetOptions(GetSelectedRows<ItemRow>()),
+            ComparedRow => ComparisonClipboardFormatter.GetMemberOptions(SelectedRows.Count),
             _ => CopyOptions.Empty
         };
     }
@@ -624,7 +624,7 @@ internal sealed partial class ComparisonStep : InspectorStep
     /// <inheritdoc />
     public override async Task<string> CreateCopyTextAsync(CopyFormat format, CancellationToken cancellationToken)
     {
-        return SelectedRow is ComparedRow ? ComparisonCopier.Create(format, GetSelectedRows<ComparedRow>()) : await _copier.CreateAsync(format, GetSelectedRows<ItemRow>(), cancellationToken);
+        return SelectedRow is ComparedRow ? ComparisonClipboardFormatter.Create(format, GetSelectedRows<ComparedRow>()) : await _clipboardFormatter.CreateAsync(format, GetSelectedRows<ItemRow>(), cancellationToken);
     }
 
     /// <inheritdoc />

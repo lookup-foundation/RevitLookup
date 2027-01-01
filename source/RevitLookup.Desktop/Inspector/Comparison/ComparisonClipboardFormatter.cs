@@ -31,7 +31,7 @@ namespace RevitLookup.Desktop.Inspector.Comparison;
 /// <param name="reader">The reader with the values of the set.</param>
 /// <param name="objectReader">The requests to Revit.</param>
 /// <param name="session">The session with the open documents.</param>
-internal sealed class ComparisonCopier(ItemsTarget set, ObjectTable table, ComparisonReader reader, ObjectReader objectReader, RevitSession session)
+internal sealed class ComparisonClipboardFormatter(ItemsTarget set, ObjectTable table, ComparisonReader reader, ObjectReader objectReader, RevitSession session)
 {
     /// <summary>
     ///     Selects the texts that a person can copy from members.
@@ -50,7 +50,7 @@ internal sealed class ComparisonCopier(ItemsTarget set, ObjectTable table, Compa
     /// <returns>The texts.</returns>
     public CopyOptions GetOptions(IReadOnlyList<ItemRow> rows)
     {
-        var options = ObjectCopier.GetOptions(CreateObjects(rows));
+        var options = ObjectClipboardFormatter.GetOptions(CreateObjects(rows));
 
         return options with { Formats = [CopyFormat.Value, ..options.Formats], MainFormat = CopyFormat.Value };
     }
@@ -92,7 +92,7 @@ internal sealed class ComparisonCopier(ItemsTarget set, ObjectTable table, Compa
         {
             CopyFormat.Value when rows is [var row] && table.CurrentMember is { } member => await ReadTextAsync(comparison, row, member, cancellationToken),
             CopyFormat.Value => await ReadValuesAsync(comparison, rows, cancellationToken),
-            _ => await new ObjectCopier(objectReader).CreateAsync(format, CreateObjects(rows), cancellationToken)
+            _ => await new ObjectClipboardFormatter(objectReader).CreateAsync(format, CreateObjects(rows), cancellationToken)
         };
     }
 

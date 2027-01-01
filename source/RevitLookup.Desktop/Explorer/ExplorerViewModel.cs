@@ -513,7 +513,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     /// <returns>The texts. A group has only a name.</returns>
     public CopyOptions GetCopyOptions()
     {
-        var options = ObjectCopier.GetOptions(CreateCopiedObjects());
+        var options = ObjectClipboardFormatter.GetOptions(CreateCopiedObjects());
         var rowCount = Tree.SelectedRows.Count;
 
         return options with
@@ -561,7 +561,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
             {
                 CopyFormat.Id when Tree.SelectedRows is { Count: > 0 } rows => CopyText.Join(rows.Select(row => row.Object?.Element?.ElementId.ToString(CultureInfo.InvariantCulture) ?? row.Name)),
                 CopyFormat.ObjectName when Tree.SelectedRows is { Count: > 0 } rows => CopyText.Join(rows.Select(row => row.Object?.CompleteName ?? row.Name)),
-                var selectedFormat => await new ObjectCopier(_objectReader).CreateAsync(selectedFormat, CreateCopiedObjects(), token)
+                var selectedFormat => await new ObjectClipboardFormatter(_objectReader).CreateAsync(selectedFormat, CreateCopiedObjects(), token)
             };
         }), CancellationToken.None);
 

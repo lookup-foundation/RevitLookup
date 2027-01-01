@@ -16,7 +16,6 @@ using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Desktop.CommandLine;
-using RevitLookup.Desktop.Inspector.Values;
 using RevitLookup.Desktop.Objects;
 using RevitLookup.Desktop.Objects.Copying;
 using RevitLookup.Desktop.Sessions;
@@ -30,18 +29,8 @@ namespace RevitLookup.Desktop.Inspector.Members;
 /// <param name="members">All members of the object, first of the base classes and then of its class.</param>
 /// <param name="objectReader">The requests to Revit.</param>
 /// <param name="session">The session with the open documents.</param>
-internal sealed class MemberCopier(CopiedObject owner, IReadOnlyList<MemberRow> members, ObjectReader objectReader, RevitSession session)
+internal sealed class MemberClipboardFormatter(CopiedObject owner, IReadOnlyList<MemberRow> members, ObjectReader objectReader, RevitSession session)
 {
-    /// <summary>
-    ///     Selects the identifiers of the objects that members returned.
-    /// </summary>
-    /// <param name="rows">The members.</param>
-    /// <returns>The different identifiers in the order of the members.</returns>
-    public static IReadOnlyList<string> GetObjectIds(IReadOnlyList<MemberRow> rows)
-    {
-        return rows.Select(row => row.Member.Value).Where(value => value is ObjectValue or ImageValue).Select(value => value!.ObjectId!).Distinct().ToArray();
-    }
-
     /// <summary>
     ///     Selects the texts that at least one member has.
     /// </summary>
@@ -51,7 +40,7 @@ internal sealed class MemberCopier(CopiedObject owner, IReadOnlyList<MemberRow> 
     public CopyOptions GetOptions(IReadOnlyList<MemberRow> rows, IReadOnlyList<InspectedObject> objects)
     {
         var hasText = rows.Any(row => row.Text is not null);
-        var objectCount = GetObjectIds(rows).Count;
+        var objectCount = MemberRow.GetObjectIds(rows).Count;
         IEnumerable<(CopyFormat Format, bool IsAvailable)> formats =
         [
             (CopyFormat.Value, hasText),
@@ -90,7 +79,7 @@ internal sealed class MemberCopier(CopiedObject owner, IReadOnlyList<MemberRow> 
         switch (format)
         {
             case CopyFormat.Id or CopyFormat.ObjectName:
-                return await new ObjectCopier(objectReader).CreateAsync(format, await FindObjectsAsync(rows, cancellationToken), cancellationToken);
+                return await new ObjectClipboardFormatter(objectReader).CreateAsync(format, await FindObjectsAsync(rows, cancellationToken), cancellationToken);
             case CopyFormat.Command:
                 return TerminalCommand.Create(rows.Select(GetPath).OfType<string>());
             case CopyFormat.Json:
@@ -153,7 +142,7 @@ internal sealed class MemberCopier(CopiedObject owner, IReadOnlyList<MemberRow> 
 
     private async Task<IReadOnlyList<CopiedObject>> FindObjectsAsync(IReadOnlyList<MemberRow> rows, CancellationToken cancellationToken)
     {
-        var objectIds = GetObjectIds(rows);
+        var objectIds = MemberRow.GetObjectIds(rows);
         if (objectIds.Count == 0)
         {
             return [owner];
