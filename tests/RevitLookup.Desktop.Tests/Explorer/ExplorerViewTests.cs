@@ -127,6 +127,31 @@ internal sealed class ExplorerViewTests
     }
 
     [Test]
+    public async Task IsWindowVisible_ElementDeletedWhileWindowIsClosed_ShowsReason(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var wall = desktop.Walls[0];
+        var window = await desktop.RequestWindowAsync(cancellationToken, wall);
+        await window.WaitForObjectAsync(cancellationToken);
+        var hasModelChanged = false;
+        desktop.GetService<RevitSession>().ModelChanged += (_, _) => hasModelChanged = true;
+        window.Close();
+        ModelCommands.Delete(desktop.Addin.Revit, [wall]);
+        await window.WaitAsync(() => hasModelChanged, cancellationToken);
+        var failureWhileHidden = window.Inspector.CurrentStep!.Failure;
+
+        // Act
+        await desktop.RequestWindowAsync(cancellationToken);
+        await window.Explorer.DescribeSelectionAsync().WaitAsync(cancellationToken);
+        await window.WaitAsync(() => !window.IsReplacing && !window.Inspector.CurrentStep!.IsLoading, cancellationToken);
+
+        // Assert
+        await Assert.That(failureWhileHidden).IsNull();
+        await Assert.That(window.Inspector.CurrentStep!.Failure?.Title).IsEqualTo("The object is deleted");
+    }
+
+    [Test]
     public async Task Click_RangeAfterObjectOfRevit_SelectsRowsFromItsRow(CancellationToken cancellationToken)
     {
         // Arrange
@@ -365,6 +390,25 @@ internal sealed class ExplorerViewTests
         // Assert
         await Assert.That(window.Explorer.ObjectPath.SelectedObjects.Single().Name).IsEqualTo(wall.Name);
         await Assert.That(window.Explorer.ObjectPath.SelectedObjects.Single().Type).EndsWith("WallType");
+    }
+
+    [Test]
+    public async Task Search_NameAfterPathWithoutValue_RemovesMessage(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken);
+        await window.WaitForRowsAsync(cancellationToken);
+        await window.SearchAsync($"{desktop.Walls[0].Id}.WallType.Missing", cancellationToken);
+        var message = window.Explorer.Runner.ErrorMessage;
+
+        // Act
+        window.Explorer.SearchText = "Wall";
+        await window.Explorer.Loader.WaitAsync().WaitAsync(cancellationToken);
+
+        // Assert
+        await Assert.That(message).IsNotNull();
+        await Assert.That(window.Explorer.Runner.ErrorMessage).IsNull();
     }
 
     [Test]
