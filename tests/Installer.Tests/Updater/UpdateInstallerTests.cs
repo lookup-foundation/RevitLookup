@@ -16,7 +16,6 @@ using Installer.Updater;
 using RevitLookup.Ipc.Updates;
 using RevitLookup.Updates.Installation;
 using TUnit.Core.Enums;
-using static Installer.Updater.WindowsInstaller;
 
 namespace Installer.Tests.Updater;
 
@@ -141,7 +140,7 @@ internal sealed class UpdateInstallerTests
             secondUpdater.Start();
             secondUpdater.Join();
 
-            return Success;
+            return TestInstallation.Success;
         };
 
         // Act
@@ -174,7 +173,7 @@ internal sealed class UpdateInstallerTests
                 failure = exception;
             }
 
-            return Success;
+            return TestInstallation.Success;
         };
 
         // Act

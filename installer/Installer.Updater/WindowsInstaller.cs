@@ -10,11 +10,6 @@ namespace Installer.Updater;
 internal sealed class WindowsInstaller : IWindowsInstaller
 {
     /// <summary>
-    ///     The exit code <c>ERROR_SUCCESS</c>.
-    /// </summary>
-    public const int Success = (int)WIN32_ERROR.ERROR_SUCCESS;
-
-    /// <summary>
     ///     The exit code <c>ERROR_INSTALL_USEREXIT</c>.
     /// </summary>
     /// <remarks>A person can cancel only the question about the administrator rights, because the installation shows no other window.</remarks>
