@@ -95,12 +95,11 @@
                     </ui:NavigationMenu.Resources>
                     <ui:NavigationMenu.IconTemplate>
                         <DataTemplate x:DataType="ui:Symbol">
-                            <Panel>
+                            <Panel Width="24" Height="24">
                                 <ui:SymbolIcon Symbol="{Binding}" />
                                 <ui:InfoBadge
                                     Width="8"
                                     Height="8"
-                                    Margin="0,-4,-4,0"
                                     HorizontalAlignment="Right"
                                     VerticalAlignment="Top" />
                             </Panel>
