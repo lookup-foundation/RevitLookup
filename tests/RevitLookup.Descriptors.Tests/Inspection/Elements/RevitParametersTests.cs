@@ -14,7 +14,6 @@
 
 using RevitLookup.Backend.Inspection.Elements;
 using RevitLookup.Inspection.Elements;
-using RevitLookup.Inspection.Objects;
 using TUnit.Assertions.Enums;
 
 namespace RevitLookup.Descriptors.Tests.Inspection.Elements;
@@ -59,7 +58,7 @@ internal sealed class RevitParametersTests : DocumentTest
         var parameters = _parameters.GetParameters(wall);
 
         // Assert
-        await Assert.That(visibleParameters.Select(_parameters.GetId)).IsEquivalentTo(wall.GetOrderedParameters().Select(static parameter => parameter.Id.ToInt64()), CollectionOrdering.Matching);
+        await Assert.That(visibleParameters.Select(_parameters.GetId)).IsEquivalentTo(wall.GetOrderedParameters().Select(static parameter => parameter.Id.ToLong()), CollectionOrdering.Matching);
         await Assert.That(parameters).Count().IsEqualTo(wall.Parameters.Size);
     }
 

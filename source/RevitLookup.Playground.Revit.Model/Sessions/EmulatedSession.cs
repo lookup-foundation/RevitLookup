@@ -116,17 +116,17 @@ internal sealed class EmulatedSession : ISession, IHostedService
     {
         var capabilities = new List<RevitCapability> { RevitCapability.UserInterface };
 
-        if (revitVersion >= 2023)
+        if (revitVersion >= RevitFeatures.ReferenceSelection)
         {
             capabilities.Add(RevitCapability.GeometrySelection);
         }
 
-        if (revitVersion >= 2024)
+        if (revitVersion >= RevitFeatures.Theme)
         {
             capabilities.Add(RevitCapability.Theme);
         }
 
-        if (revitVersion >= 2025)
+        if (revitVersion >= RevitFeatures.Net8)
         {
             capabilities.Add(RevitCapability.Scripts);
         }

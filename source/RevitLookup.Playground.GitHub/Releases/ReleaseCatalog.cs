@@ -13,6 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using System.Security.Cryptography;
+using RevitLookup.Contracts.Sessions;
 using RevitLookup.Updates.Installation;
 using RevitLookup.Updates.Releases;
 
@@ -26,7 +27,7 @@ internal static class ReleaseCatalog
     /// <summary>
     ///     The path of the page with the releases.
     /// </summary>
-    public const string PagePath = "/lookup-foundation/RevitLookup/releases";
+    public const string PagePath = $"/{ProductRepository.FullName}/releases";
 
     /// <summary>
     ///     The size of an installer, which is the one of <c>RevitLookup-2027.0.4-SingleUser.msi</c> without its last digits.

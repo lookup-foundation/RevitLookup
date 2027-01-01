@@ -94,7 +94,7 @@ internal sealed class RevitParameters : IRevitParameters
     /// <inheritdoc />
     public long GetId(object parameter)
     {
-        return ((Parameter)parameter).Id.ToInt64();
+        return ((Parameter)parameter).Id.ToLong();
     }
 
     /// <inheritdoc />
@@ -161,7 +161,7 @@ internal sealed class RevitParameters : IRevitParameters
             string text => elementParameter.Set(text),
             double number => elementParameter.Set(number),
             int number => elementParameter.Set(number),
-            long id => id.ToElementId() is { } elementId && elementParameter.Set(elementId),
+            long id => id.ToElementIdOrDefault() is { } elementId && elementParameter.Set(elementId),
             _ => false
         };
     }

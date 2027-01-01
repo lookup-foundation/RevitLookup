@@ -13,13 +13,14 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using System.Text;
+using RevitLookup.Contracts.Sessions;
 using RevitLookup.Launcher.Programs;
 using RevitLookup.Launcher.Versions;
 
 var versions = InstalledVersions.Read();
 if (versions.Count == 0)
 {
-    WriteError("RevitLookup is not installed. Install it for your version of Revit: https://github.com/lookup-foundation/RevitLookup/releases");
+    WriteError($"RevitLookup is not installed. Install it for your version of Revit: {ProductRepository.Address}/releases");
 }
 
 foreach (var version in versions)

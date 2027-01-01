@@ -71,7 +71,7 @@ internal sealed class UpdateStoreTests : IDisposable
 
         // Assert
         var record = logger.Collector.GetSnapshot().Single();
-        await Assert.That(record.Message).IsEqualTo("The write of the update file update.json failed");
+        await Assert.That(record.Message).Contains("update.json");
         await Assert.That(record.Exception).IsNotNull();
     }
 

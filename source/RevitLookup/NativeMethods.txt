@@ -1,0 +1,5 @@
+IsWindowEnabled
+PostMessage
+VIRTUAL_KEY
+WM_KEYDOWN
+WM_NULL

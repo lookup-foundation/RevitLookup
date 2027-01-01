@@ -4,7 +4,6 @@
         <TargetFramework>net11.0</TargetFramework>
         <IsAotCompatible>true</IsAotCompatible>
         <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
-        <Optimize Condition="$(Configuration.StartsWith('Release'))">true</Optimize>
     </PropertyGroup>
 
     <ItemGroup>

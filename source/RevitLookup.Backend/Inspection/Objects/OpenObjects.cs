@@ -19,6 +19,7 @@ using RevitLookup.Backend.Inspection.Paths;
 using RevitLookup.Backend.Inspection.Values;
 using RevitLookup.Backend.Threading;
 using RevitLookup.Contracts.Errors;
+using RevitLookup.Contracts.Inspection;
 
 namespace RevitLookup.Backend.Inspection.Objects;
 
@@ -186,7 +187,7 @@ internal sealed class OpenObjects<TDocument> : IDisposable where TDocument : cla
 
         return new InspectedSource<TDocument>(value ?? NullItem, collection.Document, $"{collection.Path}{step}")
         {
-            Key = variant?.Description is { } name ? ItemStep.FormatKey(name)[1..^1] : null,
+            Key = variant?.Description is { } name ? InspectionPath.FormatKey(name)[1..^1] : null,
             Description = variant?.Description,
             Exception = variant?.Exception,
             IsRedirectable = true

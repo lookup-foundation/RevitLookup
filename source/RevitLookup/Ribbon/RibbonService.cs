@@ -15,7 +15,6 @@
 using Autodesk.Revit.DB.Events;
 using Autodesk.Revit.UI;
 using Microsoft.Extensions.Hosting;
-using Nice3point.Revit.Extensions.UI;
 using Nice3point.Revit.Toolkit.External;
 using RevitLookup.Commands;
 

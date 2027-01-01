@@ -106,9 +106,14 @@ internal sealed class PathValueReader(AddinClient client, int maxItemCount, Comm
     {
         if (fields.Count == 0)
         {
-            var lists = await Task.WhenAll(objects.Where(static target => target.Exception is null).Select(target => client.Inspection.GetMembersAsync(new GetMembersRequest { ObjectId = target.ObjectId, Filter = new MemberFilter() }, cancellationToken)));
+            var requests = objects
+                .Where(static target => target.Exception is null)
+                .Select(static target => new GetMembersRequest { ObjectId = target.ObjectId, Filter = new MemberFilter() });
 
-            return $"{string.Join(Environment.NewLine, lists.SelectMany(static list => list.Members).Select(InspectionPath.CreateMemberPath).Distinct())}{Environment.NewLine}";
+            var lists = await Task.WhenAll(requests.Select(request => client.Inspection.GetMembersAsync(request, cancellationToken)));
+            var paths = lists.SelectMany(static list => list.Members).Select(InspectionPath.CreateMemberPath).Distinct();
+
+            return $"{string.Join(Environment.NewLine, paths)}{Environment.NewLine}";
         }
 
         var result = await ReadAsync([..objects.Select(static target => target.ObjectId)], [..fields.Select(InspectionPath.Normalize)], int.MaxValue, cancellationToken);
@@ -122,7 +127,7 @@ internal sealed class PathValueReader(AddinClient client, int maxItemCount, Comm
             }
         }
 
-        return MemberText.FormatJson(objects.Zip(result, static (target, read) => ((string?)target.Path, target.ItemCount, target.Exception, read.Members)), fields);
+        return MemberText.FormatJson(objects.Zip(result, (target, read) => InspectionJson.FormatObject(target.Path, target.ItemCount, target.Exception, fields.Zip(read.Members))));
     }
 
     /// <summary>

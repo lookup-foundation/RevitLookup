@@ -49,7 +49,7 @@ internal sealed class RevitElements(ControlledApplication application) : IRevitE
     /// <inheritdoc />
     public object? FindElement(Document document, long elementId)
     {
-        return document.GetElement(elementId.ToElementId());
+        return document.GetElement(elementId.ToElementIdOrDefault());
     }
 
     /// <inheritdoc />
@@ -73,14 +73,14 @@ internal sealed class RevitElements(ControlledApplication application) : IRevitE
     /// <inheritdoc />
     public bool HasVisibleElements(Document document, long viewId)
     {
-        return viewId.ToElementId() is { } id && FilteredElementCollector.IsViewValidForElementIteration(document, id);
+        return viewId.ToElementIdOrDefault() is { } id && FilteredElementCollector.IsViewValidForElementIteration(document, id);
     }
 
     /// <inheritdoc />
     /// <remarks>Revit can generate the geometry of the view during the call.</remarks>
     public IReadOnlyCollection<long> GetVisibleElementIds(Document document, long viewId)
     {
-        if (viewId.ToElementId() is not { } id || !FilteredElementCollector.IsViewValidForElementIteration(document, id))
+        if (viewId.ToElementIdOrDefault() is not { } id || !FilteredElementCollector.IsViewValidForElementIteration(document, id))
         {
             return [];
         }
@@ -122,13 +122,13 @@ internal sealed class RevitElements(ControlledApplication application) : IRevitE
     /// <inheritdoc />
     public long? FindElementId(Document document, string uniqueId)
     {
-        return document.GetElement(uniqueId)?.Id.ToInt64();
+        return document.GetElement(uniqueId)?.Id.ToLong();
     }
 
     /// <inheritdoc />
     public ElementProperties? ReadProperties(Document document, long elementId)
     {
-        if (document.GetElement(elementId.ToElementId()) is not { } element)
+        if (document.GetElement(elementId.ToElementIdOrDefault()) is not { } element)
         {
             return null;
         }
@@ -138,16 +138,16 @@ internal sealed class RevitElements(ControlledApplication application) : IRevitE
             ElementId = elementId,
             Class = element.GetType(),
             IsType = element is ElementType,
-            CategoryId = element.Category?.Id.ToInt64(),
-            LevelId = GetLevelId(element) is { } levelId && levelId != ElementId.InvalidElementId ? levelId.ToInt64() : null,
-            TypeId = element.GetTypeId() is { } typeId && typeId != ElementId.InvalidElementId ? typeId.ToInt64() : null
+            CategoryId = element.Category?.Id.ToLong(),
+            LevelId = GetLevelId(element) is { } levelId && levelId != ElementId.InvalidElementId ? levelId.ToLong() : null,
+            TypeId = element.GetTypeId() is { } typeId && typeId != ElementId.InvalidElementId ? typeId.ToLong() : null
         };
     }
 
     /// <inheritdoc />
     public string? GetCategoryName(Document document, long categoryId)
     {
-        return Category.GetCategory(document, categoryId.ToElementId())?.Name;
+        return Category.GetCategory(document, categoryId.ToElementIdOrDefault())?.Name;
     }
 
     /// <inheritdoc />
@@ -186,7 +186,7 @@ internal sealed class RevitElements(ControlledApplication application) : IRevitE
     /// <inheritdoc />
     public int DeleteElements(Document document, IReadOnlyCollection<long> elementIds)
     {
-        return document.Delete([..elementIds.Select(static elementId => elementId.ToElementId()).OfType<ElementId>()]).Count;
+        return document.Delete([..elementIds.Select(static elementId => elementId.ToElementIdOrDefault()).OfType<ElementId>()]).Count;
     }
 
     private void OnApplicationDocumentChanged(object? sender, DocumentChangedEventArgs eventArgs)
@@ -199,14 +199,14 @@ internal sealed class RevitElements(ControlledApplication application) : IRevitE
         var elementIds = eventArgs.GetAddedElementIds()
             .Concat(eventArgs.GetModifiedElementIds())
             .Concat(eventArgs.GetDeletedElementIds())
-            .Select(static elementId => elementId.ToInt64());
+            .Select(static elementId => elementId.ToLong());
 
         documentChanged.Invoke(this, new DocumentChangedEventArgs<Document>(eventArgs.GetDocument(), [..elementIds]));
     }
 
     private static List<long> GetIds(FilteredElementCollector collector)
     {
-        return [..collector.ToElementIds().Select(static elementId => elementId.ToInt64())];
+        return [..collector.ToElementIds().Select(static elementId => elementId.ToLong())];
     }
 
     /// <summary>

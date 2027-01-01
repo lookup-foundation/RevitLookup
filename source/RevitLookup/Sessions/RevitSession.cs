@@ -19,9 +19,11 @@ using Autodesk.Revit.DB.Events;
 using Autodesk.Revit.UI;
 using Autodesk.Revit.UI.Events;
 using Microsoft.Extensions.Hosting;
+using RevitLookup.Backend.Inspection.Values;
 using RevitLookup.Backend.Sessions;
 using RevitLookup.Backend.Threading;
 using RevitLookup.Contracts.Sessions;
+using RevitLookup.Descriptors.Appearance;
 using RevitLookup.Inspection.Values;
 
 namespace RevitLookup.Sessions;
@@ -307,7 +309,6 @@ internal sealed class RevitSession : ISession, IHostedService
     private SessionState ReadState()
     {
         using var colorOptions = ColorOptions.GetColorOptions();
-        var background = colorOptions.BackgroundColor;
 
         return new SessionState
         {
@@ -315,7 +316,7 @@ internal sealed class RevitSession : ISession, IHostedService
 #if REVIT2024_OR_GREATER
             Theme = UIThemeManager.CurrentTheme is UITheme.Dark ? RevitTheme.Dark : RevitTheme.Light,
 #endif
-            BackgroundColor = $"#{background.Red:X2}{background.Green:X2}{background.Blue:X2}"
+            BackgroundColor = ValueText.FormatColor(colorOptions.BackgroundColor.ToDrawingColor())
         };
     }
 

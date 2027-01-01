@@ -12,4 +12,20 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-[assembly: Timeout(60_000)]
+namespace RevitLookup.Contracts.Sessions;
+
+/// <summary>
+///     Defines the repository of RevitLookup on GitHub.
+/// </summary>
+public static class ProductRepository
+{
+    /// <summary>
+    ///     The owner and the name of the repository.
+    /// </summary>
+    public const string FullName = "lookup-foundation/RevitLookup";
+
+    /// <summary>
+    ///     The address of the page of the repository.
+    /// </summary>
+    public const string Address = $"https://github.com/{FullName}";
+}

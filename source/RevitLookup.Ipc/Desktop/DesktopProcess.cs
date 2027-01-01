@@ -71,7 +71,7 @@ internal sealed class DesktopProcess : IDisposable
     /// <returns>The process, which connects to a pipe with a random name.</returns>
     public static DesktopProcess Start(string executablePath, IReadOnlyDictionary<string, string> environmentVariables)
     {
-        var process = new DesktopProcess(executablePath, $"RevitLookup.{Guid.NewGuid():N}", environmentVariables);
+        var process = new DesktopProcess(executablePath, PipeServer.CreateName(), environmentVariables);
 
         try
         {

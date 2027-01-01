@@ -12,10 +12,10 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using System.Globalization;
 using RevitLookup.Backend.Inspection.Documents;
 using RevitLookup.Backend.Inspection.Elements;
 using RevitLookup.Backend.Inspection.EntryPoints;
+using RevitLookup.Backend.Inspection.Members;
 using RevitLookup.Backend.Inspection.Objects;
 using RevitLookup.Backend.Inspection.Paths;
 using RevitLookup.Backend.Inspection.Values;
@@ -67,9 +67,9 @@ internal sealed class BranchFinder<TDocument>(IRevitDocuments<TDocument> documen
         var start = source.Path.Split('.', '[')[0];
         var document = source.Document is null ? null : paths.GetHostDocument(source.Document);
         var isDocument = document is not null && start == paths.GetStart(document);
-        var isElement = long.TryParse(start, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var elementId);
+        var elementId = ArgumentText.ParseId(start);
 
-        if (!isDocument && !isElement)
+        if (!isDocument && elementId is null)
         {
             return AddEntryPoints(source.Path, indexes.Count, rows);
         }
@@ -81,11 +81,11 @@ internal sealed class BranchFinder<TDocument>(IRevitDocuments<TDocument> documen
 
         var documentRow = new BranchRow { Index = indexes.TakeWhile(neighbor => neighbor != index).Count(), RowId = TreeRowId.Create(TreeRowId.Document, documents.GetDocumentId(index.Document), grouping.ToString()) };
 
-        if (isElement)
+        if (elementId is { } id)
         {
             batch.Use(index.Document);
 
-            return AddElement(elementId, grouping, index, documentRow, rows);
+            return AddElement(id, grouping, index, documentRow, rows);
         }
 
         rows.Add(documentRow);

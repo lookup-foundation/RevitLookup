@@ -13,6 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using RevitLookup.Contracts.Modules;
+using RevitLookup.Playground.Revit.Model.Sessions;
 
 namespace RevitLookup.Playground.Revit.Model.Modules;
 
@@ -22,8 +23,6 @@ namespace RevitLookup.Playground.Revit.Model.Modules;
 /// <remarks>Several add-ins contain different versions of the same assembly, as in a Revit of a person.</remarks>
 internal static class RevitModules
 {
-    private const int FirstVersionWithLoadContexts = 2025;
-
     private static readonly string[] RevitAssemblies = ["RevitAPI", "RevitAPIUI", "RevitAPIIFC", "RevitAPIMacros", "RevitDBAPI", "UIFramework", "UIFrameworkServices"];
 
     private static readonly string[] CoreAssemblies =
@@ -50,14 +49,14 @@ internal static class RevitModules
 
     private static IEnumerable<LoadedModule> CreateRuntimeModules(int revitVersion)
     {
-        if (revitVersion < FirstVersionWithLoadContexts)
+        if (revitVersion < RevitFeatures.Net8)
         {
             const string folder = @"C:\Windows\Microsoft.NET\Framework64\v4.0.30319";
 
             return FrameworkAssemblies.Prepend("mscorlib").Select(name => CreateModule(name, "4.0.0.0", GetDefaultContext(revitVersion), folder));
         }
 
-        var runtimeVersion = revitVersion < 2027 ? 8 : 10;
+        var runtimeVersion = revitVersion < RevitFeatures.Net10 ? 8 : 10;
 
         return CoreAssemblies.Select(name => CreateRuntimeModule(name, "Microsoft.NETCore.App"))
             .Concat(DesktopAssemblies.Select(name => CreateRuntimeModule(name, "Microsoft.WindowsDesktop.App")));
@@ -93,7 +92,7 @@ internal static class RevitModules
 
         IEnumerable<LoadedModule> CreateAddin(string name, string folder, params IEnumerable<(string Name, string Version)> assemblies)
         {
-            var loadContext = revitVersion < FirstVersionWithLoadContexts ? GetDefaultContext(revitVersion) : name;
+            var loadContext = revitVersion < RevitFeatures.Net8 ? GetDefaultContext(revitVersion) : name;
 
             return assemblies.Select(assembly => CreateModule(assembly.Name, assembly.Version, loadContext, folder));
         }
@@ -121,7 +120,7 @@ internal static class RevitModules
     /// </summary>
     private static string GetDefaultContext(int revitVersion)
     {
-        return revitVersion < FirstVersionWithLoadContexts ? "DefaultDomain" : "Default";
+        return revitVersion < RevitFeatures.Net8 ? "DefaultDomain" : "Default";
     }
 
     private static LoadedModule CreateModule(string name, string version, string loadContext, string folder)

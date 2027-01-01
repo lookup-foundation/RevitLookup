@@ -89,7 +89,7 @@ internal sealed class SessionListCommandTests
         using var registry = new TestRegistry();
         var revit = await registry.OpenRevitAsync(processId: 100, cancellationToken);
         var otherVersion = TestRegistry.CreateVersion();
-        await using var background = new TestBackground(otherVersion, new IncompatibleRegistry(protocolVersion, productVersion));
+        await using var background = new FakeBackground(otherVersion, new IncompatibleRegistry(protocolVersion, productVersion));
         string[] versions = [otherVersion, registry.RevitVersion];
         var error = $"Revit {otherVersion}: RevitLookup {productVersion} and {ProductVersion.Current} use different versions of the protocol. Update RevitLookup {olderVersion ?? ProductVersion.Current} and restart Revit.{Environment.NewLine}";
 
@@ -187,7 +187,7 @@ internal sealed class SessionListCommandTests
         // Arrange
         var requested = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var version = TestRegistry.CreateVersion();
-        await using var background = new TestBackground(version, new TestSessionRegistry(() =>
+        await using var background = new FakeBackground(version, new TestSessionRegistry(() =>
         {
             requested.TrySetResult();
             return new TaskCompletionSource<ListSessionsResult>().Task;

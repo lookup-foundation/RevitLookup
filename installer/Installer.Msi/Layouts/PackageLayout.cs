@@ -1,6 +1,7 @@
 using Installer.Msi.Abstractions.Installation;
 using Installer.Msi.Abstractions.Manifest;
 using Installer.Msi.Abstractions.WindowsInstaller;
+using RevitLookup.Contracts.Sessions;
 using WixSharp;
 
 namespace Installer.Msi.Layouts;
@@ -68,7 +69,7 @@ public static class PackageLayout
                 ControlPanelInfo =
                 {
                     Manufacturer = "Lookup Foundation",
-                    HelpLink = "https://github.com/lookup-foundation/RevitLookup/issues",
+                    HelpLink = $"{ProductRepository.Address}/issues",
                     ProductIcon = Path.Combine(AppContext.BaseDirectory, "Resources", "Icons", "ProductIcon.ico")
                 }
             };

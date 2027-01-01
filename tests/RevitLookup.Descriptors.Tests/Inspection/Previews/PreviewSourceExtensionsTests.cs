@@ -16,7 +16,6 @@ using RevitLookup.Backend.Inspection.Values;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Previews;
 using RevitLookup.Descriptors.Previews;
-using RevitLookup.Inspection.Objects;
 using RevitLookup.Inspection.Previews;
 using RevitLookup.Inspection.Values;
 
@@ -57,7 +56,7 @@ internal sealed class PreviewSourceExtensionsTests : DocumentTest
             await Assert.That(source.Kind).IsEqualTo(PreviewKind.CompoundStructure);
             await Assert.That(layer.Function).IsEqualTo(nameof(MaterialFunctionAssignment.Structure));
             await Assert.That(layer.Material).IsEqualTo("Test material");
-            await Assert.That(layer.MaterialElement).IsEqualTo(new ElementReference { DocumentId = "d:1", ElementId = material.Id.ToInt64() });
+            await Assert.That(layer.MaterialElement).IsEqualTo(new ElementReference { DocumentId = "d:1", ElementId = material.Id.ToLong() });
             await Assert.That(layer.Color).IsEqualTo("#FF8000");
             await Assert.That(layer.WidthMillimeters).IsEqualTo(width).Within(Tolerance);
             await Assert.That(layer.Width.Text).IsEqualTo("200 mm");

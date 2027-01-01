@@ -14,7 +14,6 @@
 
 using Microsoft.Extensions.DependencyInjection;
 using RevitLookup.Backend.Inspection.Elements;
-using RevitLookup.Inspection.Objects;
 using RevitLookup.Testing.Revit;
 
 namespace RevitLookup.Descriptors.Tests.Inspection.Elements;
@@ -24,5 +23,5 @@ internal sealed class RevitElementsTests : RevitElementsTestBase<Document>
 {
     protected override IRevitElements<Document> Elements => Project.Services.GetRequiredService<IRevitElements<Document>>();
     protected override Document Document => Project.Document;
-    protected override (long Id, string UniqueId) Wall => (Project.Wall.Id.ToInt64(), Project.Wall.UniqueId);
+    protected override (long Id, string UniqueId) Wall => (Project.Wall.Id.ToLong(), Project.Wall.UniqueId);
 }

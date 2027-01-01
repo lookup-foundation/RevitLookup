@@ -37,7 +37,9 @@ internal static class MemberText
     /// <returns>The path, the type, and the value of one member in each line.</returns>
     public static string FormatTable(IEnumerable<InspectedMember> members, bool hasAlignedColumns)
     {
-        return TextTable.Format(["MEMBER", "TYPE", "VALUE"], members.Select(static member => new[] { InspectionPath.CreateMemberPath(member), TypeName.Shorten(member.ReturnType), GetCell(member) }), hasAlignedColumns);
+        var rows = members.Select(static member => new[] { InspectionPath.CreateMemberPath(member), TypeName.Shorten(member.ReturnType), GetCell(member) });
+
+        return TextTable.Format(["MEMBER", "TYPE", "VALUE"], rows, hasAlignedColumns);
     }
 
     /// <summary>
@@ -48,18 +50,19 @@ internal static class MemberText
     /// <returns>The path, the name, and the class of one item in each line, or an empty text for a collection without items.</returns>
     public static string FormatItems(IReadOnlyCollection<InspectedObject> items, bool hasAlignedColumns)
     {
-        return items.Count == 0 ? string.Empty : TextTable.Format(["PATH", "NAME", "CLASS"], items.Select(static item => new[] { item.Path, item.Name, TypeName.Shorten(item.Type) }), hasAlignedColumns);
+        var rows = items.Select(static item => new[] { item.Path, item.Name, TypeName.Shorten(item.Type) });
+
+        return items.Count == 0 ? string.Empty : TextTable.Format(["PATH", "NAME", "CLASS"], rows, hasAlignedColumns);
     }
 
     /// <summary>
-    ///     Formats the same members of several objects as JSON.
+    ///     Formats several objects as a JSON array.
     /// </summary>
-    /// <param name="objects">The path of each object, or <see langword="null" /> if no path opens it, the number of its items, or <see langword="null" /> if it isn't a collection, the exception of the call that returns it, or <see langword="null" /> if the call succeeded, and its members in the order of <paramref name="fields" />.</param>
-    /// <param name="fields">The names of the fields.</param>
+    /// <param name="objects">The JSON of each object.</param>
     /// <returns>The array with one object in each line.</returns>
-    public static string FormatJson(IEnumerable<(string? Path, int? ItemCount, MemberException? Exception, IReadOnlyList<InspectedMember> Members)> objects, IReadOnlyList<string> fields)
+    public static string FormatJson(IEnumerable<string> objects)
     {
-        return $"{InspectionJson.FormatArray([..objects.Select(target => InspectionJson.FormatObject(target.Path, target.ItemCount, target.Exception, fields.Zip(target.Members)))])}{Environment.NewLine}";
+        return $"{InspectionJson.FormatArray([..objects])}{Environment.NewLine}";
     }
 
     /// <summary>

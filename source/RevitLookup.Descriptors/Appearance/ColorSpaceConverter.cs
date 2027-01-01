@@ -166,7 +166,6 @@ internal static class ColorSpaceConverter
         var g = color.G / 255d;
         var b = color.B / 255d;
 
-        // inverse companding, gamma correction must be undone
         var rLinear = r > 0.04045 ? Math.Pow((r + 0.055) / 1.055, 2.4) : r / 12.92;
         var gLinear = g > 0.04045 ? Math.Pow((g + 0.055) / 1.055, 2.4) : g / 12.92;
         var bLinear = b > 0.04045 ? Math.Pow((b + 0.055) / 1.055, 2.4) : b / 12.92;

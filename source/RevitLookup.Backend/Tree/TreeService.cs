@@ -12,10 +12,10 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using System.Globalization;
 using RevitLookup.Backend.Inspection.Documents;
 using RevitLookup.Backend.Inspection.Elements;
 using RevitLookup.Backend.Inspection.EntryPoints;
+using RevitLookup.Backend.Inspection.Members;
 using RevitLookup.Backend.Inspection.Objects;
 using RevitLookup.Backend.Tree.Search;
 using RevitLookup.Contracts.Errors;
@@ -183,7 +183,7 @@ internal sealed class TreeService<TDocument> : ITree, IDisposable where TDocumen
         {
             [TreeRowId.Document, var documentId, var name] when TryParseGrouping(name, out var grouping) => AddDocument(page.Batch.FindDocument(documentId), grouping, page),
             [TreeRowId.Group, var documentId, var name, ..] when TryParseGrouping(name, out var grouping) => AddGroup(rowId, page.Batch.FindDocument(documentId), new GroupScope(grouping), names.Skip(3), page),
-            [TreeRowId.View, var documentId, var id, ..] when TryParseId(id, out var viewId) => AddGroup(rowId, page.Batch.FindDocument(documentId), new GroupScope(TreeGrouping.Category, viewId), names.Skip(3), page),
+            [TreeRowId.View, var documentId, var id, ..] when ArgumentText.ParseId(id) is { } viewId => AddGroup(rowId, page.Batch.FindDocument(documentId), new GroupScope(TreeGrouping.Category, viewId), names.Skip(3), page),
             [TreeRowId.EntryPoint, var path] => AddEntryPoint(rowId, path, page),
             [TreeRowId.Search, var number, ..] => _search.AddChildren(number, [..names.Skip(2)], GetIndexes(), page) ?? throw TreeRowId.CreateMissingException(rowId),
             _ => throw TreeRowId.CreateMissingException(rowId)
@@ -262,7 +262,7 @@ internal sealed class TreeService<TDocument> : ITree, IDisposable where TDocumen
         return names switch
         {
             [TreeRowId.Group, var documentId, var name, _, ..] when TryParseGrouping(name, out var grouping) => GetGroupObjects(rowId, batch.FindDocument(documentId), new GroupScope(grouping), names.Skip(3), batch),
-            [TreeRowId.View, var documentId, var id, _, ..] when TryParseId(id, out var viewId) => GetGroupObjects(rowId, batch.FindDocument(documentId), new GroupScope(TreeGrouping.Category, viewId), names.Skip(3), batch),
+            [TreeRowId.View, var documentId, var id, _, ..] when ArgumentText.ParseId(id) is { } viewId => GetGroupObjects(rowId, batch.FindDocument(documentId), new GroupScope(TreeGrouping.Category, viewId), names.Skip(3), batch),
             [TreeRowId.EntryPoint, var path] when _entryPoints.Root.Find(path) is { Value: null } => GetRowObjects(rowId, batch),
             [TreeRowId.Search, _, _, _] => GetRowObjects(rowId, batch),
             _ => throw TreeRowId.CreateMissingException(rowId)
@@ -383,10 +383,5 @@ internal sealed class TreeService<TDocument> : ITree, IDisposable where TDocumen
     private static bool TryParseGrouping(string name, out TreeGrouping grouping)
     {
         return Enum.TryParse(name, out grouping);
-    }
-
-    private static bool TryParseId(string text, out long elementId)
-    {
-        return long.TryParse(text, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out elementId);
     }
 }

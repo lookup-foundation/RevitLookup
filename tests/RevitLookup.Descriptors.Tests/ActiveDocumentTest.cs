@@ -24,7 +24,7 @@ namespace RevitLookup.Descriptors.Tests;
 /// <summary>
 ///     Represents a test of the contracts with a project in the window of Revit.
 /// </summary>
-internal abstract class ContractsTest : RevitApiUiTest
+internal abstract class ActiveDocumentTest : RevitApiUiTest
 {
     private WindowProject _project = null!;
 

@@ -17,8 +17,8 @@
         <PackageIcon>icon.png</PackageIcon>
         <PackageLicenseFile>LICENSE.md</PackageLicenseFile>
         <PackageReadmeFile>README.md</PackageReadmeFile>
-        <PackageProjectUrl>https://github.com/lookup-foundation/RevitLookup</PackageProjectUrl>
         <RepositoryUrl>https://github.com/lookup-foundation/RevitLookup</RepositoryUrl>
+        <PackageProjectUrl>$(RepositoryUrl)</PackageProjectUrl>
         <RepositoryType>git</RepositoryType>
         <PublishRepositoryUrl>true</PublishRepositoryUrl>
         <CentralPackageTransitivePinningEnabled>false</CentralPackageTransitivePinningEnabled>
@@ -38,11 +38,11 @@
 
     <ItemGroup>
         <PackageReference Include="LookupEngine"/>
+        <PackageReference Include="Microsoft.Windows.CsWin32" PrivateAssets="all"/>
         <PackageReference Include="Nice3point.Revit.Api.RevitAPI" PrivateAssets="all"/>
         <PackageReference Include="Nice3point.Revit.Api.RevitAPIMacros" PrivateAssets="all"/>
     </ItemGroup>
 
-    <!-- Global usings -->
     <ItemGroup>
         <Using Include="LookupEngine.Abstractions.Configuration"/>
         <Using Include="LookupEngine.Abstractions.Decomposition"/>

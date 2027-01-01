@@ -217,7 +217,7 @@ internal sealed partial class GeometryService<TDocument> : IGeometry, IDisposabl
         Changed?.Invoke(this, new GeometryState { Shapes = _shapes.ConvertAll(static shape => shape.ToContract()) });
     }
 
-    [LoggerMessage(LogLevel.Error, "Revit could not draw the object {Path}; the views don't contain it")]
+    [LoggerMessage(LogLevel.Error, "Object {Path} could not be drawn; the views do not contain it")]
     private partial void LogDrawingFailed(Exception exception, string path);
 
     /// <summary>

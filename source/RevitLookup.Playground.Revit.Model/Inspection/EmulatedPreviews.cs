@@ -27,7 +27,6 @@ using RevitLookup.Playground.Revit.Model.Elements;
 using RevitLookup.Playground.Revit.Model.Geometry;
 using RevitLookup.Playground.Revit.Model.Units;
 using RevitLookup.Playground.Revit.Model.Views;
-using DrawingColor = System.Drawing.Color;
 
 namespace RevitLookup.Playground.Revit.Model.Inspection;
 
@@ -67,7 +66,7 @@ internal sealed class EmulatedPreviews : IRevitPreviews<Document>
             CompoundStructure structure => ReadStructure(structure.m_proxy, request.Quantities),
             Room room => ReadBoundary(room, request.Quantities),
             ViewSheet sheet => ReadSheet(sheet.m_proxy, request.Quantities),
-            Color color => new ColorPreview { Color = FormatColor(color) },
+            Color color => new ColorPreview { Color = ValueText.FormatColor(color.ToDrawingColor()) },
             BitmapImage image => image.m_proxy.CreatePreview(request.Limits.MaxWidthPixels ?? int.MaxValue, request.Limits.MaxHeightPixels ?? int.MaxValue),
             _ => null
         };
@@ -107,7 +106,7 @@ internal sealed class EmulatedPreviews : IRevitPreviews<Document>
             Function = layer.Function,
             Material = material?.Name,
             MaterialElement = material is null ? null : new ElementReference { DocumentId = document.Id, ElementId = material.Id },
-            Color = material?.Object is Material { Color: var color } ? FormatColor(color) : null,
+            Color = material?.Object is Material { Color: var color } ? ValueText.FormatColor(color.ToDrawingColor()) : null,
             WidthMillimeters = layer.WidthMillimeters,
             Width = ConvertLength(layer.WidthMillimeters, quantities)
         };
@@ -151,10 +150,5 @@ internal sealed class EmulatedPreviews : IRevitPreviews<Document>
     private static QuantityValue ConvertLength(double millimeters, QuantityConverter<Document> quantities)
     {
         return quantities.Convert(SampleQuantity.FromMillimeters(millimeters).InternalValue, QuantityKind.Length);
-    }
-
-    private static string FormatColor(Color color)
-    {
-        return ValueText.FormatColor(DrawingColor.FromArgb(color.Red, color.Green, color.Blue));
     }
 }

@@ -87,7 +87,7 @@ public sealed class ProductFolderOptions
     /// <returns>The options with the name from <see cref="NameVariable" />, or with the name from <see cref="GetName" /> if the variable has no value or the environment is <c>Production</c>.</returns>
     public static ProductFolderOptions FromEnvironment(string environmentName)
     {
-        var name = environmentName == "Production" ? null : Environment.GetEnvironmentVariable(NameVariable);
+        var name = environmentName == BuildEnvironment.Production ? null : Environment.GetEnvironmentVariable(NameVariable);
 
         return new ProductFolderOptions { Name = name ?? GetName(environmentName) };
     }
@@ -109,6 +109,6 @@ public sealed class ProductFolderOptions
     /// <returns><see cref="DefaultName" /> for <c>Production</c> and <see cref="DevelopmentName" /> for every other environment.</returns>
     internal static string GetName(string environmentName)
     {
-        return environmentName == "Production" ? DefaultName : DevelopmentName;
+        return environmentName == BuildEnvironment.Production ? DefaultName : DevelopmentName;
     }
 }

@@ -13,6 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using System.Globalization;
+using RevitLookup.Backend.Inspection.Members;
 using RevitLookup.Backend.Inspection.Objects;
 using RevitLookup.Backend.Inspection.Values;
 using RevitLookup.Contracts.Inspection;
@@ -136,7 +137,7 @@ internal sealed class ElementParameters<TDocument>(IRevitParameters parameters, 
             ParameterStorage.YesNo when (Words.FindNumber(text) ?? YesNoWords.English.FindNumber(text)) is { } number => parameters.TryWrite(parameter, number),
             ParameterStorage.YesNo or ParameterStorage.Integer when int.TryParse(text, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var number) => parameters.TryWrite(parameter, number),
             ParameterStorage.YesNo or ParameterStorage.Integer => parameters.TryWriteText(parameter, text),
-            ParameterStorage.ElementId => long.TryParse(text, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var elementId) && parameters.TryWrite(parameter, elementId),
+            ParameterStorage.ElementId => ArgumentText.ParseId(text) is { } elementId && parameters.TryWrite(parameter, elementId),
             _ => false
         };
     }

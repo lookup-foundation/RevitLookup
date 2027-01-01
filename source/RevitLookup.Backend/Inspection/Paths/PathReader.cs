@@ -12,7 +12,6 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using System.Globalization;
 using LookupEngine;
 using LookupEngine.Abstractions;
 using LookupEngine.Abstractions.Enums;
@@ -140,7 +139,7 @@ internal sealed class PathReader<TDocument>(IRevitObjects<TDocument> revitObject
             return composer.ReadItem(revitObjects.GetItemSource(Source.Value), Source.Document, MemberPath.Parse(step.ToString()));
         }
 
-        if (Source.Value is TDocument document && long.TryParse(step.ToString(), NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var elementId))
+        if (Source.Value is TDocument document && ArgumentText.ParseId(step.ToString()) is { } elementId)
         {
             return elements.FindElement(document, elementId) is not { } element ? null : new DecomposedMember
             {

@@ -64,6 +64,6 @@ internal static partial class RevitQueueExtensions
         }
     }
 
-    [LoggerMessage(LogLevel.Error, "A request that no client waits for failed")]
+    [LoggerMessage(LogLevel.Error, "Request without a waiting client failed; the add-in does not repeat it")]
     private static partial void LogRequestFailed(ILogger logger, Exception exception);
 }

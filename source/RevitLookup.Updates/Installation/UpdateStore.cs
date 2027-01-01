@@ -166,12 +166,12 @@ public sealed partial class UpdateStore(string folder, ILogger logger)
         }
     }
 
-    [LoggerMessage(LogLevel.Warning, "The update file {FileName} is unreadable and counts as missing")]
+    [LoggerMessage(LogLevel.Warning, "Update file {FileName} could not be read; it counts as missing")]
     private partial void LogFileUnreadable(string fileName, Exception exception);
 
-    [LoggerMessage(LogLevel.Warning, "The write of the update file {FileName} failed")]
+    [LoggerMessage(LogLevel.Warning, "Update file {FileName} could not be written; its previous content applies")]
     private partial void LogWriteFailed(string fileName, Exception exception);
 
-    [LoggerMessage(LogLevel.Warning, "The deletion of the update file {FileName} failed")]
+    [LoggerMessage(LogLevel.Warning, "Update file {FileName} could not be deleted; it remains in the folder")]
     private partial void LogDeleteFailed(string fileName, Exception exception);
 }

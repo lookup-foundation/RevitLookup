@@ -89,7 +89,7 @@ internal sealed class SessionRegistryConnectionTests
         // Arrange
         var revitVersion = TestRegistry.CreateVersion();
         var logger = new FakeLogger();
-        await using var background = new TestBackground(revitVersion, new IncompatibleRegistry("2.0", "2028.0.0"));
+        await using var background = new FakeBackground(revitVersion, new IncompatibleRegistry("2.0", "2028.0.0"));
 
         // Act
         using var revit = new RegisteredRevit(revitVersion, processId: 100, CliExecutable.Path, _timeProvider, logger);

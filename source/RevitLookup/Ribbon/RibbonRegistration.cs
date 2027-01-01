@@ -42,7 +42,7 @@ internal static class RibbonRegistration
             {
                 var productFolder = ProductFolderOptions.FromEnvironment(provider.GetRequiredService<IHostEnvironment>().EnvironmentName);
                 var revitVersion = provider.GetRequiredService<ControlledApplication>().VersionNumber;
-                var settingsPath = Path.Combine(productFolder.RoamingDataPath, revitVersion, "Settings", "General.json");
+                var settingsPath = Path.Combine(productFolder.GetSettingsPath(revitVersion), "General.json");
 
                 return new RibbonSettings(settingsPath, provider.GetRequiredService<ILogger<RibbonSettings>>());
             });
