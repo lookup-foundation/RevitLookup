@@ -117,6 +117,22 @@ internal sealed class SessionRegistryConnectionTests
         await completion.WaitAsync(cancellationToken);
     }
 
+    [Test]
+    public async Task Run_SessionFailsAfterDisposal_Ends(CancellationToken cancellationToken)
+    {
+        // Arrange
+        var logger = new FakeLogger();
+        var session = new FakeSession { Failure = new ObjectDisposedException("RevitQueue") };
+        var connection = new SessionRegistryConnection("RevitLookup.Missing", ProductFolderOptions.DefaultName, session, static () => throw new NotSupportedException(), _timeProvider, logger);
+
+        // Act
+        connection.Dispose();
+        await connection.RunAsync(CancellationToken.None).WaitAsync(cancellationToken);
+
+        // Assert
+        await Assert.That(logger.Collector.GetSnapshot()).HasSingleItem().And.Contains(record => record.Exception == session.Failure);
+    }
+
     private bool IsRestarted(RegisteredRevit revit, int previousProcessId)
     {
         _timeProvider.Advance(TimeSpan.FromSeconds(5));
