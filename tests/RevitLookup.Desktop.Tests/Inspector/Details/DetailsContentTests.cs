@@ -12,6 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using System.Text.Json;
 using Avalonia;
 using RevitLookup.Backend.Inspection.Values;
 using RevitLookup.Contracts.Geometry;
@@ -19,6 +20,7 @@ using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Contracts.Inspection.Previews;
 using RevitLookup.Contracts.Inspection.Values;
+using RevitLookup.Contracts.Serialization;
 using RevitLookup.Desktop.Inspector.Details;
 using RevitLookup.Desktop.Inspector.Details.Pictures;
 using RevitLookup.Playground.Revit.Model.Units;
@@ -412,6 +414,26 @@ internal sealed class DetailsContentTests
 
         // Assert
         await Assert.That(content.Values.Select(FormatRounded)).IsEquivalentTo(namedValues, CollectionOrdering.Matching);
+    }
+
+    [Test]
+    public async Task Create_PreviewOfUnknownKind_HasNoPicture()
+    {
+        // Arrange
+        var subject = new ObjectSubject { Object = CreateObject(PreviewKind.Shape) };
+        var preview = JsonSerializer.Deserialize("""{"kind":"hologram","projector":3}""", ContractJsonContext.Default.ObjectPreview);
+
+        // Act
+        var content = DetailsContent.Create(subject, new DetailsSupplement { Preview = preview }, decimalDigitCount: null);
+
+        // Assert
+        var contentWithoutPreview = DetailsContent.Create(subject, DetailsSupplement.Empty, decimalDigitCount: null);
+
+        using (Assert.Multiple())
+        {
+            await Assert.That(content.Picture).IsNull();
+            await Assert.That(FormatValues(content)).IsEquivalentTo(FormatValues(contentWithoutPreview), CollectionOrdering.Matching);
+        }
     }
 
     [Test]

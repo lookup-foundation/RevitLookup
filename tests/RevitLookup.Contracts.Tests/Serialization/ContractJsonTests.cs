@@ -93,6 +93,30 @@ internal sealed class ContractJsonTests
     }
 
     [Test]
+    [Arguments("""{"kind":"hologram","projector":{"kind":"color","color":"#AA5C46"},"color":"#AA5C46"}""")]
+    [Arguments("""{"projector":3}""")]
+    public async Task Deserialize_PreviewOfUnknownKind_ReturnsUnknownPreview(string json)
+    {
+        // Act
+        var preview = JsonSerializer.Deserialize(json, ContractJsonContext.Default.ObjectPreview);
+
+        // Assert
+        await Assert.That(preview).IsEqualTo(new UnknownPreview());
+    }
+
+    [Test]
+    [Arguments("""{"kind":"hologram","projector":{"kind":"text","text":"nested"},"text":"Tower"}""")]
+    [Arguments("""{"projector":3}""")]
+    public async Task Deserialize_OutputOfUnknownKind_ReturnsUnknownOutput(string json)
+    {
+        // Act
+        var output = JsonSerializer.Deserialize(json, ContractJsonContext.Default.ScriptOutput);
+
+        // Assert
+        await Assert.That(output).IsEqualTo(new UnknownOutput());
+    }
+
+    [Test]
     public async Task Deserialize_UnknownNameOfEnumeration_ReturnsUnknownFutureValue()
     {
         // Act

@@ -15,18 +15,20 @@
 using System.Text.Json.Serialization;
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Contracts.Inspection.Values;
+using RevitLookup.Contracts.Serialization;
 
 namespace RevitLookup.Contracts.Scripts;
 
 /// <summary>
 ///     Represents a part of the output of a script.
 /// </summary>
-[JsonPolymorphic(TypeDiscriminatorPropertyName = "kind")]
+[JsonPolymorphic(TypeDiscriminatorPropertyName = "kind", TypeClassifier = typeof(UnknownKindClassifier<ScriptOutput, UnknownOutput>))]
 [JsonDerivedType(typeof(TextOutput), "text")]
 [JsonDerivedType(typeof(ErrorOutput), "error")]
 [JsonDerivedType(typeof(ObjectOutput), "object")]
 [JsonDerivedType(typeof(FailureOutput), "failure")]
 [JsonDerivedType(typeof(ExitOutput), "exit")]
+[JsonDerivedType(typeof(UnknownOutput), "unknown")]
 public closed record ScriptOutput;
 
 /// <summary>
@@ -112,6 +114,11 @@ public sealed record ExitOutput : ScriptOutput
     /// <value>If the script didn't change a model, the value is <see langword="false" />.</value>
     public required bool HasUndoneChanges { get; init; }
 }
+
+/// <summary>
+///     Represents an output of a kind that this version of RevitLookup doesn't know.
+/// </summary>
+public sealed record UnknownOutput : ScriptOutput;
 
 /// <summary>
 ///     Represents an object that <see cref="ObjectOutput" /> contains.

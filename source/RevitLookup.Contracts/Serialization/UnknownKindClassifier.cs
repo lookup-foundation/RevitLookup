@@ -15,13 +15,14 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
-namespace RevitLookup.Contracts.Inspection.Values;
+namespace RevitLookup.Contracts.Serialization;
 
 /// <summary>
-///     Selects the type of a value by its kind.
+///     Selects the type of a contract by its kind.
 /// </summary>
-/// <remarks>The type of an unknown kind is <see cref="UnknownValue" />.</remarks>
-public sealed class InspectedValueClassifier : JsonTypeClassifierFactory<InspectedValue>
+/// <typeparam name="TContract">The contract with several kinds.</typeparam>
+/// <typeparam name="TUnknown">The type of an unknown kind.</typeparam>
+public sealed class UnknownKindClassifier<TContract, TUnknown> : JsonTypeClassifierFactory<TContract> where TUnknown : TContract
 {
     /// <inheritdoc />
     public override JsonTypeClassifier CreateJsonClassifier(JsonTypeClassifierContext context, JsonSerializerOptions options)
@@ -46,14 +47,14 @@ public sealed class InspectedValueClassifier : JsonTypeClassifierFactory<Inspect
                 reader.Skip();
             }
 
-            return typeof(UnknownValue);
+            return typeof(TUnknown);
         }
 
         Type FindType(ref Utf8JsonReader reader)
         {
             if (reader.TokenType is not JsonTokenType.String)
             {
-                return typeof(UnknownValue);
+                return typeof(TUnknown);
             }
 
             foreach (var kind in kinds)
@@ -64,7 +65,7 @@ public sealed class InspectedValueClassifier : JsonTypeClassifierFactory<Inspect
                 }
             }
 
-            return typeof(UnknownValue);
+            return typeof(TUnknown);
         }
     }
 }

@@ -191,6 +191,7 @@ internal static class ContractSamples
         yield return (new SheetPreview { WidthMillimeters = 841, HeightMillimeters = 594, Width = Quantity, Height = Quantity, Viewports = [new SheetViewport { Name = "Level 1", XMillimeters = 40, YMillimeters = 40, WidthMillimeters = 420, HeightMillimeters = 514 }] }, $$"""{"kind":"sheet","widthMillimeters":841,"heightMillimeters":594,"width":{{QuantityJson}},"height":{{QuantityJson}},"viewports":[{"name":"Level 1","xMillimeters":40,"yMillimeters":40,"widthMillimeters":420,"heightMillimeters":514}]}""");
         yield return (new ColorPreview { Color = "#AA5C46" }, """{"kind":"color","color":"#AA5C46"}""");
         yield return (new ImagePreview { MediaType = "image/png", Content = [0x89, 0x50, 0x4E, 0x47] }, """{"kind":"image","mediaType":"image/png","content":"iVBORw=="}""");
+        yield return (new UnknownPreview(), """{"kind":"unknown"}""");
     }
 
     /// <summary>
@@ -203,6 +204,7 @@ internal static class ContractSamples
         yield return (new ObjectOutput { Value = new ObjectValue { ObjectId = "o:41", Text = "Interior - Partition, ID850211" }, MemberPaths = ["Name"], Objects = [new DumpedObject { Path = "850211", Members = [new InspectedMember { Kind = MemberKind.Property, Name = "Name", DeclaringType = "Autodesk.Revit.DB.Element", ReturnType = "System.String", CanWrite = true, State = MemberState.Evaluated, Value = new TextValue { Text = "Interior - Partition" } }], MemberCount = 1 }] }, """{"kind":"object","value":{"kind":"object","objectId":"o:41","text":"Interior - Partition, ID850211"},"memberPaths":["Name"],"objects":[{"path":"850211","members":[{"kind":"property","name":"Name","declaringType":"Autodesk.Revit.DB.Element","returnType":"System.String","canWrite":true,"state":"evaluated","value":{"kind":"text","text":"Interior - Partition"}}],"memberCount":1}]}""");
         yield return (new FailureOutput { Text = "Line is too short.", IsRolledBack = true }, """{"kind":"failure","text":"Line is too short.","isRolledBack":true}""");
         yield return (new ExitOutput { ExitCode = 1, Exception = new ScriptException { Type = "System.InvalidOperationException", Message = "No walls", FilePath = "check-walls.cs", LineNumber = 6 }, HasUndoneChanges = true }, """{"kind":"exit","exitCode":1,"exception":{"type":"System.InvalidOperationException","message":"No walls","filePath":"check-walls.cs","lineNumber":6},"hasUndoneChanges":true}""");
+        yield return (new UnknownOutput(), """{"kind":"unknown"}""");
     }
 
     /// <summary>

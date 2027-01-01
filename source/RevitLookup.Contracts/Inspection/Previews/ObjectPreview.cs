@@ -15,19 +15,21 @@
 using System.Text.Json.Serialization;
 using RevitLookup.Contracts.Geometry;
 using RevitLookup.Contracts.Inspection.Values;
+using RevitLookup.Contracts.Serialization;
 
 namespace RevitLookup.Contracts.Inspection.Previews;
 
 /// <summary>
 ///     Represents the data of a drawing.
 /// </summary>
-[JsonPolymorphic(TypeDiscriminatorPropertyName = "kind")]
+[JsonPolymorphic(TypeDiscriminatorPropertyName = "kind", TypeClassifier = typeof(UnknownKindClassifier<ObjectPreview, UnknownPreview>))]
 [JsonDerivedType(typeof(CompoundStructurePreview), "compoundStructure")]
 [JsonDerivedType(typeof(RoomBoundaryPreview), "roomBoundary")]
 [JsonDerivedType(typeof(ShapePreview), "shape")]
 [JsonDerivedType(typeof(SheetPreview), "sheet")]
 [JsonDerivedType(typeof(ColorPreview), "color")]
 [JsonDerivedType(typeof(ImagePreview), "image")]
+[JsonDerivedType(typeof(UnknownPreview), "unknown")]
 public closed record ObjectPreview;
 
 /// <summary>
@@ -291,3 +293,8 @@ public sealed record ImagePreview : ObjectPreview
     /// </summary>
     public required byte[] Content { get; init; }
 }
+
+/// <summary>
+///     Represents a drawing of a kind that this version of RevitLookup doesn't know.
+/// </summary>
+public sealed record UnknownPreview : ObjectPreview;
