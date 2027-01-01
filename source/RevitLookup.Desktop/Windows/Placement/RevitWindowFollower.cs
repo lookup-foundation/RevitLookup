@@ -29,7 +29,7 @@ namespace RevitLookup.Desktop.Windows.Placement;
 ///     <para>An owner window in another process blocks the owned window together with that process, and the window has no owner.</para>
 ///     <para>Windows calls the hooks on the user interface thread, which creates and disposes them.</para>
 /// </remarks>
-[SupportedOSPlatform(RevitWindow.Platform)]
+[SupportedOSPlatform(RevitMainWindow.Platform)]
 internal sealed class RevitWindowFollower : IDisposable
 {
     private static readonly Dictionary<HWINEVENTHOOK, RevitWindowFollower> Followers = [];

@@ -14,7 +14,8 @@
 
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Members;
-using RevitLookup.Desktop.Sessions;
+using RevitLookup.Desktop.Inspector.Steps;
+using RevitLookup.Desktop.Objects;
 
 namespace RevitLookup.Desktop.Inspector.Paths;
 

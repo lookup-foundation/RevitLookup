@@ -21,8 +21,8 @@ using Avalonia.Input;
 using Avalonia.VisualTree;
 using RevitLookup.Desktop.Inspector;
 using RevitLookup.Desktop.Sections;
+using RevitLookup.Desktop.Sections.Workspace;
 using RevitLookup.Desktop.Windows;
-using RevitLookup.Desktop.Workspace;
 using RevitLookup.Testing.Timing;
 
 namespace RevitLookup.Desktop.Testing.Windows;
@@ -42,9 +42,9 @@ internal static class WindowExtensions
         public string? VisibleText => textBlock.Inlines is { Count: > 0 } parts ? parts.Text : textBlock.Text;
     }
 
-    extension(MainWindow window)
+    extension(LookupWindow window)
     {
-        public MainViewModel ViewModel => (MainViewModel)window.DataContext!;
+        public LookupWindowViewModel ViewModel => (LookupWindowViewModel)window.DataContext!;
 
         public SectionLayout Layout => window.FindVisible<SectionLayout>().Single();
 

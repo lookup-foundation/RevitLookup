@@ -17,7 +17,7 @@ using Avalonia.Controls.Primitives;
 using RevitLookup.Backend.Geometry.Shapes;
 using RevitLookup.Contracts.Geometry;
 using RevitLookup.Desktop.Geometry;
-using RevitLookup.Desktop.Geometry.Options;
+using RevitLookup.Desktop.Geometry.Styles;
 using RevitLookup.Desktop.Tests.Inspector;
 using RevitLookup.Desktop.Tests.Inspector.Details;
 using RevitLookup.Desktop.Windows;
@@ -34,12 +34,12 @@ internal static class ShapeExtensions
 
         public IReadOnlyList<IReadOnlyList<(ShapePart Part, LayerStyle Look)>> VisibleShapes => desktop.Addin.Revit.Run(() => desktop.Addin.Revit.Session.Shapes.Select(static shape => shape.Drawing.Layers.Zip(shape.Styles, static (layer, look) => (layer.Part, look)).ToArray()).ToArray());
 
-        public ShapeOptions GetOptions(ShapeKind kind)
+        public ShapeKindStyle GetKindStyle(ShapeKind kind)
         {
-            return desktop.GetService<GeometryOptions>().Find(kind)!;
+            return desktop.GetService<GeometryStyles>().Find(kind)!;
         }
 
-        public async Task<MainWindow> OpenPictureAsync(object item, CancellationToken cancellationToken)
+        public async Task<LookupWindow> OpenPictureAsync(object item, CancellationToken cancellationToken)
         {
             var window = await desktop.RequestWindowAsync(cancellationToken, item);
             window.Resize(width: 1400, height: 860);
@@ -49,7 +49,7 @@ internal static class ShapeExtensions
             return window;
         }
 
-        public async Task<MainWindow> ShowDoorAsync(CancellationToken cancellationToken)
+        public async Task<LookupWindow> ShowDoorAsync(CancellationToken cancellationToken)
         {
             var window = await desktop.OpenPictureAsync(desktop.Door, cancellationToken);
             window.Click(window.ShowButton);
@@ -67,7 +67,7 @@ internal static class ShapeExtensions
         }
     }
 
-    extension(MainWindow window)
+    extension(LookupWindow window)
     {
         public ToggleButton ShowButton => window.FindVisible<GeometryPreview>().Single().FindVisible<ToggleButton>().Single();
 

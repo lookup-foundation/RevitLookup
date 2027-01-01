@@ -17,7 +17,9 @@ using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Contracts.Inspection.Previews;
 using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Desktop.Inspector.Comparison;
-using RevitLookup.Desktop.Inspector.Comparison.Shares;
+using RevitLookup.Desktop.Inspector.Comparison.Distributions;
+using RevitLookup.Desktop.Inspector.Steps;
+using RevitLookup.Desktop.Inspector.Values;
 
 namespace RevitLookup.Desktop.Inspector.Details;
 
@@ -146,4 +148,4 @@ internal sealed record SetSubject(SetOverview Overview) : DetailsSubject;
 /// </summary>
 /// <param name="Row">The member.</param>
 /// <param name="Distribution">The values of the objects. A reading replaces them.</param>
-internal sealed record ComparedMemberSubject(ComparedRow Row, Distribution Distribution) : DetailsSubject;
+internal sealed record ComparedMemberSubject(ComparedMemberRow Row, Distribution Distribution) : DetailsSubject;

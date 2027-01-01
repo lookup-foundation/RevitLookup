@@ -15,13 +15,12 @@
 using Autodesk.Revit.DB;
 using Avalonia.Threading;
 using Microsoft.Extensions.Time.Testing;
-using RevitLookup.Desktop.Copying;
 using RevitLookup.Desktop.Inspector.Comparison;
 using RevitLookup.Desktop.Inspector.Comparison.Charts;
 using RevitLookup.Desktop.Inspector.Details;
 using RevitLookup.Desktop.Inspector.Members;
+using RevitLookup.Desktop.Objects.Copying;
 using RevitLookup.Desktop.Settings;
-using RevitLookup.Desktop.Settings.General;
 using RevitLookup.Desktop.Tests.Explorer;
 using RevitLookup.Desktop.Windows;
 using TUnit.Assertions.Enums;
@@ -36,7 +35,7 @@ internal sealed class ComparisonStepTests
     private readonly FakeTimeProvider _timeProvider = new();
 
     [Test]
-    public async Task Open_WallsOfTwoTypes_ContainsSharesOfTypes(CancellationToken cancellationToken)
+    public async Task Open_WallsOfTwoTypes_ShowsNumberOfWallsOfEachType(CancellationToken cancellationToken)
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
@@ -96,7 +95,7 @@ internal sealed class ComparisonStepTests
             await Assert.That(window.Comparison.IsReading).IsFalse();
             await Assert.That(window.Comparison.CanReadAll).IsTrue();
             await Assert.That(window.Comparison.Status).IsEqualTo($"{readCount} of 1,567 objects read");
-            await Assert.That(window.Comparison.Rows.OfType<ComparedRow>().First(row => row.Name == "Symbol").Values.ObjectCount).IsEqualTo(readCount);
+            await Assert.That(window.Comparison.Rows.OfType<ComparedMemberRow>().First(row => row.Name == "Symbol").Values.ObjectCount).IsEqualTo(readCount);
         }
     }
 
@@ -164,7 +163,7 @@ internal sealed class ComparisonStepTests
         DirectRequests.Current.Duration = TimeSpan.Zero;
 
         // Act
-        Dispatcher.UIThread.Invoke(() => window.Inspector.Options.HasPrivateMembers = true, DispatcherPriority.Background);
+        Dispatcher.UIThread.Invoke(() => window.Inspector.MemberList.HasPrivateMembers = true, DispatcherPriority.Background);
         await window.WaitAsync(() => window.Comparison.Comparison.ReadCount == 2, cancellationToken);
 
         // Assert
@@ -237,7 +236,7 @@ internal sealed class ComparisonStepTests
         // Act
         desktop.Change(desktop.Walls[1], nameof(Element.Pinned), !desktop.Walls[1].Object.Pinned);
         window.Inspector.RefreshCommand.Execute(null);
-        await window.WaitAsync(() => window.Comparison.Rows.OfType<ComparedRow>().Any(row => row is { Name: nameof(Element.Pinned), Values.Shares.Count: 2 }), cancellationToken);
+        await window.WaitAsync(() => window.Comparison.Rows.OfType<ComparedMemberRow>().Any(row => row is { Name: nameof(Element.Pinned), Values.Frequencies.Count: 2 }), cancellationToken);
 
         // Assert
         await Assert.That(hasEmptyList).IsFalse();
@@ -274,11 +273,11 @@ internal sealed class ComparisonStepTests
         await window.WaitForSetAsync(objectCount: 20, cancellationToken);
         var requestCount = desktop.Requests!.Count("inspection/readMembers");
         var orientation = GetMember(window, "Orientation");
-        var share = orientation.Shares[0];
+        var segment = orientation.Segments[0];
 
         // Act
-        share.FilterCommand.Execute(share.Values);
-        await window.WaitForSetAsync(share.Values.ObjectCount, cancellationToken);
+        segment.FilterCommand.Execute(segment.Values);
+        await window.WaitForSetAsync(segment.Values.ObjectCount, cancellationToken);
         var names = window.Inspector.Path.Select(step => step.Target.Name).ToArray();
         var isDifferent = GetMember(window, "Orientation").Values.IsDifferent;
         window.Inspector.GoBackCommand.Execute(null);
@@ -287,7 +286,7 @@ internal sealed class ComparisonStepTests
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(names).IsEquivalentTo(["20 objects", $"Orientation: {share.Text}"], CollectionOrdering.Matching);
+            await Assert.That(names).IsEquivalentTo(["20 objects", $"Orientation: {segment.Text}"], CollectionOrdering.Matching);
             await Assert.That(isDifferent).IsFalse();
             await Assert.That(desktop.Requests.Count("inspection/readMembers")).IsEqualTo(requestCount);
         }
@@ -309,7 +308,7 @@ internal sealed class ComparisonStepTests
 
         // Assert
         await Assert.That(area.Distribution.GetFrequentValues(int.MaxValue).Values.Count).IsLessThan(valueCount);
-        await Assert.That(area.Shares.Select(share => share.Values.Text)).All(text => !text.Contains('.'));
+        await Assert.That(area.Segments.Select(segment => segment.Values.Text)).All(text => !text.Contains('.'));
     }
 
     [Test]
@@ -354,16 +353,16 @@ internal sealed class ComparisonStepTests
         await window.WaitForSetAsync(objectCount: 2, cancellationToken);
 
         // Assert
-        var names = window.Comparison.Rows.OfType<ComparedRow>().Select(row => row.Name).ToArray();
+        var names = window.Comparison.Rows.OfType<ComparedMemberRow>().Select(row => row.Name).ToArray();
         await Assert.That(names).Contains("UniqueId").And.Contains("Comments").And.DoesNotContain("WallType").And.DoesNotContain("HandFlipped");
     }
 
-    private static ComparedRow GetMember(MainWindow window, string name)
+    private static ComparedMemberRow GetMember(LookupWindow window, string name)
     {
-        return window.Comparison.Rows.OfType<ComparedRow>().First(row => row.Name == name);
+        return window.Comparison.Rows.OfType<ComparedMemberRow>().First(row => row.Name == name);
     }
 
-    private async Task<IReadOnlyList<string>> OpenPanelsAsync(MainWindow window, int readCount, CancellationToken cancellationToken)
+    private async Task<IReadOnlyList<string>> OpenPanelsAsync(LookupWindow window, int readCount, CancellationToken cancellationToken)
     {
         await window.WaitAsync(() =>
         {

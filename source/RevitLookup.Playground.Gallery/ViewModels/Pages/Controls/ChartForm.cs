@@ -16,9 +16,9 @@ using Microsoft.Extensions.DependencyInjection;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Contracts.Inspection.Values;
-using RevitLookup.Desktop.Inspector;
 using RevitLookup.Desktop.Inspector.Comparison;
-using RevitLookup.Desktop.Inspector.Members;
+using RevitLookup.Desktop.Inspector.Members.Filters;
+using RevitLookup.Desktop.Inspector.Steps;
 
 namespace RevitLookup.Playground.Gallery.ViewModels.Pages.Controls;
 
@@ -82,11 +82,11 @@ internal sealed record ChartForm(string Name, string CardName, InspectedMember D
     /// <returns>The step of the comparison with a row or a card for each member.</returns>
     public static ComparisonStep CreateStep(IServiceProvider services, ComparisonLayout layout)
     {
-        var options = ActivatorUtilities.CreateInstance<ComparisonOptions>(services);
-        options.Layout = layout;
-        options.HasCommonValues = false;
+        var comparisonState = ActivatorUtilities.CreateInstance<ComparisonState>(services);
+        comparisonState.Layout = layout;
+        comparisonState.HasCommonValues = false;
 
-        var step = ActivatorUtilities.CreateInstance<ComparisonStep>(services, CreateTarget(), options, ActivatorUtilities.CreateInstance<MemberListOptions>(services));
+        var step = ActivatorUtilities.CreateInstance<ComparisonStep>(services, CreateTarget(), comparisonState, ActivatorUtilities.CreateInstance<MemberListState>(services));
         step.Start();
 
         return step;

@@ -28,9 +28,11 @@ using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Desktop.Inspector;
 using RevitLookup.Desktop.Inspector.Comparison;
 using RevitLookup.Desktop.Inspector.Details;
+using RevitLookup.Desktop.Inspector.Details.NamedValues;
 using RevitLookup.Desktop.Inspector.Details.Pictures;
 using RevitLookup.Desktop.Inspector.Items;
 using RevitLookup.Desktop.Inspector.Members;
+using RevitLookup.Desktop.Inspector.Rows;
 using RevitLookup.Desktop.Tests.Inspector.Comparison;
 using RevitLookup.Desktop.Windows;
 using RevitLookup.Playground.Revit.Model;
@@ -122,7 +124,7 @@ internal sealed class DetailsViewTests
         var window = await OpenAsync(desktop, GetWall(desktop), cancellationToken);
         var step = window.Inspector.CurrentStep!;
         step.Rows.OfType<GroupRow>().Single(group => group.Name == "Element").ToggleCommand.Execute(null);
-        window.Inspector.Options.SelectedKind = window.Inspector.Options.Kinds.Single(kind => kind.Kind is MemberKind.Property);
+        window.Inspector.MemberList.SelectedKind = window.Inspector.MemberList.Kinds.Single(kind => kind.Kind is MemberKind.Property);
         step.SearchText = "Width";
         ConnectedDesktop.Settle();
         var isVisibleBefore = window.Members.Any(member => member.Name == "GetExternalFileReference()");
@@ -152,9 +154,9 @@ internal sealed class DetailsViewTests
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var window = await OpenAsync(desktop, GetWall(desktop), cancellationToken);
-        var kindOfMember = window.Inspector.Options.Kinds.Single(kind => kind.Kind == window.GetMember("GetTopFaces()").Key.Kind);
+        var memberKind = window.Inspector.MemberList.Kinds.Single(kind => kind.Kind == window.GetMember("GetTopFaces()").Key.Kind);
         var step = window.Inspector.CurrentStep!;
-        window.Inspector.Options.SelectedKind = kindOfMember;
+        window.Inspector.MemberList.SelectedKind = memberKind;
         step.SearchText = "Faces";
         ConnectedDesktop.Settle();
 
@@ -166,7 +168,7 @@ internal sealed class DetailsViewTests
         {
             await Assert.That(step.SelectedRow?.Name).IsEqualTo("GetTopFaces()");
             await Assert.That(step.SearchText).IsEqualTo("Faces");
-            await Assert.That(window.Inspector.Options.SelectedKind).IsEqualTo(kindOfMember);
+            await Assert.That(window.Inspector.MemberList.SelectedKind).IsEqualTo(memberKind);
         }
     }
 
@@ -532,11 +534,11 @@ internal sealed class DetailsViewTests
         await window.WaitForSetAsync(walls.Length, cancellationToken);
 
         // Act
-        window.Comparison.SelectedRow = window.Comparison.Rows.OfType<ComparedRow>().Single(row => row.Name == "Length");
+        window.Comparison.SelectedRow = window.Comparison.Rows.OfType<ComparedMemberRow>().Single(row => row.Name == "Length");
         await window.WaitForDetailsAsync(cancellationToken);
 
         // Assert
-        var lengths = window.Comparison.Comparison.Members.Single(member => member.Declaration.Name == "Length").Shares.Select(share => share.Number!.Value).ToArray();
+        var lengths = window.Comparison.Comparison.Members.Single(member => member.Declaration.Name == "Length").Frequencies.Select(frequency => frequency.Number!.Value).ToArray();
         using (Assert.Multiple())
         {
             await Assert.That(window.DetailsValues["Minimum"]).IsEqualTo($"{lengths.Min()} mm");
@@ -614,7 +616,7 @@ internal sealed class DetailsViewTests
         await window.WaitForMembersAsync(cancellationToken);
         timeProvider.Advance(DetailsViewModel.RequestDelay);
         ConnectedDesktop.Settle();
-        var countOfHiddenPane = desktop.Requests!.Count("inspection/getPreview");
+        var hiddenPaneCount = desktop.Requests!.Count("inspection/getPreview");
         window.Press(PhysicalKey.F4);
         timeProvider.Advance(DetailsViewModel.RequestDelay);
         await window.WaitForDetailsAsync(cancellationToken);
@@ -622,7 +624,7 @@ internal sealed class DetailsViewTests
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(countOfHiddenPane).IsEqualTo(0);
+            await Assert.That(hiddenPaneCount).IsEqualTo(0);
             await Assert.That(desktop.Requests.Count("inspection/getPreview")).IsEqualTo(1);
             await Assert.That(window.Details.FindVisible<MaterialLayersView>()).HasSingleItem();
         }
@@ -776,7 +778,7 @@ internal sealed class DetailsViewTests
         await Assert.That(await window.Clipboard!.TryGetTextAsync()).IsEqualTo("Autodesk.Revit.DB.Wall");
     }
 
-    private static async Task<MainWindow> OpenAsync(ConnectedDesktop desktop, object item, CancellationToken cancellationToken)
+    private static async Task<LookupWindow> OpenAsync(ConnectedDesktop desktop, object item, CancellationToken cancellationToken)
     {
         var window = await desktop.RequestWindowAsync(cancellationToken, item);
         window.Resize(width: 1400, height: 860);
@@ -787,7 +789,7 @@ internal sealed class DetailsViewTests
         return window;
     }
 
-    private static Button FindFailure(MainWindow window, string name)
+    private static Button FindFailure(LookupWindow window, string name)
     {
         return window.Details.FindVisible<Button>().Single(button => button.DataContext is MemberRow member && member.Name == name);
     }

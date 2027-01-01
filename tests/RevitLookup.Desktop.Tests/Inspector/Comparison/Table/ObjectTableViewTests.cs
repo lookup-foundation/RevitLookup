@@ -23,8 +23,9 @@ using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Desktop.Inspector.Comparison;
 using RevitLookup.Desktop.Inspector.Comparison.Charts;
 using RevitLookup.Desktop.Inspector.Comparison.Table;
-using RevitLookup.Desktop.Inspector.Members;
-using RevitLookup.Desktop.Tests.Menus;
+using RevitLookup.Desktop.Inspector.Comparison.Table.Columns;
+using RevitLookup.Desktop.Inspector.Members.Filters;
+using RevitLookup.Desktop.Tests.Objects.Menus;
 using RevitLookup.Desktop.Windows;
 using TUnit.Assertions.Enums;
 using TUnit.Core.Executors;
@@ -300,7 +301,7 @@ internal sealed class ObjectTableViewTests
 
         // Assert
         await Assert.That(window.Inspector.Path).Count().IsEqualTo(2);
-        await Assert.That(window.Comparison.Comparison.Members.Single(member => member.Declaration.Name == "Orientation").Shares.Select(share => share.Text!)).IsEquivalentTo([value.Text!]);
+        await Assert.That(window.Comparison.Comparison.Members.Single(member => member.Declaration.Name == "Orientation").Frequencies.Select(frequency => frequency.Text!)).IsEquivalentTo([value.Text!]);
     }
 
     [Test]
@@ -332,11 +333,11 @@ internal sealed class ObjectTableViewTests
         window.ObjectTable.ScrollIntoView(window.Comparison.Rows[^1], column: null);
         ConnectedDesktop.Settle();
         var offset = window.ObjectTable.VerticalOffset;
-        var member = window.Comparison.Table.Columns.First(static column => column.Shares is [{ Values.ObjectCount: > 1 }, ..]);
+        var member = window.Comparison.Table.Columns.First(static column => column.Segments is [{ Values.ObjectCount: > 1 }, ..]);
 
         // Act
-        member.Filter(member.Shares[0].Values);
-        await window.WaitForSetAsync(member.Shares[0].Values.ObjectCount, cancellationToken);
+        member.Filter(member.Segments[0].Values);
+        await window.WaitForSetAsync(member.Segments[0].Values.ObjectCount, cancellationToken);
         var subsetOffset = window.ObjectTable.VerticalOffset;
         window.Press(PhysicalKey.Backspace);
         await window.WaitForSetAsync(ObjectCount, cancellationToken);
@@ -400,19 +401,19 @@ internal sealed class ObjectTableViewTests
         await Assert.That(window.ObjectTable.FindVisible<Skeleton>()).IsEmpty();
     }
 
-    private static async Task AssertTableAsync(MainWindow window)
+    private static async Task AssertTableAsync(LookupWindow window)
     {
         await Assert.That(window.FindVisible<ObjectTableView>().Single().DataContext).IsEqualTo(window.Comparison);
         await Assert.That(window.ObjectTable.Columns.OfType<MemberColumn>().Select(column => column.Member)).IsEquivalentTo(window.Comparison.Table.Columns);
         await Assert.That(window.ObjectTable.FindVisible<DataGridRow>()).IsNotEmpty().And.All(row => row.DataContext == window.Comparison.Objects[row.Index]);
     }
 
-    private static bool HasColumn(MainWindow window, string name)
+    private static bool HasColumn(LookupWindow window, string name)
     {
         return window.ObjectTable.Columns.OfType<MemberColumn>().Any(column => column.Member.Name == name);
     }
 
-    private static async Task<MainWindow> OpenTableAsync(ConnectedDesktop desktop, CancellationToken cancellationToken)
+    private static async Task<LookupWindow> OpenTableAsync(ConnectedDesktop desktop, CancellationToken cancellationToken)
     {
         var window = await desktop.RequestWindowAsync(cancellationToken, [.. desktop.Walls.Take(ObjectCount)]);
         window.Resize(width: 1400, height: 900);

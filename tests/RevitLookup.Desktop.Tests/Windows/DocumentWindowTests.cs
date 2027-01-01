@@ -21,11 +21,10 @@ using RevitLookup.Desktop.Appearance;
 using RevitLookup.Desktop.Sections;
 using RevitLookup.Desktop.Sessions;
 using RevitLookup.Desktop.Settings;
-using RevitLookup.Desktop.Settings.General;
 using RevitLookup.Desktop.Tests.Explorer;
 using RevitLookup.Desktop.Tests.Inspector;
 using RevitLookup.Desktop.Tests.Inspector.Details;
-using RevitLookup.Desktop.Tests.Reference;
+using RevitLookup.Desktop.Tests.Sections.Reference;
 using RevitLookup.Testing.Timing;
 using TUnit.Assertions.Enums;
 using TUnit.Core.Executors;
@@ -421,7 +420,7 @@ internal sealed class DocumentWindowTests
         desktop.Select(level);
         await window.WaitAsync(() => session.GetSelection(project.Id).Count > 0, cancellationToken);
         var windowCount = desktop.Windows.Count;
-        var objectIdsOfWindow = window.Explorer.ObjectIds;
+        var windowObjectIds = window.Explorer.ObjectIds;
         var projectWindow = await desktop.RequestWindowAsync(cancellationToken);
         await projectWindow.WaitAsync(() => projectWindow.SelectedElementIds.Any(), cancellationToken);
 
@@ -429,7 +428,7 @@ internal sealed class DocumentWindowTests
         using (Assert.Multiple())
         {
             await Assert.That(windowCount).IsEqualTo(1);
-            await Assert.That(objectIdsOfWindow).IsEmpty();
+            await Assert.That(windowObjectIds).IsEmpty();
             await Assert.That(projectWindow.SelectedElementIds).IsEquivalentTo(new long?[] { level.Id });
         }
     }
@@ -502,7 +501,7 @@ internal sealed class DocumentWindowTests
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var (window, projectWindow) = await desktop.OpenTwoWindowsAsync(cancellationToken);
-        var windowsAboveRevit = desktop.RevitWindow.WindowsAbove.ToArray();
+        var windowsAboveRevit = desktop.RevitMainWindow.WindowsAbove.ToArray();
 
         // Act
         desktop.GetService<SettingsFile<GeneralSettings>>().Update(static settings => settings with { IsAboveRevit = false, Background = WindowBackground.Solid });
@@ -511,7 +510,7 @@ internal sealed class DocumentWindowTests
         using (Assert.Multiple())
         {
             await Assert.That(windowsAboveRevit).IsEquivalentTo(new Window[] { window, projectWindow });
-            await Assert.That(desktop.RevitWindow.WindowsAbove).IsEmpty();
+            await Assert.That(desktop.RevitMainWindow.WindowsAbove).IsEmpty();
             await Assert.That(desktop.Windows).All(static openWindow => openWindow.ViewModel.Background is WindowBackground.Solid);
         }
     }

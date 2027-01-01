@@ -47,7 +47,7 @@ internal static class ViewsRegistration
             services.AddScoped<ValueSummaryPage>();
             services.AddScoped<MemberEvaluationPage>();
 
-            services.AddScoped<MainWindowPage>();
+            services.AddScoped<LookupWindowPage>();
             services.AddScoped<DeletionDialogPage>();
             services.AddScoped<SoftwareListPage>();
 

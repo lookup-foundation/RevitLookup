@@ -1,0 +1,229 @@
+<UserControl
+    x:Class="RevitLookup.Desktop.BottomPanel.Events.EventsView"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:events="using:RevitLookup.Desktop.BottomPanel.Events"
+    xmlns:arguments="using:RevitLookup.Desktop.BottomPanel.Events.Arguments"
+    xmlns:filters="using:RevitLookup.Desktop.BottomPanel.Events.Filters"
+    xmlns:ui="https://github.com/lookup-foundation"
+    x:DataType="events:EventsViewModel">
+
+    <UserControl.Styles>
+        <Style Selector="ui|Badge.canceled">
+            <Setter Property="Background" Value="{DynamicResource SystemFillColorCautionBackgroundBrush}" />
+        </Style>
+        <Style Selector="ui|Badge.failed">
+            <Setter Property="Background" Value="{DynamicResource SystemFillColorCriticalBackgroundBrush}" />
+        </Style>
+    </UserControl.Styles>
+
+    <Grid RowDefinitions="Auto,Auto,*">
+        <Grid
+            Margin="12,8,8,8"
+            ColumnDefinitions="Auto,Auto,*,Auto,Auto"
+            ColumnSpacing="8">
+            <ToggleButton Classes="subtle" IsChecked="{Binding IsRecording}">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <ui:SymbolIcon Symbol="Record" />
+                    <TextBlock Text="Record" />
+                </StackPanel>
+            </ToggleButton>
+            <Button
+                Classes="subtle"
+                Grid.Column="1"
+                Command="{Binding ClearCommand}">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <ui:SymbolIcon Symbol="Delete" />
+                    <TextBlock Text="Clear" />
+                </StackPanel>
+            </Button>
+            <Button
+                Classes="subtle icon"
+                Grid.Column="3"
+                AutomationProperties.Name="Search events"
+                IsVisible="{Binding !IsSearchOpen}"
+                ToolTip.Tip="Search events (Ctrl+F)"
+                Click="OnSearchButtonClick">
+                <ui:SymbolIcon Symbol="Search" />
+            </Button>
+            <TextBox
+                x:Name="SearchBox"
+                Classes="clearButton"
+                Grid.Column="3"
+                Width="240"
+                AutomationProperties.Name="Search events"
+                PlaceholderText="Search events"
+                Text="{Binding SearchText}"
+                IsVisible="{Binding IsSearchOpen}"
+                LostFocus="OnSearchBoxLostFocus">
+                <TextBox.InnerLeftContent>
+                    <ui:SymbolIcon Margin="8,0,0,0" Symbol="Search" />
+                </TextBox.InnerLeftContent>
+            </TextBox>
+            <Button
+                Classes="subtle"
+                Grid.Column="4"
+                ToolTip.Tip="Select the events to record">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <Panel>
+                        <ui:SymbolIcon IsVisible="{Binding !Filter.IsChanged}" Symbol="Filter" />
+                        <ui:SymbolIcon
+                            Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}"
+                            IsVisible="{Binding Filter.IsChanged}"
+                            Symbol="Filter" />
+                    </Panel>
+                    <TextBlock Text="Filter" />
+                </StackPanel>
+                <Button.Flyout>
+                    <Flyout Placement="TopEdgeAlignedRight">
+                        <filters:EventFilterView DataContext="{Binding Filter}" />
+                    </Flyout>
+                </Button.Flyout>
+            </Button>
+        </Grid>
+
+        <ui:InfoBar
+            Grid.Row="1"
+            Margin="12,0,12,8"
+            IsClosable="False"
+            IsOpen="{Binding ErrorMessage, Mode=OneWay, Converter={x:Static ObjectConverters.IsNotNull}}"
+            IsVisible="{Binding ErrorMessage, Converter={x:Static ObjectConverters.IsNotNull}}"
+            Message="{Binding ErrorMessage}"
+            Severity="Error"
+            Title="Recording the events failed">
+            <ui:InfoBar.ActionButton>
+                <Button Command="{Binding RecordCommand}" Content="Try Again" />
+            </ui:InfoBar.ActionButton>
+        </ui:InfoBar>
+
+        <Grid
+            x:Name="Halves"
+            Grid.Row="2"
+            IsVisible="{Binding Rows.Count}">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="1" />
+                <ColumnDefinition Width="372" MinWidth="170" />
+            </Grid.ColumnDefinitions>
+            <DataGrid
+                x:Name="Table"
+                Classes="subtle"
+                Margin="4,0,0,0"
+                AutoGenerateColumns="False"
+                AutomationProperties.Name="Events"
+                CanUserResizeColumns="True"
+                GridLinesVisibility="None"
+                IsReadOnly="True"
+                ItemsSource="{Binding Rows}"
+                RowHeight="36"
+                SelectedItem="{Binding SelectedRow}"
+                SelectionMode="Single"
+                SortCycleMode="AscendingDescendingNone"
+                DoubleTapped="OnTableDoubleTapped">
+                <DataGrid.ContextMenu>
+                    <ContextMenu>
+                        <MenuItem Command="{Binding OpenArgumentsCommand}" Header="Open Arguments" InputGesture="Enter" />
+                    </ContextMenu>
+                </DataGrid.ContextMenu>
+                <DataGrid.Columns>
+                    <DataGridTextColumn
+                        Width="112"
+                        MinWidth="112"
+                        x:DataType="events:EventRow"
+                        Binding="{Binding Time}"
+                        CustomSortComparer="{x:Static events:EventRow.TimeComparer}"
+                        Header="Time" />
+                    <DataGridTemplateColumn
+                        Width="216"
+                        MinWidth="80"
+                        CanUserSort="True"
+                        CustomSortComparer="{x:Static events:EventRow.NameComparer}"
+                        Header="Event">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate x:DataType="events:EventRow">
+                                <DockPanel
+                                    Margin="12,0"
+                                    HorizontalAlignment="Left"
+                                    VerticalAlignment="Center"
+                                    HorizontalSpacing="8">
+                                    <TextBlock
+                                        DockPanel.Dock="Right"
+                                        VerticalAlignment="Center"
+                                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                        Text="{Binding CountText}"
+                                        IsVisible="{Binding CountText, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                                    <ui:Badge
+                                        Classes.canceled="{Binding IsCanceled}"
+                                        Classes.failed="{Binding HasFailed}"
+                                        Padding="6,2"
+                                        Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                                        ToolTip.Tip="{Binding Description}">
+                                        <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                                    </ui:Badge>
+                                </DockPanel>
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+                    <DataGridTemplateColumn
+                        Width="11*"
+                        MinWidth="116"
+                        CanUserSort="False"
+                        Header="Arguments">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate x:DataType="events:EventRow">
+                                <TextBlock
+                                    Theme="{StaticResource DataGridCellTextBlockTheme}"
+                                    Text="{Binding Text}"
+                                    TextTrimming="CharacterEllipsis"
+                                    ToolTip.Tip="{Binding Text}" />
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+                    <DataGridTemplateColumn
+                        Width="5*"
+                        MinWidth="81"
+                        CanUserSort="True"
+                        CustomSortComparer="{x:Static events:EventRow.CallerComparer}"
+                        Header="Caller">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate x:DataType="events:EventRow">
+                                <TextBlock
+                                    Theme="{StaticResource DataGridCellTextBlockTheme}"
+                                    Text="{Binding Caller}"
+                                    TextTrimming="CharacterEllipsis"
+                                    ToolTip.Tip="{Binding Caller}" />
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+                </DataGrid.Columns>
+            </DataGrid>
+            <GridSplitter
+                Grid.Column="1"
+                MinWidth="1"
+                AutomationProperties.Name="Width of the arguments"
+                Background="{DynamicResource DividerStrokeColorDefaultBrush}"
+                ResizeDirection="Columns" />
+            <arguments:EventArgumentsView Grid.Column="2" DataContext="{Binding Arguments}" />
+        </Grid>
+
+        <ui:EmptyState
+            Grid.Row="2"
+            Header="No events"
+            Description="Select Record to show the events of Revit"
+            IsVisible="{Binding IsEmpty}">
+            <ui:EmptyState.Icon>
+                <ui:SymbolIcon Symbol="Flash" />
+            </ui:EmptyState.Icon>
+        </ui:EmptyState>
+        <ui:EmptyState
+            Grid.Row="2"
+            Header="No events found"
+            IsVisible="{Binding HasNoMatches}">
+            <ui:EmptyState.Icon>
+                <ui:SymbolIcon Symbol="Search" />
+            </ui:EmptyState.Icon>
+            <Button Command="{Binding CloseSearchCommand}" Content="Clear Search" />
+        </ui:EmptyState>
+    </Grid>
+
+</UserControl>

@@ -73,12 +73,12 @@ internal sealed class RevitSessionTests
         // Arrange
         Initialize(FirstDocumentId, SecondDocumentId);
         var changedDocumentIds = new List<string>();
-        _session.SelectionChanged += (_, documentId) => changedDocumentIds.Add(documentId);
+        _session.SelectionChanged += (_, eventArgs) => changedDocumentIds.Add(eventArgs.DocumentId);
 
         // Act
-        _session.Update(new SelectionState { DocumentId = FirstDocumentId, ObjectIds = ["o:1"] });
-        _session.Update(new SelectionState { DocumentId = FirstDocumentId, ObjectIds = ["o:2"] });
-        _session.Update(new SelectionState { DocumentId = SecondDocumentId, ObjectIds = ["o:3"] });
+        _session.UpdateSelection(new SelectionState { DocumentId = FirstDocumentId, ObjectIds = ["o:1"] });
+        _session.UpdateSelection(new SelectionState { DocumentId = FirstDocumentId, ObjectIds = ["o:2"] });
+        _session.UpdateSelection(new SelectionState { DocumentId = SecondDocumentId, ObjectIds = ["o:3"] });
 
         // Assert
         using (Assert.Multiple())
@@ -94,7 +94,7 @@ internal sealed class RevitSessionTests
     {
         // Arrange
         Initialize(FirstDocumentId);
-        _session.Update(new SelectionState { DocumentId = FirstDocumentId, ObjectIds = ["o:1"] });
+        _session.UpdateSelection(new SelectionState { DocumentId = FirstDocumentId, ObjectIds = ["o:1"] });
 
         // Act
         Update();
@@ -105,27 +105,27 @@ internal sealed class RevitSessionTests
 
     [Test]
     [TestExecutor<SeparateThreadTestExecutor>]
-    public async Task Update_NotificationsFromOtherThread_RaisesEachEventInOrderWithItsState()
+    public async Task UpdateState_NotificationsFromOtherThread_RaisesEachEventInOrderWithItsState()
     {
         // Arrange
         var session = new RevitSession(SynchronizationContext.Current!);
         var threadId = Environment.CurrentManagedThreadId;
         var events = new List<string>();
         session.StateChanged += (_, _) => AddEvent($"{session.State.Documents.Count} documents");
-        session.SelectionChanged += (_, documentId) => AddEvent($"selection {session.GetSelection(documentId)[0]}");
+        session.SelectionChanged += (_, eventArgs) => AddEvent($"selection {session.GetSelection(eventArgs.DocumentId)[0]}");
         session.ModelChanged += (_, _) => AddEvent("model");
         session.UnitsChanged += (_, _) => AddEvent("units");
 
         // Act
         await Task.Run(() =>
         {
-            session.Update(CreateState(FirstDocumentId));
-            session.Update(new SelectionState { DocumentId = FirstDocumentId, ObjectIds = ["o:1"] });
-            session.Update(new SelectionState { DocumentId = FirstDocumentId, ObjectIds = ["o:2"] });
-            session.ReportModelChange();
-            session.ReportUnitsChange();
-            session.Update(CreateState(FirstDocumentId, SecondDocumentId));
-            session.Update(CreateState());
+            session.UpdateState(CreateState(FirstDocumentId));
+            session.UpdateSelection(new SelectionState { DocumentId = FirstDocumentId, ObjectIds = ["o:1"] });
+            session.UpdateSelection(new SelectionState { DocumentId = FirstDocumentId, ObjectIds = ["o:2"] });
+            session.NotifyModelChanged();
+            session.NotifyUnitsChanged();
+            session.UpdateState(CreateState(FirstDocumentId, SecondDocumentId));
+            session.UpdateState(CreateState());
         });
 
         // An ended task continues the test before the posted events
@@ -151,7 +151,7 @@ internal sealed class RevitSessionTests
         // Act
         Task.Run(() =>
         {
-            session.Update(CreateState(FirstDocumentId));
+            session.UpdateState(CreateState(FirstDocumentId));
             session.RequestWindow(request);
         }).GetAwaiter().GetResult();
 
@@ -181,7 +181,7 @@ internal sealed class RevitSessionTests
 
     private void Update(params string[] documentIds)
     {
-        _session.Update(CreateState(documentIds));
+        _session.UpdateState(CreateState(documentIds));
     }
 
     private static SessionState CreateState(params string[] documentIds)

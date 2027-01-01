@@ -16,11 +16,12 @@ using LookupFoundation.UI.Avalonia.Controls;
 using Microsoft.Extensions.Time.Testing;
 using RevitLookup.Contracts.Sessions;
 using RevitLookup.Desktop.Inspector;
+using RevitLookup.Desktop.Objects;
 using RevitLookup.Desktop.Sections;
+using RevitLookup.Desktop.Sections.Workspace;
 using RevitLookup.Desktop.Tests.Explorer;
 using RevitLookup.Desktop.Tests.Inspector;
 using RevitLookup.Desktop.Windows;
-using RevitLookup.Desktop.Workspace;
 using TUnit.Core.Executors;
 
 namespace RevitLookup.Desktop.Tests.Windows;
@@ -164,7 +165,7 @@ internal sealed class OpenedSectionTests
         await Assert.That(frames[^1]).IsEqualTo((Section.Application, true));
     }
 
-    private static async Task InspectSampleAsync(ConnectedDesktop desktop, MainWindow window, CancellationToken cancellationToken)
+    private static async Task InspectSampleAsync(ConnectedDesktop desktop, LookupWindow window, CancellationToken cancellationToken)
     {
         await desktop.OpenSampleAsync();
         await window.WaitAsync(() => window.ViewModel.Section is Section.Application, cancellationToken);

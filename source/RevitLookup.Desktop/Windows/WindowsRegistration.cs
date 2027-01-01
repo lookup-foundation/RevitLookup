@@ -15,7 +15,7 @@
 using LookupFoundation.UI.Avalonia.Controls;
 using LookupFoundation.UI.Avalonia.Navigation;
 using Microsoft.Extensions.DependencyInjection;
-using RevitLookup.Desktop.Deletion;
+using RevitLookup.Desktop.Objects;
 using RevitLookup.Desktop.Settings;
 using RevitLookup.Desktop.Windows.Placement;
 
@@ -39,8 +39,8 @@ internal static class WindowsRegistration
         public IServiceCollection AddWindows()
         {
             services.AddSettingsFile("Window.json", SettingsJsonContext.Default.WindowPlacement);
-            services.AddSingleton<WindowPlacer>();
-            services.AddRevitWindow();
+            services.AddSingleton<WindowPlacementService>();
+            services.AddRevitMainWindow();
 
             services.AddSingleton<WindowService>();
             services.AddSingleton<IWindowService>(static provider => provider.GetRequiredService<WindowService>());
@@ -50,21 +50,21 @@ internal static class WindowsRegistration
             services.AddScoped<IContentDialogService, ContentDialogService>();
             services.AddScoped<IDeletionDialog, DeletionDialog>();
             services.AddScoped<WindowDocument>();
-            services.AddScoped<MainViewModel>();
-            services.AddScoped<MainWindow>();
+            services.AddScoped<LookupWindowViewModel>();
+            services.AddScoped<LookupWindow>();
 
             return services;
         }
 
-        private void AddRevitWindow()
+        private void AddRevitMainWindow()
         {
             if (OperatingSystem.IsWindowsVersionAtLeast(major: 6, minor: 0, build: 6000))
             {
-                services.AddSingleton<IRevitWindow, RevitWindow>();
+                services.AddSingleton<IRevitMainWindow, RevitMainWindow>();
             }
             else
             {
-                services.AddSingleton<IRevitWindow, UnknownRevitWindow>();
+                services.AddSingleton<IRevitMainWindow, MissingRevitMainWindow>();
             }
         }
     }

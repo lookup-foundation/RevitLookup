@@ -15,7 +15,7 @@
 using Avalonia.Styling;
 using CommunityToolkit.Mvvm.ComponentModel;
 using LookupFoundation.UI.Avalonia.Playground.Markup;
-using RevitLookup.Desktop.Settings.General;
+using RevitLookup.Desktop.Sections.Settings.General;
 
 namespace RevitLookup.Playground.Gallery.ViewModels.Pages.Controls;
 

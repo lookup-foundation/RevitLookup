@@ -15,7 +15,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using LookupFoundation.UI.Avalonia.Controls;
-using RevitLookup.Desktop.Deletion;
+using RevitLookup.Desktop.Objects;
 using RevitLookup.Playground.Gallery.Emulators;
 using RevitLookup.Playground.Revit.Model.Elements;
 

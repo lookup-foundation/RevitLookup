@@ -5,7 +5,7 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:controls="using:LookupFoundation.UI.Avalonia.Playground.Controls"
-    xmlns:general="using:RevitLookup.Desktop.Settings.General"
+    xmlns:general="using:RevitLookup.Desktop.Sections.Settings.General"
     xmlns:viewModels="using:RevitLookup.Playground.Gallery.ViewModels.Pages.Controls"
     x:DataType="viewModels:ThemePreviewPageViewModel"
     d:DesignHeight="800"

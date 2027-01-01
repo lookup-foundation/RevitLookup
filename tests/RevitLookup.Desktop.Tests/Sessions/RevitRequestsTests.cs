@@ -25,7 +25,7 @@ internal sealed class RevitRequestsTests
     {
         // Arrange
         var session = new RevitSession(new ImmediateSynchronizationContext());
-        session.Update(new SessionState { Documents = [], BackgroundColor = "#FFFFFF" });
+        session.UpdateState(new SessionState { Documents = [], BackgroundColor = "#FFFFFF" });
         using var requests = new RevitRequests(session);
         using var cancellation = new CancellationTokenSource();
         var response = new TaskCompletionSource<bool>();

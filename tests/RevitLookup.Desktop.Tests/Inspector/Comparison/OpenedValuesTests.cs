@@ -49,7 +49,7 @@ internal sealed class OpenedValuesTests
         await OpenAsync(window, member, DoorCount, cancellationToken);
 
         // Assert
-        var parameters = window.Comparison.Rows.OfType<ComparedRow>().ToArray();
+        var parameters = window.Comparison.Rows.OfType<ComparedMemberRow>().ToArray();
         using (Assert.Multiple())
         {
             await Assert.That(window.Inspector.Path.Select(static step => step.Target.Name)).IsEquivalentTo([$"{DoorCount} objects", member], CollectionOrdering.Matching);
@@ -68,7 +68,7 @@ internal sealed class OpenedValuesTests
         var window = await desktop.RequestWindowAsync(cancellationToken, doors);
         await window.WaitForSetAsync(DoorCount, cancellationToken);
         await OpenAsync(window, "Parameters", DoorCount, cancellationToken);
-        var comments = window.GetComparedRow("Comments");
+        var comments = window.GetComparedMemberRow("Comments");
 
         // Act
         await window.Inspector.EditValueCommand.ExecuteAsync(comments);
@@ -97,7 +97,7 @@ internal sealed class OpenedValuesTests
         ConnectedDesktop.Settle();
 
         // Assert
-        var members = layout is ComparisonLayout.Table ? window.Comparison.Table.Columns : [.. window.Comparison.Charts.Cards.Select(static card => card.Member).OfType<ComparedRow>()];
+        var members = layout is ComparisonLayout.Table ? window.Comparison.Table.Columns : [.. window.Comparison.Charts.Cards.Select(static card => card.Member).OfType<ComparedMemberRow>()];
         using (Assert.Multiple())
         {
             await Assert.That(members).IsNotEmpty().And.All(static member => member.IsParameter);
@@ -120,7 +120,7 @@ internal sealed class OpenedValuesTests
         using (Assert.Multiple())
         {
             await Assert.That(Enumerable.Range(0, DoorCount).Select(index => window.Comparison.Comparison.GetObject(index)!.Type).Distinct()).IsEquivalentTo(["Autodesk.Revit.DB.LocationPoint"]);
-            await Assert.That(window.GetComparedRow("Point").Values.IsDifferent).IsTrue();
+            await Assert.That(window.GetComparedMemberRow("Point").Values.IsDifferent).IsTrue();
             await Assert.That(window.Comparison.Target.Name).IsEqualTo($"Location ({DoorCount})");
             await Assert.That(window.Comparison.CountText).IsEmpty().Because("the list of the kinds shows the number of the members");
         }
@@ -135,7 +135,7 @@ internal sealed class OpenedValuesTests
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var window = await desktop.RequestWindowAsync(cancellationToken, GetDoors(desktop));
         await window.WaitForSetAsync(DoorCount, cancellationToken);
-        var row = window.GetComparedRow(member);
+        var row = window.GetComparedMemberRow(member);
 
         // Act
         row.OpenCommand.Execute(null);
@@ -160,7 +160,7 @@ internal sealed class OpenedValuesTests
         var expectedIds = walls.SelectMany(wall => desktop.Addin.Revit.Session.ActiveDocument!.GetOpenings(wall)).Select(static insert => insert.Id).Distinct().ToArray();
 
         // Act
-        window.GetComparedRow("FindInserts()").OpenCommand.Execute(null);
+        window.GetComparedMemberRow("FindInserts()").OpenCommand.Execute(null);
         await window.WaitAsync(() => window is { IsReplacing: false, Inspector.CurrentStep: ItemsStep { HasContent: true, Rows.Count: > 0 } step } && step.Rows.All(static row => row is ItemRow { Item: not null }), cancellationToken);
 
         // Assert
@@ -182,10 +182,10 @@ internal sealed class OpenedValuesTests
         return element.Parameters.Single(static parameter => parameter.Name == "Comments");
     }
 
-    private static async Task OpenAsync(MainWindow window, string member, int objectCount, CancellationToken cancellationToken)
+    private static async Task OpenAsync(LookupWindow window, string member, int objectCount, CancellationToken cancellationToken)
     {
         var previousStep = window.Comparison;
-        window.GetComparedRow(member).OpenCommand.Execute(null);
+        window.GetComparedMemberRow(member).OpenCommand.Execute(null);
         await window.WaitAsync(() => window.Inspector.CurrentStep != previousStep, cancellationToken);
         await window.WaitForSetAsync(objectCount, cancellationToken);
     }

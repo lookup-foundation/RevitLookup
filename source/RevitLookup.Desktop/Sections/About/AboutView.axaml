@@ -1,0 +1,312 @@
+<UserControl
+    x:Class="RevitLookup.Desktop.Sections.About.AboutView"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:about="using:RevitLookup.Desktop.Sections.About"
+    xmlns:markdown="using:LookupFoundation.UI.Avalonia.Markdown"
+    xmlns:sections="using:RevitLookup.Desktop.Sections"
+    xmlns:ui="https://github.com/lookup-foundation"
+    x:DataType="about:AboutViewModel">
+
+    <UserControl.Styles>
+        <Style Selector="TextBlock.secondary">
+            <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.replaced">
+            <Setter Property="Opacity" Value="0" />
+        </Style>
+        <Style Selector="ui|KeyValueItem">
+            <Setter Property="Padding" Value="0,7.5" />
+        </Style>
+        <Style Selector="ui|KeyValueItem /template/ SelectableTextBlock#PART_ValueText[IsEnabled=True]">
+            <Setter Property="ContextFlyout" Value="{x:Null}" />
+        </Style>
+        <Style Selector="Button.link">
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        </Style>
+        <Style Selector="ItemsControl.releases ContentPresenter:nth-child(n+2) > Border">
+            <Setter Property="BorderBrush" Value="{DynamicResource SurfaceStrokeColorDefaultBrush}" />
+            <Setter Property="BorderThickness" Value="0,1,0,0" />
+        </Style>
+        <Style Selector="ui|StickyDecorator">
+            <Setter Property="Padding" Value="0,24,0,16" />
+            <Setter Property="DockPanel.Dock" Value="Top" />
+        </Style>
+        <Style Selector="ui|StickyDecorator > StackPanel">
+            <Setter Property="Orientation" Value="Horizontal" />
+            <Setter Property="Spacing" Value="12" />
+        </Style>
+        <Style Selector=":is(Control).notes">
+            <Setter Property="Margin" Value="0,0,0,24" />
+        </Style>
+        <ContainerQuery Name="Releases" Query="min-width:640">
+            <Style Selector="ui|StickyDecorator">
+                <Setter Property="Width" Value="152" />
+                <Setter Property="Padding" Value="0,24" />
+                <Setter Property="DockPanel.Dock" Value="Left" />
+            </Style>
+            <Style Selector="ui|StickyDecorator > StackPanel">
+                <Setter Property="Orientation" Value="Vertical" />
+                <Setter Property="Spacing" Value="8" />
+            </Style>
+            <Style Selector=":is(Control).notes">
+                <Setter Property="Margin" Value="0,24" />
+            </Style>
+        </ContainerQuery>
+    </UserControl.Styles>
+
+    <sections:SectionLayout Header="{x:Static sections:SectionNames.About}">
+        <sections:SectionLayout.LeftPane>
+            <ScrollViewer>
+                <StackPanel Margin="16,32,16,16" Spacing="24">
+                    <StackPanel Spacing="12">
+                        <!-- The project links the icon from the folder of the brand -->
+                        <!-- ReSharper disable once Xaml.PathError -->
+                        <Image
+                            Width="96"
+                            Height="96"
+                            RenderOptions.BitmapInterpolationMode="HighQuality"
+                            Source="/Assets/ProductIcon.png" />
+                        <StackPanel Spacing="4">
+                            <TextBlock Theme="{StaticResource TitleTextBlockStyle}" HorizontalAlignment="Center" Text="RevitLookup" />
+                            <TextBlock Classes="secondary" HorizontalAlignment="Center" Text="{Binding VersionText}" />
+                        </StackPanel>
+                    </StackPanel>
+
+                    <Border
+                        x:Name="UpdateBox"
+                        Padding="16"
+                        Background="{DynamicResource SettingsGroupFillBrush}"
+                        CornerRadius="{DynamicResource OverlayCornerRadius}">
+                        <StackPanel Spacing="12">
+                            <StackPanel Spacing="4">
+                                <TextBlock
+                                    x:Name="UpdateTitle"
+                                    Theme="{StaticResource BodyStrongTextBlockStyle}"
+                                    AutomationProperties.LiveSetting="Polite"
+                                    Text="{Binding Update.Title}"
+                                    TextWrapping="Wrap" />
+                                <Panel>
+                                    <TextBlock
+                                        x:Name="UpdateDescription"
+                                        Classes="secondary"
+                                        Classes.replaced="{Binding Update.IsChecking}"
+                                        Theme="{StaticResource CaptionTextBlockStyle}"
+                                        Text="{Binding Update.Description}"
+                                        TextWrapping="Wrap" />
+                                    <ProgressBar
+                                        x:Name="CheckProgress"
+                                        VerticalAlignment="Center"
+                                        AutomationProperties.Name="{Binding Update.Title}"
+                                        IsIndeterminate="True"
+                                        IsVisible="{Binding Update.IsChecking}" />
+                                </Panel>
+                            </StackPanel>
+                            <ProgressBar
+                                AutomationProperties.Name="{Binding Update.Title}"
+                                IsIndeterminate="{Binding Update.IsIndeterminate}"
+                                IsVisible="{Binding Update.IsInProgress}"
+                                Maximum="1"
+                                Value="{Binding Update.Progress, Mode=OneWay}" />
+                            <Button
+                                x:Name="UpdateButton"
+                                Classes.accent="{Binding Update.IsOffer}"
+                                HorizontalAlignment="Stretch"
+                                HorizontalContentAlignment="Center"
+                                Command="{Binding Update.RunCommand}"
+                                Content="{Binding Update.ActionText}"
+                                IsVisible="{Binding Update.ActionText, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                            <HyperlinkButton
+                                x:Name="UpdateLink"
+                                HorizontalAlignment="Stretch"
+                                HorizontalContentAlignment="Center"
+                                Content="{Binding Update.LinkText}"
+                                IsVisible="{Binding Update.LinkText, Converter={x:Static ObjectConverters.IsNotNull}}"
+                                NavigateUri="{Binding Update.Link}"
+                                ToolTip.Tip="{Binding Update.Link}" />
+                        </StackPanel>
+                    </Border>
+
+                    <ui:KeyValueList x:Name="EnvironmentList" MinKeyWidth="84" Background="Transparent">
+                        <ui:KeyValueList.ContextMenu>
+                            <ContextMenu>
+                                <MenuItem Header="Copy" Click="OnCopyClick">
+                                    <MenuItem.Icon>
+                                        <ui:SymbolIcon Symbol="Copy" />
+                                    </MenuItem.Icon>
+                                </MenuItem>
+                            </ContextMenu>
+                        </ui:KeyValueList.ContextMenu>
+                        <ui:KeyValueItem Key="Revit" Value="{Binding RevitVersion}" />
+                        <ui:KeyValueItem Key="Runtime" Value="{Binding Runtime}" />
+                    </ui:KeyValueList>
+
+                    <StackPanel x:Name="LinkList" Margin="-12,0">
+                        <ItemsControl ItemsSource="{Binding Links}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="about:AboutLink">
+                                    <Button
+                                        Classes="subtle link"
+                                        AutomationProperties.Name="{Binding Name}"
+                                        ToolTip.Tip="{Binding Address}"
+                                        Click="OnLinkClick">
+                                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                                            <ui:SymbolIcon Symbol="{Binding Icon}" />
+                                            <TextBlock Grid.Column="1" Text="{Binding Name}" />
+                                            <ui:SymbolIcon
+                                                Grid.Column="2"
+                                                FontSize="12"
+                                                Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                                Symbol="Open" />
+                                        </Grid>
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <Button
+                            x:Name="LogButton"
+                            Classes="subtle link"
+                            AutomationProperties.Name="Open Log Folder"
+                            ToolTip.Tip="{Binding LogPath}"
+                            Click="OnLogClick">
+                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                                <ui:SymbolIcon Symbol="FolderOpen" />
+                                <TextBlock Grid.Column="1" Text="Open Log Folder" />
+                                <ui:SymbolIcon
+                                    Grid.Column="2"
+                                    FontSize="12"
+                                    Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                    Symbol="Open" />
+                            </Grid>
+                        </Button>
+                        <Button
+                            x:Name="SoftwareButton"
+                            Classes="subtle link"
+                            AutomationProperties.Name="Third-party software"
+                            Click="OnSoftwareClick">
+                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                                <ui:SymbolIcon Symbol="Library" />
+                                <TextBlock Grid.Column="1" Text="Third-Party Software…" />
+                            </Grid>
+                        </Button>
+                    </StackPanel>
+                </StackPanel>
+            </ScrollViewer>
+        </sections:SectionLayout.LeftPane>
+        <sections:SectionLayout.Tools>
+            <TextBlock
+                Theme="{StaticResource BodyStrongTextBlockStyle}"
+                Margin="4,0,0,0"
+                VerticalAlignment="Center"
+                Text="What's New" />
+        </sections:SectionLayout.Tools>
+        <Panel>
+            <ScrollViewer x:Name="NotesView" ui:IncrementalLoading.Command="{Binding $parent[about:AboutView].ShowNextReleaseCommand}">
+                <Panel
+                    x:Name="ReleaseArea"
+                    Container.Name="Releases"
+                    Container.Sizing="Width"
+                    MaxWidth="864"
+                    Margin="24,0">
+                    <ItemsControl
+                        x:Name="ReleaseList"
+                        Classes="releases"
+                        ContainerClearing="OnReleaseClearing"
+                        ContainerPrepared="OnReleasePrepared"
+                        ItemsSource="{Binding Releases}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="about:Release">
+                                <Border>
+                                    <DockPanel>
+                                        <ui:StickyDecorator>
+                                            <StackPanel VerticalAlignment="Top">
+                                                <SelectableTextBlock
+                                                    FontSize="{StaticResource TitleTextBlockFontSize}"
+                                                    FontWeight="SemiBold"
+                                                    LineHeight="{StaticResource TitleTextBlockLineHeight}"
+                                                    Text="{Binding Name}" />
+                                                <SelectableTextBlock
+                                                    VerticalAlignment="Center"
+                                                    Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                                    Text="{Binding Date}" />
+                                                <ui:Badge
+                                                    HorizontalAlignment="Left"
+                                                    VerticalAlignment="Center"
+                                                    Content="{Binding Status}"
+                                                    IsVisible="{Binding Status, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                                            </StackPanel>
+                                        </ui:StickyDecorator>
+                                        <Panel Classes="notes">
+                                            <markdown:MarkdownView IsVisible="{Binding Notes, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" Markdown="{Binding Notes}" />
+                                            <TextBlock Classes="secondary" IsVisible="{Binding Notes, Converter={x:Static StringConverters.IsNullOrEmpty}}" Text="No release notes" />
+                                        </Panel>
+                                    </DockPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <ItemsControl
+                        x:Name="ReleaseSkeleton"
+                        Height="{Binding #NotesView.Viewport.Height}"
+                        VerticalAlignment="Top"
+                        ClipToBounds="True"
+                        IsHitTestVisible="False"
+                        IsVisible="{Binding IsLoading}"
+                        SizeChanged="OnReleaseSkeletonSizeChanged">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="x:Int32">
+                                <DockPanel>
+                                    <ui:StickyDecorator>
+                                        <StackPanel VerticalAlignment="Top">
+                                            <ui:Skeleton Width="64" Height="{StaticResource TitleTextBlockLineHeight}" HorizontalAlignment="Left" />
+                                            <ui:Skeleton Width="112" HorizontalAlignment="Left" VerticalAlignment="Center" />
+                                        </StackPanel>
+                                    </ui:StickyDecorator>
+                                    <StackPanel Classes="notes" Spacing="8">
+                                        <ui:Skeleton
+                                            Width="240"
+                                            Height="24"
+                                            Margin="0,0,0,8"
+                                            HorizontalAlignment="Left" />
+                                        <ui:Skeleton />
+                                        <ui:Skeleton />
+                                        <ui:Skeleton Width="320" HorizontalAlignment="Left" />
+                                        <ui:Skeleton
+                                            Width="160"
+                                            Height="24"
+                                            Margin="0,16,0,8"
+                                            HorizontalAlignment="Left" />
+                                        <ui:Skeleton Width="400" HorizontalAlignment="Left" />
+                                        <ui:Skeleton Width="288" HorizontalAlignment="Left" />
+                                        <ui:Skeleton Width="352" HorizontalAlignment="Left" />
+                                    </StackPanel>
+                                </DockPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                        <x:Int32>0</x:Int32>
+                    </ItemsControl>
+                </Panel>
+            </ScrollViewer>
+            <ui:EmptyState
+                x:Name="NoReleases"
+                Margin="24"
+                Description="{Binding EmptyText}"
+                Header="Release notes are not available"
+                IsVisible="{Binding HasNoReleases}">
+                <ui:EmptyState.Icon>
+                    <ui:SymbolIcon Symbol="ErrorCircle" />
+                </ui:EmptyState.Icon>
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <Button Command="{Binding Update.RunCommand}" Content="{Binding Update.ActionText}" />
+                    <HyperlinkButton
+                        Content="Open Releases Page"
+                        NavigateUri="{Binding ReleasesPage}"
+                        ToolTip.Tip="{Binding ReleasesPage}" />
+                </StackPanel>
+            </ui:EmptyState>
+        </Panel>
+    </sections:SectionLayout>
+
+</UserControl>

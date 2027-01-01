@@ -14,14 +14,16 @@
 
 using System.Text.Json.Serialization.Metadata;
 using Microsoft.Extensions.DependencyInjection;
+using RevitLookup.Desktop.CommandLine;
 using RevitLookup.Desktop.Sections;
+using RevitLookup.Desktop.Sections.Settings;
+using RevitLookup.Desktop.Sections.Settings.CommandLine;
+using RevitLookup.Desktop.Sections.Settings.General;
+using RevitLookup.Desktop.Sections.Settings.Geometry;
+using RevitLookup.Desktop.Sections.Settings.Mcp;
+using RevitLookup.Desktop.Sections.Settings.Mcp.Clients;
+using RevitLookup.Desktop.Sections.Settings.Shortcuts;
 using RevitLookup.Desktop.Sessions;
-using RevitLookup.Desktop.Settings.CommandLine;
-using RevitLookup.Desktop.Settings.General;
-using RevitLookup.Desktop.Settings.Geometry;
-using RevitLookup.Desktop.Settings.Mcp;
-using RevitLookup.Desktop.Settings.Mcp.Clients;
-using RevitLookup.Desktop.Settings.Shortcuts;
 
 namespace RevitLookup.Desktop.Settings;
 
@@ -42,11 +44,11 @@ internal static class SettingsRegistration
         /// <returns>The <see cref="IServiceCollection" /> for chaining.</returns>
         /// <remarks>
         ///     The section shows the pages in the order of their registration.
-        ///     The host starts the transfer of the settings after the connection of <see cref="SessionsRegistration" />, which reports the version of Revit.
+        ///     The host starts the import of the settings after the connection of <see cref="SessionsRegistration" />, which reports the version of Revit.
         /// </remarks>
         public IServiceCollection AddSettings()
         {
-            services.AddHostedService<SettingsTransfer>();
+            services.AddHostedService<SettingsImporter>();
 
             services.AddSettingsFile(GeneralSettings.FileName, SettingsJsonContext.Default.GeneralSettings);
             services.AddScoped<SettingsPageViewModel, GeneralPageViewModel>();

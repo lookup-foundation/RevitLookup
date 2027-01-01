@@ -13,9 +13,9 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using Microsoft.Extensions.DependencyInjection;
-using RevitLookup.Desktop.Application;
-using RevitLookup.Desktop.Model;
 using RevitLookup.Desktop.Sections;
+using RevitLookup.Desktop.Sections.Application;
+using RevitLookup.Desktop.Sections.Model;
 
 namespace RevitLookup.Desktop.Explorer;
 

@@ -15,10 +15,11 @@
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Input;
-using RevitLookup.Desktop.Inspector;
 using RevitLookup.Desktop.Inspector.Items;
 using RevitLookup.Desktop.Inspector.Members;
-using RevitLookup.Desktop.Sessions;
+using RevitLookup.Desktop.Inspector.Rows;
+using RevitLookup.Desktop.Inspector.Steps;
+using RevitLookup.Desktop.Objects;
 using RevitLookup.Desktop.Tests.Explorer;
 using RevitLookup.Playground.Revit.Model.Editing;
 using RevitLookup.Playground.Revit.Model.Elements;
@@ -183,8 +184,8 @@ internal sealed class OpenedParametersTests
         await window.OpenParametersAsync(cancellationToken);
 
         // Act
-        window.Inspector.Options.IsAlphabetical = true;
-        window.Inspector.Options.IsReversed = isReversed;
+        window.Inspector.MemberList.IsAlphabetical = true;
+        window.Inspector.MemberList.IsReversed = isReversed;
         ConnectedDesktop.Settle();
 
         // Assert
@@ -207,19 +208,19 @@ internal sealed class OpenedParametersTests
         window.GetMember("Mark").TogglePinCommand.Execute(null);
         window.Inspector.GoBackCommand.Execute(null);
         await window.WaitForMembersAsync(cancellationToken);
-        var firstRowsOfWall = GetFirstRows();
+        var wallFirstRows = GetFirstRows();
         await desktop.Addin.OpenWindowAsync(nextElement.Object);
         await window.WaitAsync(() => window.OpenedObject?.Element?.ElementId == nextElement.Id, cancellationToken);
         await window.WaitForMembersAsync(cancellationToken);
-        var firstRowsOfNextElement = GetFirstRows();
+        var nextElementFirstRows = GetFirstRows();
         window.GetMember("Mark").TogglePinCommand.Execute(null);
         ConnectedDesktop.Settle();
 
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(firstRowsOfWall).IsEquivalentTo(["Pinned", "Mark"], CollectionOrdering.Matching);
-            await Assert.That(firstRowsOfNextElement).IsEquivalentTo(["Pinned", "Mark"], CollectionOrdering.Matching);
+            await Assert.That(wallFirstRows).IsEquivalentTo(["Pinned", "Mark"], CollectionOrdering.Matching);
+            await Assert.That(nextElementFirstRows).IsEquivalentTo(["Pinned", "Mark"], CollectionOrdering.Matching);
             await Assert.That(window.Members.Where(static member => member.IsParameter)).IsEmpty();
         }
 
@@ -298,17 +299,17 @@ internal sealed class OpenedParametersTests
         var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0]);
         await window.WaitForMembersAsync(cancellationToken);
         await window.WaitAsync(() => window.Explorer.Tree.SelectedRows.Count > 0, cancellationToken);
-        var countOfWall = openObjects.Count;
+        var wallCount = openObjects.Count;
 
         // Act
         await window.OpenParametersAsync(cancellationToken);
-        var countOfParameters = openObjects.Count;
+        var parameterCount = openObjects.Count;
         window.Inspector.GoBackCommand.Execute(null);
         await window.WaitForMembersAsync(cancellationToken);
 
         // Assert
-        await Assert.That(countOfParameters).IsGreaterThan(countOfWall);
-        await Assert.That(openObjects.Count).IsEqualTo(countOfWall);
+        await Assert.That(parameterCount).IsGreaterThan(wallCount);
+        await Assert.That(openObjects.Count).IsEqualTo(wallCount);
     }
 
     private static SampleParameter GetHeight(SampleElement wall)

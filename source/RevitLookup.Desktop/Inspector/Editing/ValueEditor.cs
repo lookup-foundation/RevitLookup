@@ -36,7 +36,7 @@ internal sealed partial class ValueEditor(Func<string, CancellationToken, Task> 
     /// <summary>
     ///     An event that is raised when the open object disappears during the change.
     /// </summary>
-    public event EventHandler<Exception>? Failed;
+    public event EventHandler<RequestFailedEventArgs>? Failed;
 
     /// <summary>
     ///     Gets the text before the change, or <see langword="null" /> if the objects have different values.
@@ -91,7 +91,7 @@ internal sealed partial class ValueEditor(Func<string, CancellationToken, Task> 
         catch (Exception exception)
         {
             Close();
-            Failed?.Invoke(this, exception);
+            Failed?.Invoke(this, new RequestFailedEventArgs(exception));
         }
 
         IsWriting = false;

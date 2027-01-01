@@ -13,7 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using System.Globalization;
-using RevitLookup.Desktop.Inspector.Comparison.Shares;
+using RevitLookup.Desktop.Inspector.Comparison.Distributions;
 
 namespace RevitLookup.Desktop.Inspector.Comparison.Charts;
 
@@ -49,20 +49,20 @@ internal sealed record ChartMeasure(ComparedMember? Member)
     /// </summary>
     /// <param name="member">The member that divides the objects.</param>
     /// <param name="comparison">The values of the objects.</param>
-    /// <returns>The sums in the order of <see cref="ComparedMember.Shares" />.</returns>
+    /// <returns>The sums in the order of <see cref="ComparedMember.Frequencies" />.</returns>
     public double[] GetSums(ComparedMember member, ObjectComparison comparison)
     {
         if (Member is null)
         {
-            return [..member.Shares.Select(share => (double)share.ObjectCount)];
+            return [..member.Frequencies.Select(frequency => (double)frequency.ObjectCount)];
         }
 
-        var sums = new double[member.Shares.Count];
+        var sums = new double[member.Frequencies.Count];
         for (var index = 0; index < comparison.ObjectCount; index++)
         {
             if (comparison.IsRead(index))
             {
-                sums[member.GetShareIndex(index)] += Member.Shares[Member.GetShareIndex(index)].Number ?? 0;
+                sums[member.GetValueIndex(index)] += Member.Frequencies[Member.GetValueIndex(index)].Number ?? 0;
             }
         }
 

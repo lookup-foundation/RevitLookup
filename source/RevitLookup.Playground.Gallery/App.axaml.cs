@@ -17,7 +17,7 @@ using LookupFoundation.UI.Avalonia.Playground;
 using LookupFoundation.UI.Avalonia.Playground.ViewModels;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
-using RevitLookup.Desktop.About.Software;
+using RevitLookup.Desktop.Sections.About.Software;
 using RevitLookup.Playground.Gallery.Emulators;
 using RevitLookup.Playground.Gallery.ViewModels;
 using RevitLookup.Playground.Gallery.Views;

@@ -1,0 +1,78 @@
+<UserControl
+    x:Class="RevitLookup.Playground.Gallery.Views.Pages.Windows.LookupWindowPage"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:controls="using:LookupFoundation.UI.Avalonia.Playground.Controls"
+    xmlns:viewModels="using:RevitLookup.Playground.Gallery.ViewModels.Pages.Windows"
+    x:DataType="viewModels:LookupWindowPageViewModel"
+    d:DesignHeight="800"
+    d:DesignWidth="800"
+    Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+    mc:Ignorable="d">
+
+    <ScrollViewer Classes="page" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Spacing="16">
+            <controls:ControlExample
+                Header="RevitLookup window"
+                Description="The window reads the data from an emulated Revit in the process of the gallery. Another version or size starts another Revit with a new window.">
+                <Button Command="{Binding ShowSectionCommand}" Content="Show window" />
+                <controls:ControlExample.Options>
+                    <StackPanel Spacing="12">
+                        <StackPanel Spacing="4">
+                            <Label Content="Revit version" Target="RevitVersionBox" />
+                            <ComboBox
+                                x:Name="RevitVersionBox"
+                                HorizontalAlignment="Stretch"
+                                ItemsSource="{Binding RevitVersions}"
+                                SelectedItem="{Binding RevitVersion}" />
+                        </StackPanel>
+                        <StackPanel Spacing="4">
+                            <Label Content="Model size" Target="ModelSizeBox" />
+                            <ComboBox
+                                x:Name="ModelSizeBox"
+                                HorizontalAlignment="Stretch"
+                                ItemsSource="{Binding ModelSizes}"
+                                SelectedItem="{Binding ModelSize}" />
+                        </StackPanel>
+                        <StackPanel Spacing="4">
+                            <Label Content="Section" Target="SectionBox" />
+                            <ComboBox
+                                x:Name="SectionBox"
+                                HorizontalAlignment="Stretch"
+                                ItemsSource="{Binding Sections}"
+                                SelectedItem="{Binding Section}" />
+                        </StackPanel>
+                        <controls:OptionSlider
+                            Header="Member delay (ms)"
+                            Minimum="0"
+                            Maximum="1000"
+                            SmallChange="10"
+                            TickFrequency="100"
+                            Value="{Binding MemberDelay}" />
+                    </StackPanel>
+                </controls:ControlExample.Options>
+            </controls:ControlExample>
+            <controls:ControlExample
+                Header="Window with elements"
+                Description="The window opens the first element of a category with its members, or all elements with their comparison. The version, the size, and the member delay are the options of the previous example.">
+                <Button Command="{Binding ShowElementsCommand}" Content="Show window" />
+                <controls:ControlExample.Options>
+                    <StackPanel Spacing="12">
+                        <StackPanel Spacing="4">
+                            <Label Content="Category" Target="CategoryBox" />
+                            <ComboBox
+                                x:Name="CategoryBox"
+                                HorizontalAlignment="Stretch"
+                                ItemsSource="{Binding Categories}"
+                                SelectedItem="{Binding Category}" />
+                        </StackPanel>
+                        <CheckBox Content="Select all elements" IsChecked="{Binding HasAllElements}" />
+                    </StackPanel>
+                </controls:ControlExample.Options>
+            </controls:ControlExample>
+        </StackPanel>
+    </ScrollViewer>
+
+</UserControl>

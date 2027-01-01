@@ -31,6 +31,6 @@ internal sealed partial class GeometryPreview : UserControl
 
     private void OnOptionsOpening(object? sender, EventArgs eventArgs)
     {
-        ((GeometryPreviewViewModel)DataContext!).Options.Choice.Reset();
+        ((GeometryPreviewViewModel)DataContext!).Style.Choice.Reset();
     }
 }

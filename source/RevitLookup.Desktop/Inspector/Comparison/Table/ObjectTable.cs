@@ -21,8 +21,8 @@ namespace RevitLookup.Desktop.Inspector.Comparison.Table;
 ///     Arranges the objects and the members of a set in a table.
 /// </summary>
 /// <param name="step">The step with the set.</param>
-/// <param name="options">The choices of a person for the columns.</param>
-internal sealed partial class ObjectTable(ComparisonStep step, ComparisonOptions options) : ObservableObject
+/// <param name="comparisonState">The choices of a person for the columns.</param>
+internal sealed partial class ObjectTable(ComparisonStep step, ComparisonState comparisonState) : ObservableObject
 {
     private ItemRow[] _rows = [];
 
@@ -35,13 +35,13 @@ internal sealed partial class ObjectTable(ComparisonStep step, ComparisonOptions
     ///     Gets the members that the table shows as columns.
     /// </summary>
     [ObservableProperty]
-    public partial IReadOnlyList<ComparedRow> Columns { get; private set; } = [];
+    public partial IReadOnlyList<ComparedMemberRow> Columns { get; private set; } = [];
 
     /// <summary>
     ///     Gets the members that a person can select as columns.
     /// </summary>
     [ObservableProperty]
-    public partial IReadOnlyList<ComparedRow> AvailableColumns { get; private set; } = [];
+    public partial IReadOnlyList<ComparedMemberRow> AvailableColumns { get; private set; } = [];
 
     /// <summary>
     ///     Gets or sets the object whose cell shows the field that changes the values of the selected objects, or <see langword="null" />.
@@ -58,7 +58,7 @@ internal sealed partial class ObjectTable(ComparisonStep step, ComparisonOptions
     ///     Gets or sets the member in the current cell, or <see langword="null" /> for the name of the object.
     /// </summary>
     /// <remarks>If one object is selected, the command Copy Value copies only this value.</remarks>
-    public ComparedRow? CurrentMember { get; set; }
+    public ComparedMemberRow? CurrentMember { get; set; }
 
     /// <summary>
     ///     Gets or sets the scroll position for the return to the step.
@@ -115,9 +115,9 @@ internal sealed partial class ObjectTable(ComparisonStep step, ComparisonOptions
     ///     Selects the columns.
     /// </summary>
     /// <param name="members">The members in the order of the list.</param>
-    public void ShowColumns(IReadOnlyList<ComparedRow> members)
+    public void ShowColumns(IReadOnlyList<ComparedMemberRow> members)
     {
-        var columns = options.Columns.Arrange(members.Where(IsColumn));
+        var columns = comparisonState.Columns.Arrange(members.Where(IsColumn));
 
         if (!members.SequenceEqual(AvailableColumns))
         {
@@ -142,9 +142,9 @@ internal sealed partial class ObjectTable(ComparisonStep step, ComparisonOptions
     /// </summary>
     /// <param name="member">The member.</param>
     /// <returns><see langword="true" /> if the table shows the member; otherwise, <see langword="false" />.</returns>
-    public bool IsColumn(ComparedRow member)
+    public bool IsColumn(ComparedMemberRow member)
     {
-        return options.Columns.FindChoice(member.Values.Key) ?? (member.IsPinned || (options.HasCommonValues || member.Values.IsDifferent) && !HasObjectNames(member));
+        return comparisonState.Columns.FindChoice(member.Values.Key) ?? (member.IsPinned || (comparisonState.HasCommonValues || member.Values.IsDifferent) && !HasObjectNames(member));
     }
 
     /// <summary>
@@ -152,15 +152,15 @@ internal sealed partial class ObjectTable(ComparisonStep step, ComparisonOptions
     /// </summary>
     /// <param name="member">The member.</param>
     /// <param name="isVisible"><see langword="true" /> to show the member; <see langword="false" /> to hide it.</param>
-    public void ChooseColumn(ComparedRow member, bool isVisible)
+    public void ChooseColumn(ComparedMemberRow member, bool isVisible)
     {
-        options.ChooseColumn(member.Values.Key, isVisible);
+        comparisonState.ChooseColumn(member.Values.Key, isVisible);
     }
 
     /// <summary>
     ///     Determines whether the column of a member repeats the names in the first column.
     /// </summary>
-    private bool HasObjectNames(ComparedRow member)
+    private bool HasObjectNames(ComparedMemberRow member)
     {
         var comparison = step.Comparison;
 

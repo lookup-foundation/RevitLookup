@@ -17,6 +17,7 @@ using LookupFoundation.UI.Avalonia.Controls;
 using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Desktop.Inspector.Comparison;
 using RevitLookup.Desktop.Inspector.Details;
+using RevitLookup.Desktop.Inspector.Details.NamedValues;
 using RevitLookup.Desktop.Inspector.Details.Pictures;
 using RevitLookup.Desktop.Inspector.Items;
 using RevitLookup.Desktop.Inspector.Members;
@@ -25,15 +26,15 @@ using RevitLookup.Desktop.Windows;
 namespace RevitLookup.Desktop.Tests.Inspector.Details;
 
 /// <summary>
-///     Contains extension members for <see cref="MainWindow" /> to read the pane at the right of the members.
+///     Contains extension members for <see cref="LookupWindow" /> to read the pane at the right of the members.
 /// </summary>
 internal static class DetailsExtensions
 {
     /// <summary>
-    ///     Defines extensions for <see cref="MainWindow" />.
+    ///     Defines extensions for <see cref="LookupWindow" />.
     /// </summary>
     /// <param name="window">The visible window.</param>
-    extension(MainWindow window)
+    extension(LookupWindow window)
     {
         /// <summary>
         ///     Gets the pane.
@@ -75,7 +76,7 @@ internal static class DetailsExtensions
             var inspector = window.Inspector;
 
             return window.WaitAsync(() => inspector.Details is { Content: { } content, ReadCommand.IsRunning: false } details
-                && details.Source == (inspector.CurrentStep!.SelectedRow is MemberRow or ItemRow or ComparedRow ? inspector.CurrentStep.SelectedRow : (object)inspector.CurrentStep)
+                && details.Source == (inspector.CurrentStep!.SelectedRow is MemberRow or ItemRow or ComparedMemberRow ? inspector.CurrentStep.SelectedRow : (object)inspector.CurrentStep)
                 && content.Picture is not PendingPicture
                 && content.Values.Concat(content.Conversions).All(namedValue => namedValue.Text is not null)
                 && (details.Source is not MemberRow { HasCutText: true, Member.Value: TextValue value } || content.Picture is TextPicture picture && picture.Text.Length == value.FullLength), cancellationToken);

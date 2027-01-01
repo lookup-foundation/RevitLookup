@@ -13,6 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using RevitLookup.Contracts.Inspection.Values;
+using RevitLookup.Desktop.Inspector.Steps;
 
 namespace RevitLookup.Desktop.Inspector.Items;
 

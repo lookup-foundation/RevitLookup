@@ -1,0 +1,111 @@
+<UserControl
+    x:Class="RevitLookup.Desktop.Sections.Settings.Geometry.ShapePage"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:geometry="using:RevitLookup.Desktop.Sections.Settings.Geometry"
+    xmlns:inspection="using:LookupFoundation.UI.Avalonia.Inspection"
+    xmlns:styles="using:RevitLookup.Desktop.Geometry.Styles"
+    xmlns:shapes="using:RevitLookup.Desktop.Geometry"
+    xmlns:ui="https://github.com/lookup-foundation"
+    x:DataType="geometry:ShapePageViewModel">
+
+    <StackPanel Spacing="24">
+        <ui:SettingsGroup AutomationProperties.Name="Preview">
+            <ui:SettingsGroup.Header>
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                    <TextBlock VerticalAlignment="Center" Text="Preview" />
+                    <ui:Segmented
+                        Grid.Column="1"
+                        AutomationProperties.Name="Background"
+                        FontWeight="Normal"
+                        SelectedIndex="{Binding Shape.Choice.Index}">
+                        <ui:SegmentedItem Content="Light" />
+                        <ui:SegmentedItem Content="Dark" />
+                    </ui:Segmented>
+                </Grid>
+            </ui:SettingsGroup.Header>
+            <ThemeVariantScope RequestedThemeVariant="{Binding Shape.Choice.Set.Theme}">
+                <ThemeVariantScope.Styles>
+                    <!-- Avalonia 12.2.2: a DynamicResource of an attribute can return the brush of the light theme if the theme of the scope has a binding -->
+                    <Style Selector="Border.island">
+                        <Setter Property="Background" Value="{DynamicResource IslandFillBrush}" />
+                    </Style>
+                    <Style Selector="Border.group">
+                        <Setter Property="Background" Value="{DynamicResource SettingsGroupFillBrush}" />
+                    </Style>
+                </ThemeVariantScope.Styles>
+
+                <Border Classes="island" CornerRadius="{DynamicResource OverlayCornerRadius}">
+                    <Border Classes="group" CornerRadius="{DynamicResource OverlayCornerRadius}">
+                        <inspection:GeometryView
+                            Height="200"
+                            AutomationProperties.Name="Preview"
+                            shapes:ShapeAppearance.Style="{Binding Shape.Colors.Style}"
+                            Frame="{Binding Shape.KindStyle.PreviewFrame}"
+                            Geometry="{Binding Shape.KindStyle.Preview}" />
+                    </Border>
+                </Border>
+            </ThemeVariantScope>
+        </ui:SettingsGroup>
+
+        <ui:SettingsGroup Header="Colors" ItemsSource="{Binding Shape.Colors.Parts}">
+            <ui:SettingsGroup.ItemTemplate>
+                <DataTemplate x:DataType="styles:PartStyle">
+                    <ui:SettingsCard Header="{Binding Name}" Description="{Binding Description}">
+                        <ui:SettingsCard.HeaderIcon>
+                            <ui:SymbolIcon Symbol="{Binding Icon}" />
+                        </ui:SettingsCard.HeaderIcon>
+                        <StackPanel Orientation="Horizontal" Spacing="16">
+                            <Panel Width="168">
+                                <ColorPicker
+                                    Classes="shades"
+                                    HorizontalAlignment="Stretch"
+                                    AutomationProperties.Name="{Binding Name}"
+                                    Color="{Binding Color}"
+                                    IsAlphaEnabled="False"
+                                    IsAlphaVisible="False"
+                                    IsEnabled="{Binding IsVisible}"
+                                    IsVisible="{Binding HasColor}" />
+                                <TextBlock
+                                    Theme="{StaticResource CaptionTextBlockStyle}"
+                                    HorizontalAlignment="Center"
+                                    VerticalAlignment="Center"
+                                    Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                    IsVisible="{Binding !HasColor}"
+                                    Text="Colors of the axes" />
+                            </Panel>
+                            <ToggleSwitch AutomationProperties.Name="{Binding Name}" IsChecked="{Binding IsVisible}" />
+                        </StackPanel>
+                    </ui:SettingsCard>
+                </DataTemplate>
+            </ui:SettingsGroup.ItemTemplate>
+        </ui:SettingsGroup>
+
+        <ui:SettingsGroup Header="Appearance" ItemsSource="{Binding Shape.KindStyle.Sizes}">
+            <ui:SettingsGroup.ItemTemplate>
+                <DataTemplate x:DataType="styles:SizeStyle">
+                    <ui:SettingsCard Header="{Binding Definition.Name}" Description="{Binding Definition.Description}">
+                        <ui:SettingsCard.HeaderIcon>
+                            <ui:SymbolIcon Symbol="{Binding Definition.Icon}" />
+                        </ui:SettingsCard.HeaderIcon>
+                        <StackPanel Orientation="Horizontal" Spacing="12">
+                            <TextBlock VerticalAlignment="Center" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Text="{Binding Text}" />
+                            <Slider
+                                Width="224"
+                                VerticalAlignment="Center"
+                                AutomationProperties.Name="{Binding Definition.Name}"
+                                IsSnapToTickEnabled="True"
+                                LargeChange="{Binding Definition.Step}"
+                                SmallChange="{Binding Definition.Step}"
+                                TickFrequency="{Binding Definition.Step}"
+                                Minimum="{Binding Definition.Minimum}"
+                                Maximum="{Binding Definition.Maximum}"
+                                Value="{Binding Value}" />
+                        </StackPanel>
+                    </ui:SettingsCard>
+                </DataTemplate>
+            </ui:SettingsGroup.ItemTemplate>
+        </ui:SettingsGroup>
+    </StackPanel>
+
+</UserControl>

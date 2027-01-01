@@ -40,17 +40,17 @@ internal sealed class AdditionalMembers
     ///     Initializes a new instance of the <see cref="AdditionalMembers" /> class.
     /// </summary>
     /// <param name="filter">The members that a person selected.</param>
-    /// <param name="declarations">The members of one object without values, first of the base classes and then of the class of the object. The list can be empty if <see cref="RequiresDeclarations" /> returns <see langword="false" />.</param>
+    /// <param name="declarations">The members of one object without values, first of the base classes and then of the class of the object. The list can be empty if <see cref="ShouldReadDeclarations" /> returns <see langword="false" />.</param>
     public AdditionalMembers(MemberFilter filter, IReadOnlyList<InspectedMember> declarations)
     {
         var rootPaths = filter.IncludeRootMembers ? RootPaths : [];
         var paths = declarations
-            .Where(static member => member.DeclaringType is not TypeName.Root && member.State is not (MemberState.ArgumentsRequired or MemberState.Disabled))
+            .Where(static member => member.DeclaringType is not CSharpTypeName.Root && member.State is not (MemberState.ArgumentsRequired or MemberState.Disabled))
             .Where(member => member.Kind is MemberKind.Field ? filter.IncludeFields : member.Has(MemberAttribute.Private) ? filter.IncludePrivateMembers : member.Has(MemberAttribute.Static))
             .ToLookup(static member => member.Has(MemberAttribute.Static), static member => member.Path);
 
         _rootPathCount = rootPaths.Length;
-        _classPositions = declarations.Where(static member => member.Kind is not MemberKind.Parameter).Select(static member => member.DeclaringType).Prepend(TypeName.Root).Distinct().Select(static (name, position) => (name, position)).ToDictionary();
+        _classPositions = declarations.Where(static member => member.Kind is not MemberKind.Parameter).Select(static member => member.DeclaringType).Prepend(CSharpTypeName.Root).Distinct().Select(static (name, position) => (name, position)).ToDictionary();
         InstancePaths = [..rootPaths, ..paths[false].Distinct()];
         StaticPaths = filter.IncludeStaticMembers ? [..paths[true].Distinct()] : [];
     }
@@ -75,7 +75,7 @@ internal sealed class AdditionalMembers
     /// </summary>
     /// <param name="filter">The members that a person selected.</param>
     /// <returns><see langword="true" /> if the window requests the members of one object; <see langword="false" /> if the names are the same for each object.</returns>
-    public static bool RequiresDeclarations(MemberFilter filter)
+    public static bool ShouldReadDeclarations(MemberFilter filter)
     {
         return filter.IncludeFields || filter.IncludePrivateMembers || filter.IncludeStaticMembers;
     }
@@ -95,7 +95,7 @@ internal sealed class AdditionalMembers
     public IReadOnlyList<InspectedMember> Combine(IReadOnlyList<InspectedMember> publicMembers, IReadOnlyList<InspectedMember> instanceMembers, IReadOnlyList<InspectedMember> staticMembers)
     {
         var publicStaticKeys = publicMembers.Where(static member => member.Has(MemberAttribute.Static)).Select(static member => member.Key).ToHashSet();
-        var members = instanceMembers.Take(_rootPathCount).Select(static member => member with { DeclaringType = TypeName.Root })
+        var members = instanceMembers.Take(_rootPathCount).Select(static member => member with { DeclaringType = CSharpTypeName.Root })
             .Concat(instanceMembers.Skip(_rootPathCount).Where(static member => member.Kind is MemberKind.Field || member.Has(MemberAttribute.Private)))
             .Concat(staticMembers.Where(member => !publicStaticKeys.Contains(member.Key)))
             .Where(static member => member.Exception?.Type != MissingMemberType)

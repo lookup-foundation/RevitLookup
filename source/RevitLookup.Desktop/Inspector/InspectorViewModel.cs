@@ -19,20 +19,19 @@ using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Tree;
-using RevitLookup.Desktop.Copying;
-using RevitLookup.Desktop.Deletion;
-using RevitLookup.Desktop.Documentation;
-using RevitLookup.Desktop.Explorer;
+using RevitLookup.Desktop.CommandLine;
 using RevitLookup.Desktop.Geometry;
 using RevitLookup.Desktop.Inspector.Comparison;
 using RevitLookup.Desktop.Inspector.Details;
 using RevitLookup.Desktop.Inspector.Items;
 using RevitLookup.Desktop.Inspector.Members;
+using RevitLookup.Desktop.Inspector.Members.Filters;
 using RevitLookup.Desktop.Inspector.Paths;
+using RevitLookup.Desktop.Inspector.Steps;
+using RevitLookup.Desktop.Objects;
+using RevitLookup.Desktop.Objects.Copying;
 using RevitLookup.Desktop.Sessions;
 using RevitLookup.Desktop.Settings;
-using RevitLookup.Desktop.Settings.CommandLine;
-using RevitLookup.Desktop.Settings.General;
 using StreamJsonRpc;
 
 namespace RevitLookup.Desktop.Inspector;
@@ -122,8 +121,8 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
         _timeProvider = timeProvider;
         _logger = logger;
         Details = details;
-        Options = new MemberListOptions(memberListSettings);
-        Comparison = new ComparisonOptions(comparisonSettings);
+        MemberList = new MemberListState(memberListSettings);
+        Comparison = new ComparisonState(comparisonSettings);
         _unitSystem = generalSettings.Current.UnitSystem;
 
         session.ModelChanged += OnSessionModelChanged;
@@ -131,7 +130,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
         session.StateChanged += OnSessionStateChanged;
         objectReader.IsWaitingChanged += OnObjectReaderIsWaitingChanged;
         details.Shapes.PropertyChanged += OnShapesPropertyChanged;
-        Options.PropertyChanged += OnOptionsPropertyChanged;
+        MemberList.PropertyChanged += OnOptionsPropertyChanged;
         pinnedMembers.Changed += OnPinnedMembersChanged;
         generalSettings.Changed += OnGeneralSettingsChanged;
         Comparison.PropertyChanged += OnComparisonPropertyChanged;
@@ -140,23 +139,23 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     /// <summary>
     ///     An event that is raised when a person opens a value in a new window.
     /// </summary>
-    public event EventHandler<IReadOnlyList<InspectorTarget>>? NewWindowRequested;
+    public event EventHandler<InspectorTargetsEventArgs>? NewWindowRequested;
 
     /// <summary>
     ///     An event that is raised when a person selects a branch of the tree in a chart.
     /// </summary>
-    public event EventHandler<ObjectGroup>? BranchOpened;
+    public event EventHandler<BranchOpenedEventArgs>? BranchOpened;
 
     /// <summary>
     ///     An event that is raised when a person confirmed the deletion of elements.
     /// </summary>
-    /// <remarks>The argument is the running deletion. The task fails if Revit rejects it, and the view model shows the reason.</remarks>
-    public event EventHandler<Task>? DeletionStarted;
+    /// <remarks>The view model shows the reason if Revit rejects the deletion.</remarks>
+    public event EventHandler<DeletionStartedEventArgs>? DeletionStarted;
 
     /// <summary>
     ///     An event that is raised before the window sends the objects of the selected rows to Revit.
     /// </summary>
-    public event EventHandler<IReadOnlyList<InspectedObject>>? SelectionSending;
+    public event EventHandler<SelectionSendingEventArgs>? SelectionSending;
 
     /// <summary>
     ///     An event that is raised when a person opens a value or returns to a step of the path.
@@ -171,12 +170,12 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     /// <summary>
     ///     Gets the filter and the order of the members.
     /// </summary>
-    public MemberListOptions Options { get; }
+    public MemberListState MemberList { get; }
 
     /// <summary>
     ///     Gets the layout and the filter of the sets of objects.
     /// </summary>
-    public ComparisonOptions Comparison { get; }
+    public ComparisonState Comparison { get; }
 
     /// <summary>
     ///     Gets the description of the selected member or the open object.
@@ -243,7 +242,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
 
             foreach (var step in Path.Concat(RequestedPath).OfType<MembersStep>())
             {
-                step.IsYielding = false;
+                step.IsLowPriority = false;
             }
 
             rowSearch?.SetResult();
@@ -299,8 +298,8 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     /// <summary>
     ///     Gets a value indicating whether a visible option of the filter differs from its default.
     /// </summary>
-    public bool IsFilterChanged => Options.IsOrderChanged
-                                   || HasKinds && (Options.HasChangedMembers || !HasLayouts && Options.HasMethodsWithParameters)
+    public bool IsFilterChanged => MemberList.IsOrderChanged
+                                   || HasKinds && (MemberList.HasChangedMembers || !HasLayouts && MemberList.HasMethodsWithParameters)
                                    || CurrentStep is ComparisonStep && Comparison.IsChanged;
 
     /// <summary>
@@ -429,7 +428,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
 
         if (CurrentStep is { State: not StepState.Replaced } step)
         {
-            await RunAsync(async () => text = await _copying.RunAsync(token => step.CreateCopyTextAsync(format ?? step.GetCopyOptions([]).MainFormat, token)));
+            await RunAsync(async () => text = await _copying.RunAsync(token => step.CreateCopyTextAsync(format ?? step.GetCopyChoices([]).MainFormat, token)));
         }
 
         return format is CopyFormat.Command && text is { Length: > 0 } ? _terminalProgram.CompleteCommand(text) : text;
@@ -464,7 +463,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     {
         return RequestedPath.LastOrDefault() switch
         {
-            { SelectedRow: DeclaredRow row } => DocumentationPage.Find(row.Declaration, _session.RevitVersion),
+            { SelectedRow: MemberRowBase row } => DocumentationPage.Find(row.Declaration, _session.RevitVersion),
             { SelectedRow: ItemRow row } => row.Item is { } item ? DocumentationPage.Find(item.Type, _session.RevitVersion) : null,
             MembersStep { InspectedObject: { } inspectedObject } => DocumentationPage.Find(inspectedObject.Type, _session.RevitVersion),
             ComparisonStep { Overview.Type: { } type } => DocumentationPage.Find(type, _session.RevitVersion),
@@ -570,7 +569,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     /// <param name="path">The path from the first object to the open one.</param>
     public void CopyFrom(InspectorViewModel source, IReadOnlyList<InspectorTarget> path)
     {
-        Options.CopyFrom(source.Options);
+        MemberList.CopyFrom(source.MemberList);
         Comparison.CopyFrom(source.Comparison);
         Show(path.Select(CreateStep).ToArray());
     }
@@ -583,7 +582,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
         _session.StateChanged -= OnSessionStateChanged;
         _objectReader.IsWaitingChanged -= OnObjectReaderIsWaitingChanged;
         Details.Shapes.PropertyChanged -= OnShapesPropertyChanged;
-        Options.PropertyChanged -= OnOptionsPropertyChanged;
+        MemberList.PropertyChanged -= OnOptionsPropertyChanged;
         _pinnedMembers.Changed -= OnPinnedMembersChanged;
         _copying.TryCancel();
         _generalSettings.Changed -= OnGeneralSettingsChanged;
@@ -616,7 +615,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     [RelayCommand]
     private void ResetFilter()
     {
-        Options.ResetCommand.Execute(null);
+        MemberList.ResetCommand.Execute(null);
         Comparison.Reset();
     }
 
@@ -636,22 +635,22 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     ///     Runs a command of an object in the selected rows and opens the objects that it returned.
     /// </summary>
     [RelayCommand]
-    private Task RunActionAsync(ObjectCommand command)
+    private Task RunActionAsync(TargetedAction targetedAction)
     {
         return RunAsync(async () =>
         {
             var step = CurrentStep;
-            var objectIds = await _objectReader.RunActionAsync(command.ObjectId, command.Action.Id, CancellationToken.None);
+            var objectIds = await _objectReader.RunActionAsync(targetedAction.ObjectId, targetedAction.Action.Id, CancellationToken.None);
 
-            step?.OpenResult(command.Action, objectIds);
-        }, exception => exception.GetPartMessage(command.Action.Name));
+            step?.OpenResult(targetedAction.Action, objectIds);
+        }, exception => exception.GetPartMessage(targetedAction.Action.Name));
     }
 
     /// <summary>
     ///     Shows the field that changes a value.
     /// </summary>
     [RelayCommand]
-    private Task EditValueAsync(DeclaredRow member)
+    private Task EditValueAsync(MemberRowBase member)
     {
         return RunAsync(member.EditAsync);
     }
@@ -660,7 +659,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     ///     Writes the value that a member had before the first change in the window.
     /// </summary>
     [RelayCommand]
-    private Task RestoreValueAsync(DeclaredRow member)
+    private Task RestoreValueAsync(MemberRowBase member)
     {
         return RunAsync(member.RestoreAsync, exception => exception.GetPartMessage(member.Name));
     }
@@ -687,7 +686,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
         {
             if (await _deletion.StartAsync(await DescribeRowsAsync(), CancellationToken.None) is { } deletion)
             {
-                DeletionStarted?.Invoke(this, deletion);
+                DeletionStarted?.Invoke(this, new DeletionStartedEventArgs(deletion));
                 await deletion;
             }
         });
@@ -704,7 +703,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
 
             if (objects.Length > 0)
             {
-                SelectionSending?.Invoke(this, objects);
+                SelectionSending?.Invoke(this, new SelectionSendingEventArgs(objects));
                 await send(Array.ConvertAll(objects, static inspectedObject => inspectedObject.ObjectId), CancellationToken.None);
             }
         }, static exception => exception.SelectionMessage);
@@ -774,7 +773,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     {
         InspectorStep step = target switch
         {
-            MembersTarget item => new MembersStep(item, _objectReader, _openObjects, Options, _pinnedMembers, _generalSettings, _memberTimes, _session, _timeProvider, _logger),
+            MembersTarget item => new MembersStep(item, _objectReader, _openObjects, MemberList, _pinnedMembers, _generalSettings, _memberTimes, _session, _timeProvider, _logger),
             ItemsTarget { HasObjectList: true } objects when Comparison.Layout is ComparisonLayout.List => CreateItemsStep(objects),
             ItemsTarget set => CreateComparisonStep(set)
         };
@@ -794,7 +793,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
 
     private ComparisonStep CreateComparisonStep(ItemsTarget target)
     {
-        var step = new ComparisonStep(target, _objectReader, _openObjects, Comparison, Options, _pinnedMembers, _generalSettings, _session, _timeProvider);
+        var step = new ComparisonStep(target, _objectReader, _openObjects, Comparison, MemberList, _pinnedMembers, _generalSettings, _session, _timeProvider);
         step.ParametersFound += OnItemsStepParametersFound;
         step.BranchOpened += OnComparisonStepBranchOpened;
 
@@ -856,7 +855,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
 
     private async Task ReplaceAsync(InspectorStep previousStep, InspectorStep nextStep, Task pause, ReplacementStart start)
     {
-        (nextStep as MembersStep)?.IsYielding = IsFindingRows;
+        (nextStep as MembersStep)?.IsLowPriority = IsFindingRows;
 
         using var replacement = new CancellationTokenSource();
         var remainingDelay = ReplacementDelay - _timeProvider.GetElapsedTime(start.Timestamp);
@@ -928,7 +927,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
         if (CurrentStep is { } step)
         {
             step.TargetOpened += OnCurrentStepTargetOpened;
-            (step as MembersStep)?.IsYielding = IsFindingRows;
+            (step as MembersStep)?.IsLowPriority = IsFindingRows;
             step.Start();
         }
 
@@ -944,7 +943,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     {
         if (eventArgs.IsNewWindow)
         {
-            NewWindowRequested?.Invoke(this, [.. Path.Select(step => step.Target), .. eventArgs.Targets]);
+            NewWindowRequested?.Invoke(this, new InspectorTargetsEventArgs([.. Path.Select(step => step.Target), .. eventArgs.Targets]));
         }
         else
         {
@@ -952,22 +951,22 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
         }
     }
 
-    private void OnStepChangeRejected(object? sender, string? reason)
+    private void OnStepChangeRejected(object? sender, ChangeRejectedEventArgs eventArgs)
     {
-        ErrorMessage = reason;
+        ErrorMessage = eventArgs.Reason;
     }
 
-    private void OnItemsStepParametersFound(object? sender, ParametersTarget target)
+    private void OnItemsStepParametersFound(object? sender, ParametersFoundEventArgs eventArgs)
     {
-        var parameters = CreateStep(target);
+        var parameters = CreateStep(eventArgs.Target);
         parameters.SearchText = ((InspectorStep)sender!).SearchText;
 
         Show(RequestedPath.Select(step => step == sender ? parameters : step).ToArray(), Task.CompletedTask, start: _replacementStart);
     }
 
-    private void OnComparisonStepBranchOpened(object? sender, ObjectGroup group)
+    private void OnComparisonStepBranchOpened(object? sender, BranchOpenedEventArgs eventArgs)
     {
-        BranchOpened?.Invoke(this, group);
+        BranchOpened?.Invoke(this, eventArgs);
     }
 
     partial void OnPathChanged(IReadOnlyList<InspectorStep> value)
@@ -1026,7 +1025,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
 
     private void OnOptionsPropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)
     {
-        if (eventArgs.PropertyName is nameof(MemberListOptions.IsChanged))
+        if (eventArgs.PropertyName is nameof(MemberListState.IsChanged))
         {
             OnPropertyChanged(nameof(IsFilterChanged));
         }
@@ -1059,20 +1058,20 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     {
         switch (eventArgs.PropertyName)
         {
-            case nameof(ComparisonOptions.Layout):
+            case nameof(ComparisonState.Layout):
                 OnPropertyChanged(nameof(ListStep));
                 OnPropertyChanged(nameof(TableStep));
                 OnPropertyChanged(nameof(ChartsStep));
                 UpdateDetailsWidth();
                 ChangeLayout();
                 break;
-            case nameof(ComparisonOptions.HasCommonValues) or nameof(ComparisonOptions.Columns):
+            case nameof(ComparisonState.HasCommonValues) or nameof(ComparisonState.Columns):
                 CurrentStep?.Arrange();
                 break;
-            case nameof(ComparisonOptions.CanHideCommonValues):
+            case nameof(ComparisonState.CanHideCommonValues):
                 OnPropertyChanged(nameof(CanHideCommonValues));
                 break;
-            case nameof(ComparisonOptions.IsChanged):
+            case nameof(ComparisonState.IsChanged):
                 OnPropertyChanged(nameof(IsFilterChanged));
                 break;
         }

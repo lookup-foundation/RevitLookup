@@ -24,9 +24,11 @@ using Avalonia.Threading;
 using Avalonia.VisualTree;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Selection;
-using RevitLookup.Desktop.Copying;
-using RevitLookup.Desktop.Inspector;
-using RevitLookup.Desktop.Menus;
+using RevitLookup.Desktop.Explorer.Rows;
+using RevitLookup.Desktop.Objects;
+using RevitLookup.Desktop.Objects.Copying;
+using RevitLookup.Desktop.Objects.Menus;
+using RevitLookup.Desktop.Trees;
 
 namespace RevitLookup.Desktop.Explorer;
 
@@ -158,12 +160,12 @@ internal sealed partial class ExplorerView : UserControl, ITreeView
         };
     }
 
-    private void OnViewModelRowRevealed(object? sender, int row)
+    private void OnViewModelRowRevealed(object? sender, RowRevealedEventArgs eventArgs)
     {
-        Dispatcher.UIThread.Post(() => Tree.RowsPresenter?.BringIntoView(row), DispatcherPriority.Loaded);
+        Dispatcher.UIThread.Post(() => Tree.RowsPresenter?.BringIntoView(eventArgs.RowIndex), DispatcherPriority.Loaded);
     }
 
-    private void OnViewModelSearchShown(object? sender, bool isResult)
+    private void OnViewModelSearchShown(object? sender, SearchShownEventArgs eventArgs)
     {
         if (Tree.Scroll is not ScrollViewer scrollViewer)
         {
@@ -174,7 +176,7 @@ internal sealed partial class ExplorerView : UserControl, ITreeView
         tree.SuspendedOffset ??= scrollViewer.Offset.Y;
         scrollViewer.Offset = default;
 
-        if (isResult)
+        if (eventArgs.IsResult)
         {
             return;
         }
@@ -292,8 +294,8 @@ internal sealed partial class ExplorerView : UserControl, ITreeView
         return
         [
             [CommandMenu.CreateItem(MenuCommand.OpenInNewWindow, () => OpenNewWindowCommand?.Execute(null))],
-            CommandMenu.CreateObjectItems(objects, (inspectedObject, action) => viewModel.RunActionCommand.Execute(new ObjectCommand(inspectedObject.ObjectId, action)), () => viewModel.SelectInRevitCommand.Execute(null), () => viewModel.ShowInRevitCommand.Execute(null), () => viewModel.DeleteCommand.Execute(null)),
-            CommandMenu.CreateCopyItems(viewModel.GetCopyOptions(), format => Copy(format)),
+            CommandMenu.CreateObjectItems(objects, (inspectedObject, action) => viewModel.RunActionCommand.Execute(new TargetedAction(inspectedObject.ObjectId, action)), () => viewModel.SelectInRevitCommand.Execute(null), () => viewModel.ShowInRevitCommand.Execute(null), () => viewModel.DeleteCommand.Execute(null)),
+            CommandMenu.CreateCopyItems(viewModel.GetCopyChoices(), format => Copy(format)),
             CommandMenu.CreateDocumentationItems(viewModel.FindDocumentation(), this.OpenPage)
         ];
     }

@@ -21,7 +21,7 @@ using RevitLookup.Cli.Background;
 using RevitLookup.Desktop.Inspector.Items;
 using RevitLookup.Desktop.Tests.Explorer;
 using RevitLookup.Desktop.Tests.Inspector;
-using RevitLookup.Desktop.Tests.Menus;
+using RevitLookup.Desktop.Tests.Objects.Menus;
 using RevitLookup.Ipc.Background;
 using RevitLookup.ServiceDefaults;
 using RevitLookup.ServiceDefaults.Folders;

@@ -1,0 +1,8 @@
+<UserControl
+    x:Class="RevitLookup.Desktop.BottomPanel.BottomPanelView"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <Panel x:Name="Views" />
+
+</UserControl>

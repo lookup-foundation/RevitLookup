@@ -55,7 +55,7 @@ internal sealed class MemberCallTests
         var hasFocus = field.IsFocused;
         field.SelectedItem = "Base";
         window.Click(FindButton(window));
-        await window.WaitAsync(() => member is { IsPending: false, RequiresArguments: false }, cancellationToken);
+        await window.WaitAsync(() => member is { IsPending: false, IsWaitingForArguments: false }, cancellationToken);
 
         // Assert
         using (Assert.Multiple())
@@ -85,7 +85,7 @@ internal sealed class MemberCallTests
         await desktop.ReportWaitAsync(cancellationToken);
         var titles = window.FindVisible<InfoBar>().Select(static infoBar => infoBar.Title).ToArray();
         desktop.Addin.Revit.IsDialogOpen = false;
-        await window.WaitAsync(() => member is { IsPending: false, RequiresArguments: false } && !window.FindVisible<InfoBar>().Any(), cancellationToken);
+        await window.WaitAsync(() => member is { IsPending: false, IsWaitingForArguments: false } && !window.FindVisible<InfoBar>().Any(), cancellationToken);
 
         // Assert
         await Assert.That(titles).IsEquivalentTo(new string?[] { "Waiting for Revit" });
@@ -111,7 +111,7 @@ internal sealed class MemberCallTests
         window.Press(PhysicalKey.A, RawInputModifiers.Control);
         window.KeyTextInput("1");
         window.Press(PhysicalKey.Enter);
-        await window.WaitAsync(() => member is { IsPending: false, RequiresArguments: false }, cancellationToken);
+        await window.WaitAsync(() => member is { IsPending: false, IsWaitingForArguments: false }, cancellationToken);
         window.Press(PhysicalKey.Escape);
         ConnectedDesktop.Settle();
 
@@ -144,7 +144,7 @@ internal sealed class MemberCallTests
         {
             await Assert.That(fields.Select(static field => field.Error)).IsEquivalentTo([null, "Enter the ID of an element."], CollectionOrdering.Matching);
             await Assert.That(window.FindVisible<InfoBar>()).IsEmpty();
-            await Assert.That(member.RequiresArguments).IsTrue();
+            await Assert.That(member.IsWaitingForArguments).IsTrue();
         }
     }
 
@@ -162,7 +162,7 @@ internal sealed class MemberCallTests
         // Act
         window.KeyTextInput("1001, 1002");
         window.Press(PhysicalKey.Enter);
-        await window.WaitAsync(() => member is { IsPending: false, RequiresArguments: false }, cancellationToken);
+        await window.WaitAsync(() => member is { IsPending: false, IsWaitingForArguments: false }, cancellationToken);
 
         // Assert
         await Assert.That(placeholder).IsEqualTo("1001, 1002");
@@ -180,7 +180,7 @@ internal sealed class MemberCallTests
         var project = desktop.Addin.Revit.OpenDocument(ModelSize.Empty);
         var window = await OpenAsync(desktop, wall, cancellationToken);
         var session = desktop.GetService<RevitSession>();
-        session.Update(session.State with { Documents = [..session.State.Documents.Select(static document => document with { Name = "Project1" })] });
+        session.UpdateState(session.State with { Documents = [..session.State.Documents.Select(static document => document with { Name = "Project1" })] });
         desktop.Addin.Revit.Settings = new EmulatorSettings { Delay = TimeSpan.FromMilliseconds(delayMilliseconds) };
         var member = await SelectAsync(window, "IsValidTargetAttachment", cancellationToken);
         var field = window.Details.FindVisible<ComboBox>().Single();
@@ -191,7 +191,7 @@ internal sealed class MemberCallTests
         field.SelectedItem = names[1];
         member.Call!.Arguments[1].Text = "1001";
         window.Click(FindButton(window));
-        await window.WaitAsync(() => member is { IsPending: false, RequiresArguments: false }, cancellationToken);
+        await window.WaitAsync(() => member is { IsPending: false, IsWaitingForArguments: false }, cancellationToken);
 
         // Assert
         using (Assert.Multiple())
@@ -258,7 +258,7 @@ internal sealed class MemberCallTests
             await Assert.That(window.DetailsTexts).Contains($"The document doesn't contain an object of the class View with the ID {member.Call!.Arguments[0].Text}.");
             await Assert.That(window.Details.FindVisible<TextBox>().Single().IsFocused).IsTrue();
             await Assert.That(window.FindVisible<InfoBar>()).IsEmpty();
-            await Assert.That((member.IsPending, member.RequiresArguments)).IsEqualTo((false, true));
+            await Assert.That((member.IsPending, member.IsWaitingForArguments)).IsEqualTo((false, true));
         }
     }
 
@@ -358,7 +358,7 @@ internal sealed class MemberCallTests
         // Act
         member.Call!.Arguments[0].Text = $"{desktop.Walls[0].Id}";
         member.Call.EvaluateCommand.Execute(null);
-        await window.WaitAsync(() => member is { IsPending: false, RequiresArguments: false }, cancellationToken);
+        await window.WaitAsync(() => member is { IsPending: false, IsWaitingForArguments: false }, cancellationToken);
 
         // Assert
         using (Assert.Multiple())
@@ -381,7 +381,7 @@ internal sealed class MemberCallTests
         var window = await desktop.RequestWindowAsync(cancellationToken);
         await desktop.OpenSampleAsync();
         await window.WaitForMembersAsync(cancellationToken);
-        window.Inspector.Options.HasMethodsWithParameters = true;
+        window.Inspector.MemberList.HasMethodsWithParameters = true;
         ConnectedDesktop.Settle();
 
         // Act
@@ -398,17 +398,17 @@ internal sealed class MemberCallTests
         }
     }
 
-    private static async Task<MainWindow> OpenAsync(ConnectedDesktop desktop, object item, CancellationToken cancellationToken)
+    private static async Task<LookupWindow> OpenAsync(ConnectedDesktop desktop, object item, CancellationToken cancellationToken)
     {
         var window = await desktop.RequestWindowAsync(cancellationToken, item);
         await window.WaitForMembersAsync(cancellationToken);
-        window.Inspector.Options.HasMethodsWithParameters = true;
+        window.Inspector.MemberList.HasMethodsWithParameters = true;
         ConnectedDesktop.Settle();
 
         return window;
     }
 
-    private static async Task<MemberRow> SelectAsync(MainWindow window, string name, CancellationToken cancellationToken)
+    private static async Task<MemberRow> SelectAsync(LookupWindow window, string name, CancellationToken cancellationToken)
     {
         var member = window.Members.First(member => member.Name == name || member.Declaration.Name == name);
         await window.ShowMemberAsync(member.Name, cancellationToken);
@@ -417,7 +417,7 @@ internal sealed class MemberCallTests
         return member;
     }
 
-    private static Button FindButton(MainWindow window)
+    private static Button FindButton(LookupWindow window)
     {
         return window.Details.FindVisible<MemberEvaluationView>().Single().FindVisible<Button>().Single(static button => button.Content is "Evaluate");
     }

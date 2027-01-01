@@ -18,7 +18,7 @@ using RevitLookup.Playground.Gallery.ViewModels.Pages.Windows;
 namespace RevitLookup.Playground.Gallery.Views.Pages.Windows;
 
 /// <summary>
-///     Represents the page of <see cref="RevitLookup.Desktop.Deletion.DeletionDialog" />.
+///     Represents the page of <see cref="RevitLookup.Desktop.Objects.DeletionDialog" />.
 /// </summary>
 internal sealed partial class DeletionDialogPage : UserControl
 {

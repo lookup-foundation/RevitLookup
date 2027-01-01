@@ -1,0 +1,131 @@
+<UserControl
+    x:Class="RevitLookup.Desktop.Sections.Settings.SettingsView"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:commandLine="using:RevitLookup.Desktop.Sections.Settings.CommandLine"
+    xmlns:general="using:RevitLookup.Desktop.Sections.Settings.General"
+    xmlns:geometry="using:RevitLookup.Desktop.Sections.Settings.Geometry"
+    xmlns:mcp="using:RevitLookup.Desktop.Sections.Settings.Mcp"
+    xmlns:sections="using:RevitLookup.Desktop.Sections"
+    xmlns:settings="using:RevitLookup.Desktop.Sections.Settings"
+    xmlns:shortcuts="using:RevitLookup.Desktop.Sections.Settings.Shortcuts"
+    xmlns:ui="https://github.com/lookup-foundation"
+    x:DataType="settings:SettingsViewModel">
+
+    <UserControl.Resources>
+        <x:Double x:Key="SettingsCardActionIconFontSize">16</x:Double>
+        <x:Double x:Key="SettingsCardActionIconMaxSize">16</x:Double>
+
+        <GridLength x:Key="SliderPreContentMargin">6</GridLength>
+        <GridLength x:Key="SliderPostContentMargin">6</GridLength>
+    </UserControl.Resources>
+
+    <UserControl.DataTemplates>
+        <DataTemplate DataType="general:GeneralPageViewModel">
+            <general:GeneralPage />
+        </DataTemplate>
+        <DataTemplate DataType="geometry:GeometryPageViewModel">
+            <geometry:GeometryPage />
+        </DataTemplate>
+        <DataTemplate DataType="geometry:ShapePageViewModel">
+            <geometry:ShapePage />
+        </DataTemplate>
+        <DataTemplate DataType="mcp:McpPageViewModel">
+            <mcp:McpPage />
+        </DataTemplate>
+        <DataTemplate DataType="commandLine:CommandLinePageViewModel">
+            <commandLine:CommandLinePage />
+        </DataTemplate>
+        <DataTemplate DataType="shortcuts:ShortcutsPageViewModel">
+            <shortcuts:ShortcutsPage />
+        </DataTemplate>
+    </UserControl.DataTemplates>
+
+    <UserControl.Styles>
+        <Style Selector="ui|SettingsCard ToggleSwitch">
+            <Setter Property="OnContent" Value="{x:Null}" />
+            <Setter Property="OffContent" Value="{x:Null}" />
+        </Style>
+        <Style Selector="ui|BreadcrumbBarItem:last TextBlock">
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+        <Style x:DataType="settings:SettingsPageViewModel" Selector="TreeViewItem">
+            <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}" />
+        </Style>
+
+        <Style Selector="ui|SettingsCard.inline:wrapped">
+            <Style Selector="^ /template/ Grid#PART_RootGrid">
+                <Setter Property="RowSpacing" Value="0" />
+            </Style>
+            <Style Selector="^ /template/ StackPanel#HeaderPanel">
+                <Setter Property="Margin" Value="{DynamicResource SettingsCardHeaderPanelMargin}" />
+            </Style>
+            <Style Selector="^ /template/ ContentPresenter#PART_ContentPresenter">
+                <Setter Property="Grid.Row" Value="0" />
+                <Setter Property="Grid.Column" Value="2" />
+                <Setter Property="HorizontalAlignment" Value="Right" />
+            </Style>
+        </Style>
+
+        <Style Selector="ui|SettingsCard:wrapped ui|SegmentedItem">
+            <Setter Property="Padding" Value="8,0" />
+        </Style>
+
+        <Style Selector="ui|SettingsCard Button.icon">
+            <Setter Property="Margin" Value="0,0,-8,0" />
+        </Style>
+    </UserControl.Styles>
+
+    <sections:SectionLayout Header="{x:Static sections:SectionNames.Settings}">
+        <sections:SectionLayout.LeftPane>
+            <TreeView
+                Padding="4"
+                AutomationProperties.Name="Pages"
+                ItemsSource="{Binding Pages}"
+                SelectedItem="{Binding SelectedPage}"
+                TreeViewItem.Collapsed="OnPageCollapsed">
+                <TreeView.ItemTemplate>
+                    <TreeDataTemplate x:DataType="settings:SettingsPageViewModel" ItemsSource="{Binding Children}">
+                        <StackPanel Orientation="Horizontal" Spacing="12">
+                            <ui:SymbolIcon Symbol="{Binding Icon}" />
+                            <TextBlock VerticalAlignment="Center" Text="{Binding Name}" />
+                        </StackPanel>
+                    </TreeDataTemplate>
+                </TreeView.ItemTemplate>
+            </TreeView>
+        </sections:SectionLayout.LeftPane>
+        <sections:SectionLayout.Tools>
+            <Grid ColumnDefinitions="*,Auto">
+                <ui:BreadcrumbBar
+                    Margin="12,0,0,0"
+                    VerticalAlignment="Center"
+                    AutomationProperties.Name="Path"
+                    ItemsSource="{Binding Path}"
+                    ItemClicked="OnPathItemClicked">
+                    <ui:BreadcrumbBar.ItemTemplate>
+                        <DataTemplate x:DataType="settings:SettingsPageViewModel">
+                            <TextBlock Text="{Binding Name}" />
+                        </DataTemplate>
+                    </ui:BreadcrumbBar.ItemTemplate>
+                </ui:BreadcrumbBar>
+                <Panel
+                    Grid.Column="1"
+                    Background="Transparent"
+                    IsVisible="{Binding SelectedPage.HasDefaults}">
+                    <Button
+                        Classes="subtle"
+                        Command="{Binding SelectedPage.RestoreDefaultsCommand}"
+                        Content="Restore Defaults" />
+                </Panel>
+            </Grid>
+        </sections:SectionLayout.Tools>
+        <ScrollViewer>
+            <ContentControl
+                MaxWidth="708"
+                Margin="12,24,12,32"
+                HorizontalContentAlignment="Stretch"
+                Content="{Binding SelectedPage}" />
+        </ScrollViewer>
+    </sections:SectionLayout>
+
+</UserControl>

@@ -28,10 +28,10 @@ using RevitLookup.Contracts;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Sessions;
 using RevitLookup.Contracts.Tree;
-using RevitLookup.Desktop.About.Updates;
+using RevitLookup.Desktop.CommandLine;
+using RevitLookup.Desktop.Sections.About.Updates;
+using RevitLookup.Desktop.Sections.Settings.Mcp.Clients;
 using RevitLookup.Desktop.Sessions;
-using RevitLookup.Desktop.Settings.CommandLine;
-using RevitLookup.Desktop.Settings.Mcp.Clients;
 using RevitLookup.Desktop.Testing.Requests;
 using RevitLookup.Desktop.Windows;
 using RevitLookup.Desktop.Windows.Placement;
@@ -58,7 +58,7 @@ internal sealed class ConnectedDesktop : IDisposable
     private readonly string _path = Path.Combine(Path.GetTempPath(), "RevitLookup.Desktop.Tests", Guid.NewGuid().ToString("N"));
     private readonly WindowSession<Document> _session;
     private readonly TimeProvider _timeProvider;
-    private readonly List<MainWindow> _windows = [];
+    private readonly List<LookupWindow> _windows = [];
 
     private Action? _objectsAction;
     private bool _hasFirstWindow;
@@ -74,10 +74,10 @@ internal sealed class ConnectedDesktop : IDisposable
         _session = (WindowSession<Document>)Contracts.Session;
         Contracts.Session.WindowRequested += (_, _) => Interlocked.Exchange(ref _objectsAction, null)?.Invoke();
         Contracts.Selection!.Changed += (_, _) => Interlocked.Exchange(ref _objectsAction, null)?.Invoke();
-        var builder = DesktopHost.CreateBuilder(pipeName: string.Empty, Environments.Production);
+        var builder = Host.CreateBuilder(pipeName: string.Empty, Environments.Production);
         builder.Services.Replace(ServiceDescriptor.Singleton<Func<CancellationToken, Task<Stream>>>(_ => Task.FromResult<Stream>(Requests = new RequestRecorder(Addin.Connect(Contracts)))));
         builder.Services.AddSingleton(Microsoft.Extensions.Options.Options.Create(Folders));
-        builder.Services.Replace(ServiceDescriptor.Singleton<IRevitWindow>(RevitWindow));
+        builder.Services.Replace(ServiceDescriptor.Singleton<IRevitMainWindow>(RevitMainWindow));
         builder.Services.Replace(ServiceDescriptor.Singleton(timeProvider));
         builder.Services.Replace(ServiceDescriptor.Singleton(ClientFolders));
         builder.Services.Replace(ServiceDescriptor.Singleton(new LauncherFolders([LauncherPath])));
@@ -94,9 +94,9 @@ internal sealed class ConnectedDesktop : IDisposable
         }
 
         _host = builder.Build();
-        _firstWindowHandler = StyledElement.DataContextProperty.Changed.AddClassHandler<MainWindow>((_, _) => _hasFirstWindow = true);
-        _openHandler = Window.WindowOpenedEvent.AddClassHandler<MainWindow>((window, _) => AddWindow(window));
-        _requestHandler = WindowBase.TopmostProperty.Changed.AddClassHandler<MainWindow>((window, _) => CompletedRequestCount += window.Topmost ? 0 : 1);
+        _firstWindowHandler = StyledElement.DataContextProperty.Changed.AddClassHandler<LookupWindow>((_, _) => _hasFirstWindow = true);
+        _openHandler = Window.WindowOpenedEvent.AddClassHandler<LookupWindow>((window, _) => AddWindow(window));
+        _requestHandler = WindowBase.TopmostProperty.Changed.AddClassHandler<LookupWindow>((window, _) => CompletedRequestCount += window.Topmost ? 0 : 1);
     }
 
     /// <summary>
@@ -132,7 +132,7 @@ internal sealed class ConnectedDesktop : IDisposable
     /// <summary>
     ///     Gets the fake main window of Revit.
     /// </summary>
-    public FakeRevitWindow RevitWindow { get; } = new();
+    public FakeRevitMainWindow RevitMainWindow { get; } = new();
 
     /// <summary>
     ///     Gets the requests to the add-in, or <see langword="null" /> before the connection.
@@ -142,7 +142,7 @@ internal sealed class ConnectedDesktop : IDisposable
     /// <summary>
     ///     Gets the windows in the order in which they opened for the first time.
     /// </summary>
-    public IReadOnlyList<MainWindow> Windows => _windows;
+    public IReadOnlyList<LookupWindow> Windows => _windows;
 
     /// <summary>
     ///     Gets the number of the requests after which the window process brought a window to the front.
@@ -204,7 +204,7 @@ internal sealed class ConnectedDesktop : IDisposable
     ///     A task that represents the asynchronous operation.
     ///     The task result contains the window of the active document.
     /// </returns>
-    public async Task<MainWindow> RequestWindowAsync(CancellationToken cancellationToken, params IReadOnlyList<object> items)
+    public async Task<LookupWindow> RequestWindowAsync(CancellationToken cancellationToken, params IReadOnlyList<object> items)
     {
         var previousObjectIds = FindActiveWindow()?.ViewModel.Explorer?.ObjectIds;
 
@@ -263,7 +263,7 @@ internal sealed class ConnectedDesktop : IDisposable
     ///     A task that represents the asynchronous operation.
     ///     The task result contains the window of the first document and the window of the second one, which is active.
     /// </returns>
-    public async Task<(MainWindow First, MainWindow Second)> OpenTwoWindowsAsync(CancellationToken cancellationToken)
+    public async Task<(LookupWindow First, LookupWindow Second)> OpenTwoWindowsAsync(CancellationToken cancellationToken)
     {
         var firstWindow = await RequestWindowAsync(cancellationToken);
         await ActivateDocumentAsync(await OpenDocumentAsync(cancellationToken), cancellationToken);
@@ -419,7 +419,7 @@ internal sealed class ConnectedDesktop : IDisposable
 
         Addin.Revit.Run(() =>
         {
-            Addin.Revit.Session.Select(elements.FirstOrDefault()?.Document ?? Addin.Revit.Session.ActiveDocument!, [..elements.Select(static element => new Autodesk.Revit.DB.Reference(element.Object))]);
+            Addin.Revit.Session.Select(elements.FirstOrDefault()?.Document ?? Addin.Revit.Session.ActiveDocument!, [..elements.Select(static element => new Reference(element.Object))]);
 
             return elements;
         });
@@ -557,14 +557,14 @@ internal sealed class ConnectedDesktop : IDisposable
         Settle();
     }
 
-    private MainWindow? FindActiveWindow()
+    private LookupWindow? FindActiveWindow()
     {
         var documentId = Addin.Revit.Session.ActiveDocument?.Id;
 
         return _windows.LastOrDefault(window => !window.ViewModel.IsPinned && window.ViewModel.Document.Id == documentId);
     }
 
-    private void AddWindow(MainWindow window)
+    private void AddWindow(LookupWindow window)
     {
         if (!_windows.Contains(window))
         {

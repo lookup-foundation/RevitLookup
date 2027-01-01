@@ -13,7 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using Microsoft.Extensions.DependencyInjection;
-using RevitLookup.Desktop.Geometry.Options;
+using RevitLookup.Desktop.Geometry.Styles;
 using RevitLookup.Desktop.Settings;
 
 namespace RevitLookup.Desktop.Geometry;
@@ -37,7 +37,7 @@ internal static class GeometryRegistration
         public IServiceCollection AddGeometry()
         {
             services.AddSettingsFile(GeometrySettings.FileName, SettingsJsonContext.Default.GeometrySettings);
-            services.AddSingleton<GeometryOptions>();
+            services.AddSingleton<GeometryStyles>();
             services.AddSingleton<DrawnShapes>();
 
             return services;

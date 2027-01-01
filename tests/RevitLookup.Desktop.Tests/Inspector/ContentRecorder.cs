@@ -13,8 +13,9 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using System.ComponentModel;
+using RevitLookup.Desktop.BottomPanel.Profiler;
 using RevitLookup.Desktop.Inspector;
-using RevitLookup.Desktop.Profiler;
+using RevitLookup.Desktop.Inspector.Steps;
 
 namespace RevitLookup.Desktop.Tests.Inspector;
 
@@ -39,7 +40,7 @@ internal sealed class ContentRecorder : IDisposable
         _inspector = inspector;
         _profiler = profiler;
         _step = inspector.CurrentStep!;
-        _sources = [_step, inspector, inspector.Details, profiler, .. inspector.Options.Kinds];
+        _sources = [_step, inspector, inspector.Details, profiler, .. inspector.MemberList.Kinds];
 
         foreach (var source in _sources)
         {
@@ -79,7 +80,7 @@ internal sealed class ContentRecorder : IDisposable
             Step = step.Target.Name,
             RowCount = step.Rows.Count,
             Status = step.Status,
-            MemberCount = _inspector.Options.Kinds[0].Count,
+            MemberCount = _inspector.MemberList.Kinds[0].Count,
             DetailsTitle = _inspector.Details.Content?.Title,
             ProfiledMemberCount = _profiler.Members.Count
         });

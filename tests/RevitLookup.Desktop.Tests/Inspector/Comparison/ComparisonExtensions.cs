@@ -19,6 +19,7 @@ using Avalonia.Input;
 using RevitLookup.Desktop.Inspector.Comparison;
 using RevitLookup.Desktop.Inspector.Comparison.Charts;
 using RevitLookup.Desktop.Inspector.Comparison.Table;
+using RevitLookup.Desktop.Inspector.Comparison.Table.Columns;
 using RevitLookup.Desktop.Tests.Explorer;
 using RevitLookup.Desktop.Windows;
 
@@ -30,10 +31,10 @@ namespace RevitLookup.Desktop.Tests.Inspector.Comparison;
 internal static class ComparisonExtensions
 {
     /// <summary>
-    ///     Defines extensions for <see cref="MainWindow" />.
+    ///     Defines extensions for <see cref="LookupWindow" />.
     /// </summary>
     /// <param name="window">The visible window.</param>
-    extension(MainWindow window)
+    extension(LookupWindow window)
     {
         /// <summary>
         ///     Gets the open set.
@@ -87,9 +88,9 @@ internal static class ComparisonExtensions
         /// </summary>
         /// <param name="name">The name of the member.</param>
         /// <returns>The row.</returns>
-        public ComparedRow GetComparedRow(string name)
+        public ComparedMemberRow GetComparedMemberRow(string name)
         {
-            return window.Comparison.Rows.OfType<ComparedRow>().First(row => row.Name == name);
+            return window.Comparison.Rows.OfType<ComparedMemberRow>().First(row => row.Name == name);
         }
 
         /// <summary>

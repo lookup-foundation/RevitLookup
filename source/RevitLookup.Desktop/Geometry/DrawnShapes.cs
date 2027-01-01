@@ -19,7 +19,8 @@ using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
 using RevitLookup.Contracts.Geometry;
 using RevitLookup.Contracts.Sessions;
-using RevitLookup.Desktop.Geometry.Options;
+using RevitLookup.Desktop.Geometry.Styles;
+using RevitLookup.Desktop.Geometry.Styles.Definitions;
 using RevitLookup.Desktop.Inspector.Details.Pictures;
 using RevitLookup.Desktop.Sessions;
 using StreamJsonRpc;
@@ -37,13 +38,13 @@ internal sealed partial class DrawnShapes : ObservableObject, IDisposable
 {
     private readonly IGeometry _geometry;
     private readonly ILogger<DrawnShapes> _logger;
-    private readonly GeometryOptions _options;
     private readonly SemaphoreSlim _order = new(1);
     private readonly RevitRequests _requests;
     private readonly Dictionary<string, ShapeStyle> _sentStyles = [];
     private readonly RevitSession _session;
     private readonly CancellationTokenSource _stopping = new();
     private readonly CancellationToken _stoppingToken;
+    private readonly GeometryStyles _styles;
     private readonly SynchronizationContext _synchronizationContext;
     private int _stateCount;
 
@@ -52,15 +53,15 @@ internal sealed partial class DrawnShapes : ObservableObject, IDisposable
     /// </summary>
     /// <param name="geometry">The contract that draws the shapes.</param>
     /// <param name="requests">The requests that wait for the end of a dialog or a command in Revit.</param>
-    /// <param name="options">The styles of the shapes.</param>
+    /// <param name="styles">The styles of the shapes.</param>
     /// <param name="session">The session with the background of the views.</param>
     /// <param name="synchronizationContext">The user interface thread, which receives the list from the thread of the connection.</param>
     /// <param name="logger">The logger of the failures.</param>
-    public DrawnShapes(IGeometry geometry, RevitRequests requests, GeometryOptions options, RevitSession session, SynchronizationContext synchronizationContext, ILogger<DrawnShapes> logger)
+    public DrawnShapes(IGeometry geometry, RevitRequests requests, GeometryStyles styles, RevitSession session, SynchronizationContext synchronizationContext, ILogger<DrawnShapes> logger)
     {
         _geometry = geometry;
         _requests = requests;
-        _options = options;
+        _styles = styles;
         _session = session;
         _synchronizationContext = synchronizationContext;
         _logger = logger;
@@ -69,7 +70,7 @@ internal sealed partial class DrawnShapes : ObservableObject, IDisposable
 
         geometry.Changed += OnGeometryChanged;
         requests.IsWaitingChanged += OnRequestsIsWaitingChanged;
-        options.Changed += OnOptionsChanged;
+        styles.StylesChanged += OnStylesChanged;
         session.StateChanged += OnSessionStateChanged;
     }
 
@@ -118,7 +119,7 @@ internal sealed partial class DrawnShapes : ObservableObject, IDisposable
     /// <returns>A task that represents the asynchronous operation.</returns>
     public async Task ShowAsync(ShapePicture picture)
     {
-        if (_options.Find(picture.Kind) is not { } options)
+        if (_styles.Find(picture.Kind) is not { } kindStyle)
         {
             return;
         }
@@ -126,7 +127,7 @@ internal sealed partial class DrawnShapes : ObservableObject, IDisposable
         await RunInOrderAsync(async () =>
         {
             var stateCount = _stateCount;
-            var shapeId = await DrawAsync(picture.ObjectId, options);
+            var shapeId = await DrawAsync(picture.ObjectId, kindStyle);
 
             // The response can arrive before the event with the new state
             if (_stateCount == stateCount)
@@ -156,7 +157,7 @@ internal sealed partial class DrawnShapes : ObservableObject, IDisposable
         _stopping.Dispose();
         _geometry.Changed -= OnGeometryChanged;
         _requests.IsWaitingChanged -= OnRequestsIsWaitingChanged;
-        _options.Changed -= OnOptionsChanged;
+        _styles.StylesChanged -= OnStylesChanged;
         _session.StateChanged -= OnSessionStateChanged;
     }
 
@@ -217,18 +218,18 @@ internal sealed partial class DrawnShapes : ObservableObject, IDisposable
 
     private async Task UpdateLookAsync(string shapeId)
     {
-        if (Shapes.FirstOrDefault(drawnShape => drawnShape.ShapeId == shapeId) is not { } shape || !HasPreviousLook(shape) || _options.Find(shape.ShapeKind) is not { } options)
+        if (Shapes.FirstOrDefault(drawnShape => drawnShape.ShapeId == shapeId) is not { } shape || !HasPreviousLook(shape) || _styles.Find(shape.ShapeKind) is not { } kindStyle)
         {
             return;
         }
 
         try
         {
-            await DrawAsync(shape.ObjectId, options);
+            await DrawAsync(shape.ObjectId, kindStyle);
         }
         catch (RemoteRpcException exception)
         {
-            _sentStyles[shapeId] = GetStyle(options);
+            _sentStyles[shapeId] = GetStyle(kindStyle);
             LogRequestFailed(_logger, exception);
         }
     }
@@ -240,15 +241,15 @@ internal sealed partial class DrawnShapes : ObservableObject, IDisposable
 
     private bool HasPreviousLook(DrawnShape shape)
     {
-        return shape.ErrorMessage is null && _options.Find(shape.ShapeKind) is { } options && _sentStyles.GetValueOrDefault(shape.ShapeId) != GetStyle(options);
+        return shape.ErrorMessage is null && _styles.Find(shape.ShapeKind) is { } kindStyle && _sentStyles.GetValueOrDefault(shape.ShapeId) != GetStyle(kindStyle);
     }
 
-    private async Task<string> DrawAsync(string objectId, ShapeOptions options)
+    private async Task<string> DrawAsync(string objectId, ShapeKindStyle kindStyle)
     {
-        var style = GetStyle(options);
+        var style = GetStyle(kindStyle);
         var result = await _requests.SendAsync(token =>
         {
-            style = GetStyle(options);
+            style = GetStyle(kindStyle);
 
             return _geometry.DrawAsync(new DrawShapeRequest { ObjectId = objectId, Style = style }, token);
         }, _stoppingToken);
@@ -258,9 +259,9 @@ internal sealed partial class DrawnShapes : ObservableObject, IDisposable
         return result.ShapeId;
     }
 
-    private ShapeStyle GetStyle(ShapeOptions options)
+    private ShapeStyle GetStyle(ShapeKindStyle kindStyle)
     {
-        return options.GetColors(ColorSet).Style;
+        return kindStyle.GetColors(ColorSet).Style;
     }
 
     private static ColorSet SelectColorSet(SessionState state)
@@ -301,7 +302,7 @@ internal sealed partial class DrawnShapes : ObservableObject, IDisposable
         ColorSet = SelectColorSet(_session.State);
     }
 
-    private void OnOptionsChanged(object? sender, EventArgs eventArgs)
+    private void OnStylesChanged(object? sender, EventArgs eventArgs)
     {
         UpdateLooks();
     }

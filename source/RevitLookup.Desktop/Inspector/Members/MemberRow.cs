@@ -17,7 +17,7 @@ using CommunityToolkit.Mvvm.Input;
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Desktop.Inspector.Calls;
-using RevitLookup.Desktop.Inspector.Details;
+using RevitLookup.Desktop.Inspector.Details.NamedValues;
 using RevitLookup.Desktop.Inspector.Editing;
 using RevitLookup.Desktop.Inspector.Values;
 
@@ -26,7 +26,7 @@ namespace RevitLookup.Desktop.Inspector.Members;
 /// <summary>
 ///     Represents a member of an object with its value.
 /// </summary>
-internal sealed partial class MemberRow : DeclaredRow
+internal sealed partial class MemberRow : MemberRowBase
 {
     private readonly MembersStep _step;
     private Task<string?>? _completeText;
@@ -116,12 +116,12 @@ internal sealed partial class MemberRow : DeclaredRow
     /// <summary>
     ///     Gets a value indicating whether the member waits for its first arguments.
     /// </summary>
-    public bool RequiresArguments => HasArguments && Member.State is MemberState.ArgumentsRequired;
+    public bool IsWaitingForArguments => HasArguments && Member.State is MemberState.ArgumentsRequired;
 
     /// <summary>
     ///     Gets a value indicating whether a person can evaluate the member at any time.
     /// </summary>
-    public bool CanRepeat => RequiresArguments && Declaration.Limitation is null || Member.State is MemberState.Deferred or MemberState.Evaluated or MemberState.Failed && Declaration.Kind is MemberKind.Property or MemberKind.Method or MemberKind.Extension;
+    public bool CanRepeat => IsWaitingForArguments && Declaration.Limitation is null || Member.State is MemberState.Deferred or MemberState.Evaluated or MemberState.Failed && Declaration.Kind is MemberKind.Property or MemberKind.Method or MemberKind.Extension;
 
     /// <summary>
     ///     Gets the arguments and the transaction of the evaluation, or <see langword="null" /> if Revit reads the member itself.
@@ -155,6 +155,16 @@ internal sealed partial class MemberRow : DeclaredRow
     ///     Gets a value indicating whether the row shows the previous quantity until the next reading.
     /// </summary>
     public bool HasOutdatedQuantity => IsUnread && Member.Value?.HasUnits is true;
+
+    /// <summary>
+    ///     Selects the identifiers of the objects that members returned.
+    /// </summary>
+    /// <param name="rows">The members.</param>
+    /// <returns>The different identifiers in the order of the members.</returns>
+    public static IReadOnlyList<string> GetObjectIds(IReadOnlyList<MemberRow> rows)
+    {
+        return rows.Select(row => row.Member.Value).Where(value => value is ObjectValue or ImageValue).Select(value => value!.ObjectId!).Distinct().ToArray();
+    }
 
     /// <summary>
     ///     Reads the complete text of the value.
@@ -353,7 +363,7 @@ internal sealed partial class MemberRow : DeclaredRow
     /// <remarks>If the member waits for its first arguments, the fields appear with the selected transaction.</remarks>
     public void EvaluateInTransaction()
     {
-        if (RequiresArguments)
+        if (IsWaitingForArguments)
         {
             Call!.IsInTransaction = true;
         }
@@ -373,7 +383,7 @@ internal sealed partial class MemberRow : DeclaredRow
 
     private void Evaluate(bool isInTransaction)
     {
-        if (RequiresArguments)
+        if (IsWaitingForArguments)
         {
             _step.RequestArguments(this);
         }

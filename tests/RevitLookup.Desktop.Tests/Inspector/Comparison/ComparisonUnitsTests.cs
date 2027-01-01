@@ -23,7 +23,6 @@ using RevitLookup.Desktop.Inspector.Comparison.Table;
 using RevitLookup.Desktop.Inspector.Details;
 using RevitLookup.Desktop.Inspector.Values;
 using RevitLookup.Desktop.Settings;
-using RevitLookup.Desktop.Settings.General;
 using RevitLookup.Desktop.Tests.Inspector.Details;
 using RevitLookup.Desktop.Windows;
 using RevitLookup.Playground.Revit.Model.Documents;
@@ -83,7 +82,7 @@ internal sealed partial class ComparisonUnitsTests
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var window = await OpenAsync(desktop, ComparisonLayout.Charts, cancellationToken, HistogramObjectCount);
         var metricChart = GetChart(window, "Length");
-        var metricSum = window.Comparison.Comparison.Members.Single(static member => member.Declaration.Name == "Length").Shares.Sum(static share => share.Number!.Value * share.ObjectCount);
+        var metricSum = window.Comparison.Comparison.Members.Single(static member => member.Declaration.Name == "Length").Frequencies.Sum(static frequency => frequency.Number!.Value * frequency.ObjectCount);
 
         // Act
         SelectUnits(desktop, QuantityUnits.Imperial);
@@ -109,7 +108,7 @@ internal sealed partial class ComparisonUnitsTests
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider, isDirect: true);
         var window = await OpenAsync(desktop, ComparisonLayout.List, cancellationToken, objectCount);
-        window.Comparison.SelectedRow = window.Comparison.Rows.OfType<ComparedRow>().FirstOrDefault(member => member.Name == memberName);
+        window.Comparison.SelectedRow = window.Comparison.Rows.OfType<ComparedMemberRow>().FirstOrDefault(member => member.Name == memberName);
         _timeProvider.Advance(DetailsViewModel.RequestDelay);
         await window.WaitForDetailsAsync(cancellationToken);
         await desktop.ChangeDelayAsync(TimeSpan.FromMilliseconds(responseMilliseconds), cancellationToken);
@@ -148,11 +147,11 @@ internal sealed partial class ComparisonUnitsTests
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(members.Single(static member => member.Declaration.Name == "Id").Shares.Select(static share => share.Text!)).IsEquivalentTo([$"{metricWall.Id}"]);
+            await Assert.That(members.Single(static member => member.Declaration.Name == "Id").Frequencies.Select(static frequency => frequency.Text!)).IsEquivalentTo([$"{metricWall.Id}"]);
 
             foreach (var name in new[] { "Length", "Area", "Volume" })
             {
-                var texts = members.Single(member => member.Declaration.Name == name).Shares.Select(static share => share.Text!).ToArray();
+                var texts = members.Single(member => member.Declaration.Name == name).Frequencies.Select(static frequency => frequency.Text!).ToArray();
                 await Assert.That(texts).Count().IsEqualTo(2);
                 await Assert.That(texts[0]).Matches(MetricNumber);
                 await Assert.That(texts[1]).Matches(ImperialNumber);
@@ -169,11 +168,11 @@ internal sealed partial class ComparisonUnitsTests
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider, isDirect: true);
         var window = await OpenAsync(desktop, ComparisonLayout.List, cancellationToken);
-        var share = window.Comparison.Rows.OfType<ComparedRow>().First(static member => member.Shares is [{ Values.ObjectCount: > 1 }, ..]).Shares[0];
-        share.FilterCommand.Execute(share.Values);
-        await WaitForSetAsync(window, share.Values.ObjectCount, cancellationToken);
+        var segment = window.Comparison.Rows.OfType<ComparedMemberRow>().First(static member => member.Segments is [{ Values.ObjectCount: > 1 }, ..]).Segments[0];
+        segment.FilterCommand.Execute(segment.Values);
+        await WaitForSetAsync(window, segment.Values.ObjectCount, cancellationToken);
         SelectUnits(desktop, QuantityUnits.Imperial);
-        await WaitForSetAsync(window, share.Values.ObjectCount, cancellationToken);
+        await WaitForSetAsync(window, segment.Values.ObjectCount, cancellationToken);
         await desktop.ChangeDelayAsync(TimeSpan.FromMilliseconds(responseMilliseconds), cancellationToken);
         var recorder = new FrameRecorder<(int StepCount, string List)>(_timeProvider, () => (window.Inspector.Path.Count, ReadContent(window)));
 
@@ -196,17 +195,17 @@ internal sealed partial class ComparisonUnitsTests
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var window = await OpenAsync(desktop, ComparisonLayout.List, cancellationToken);
-        var share = window.Comparison.Rows.OfType<ComparedRow>().First(static member => member.Shares is [{ Values.ObjectCount: > 1 }, ..]).Shares[0];
-        share.FilterCommand.Execute(share.Values);
-        await window.WaitForSetAsync(share.Values.ObjectCount, cancellationToken);
+        var segment = window.Comparison.Rows.OfType<ComparedMemberRow>().First(static member => member.Segments is [{ Values.ObjectCount: > 1 }, ..]).Segments[0];
+        segment.FilterCommand.Execute(segment.Values);
+        await window.WaitForSetAsync(segment.Values.ObjectCount, cancellationToken);
         SelectUnits(desktop, QuantityUnits.Imperial);
-        await window.WaitForSetAsync(share.Values.ObjectCount, cancellationToken);
+        await window.WaitForSetAsync(segment.Values.ObjectCount, cancellationToken);
 
         // Act
         window.ViewModel.OpenNewWindowCommand.Execute(null);
         await window.WaitAsync(() => desktop.Windows.Count == 2, cancellationToken);
         var newWindow = desktop.Windows[1];
-        await newWindow.WaitForSetAsync(share.Values.ObjectCount, cancellationToken);
+        await newWindow.WaitForSetAsync(segment.Values.ObjectCount, cancellationToken);
         newWindow.Inspector.GoBackCommand.Execute(null);
         await newWindow.WaitForSetAsync(ObjectCount, cancellationToken);
 
@@ -275,7 +274,7 @@ internal sealed partial class ComparisonUnitsTests
         await Assert.That(desktop.Requests.Count("inspection/readMembers")).IsEqualTo(requestCount);
     }
 
-    private static async Task<MainWindow> OpenAsync(ConnectedDesktop desktop, ComparisonLayout layout, CancellationToken cancellationToken, int objectCount = ObjectCount)
+    private static async Task<LookupWindow> OpenAsync(ConnectedDesktop desktop, ComparisonLayout layout, CancellationToken cancellationToken, int objectCount = ObjectCount)
     {
         var walls = desktop.Walls.GroupBy(wall => wall.Parameters.Count).MaxBy(group => group.Count())!.Take(objectCount);
         var window = await desktop.RequestWindowAsync(cancellationToken, [.. walls]);
@@ -290,9 +289,9 @@ internal sealed partial class ComparisonUnitsTests
         return window;
     }
 
-    private static void PinQuantities(MainWindow window)
+    private static void PinQuantities(LookupWindow window)
     {
-        foreach (var member in window.Comparison.Rows.OfType<ComparedRow>().Where(static member => member.Name is "Length" or "Area" or "Volume").ToArray())
+        foreach (var member in window.Comparison.Rows.OfType<ComparedMemberRow>().Where(static member => member.Name is "Length" or "Area" or "Volume").ToArray())
         {
             member.TogglePinCommand.Execute(null);
         }
@@ -300,7 +299,7 @@ internal sealed partial class ComparisonUnitsTests
         ConnectedDesktop.Settle();
     }
 
-    private async Task WaitForSetAsync(MainWindow window, int objectCount, CancellationToken cancellationToken)
+    private async Task WaitForSetAsync(LookupWindow window, int objectCount, CancellationToken cancellationToken)
     {
         await window.WaitAsync(() =>
         {
@@ -324,12 +323,12 @@ internal sealed partial class ComparisonUnitsTests
         desktop.GetService<SettingsFile<GeneralSettings>>().Update(settings => settings with { UnitSystem = unitSystem });
     }
 
-    private static ChartSummary GetChart(MainWindow window, string name)
+    private static ChartSummary GetChart(LookupWindow window, string name)
     {
         return window.Comparison.Rows.OfType<ChartCard>().First(card => card.Name == name).Summary;
     }
 
-    private static string ReadContent(MainWindow window)
+    private static string ReadContent(LookupWindow window)
     {
         return window.Inspector.Comparison.Layout switch
         {
@@ -339,7 +338,7 @@ internal sealed partial class ComparisonUnitsTests
         };
     }
 
-    private static string ReadDetails(MainWindow window)
+    private static string ReadDetails(LookupWindow window)
     {
         var charts = window.FindVisible<DetailsView>().Single().FindVisible<ChartCardView>().SelectMany(view => ReadCard(((ChartCard)view.DataContext!).Summary));
         var chart = window.FindVisible<DetailsView>().Single().FindVisible<DistributionChart>().Select(chart => chart.ChartContent).SelectMany(ReadChart);

@@ -18,12 +18,15 @@ using LookupFoundation.UI.Avalonia.Controls;
 using Microsoft.Extensions.Time.Testing;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Values;
-using RevitLookup.Desktop.Copying;
 using RevitLookup.Desktop.Inspector;
 using RevitLookup.Desktop.Inspector.Details;
 using RevitLookup.Desktop.Inspector.Items;
 using RevitLookup.Desktop.Inspector.Members;
-using RevitLookup.Desktop.Tests.Events;
+using RevitLookup.Desktop.Inspector.Rows;
+using RevitLookup.Desktop.Inspector.Steps;
+using RevitLookup.Desktop.Objects;
+using RevitLookup.Desktop.Objects.Copying;
+using RevitLookup.Desktop.Tests.BottomPanel.Events;
 using RevitLookup.Desktop.Tests.Explorer;
 using RevitLookup.Desktop.Tests.Inspector.Comparison;
 using RevitLookup.Desktop.Tests.Inspector.Details;
@@ -162,7 +165,7 @@ internal sealed class ObjectReplacementTests
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider);
         var window = await OpenWallAsync(desktop, cancellationToken);
         var names = window.Members.Select(member => member.Name).ToArray();
-        var statusOfWall = window.Inspector.CurrentStep!.Status;
+        var wallStatus = window.Inspector.CurrentStep!.Status;
         await desktop.ChangeDelayAsync(TimeSpan.FromSeconds(1), cancellationToken);
 
         // Act
@@ -175,7 +178,7 @@ internal sealed class ObjectReplacementTests
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(statusBeforeDelay).IsEqualTo(statusOfWall);
+            await Assert.That(statusBeforeDelay).IsEqualTo(wallStatus);
             await Assert.That(window.Members.Select(member => member.Name)).IsEquivalentTo(names);
             await Assert.That(window.Members).All(member => member.Member.ComputationMilliseconds is null);
             await Assert.That(window.Inspector.Details.Content).IsNull();
@@ -490,7 +493,7 @@ internal sealed class ObjectReplacementTests
         await Assert.That(window.Inspector.Path).Count().IsEqualTo(3);
     }
 
-    private async Task<MainWindow> OpenWallAsync(ConnectedDesktop desktop, CancellationToken cancellationToken)
+    private async Task<LookupWindow> OpenWallAsync(ConnectedDesktop desktop, CancellationToken cancellationToken)
     {
         var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0]);
         window.Resize(width: 1400, height: 860);
@@ -501,7 +504,7 @@ internal sealed class ObjectReplacementTests
         return window;
     }
 
-    private static async Task<MainWindow> OpenItemsAsync(ConnectedDesktop desktop, IReadOnlyList<SampleElement> items, CancellationToken cancellationToken)
+    private static async Task<LookupWindow> OpenItemsAsync(ConnectedDesktop desktop, IReadOnlyList<SampleElement> items, CancellationToken cancellationToken)
     {
         var window = await desktop.RequestWindowAsync(cancellationToken, new ItemSource(() => items));
         await window.WaitForMembersAsync(cancellationToken);

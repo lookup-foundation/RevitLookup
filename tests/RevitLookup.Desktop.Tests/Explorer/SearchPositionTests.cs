@@ -19,7 +19,7 @@ using Avalonia.Input;
 using Microsoft.Extensions.Time.Testing;
 using RevitLookup.Contracts.Tree;
 using RevitLookup.Desktop.Explorer;
-using RevitLookup.Desktop.Tests.Menus;
+using RevitLookup.Desktop.Tests.Objects.Menus;
 using RevitLookup.Desktop.Windows;
 using RevitLookup.Playground.Revit.Model.Editing;
 using TUnit.Assertions.Enums;
@@ -274,7 +274,7 @@ internal sealed class SearchPositionTests
     ///     A task that represents the asynchronous operation.
     ///     The task result contains the window, whose selected row is above the visible ones.
     /// </returns>
-    private static async Task<MainWindow> OpenScrolledTreeAsync(ConnectedDesktop desktop, CancellationToken cancellationToken)
+    private static async Task<LookupWindow> OpenScrolledTreeAsync(ConnectedDesktop desktop, CancellationToken cancellationToken)
     {
         var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Addin.Revit.Session.ActiveDocument!.GetElements("Materials")[0]);
         await window.WaitForObjectAsync(cancellationToken);
@@ -287,14 +287,14 @@ internal sealed class SearchPositionTests
         return window;
     }
 
-    private static async Task FinishSearchAsync(MainWindow window, FakeTimeProvider timeProvider, CancellationToken cancellationToken)
+    private static async Task FinishSearchAsync(LookupWindow window, FakeTimeProvider timeProvider, CancellationToken cancellationToken)
     {
         timeProvider.Advance(ExplorerViewModel.SearchDelay);
         await window.Explorer.LoadCommand.ExecutionTask!.WaitAsync(cancellationToken);
         ConnectedDesktop.Settle();
     }
 
-    private static ScrollViewer GetScroll(MainWindow window)
+    private static ScrollViewer GetScroll(LookupWindow window)
     {
         return (ScrollViewer)window.FindVisible<TreeDataGrid>().Single().Scroll!;
     }

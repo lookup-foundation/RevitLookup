@@ -14,7 +14,10 @@
 
 using System.Globalization;
 using RevitLookup.Contracts.Inspection;
-using RevitLookup.Desktop.Copying;
+using RevitLookup.Desktop.Inspector.Rows;
+using RevitLookup.Desktop.Inspector.Steps;
+using RevitLookup.Desktop.Objects;
+using RevitLookup.Desktop.Objects.Copying;
 using RevitLookup.Desktop.Sessions;
 
 namespace RevitLookup.Desktop.Inspector.Items;
@@ -54,7 +57,7 @@ internal sealed class ItemsStep : InspectorStep
     /// <summary>
     ///     An event that is raised when Revit returns the parameters of an element for the collection.
     /// </summary>
-    public event EventHandler<ParametersTarget>? ParametersFound;
+    public event EventHandler<ParametersFoundEventArgs>? ParametersFound;
 
     /// <inheritdoc />
     public override string SearchPrompt => "Search objects";
@@ -143,9 +146,9 @@ internal sealed class ItemsStep : InspectorStep
     }
 
     /// <inheritdoc />
-    public override CopyOptions GetCopyOptions(IReadOnlyList<InspectedObject> objects)
+    public override CopyChoices GetCopyChoices(IReadOnlyList<InspectedObject> objects)
     {
-        return ObjectCopier.GetOptions(CreateCopiedItems());
+        return ObjectClipboardFormatter.GetChoices(CreateCopiedItems());
     }
 
     /// <inheritdoc />
@@ -153,7 +156,7 @@ internal sealed class ItemsStep : InspectorStep
     {
         await _items.ReadAsync(GetSelectedRows<ItemRow>(), cancellationToken);
 
-        return await new ObjectCopier(_objectReader).CreateAsync(format, CreateCopiedItems(), cancellationToken);
+        return await new ObjectClipboardFormatter(_objectReader).CreateAsync(format, CreateCopiedItems(), cancellationToken);
     }
 
     /// <inheritdoc />
@@ -177,7 +180,7 @@ internal sealed class ItemsStep : InspectorStep
 
         if (!IsLoaded && _target is CollectionTarget { Element: not null } collection && collection.CreateParameters(await _objectReader.GetParametersAsync(collection.ObjectId, cancellationToken)) is { } target)
         {
-            ParametersFound?.Invoke(this, target);
+            ParametersFound?.Invoke(this, new ParametersFoundEventArgs(target));
             return;
         }
 
@@ -250,8 +253,8 @@ internal sealed class ItemsStep : InspectorStep
         CompletePreparation();
     }
 
-    private void OnItemsFailed(object? sender, Exception exception)
+    private void OnItemsFailed(object? sender, RequestFailedEventArgs eventArgs)
     {
-        Fail(exception);
+        Fail(eventArgs.Exception);
     }
 }

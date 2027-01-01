@@ -15,6 +15,7 @@
 using System.ComponentModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using RevitLookup.Desktop.Inspector;
+using RevitLookup.Desktop.Inspector.Steps;
 using RevitLookup.Desktop.Sessions;
 
 namespace RevitLookup.Desktop.Windows;

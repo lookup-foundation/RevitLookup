@@ -12,7 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using RevitLookup.Desktop.Profiler;
+using RevitLookup.Desktop.BottomPanel.Profiler;
 using RevitLookup.Desktop.Tests.Explorer;
 using RevitLookup.Desktop.Windows;
 
@@ -65,7 +65,7 @@ internal sealed record ObjectFrame
     /// <param name="window">The window.</param>
     /// <param name="profiler">The open profiler.</param>
     /// <returns>The content.</returns>
-    public static ObjectFrame Create(MainWindow window, ProfilerViewModel profiler)
+    public static ObjectFrame Create(LookupWindow window, ProfilerViewModel profiler)
     {
         var details = window.Inspector.Details.Content;
 
@@ -73,7 +73,7 @@ internal sealed record ObjectFrame
         {
             Path = string.Join(" › ", window.Inspector.Path.Select(step => step.Target.Name)),
             MarkedRow = window.Explorer.Tree.SelectedRows.SingleOrDefault()?.Name ?? string.Empty,
-            MemberCount = window.Inspector.Options.Kinds[0].Count,
+            MemberCount = window.Inspector.MemberList.Kinds[0].Count,
             UnreadRowCount = window.VisibleRows.Count(row => row.IsUnread),
             Details = details is null ? string.Empty : $"{details.Title}: {string.Join(", ", details.Values.Select(namedValue => namedValue.Name))}",
             Status = window.Inspector.CurrentStep!.Status,

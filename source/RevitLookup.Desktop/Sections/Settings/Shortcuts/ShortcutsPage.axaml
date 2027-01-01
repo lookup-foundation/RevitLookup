@@ -1,0 +1,67 @@
+<UserControl
+    x:Class="RevitLookup.Desktop.Sections.Settings.Shortcuts.ShortcutsPage"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:shortcuts="using:RevitLookup.Desktop.Sections.Settings.Shortcuts"
+    xmlns:ui="https://github.com/lookup-foundation"
+    x:DataType="shortcuts:ShortcutsPageViewModel"
+    AutomationProperties.Name="{Binding Name}"
+    Focusable="True">
+
+    <UserControl.Styles>
+        <Style Selector="Border.key">
+            <Setter Property="MinWidth" Value="28" />
+            <Setter Property="Padding" Value="8,4" />
+            <Setter Property="Background" Value="{DynamicResource ControlFillColorDefaultBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource ControlStrokeColorDefaultBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="{DynamicResource ControlCornerRadius}" />
+        </Style>
+    </UserControl.Styles>
+
+    <ItemsControl ItemsSource="{Binding Groups}">
+        <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+                <StackPanel Spacing="24" />
+            </ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="shortcuts:ShortcutGroup">
+                <ui:SettingsGroup Header="{Binding Name}" ItemsSource="{Binding Shortcuts}">
+                    <ui:SettingsGroup.ItemTemplate>
+                        <DataTemplate x:DataType="shortcuts:Shortcut">
+                            <ui:SettingsCard Classes="inline" Header="{Binding Name}">
+                                <ui:SettingsCard.HeaderIcon>
+                                    <ui:SymbolIcon Width="20" Symbol="{Binding Icon}" />
+                                </ui:SettingsCard.HeaderIcon>
+                                <ItemsControl AutomationProperties.Name="{Binding Keys}" ItemsSource="{Binding Parts}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <StackPanel Orientation="Horizontal" Spacing="4" />
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="shortcuts:ShortcutPart">
+                                            <Panel>
+                                                <Border Classes="key" IsVisible="{Binding IsKey}">
+                                                    <TextBlock HorizontalAlignment="Center" Text="{Binding Text}" />
+                                                </Border>
+                                                <TextBlock
+                                                    Margin="4,0"
+                                                    VerticalAlignment="Center"
+                                                    Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                                    IsVisible="{Binding !IsKey}"
+                                                    Text="{Binding Text}" />
+                                            </Panel>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </ui:SettingsCard>
+                        </DataTemplate>
+                    </ui:SettingsGroup.ItemTemplate>
+                </ui:SettingsGroup>
+            </DataTemplate>
+        </ItemsControl.ItemTemplate>
+    </ItemsControl>
+
+</UserControl>

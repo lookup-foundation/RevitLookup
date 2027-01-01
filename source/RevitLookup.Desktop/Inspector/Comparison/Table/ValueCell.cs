@@ -12,7 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using RevitLookup.Desktop.Inspector.Comparison.Shares;
+using RevitLookup.Desktop.Inspector.Comparison.Distributions;
 
 namespace RevitLookup.Desktop.Inspector.Comparison.Table;
 
@@ -21,4 +21,4 @@ namespace RevitLookup.Desktop.Inspector.Comparison.Table;
 /// </summary>
 /// <param name="Member">The member.</param>
 /// <param name="Value">The value, or <see langword="null" /> if Revit hasn't returned it.</param>
-internal sealed record ValueCell(ComparedRow Member, ValueShare? Value);
+internal sealed record ValueCell(ComparedMemberRow Member, ValueFrequency? Value);

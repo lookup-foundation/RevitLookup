@@ -16,6 +16,7 @@ using System.ComponentModel;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
+using RevitLookup.Desktop.Inspector.Steps;
 
 namespace RevitLookup.Desktop.Inspector.Comparison.Charts;
 

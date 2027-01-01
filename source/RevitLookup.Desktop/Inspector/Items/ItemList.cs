@@ -13,8 +13,9 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using RevitLookup.Contracts.Inspection;
-using RevitLookup.Desktop.Copying;
-using RevitLookup.Desktop.Explorer;
+using RevitLookup.Desktop.Inspector.Rows;
+using RevitLookup.Desktop.Objects;
+using RevitLookup.Desktop.Objects.Copying;
 using RevitLookup.Desktop.Sessions;
 
 namespace RevitLookup.Desktop.Inspector.Items;
@@ -61,7 +62,7 @@ internal sealed class ItemList : IDisposable
     /// <summary>
     ///     An event that is raised when Revit rejects a request.
     /// </summary>
-    public event EventHandler<Exception>? Failed
+    public event EventHandler<RequestFailedEventArgs>? Failed
     {
         add => _itemReader.Failed += value;
         remove => _itemReader.Failed -= value;
@@ -177,7 +178,7 @@ internal sealed class ItemList : IDisposable
     /// <returns>A task that represents the asynchronous reading.</returns>
     public Task ReadAsync(IReadOnlyList<ItemRow> rows, CancellationToken cancellationToken)
     {
-        return _itemReader.ReadUnreadAsync(rows, cancellationToken);
+        return _itemReader.ReadMissingAsync(rows, cancellationToken);
     }
 
     /// <summary>
@@ -305,7 +306,7 @@ internal sealed class ItemList : IDisposable
 
         try
         {
-            await _itemReader.ReadUnreadAsync(rows, waiting.Token);
+            await _itemReader.ReadMissingAsync(rows, waiting.Token);
         }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         {

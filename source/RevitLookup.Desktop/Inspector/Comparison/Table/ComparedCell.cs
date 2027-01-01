@@ -18,7 +18,8 @@ using Avalonia.Controls.Presenters;
 using Avalonia.Layout;
 using CommunityToolkit.Mvvm.Input;
 using LookupFoundation.UI.Avalonia.Controls;
-using RevitLookup.Desktop.Inspector.Comparison.Shares;
+using RevitLookup.Desktop.Inspector.Comparison.Distributions;
+using RevitLookup.Desktop.Inspector.Comparison.Table.Columns;
 using RevitLookup.Desktop.Inspector.Editing;
 using RevitLookup.Desktop.Inspector.Items;
 using RevitLookup.Desktop.Inspector.Members;
@@ -47,12 +48,12 @@ internal sealed class ComparedCell : Decorator
     /// <summary>
     ///     Gets the member.
     /// </summary>
-    public ComparedRow Member => _column.Member;
+    public ComparedMemberRow Member => _column.Member;
 
     /// <summary>
     ///     Gets the value, or <see langword="null" /> if Revit hasn't returned it.
     /// </summary>
-    public ValueShare? Value => DataContext is ItemRow row ? _column.Step.FindValue(row, Member) : null;
+    public ValueFrequency? Value => DataContext is ItemRow row ? _column.Step.FindValue(row, Member) : null;
 
     /// <summary>
     ///     Shows the value again after a change of the values or of the settings.

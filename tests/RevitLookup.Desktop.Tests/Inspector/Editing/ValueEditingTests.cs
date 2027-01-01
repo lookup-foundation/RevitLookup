@@ -24,7 +24,6 @@ using RevitLookup.Desktop.Inspector.Comparison;
 using RevitLookup.Desktop.Inspector.Editing;
 using RevitLookup.Desktop.Inspector.Members;
 using RevitLookup.Desktop.Settings;
-using RevitLookup.Desktop.Settings.General;
 using RevitLookup.Desktop.Tests.Inspector.Comparison;
 using RevitLookup.Desktop.Windows;
 using RevitLookup.Playground.Revit.Model.Documents;
@@ -271,7 +270,7 @@ internal sealed class ValueEditingTests
         var doors = desktop.Addin.Revit.Session.ActiveDocument!.GetElements("Doors").Take(10).ToArray();
         var window = await desktop.RequestWindowAsync(cancellationToken, doors);
         await window.WaitForSetAsync(doors.Length, cancellationToken);
-        var row = window.Comparison.Rows.OfType<ComparedRow>().First(static row => row.Name == "Mark");
+        var row = window.Comparison.Rows.OfType<ComparedMemberRow>().First(static row => row.Name == "Mark");
         var transactions = new List<ModelTransaction>();
         desktop.Addin.Revit.TransactionCommitted += (_, eventArgs) => transactions.Add(eventArgs.Transaction);
 
@@ -300,7 +299,7 @@ internal sealed class ValueEditingTests
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var window = await desktop.RequestWindowAsync(cancellationToken, [.. desktop.Walls.Take(3)]);
         await window.WaitForSetAsync(objectCount: 3, cancellationToken);
-        var row = window.Comparison.Rows.OfType<ComparedRow>().First(static row => row.Name == "Mark");
+        var row = window.Comparison.Rows.OfType<ComparedMemberRow>().First(static row => row.Name == "Mark");
         desktop.Addin.Revit.Settings = new EmulatorSettings { ShouldRejectTransactions = true };
 
         // Act
@@ -347,7 +346,7 @@ internal sealed class ValueEditingTests
         }
     }
 
-    private static async Task<MainWindow> OpenParametersAsync(ConnectedDesktop desktop, CancellationToken cancellationToken)
+    private static async Task<LookupWindow> OpenParametersAsync(ConnectedDesktop desktop, CancellationToken cancellationToken)
     {
         var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0]);
         window.Resize(width: 1400, height: 1000);
@@ -356,7 +355,7 @@ internal sealed class ValueEditingTests
         return window;
     }
 
-    private static async Task EditAsync(MainWindow window, MemberRow member, string text)
+    private static async Task EditAsync(LookupWindow window, MemberRow member, string text)
     {
         await window.Inspector.EditValueCommand.ExecuteAsync(member);
         member.Editor!.Text = text;

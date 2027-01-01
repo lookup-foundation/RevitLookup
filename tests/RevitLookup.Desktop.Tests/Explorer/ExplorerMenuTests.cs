@@ -16,7 +16,7 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using RevitLookup.Desktop.Sections;
 using RevitLookup.Desktop.Tests.Inspector;
-using RevitLookup.Desktop.Tests.Menus;
+using RevitLookup.Desktop.Tests.Objects.Menus;
 using RevitLookup.Desktop.Windows;
 using TUnit.Assertions.Enums;
 using TUnit.Core.Executors;
@@ -202,7 +202,7 @@ internal sealed class ExplorerMenuTests
         await Assert.That(isHandled).IsFalse();
     }
 
-    private static async Task<MainWindow> OpenMaterialsAsync(ConnectedDesktop desktop, CancellationToken cancellationToken)
+    private static async Task<LookupWindow> OpenMaterialsAsync(ConnectedDesktop desktop, CancellationToken cancellationToken)
     {
         var window = await desktop.RequestWindowAsync(cancellationToken);
         await window.WaitForRowsAsync(cancellationToken);

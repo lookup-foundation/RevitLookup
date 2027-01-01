@@ -22,14 +22,17 @@ using RevitLookup.Contracts.Errors;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Previews;
 using RevitLookup.Desktop.Geometry;
-using RevitLookup.Desktop.Geometry.Options;
+using RevitLookup.Desktop.Geometry.Styles;
 using RevitLookup.Desktop.Inspector.Calls;
 using RevitLookup.Desktop.Inspector.Comparison;
 using RevitLookup.Desktop.Inspector.Details.Pictures;
 using RevitLookup.Desktop.Inspector.Items;
 using RevitLookup.Desktop.Inspector.Members;
+using RevitLookup.Desktop.Inspector.Rows;
+using RevitLookup.Desktop.Inspector.Steps;
+using RevitLookup.Desktop.Objects;
+using RevitLookup.Desktop.Sessions;
 using RevitLookup.Desktop.Settings;
-using RevitLookup.Desktop.Settings.General;
 using StreamJsonRpc;
 
 namespace RevitLookup.Desktop.Inspector.Details;
@@ -55,12 +58,12 @@ internal sealed partial class DetailsViewModel : ObservableObject, IDisposable
     private readonly ConditionalWeakTable<InspectorStep, DetailsDescription> _descriptions = [];
     private readonly DetailsReader _detailsReader;
     private readonly SettingsFile<GeneralSettings> _generalSettings;
-    private readonly GeometryOptions _geometryOptions;
+    private readonly GeometryStyles _geometryStyles;
     private readonly ILogger<DetailsViewModel> _logger;
     private readonly ObjectReader _objectReader;
     private readonly SettingsFile<DetailsSettings> _settings;
+    private readonly ContentThrottle _throttle;
     private readonly TimeProvider _timeProvider;
-    private readonly UpdateThrottle _updates;
     private int _lastLayerCount;
     private DetailsDescription? _nextDescription;
     private Preparation? _preparation;
@@ -76,19 +79,19 @@ internal sealed partial class DetailsViewModel : ObservableObject, IDisposable
     /// <param name="settings">The choice of a person for the pane.</param>
     /// <param name="generalSettings">The settings with the number of digits.</param>
     /// <param name="shapes">The shapes in the views of Revit.</param>
-    /// <param name="geometryOptions">The looks of the shapes.</param>
+    /// <param name="geometryStyles">The styles of the shapes.</param>
     /// <param name="timeProvider">The clock of the delays.</param>
     /// <param name="logger">The logger of the failures.</param>
-    public DetailsViewModel(ObjectReader objectReader, SettingsFile<DetailsSettings> settings, SettingsFile<GeneralSettings> generalSettings, DrawnShapes shapes, GeometryOptions geometryOptions, TimeProvider timeProvider, ILogger<DetailsViewModel> logger)
+    public DetailsViewModel(ObjectReader objectReader, SettingsFile<DetailsSettings> settings, SettingsFile<GeneralSettings> generalSettings, DrawnShapes shapes, GeometryStyles geometryStyles, TimeProvider timeProvider, ILogger<DetailsViewModel> logger)
     {
         _detailsReader = new DetailsReader(objectReader);
         _objectReader = objectReader;
         _settings = settings;
         _generalSettings = generalSettings;
-        _geometryOptions = geometryOptions;
+        _geometryStyles = geometryStyles;
         _timeProvider = timeProvider;
         _logger = logger;
-        _updates = new UpdateThrottle(timeProvider, ShowNextDescription);
+        _throttle = new ContentThrottle(timeProvider, ShowNextDescription);
         Shapes = shapes;
 
         settings.Changed += OnSettingsChanged;
@@ -222,7 +225,7 @@ internal sealed partial class DetailsViewModel : ObservableObject, IDisposable
         _settings.Changed -= OnSettingsChanged;
         _generalSettings.Changed -= OnGeneralSettingsChanged;
         Show(null);
-        _updates.Stop();
+        _throttle.Stop();
         CancelPreparation();
         ReadCommand.Cancel();
         (Picture as IDisposable)?.Dispose();
@@ -237,7 +240,7 @@ internal sealed partial class DetailsViewModel : ObservableObject, IDisposable
         {
             var reading = _preparation is { Cancellation.IsCancellationRequested: false } preparation && preparation.Subject == description.Subject ? preparation.Reading.WaitAsync(cancellationToken) : ReadAfterDelayAsync(description, cancellationToken);
             _nextDescription = description with { Supplement = await reading };
-            _updates.Report(isComplete: true);
+            _throttle.Report(isComplete: true);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -358,7 +361,7 @@ internal sealed partial class DetailsViewModel : ObservableObject, IDisposable
 
         if (Content is not null && (_step is null or { Failure: not null } || !canShowPrevious && source != Source))
         {
-            _updates.Update();
+            _throttle.Update();
         }
     }
 
@@ -373,12 +376,12 @@ internal sealed partial class DetailsViewModel : ObservableObject, IDisposable
 
         if (_nextDescription is null or { IsComplete: true } || source != _nextDescription.Source)
         {
-            _updates.Start();
+            _throttle.Start();
         }
 
         _nextDescription = FindDescription(source, subject) ?? new DetailsDescription(source, subject, subject is { HasUnreadData: false } ? DetailsSupplement.Empty : null);
 
-        _updates.Report(_nextDescription.IsComplete);
+        _throttle.Report(_nextDescription.IsComplete);
 
         if (_nextDescription is { Subject: not null, Supplement: null })
         {
@@ -404,7 +407,7 @@ internal sealed partial class DetailsViewModel : ObservableObject, IDisposable
         DetailsSubject? subject = (row, step) switch
         {
             (_, { Failure: not null }) => null,
-            (ComparedRow comparedMember, _) => new ComparedMemberSubject(comparedMember, comparedMember.Distribution),
+            (ComparedMemberRow comparedMember, _) => new ComparedMemberSubject(comparedMember, comparedMember.Distribution),
             (MemberRow member, MembersStep { Target: MembersTarget target }) => new MemberSubject { ObjectId = target.ObjectId, Member = member.Member, Declaration = member.Declaration, IsTransactionRequired = member.IsTransactionRequired, PreviousText = member.PreviousText, HasCutText = member.HasCutText },
             (ItemRow { Item: { } item } itemRow, _) => new ObjectSubject { Object = item, IsListItem = true, ItemName = itemRow.Kind is ItemKind.Object && item.Exception is null || item.Element is not null ? null : itemRow.Name },
             (null, MembersStep { InspectedObject: { } inspectedObject }) => new ObjectSubject { Object = inspectedObject },
@@ -438,11 +441,11 @@ internal sealed partial class DetailsViewModel : ObservableObject, IDisposable
 
         if (isEmpty)
         {
-            _updates.SkipInterval();
+            _throttle.SkipInterval();
         }
         else
         {
-            _updates.Start();
+            _throttle.Start();
         }
     }
 
@@ -459,7 +462,7 @@ internal sealed partial class DetailsViewModel : ObservableObject, IDisposable
     private void FollowRow()
     {
         _row?.PropertyChanged -= OnRowPropertyChanged;
-        _row = _step?.SelectedRow is MemberRow or ItemRow or ComparedRow ? _step.SelectedRow : null;
+        _row = _step?.SelectedRow is MemberRow or ItemRow or ComparedMemberRow ? _step.SelectedRow : null;
         _row?.PropertyChanged += OnRowPropertyChanged;
     }
 
@@ -469,7 +472,7 @@ internal sealed partial class DetailsViewModel : ObservableObject, IDisposable
 
         Picture = value?.Picture switch
         {
-            ShapePicture picture when _geometryOptions.Find(picture.Kind) is { } options => new GeometryPreviewViewModel(picture, options, Shapes, _logger),
+            ShapePicture picture when _geometryStyles.Find(picture.Kind) is { } kindStyle => new GeometryPreviewViewModel(picture, kindStyle, Shapes, _logger),
             PendingPicture { Kind: PreviewKind.CompoundStructure } picture => picture with { LayerCount = _lastLayerCount },
             var picture => picture
         };
@@ -488,7 +491,7 @@ internal sealed partial class DetailsViewModel : ObservableObject, IDisposable
             return;
         }
 
-        _updates.Stop();
+        _throttle.Stop();
         CancelPreparation();
 
         if (ReadCommand.IsRunning)
@@ -514,7 +517,7 @@ internal sealed partial class DetailsViewModel : ObservableObject, IDisposable
 
     private void OnRowPropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)
     {
-        if (eventArgs.PropertyName is nameof(MemberRow.Member) or nameof(MemberRow.PreviousText) or nameof(ItemRow.Content) or nameof(ComparedRow.Values))
+        if (eventArgs.PropertyName is nameof(MemberRow.Member) or nameof(MemberRow.PreviousText) or nameof(ItemRow.Content) or nameof(ComparedMemberRow.Values))
         {
             Update();
         }

@@ -29,7 +29,7 @@ internal enum ComparisonLayout
     UnknownFutureValue = -1,
 
     /// <summary>
-    ///     A row is a member with its common value or with the shares of its values.
+    ///     A row is a member with its common value or with its most frequent values.
     /// </summary>
     List,
 

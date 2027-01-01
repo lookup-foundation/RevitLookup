@@ -17,7 +17,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
 using RevitLookup.Contracts.Errors;
-using RevitLookup.Desktop.Geometry.Options;
+using RevitLookup.Desktop.Geometry.Styles;
 using RevitLookup.Desktop.Inspector.Details.Pictures;
 using RevitLookup.Desktop.Sessions;
 using StreamJsonRpc;
@@ -38,15 +38,15 @@ internal sealed partial class GeometryPreviewViewModel : ObservableObject, IDisp
     ///     Initializes a new instance of the <see cref="GeometryPreviewViewModel" /> class.
     /// </summary>
     /// <param name="picture">The picture.</param>
-    /// <param name="options">The look of the kind.</param>
+    /// <param name="kindStyle">The style of the kind.</param>
     /// <param name="shapes">The shapes in the views of Revit.</param>
     /// <param name="logger">The logger of the failures.</param>
-    public GeometryPreviewViewModel(ShapePicture picture, ShapeOptions options, DrawnShapes shapes, ILogger logger)
+    public GeometryPreviewViewModel(ShapePicture picture, ShapeKindStyle kindStyle, DrawnShapes shapes, ILogger logger)
     {
         _shapes = shapes;
         _logger = logger;
         Picture = picture;
-        Options = new ShapeOptionsViewModel(options, new ColorSetChoice(shapes.ColorSet));
+        Style = new ShapeKindStyleViewModel(kindStyle, new ColorSetChoice(shapes.ColorSet));
 
         shapes.PropertyChanged += OnShapesPropertyChanged;
     }
@@ -59,7 +59,7 @@ internal sealed partial class GeometryPreviewViewModel : ObservableObject, IDisp
     /// <summary>
     ///     Gets the preview, the parts, and the sizes of the kind.
     /// </summary>
-    public ShapeOptionsViewModel Options { get; }
+    public ShapeKindStyleViewModel Style { get; }
 
     /// <summary>
     ///     Gets or sets a value indicating whether the views of Revit contain the geometry.
@@ -134,7 +134,7 @@ internal sealed partial class GeometryPreviewViewModel : ObservableObject, IDisp
 
     private void OnShapesPropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)
     {
-        Options.Choice.Follow(_shapes.ColorSet);
+        Style.Choice.Follow(_shapes.ColorSet);
         OnPropertyChanged(string.Empty);
     }
 

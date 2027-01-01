@@ -14,7 +14,7 @@
 
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using RevitLookup.Desktop.About.Software;
+using RevitLookup.Desktop.Sections.About.Software;
 
 namespace RevitLookup.Playground.Gallery.ViewModels.Pages.Windows;
 

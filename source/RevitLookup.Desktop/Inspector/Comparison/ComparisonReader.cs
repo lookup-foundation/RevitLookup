@@ -16,6 +16,7 @@ using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Desktop.Inspector.Items;
 using RevitLookup.Desktop.Inspector.Members;
+using RevitLookup.Desktop.Objects;
 using RevitLookup.Desktop.Sessions;
 
 namespace RevitLookup.Desktop.Inspector.Comparison;
@@ -49,7 +50,7 @@ internal sealed class ComparisonReader(ObjectReader objectReader, TimeProvider t
     /// <param name="rows">The objects in the order of the set.</param>
     /// <returns>The same objects. The first of them represent the whole set, because their distances are almost equal.</returns>
     /// <remarks>
-    ///     The objects of one type often follow each other, and the first shares would describe only this type.
+    ///     The objects of one type often follow each other, and the first objects would represent only this type.
     ///     The <see href="https://en.wikipedia.org/wiki/Low-discrepancy_sequence#Additive_recurrence">additive recurrence</see> with the golden ratio distributes the objects.
     /// </remarks>
     public static IEnumerable<ItemRow> Spread(IReadOnlyList<ItemRow> rows)
@@ -72,7 +73,7 @@ internal sealed class ComparisonReader(ObjectReader objectReader, TimeProvider t
     /// <param name="rows">The rows.</param>
     /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
     /// <returns>A task that represents the asynchronous reading.</returns>
-    public async Task ReadUnreadAsync(IReadOnlyList<ItemRow> rows, CancellationToken cancellationToken)
+    public async Task ReadMissingAsync(IReadOnlyList<ItemRow> rows, CancellationToken cancellationToken)
     {
         var unreadRows = rows.Where(row => row.IsUnread).ToArray();
 
@@ -96,7 +97,7 @@ internal sealed class ComparisonReader(ObjectReader objectReader, TimeProvider t
     public async Task<IReadOnlyList<InspectedObject>> DescribeAsync(IReadOnlyList<ItemRow> rows, bool includesUnread, CancellationToken cancellationToken)
     {
         var unreadRows = includesUnread ? rows.Where(row => row.Item is null).Select(row => new ItemRow(row.Index, row.ObjectId, content: null, static (_, _) => { })).ToArray() : [];
-        await new ItemReader(objectReader, timeProvider).ReadUnreadAsync(unreadRows, cancellationToken);
+        await new ItemReader(objectReader, timeProvider).ReadMissingAsync(unreadRows, cancellationToken);
         var descriptions = unreadRows.Where(row => row.Item is not null).ToDictionary(row => row.Index, row => row.Item!);
 
         return [..rows.Select(row => row.Item ?? descriptions.GetValueOrDefault(row.Index)).OfType<InspectedObject>()];
@@ -106,7 +107,7 @@ internal sealed class ComparisonReader(ObjectReader objectReader, TimeProvider t
     protected override async Task ReadAsync(IReadOnlyList<ItemRow> rows, CancellationToken cancellationToken)
     {
         var timer = new ResponseTimer(timeProvider);
-        await ReadReadableAsync(rows, portion => ReadContentAsync(portion, timer, cancellationToken));
+        await ReadAvailableAsync(rows, portion => ReadContentAsync(portion, timer, cancellationToken));
 
         var readCount = rows.Count(row => !row.IsUnread);
         _portionSize = readCount < rows.Count || timer.Elapsed > ObjectReader.PortionTime ? Math.Max(readCount, 1) : Math.Max(rows.Count * 2, _portionSize);
@@ -168,7 +169,7 @@ internal sealed class ComparisonReader(ObjectReader objectReader, TimeProvider t
             return knownMembers;
         }
 
-        var declarations = AdditionalMembers.RequiresDeclarations(comparison.Filter) ? await objectReader.GetMembersAsync(objectId, cancellationToken) : [];
+        var declarations = AdditionalMembers.ShouldReadDeclarations(comparison.Filter) ? await objectReader.GetMembersAsync(objectId, cancellationToken) : [];
         var additionalMembers = new AdditionalMembers(comparison.Filter, declarations);
         if (comparison == Comparison)
         {

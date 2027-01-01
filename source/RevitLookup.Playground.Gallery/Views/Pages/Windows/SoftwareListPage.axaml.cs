@@ -18,7 +18,7 @@ using RevitLookup.Playground.Gallery.ViewModels.Pages.Windows;
 namespace RevitLookup.Playground.Gallery.Views.Pages.Windows;
 
 /// <summary>
-///     Represents the page of <see cref="RevitLookup.Desktop.About.Software.SoftwareListView" />.
+///     Represents the page of <see cref="RevitLookup.Desktop.Sections.About.Software.SoftwareListView" />.
 /// </summary>
 internal sealed partial class SoftwareListPage : UserControl
 {

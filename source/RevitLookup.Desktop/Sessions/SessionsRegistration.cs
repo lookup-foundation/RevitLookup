@@ -15,6 +15,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
+using RevitLookup.Desktop.Objects;
 using RevitLookup.Ipc.Connections;
 using RevitLookup.Ipc.Pipes;
 
@@ -65,7 +66,7 @@ internal static class SessionsRegistration
             services.AddContract(client => client.Updates);
 
             services.AddTransient<RevitRequests>();
-            services.AddSingleton<WaitTime>();
+            services.AddSingleton<RevitWaitTimer>();
             services.AddSingleton<OpenObjects>();
             services.AddSingleton<ObjectDescriptions>();
 

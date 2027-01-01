@@ -20,12 +20,15 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.VisualTree;
 using LookupFoundation.UI.Avalonia.Inspection;
-using RevitLookup.Desktop.Copying;
+using RevitLookup.Desktop.Inspector.Comparison.Table.Columns;
 using RevitLookup.Desktop.Inspector.Editing;
 using RevitLookup.Desktop.Inspector.Items;
 using RevitLookup.Desktop.Inspector.Members;
+using RevitLookup.Desktop.Inspector.Rows;
+using RevitLookup.Desktop.Inspector.Steps;
 using RevitLookup.Desktop.Inspector.Values;
-using RevitLookup.Desktop.Menus;
+using RevitLookup.Desktop.Objects.Copying;
+using RevitLookup.Desktop.Objects.Menus;
 
 namespace RevitLookup.Desktop.Inspector.Comparison.Table;
 
@@ -238,9 +241,9 @@ internal sealed partial class ObjectTableView : UserControl
         }
     }
 
-    private void OnStepRowRequested(object? sender, InspectorRow row)
+    private void OnStepRowRequested(object? sender, RowRequestedEventArgs eventArgs)
     {
-        Objects.ScrollIntoView(row, column: null);
+        Objects.ScrollIntoView(eventArgs.Row, column: null);
     }
 
     private void OnObjectsLoadingRow(object? sender, DataGridRowEventArgs eventArgs)
@@ -324,7 +327,7 @@ internal sealed partial class ObjectTableView : UserControl
         }
 
         var cell = FindCell(source);
-        if (cell?.Value is { CanOpen: true } || !Edit(cell))
+        if (cell?.Value is { CanOpen: true } || !TryEdit(cell))
         {
             Open(row, cell, isNewWindow: false);
         }
@@ -332,7 +335,7 @@ internal sealed partial class ObjectTableView : UserControl
         eventArgs.Handled = true;
     }
 
-    private bool Edit(ComparedCell? cell)
+    private bool TryEdit(ComparedCell? cell)
     {
         if (cell?.Value is not { Member.HasEditedText: true })
         {
@@ -351,7 +354,7 @@ internal sealed partial class ObjectTableView : UserControl
             return;
         }
 
-        if (source.FindAncestorOfType<DataGridColumnHeader>(includeSelf: true) is { Content: ComparedRow header })
+        if (source.FindAncestorOfType<DataGridColumnHeader>(includeSelf: true) is { Content: ComparedMemberRow header })
         {
             eventArgs.Handled = true;
             await CommandMenu.ShowAsync(Objects, eventArgs, CommandMenu.NoObjects, _ => ColumnMenu.CreateGroups(header, inspector.Comparison));
@@ -398,7 +401,7 @@ internal sealed partial class ObjectTableView : UserControl
                 Copy(format: null);
                 break;
             case (KeyModifiers.None, Key.F2):
-                Edit(FindCurrentCell());
+                TryEdit(FindCurrentCell());
                 break;
             case (KeyModifiers.None, Key.F6):
                 Inspector?.SelectInRevitCommand.Execute(null);

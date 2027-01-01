@@ -15,6 +15,8 @@
 using Microsoft.Extensions.DependencyInjection;
 using RevitLookup.Desktop.Inspector.Details;
 using RevitLookup.Desktop.Inspector.Members;
+using RevitLookup.Desktop.Inspector.Members.Filters;
+using RevitLookup.Desktop.Objects;
 using RevitLookup.Desktop.Settings;
 
 namespace RevitLookup.Desktop.Inspector;

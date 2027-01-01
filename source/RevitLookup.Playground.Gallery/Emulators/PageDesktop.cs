@@ -18,10 +18,9 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using RevitLookup.Contracts.Inspection;
-using RevitLookup.Desktop;
-using RevitLookup.Desktop.Inspector;
-using RevitLookup.Desktop.Settings.CommandLine;
-using RevitLookup.Desktop.Settings.Mcp.Clients;
+using RevitLookup.Desktop.CommandLine;
+using RevitLookup.Desktop.Objects;
+using RevitLookup.Desktop.Sections.Settings.Mcp.Clients;
 using RevitLookup.Desktop.Windows.Placement;
 using RevitLookup.Playground.Revit.Model;
 using RevitLookup.Playground.Revit.Model.Documents;
@@ -56,14 +55,14 @@ internal sealed class PageDesktop : IDisposable
         Addin = new EmulatedAddin(revitVersion, modelSize, TimeProvider.System, loggerFactory, updates);
 
         var (roamingPath, localPath) = (GetPath("Roaming"), GetPath("Local"));
-        var builder = DesktopHost.CreateBuilder(pipeName: string.Empty, Environments.Production);
+        var builder = Desktop.Host.CreateBuilder(pipeName: string.Empty, Environments.Production);
         builder.Services.Replace(ServiceDescriptor.Singleton<Func<CancellationToken, Task<Stream>>>(_ => Task.FromResult(Addin.Connect())));
         builder.Services.RemoveAll<IHostedService>();
         builder.Services.AddSingleton(Options.Create(new ProductFolderOptions { RoamingDataPath = roamingPath, LocalDataPath = localPath }));
         builder.Services.Replace(ServiceDescriptor.Singleton(AiClientFolders.Create(GetPath("Profile"), roamingPath, localPath)));
         builder.Services.Replace(ServiceDescriptor.Singleton(new LauncherFolders([GetPath("Launcher")])));
         builder.Services.Replace(ServiceDescriptor.Singleton(new TerminalFolders(() => [GetPath("Terminal")])));
-        builder.Services.Replace(ServiceDescriptor.Singleton<IRevitWindow, UnknownRevitWindow>());
+        builder.Services.Replace(ServiceDescriptor.Singleton<IRevitMainWindow, MissingRevitMainWindow>());
 
         _host = builder.Build();
     }

@@ -1,0 +1,80 @@
+<UserControl
+    x:Class="RevitLookup.Desktop.Inspector.Comparison.Distributions.ValueSummaryView"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:comparison="using:RevitLookup.Desktop.Inspector.Comparison"
+    xmlns:distributions="using:RevitLookup.Desktop.Inspector.Comparison.Distributions"
+    x:DataType="comparison:ComparedMemberRow">
+
+    <UserControl.Styles>
+        <Style Selector="TextBlock">
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+        </Style>
+        <Style Selector="TextBlock.muted">
+            <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+        </Style>
+        <Style Selector="Border.segment">
+            <Setter Property="Background" Value="{DynamicResource AccentFillColorDefaultBrush}" />
+        </Style>
+        <Style Selector="Border.segment.rest">
+            <Setter Property="Background" Value="{DynamicResource ControlStrongFillColorDisabledBrush}" />
+        </Style>
+        <Style Selector="Button.segment">
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Focusable" Value="False" />
+            <Setter Property="VerticalAlignment" Value="Stretch" />
+        </Style>
+        <Style Selector="Button.segment:pointerover TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+        </Style>
+    </UserControl.Styles>
+
+    <DockPanel HorizontalSpacing="12">
+        <ItemsControl
+            DockPanel.Dock="Left"
+            VerticalAlignment="Center"
+            IsVisible="{Binding Segments.Count}"
+            ItemsSource="{Binding Segments}">
+            <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <StackPanel Orientation="Horizontal" Spacing="{x:Static distributions:DistributionSegment.Spacing}" />
+                </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="distributions:DistributionSegment">
+                    <Border
+                        Classes="segment"
+                        Classes.rest="{Binding IsRest}"
+                        Width="{Binding Width}"
+                        Height="8"
+                        CornerRadius="2"
+                        Opacity="{Binding Opacity}"
+                        ToolTip.Tip="{Binding Text}" />
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <ItemsControl IsVisible="{Binding Segments.Count}" ItemsSource="{Binding Segments}">
+            <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <DockPanel HorizontalSpacing="12" LastChildFill="False" />
+                </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="distributions:DistributionSegment">
+                    <Button
+                        Classes="segment"
+                        Command="{Binding FilterCommand}"
+                        CommandParameter="{Binding Values}">
+                        <TextBlock Text="{Binding Text}" ToolTip.Tip="{Binding Text}" />
+                    </Button>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <TextBlock IsVisible="{Binding Range, Converter={x:Static ObjectConverters.IsNotNull}}" Text="{Binding Range}" />
+        <TextBlock Classes="muted" Text="{Binding Summary}" />
+    </DockPanel>
+
+</UserControl>

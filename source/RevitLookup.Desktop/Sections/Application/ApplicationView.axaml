@@ -1,0 +1,12 @@
+<UserControl
+    x:Class="RevitLookup.Desktop.Sections.Application.ApplicationView"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:application="using:RevitLookup.Desktop.Sections.Application"
+    xmlns:sections="using:RevitLookup.Desktop.Sections"
+    xmlns:workspace="using:RevitLookup.Desktop.Sections.Workspace"
+    x:DataType="application:ApplicationViewModel">
+
+    <workspace:WorkspaceView Header="{x:Static sections:SectionNames.Application}" />
+
+</UserControl>

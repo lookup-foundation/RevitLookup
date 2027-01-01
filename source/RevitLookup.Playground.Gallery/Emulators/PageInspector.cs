@@ -17,6 +17,8 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using Microsoft.Extensions.DependencyInjection;
 using RevitLookup.Desktop.Inspector;
 using RevitLookup.Desktop.Inspector.Comparison;
+using RevitLookup.Desktop.Inspector.Rows;
+using RevitLookup.Desktop.Inspector.Steps;
 
 namespace RevitLookup.Playground.Gallery.Emulators;
 
@@ -95,7 +97,7 @@ internal sealed partial class PageInspector(PageDesktop desktop) : ObservableObj
         _scope = desktop.Services.CreateScope();
 
         var inspector = _scope.ServiceProvider.GetRequiredService<InspectorViewModel>();
-        inspector.Options.HasMethodsWithParameters = true;
+        inspector.MemberList.HasMethodsWithParameters = true;
         inspector.PropertyChanged += OnInspectorPropertyChanged;
 
         return inspector;

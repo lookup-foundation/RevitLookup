@@ -6,7 +6,7 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:controls="using:LookupFoundation.UI.Avalonia.Playground.Controls"
     xmlns:geometry="using:RevitLookup.Desktop.Geometry"
-    xmlns:options="using:RevitLookup.Desktop.Geometry.Options"
+    xmlns:styles="using:RevitLookup.Desktop.Geometry.Styles"
     xmlns:viewModels="using:RevitLookup.Playground.Gallery.ViewModels.Pages.Controls"
     x:DataType="viewModels:GeometryPreviewPageViewModel"
     d:DesignHeight="800"
@@ -47,10 +47,10 @@
             <controls:ControlExample
                 Header="Graphic display options"
                 Description="The options change the preview and the shape in Revit. Each kind of a shape has its own parts and sizes.">
-                <options:ShapeOptionsView
+                <styles:ShapeKindStyleView
                     Width="320"
                     HorizontalAlignment="Left"
-                    DataContext="{Binding Shape?.Options}" />
+                    DataContext="{Binding Shape?.Style}" />
             </controls:ControlExample>
         </StackPanel>
     </ScrollViewer>

@@ -24,7 +24,8 @@ using RevitLookup.Desktop.Inspector;
 using RevitLookup.Desktop.Inspector.Comparison;
 using RevitLookup.Desktop.Inspector.Items;
 using RevitLookup.Desktop.Inspector.Members;
-using RevitLookup.Desktop.Sessions;
+using RevitLookup.Desktop.Inspector.Rows;
+using RevitLookup.Desktop.Objects;
 using RevitLookup.Desktop.Tests.Explorer;
 using RevitLookup.Desktop.Tests.Inspector.Comparison;
 using RevitLookup.Desktop.Windows;
@@ -53,17 +54,17 @@ internal sealed class InspectorViewTests
 
         // Act
         var window = await desktop.RequestWindowAsync(cancellationToken, GetWalls(desktop)[0]);
-        window.Inspector.Options.IsReversed = isReversed;
+        window.Inspector.MemberList.IsReversed = isReversed;
         await window.WaitForMembersAsync(cancellationToken);
 
         // Assert
         var groups = window.Inspector.CurrentStep!.Rows.OfType<GroupRow>().Select(group => group.Name);
-        var membersOfWall = window.Members.Where(member => member.Declaration.DeclaringType == "Autodesk.Revit.DB.Wall").Take(3).Select(member => member.Name);
+        var wallMembers = window.Members.Where(member => member.Declaration.DeclaringType == "Autodesk.Revit.DB.Wall").Take(3).Select(member => member.Name);
 
         using (Assert.Multiple())
         {
             await Assert.That(groups).IsEquivalentTo(expectedGroups, CollectionOrdering.Matching);
-            await Assert.That(membersOfWall).IsEquivalentTo(["CrossSection", "CurtainGrid", "Flipped"], CollectionOrdering.Matching);
+            await Assert.That(wallMembers).IsEquivalentTo(["CrossSection", "CurtainGrid", "Flipped"], CollectionOrdering.Matching);
             await Assert.That(window.OpenedObject!.Type).IsEqualTo("Autodesk.Revit.DB.Wall");
             await Assert.That(window.FindVisible<Skeleton>()).DoesNotContain(static bar => bar.FindAncestorOfType<RowListView>() is not null);
         }
@@ -514,14 +515,14 @@ internal sealed class InspectorViewTests
 
         // Act
         window.Press(PhysicalKey.Enter);
-        var namesOfCollapsed = window.Inspector.CurrentStep!.Rows.Take(2).Select(row => row.Name).ToArray();
+        var collapsedNames = window.Inspector.CurrentStep!.Rows.Take(2).Select(row => row.Name).ToArray();
         var selectedName = window.Inspector.CurrentStep!.SelectedRow?.Name;
         window.Press(PhysicalKey.Enter);
 
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(namesOfCollapsed).IsEquivalentTo(["Element", "HostObject"], CollectionOrdering.Matching);
+            await Assert.That(collapsedNames).IsEquivalentTo(["Element", "HostObject"], CollectionOrdering.Matching);
             await Assert.That(selectedName).IsEqualTo("Element");
             await Assert.That(window.Inspector.CurrentStep!.Rows[1].Name).IsEqualTo("Category");
         }
@@ -534,10 +535,10 @@ internal sealed class InspectorViewTests
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var window = await desktop.RequestWindowAsync(cancellationToken, GetWalls(desktop)[0]);
         await window.WaitForMembersAsync(cancellationToken);
-        var options = window.Inspector.Options;
+        var memberListState = window.Inspector.MemberList;
 
         // Act
-        options.SelectedKind = options.Kinds.First(kind => kind.Kind is MemberKind.Property);
+        memberListState.SelectedKind = memberListState.Kinds.First(kind => kind.Kind is MemberKind.Property);
         window.FindVisible<TextBox>().Single().Text = "partition";
         ConnectedDesktop.Settle();
         var foundByValue = window.Members.Select(member => member.Name).ToArray();
@@ -739,7 +740,7 @@ internal sealed class InspectorViewTests
         var openObjects = desktop.GetService<OpenObjects>();
         var window = await desktop.RequestWindowAsync(cancellationToken, GetWalls(desktop)[0]);
         await window.WaitForMembersAsync(cancellationToken);
-        var countOfWall = CountValues();
+        var wallCount = CountValues();
 
         // Act
         for (var index = 1; index <= 3; index++)
@@ -751,8 +752,8 @@ internal sealed class InspectorViewTests
         }
 
         // Assert
-        await Assert.That(countOfWall).IsGreaterThan(1);
-        await Assert.That(CountValues()).IsBetween(countOfWall - 5, countOfWall + 5).Because("the walls have almost the same number of values with an identifier");
+        await Assert.That(wallCount).IsGreaterThan(1);
+        await Assert.That(CountValues()).IsBetween(wallCount - 5, wallCount + 5).Because("the walls have almost the same number of values with an identifier");
 
         int CountValues()
         {
@@ -831,14 +832,14 @@ internal sealed class InspectorViewTests
         // Act
         step.SearchText = "Material";
         ConnectedDesktop.Settle();
-        var namesOfMembers = step.Rows.Select(row => row.Name).ToArray();
+        var memberNames = step.Rows.Select(row => row.Name).ToArray();
         step.SearchText = room.Name;
         await window.WaitAsync(() => step is { CanCancel: false, Rows.Count: > 0 }, cancellationToken);
 
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(namesOfMembers).Contains("MaterialElement").And.DoesNotContain("Items");
+            await Assert.That(memberNames).Contains("MaterialElement").And.DoesNotContain("Items");
             await Assert.That(step.Rows.Take(2).Select(row => row.Name)).IsEquivalentTo(["Items", "[200]"], CollectionOrdering.Matching);
         }
     }
@@ -856,7 +857,7 @@ internal sealed class InspectorViewTests
         // Act
         if (isKindSelected)
         {
-            window.Inspector.Options.SelectedKind = window.Inspector.Options.Kinds.Single(static kind => kind.Kind is MemberKind.Method);
+            window.Inspector.MemberList.SelectedKind = window.Inspector.MemberList.Kinds.Single(static kind => kind.Kind is MemberKind.Method);
         }
         else
         {
@@ -975,7 +976,7 @@ internal sealed class InspectorViewTests
         return Enumerable.Range(1, count).Select(static number => $"Element {number}");
     }
 
-    private static MemberRow[] GetFireCompartments(MainWindow window)
+    private static MemberRow[] GetFireCompartments(LookupWindow window)
     {
         return window.Members.Where(static member => member.Name == "Fire Compartment").OrderBy(static member => member.Path, StringComparer.Ordinal).ToArray();
     }

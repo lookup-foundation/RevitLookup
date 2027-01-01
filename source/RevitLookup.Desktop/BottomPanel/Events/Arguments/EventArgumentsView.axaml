@@ -1,0 +1,125 @@
+<UserControl
+    x:Class="RevitLookup.Desktop.BottomPanel.Events.Arguments.EventArgumentsView"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:arguments="using:RevitLookup.Desktop.BottomPanel.Events.Arguments"
+    xmlns:ui="https://github.com/lookup-foundation"
+    xmlns:values="using:RevitLookup.Desktop.Inspector.Values"
+    x:DataType="arguments:EventArgumentsViewModel">
+
+    <UserControl.Resources>
+        <x:TimeSpan x:Key="SkeletonDelay">0:0:0</x:TimeSpan>
+    </UserControl.Resources>
+
+    <UserControl.Styles>
+        <Style Selector="TextBlock.muted">
+            <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+        </Style>
+        <Style Selector="ui|SymbolIcon.muted">
+            <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+        </Style>
+
+        <Style Selector="ItemsControl.items Button">
+            <Setter Property="Padding" Value="0,2" />
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+
+        <Style Selector="Panel.name">
+            <Setter Property="DockPanel.Dock" Value="Left" />
+            <Setter Property="Width" Value="159" />
+        </Style>
+
+        <ContainerQuery Name="Arguments" Query="max-width:354">
+            <Style Selector="Panel.name">
+                <Setter Property="DockPanel.Dock" Value="Top" />
+                <Setter Property="Width" Value="NaN" />
+            </Style>
+        </ContainerQuery>
+    </UserControl.Styles>
+
+    <Grid
+        Container.Name="Arguments"
+        Container.Sizing="Width"
+        RowDefinitions="Auto,*">
+        <ui:InfoBar
+            Margin="8,8,8,0"
+            IsClosable="False"
+            IsOpen="{Binding Content?.ItemsFailure, Mode=OneWay, Converter={x:Static ObjectConverters.IsNotNull}}"
+            IsVisible="{Binding Content?.ItemsFailure, Converter={x:Static ObjectConverters.IsNotNull}}"
+            Message="{Binding Content?.ItemsFailure}"
+            Severity="Error"
+            Title="Reading the items failed" />
+        <Panel Grid.Row="1">
+            <ScrollViewer>
+                <ItemsControl Margin="16,8" ItemsSource="{Binding Content?.Members}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="arguments:EventMember">
+                            <DockPanel MinHeight="32" HorizontalSpacing="16">
+                                <Panel
+                                    Classes="name"
+                                    Height="32"
+                                    VerticalAlignment="Top">
+                                    <TextBlock
+                                        Classes="muted"
+                                        VerticalAlignment="Center"
+                                        Text="{Binding Name}"
+                                        TextTrimming="CharacterEllipsis"
+                                        ToolTip.Tip="{Binding Signature}" />
+                                </Panel>
+                                <StackPanel VerticalAlignment="Center">
+                                    <ui:Skeleton
+                                        Width="{Binding Name, Converter={x:Static values:ContentConverters.PendingWidth}}"
+                                        HorizontalAlignment="Left"
+                                        IsVisible="{Binding Value.IsPending}" />
+                                    <ContentControl
+                                        MinHeight="32"
+                                        HorizontalContentAlignment="Stretch"
+                                        VerticalContentAlignment="Center"
+                                        Content="{Binding Value.Content, Converter={x:Static values:ContentConverters.Member}}"
+                                        IsVisible="{Binding !Value.IsPending}" />
+                                    <ItemsControl Classes="items" ItemsSource="{Binding Items}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="arguments:EventValue">
+                                                <Panel MinHeight="24">
+                                                    <ui:Skeleton
+                                                        Width="{Binding Content.Member.Name, Converter={x:Static values:ContentConverters.PendingWidth}}"
+                                                        HorizontalAlignment="Left"
+                                                        IsVisible="{Binding IsPending}" />
+                                                    <ContentControl
+                                                        HorizontalContentAlignment="Stretch"
+                                                        VerticalContentAlignment="Center"
+                                                        Content="{Binding Content, Converter={x:Static values:ContentConverters.Member}}"
+                                                        IsVisible="{Binding !IsPending}" />
+                                                </Panel>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    <TextBlock
+                                        Classes="muted"
+                                        Margin="0,4"
+                                        Text="{Binding OtherItemsText}"
+                                        IsVisible="{Binding OtherItemsText, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                                </StackPanel>
+                            </DockPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+            <TextBlock
+                Classes="muted"
+                HorizontalAlignment="Center"
+                VerticalAlignment="Center"
+                Text="No arguments"
+                IsVisible="{Binding Content?.IsEmpty, TargetNullValue=False}" />
+            <TextBlock
+                Classes="muted"
+                Margin="16"
+                HorizontalAlignment="Center"
+                VerticalAlignment="Center"
+                Text="{Binding Content?.Row.Failure}"
+                TextAlignment="Center"
+                TextWrapping="Wrap" />
+        </Panel>
+    </Grid>
+
+</UserControl>

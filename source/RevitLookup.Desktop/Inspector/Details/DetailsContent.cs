@@ -18,13 +18,14 @@ using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Contracts.Inspection.Previews;
 using RevitLookup.Contracts.Inspection.Values;
-using RevitLookup.Desktop.Explorer;
 using RevitLookup.Desktop.Inspector.Comparison;
 using RevitLookup.Desktop.Inspector.Comparison.Charts;
+using RevitLookup.Desktop.Inspector.Details.NamedValues;
 using RevitLookup.Desktop.Inspector.Details.Pictures;
 using RevitLookup.Desktop.Inspector.Members;
+using RevitLookup.Desktop.Inspector.Steps;
 using RevitLookup.Desktop.Inspector.Values;
-using TypeName = RevitLookup.Desktop.Inspector.Members.TypeName;
+using RevitLookup.Desktop.Objects;
 
 namespace RevitLookup.Desktop.Inspector.Details;
 
@@ -158,7 +159,7 @@ internal sealed record DetailsContent
         return new DetailsContent
         {
             Title = inspectedObject.Name,
-            Subtitle = TypeName.Format(inspectedObject.Type),
+            Subtitle = CSharpTypeName.Format(inspectedObject.Type),
             Summary = string.IsNullOrWhiteSpace(inspectedObject.Summary) ? null : inspectedObject.Summary,
             Picture = CreatePicture(inspectedObject, supplement, decimalDigitCount),
             ObjectId = inspectedObject.ObjectId,
@@ -185,7 +186,7 @@ internal sealed record DetailsContent
         return new DetailsContent
         {
             Title = set.Name,
-            Subtitle = set.Signature ?? (set.Type is null ? string.Empty : TypeName.Format(set.Type)),
+            Subtitle = set.Signature ?? (set.Type is null ? string.Empty : CSharpTypeName.Format(set.Type)),
             Summary = string.IsNullOrWhiteSpace(set.Summary) ? null : set.Summary,
             Values = MemberValues.Create(set).ToArray(),
             Charts = set.Charts,
@@ -201,7 +202,7 @@ internal sealed record DetailsContent
         {
             Title = subject.Row.Name,
             Subtitle = subject.Row.Signature,
-            Picture = values.IsDifferent ? subject.Row.Chart is { } chart ? new DistributionPicture(chart) : null : Picture.Create(values.Shares[0].Member, fullText: null, decimalDigitCount),
+            Picture = values.IsDifferent ? subject.Row.Chart is { } chart ? new DistributionPicture(chart) : null : Picture.Create(values.Frequencies[0].Member, fullText: null, decimalDigitCount),
             Values = MemberValues.Create(subject, decimalDigitCount).ToArray()
         };
     }
@@ -244,7 +245,7 @@ internal sealed record DetailsContent
 
     private static IEnumerable<NamedValue> CreateBaseTypes(InspectedObject inspectedObject)
     {
-        var baseTypes = inspectedObject.BaseTypes.Where(static baseType => baseType is not TypeName.Root).Select(TypeName.Shorten).ToArray();
+        var baseTypes = inspectedObject.BaseTypes.Where(static baseType => baseType is not CSharpTypeName.Root).Select(CSharpTypeName.FormatShort).ToArray();
 
         return baseTypes.Length > 0 ? [new NamedValue { Name = "Base types", Text = string.Join(", ", baseTypes) }] : [];
     }

@@ -1,0 +1,94 @@
+<UserControl
+    x:Class="RevitLookup.Desktop.Inspector.Members.Filters.MemberFilterView"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:inspector="using:RevitLookup.Desktop.Inspector"
+    xmlns:filters="using:RevitLookup.Desktop.Inspector.Members.Filters"
+    xmlns:columns="using:RevitLookup.Desktop.Inspector.Comparison.Table.Columns"
+    xmlns:ui="https://github.com/lookup-foundation"
+    x:DataType="inspector:InspectorViewModel">
+
+    <StackPanel Width="320" Spacing="12">
+        <Grid MinHeight="32" ColumnDefinitions="*,Auto">
+            <TextBlock
+                Theme="{StaticResource BodyStrongTextBlockStyle}"
+                VerticalAlignment="Center"
+                Text="Filter" />
+            <Button
+                Classes="subtle"
+                Grid.Column="1"
+                Command="{Binding ResetFilterCommand}"
+                Content="Reset"
+                IsVisible="{Binding IsFilterChanged}" />
+        </Grid>
+        <Grid
+            ColumnDefinitions="80,*"
+            RowDefinitions="Auto,Auto,Auto">
+            <TextBlock VerticalAlignment="Center" Text="Sort by" />
+            <ui:Segmented
+                Grid.Column="1"
+                HorizontalAlignment="Stretch"
+                AutomationProperties.Name="Sort by"
+                SelectedIndex="{Binding MemberList.IsAlphabetical, Converter={x:Static filters:BooleanIndexConverter.Instance}}">
+                <ui:SegmentedItem Content="Original" />
+                <ui:SegmentedItem Content="Alphabetical" />
+            </ui:Segmented>
+            <TextBlock
+                Grid.Row="1"
+                Margin="0,12,0,0"
+                VerticalAlignment="Center"
+                Text="Order" />
+            <ui:Segmented
+                Grid.Row="1"
+                Grid.Column="1"
+                Margin="0,12,0,0"
+                HorizontalAlignment="Stretch"
+                AutomationProperties.Name="Order"
+                SelectedIndex="{Binding MemberList.IsReversed, Converter={x:Static filters:BooleanIndexConverter.Instance}}">
+                <ui:SegmentedItem AutomationProperties.Name="Ascending" ToolTip.Tip="Ascending">
+                    <ui:SegmentedItem.Icon>
+                        <ui:SymbolIcon Symbol="ArrowDown" />
+                    </ui:SegmentedItem.Icon>
+                </ui:SegmentedItem>
+                <ui:SegmentedItem AutomationProperties.Name="Descending" ToolTip.Tip="Descending">
+                    <ui:SegmentedItem.Icon>
+                        <ui:SymbolIcon Symbol="ArrowUp" />
+                    </ui:SegmentedItem.Icon>
+                </ui:SegmentedItem>
+            </ui:Segmented>
+            <TextBlock
+                Grid.Row="2"
+                Margin="0,12,0,0"
+                VerticalAlignment="Center"
+                IsVisible="{Binding CanHideCommonValues}"
+                Text="Values" />
+            <ui:Segmented
+                Grid.Row="2"
+                Grid.Column="1"
+                Margin="0,12,0,0"
+                HorizontalAlignment="Stretch"
+                AutomationProperties.Name="Values"
+                IsVisible="{Binding CanHideCommonValues}"
+                SelectedIndex="{Binding Comparison.ValuesIndex}">
+                <ui:SegmentedItem Content="All" />
+                <ui:SegmentedItem Content="Differences" />
+            </ui:Segmented>
+        </Grid>
+        <StackPanel IsVisible="{Binding HasKinds}">
+            <TextBlock
+                Theme="{StaticResource BodyStrongTextBlockStyle}"
+                Margin="0,0,0,4"
+                Text="Show" />
+            <CheckBox Content="Fields" IsChecked="{Binding MemberList.HasFields}" />
+            <CheckBox Content="Inherited from Object" IsChecked="{Binding MemberList.HasRootMembers}" />
+            <CheckBox
+                Content="Methods with parameters"
+                IsChecked="{Binding MemberList.HasMethodsWithParameters}"
+                IsVisible="{Binding !HasLayouts}" />
+            <CheckBox Content="Non-public" IsChecked="{Binding MemberList.HasPrivateMembers}" />
+            <CheckBox Content="Static" IsChecked="{Binding MemberList.HasStaticMembers}" />
+        </StackPanel>
+        <columns:ColumnListView DataContext="{Binding TableStep}" IsVisible="{Binding $parent[filters:MemberFilterView].((inspector:InspectorViewModel)DataContext)?.TableStep, Converter={x:Static ObjectConverters.IsNotNull}}" />
+    </StackPanel>
+
+</UserControl>

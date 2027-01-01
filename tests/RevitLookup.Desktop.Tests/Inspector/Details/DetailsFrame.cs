@@ -13,7 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using Avalonia.Controls;
-using RevitLookup.Desktop.Inspector.Details;
+using RevitLookup.Desktop.Inspector.Details.NamedValues;
 using RevitLookup.Desktop.Inspector.Members;
 using RevitLookup.Desktop.Windows;
 
@@ -21,7 +21,7 @@ namespace RevitLookup.Desktop.Tests.Inspector.Details;
 
 internal sealed record DetailsFrame(string Step, string Title, Type? Picture, string Texts)
 {
-    public static DetailsFrame Create(MainWindow window)
+    public static DetailsFrame Create(LookupWindow window)
     {
         var details = window.Inspector.Details;
         var texts = window.Details.FindVisible<TextBlock>().Where(static text => text.DataContext is NamedValue or MemberRow);

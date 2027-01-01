@@ -24,16 +24,17 @@ using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Selection;
 using RevitLookup.Contracts.Sessions;
 using RevitLookup.Contracts.Tree;
-using RevitLookup.Desktop.Copying;
-using RevitLookup.Desktop.Deletion;
-using RevitLookup.Desktop.Documentation;
+using RevitLookup.Desktop.CommandLine;
+using RevitLookup.Desktop.Explorer.OpenRows;
+using RevitLookup.Desktop.Explorer.Rows;
 using RevitLookup.Desktop.Inspector;
 using RevitLookup.Desktop.Inspector.Paths;
+using RevitLookup.Desktop.Objects;
+using RevitLookup.Desktop.Objects.Copying;
 using RevitLookup.Desktop.Sections;
 using RevitLookup.Desktop.Sessions;
 using RevitLookup.Desktop.Settings;
-using RevitLookup.Desktop.Settings.CommandLine;
-using RevitLookup.Desktop.Settings.General;
+using RevitLookup.Desktop.Trees;
 using RevitLookup.Desktop.Windows;
 using StreamJsonRpc;
 
@@ -57,6 +58,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     private readonly OpenObjects _openObjects;
     private readonly PathReader _pathReader;
     private readonly ExplorerReader _reader;
+    private readonly TreeRefreshSchedule _refreshSchedule;
     private readonly RevitRequests _requests;
     private readonly RowFinder _rowFinder;
     private readonly Section _section;
@@ -64,7 +66,6 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     private readonly RevitSession _session;
     private readonly TerminalProgram _terminalProgram;
     private readonly TimeProvider _timeProvider;
-    private readonly TreeUpdates _updates;
 
     /// <summary>
     ///     The cancellation of the last request for the selected objects.
@@ -198,7 +199,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
         _objectReader = new ObjectReader(inspection, editing, selection, requests, openObjects, descriptions, generalSettings);
         _deletion = new ElementDeletion(deletionDialog, _objectReader);
         _pathReader = new PathReader(_objectReader, openObjects, session, document);
-        _updates = new TreeUpdates(timeProvider, UpdateAsync);
+        _refreshSchedule = new TreeRefreshSchedule(timeProvider, UpdateAsync);
         _documentIds = GetDocumentIds();
 
         Tree = new ExplorerTree(openObjects) { ExpandedDocumentId = document.Id };
@@ -222,32 +223,30 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     /// <summary>
     ///     An event that is raised when the control scrolls to a row.
     /// </summary>
-    /// <remarks>The argument is the place of the row among the rows of the expanded branches.</remarks>
-    public event EventHandler<int>? RowRevealed;
+    public event EventHandler<RowRevealedEventArgs>? RowRevealed;
 
     /// <summary>
     ///     An event that is raised when the tree shows the result of another search, or its own rows after a search.
     /// </summary>
-    /// <remarks>The argument is <see langword="true" /> for a result.</remarks>
-    public event EventHandler<bool>? SearchShown;
+    public event EventHandler<SearchShownEventArgs>? SearchShown;
 
     /// <summary>
     ///     An event that is raised when the tree has only the row of the element or the document that contains the open object.
     /// </summary>
-    /// <remarks>The argument is the object of the row. The handlers retain it, because the row can disappear.</remarks>
-    public event EventHandler<InspectedObject>? OwnerFound;
+    /// <remarks>The handlers retain the object of the row, because the row can disappear.</remarks>
+    public event EventHandler<OwnerFoundEventArgs>? OwnerFound;
 
     /// <summary>
     ///     An event that is raised when a person opens the path in the search.
     /// </summary>
     /// <remarks>The handlers retain the objects of the path, because the view model releases them after the event.</remarks>
-    public event EventHandler<OpenedPath>? PathOpened;
+    public event EventHandler<PathOpenedEventArgs>? PathOpened;
 
     /// <summary>
     ///     An event that is raised when the view model knows the section with the objects of a command, or when another section contains the first object of a path.
     /// </summary>
     /// <remarks>The handlers retain the objects, because the view model releases them after the event.</remarks>
-    public event EventHandler<SectionContent>? SectionFound;
+    public event EventHandler<SectionFoundEventArgs>? SectionFound;
 
     /// <summary>
     ///     Gets the rows of the tree.
@@ -471,7 +470,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     ///     Preserves the open path when Revit reports a selection that this window sends.
     /// </summary>
     /// <param name="objects">The objects of the selection. Revit reports the elements of another open document as the selection of that document.</param>
-    public void IgnoreSelection(IReadOnlyList<InspectedObject> objects)
+    public void SkipNextSelection(IReadOnlyList<InspectedObject> objects)
     {
         _sentObjects = [..objects.Where(sentObject => sentObject.Element?.DocumentId is not { } documentId || documentId == _document.Id || !_documentIds.Contains(documentId))];
     }
@@ -510,16 +509,16 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     ///     Selects the texts that a person can copy from the selected rows.
     /// </summary>
     /// <returns>The texts. A group has only a name.</returns>
-    public CopyOptions GetCopyOptions()
+    public CopyChoices GetCopyChoices()
     {
-        var options = ObjectCopier.GetOptions(CreateCopiedObjects());
+        var choices = ObjectClipboardFormatter.GetChoices(CreateCopiedObjects());
         var rowCount = Tree.SelectedRows.Count;
 
-        return options with
+        return choices with
         {
-            Formats = options.ObjectCount == 0 && rowCount > 0 ? [CopyFormat.ObjectName] : options.Formats,
-            ObjectCount = Math.Max(options.ObjectCount, rowCount),
-            MainFormat = options.Formats.Contains(CopyFormat.Id) ? CopyFormat.Id : CopyFormat.ObjectName
+            Formats = choices.ObjectCount == 0 && rowCount > 0 ? [CopyFormat.ObjectName] : choices.Formats,
+            ObjectCount = Math.Max(choices.ObjectCount, rowCount),
+            MainFormat = choices.Formats.Contains(CopyFormat.Id) ? CopyFormat.Id : CopyFormat.ObjectName
         };
     }
 
@@ -556,11 +555,11 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
         {
             await DescribeSelectionAsync();
 
-            return (format ?? GetCopyOptions().MainFormat) switch
+            return (format ?? GetCopyChoices().MainFormat) switch
             {
                 CopyFormat.Id when Tree.SelectedRows is { Count: > 0 } rows => CopyText.Join(rows.Select(row => row.Object?.Element?.ElementId.ToString(CultureInfo.InvariantCulture) ?? row.Name)),
                 CopyFormat.ObjectName when Tree.SelectedRows is { Count: > 0 } rows => CopyText.Join(rows.Select(row => row.Object?.CompleteName ?? row.Name)),
-                var selectedFormat => await new ObjectCopier(_objectReader).CreateAsync(selectedFormat, CreateCopiedObjects(), token)
+                var selectedFormat => await new ObjectClipboardFormatter(_objectReader).CreateAsync(selectedFormat, CreateCopiedObjects(), token)
             };
         }), CancellationToken.None);
 
@@ -613,7 +612,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
         _session.SelectionChanged -= OnSessionSelectionChanged;
         _requests.IsWaitingChanged -= OnRequestsIsWaitingChanged;
 
-        _updates.Dispose();
+        _refreshSchedule.Dispose();
         LoadCommand.Cancel();
         PickCommand.Cancel();
         OpenPathCommand.Cancel();
@@ -735,7 +734,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
 
         if (isOtherSearch)
         {
-            SearchShown?.Invoke(this, isSearch);
+            SearchShown?.Invoke(this, new SearchShownEventArgs(isSearch));
         }
 
         if (foundRows is not null)
@@ -939,7 +938,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
             }
         }
 
-        SectionFound?.Invoke(this, new SectionContent(section) { ObjectIds = objectIds });
+        SectionFound?.Invoke(this, new SectionFoundEventArgs(section) { ObjectIds = objectIds });
     }
 
     /// <summary>
@@ -1422,11 +1421,11 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
 
             if (section == _section)
             {
-                PathOpened?.Invoke(this, openedPath);
+                PathOpened?.Invoke(this, new PathOpenedEventArgs(openedPath));
             }
             else
             {
-                SectionFound?.Invoke(this, new SectionContent(section) { Path = openedPath });
+                SectionFound?.Invoke(this, new SectionFoundEventArgs(section) { Path = openedPath });
             }
 
             IsSearchOpen = false;
@@ -1472,17 +1471,17 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     ///     Runs a command of the selected object and opens the objects that it returned.
     /// </summary>
     [RelayCommand]
-    private Task RunActionAsync(ObjectCommand command, CancellationToken cancellationToken)
+    private Task RunActionAsync(TargetedAction targetedAction, CancellationToken cancellationToken)
     {
         return RunAsync(async token =>
         {
-            var objectIds = await _objectReader.RunActionAsync(command.ObjectId, command.Action.Id, token);
+            var objectIds = await _objectReader.RunActionAsync(targetedAction.ObjectId, targetedAction.Action.Id, token);
 
             if (objectIds.Count > 0)
             {
                 OpenCommand.Execute(objectIds);
             }
-        }, cancellationToken, exception => exception.GetPartMessage(command.Action.Name));
+        }, cancellationToken, exception => exception.GetPartMessage(targetedAction.Action.Name));
     }
 
     /// <summary>
@@ -1531,7 +1530,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
         {
             if ((await DescribeSelectionAsync()).Where(static rowObject => rowObject.IsSelectable).ToArray() is { Length: > 0 } objects)
             {
-                IgnoreSelection(objects);
+                SkipNextSelection(objects);
                 await send(GetObjectIds(objects), token);
             }
         }, cancellationToken, static exception => exception.SelectionMessage);
@@ -1710,7 +1709,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
 
         if (foundRows.Owner is { } owner && _openPath.Count == 1)
         {
-            OwnerFound?.Invoke(this, owner);
+            OwnerFound?.Invoke(this, new OwnerFoundEventArgs(owner));
         }
 
         if (!IsReplacingObjects)
@@ -1751,7 +1750,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
 
         if (foundRows.ShouldReveal && rows.Count > 0)
         {
-            RowRevealed?.Invoke(this, Tree.Reveal(rows));
+            RowRevealed?.Invoke(this, new RowRevealedEventArgs(Tree.Reveal(rows)));
         }
     }
 
@@ -1848,9 +1847,9 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
         UpdateDocuments();
     }
 
-    private void OnSessionSelectionChanged(object? sender, string documentId)
+    private void OnSessionSelectionChanged(object? sender, DocumentSelectionChangedEventArgs eventArgs)
     {
-        if (documentId == _document.Id)
+        if (eventArgs.DocumentId == _document.Id)
         {
             FollowRevit();
         }
@@ -1880,7 +1879,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
 
     private void OnSessionModelChanged(object? sender, EventArgs eventArgs)
     {
-        _updates.Report();
+        _refreshSchedule.Report();
     }
 
     private void UpdateDocuments()

@@ -47,8 +47,7 @@ internal sealed class RevitSession(SynchronizationContext synchronizationContext
     /// <summary>
     ///     An event that is raised when the selection in a document changes.
     /// </summary>
-    /// <remarks>The argument is the identifier of the document.</remarks>
-    public event EventHandler<string>? SelectionChanged;
+    public event EventHandler<DocumentSelectionChangedEventArgs>? SelectionChanged;
 
     /// <summary>
     ///     An event that is raised after a transaction, an undo, or a redo changes a document.
@@ -149,7 +148,7 @@ internal sealed class RevitSession(SynchronizationContext synchronizationContext
     ///     Replaces the state of Revit.
     /// </summary>
     /// <param name="state">The new state.</param>
-    public void Update(SessionState state)
+    public void UpdateState(SessionState state)
     {
         synchronizationContext.Post(_ => SetState(state), null);
     }
@@ -158,19 +157,19 @@ internal sealed class RevitSession(SynchronizationContext synchronizationContext
     ///     Replaces the selection in a document.
     /// </summary>
     /// <param name="selection">The new selection.</param>
-    public void Update(SelectionState selection)
+    public void UpdateSelection(SelectionState selection)
     {
         synchronizationContext.Post(_ =>
         {
             _selections[selection.DocumentId] = selection.ObjectIds;
-            SelectionChanged?.Invoke(this, selection.DocumentId);
+            SelectionChanged?.Invoke(this, new DocumentSelectionChangedEventArgs(selection.DocumentId));
         }, null);
     }
 
     /// <summary>
     ///     Reports a change of a document.
     /// </summary>
-    public void ReportModelChange()
+    public void NotifyModelChanged()
     {
         synchronizationContext.Post(_ => ModelChanged?.Invoke(this, EventArgs.Empty), null);
     }
@@ -178,7 +177,7 @@ internal sealed class RevitSession(SynchronizationContext synchronizationContext
     /// <summary>
     ///     Reports a change of the units of a document.
     /// </summary>
-    public void ReportUnitsChange()
+    public void NotifyUnitsChanged()
     {
         synchronizationContext.Post(_ => UnitsChanged?.Invoke(this, EventArgs.Empty), null);
     }

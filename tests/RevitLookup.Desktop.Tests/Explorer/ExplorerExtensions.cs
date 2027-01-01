@@ -19,6 +19,7 @@ using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Input;
 using RevitLookup.Desktop.Explorer;
+using RevitLookup.Desktop.Explorer.Rows;
 using RevitLookup.Desktop.Tests.Inspector;
 using RevitLookup.Desktop.Windows;
 using RevitLookup.Playground.Revit.Model.Elements;
@@ -26,15 +27,15 @@ using RevitLookup.Playground.Revit.Model.Elements;
 namespace RevitLookup.Desktop.Tests.Explorer;
 
 /// <summary>
-///     Contains extension members for <see cref="MainWindow" /> and <see cref="ConnectedDesktop" /> to use the tree as a person.
+///     Contains extension members for <see cref="LookupWindow" /> and <see cref="ConnectedDesktop" /> to use the tree as a person.
 /// </summary>
 internal static class ExplorerExtensions
 {
     /// <summary>
-    ///     Defines extensions for <see cref="MainWindow" />.
+    ///     Defines extensions for <see cref="LookupWindow" />.
     /// </summary>
     /// <param name="window">The visible window.</param>
-    extension(MainWindow window)
+    extension(LookupWindow window)
     {
         /// <summary>
         ///     Gets the tree of the visible section.

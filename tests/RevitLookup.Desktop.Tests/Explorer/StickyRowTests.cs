@@ -17,10 +17,10 @@ using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Input;
-using RevitLookup.Desktop.Explorer;
+using RevitLookup.Desktop.Explorer.Rows;
 using RevitLookup.Desktop.Sections;
 using RevitLookup.Desktop.Tests.Inspector;
-using RevitLookup.Desktop.Tests.Menus;
+using RevitLookup.Desktop.Tests.Objects.Menus;
 using RevitLookup.Desktop.Windows;
 using RevitLookup.Playground.Revit.Model.Editing;
 using TUnit.Assertions.Enums;
@@ -109,8 +109,8 @@ internal sealed class StickyRowTests
         window.Press(PhysicalKey.Enter);
         await window.WaitForObjectAsync(cancellationToken);
         await window.ScrollToAsync(category.Children[DistantIndex], cancellationToken);
-        var pathOfValue = window.Inspector.Path;
-        var rowsOfValue = window.Explorer.Tree.SelectedRows;
+        var valuePath = window.Inspector.Path;
+        var valueRows = window.Explorer.Tree.SelectedRows;
 
         // Act
         window.Click(FindStickyRow(window, document));
@@ -119,8 +119,8 @@ internal sealed class StickyRowTests
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(pathOfValue).Count().IsEqualTo(2);
-            await Assert.That(rowsOfValue).IsEquivalentTo([document]).Because("the row of the document marks its value");
+            await Assert.That(valuePath).Count().IsEqualTo(2);
+            await Assert.That(valueRows).IsEquivalentTo([document]).Because("the row of the document marks its value");
             await Assert.That(window.Inspector.Path).HasSingleItem();
             await Assert.That(window.Explorer.ObjectIds).IsEquivalentTo([document.Content!.ObjectId!]);
         }
@@ -268,7 +268,7 @@ internal sealed class StickyRowTests
         }
     }
 
-    private static async Task<(MainWindow Window, ExplorerRow Category)> OpenScrolledCategoryAsync(ConnectedDesktop desktop, CancellationToken cancellationToken)
+    private static async Task<(LookupWindow Window, ExplorerRow Category)> OpenScrolledCategoryAsync(ConnectedDesktop desktop, CancellationToken cancellationToken)
     {
         var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Addin.Revit.Session.ActiveDocument!.GetElements("Materials")[0]);
         await window.WaitForObjectAsync(cancellationToken);
@@ -278,7 +278,7 @@ internal sealed class StickyRowTests
         return (window, category);
     }
 
-    private static async Task ScrollUnderParentsAsync(MainWindow window, ExplorerRow row, CancellationToken cancellationToken)
+    private static async Task ScrollUnderParentsAsync(LookupWindow window, ExplorerRow row, CancellationToken cancellationToken)
     {
         await window.ScrollToAsync(row, cancellationToken);
         await window.SelectAsync(row, cancellationToken);
@@ -287,7 +287,7 @@ internal sealed class StickyRowTests
         await window.WaitForRowsAsync(cancellationToken);
     }
 
-    private static async Task ScrollByWheelAsync(MainWindow window, int stepCount, CancellationToken cancellationToken)
+    private static async Task ScrollByWheelAsync(LookupWindow window, int stepCount, CancellationToken cancellationToken)
     {
         var point = window.GetPlace(window.FindVisible<TreeDataGrid>().Single()).Center;
 
@@ -300,12 +300,12 @@ internal sealed class StickyRowTests
         await window.WaitForRowsAsync(cancellationToken);
     }
 
-    private static TreeDataGridRow FindStickyRow(MainWindow window, ExplorerRow row)
+    private static TreeDataGridRow FindStickyRow(LookupWindow window, ExplorerRow row)
     {
         return window.FindStickyTreeRows().Single(visibleRow => visibleRow.Model == row);
     }
 
-    private static ScrollViewer GetScroll(MainWindow window)
+    private static ScrollViewer GetScroll(LookupWindow window)
     {
         return (ScrollViewer)window.FindVisible<TreeDataGrid>().Single().Scroll!;
     }

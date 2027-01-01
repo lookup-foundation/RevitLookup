@@ -14,7 +14,7 @@
 
 using BenchmarkDotNet.Attributes;
 using RevitLookup.Desktop.Inspector.Comparison;
-using RevitLookup.Desktop.Inspector.Comparison.Shares;
+using RevitLookup.Desktop.Inspector.Comparison.Distributions;
 using RevitLookup.Desktop.Inspector.Comparison.Table;
 using RevitLookup.Desktop.Inspector.Items;
 
@@ -40,7 +40,7 @@ namespace RevitLookup.Desktop.Benchmarks;
 // | SortObjects  | 300000      |    19,710.4 us |     546.71 us |     584.97 us |          - |          - |         - |    7033.02 KB |
 
 /// <summary>
-///     Measures the time and the memory of the shares of the values of a set.
+///     Measures the time and the memory of the distributions of the values of a set.
 /// </summary>
 [InProcess]
 [MemoryDiagnoser]
@@ -78,7 +78,7 @@ public class ComparisonBenchmarks
     [Benchmark]
     public int AddObjects()
     {
-        return CreateComparison().Members.Sum(member => member.Shares.Count);
+        return CreateComparison().Members.Sum(member => member.Frequencies.Count);
     }
 
     /// <summary>
@@ -88,7 +88,7 @@ public class ComparisonBenchmarks
     [Benchmark]
     public int CreateGroups()
     {
-        return _comparison.Members.Select(member => new Distribution(member, decimalDigitCount: null)).Sum(distribution => distribution.HasRanges ? distribution.GetRanges().Count : distribution.GetFrequentValues(ComparedRow.VisibleShareCount).All.Count);
+        return _comparison.Members.Select(member => new Distribution(member, decimalDigitCount: null)).Sum(distribution => distribution.HasRanges ? distribution.GetRanges().Count : distribution.GetFrequentValues(ComparedMemberRow.VisibleValueCount).All.Count);
     }
 
     /// <summary>

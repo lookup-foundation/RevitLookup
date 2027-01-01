@@ -17,8 +17,10 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using LookupFoundation.UI.Avalonia.Inspection;
 using RevitLookup.Contracts.Inspection;
-using RevitLookup.Desktop.Explorer;
+using RevitLookup.Desktop.Inspector.Rows;
+using RevitLookup.Desktop.Inspector.Steps;
 using RevitLookup.Desktop.Inspector.Values;
+using RevitLookup.Desktop.Objects;
 
 namespace RevitLookup.Desktop.Inspector.Items;
 

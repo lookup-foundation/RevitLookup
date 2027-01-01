@@ -2,7 +2,7 @@
     x:Class="RevitLookup.Desktop.Windows.StatusBarView"
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:bottomPanel="using:RevitLookup.Desktop.Windows.BottomPanel"
+    xmlns:bottomPanel="using:RevitLookup.Desktop.BottomPanel"
     xmlns:inspector="using:RevitLookup.Desktop.Inspector"
     xmlns:ui="https://github.com/lookup-foundation"
     x:DataType="bottomPanel:BottomPanelViewModel">

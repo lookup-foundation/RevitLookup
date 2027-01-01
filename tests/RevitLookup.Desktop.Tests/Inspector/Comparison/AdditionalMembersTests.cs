@@ -16,6 +16,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Desktop.Inspector.Members;
+using RevitLookup.Desktop.Inspector.Members.Filters;
 using RevitLookup.Desktop.Sections;
 using RevitLookup.Desktop.Tests.Explorer;
 using RevitLookup.Desktop.Windows;
@@ -43,22 +44,22 @@ internal sealed class AdditionalMembersTests
         await desktop.OpenSampleAsync();
         await window.WaitAsync(() => window.ViewModel.Section is Section.Application, cancellationToken);
         await window.WaitForObjectAsync(cancellationToken);
-        var options = window.Inspector.Options;
+        var memberListState = window.Inspector.MemberList;
 
         // Act
-        options.HasFields = hasFields;
-        options.HasPrivateMembers = hasPrivateMembers;
-        options.HasRootMembers = hasRootMembers;
-        options.HasStaticMembers = hasStaticMembers;
+        memberListState.HasFields = hasFields;
+        memberListState.HasPrivateMembers = hasPrivateMembers;
+        memberListState.HasRootMembers = hasRootMembers;
+        memberListState.HasStaticMembers = hasStaticMembers;
         ConnectedDesktop.Settle();
         await window.WaitForMembersAsync(cancellationToken);
-        MemberKey[] membersOfObject = [..GetMembers(window).Where(HasPath)];
+        MemberKey[] objectMembers = [..GetMembers(window).Where(HasPath)];
         window.Click(window.FindRow("Sample 1"));
         await window.SelectAsync(window.FindRow("Sample 3"), cancellationToken, RawInputModifiers.Shift);
         await window.WaitForSetAsync(objectCount: 3, cancellationToken);
 
         // Assert
-        await Assert.That(GetMembers(window)).IsEquivalentTo(membersOfObject, CollectionOrdering.Matching);
+        await Assert.That(GetMembers(window)).IsEquivalentTo(objectMembers, CollectionOrdering.Matching);
     }
 
     [Test]
@@ -70,18 +71,18 @@ internal sealed class AdditionalMembersTests
         var previousMembers = GetMembers(window);
 
         // Act
-        window.Inspector.Options.HasFields = true;
+        window.Inspector.MemberList.HasFields = true;
         await window.WaitAsync(() => window.Comparison is { IsReading: false, Comparison.Filter.IncludeFields: true }, cancellationToken);
         ConnectedDesktop.Settle();
-        var field = window.GetComparedRow("Number");
-        window.Inspector.Options.HasFields = false;
+        var field = window.GetComparedMemberRow("Number");
+        window.Inspector.MemberList.HasFields = false;
         ConnectedDesktop.Settle();
 
         // Assert
         using (Assert.Multiple())
         {
             await Assert.That(previousMembers).DoesNotContain(field.Key);
-            await Assert.That(field.Values.Shares.Select(static share => share.Text)).IsEquivalentTo(new string?[] { "1", "2" });
+            await Assert.That(field.Values.Frequencies.Select(static frequency => frequency.Text)).IsEquivalentTo(new string?[] { "1", "2" });
             await Assert.That(GetMembers(window)).IsEquivalentTo(previousMembers, CollectionOrdering.Matching);
         }
     }
@@ -96,7 +97,7 @@ internal sealed class AdditionalMembersTests
         var window = await OpenCountersAsync(desktop, cancellationToken);
 
         // Assert
-        await Assert.That(window.GetComparedRow("NextNumber").Values.HasOneValue).IsTrue().Because("each reading returns another number");
+        await Assert.That(window.GetComparedMemberRow("NextNumber").Values.HasOneValue).IsTrue().Because("each reading returns another number");
     }
 
     [Test]
@@ -106,15 +107,15 @@ internal sealed class AdditionalMembersTests
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0]);
         await window.WaitForSummaryAsync(cancellationToken);
-        window.Inspector.Options.HasMethodsWithParameters = true;
+        window.Inspector.MemberList.HasMethodsWithParameters = true;
         var isChangedForObject = window.Inspector.IsFilterChanged;
-        var optionsOfObject = FindOptions(window);
+        var objectOptions = FindOptions(window);
 
         // Act
         desktop.Addin.Selection.Select([..desktop.Walls.Take(2)]);
         await window.WaitForSetAsync(objectCount: 2, cancellationToken);
         var isChangedForSet = window.Inspector.IsFilterChanged;
-        window.Inspector.Options.HasPrivateMembers = true;
+        window.Inspector.MemberList.HasPrivateMembers = true;
 
         // Assert
         using (Assert.Multiple())
@@ -122,12 +123,12 @@ internal sealed class AdditionalMembersTests
             await Assert.That(isChangedForObject).IsTrue();
             await Assert.That(isChangedForSet).IsFalse();
             await Assert.That(window.Inspector.IsFilterChanged).IsTrue();
-            await Assert.That(optionsOfObject).IsEquivalentTo(new string?[] { "Fields", "Inherited from Object", "Methods with parameters", "Non-public", "Static" }, CollectionOrdering.Matching);
+            await Assert.That(objectOptions).IsEquivalentTo(new string?[] { "Fields", "Inherited from Object", "Methods with parameters", "Non-public", "Static" }, CollectionOrdering.Matching);
             await Assert.That(FindOptions(window)).IsEquivalentTo(new string?[] { "Fields", "Inherited from Object", "Non-public", "Static" }, CollectionOrdering.Matching);
         }
     }
 
-    private static async Task<MainWindow> OpenCountersAsync(ConnectedDesktop desktop, CancellationToken cancellationToken)
+    private static async Task<LookupWindow> OpenCountersAsync(ConnectedDesktop desktop, CancellationToken cancellationToken)
     {
         var window = await desktop.RequestWindowAsync(cancellationToken, new Counter(1), new Counter(2));
         await window.WaitForSetAsync(objectCount: 2, cancellationToken);
@@ -140,12 +141,12 @@ internal sealed class AdditionalMembersTests
         return member is not { Kind: MemberKind.Field, Title: "HandledEvent" or "UnhandledEvent" or "StaticEvent" } && !member.Title.Contains('.');
     }
 
-    private static MemberKey[] GetMembers(MainWindow window)
+    private static MemberKey[] GetMembers(LookupWindow window)
     {
-        return [..window.Inspector.CurrentStep!.Rows.OfType<DeclaredRow>().Where(static row => row.Declaration is { State: not MemberState.Disabled, Name: not "MemberwiseClone" }).Select(static row => row.Key)];
+        return [..window.Inspector.CurrentStep!.Rows.OfType<MemberRowBase>().Where(static row => row.Declaration is { State: not MemberState.Disabled, Name: not "MemberwiseClone" }).Select(static row => row.Key)];
     }
 
-    private static string?[] FindOptions(MainWindow window)
+    private static string?[] FindOptions(LookupWindow window)
     {
         var button = window.FindVisible<Button>().Single(static button => button.Flyout is Flyout { Content: MemberFilterView });
         button.Flyout!.ShowAt(button);
