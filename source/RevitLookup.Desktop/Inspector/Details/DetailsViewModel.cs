@@ -32,7 +32,6 @@ using RevitLookup.Desktop.Inspector.Steps;
 using RevitLookup.Desktop.Objects;
 using RevitLookup.Desktop.Sessions;
 using RevitLookup.Desktop.Settings;
-using StreamJsonRpc;
 
 namespace RevitLookup.Desktop.Inspector.Details;
 
@@ -45,6 +44,7 @@ namespace RevitLookup.Desktop.Inspector.Details;
 /// </remarks>
 internal sealed partial class DetailsViewModel : ObservableObject, IDisposable
 {
+    private readonly ObjectCommands _commands;
     private readonly ConditionalWeakTable<InspectorStep, DetailsDescription> _descriptions = [];
     private readonly DetailsReader _detailsReader;
     private readonly SettingsFile<GeneralSettings> _generalSettings;
@@ -65,7 +65,7 @@ internal sealed partial class DetailsViewModel : ObservableObject, IDisposable
     /// <summary>
     ///     Initializes a new instance of the <see cref="DetailsViewModel" /> class.
     /// </summary>
-    /// <param name="runner">The runner of the commands, which shows their errors.</param>
+    /// <param name="commands">The commands on the objects of the description.</param>
     /// <param name="objectReader">The requests to Revit.</param>
     /// <param name="settings">The choice of a person for the pane.</param>
     /// <param name="generalSettings">The settings with the number of digits.</param>
@@ -73,8 +73,9 @@ internal sealed partial class DetailsViewModel : ObservableObject, IDisposable
     /// <param name="geometryStyles">The styles of the shapes.</param>
     /// <param name="timeProvider">The clock of the delays.</param>
     /// <param name="logger">The logger of the failures.</param>
-    public DetailsViewModel(RequestRunner runner, ObjectReader objectReader, SettingsFile<DetailsSettings> settings, SettingsFile<GeneralSettings> generalSettings, DrawnShapes shapes, GeometryStyles geometryStyles, TimeProvider timeProvider, ILogger<DetailsViewModel> logger)
+    public DetailsViewModel(ObjectCommands commands, ObjectReader objectReader, SettingsFile<DetailsSettings> settings, SettingsFile<GeneralSettings> generalSettings, DrawnShapes shapes, GeometryStyles geometryStyles, TimeProvider timeProvider, ILogger<DetailsViewModel> logger)
     {
+        _commands = commands;
         _detailsReader = new DetailsReader(objectReader);
         _objectReader = objectReader;
         _settings = settings;
@@ -83,7 +84,6 @@ internal sealed partial class DetailsViewModel : ObservableObject, IDisposable
         _timeProvider = timeProvider;
         _logger = logger;
         _throttle = new ContentThrottle(timeProvider, ShowNextDescription);
-        Runner = runner;
         Shapes = shapes;
 
         settings.Changed += OnSettingsChanged;
@@ -129,7 +129,7 @@ internal sealed partial class DetailsViewModel : ObservableObject, IDisposable
     /// <summary>
     ///     Gets the runner with the message about the last failed command of the description.
     /// </summary>
-    public RequestRunner Runner { get; }
+    public RequestRunner Runner => _commands.Runner;
 
     /// <summary>
     ///     Gets or sets a value indicating whether the window shows the pane.
@@ -276,7 +276,7 @@ internal sealed partial class DetailsViewModel : ObservableObject, IDisposable
     {
         if (_step is { State: not StepState.Replaced } step && Content?.ObjectId is { } objectId)
         {
-            await RunAsync(step, async token => step.OpenResult(action, await _objectReader.RunActionAsync(objectId, action.Id, token)), cancellationToken, exception => exception.GetPartMessage(action.Name));
+            await RunAsync(step, () => _commands.RunActionAsync(new TargetedAction(objectId, action), objectIds => step.OpenResult(action, objectIds), cancellationToken));
         }
     }
 
@@ -285,7 +285,7 @@ internal sealed partial class DetailsViewModel : ObservableObject, IDisposable
     {
         if (_step is { } step && layer.MaterialElement is { } material)
         {
-            await RunAsync(step, async token => step.OpenElement(await _objectReader.OpenAsync(material.ElementId.ToString(CultureInfo.InvariantCulture), material.DocumentId, token)), cancellationToken);
+            await RunAsync(step, () => Runner.RunAsync(async token => step.OpenElement(await _objectReader.OpenAsync(material.ElementId.ToString(CultureInfo.InvariantCulture), material.DocumentId, token)), cancellationToken));
         }
     }
 
@@ -293,11 +293,11 @@ internal sealed partial class DetailsViewModel : ObservableObject, IDisposable
     ///     Runs a command of the description and removes the message of the previous one.
     /// </summary>
     /// <remarks>If the window shows another step before the failure, the pane shows no message.</remarks>
-    private async Task RunAsync(InspectorStep step, Func<CancellationToken, Task> command, CancellationToken cancellationToken, Func<RemoteRpcException, string>? describeFailure = null)
+    private async Task RunAsync(InspectorStep step, Func<Task<bool>> command)
     {
         Runner.CloseError();
 
-        if (!await Runner.RunAsync(command, cancellationToken, describeFailure) && step != _step)
+        if (!await command.Invoke() && step != _step)
         {
             Runner.CloseError();
         }

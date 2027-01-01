@@ -48,6 +48,7 @@ internal static class InspectorRegistration
             services.AddTransient<DetailsViewModel>();
             services.AddTransient<ObjectReader>();
             services.AddTransient<MemberWriter>();
+            services.AddTransient<ObjectCommands>();
 
             return services;
         }

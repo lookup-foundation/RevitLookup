@@ -13,12 +13,11 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using Avalonia;
-using RevitLookup.Contracts.Editing;
+using Microsoft.Extensions.DependencyInjection;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Contracts.Inspection.Previews;
 using RevitLookup.Contracts.Inspection.Values;
-using RevitLookup.Contracts.Selection;
 using RevitLookup.Desktop.Inspector.Members;
 using RevitLookup.Desktop.Inspector.Values;
 using RevitLookup.Desktop.Sessions;
@@ -27,17 +26,15 @@ using RevitLookup.Desktop.Settings;
 namespace RevitLookup.Desktop.Objects;
 
 /// <summary>
-///     Reads and changes the objects of Revit, their members, and their items.
+///     Reads the objects of Revit, their members, and their items.
 /// </summary>
-/// <param name="inspection">The contract that reads the objects and runs their commands.</param>
-/// <param name="editing">The contract that deletes elements.</param>
-/// <param name="selection">The contract that changes the selection in Revit.</param>
+/// <param name="inspection">The contract that reads the objects.</param>
 /// <param name="requests">The requests that wait for the end of a dialog or a command in Revit.</param>
 /// <param name="openObjects">The objects that the windows opened.</param>
 /// <param name="descriptions">The descriptions of the objects.</param>
 /// <param name="generalSettings">The settings with the units of the values.</param>
 /// <remarks>The caller owns the objects of a response and releases them through <see cref="OpenObjects" />.</remarks>
-internal sealed class ObjectReader(IInspection inspection, IEditing editing, ISelection selection, RevitRequests requests, OpenObjects openObjects, ObjectDescriptions descriptions, SettingsFile<GeneralSettings> generalSettings)
+internal sealed class ObjectReader(IInspection inspection, [FromKeyedServices] RevitRequests requests, OpenObjects openObjects, ObjectDescriptions descriptions, SettingsFile<GeneralSettings> generalSettings)
 {
     /// <summary>
     ///     The number of the first items that describe a collection in one row.
@@ -97,7 +94,7 @@ internal sealed class ObjectReader(IInspection inspection, IEditing editing, ISe
     {
         var request = new OpenObjectRequest { Path = path, DocumentId = documentId, Units = generalSettings.Current.UnitSystem };
         var inspectedObject = await requests.SendAsync(token => inspection.OpenAsync(request, token), cancellationToken);
-        Receive([inspectedObject.ObjectId], cancellationToken);
+        openObjects.Receive([inspectedObject.ObjectId], cancellationToken);
 
         return inspectedObject;
     }
@@ -162,7 +159,7 @@ internal sealed class ObjectReader(IInspection inspection, IEditing editing, ISe
     {
         var request = new GetItemsRequest { ObjectId = objectId };
         var result = await requests.SendAsync(token => inspection.GetItemsAsync(request, token), cancellationToken);
-        Receive(result.ObjectIds, cancellationToken);
+        openObjects.Receive(result.ObjectIds, cancellationToken);
 
         return result;
     }
@@ -320,47 +317,6 @@ internal sealed class ObjectReader(IInspection inspection, IEditing editing, ISe
     }
 
     /// <summary>
-    ///     Runs a command of an object.
-    /// </summary>
-    /// <param name="objectId">The identifier of the object.</param>
-    /// <param name="actionId">The identifier of the command.</param>
-    /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
-    /// <returns>
-    ///     A task that represents the asynchronous run.
-    ///     The task result contains the identifiers of the objects that the command returned.
-    /// </returns>
-    public async Task<IReadOnlyList<string>> RunActionAsync(string objectId, string actionId, CancellationToken cancellationToken)
-    {
-        var request = new RunActionRequest { ObjectId = objectId, ActionId = actionId };
-        var result = await requests.SendAsync(token => inspection.RunActionAsync(request, token), cancellationToken);
-        Receive(result.ObjectIds, cancellationToken);
-
-        return result.ObjectIds;
-    }
-
-    /// <summary>
-    ///     Selects elements in Revit.
-    /// </summary>
-    /// <param name="objectIds">The identifiers of the elements.</param>
-    /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
-    /// <returns>A task that represents the asynchronous selection.</returns>
-    public Task SelectAsync(IReadOnlyList<string> objectIds, CancellationToken cancellationToken)
-    {
-        return requests.SendAsync(token => selection.SelectAsync(new SelectObjectsRequest { ObjectIds = objectIds }, token), cancellationToken);
-    }
-
-    /// <summary>
-    ///     Moves the active view of Revit to elements.
-    /// </summary>
-    /// <param name="objectIds">The identifiers of the elements.</param>
-    /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
-    /// <returns>A task that represents the asynchronous operation.</returns>
-    public Task ShowAsync(IReadOnlyList<string> objectIds, CancellationToken cancellationToken)
-    {
-        return requests.SendAsync(token => selection.ShowAsync(new ShowObjectsRequest { ObjectIds = objectIds }, token), cancellationToken);
-    }
-
-    /// <summary>
     ///     Evaluates a member.
     /// </summary>
     /// <param name="objectId">The identifier of the object.</param>
@@ -388,21 +344,9 @@ internal sealed class ObjectReader(IInspection inspection, IEditing editing, ISe
         };
 
         var evaluatedMember = await requests.SendAsync(token => inspection.EvaluateAsync(request, token), cancellationToken);
-        Receive(evaluatedMember.Value?.ObjectId is { } valueId ? [valueId] : [], cancellationToken);
+        openObjects.Receive(evaluatedMember.Value?.ObjectId is { } valueId ? [valueId] : [], cancellationToken);
 
         return evaluatedMember;
-    }
-
-    /// <summary>
-    ///     Deletes elements and the elements that depend on them in one transaction.
-    /// </summary>
-    /// <param name="objectIds">The identifiers of the elements.</param>
-    /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
-    /// <returns>A task that represents the asynchronous deletion.</returns>
-    /// <remarks>If Revit rejects the deletion of one element, the model has all of them.</remarks>
-    public Task DeleteAsync(IReadOnlyList<string> objectIds, CancellationToken cancellationToken)
-    {
-        return requests.SendAsync(token => editing.DeleteAsync(new DeleteElementsRequest { ObjectIds = objectIds }, token), cancellationToken);
     }
 
     /// <summary>
@@ -453,7 +397,7 @@ internal sealed class ObjectReader(IInspection inspection, IEditing editing, ISe
             return timer?.MeasureAsync(reading) ?? reading;
         }, cancellationToken);
 
-        Receive(GetValueIds(result.Objects), cancellationToken);
+        openObjects.Receive(GetValueIds(result.Objects), cancellationToken);
 
         return result.Objects;
     }
@@ -477,20 +421,8 @@ internal sealed class ObjectReader(IInspection inspection, IEditing editing, ISe
 
         var result = await requests.SendAsync(token => inspection.ReadMembersAsync(request, token), cancellationToken);
         var members = result.Objects[0].Members;
-        Receive(members.Select(member => member.Value?.ObjectId).OfType<string>().ToArray(), cancellationToken);
+        openObjects.Receive(members.Select(member => member.Value?.ObjectId).OfType<string>().ToArray(), cancellationToken);
 
         return members;
-    }
-
-    // A response can arrive after the cancellation, and its objects have no owner then
-    private void Receive(IReadOnlyCollection<string> objectIds, CancellationToken cancellationToken)
-    {
-        openObjects.Add(objectIds);
-
-        if (cancellationToken.IsCancellationRequested)
-        {
-            openObjects.Release(objectIds);
-            cancellationToken.ThrowIfCancellationRequested();
-        }
     }
 }

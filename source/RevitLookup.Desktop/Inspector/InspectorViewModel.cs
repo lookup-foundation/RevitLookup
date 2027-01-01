@@ -19,7 +19,6 @@ using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Tree;
-using RevitLookup.Desktop.CommandLine;
 using RevitLookup.Desktop.Geometry;
 using RevitLookup.Desktop.Inspector.Comparison;
 using RevitLookup.Desktop.Inspector.Details;
@@ -41,8 +40,7 @@ namespace RevitLookup.Desktop.Inspector;
 /// </summary>
 internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
 {
-    private readonly CopyOperation _copying = new();
-    private readonly ElementDeletion _deletion;
+    private readonly ObjectCommands _commands;
     private readonly SettingsFile<GeneralSettings> _generalSettings;
     private readonly ILogger<InspectorViewModel> _logger;
     private readonly MemberWriter _memberWriter;
@@ -51,7 +49,6 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     private readonly SettingsFile<PinnedMembers> _pinnedMembers;
     private readonly RevitSession _session;
     private readonly MemberTimes _memberTimes;
-    private readonly TerminalProgram _terminalProgram;
     private readonly TimeProvider _timeProvider;
 
     /// <summary>
@@ -87,7 +84,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     /// <summary>
     ///     Initializes a new instance of the <see cref="InspectorViewModel" /> class.
     /// </summary>
-    /// <param name="runner">The runner of the commands, which shows their errors.</param>
+    /// <param name="commands">The commands on the selected objects.</param>
     /// <param name="objectReader">The requests to Revit.</param>
     /// <param name="memberWriter">The writer of the new values.</param>
     /// <param name="openObjects">The objects that the windows opened.</param>
@@ -98,24 +95,20 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     /// <param name="generalSettings">The settings with the units and the number of digits.</param>
     /// <param name="memberTimes">The expected times of the members.</param>
     /// <param name="details">The description of the selected member or the open object.</param>
-    /// <param name="terminalProgram">The program of the copied commands.</param>
-    /// <param name="deletionDialog">The dialog before the deletion of elements.</param>
     /// <param name="timeProvider">The clock that measures the responses.</param>
     /// <param name="logger">The logger of the failures.</param>
-    public InspectorViewModel(RequestRunner runner, ObjectReader objectReader, MemberWriter memberWriter, OpenObjects openObjects, RevitSession session, SettingsFile<PinnedMembers> pinnedMembers, SettingsFile<MemberListSettings> memberListSettings, SettingsFile<ComparisonSettings> comparisonSettings, SettingsFile<GeneralSettings> generalSettings, MemberTimes memberTimes, DetailsViewModel details, TerminalProgram terminalProgram, IDeletionDialog deletionDialog, TimeProvider timeProvider, ILogger<InspectorViewModel> logger)
+    public InspectorViewModel(ObjectCommands commands, ObjectReader objectReader, MemberWriter memberWriter, OpenObjects openObjects, RevitSession session, SettingsFile<PinnedMembers> pinnedMembers, SettingsFile<MemberListSettings> memberListSettings, SettingsFile<ComparisonSettings> comparisonSettings, SettingsFile<GeneralSettings> generalSettings, MemberTimes memberTimes, DetailsViewModel details, TimeProvider timeProvider, ILogger<InspectorViewModel> logger)
     {
+        _commands = commands;
         _objectReader = objectReader;
         _memberWriter = memberWriter;
-        _deletion = new ElementDeletion(deletionDialog, objectReader);
         _openObjects = openObjects;
         _session = session;
         _pinnedMembers = pinnedMembers;
         _generalSettings = generalSettings;
         _memberTimes = memberTimes;
-        _terminalProgram = terminalProgram;
         _timeProvider = timeProvider;
         _logger = logger;
-        Runner = runner;
         Details = details;
         MemberList = new MemberListState(memberListSettings);
         Comparison = new ComparisonState(comparisonSettings);
@@ -124,6 +117,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
         session.ModelChanged += OnSessionModelChanged;
         session.UnitsChanged += OnSessionUnitsChanged;
         session.StateChanged += OnSessionStateChanged;
+        commands.IsWaitingChanged += OnRequestsIsWaitingChanged;
         objectReader.IsWaitingChanged += OnRequestsIsWaitingChanged;
         memberWriter.IsWaitingChanged += OnRequestsIsWaitingChanged;
         details.Shapes.PropertyChanged += OnShapesPropertyChanged;
@@ -182,7 +176,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     /// <summary>
     ///     Gets the runner with the message about the last failed command.
     /// </summary>
-    public RequestRunner Runner { get; }
+    public RequestRunner Runner => _commands.Runner;
 
     /// <summary>
     ///     Gets the path from the first object to the visible one.
@@ -317,7 +311,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     /// <summary>
     ///     Gets a value indicating whether a request of the list, the details, or the shapes waits for the end of a dialog or a command in Revit.
     /// </summary>
-    public bool IsWaiting => _objectReader.IsWaiting || _memberWriter.IsWaiting || Details.Shapes.IsWaiting;
+    public bool IsWaiting => _commands.IsWaiting || _objectReader.IsWaiting || _memberWriter.IsWaiting || Details.Shapes.IsWaiting;
 
     /// <summary>
     ///     Opens objects in place of the current ones.
@@ -420,14 +414,14 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     /// </returns>
     public async Task<string?> CreateCopyTextAsync(CopyFormat? format)
     {
-        string? text = null;
-
-        if (CurrentStep is { State: not StepState.Replaced } step)
+        if (CurrentStep is not { State: not StepState.Replaced } step)
         {
-            await RunAsync(async () => text = await _copying.RunAsync(token => step.CreateCopyTextAsync(format ?? step.GetCopyChoices([]).MainFormat, token)));
+            return null;
         }
 
-        return format is CopyFormat.Command && text is { Length: > 0 } ? _terminalProgram.CompleteCommand(text) : text;
+        Runner.CloseError();
+
+        return await _commands.CreateCopyTextAsync(format, token => step.CreateCopyTextAsync(format ?? step.GetCopyChoices([]).MainFormat, token));
     }
 
     /// <summary>
@@ -544,7 +538,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     /// <returns><see langword="true" /> if a copying was active; otherwise, <see langword="false" />.</returns>
     public bool TryCancelCopying()
     {
-        return _copying.TryCancel();
+        return _commands.TryCancelCopying();
     }
 
     /// <summary>
@@ -574,12 +568,13 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
         _session.ModelChanged -= OnSessionModelChanged;
         _session.UnitsChanged -= OnSessionUnitsChanged;
         _session.StateChanged -= OnSessionStateChanged;
+        _commands.IsWaitingChanged -= OnRequestsIsWaitingChanged;
         _objectReader.IsWaitingChanged -= OnRequestsIsWaitingChanged;
         _memberWriter.IsWaitingChanged -= OnRequestsIsWaitingChanged;
         Details.Shapes.PropertyChanged -= OnShapesPropertyChanged;
         MemberList.PropertyChanged -= OnOptionsPropertyChanged;
         _pinnedMembers.Changed -= OnPinnedMembersChanged;
-        _copying.TryCancel();
+        _commands.TryCancelCopying();
         _generalSettings.Changed -= OnGeneralSettingsChanged;
         CancelReplacement();
         Details.Dispose();
@@ -626,13 +621,10 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     [RelayCommand]
     private Task RunActionAsync(TargetedAction targetedAction)
     {
-        return RunAsync(async () =>
-        {
-            var step = CurrentStep;
-            var objectIds = await _objectReader.RunActionAsync(targetedAction.ObjectId, targetedAction.Action.Id, CancellationToken.None);
+        var step = CurrentStep;
+        Runner.CloseError();
 
-            step?.OpenResult(targetedAction.Action, objectIds);
-        }, exception => exception.GetPartMessage(targetedAction.Action.Name));
+        return _commands.RunActionAsync(targetedAction, objectIds => step?.OpenResult(targetedAction.Action, objectIds), CancellationToken.None);
     }
 
     /// <summary>
@@ -656,13 +648,17 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     [RelayCommand]
     private Task SelectInRevitAsync()
     {
-        return SendSelectionAsync(_objectReader.SelectAsync);
+        Runner.CloseError();
+
+        return _commands.SelectAsync(DescribeRowsAsync, ReportSelection, CancellationToken.None);
     }
 
     [RelayCommand]
     private Task ShowInRevitAsync()
     {
-        return SendSelectionAsync(_objectReader.ShowAsync);
+        Runner.CloseError();
+
+        return _commands.ShowAsync(DescribeRowsAsync, ReportSelection, CancellationToken.None);
     }
 
     /// <summary>
@@ -671,31 +667,17 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     [RelayCommand]
     private Task DeleteAsync()
     {
-        return RunAsync(async () =>
+        return _commands.DeleteAsync(DescribeRowsAsync, deletion =>
         {
-            if (await _deletion.StartAsync(await DescribeRowsAsync(), CancellationToken.None) is { } deletion)
-            {
-                DeletionStarted?.Invoke(this, new DeletionStartedEventArgs(deletion));
-                await deletion;
-            }
-        });
+            DeletionStarted?.Invoke(this, new DeletionStartedEventArgs(deletion));
+
+            return deletion;
+        }, CancellationToken.None);
     }
 
-    /// <summary>
-    ///     Sends the elements and the geometry in the selected rows to Revit.
-    /// </summary>
-    private Task SendSelectionAsync(Func<IReadOnlyList<string>, CancellationToken, Task> send)
+    private void ReportSelection(IReadOnlyList<InspectedObject> objects)
     {
-        return RunAsync(async () =>
-        {
-            InspectedObject[] objects = [..(await DescribeRowsAsync()).Where(static inspectedObject => inspectedObject.IsSelectable)];
-
-            if (objects.Length > 0)
-            {
-                SelectionSending?.Invoke(this, new SelectionSendingEventArgs(objects));
-                await send(Array.ConvertAll(objects, static inspectedObject => inspectedObject.ObjectId), CancellationToken.None);
-            }
-        }, static exception => exception.SelectionMessage);
+        SelectionSending?.Invoke(this, new SelectionSendingEventArgs(objects));
     }
 
     private async Task<IReadOnlyList<InspectedObject>> DescribeRowsAsync()

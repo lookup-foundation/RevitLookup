@@ -53,6 +53,24 @@ internal sealed partial class OpenObjects(IInspection inspection, ILogger<OpenOb
     }
 
     /// <summary>
+    ///     Adds the objects of a response with their first owner. After a cancellation, releases them and ends the operation.
+    /// </summary>
+    /// <param name="objectIds">The identifiers of the objects.</param>
+    /// <param name="cancellationToken">The <see cref="CancellationToken" /> of the request.</param>
+    /// <exception cref="OperationCanceledException">The request is canceled.</exception>
+    /// <remarks>A response can arrive after the cancellation, and its objects have no owner then.</remarks>
+    public void Receive(IReadOnlyCollection<string> objectIds, CancellationToken cancellationToken)
+    {
+        Add(objectIds);
+
+        if (cancellationToken.IsCancellationRequested)
+        {
+            Release(objectIds);
+            cancellationToken.ThrowIfCancellationRequested();
+        }
+    }
+
+    /// <summary>
     ///     Adds an owner to open objects.
     /// </summary>
     /// <param name="objectIds">The identifiers of the objects.</param>

@@ -13,6 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using Microsoft.Extensions.DependencyInjection;
+using RevitLookup.Desktop.Objects;
 using RevitLookup.Desktop.Sections;
 using RevitLookup.Desktop.Sections.Application;
 using RevitLookup.Desktop.Sections.Model;
@@ -48,7 +49,10 @@ internal static class ExplorerRegistration
 
         private void AddTree(Section section)
         {
+            services.AddKeyedScoped<RevitRequests>(section);
             services.AddKeyedScoped<RequestRunner>(section);
+            services.AddKeyedScoped<ObjectReader>(section);
+            services.AddKeyedScoped<ObjectCommands>(section);
             services.AddKeyedScoped<ExplorerViewModel>(section);
         }
     }

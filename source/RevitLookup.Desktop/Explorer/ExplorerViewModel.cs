@@ -18,12 +18,10 @@ using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.DependencyInjection;
-using RevitLookup.Contracts.Editing;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Selection;
 using RevitLookup.Contracts.Sessions;
 using RevitLookup.Contracts.Tree;
-using RevitLookup.Desktop.CommandLine;
 using RevitLookup.Desktop.Explorer.OpenRows;
 using RevitLookup.Desktop.Explorer.Rows;
 using RevitLookup.Desktop.Inspector.Paths;
@@ -31,7 +29,6 @@ using RevitLookup.Desktop.Objects;
 using RevitLookup.Desktop.Objects.Copying;
 using RevitLookup.Desktop.Sections;
 using RevitLookup.Desktop.Sessions;
-using RevitLookup.Desktop.Settings;
 using RevitLookup.Desktop.Trees;
 using RevitLookup.Desktop.Windows;
 
@@ -47,8 +44,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     /// </summary>
     public static readonly TimeSpan SearchDelay = TimeSpan.FromMilliseconds(300);
 
-    private readonly CopyOperation _copying = new();
-    private readonly ElementDeletion _deletion;
+    private readonly ObjectCommands _commands;
     private readonly WindowDocument _document;
     private readonly ObjectReader _objectReader;
     private readonly OpenObjects _openObjects;
@@ -60,7 +56,6 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     private readonly Section _section;
     private readonly ISelection _selection;
     private readonly RevitSession _session;
-    private readonly TerminalProgram _terminalProgram;
     private readonly TimeProvider _timeProvider;
 
     /// <summary>
@@ -167,37 +162,31 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     /// </summary>
     /// <param name="section">The section with the tree.</param>
     /// <param name="tree">The contract that reads the rows.</param>
-    /// <param name="inspection">The contract that describes the objects and runs their commands.</param>
-    /// <param name="editing">The contract that changes the model.</param>
-    /// <param name="selection">The contract that changes the selection in Revit.</param>
+    /// <param name="selection">The contract that picks an object in Revit.</param>
     /// <param name="document">The document of the window.</param>
     /// <param name="session">The session with the documents and the selection of Revit.</param>
-    /// <param name="requests">The requests of this view model.</param>
-    /// <param name="runner">The runner of the requests, which shows their errors.</param>
+    /// <param name="requests">The requests of the tree.</param>
+    /// <param name="objectReader">The reader of the objects.</param>
+    /// <param name="commands">The commands on the selected objects.</param>
     /// <param name="openObjects">The objects that the windows opened.</param>
     /// <param name="descriptions">The descriptions of the objects.</param>
-    /// <param name="generalSettings">The settings with the units of the values.</param>
-    /// <param name="terminalProgram">The program of the copied commands.</param>
-    /// <param name="deletionDialog">The dialog before the deletion of elements.</param>
     /// <param name="timeProvider">The clock of the search delay and the updates.</param>
-    public ExplorerViewModel([ServiceKey] Section section, ITree tree, IInspection inspection, IEditing editing, ISelection selection, WindowDocument document, RevitSession session, RevitRequests requests, [FromKeyedServices] RequestRunner runner, OpenObjects openObjects, ObjectDescriptions descriptions, SettingsFile<GeneralSettings> generalSettings, TerminalProgram terminalProgram, IDeletionDialog deletionDialog, TimeProvider timeProvider)
+    public ExplorerViewModel([ServiceKey] Section section, ITree tree, ISelection selection, WindowDocument document, RevitSession session, [FromKeyedServices] RevitRequests requests, [FromKeyedServices] ObjectReader objectReader, [FromKeyedServices] ObjectCommands commands, OpenObjects openObjects, ObjectDescriptions descriptions, TimeProvider timeProvider)
     {
         _section = section;
         _selection = selection;
         _document = document;
         _session = session;
         _requests = requests;
+        _objectReader = objectReader;
+        _commands = commands;
         _openObjects = openObjects;
-        _terminalProgram = terminalProgram;
         _timeProvider = timeProvider;
         _reader = new ExplorerReader(section, document, tree, descriptions, requests, openObjects);
-        _objectReader = new ObjectReader(inspection, editing, selection, requests, openObjects, descriptions, generalSettings);
-        _deletion = new ElementDeletion(deletionDialog, _objectReader);
-        _pathReader = new PathReader(_objectReader, openObjects, session, document);
+        _pathReader = new PathReader(objectReader, openObjects, session, document);
         _refreshSchedule = new TreeRefreshSchedule(timeProvider, UpdateAsync);
         _documentIds = GetDocumentIds();
 
-        Runner = runner;
         Tree = new ExplorerTree(openObjects) { ExpandedDocumentId = document.Id };
         _rowFinder = new RowFinder(Tree, _reader, session);
         Tree.SelectionChanged += OnTreeSelectionChanged;
@@ -252,7 +241,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     /// <summary>
     ///     Gets the runner with the message about the last failed request.
     /// </summary>
-    public RequestRunner Runner { get; }
+    public RequestRunner Runner => _commands.Runner;
 
     /// <summary>
     ///     Gets the identifiers of the objects that the section shows.
@@ -537,10 +526,9 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     ///     The task result contains one line for each row with this text or a JSON array, or <see langword="null" /> if a person canceled the operation or a request failed.
     /// </returns>
     /// <remarks>A row without an ID, for example a group, has its name in place of the ID.</remarks>
-    public async Task<string?> CreateCopyTextAsync(CopyFormat? format)
+    public Task<string?> CreateCopyTextAsync(CopyFormat? format)
     {
-        string? text = null;
-        await Runner.RunAsync(async _ => text = await _copying.RunAsync(async token =>
+        return _commands.CreateCopyTextAsync(format, async token =>
         {
             await DescribeSelectionAsync();
 
@@ -550,9 +538,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
                 CopyFormat.ObjectName when Tree.SelectedRows is { Count: > 0 } rows => CopyText.Join(rows.Select(row => row.Object?.CompleteName ?? row.Name)),
                 var selectedFormat => await new ObjectClipboardFormatter(_objectReader).CreateAsync(selectedFormat, CreateCopiedObjects(), token)
             };
-        }), CancellationToken.None);
-
-        return format is CopyFormat.Command && text is { Length: > 0 } ? _terminalProgram.CompleteCommand(text) : text;
+        });
     }
 
     /// <summary>
@@ -561,7 +547,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     /// <returns><see langword="true" /> if a copying was active; otherwise, <see langword="false" />.</returns>
     public bool TryCancelCopying()
     {
-        return _copying.TryCancel();
+        return _commands.TryCancelCopying();
     }
 
     /// <summary>
@@ -605,7 +591,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
         LoadCommand.Cancel();
         PickCommand.Cancel();
         OpenPathCommand.Cancel();
-        _copying.TryCancel();
+        _commands.TryCancelCopying();
         _pageCancellation?.Dispose();
         _objectCancellation.Dispose();
         DiscardFoundRows();
@@ -1454,15 +1440,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     [RelayCommand]
     private Task RunActionAsync(TargetedAction targetedAction, CancellationToken cancellationToken)
     {
-        return Runner.RunAsync(async token =>
-        {
-            var objectIds = await _objectReader.RunActionAsync(targetedAction.ObjectId, targetedAction.Action.Id, token);
-
-            if (objectIds.Count > 0)
-            {
-                OpenCommand.Execute(objectIds);
-            }
-        }, cancellationToken, exception => exception.GetPartMessage(targetedAction.Action.Name));
+        return _commands.RunActionAsync(targetedAction, OpenCommand.Execute, cancellationToken);
     }
 
     /// <summary>
@@ -1471,15 +1449,8 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     [RelayCommand]
     private Task DeleteAsync(CancellationToken cancellationToken)
     {
-        Runner.CloseError();
-
-        return Runner.RunAsync(async token =>
+        return _commands.DeleteAsync(DescribeSelectionAsync, async deletion =>
         {
-            if (await _deletion.StartAsync(await DescribeSelectionAsync(), token) is not { } deletion)
-            {
-                return;
-            }
-
             var hasNextRow = await SelectNextRowAsync(deletion);
             await deletion;
 
@@ -1493,28 +1464,13 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     [RelayCommand]
     private Task SelectInRevitAsync(CancellationToken cancellationToken)
     {
-        return SendSelectionAsync(_objectReader.SelectAsync, cancellationToken);
+        return _commands.SelectAsync(DescribeSelectionAsync, SkipNextSelection, cancellationToken);
     }
 
     [RelayCommand]
     private Task ShowInRevitAsync(CancellationToken cancellationToken)
     {
-        return SendSelectionAsync(_objectReader.ShowAsync, cancellationToken);
-    }
-
-    /// <summary>
-    ///     Sends the selected elements to Revit. If only groups are selected, the selection of Revit is unchanged.
-    /// </summary>
-    private Task SendSelectionAsync(Func<IReadOnlyList<string>, CancellationToken, Task> send, CancellationToken cancellationToken)
-    {
-        return Runner.RunAsync(async token =>
-        {
-            if ((await DescribeSelectionAsync()).Where(static rowObject => rowObject.IsSelectable).ToArray() is { Length: > 0 } objects)
-            {
-                SkipNextSelection(objects);
-                await send(GetObjectIds(objects), token);
-            }
-        }, cancellationToken, static exception => exception.SelectionMessage);
+        return _commands.ShowAsync(DescribeSelectionAsync, SkipNextSelection, cancellationToken);
     }
 
     /// <summary>
