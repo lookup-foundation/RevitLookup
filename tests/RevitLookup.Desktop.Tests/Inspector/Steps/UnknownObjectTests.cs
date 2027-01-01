@@ -59,8 +59,8 @@ internal sealed class UnknownObjectTests
             await Assert.That(window.Inspector.ObjectIds.Single()).IsNotEqualTo(previousId);
             await Assert.That(window.SelectedElementIds).IsEquivalentTo(new long?[] { desktop.Walls[0].Id });
             await Assert.That(window.FindVisible<EmptyState>()).IsEmpty();
-            await Assert.That(window.Inspector.ErrorMessage).IsNull();
-            await Assert.That(window.Explorer.ErrorMessage).IsNull();
+            await Assert.That(window.Inspector.Runner.ErrorMessage).IsNull();
+            await Assert.That(window.Explorer.Runner.ErrorMessage).IsNull();
         }
     }
 
@@ -152,8 +152,8 @@ internal sealed class UnknownObjectTests
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(window.Inspector.ErrorMessage).IsEqualTo("\"Open View\" is not available. Select the object again.");
-            await Assert.That(window.Explorer.ErrorMessage).IsEqualTo(window.Inspector.ErrorMessage);
+            await Assert.That(window.Inspector.Runner.ErrorMessage).IsEqualTo("\"Open View\" is not available. Select the object again.");
+            await Assert.That(window.Explorer.Runner.ErrorMessage).IsEqualTo(window.Inspector.Runner.ErrorMessage);
         }
     }
 
@@ -193,10 +193,10 @@ internal sealed class UnknownObjectTests
         window.Explorer.DeleteCommand.Execute(null);
         await window.WaitAsync(() => window.FindVisible<ContentDialog>().Any(), cancellationToken);
         window.Click(window.FindVisible<ContentDialog>().Single().FindVisible<Button>().Single(static button => button.Content is "Delete"));
-        await window.WaitAsync(() => window.Explorer.ErrorMessage is not null, cancellationToken);
+        await window.WaitAsync(() => window.Explorer.Runner.ErrorMessage is not null, cancellationToken);
 
         // Assert
-        await Assert.That(window.Explorer.ErrorMessage).IsEqualTo("Select the object again.");
+        await Assert.That(window.Explorer.Runner.ErrorMessage).IsEqualTo("Select the object again.");
     }
 
     [Test]

@@ -58,16 +58,16 @@
             Grid.Row="1"
             Margin="8,4"
             Title="Request failed"
-            CloseButtonCommand="{Binding CloseErrorCommand}"
-            IsOpen="{Binding ErrorMessage, Mode=OneWay, Converter={x:Static ObjectConverters.IsNotNull}}"
-            IsVisible="{Binding ErrorMessage, Converter={x:Static ObjectConverters.IsNotNull}}"
-            Message="{Binding ErrorMessage}"
+            CloseButtonCommand="{Binding Runner.CloseErrorCommand}"
+            IsOpen="{Binding Runner.ErrorMessage, Mode=OneWay, Converter={x:Static ObjectConverters.IsNotNull}}"
+            IsVisible="{Binding Runner.ErrorMessage, Converter={x:Static ObjectConverters.IsNotNull}}"
+            Message="{Binding Runner.ErrorMessage}"
             Severity="Error">
             <ui:InfoBar.ActionButton>
                 <Button
                     Command="{Binding RefreshCommand}"
                     Content="Try Again"
-                    IsVisible="{Binding CanReload}" />
+                    IsVisible="{Binding Runner.CanReload}" />
             </ui:InfoBar.ActionButton>
         </ui:InfoBar>
 

@@ -104,7 +104,7 @@ internal sealed class RowMenuTests
             await Assert.That(texts.Contains("Zoom to Selection (F7)")).IsEqualTo(isSelectable);
             await Assert.That(desktop.Requests!.Count("selection/select")).IsEqualTo(isSelectable ? 1 : 0);
             await Assert.That(desktop.Requests.Count("selection/show")).IsEqualTo(isSelectable ? 1 : 0);
-            await Assert.That(window.Inspector.ErrorMessage).IsNull();
+            await Assert.That(window.Inspector.Runner.ErrorMessage).IsNull();
         }
     }
 
@@ -119,10 +119,10 @@ internal sealed class RowMenuTests
 
         // Act
         window.Press(PhysicalKey.F7);
-        await window.WaitAsync(() => window.Inspector.ErrorMessage is not null, cancellationToken);
+        await window.WaitAsync(() => window.Inspector.Runner.ErrorMessage is not null, cancellationToken);
 
         // Assert
-        await Assert.That(window.Inspector.ErrorMessage).IsEqualTo("Revit selects and shows only the objects that a view contains.");
+        await Assert.That(window.Inspector.Runner.ErrorMessage).IsEqualTo("Revit selects and shows only the objects that a view contains.");
     }
 
     [Test]

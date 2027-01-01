@@ -86,6 +86,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     /// <summary>
     ///     Initializes a new instance of the <see cref="InspectorViewModel" /> class.
     /// </summary>
+    /// <param name="runner">The runner of the commands, which shows their errors.</param>
     /// <param name="objectReader">The requests to Revit.</param>
     /// <param name="openObjects">The objects that the windows opened.</param>
     /// <param name="session">The session with the changes of the model.</param>
@@ -99,7 +100,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     /// <param name="deletionDialog">The dialog before the deletion of elements.</param>
     /// <param name="timeProvider">The clock that measures the responses.</param>
     /// <param name="logger">The logger of the failures.</param>
-    public InspectorViewModel(ObjectReader objectReader, OpenObjects openObjects, RevitSession session, SettingsFile<PinnedMembers> pinnedMembers, SettingsFile<MemberListSettings> memberListSettings, SettingsFile<ComparisonSettings> comparisonSettings, SettingsFile<GeneralSettings> generalSettings, MemberTimes memberTimes, DetailsViewModel details, TerminalProgram terminalProgram, IDeletionDialog deletionDialog, TimeProvider timeProvider, ILogger<InspectorViewModel> logger)
+    public InspectorViewModel(RequestRunner runner, ObjectReader objectReader, OpenObjects openObjects, RevitSession session, SettingsFile<PinnedMembers> pinnedMembers, SettingsFile<MemberListSettings> memberListSettings, SettingsFile<ComparisonSettings> comparisonSettings, SettingsFile<GeneralSettings> generalSettings, MemberTimes memberTimes, DetailsViewModel details, TerminalProgram terminalProgram, IDeletionDialog deletionDialog, TimeProvider timeProvider, ILogger<InspectorViewModel> logger)
     {
         _objectReader = objectReader;
         _deletion = new ElementDeletion(deletionDialog, objectReader);
@@ -111,6 +112,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
         _terminalProgram = terminalProgram;
         _timeProvider = timeProvider;
         _logger = logger;
+        Runner = runner;
         Details = details;
         MemberList = new MemberListState(memberListSettings);
         Comparison = new ComparisonState(comparisonSettings);
@@ -172,6 +174,11 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     ///     Gets the description of the selected member or the open object.
     /// </summary>
     public DetailsViewModel Details { get; }
+
+    /// <summary>
+    ///     Gets the runner with the message about the last failed command.
+    /// </summary>
+    public RequestRunner Runner { get; }
 
     /// <summary>
     ///     Gets the path from the first object to the visible one.
@@ -302,12 +309,6 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     ///     Gets a value indicating whether <see cref="Cancel" /> stops a reading.
     /// </summary>
     public bool CanCancel => RequestedPath is [.., { CanCancel: true }];
-
-    /// <summary>
-    ///     Gets the message about the last failed command, or <see langword="null" />.
-    /// </summary>
-    [ObservableProperty]
-    public partial string? ErrorMessage { get; private set; }
 
     /// <summary>
     ///     Gets a value indicating whether a request of the list, the details, or the shapes waits for the end of a dialog or a command in Revit.
@@ -616,12 +617,6 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
         (CurrentStep as ComparisonStep)?.ReadAll();
     }
 
-    [RelayCommand]
-    private void CloseError()
-    {
-        ErrorMessage = null;
-    }
-
     /// <summary>
     ///     Runs a command of an object in the selected rows and opens the objects that it returned.
     /// </summary>
@@ -705,22 +700,14 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
         return RequestedPath is [.., var step] ? await step.DescribeSelectionAsync(includesUnread: true, CancellationToken.None) : [];
     }
 
-    private async Task RunAsync(Func<Task> operation, Func<RemoteRpcException, string>? describeFailure = null)
+    /// <summary>
+    ///     Runs a command and removes the message of the previous one.
+    /// </summary>
+    private Task RunAsync(Func<Task> command, Func<RemoteRpcException, string>? describeFailure = null)
     {
-        ErrorMessage = null;
+        Runner.CloseError();
 
-        try
-        {
-            await operation();
-        }
-        catch (Exception exception) when (exception.IsConnectionClosed)
-        {
-        }
-        catch (RemoteRpcException exception)
-        {
-            LogRequestFailed(_logger, exception);
-            ErrorMessage = describeFailure?.Invoke(exception) ?? exception.UserMessage;
-        }
+        return Runner.RunAsync(_ => command.Invoke(), CancellationToken.None, describeFailure);
     }
 
     private async Task OpenAgainAsync(InspectorStep step, string path)
@@ -944,7 +931,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
 
     private void OnStepChangeRejected(object? sender, ChangeRejectedEventArgs eventArgs)
     {
-        ErrorMessage = eventArgs.Reason;
+        Runner.ShowError(eventArgs.Reason);
     }
 
     private void OnItemsStepParametersFound(object? sender, ParametersFoundEventArgs eventArgs)

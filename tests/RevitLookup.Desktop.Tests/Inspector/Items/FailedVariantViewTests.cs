@@ -145,7 +145,7 @@ internal sealed class FailedVariantViewTests
         {
             await Assert.That(window.Inspector.Path.Select(static step => step.Target.Name)).IsEquivalentTo(["Sample 1", "GetSegmentLength() (3)"], CollectionOrdering.Matching);
             await Assert.That(window.Inspector.CurrentStep!.SelectedRow!.Name).IsEqualTo("Fitting");
-            await Assert.That(window.Explorer.ErrorMessage).IsNull();
+            await Assert.That(window.Explorer.Runner.ErrorMessage).IsNull();
         }
     }
 

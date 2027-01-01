@@ -18,7 +18,6 @@ using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging;
 using RevitLookup.Contracts.Editing;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Selection;
@@ -35,7 +34,6 @@ using RevitLookup.Desktop.Sessions;
 using RevitLookup.Desktop.Settings;
 using RevitLookup.Desktop.Trees;
 using RevitLookup.Desktop.Windows;
-using StreamJsonRpc;
 
 namespace RevitLookup.Desktop.Explorer;
 
@@ -52,7 +50,6 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     private readonly CopyOperation _copying = new();
     private readonly ElementDeletion _deletion;
     private readonly WindowDocument _document;
-    private readonly ILogger<ExplorerViewModel> _logger;
     private readonly ObjectReader _objectReader;
     private readonly OpenObjects _openObjects;
     private readonly PathReader _pathReader;
@@ -101,7 +98,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     private IReadOnlyList<InspectedObject> _sentObjects = [];
 
     /// <summary>
-    ///     A value indicating whether the next loaded level removes <see cref="ErrorMessage" />. An update after a change of the model preserves the message about a command.
+    ///     A value indicating whether the next loaded level removes the message of <see cref="Runner" />. An update after a change of the model preserves the message about a command.
     /// </summary>
     private bool _canRemoveError;
 
@@ -176,14 +173,14 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     /// <param name="document">The document of the window.</param>
     /// <param name="session">The session with the documents and the selection of Revit.</param>
     /// <param name="requests">The requests of this view model.</param>
+    /// <param name="runner">The runner of the requests, which shows their errors.</param>
     /// <param name="openObjects">The objects that the windows opened.</param>
     /// <param name="descriptions">The descriptions of the objects.</param>
     /// <param name="generalSettings">The settings with the units of the values.</param>
     /// <param name="terminalProgram">The program of the copied commands.</param>
     /// <param name="deletionDialog">The dialog before the deletion of elements.</param>
     /// <param name="timeProvider">The clock of the search delay and the updates.</param>
-    /// <param name="logger">The logger of the failed requests.</param>
-    public ExplorerViewModel([ServiceKey] Section section, ITree tree, IInspection inspection, IEditing editing, ISelection selection, WindowDocument document, RevitSession session, RevitRequests requests, OpenObjects openObjects, ObjectDescriptions descriptions, SettingsFile<GeneralSettings> generalSettings, TerminalProgram terminalProgram, IDeletionDialog deletionDialog, TimeProvider timeProvider, ILogger<ExplorerViewModel> logger)
+    public ExplorerViewModel([ServiceKey] Section section, ITree tree, IInspection inspection, IEditing editing, ISelection selection, WindowDocument document, RevitSession session, RevitRequests requests, [FromKeyedServices] RequestRunner runner, OpenObjects openObjects, ObjectDescriptions descriptions, SettingsFile<GeneralSettings> generalSettings, TerminalProgram terminalProgram, IDeletionDialog deletionDialog, TimeProvider timeProvider)
     {
         _section = section;
         _selection = selection;
@@ -193,7 +190,6 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
         _openObjects = openObjects;
         _terminalProgram = terminalProgram;
         _timeProvider = timeProvider;
-        _logger = logger;
         _reader = new ExplorerReader(section, document, tree, descriptions, requests, openObjects);
         _objectReader = new ObjectReader(inspection, editing, selection, requests, openObjects, descriptions, generalSettings);
         _deletion = new ElementDeletion(deletionDialog, _objectReader);
@@ -201,6 +197,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
         _refreshSchedule = new TreeRefreshSchedule(timeProvider, UpdateAsync);
         _documentIds = GetDocumentIds();
 
+        Runner = runner;
         Tree = new ExplorerTree(openObjects) { ExpandedDocumentId = document.Id };
         _rowFinder = new RowFinder(Tree, _reader, session);
         Tree.SelectionChanged += OnTreeSelectionChanged;
@@ -251,6 +248,11 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     ///     Gets the rows of the tree.
     /// </summary>
     public ExplorerTree Tree { get; }
+
+    /// <summary>
+    ///     Gets the runner with the message about the last failed request.
+    /// </summary>
+    public RequestRunner Runner { get; }
 
     /// <summary>
     ///     Gets the identifiers of the objects that the section shows.
@@ -344,18 +346,6 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     ///     Gets a value indicating whether the tree has rows for the text of the search.
     /// </summary>
     public bool HasRows => !HasNoMatches && Path is null;
-
-    /// <summary>
-    ///     Gets the message about the last failed request, or <see langword="null" />.
-    /// </summary>
-    [ObservableProperty]
-    public partial string? ErrorMessage { get; private set; }
-
-    /// <summary>
-    ///     Gets a value indicating whether <see cref="ErrorMessage" /> is about a reading of the rows, which a person can repeat.
-    /// </summary>
-    [ObservableProperty]
-    public partial bool CanReload { get; private set; }
 
     /// <summary>
     ///     Gets or sets the index of the grouping in the order category, level, class.
@@ -533,7 +523,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     {
         await WaitForSelectedObjectsAsync();
         var rows = GetRowsWithoutDescription();
-        await RunAsync(async token => SetObjects(rows, await ReadObjectsAsync([..rows.Select(row => row.Content!.ObjectId!)], token)), CancellationToken.None);
+        await Runner.RunAsync(async token => SetObjects(rows, await ReadObjectsAsync([..rows.Select(row => row.Content!.ObjectId!)], token)), CancellationToken.None);
 
         return RowObjects;
     }
@@ -550,7 +540,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     public async Task<string?> CreateCopyTextAsync(CopyFormat? format)
     {
         string? text = null;
-        await RunAsync(async _ => text = await _copying.RunAsync(async token =>
+        await Runner.RunAsync(async _ => text = await _copying.RunAsync(async token =>
         {
             await DescribeSelectionAsync();
 
@@ -626,7 +616,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     [RelayCommand(AllowConcurrentExecutions = true)]
     private async Task LoadAsync(TimeSpan delay, CancellationToken cancellationToken)
     {
-        await RunAsync(token => Task.Delay(delay, _timeProvider, token), cancellationToken);
+        await Runner.RunAsync(token => Task.Delay(delay, _timeProvider, token), cancellationToken);
 
         if (!cancellationToken.IsCancellationRequested)
         {
@@ -640,16 +630,16 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
         _pageCancellation = null;
         var isReplaced = false;
 
-        if (HasDocument && !await RunAsync(async token => isReplaced = await LoadFirstLevelAsync(SearchText.Trim(), Grouping, token), cancellationToken))
+        if (HasDocument)
         {
-            CanReload = true;
+            await Runner.ReadAsync(async token => isReplaced = await LoadFirstLevelAsync(SearchText.Trim(), Grouping, token), cancellationToken);
         }
 
         if (!cancellationToken.IsCancellationRequested)
         {
             _pageCancellation ??= new RequestCancellation();
             LoadVisiblePages();
-            await RunAsync(token => SelectAppearedRowsAsync(shouldReveal: isReplaced, token), cancellationToken);
+            await Runner.RunAsync(token => SelectAppearedRowsAsync(shouldReveal: isReplaced, token), cancellationToken);
         }
     }
 
@@ -726,7 +716,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
         if (_canRemoveError)
         {
             _canRemoveError = false;
-            ErrorMessage = null;
+            Runner.CloseError();
         }
 
         Tree.Apply(pages.Take(), hasOtherRoots);
@@ -843,16 +833,15 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
 
         while (_pageCancellation is { Token: { IsCancellationRequested: false } cancellationToken } && Tree.FindPendingRow() is { } row)
         {
-            if (!await RunAsync(token => LoadPageAsync(row, token), cancellationToken))
+            if (!await Runner.ReadAsync(token => LoadPageAsync(row, token), cancellationToken))
             {
                 _pageCancellation?.Dispose();
                 _pageCancellation = null;
                 _canRemoveError = true;
-                CanReload = true;
             }
             else if (Tree.FindPendingRow() is null)
             {
-                await RunAsync(token => SelectAppearedRowsAsync(shouldReveal: false, token), cancellationToken);
+                await Runner.RunAsync(token => SelectAppearedRowsAsync(shouldReveal: false, token), cancellationToken);
             }
         }
     }
@@ -1062,7 +1051,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
 
         if (objectIds.Count <= sentObjects.Count)
         {
-            await RunAsync(async token => isSent = HasSameObjects(await ReadObjectsAsync(objectIds, token), sentObjects), CancellationToken.None);
+            await Runner.RunAsync(async token => isSent = HasSameObjects(await ReadObjectsAsync(objectIds, token), sentObjects), CancellationToken.None);
         }
 
         return isSent;
@@ -1176,7 +1165,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     [RelayCommand(AllowConcurrentExecutions = true)]
     private Task ReloadObjectsAsync()
     {
-        var reading = RunAsync(ReadDescriptionsAsync, _objectCancellation.Token);
+        var reading = Runner.RunAsync(ReadDescriptionsAsync, _objectCancellation.Token);
         _objectChange = Task.WhenAll(_objectChange, reading);
 
         return reading;
@@ -1217,7 +1206,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
         _nextPlace = objectToken.IsCancellationRequested ? null : deletedPlace;
         await LoadCommand.ExecuteAsync(TimeSpan.Zero);
         await WaitForRowsAsync();
-        await RunAsync(LoadNextRowAsync, _objectCancellation.Token);
+        await Runner.RunAsync(LoadNextRowAsync, _objectCancellation.Token);
 
         if (_nextPlace is not null)
         {
@@ -1274,7 +1263,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
 
         if (deletion.IsCompletedSuccessfully && place.Path.Count > 0 && _section is Section.Model && IsWindowVisible)
         {
-            await RunAsync(async token => hasObjects = await HasOpenObjectsAsync(token), objectToken);
+            await Runner.RunAsync(async token => hasObjects = await HasOpenObjectsAsync(token), objectToken);
         }
 
         return hasObjects ? null : place;
@@ -1349,7 +1338,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
             return;
         }
 
-        await RunAsync(async token =>
+        await Runner.RunAsync(async token =>
         {
             if (await HasOtherObjectsAsync(token))
             {
@@ -1404,14 +1393,13 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     {
         IsFindingObjects = true;
 
-        await RunAsync(async token =>
+        await Runner.RunAsync(async token =>
         {
             using var openedPath = await _pathReader.ReadAsync(path, token);
 
             if (openedPath is null)
             {
-                CanReload = false;
-                ErrorMessage = "Only a part of the path exists in this model.";
+                Runner.ShowError("Only a part of the path exists in this model.");
                 return;
             }
 
@@ -1439,12 +1427,6 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
         IsSearchOpen = false;
     }
 
-    [RelayCommand]
-    private void CloseError()
-    {
-        ErrorMessage = null;
-    }
-
     /// <summary>
     ///     Waits until a person picks an object in Revit and opens it. A canceled pick preserves the open objects.
     /// </summary>
@@ -1453,7 +1435,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     {
         ActivePick = pickKind;
 
-        await RunAsync(async token =>
+        await Runner.RunAsync(async token =>
         {
             var result = await _requests.SendAsync(requestToken => _selection.PickAsync(new PickObjectRequest { PickKind = pickKind }, requestToken), token);
 
@@ -1472,7 +1454,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     [RelayCommand]
     private Task RunActionAsync(TargetedAction targetedAction, CancellationToken cancellationToken)
     {
-        return RunAsync(async token =>
+        return Runner.RunAsync(async token =>
         {
             var objectIds = await _objectReader.RunActionAsync(targetedAction.ObjectId, targetedAction.Action.Id, token);
 
@@ -1489,9 +1471,9 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     [RelayCommand]
     private Task DeleteAsync(CancellationToken cancellationToken)
     {
-        ErrorMessage = null;
+        Runner.CloseError();
 
-        return RunAsync(async token =>
+        return Runner.RunAsync(async token =>
         {
             if (await _deletion.StartAsync(await DescribeSelectionAsync(), token) is not { } deletion)
             {
@@ -1525,7 +1507,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     /// </summary>
     private Task SendSelectionAsync(Func<IReadOnlyList<string>, CancellationToken, Task> send, CancellationToken cancellationToken)
     {
-        return RunAsync(async token =>
+        return Runner.RunAsync(async token =>
         {
             if ((await DescribeSelectionAsync()).Where(static rowObject => rowObject.IsSelectable).ToArray() is { Length: > 0 } objects)
             {
@@ -1551,7 +1533,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
 
     private async Task ChangeObjectsAsync(Func<CancellationToken, Task> change, CancellationToken cancellationToken)
     {
-        await RunAsync(change, cancellationToken);
+        await Runner.RunAsync(change, cancellationToken);
 
         if (!cancellationToken.IsCancellationRequested)
         {
@@ -1782,35 +1764,6 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
         }
     }
 
-    /// <summary>
-    ///     Runs requests and shows the message of a failure.
-    /// </summary>
-    /// <returns><see langword="false" /> if a request failed; otherwise, <see langword="true" />.</returns>
-    private async Task<bool> RunAsync(Func<CancellationToken, Task> operation, CancellationToken cancellationToken, Func<RemoteRpcException, string>? describeFailure = null)
-    {
-        try
-        {
-            await operation(cancellationToken);
-        }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-        {
-        }
-        catch (Exception exception) when (exception.IsConnectionClosed)
-        {
-            return false;
-        }
-        catch (RemoteRpcException exception)
-        {
-            LogRequestFailed(_logger, exception);
-            CanReload = false;
-            ErrorMessage = describeFailure?.Invoke(exception) ?? exception.UserMessage;
-
-            return false;
-        }
-
-        return true;
-    }
-
     private ExplorerRow[] GetRowsWithoutDescription()
     {
         return Tree.SelectedRows.Where(static row => row is { Content.ObjectId: not null, Object: null }).ToArray();
@@ -1993,7 +1946,4 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
             LoadCommand.Execute(delay);
         }
     }
-
-    [LoggerMessage(LogLevel.Warning, "A request of the tree failed")]
-    private static partial void LogRequestFailed(ILogger logger, Exception exception);
 }

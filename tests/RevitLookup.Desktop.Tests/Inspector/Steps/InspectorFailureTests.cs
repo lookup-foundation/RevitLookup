@@ -62,7 +62,7 @@ internal sealed class InspectorFailureTests
             await Assert.That(header).IsEqualTo("Reading the object failed");
             await Assert.That(description).IsEqualTo("InternalException: A managed exception was thrown by Revit or by one of its external applications.");
             await Assert.That(hasList).IsFalse();
-            await Assert.That(window.Explorer.ErrorMessage).IsNull().Because("the list shows the exception");
+            await Assert.That(window.Explorer.Runner.ErrorMessage).IsNull().Because("the list shows the exception");
             await Assert.That(window.FindVisible<EmptyState>()).IsEmpty();
             await Assert.That(window.SelectedElementIds).IsEquivalentTo(new long?[] { desktop.Walls[0].Id }).Because("the commands of the tree require the description of the element");
         }

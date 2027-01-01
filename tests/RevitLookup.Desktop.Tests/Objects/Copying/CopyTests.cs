@@ -510,7 +510,7 @@ internal sealed class CopyTests
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(window.Explorer.ErrorMessage).IsEqualTo("Only a part of the path exists in this model.");
+            await Assert.That(window.Explorer.Runner.ErrorMessage).IsEqualTo("Only a part of the path exists in this model.");
             await Assert.That(window.Inspector.Path).IsEmpty();
             await Assert.That(window.Explorer.IsSearchOpen).IsTrue();
         }

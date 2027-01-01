@@ -247,7 +247,7 @@ internal sealed class ExplorerViewTests
         await window.WaitAsync(() => desktop.Addin.Selection.ActivePickKind is null && window.Explorer.ActivePick is null, cancellationToken);
 
         // Assert
-        await Assert.That(window.Explorer.ErrorMessage).IsNull();
+        await Assert.That(window.Explorer.Runner.ErrorMessage).IsNull();
     }
 
     [Test]
@@ -434,7 +434,7 @@ internal sealed class ExplorerViewTests
 
         // Assert
         await Assert.That(desktop.Addin.Selection.SelectedElements).IsEquivalentTo([desktop.FindElement(row)]);
-        await Assert.That(window.Explorer.ErrorMessage).IsNull();
+        await Assert.That(window.Explorer.Runner.ErrorMessage).IsNull();
     }
 
     [Test]
@@ -481,7 +481,7 @@ internal sealed class ExplorerViewTests
         await Assert.That(titles).IsEquivalentTo(new string?[] { "Waiting for Revit" });
         await Assert.That(isWaitingAfterTimeLimit).IsTrue();
         await Assert.That(window.Explorer.IsWaiting).IsFalse();
-        await Assert.That(window.Explorer.ErrorMessage).IsNull();
+        await Assert.That(window.Explorer.Runner.ErrorMessage).IsNull();
         await Assert.That(window.FindRow("Materials").Children[0].IsLoaded).IsTrue();
     }
 
@@ -505,7 +505,7 @@ internal sealed class ExplorerViewTests
         // Assert
         await Assert.That(headers).IsEquivalentTo(new string?[] { "No open document" });
         await Assert.That(window.FindRow("Casework").IsLoaded).IsTrue();
-        await Assert.That(window.Explorer.ErrorMessage).IsNull();
+        await Assert.That(window.Explorer.Runner.ErrorMessage).IsNull();
     }
 
     [Test]
@@ -772,7 +772,7 @@ internal sealed class ExplorerViewTests
         // Assert
         await Assert.That(window.FindRows().Select(row => row.Description)).DoesNotContain(elements[0].Description);
         await Assert.That(window.SelectedElementIds).IsEquivalentTo(new long?[] { elements[1].Id });
-        await Assert.That(window.Explorer.ErrorMessage).IsNull();
+        await Assert.That(window.Explorer.Runner.ErrorMessage).IsNull();
     }
 
     [Test]

@@ -36,10 +36,10 @@
                 Title="Waiting for Revit" />
             <ui:InfoBar
                 Margin="16,8"
-                CloseButtonCommand="{Binding CloseErrorCommand}"
-                IsOpen="{Binding ErrorMessage, Mode=OneWay, Converter={x:Static ObjectConverters.IsNotNull}}"
-                IsVisible="{Binding ErrorMessage, Converter={x:Static ObjectConverters.IsNotNull}}"
-                Message="{Binding ErrorMessage}"
+                CloseButtonCommand="{Binding Runner.CloseErrorCommand}"
+                IsOpen="{Binding Runner.ErrorMessage, Mode=OneWay, Converter={x:Static ObjectConverters.IsNotNull}}"
+                IsVisible="{Binding Runner.ErrorMessage, Converter={x:Static ObjectConverters.IsNotNull}}"
+                Message="{Binding Runner.ErrorMessage}"
                 Severity="Error"
                 Title="Request failed" />
         </StackPanel>

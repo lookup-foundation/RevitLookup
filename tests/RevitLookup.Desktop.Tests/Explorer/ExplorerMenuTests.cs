@@ -127,7 +127,7 @@ internal sealed class ExplorerMenuTests
         await window.WaitAsync(() => window.Explorer.SelectedObjects is [{ Type: "Autodesk.Revit.DB.FailureMessage" }, ..], cancellationToken);
 
         // Assert
-        await Assert.That(window.Explorer.ErrorMessage).IsNull();
+        await Assert.That(window.Explorer.Runner.ErrorMessage).IsNull();
     }
 
     [Test]

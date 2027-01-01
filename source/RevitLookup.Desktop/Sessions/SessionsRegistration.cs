@@ -66,6 +66,7 @@ internal static class SessionsRegistration
             services.AddContract(client => client.Updates);
 
             services.AddTransient<RevitRequests>();
+            services.AddTransient<RequestRunner>();
             services.AddSingleton<RevitWaitTimer>();
             services.AddSingleton<OpenObjects>();
             services.AddSingleton<ObjectDescriptions>();

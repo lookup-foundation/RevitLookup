@@ -163,7 +163,7 @@ internal sealed class ValueEditingTests
         using (Assert.Multiple())
         {
             await Assert.That(window.FindListRow(Height).FindVisible<TextBlock>().Select(static text => text.VisibleText)).Contains("The text is not a number with a unit.");
-            await Assert.That(window.Inspector.ErrorMessage).IsNull();
+            await Assert.That(window.Inspector.Runner.ErrorMessage).IsNull();
         }
     }
 

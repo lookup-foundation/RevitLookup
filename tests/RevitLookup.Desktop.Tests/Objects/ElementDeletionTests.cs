@@ -384,13 +384,13 @@ internal sealed class ElementDeletionTests
         // Act
         window.Explorer.DeleteCommand.Execute(null);
         var (title, _) = await ConfirmAsync(window, cancellationToken);
-        await window.WaitAsync(() => window.Explorer.ErrorMessage is not null, cancellationToken);
+        await window.WaitAsync(() => window.Explorer.Runner.ErrorMessage is not null, cancellationToken);
 
         // Assert
         using (Assert.Multiple())
         {
             await Assert.That(title).IsEqualTo("Delete 2 elements?");
-            await Assert.That(window.Explorer.ErrorMessage).IsEqualTo("ElementId cannot be deleted.");
+            await Assert.That(window.Explorer.Runner.ErrorMessage).IsEqualTo("ElementId cannot be deleted.");
             await Assert.That(window.FindVisible<Button>()).DoesNotContain(static button => button.Content is "Try Again").Because("the button reads the rows");
             await Assert.That(document.FindElement(desktop.Walls[0].Id)).IsNotNull();
         }
