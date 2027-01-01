@@ -62,6 +62,7 @@ internal sealed class RegisteredSessionTests
 
         // Act
         await window.OpenMenuAsync(window.FindListRow(window.VisibleRows.OfType<ItemRow>().First().Name), cancellationToken);
+        await window.WaitAsync(() => window.MenuTexts.Contains("Run in Revit"), cancellationToken);
         window.ClickMenu("Run in Revit");
         await window.WaitAsync(() => desktop.Addin.Revit.IsCommandActive && !desktop.Addin.IsWaiting(requestCount: 1), cancellationToken);
         window.Inspector.RefreshCommand.Execute(null);

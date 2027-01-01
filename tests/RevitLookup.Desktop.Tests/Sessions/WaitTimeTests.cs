@@ -24,6 +24,7 @@ using RevitLookup.Desktop.Sessions;
 using RevitLookup.Desktop.Tests.Explorer;
 using RevitLookup.Desktop.Tests.Inspector;
 using RevitLookup.Desktop.Windows.Placement;
+using RevitLookup.Testing.Timing;
 using TUnit.Core.Executors;
 
 namespace RevitLookup.Desktop.Tests.Sessions;
@@ -45,7 +46,7 @@ internal sealed class WaitTimeTests
     public async Task Message_OpenDialog_ContainsTime(double seconds, string expectedMessage, CancellationToken cancellationToken)
     {
         // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider);
+        using var desktop = await StartWithoutRequestsAsync(cancellationToken);
         var waitTime = desktop.GetService<WaitTime>();
 
         // Act
@@ -60,7 +61,7 @@ internal sealed class WaitTimeTests
     public async Task Message_DialogOfCommand_ContinuesTime(CancellationToken cancellationToken)
     {
         // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider);
+        using var desktop = await StartWithoutRequestsAsync(cancellationToken);
         var waitTime = desktop.GetService<WaitTime>();
 
         // Act
@@ -77,7 +78,7 @@ internal sealed class WaitTimeTests
     public async Task Message_ScriptAfterCommand_NamesScript(CancellationToken cancellationToken)
     {
         // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider);
+        using var desktop = await StartWithoutRequestsAsync(cancellationToken);
         var waitTime = desktop.GetService<WaitTime>();
         Report(desktop, WaitReason.CommandActive);
         Advance(3);
@@ -93,7 +94,7 @@ internal sealed class WaitTimeTests
     public async Task Message_NextDialog_StartsTimeAgain(CancellationToken cancellationToken)
     {
         // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider);
+        using var desktop = await StartWithoutRequestsAsync(cancellationToken);
         var waitTime = desktop.GetService<WaitTime>();
         Report(desktop, WaitReason.DialogOpen);
         Advance(30);
@@ -204,6 +205,16 @@ internal sealed class WaitTimeTests
         // Assert
         await Assert.That(window.FindVisible<InfoBar>()).IsEmpty();
         await Assert.That(window.Members.Select(static member => member.Text)).IsEquivalentTo(texts);
+    }
+
+    private async Task<ConnectedDesktop> StartWithoutRequestsAsync(CancellationToken cancellationToken)
+    {
+        var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider);
+
+        // If a request of the start waits while the clock advances, the add-in reports its own reason
+        await Polling.WaitUntilAsync(() => desktop.Addin.Events.SubscribedNames.Count > 0 && desktop.Addin.IsWaiting(requestCount: 0), cancellationToken);
+
+        return desktop;
     }
 
     private static void Report(ConnectedDesktop desktop, WaitReason? reason)

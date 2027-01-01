@@ -27,7 +27,6 @@ using RevitLookup.Desktop.Settings.General;
 using RevitLookup.Desktop.Tests.Inspector.Details;
 using RevitLookup.Desktop.Windows;
 using RevitLookup.Playground.Revit.Model.Elements;
-using RevitLookup.Playground.Revit.Model.Sessions;
 using RevitLookup.Playground.Revit.Model.Units;
 using TUnit.Assertions.Enums;
 using TUnit.Core.Executors;
@@ -84,7 +83,7 @@ internal sealed class UnitSystemTests
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider, isDirect: true);
         var window = await OpenParametersAsync(desktop, cancellationToken);
-        desktop.Addin.Revit.Settings = new EmulatorSettings { Delay = TimeSpan.FromMilliseconds(responseMilliseconds) };
+        await desktop.ChangeDelayAsync(TimeSpan.FromMilliseconds(responseMilliseconds), cancellationToken);
         var recorder = new FrameRecorder<(string List, string Details)>(_timeProvider, () => (ReadList(window), DetailsFrame.Create(window).Texts));
 
         // Act
@@ -120,7 +119,7 @@ internal sealed class UnitSystemTests
             await WaitForDetailsAsync(window, cancellationToken);
         }
 
-        desktop.Addin.Revit.Settings = new EmulatorSettings { Delay = TimeSpan.FromMilliseconds(responseMilliseconds) };
+        await desktop.ChangeDelayAsync(TimeSpan.FromMilliseconds(responseMilliseconds), cancellationToken);
         var recorder = new FrameRecorder<(string Texts, Type? Picture)>(_timeProvider, () => ReadDetails(window));
 
         // Act
@@ -214,7 +213,7 @@ internal sealed class UnitSystemTests
         await desktop.WaitForNextObjectAsync(window, _timeProvider, cancellationToken);
         SelectUnits(desktop, QuantityUnits.Imperial);
         await desktop.WaitForNextObjectAsync(window, _timeProvider, cancellationToken);
-        desktop.Addin.Revit.Settings = new EmulatorSettings { Delay = TimeSpan.FromMilliseconds(responseMilliseconds) };
+        await desktop.ChangeDelayAsync(TimeSpan.FromMilliseconds(responseMilliseconds), cancellationToken);
         var recorder = new FrameRecorder<(int StepCount, string List)>(_timeProvider, () => (window.Inspector.Path.Count, ReadList(window)));
 
         // Act

@@ -25,6 +25,13 @@ namespace RevitLookup.Playground.Revit.Model.Sessions;
 internal sealed class EmulatedThread(EmulatedRevit revit, TimeProvider timeProvider) : IRevitThread
 {
     private volatile Task? _delay;
+    private int _actionCount;
+
+    /// <summary>
+    ///     Gets a value indicating whether each posted action ended.
+    /// </summary>
+    /// <remarks>The client receives a response before the action with its request ends. Revit processes a new request in this action without a delay.</remarks>
+    public bool IsIdle => Volatile.Read(ref _actionCount) == 0;
 
     /// <summary>
     ///     Gets a value indicating whether the requests wait for the clock, a dialog, or a command.
@@ -34,6 +41,7 @@ internal sealed class EmulatedThread(EmulatedRevit revit, TimeProvider timeProvi
     /// <inheritdoc />
     public bool TryPost(Action action)
     {
+        Interlocked.Increment(ref _actionCount);
         _ = RunAsync(action);
 
         return true;
@@ -59,17 +67,19 @@ internal sealed class EmulatedThread(EmulatedRevit revit, TimeProvider timeProvi
 
     private async Task RunAsync(Action action)
     {
-        await revit.Ready;
+        await revit.Ready.ConfigureAwait(false);
 
         if (revit.Settings.Delay is { Ticks: > 0 } delay)
         {
             _delay = Task.Delay(delay, timeProvider);
-            await _delay;
+            await _delay.ConfigureAwait(false);
         }
 
-        while (!await Task.Run(() => revit.TryRun(action)))
+        while (!await Task.Run(() => revit.TryRun(action)).ConfigureAwait(false))
         {
-            await revit.Ready;
+            await revit.Ready.ConfigureAwait(false);
         }
+
+        Interlocked.Decrement(ref _actionCount);
     }
 }

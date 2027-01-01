@@ -128,12 +128,17 @@ internal sealed class DirectRequests(EmulatedAddin addin, TimeProvider timeProvi
         {
             if (Stopwatch.GetElapsedTime(startTimestamp) > TimeLimit)
             {
-                throw new TimeoutException($"{_count} requests have no response.");
+                throw CreateTimeoutException();
             }
 
             Thread.Yield();
             Dispatcher.UIThread.RunJobs();
         }
+    }
+
+    private TimeoutException CreateTimeoutException()
+    {
+        return new TimeoutException($"{_count} requests have no response.");
     }
 
     /// <summary>
@@ -153,6 +158,7 @@ internal sealed class DirectRequests(EmulatedAddin addin, TimeProvider timeProvi
 
     private async Task<TResult> SendNowAsync<TResult>(Func<Task<TResult>> send)
     {
+        WaitForRunningRequests();
         _count++;
 
         try
@@ -166,6 +172,15 @@ internal sealed class DirectRequests(EmulatedAddin addin, TimeProvider timeProvi
         finally
         {
             _count--;
+        }
+    }
+
+    private void WaitForRunningRequests()
+    {
+        // A new request joins the running ones, and the delay of the emulated Revit doesn't apply to it
+        if (!SpinWait.SpinUntil(() => addin.IsWaiting(requestCount: 0), TimeLimit))
+        {
+            throw CreateTimeoutException();
         }
     }
 }

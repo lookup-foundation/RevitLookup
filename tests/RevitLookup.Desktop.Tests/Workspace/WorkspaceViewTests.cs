@@ -104,7 +104,7 @@ internal sealed class WorkspaceViewTests
         var window = await desktop.RequestWindowAsync(cancellationToken);
         var rows = await ExpandLevelsAsync(window, cancellationToken);
         var steps = new List<InspectorStep>();
-        desktop.Addin.Revit.Settings = new EmulatorSettings { Delay = TimeSpan.FromSeconds(1) };
+        await desktop.ChangeDelayAsync(TimeSpan.FromSeconds(1), cancellationToken);
 
         // Act
         foreach (var row in rows[..4])

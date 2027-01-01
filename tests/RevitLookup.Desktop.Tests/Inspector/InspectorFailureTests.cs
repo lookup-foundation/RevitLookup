@@ -141,7 +141,7 @@ internal sealed class InspectorFailureTests
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: timeProvider);
         var window = await OpenDeletedElementAsync(desktop, desktop.Walls[0], cancellationToken);
         desktop.Addin.Revit.Undo();
-        desktop.Addin.Revit.Settings = new EmulatorSettings { Delay = InspectorViewModel.ReplacementDelay * 2 };
+        await desktop.ChangeDelayAsync(InspectorViewModel.ReplacementDelay * 2, cancellationToken);
 
         // Act
         ClickTryAgain(window);
@@ -180,6 +180,7 @@ internal sealed class InspectorFailureTests
         var header = window.FindVisible<EmptyState>().Single().Header;
         var hasSkeleton = window.FindVisible<Skeleton>().Any();
         desktop.Addin.Revit.IsDialogOpen = false;
+        await window.WaitAsync(() => !window.FindVisible<InfoBar>().Any(), cancellationToken);
         ClickTryAgain(window);
         await window.WaitAsync(() => window.Inspector.CurrentStep is ItemsStep { Rows.Count: > 0 }, cancellationToken);
 

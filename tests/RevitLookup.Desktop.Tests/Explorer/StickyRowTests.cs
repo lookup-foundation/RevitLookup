@@ -257,11 +257,15 @@ internal sealed class StickyRowTests
 
         // Act
         ModelCommands.Delete(desktop.Addin.Revit, [desktop.Addin.Revit.Session.ActiveDocument!.GetElements("Materials")[^1]]);
-        await window.WaitAsync(() => category.Children.Length == count - 1, cancellationToken);
+        await window.WaitAsync(() => category.Children.Length == count - 1 && GetTexts().Contains($"{count - 1}"), cancellationToken);
 
         // Assert
-        var texts = FindStickyRow(window, category).FindVisible<TextBlock>().Select(static text => text.Text!);
-        await Assert.That(texts).IsEquivalentTo(["Materials", $"{count - 1}"]);
+        await Assert.That(GetTexts()).IsEquivalentTo(["Materials", $"{count - 1}"]);
+
+        IEnumerable<string> GetTexts()
+        {
+            return FindStickyRow(window, category).FindVisible<TextBlock>().Select(static text => text.Text!);
+        }
     }
 
     private static async Task<(MainWindow Window, ExplorerRow Category)> OpenScrolledCategoryAsync(ConnectedDesktop desktop, CancellationToken cancellationToken)

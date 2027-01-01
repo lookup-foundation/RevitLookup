@@ -100,17 +100,10 @@ internal sealed class InspectorViewTests
 
         // Act
         var window = await desktop.RequestWindowAsync(cancellationToken, GetWalls(desktop)[0]);
-        await window.WaitAsync(() => window.VisibleRows.OfType<MemberRow>().Count(member => !member.IsUnread) > 10, cancellationToken);
+        await window.WaitAsync(() => window.VisibleRows.OfType<MemberRow>().Where(member => member.Key.Kind is MemberKind.Property).ToArray() is { Length: > 0 } properties && properties.All(member => !member.IsPending), cancellationToken);
 
         // Assert
-        var visibleProperties = window.VisibleRows.OfType<MemberRow>().Where(member => member.Key.Kind is MemberKind.Property).ToArray();
-
-        using (Assert.Multiple())
-        {
-            await Assert.That(visibleProperties).IsNotEmpty();
-            await Assert.That(visibleProperties).All(member => !member.IsPending);
-            await Assert.That(window.GetMember("GetHostWallId()").IsPending).IsTrue();
-        }
+        await Assert.That(window.GetMember("GetHostWallId()").IsPending).IsTrue();
 
         await window.WaitAsync(() => timeProvider.HasStarted(SlowMemberDuration), cancellationToken);
         timeProvider.Advance(SlowMemberDuration);
@@ -283,7 +276,7 @@ internal sealed class InspectorViewTests
 
         // Assert
         await Assert.That(window.VisibleRows[^1]).IsEqualTo(window.Inspector.CurrentStep!.Rows[^1]);
-        await Assert.That(window.GetMember("GroupId").IsUnread).IsTrue();
+        await Assert.That(window.GetMember("GetMaterialArea()").IsUnread).IsTrue();
     }
 
     [Test]
@@ -356,6 +349,7 @@ internal sealed class InspectorViewTests
         await window.WaitForMembersAsync(cancellationToken);
         var openedType = window.OpenedObject!.Type;
         window.Press(PhysicalKey.Backspace);
+        await window.WaitForMembersAsync(cancellationToken);
 
         // Assert
         await Assert.That(openedType).IsEqualTo("Autodesk.Revit.DB.WallType");

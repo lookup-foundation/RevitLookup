@@ -281,7 +281,7 @@ internal sealed class ExplorerViewTests
         var window = await desktop.RequestWindowAsync(cancellationToken);
         await window.WaitForRowsAsync(cancellationToken);
         var explorer = window.Explorer;
-        desktop.Addin.Revit.Settings = new EmulatorSettings { Delay = TimeSpan.FromSeconds(1) };
+        await desktop.ChangeDelayAsync(TimeSpan.FromSeconds(1), cancellationToken);
 
         // Act
         explorer.SearchText = "Wall";
@@ -648,6 +648,7 @@ internal sealed class ExplorerViewTests
 
         // Act
         await window.SearchAsync("Dormer", cancellationToken);
+        await window.WaitForRowsAsync(cancellationToken);
         await window.SelectAsync(window.FindRow("Dormer"), cancellationToken);
         window.Explorer.CloseSearchCommand.Execute(null);
         await window.WaitForObjectAsync(cancellationToken);
@@ -764,7 +765,7 @@ internal sealed class ExplorerViewTests
 
         // Act
         window.Press(PhysicalKey.F5);
-        await window.WaitAsync(() => branch.Children.Length == count - 1, cancellationToken);
+        await window.WaitAsync(() => branch.Children.Length == count - 1 && window.SelectedElementIds.Count() is 1, cancellationToken);
         await window.WaitForRowsAsync(cancellationToken);
 
         // Assert

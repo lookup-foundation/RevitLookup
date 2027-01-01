@@ -28,6 +28,7 @@ using RevitLookup.Contracts;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Sessions;
 using RevitLookup.Contracts.Tree;
+using RevitLookup.Desktop.About.Updates;
 using RevitLookup.Desktop.Sessions;
 using RevitLookup.Desktop.Settings.CommandLine;
 using RevitLookup.Desktop.Settings.Mcp.Clients;
@@ -326,6 +327,28 @@ internal sealed class ConnectedDesktop : IDisposable
     }
 
     /// <summary>
+    ///     Changes the time before Revit processes a request after Revit opens the objects of the next command or selection and before the window receives their identifiers.
+    /// </summary>
+    /// <param name="delay">The time.</param>
+    public void DelayAfterNextObjects(TimeSpan delay)
+    {
+        AfterNextObjects(() => ChangeDelayAsync(delay, CancellationToken.None).GetAwaiter().GetResult());
+    }
+
+    /// <summary>
+    ///     Changes the time before Revit processes a request, and waits for the end of the requests without a delay.
+    /// </summary>
+    /// <param name="delay">The time.</param>
+    /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    /// <remarks>A new request joins the running ones, and the changed time doesn't apply to it.</remarks>
+    public async Task ChangeDelayAsync(TimeSpan delay, CancellationToken cancellationToken)
+    {
+        Addin.Revit.Settings = Addin.Revit.Settings with { Delay = delay };
+        await Polling.WaitUntilAsync(() => Addin.IsWaiting(requestCount: 0), cancellationToken);
+    }
+
+    /// <summary>
     ///     Waits for a request that Revit can't start, advances the clock to the report of its wait, and waits until the window receives the reason.
     /// </summary>
     /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
@@ -384,9 +407,12 @@ internal sealed class ConnectedDesktop : IDisposable
     /// <remarks>The delay of Revit applies to the requests of the window and not to the notification, so the window receives the notification without the clock of the test.</remarks>
     public void Select(params SampleElement[] elements)
     {
-        var delay = Addin.Revit.Settings.Delay;
-        Addin.Revit.Settings = Addin.Revit.Settings with { Delay = TimeSpan.Zero };
-        AfterNextObjects(() => Addin.Revit.Settings = Addin.Revit.Settings with { Delay = delay });
+        if (Addin.Revit.Settings.Delay is { Ticks: > 0 } delay)
+        {
+            Addin.Revit.Settings = Addin.Revit.Settings with { Delay = TimeSpan.Zero };
+            DelayAfterNextObjects(delay);
+        }
+
         Addin.Revit.Run(() =>
         {
             Addin.Revit.Session.Select(elements.FirstOrDefault()?.Document ?? Addin.Revit.Session.ActiveDocument!, [..elements.Select(static element => new Autodesk.Revit.DB.Reference(element.Object))]);
@@ -454,6 +480,7 @@ internal sealed class ConnectedDesktop : IDisposable
     /// <inheritdoc />
     public void Dispose()
     {
+        StopUpdateMonitor();
         Addin.Revit.Settings = Addin.Revit.Settings with { MemberDelay = new MemberDelay() };
         (_timeProvider as FakeTimeProvider)?.Advance(TimeSpan.FromHours(1));
 
@@ -477,19 +504,28 @@ internal sealed class ConnectedDesktop : IDisposable
         }
     }
 
+    private void StopUpdateMonitor()
+    {
+        // StreamJsonRpc forgets the failed task of a cancellation at the end of the connection. The add-in responds to this request only after its cancellation, therefore the monitor stops before the clock advances
+        RunJobsUntilEnd(GetService<UpdateMonitor>().StopAsync(CancellationToken.None));
+    }
+
     private void StopHost()
     {
         GetService<IHostApplicationLifetime>().StopApplication();
-        var stopping = Task.WhenAll(_host.Services.GetServices<IHostedService>().Select(static service => service.StopAsync(CancellationToken.None)));
-
-        while (!stopping.IsCompleted)
-        {
-            Dispatcher.UIThread.RunJobs();
-        }
+        RunJobsUntilEnd(Task.WhenAll(_host.Services.GetServices<IHostedService>().Select(static service => service.StopAsync(CancellationToken.None))));
 
         // StreamJsonRpc ends the pending requests during its disposal only on a thread without a synchronization context
         Task.Run(StopConnectionAsync).GetAwaiter().GetResult();
         Dispatcher.UIThread.RunJobs();
+    }
+
+    private static void RunJobsUntilEnd(Task task)
+    {
+        while (!task.IsCompleted)
+        {
+            Dispatcher.UIThread.RunJobs();
+        }
     }
 
     private async Task CloseStreamAsync()

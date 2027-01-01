@@ -21,7 +21,6 @@ using RevitLookup.Desktop.Tests.Explorer;
 using RevitLookup.Desktop.Tests.Inspector;
 using RevitLookup.Desktop.Windows;
 using RevitLookup.Desktop.Workspace;
-using RevitLookup.Playground.Revit.Model.Sessions;
 using TUnit.Core.Executors;
 
 namespace RevitLookup.Desktop.Tests.Windows;
@@ -121,7 +120,7 @@ internal sealed class OpenedSectionTests
         await window.WaitForMembersAsync(cancellationToken);
         var wallStep = window.Inspector.CurrentStep!;
         var sample = await desktop.GetService<ObjectReader>().OpenAsync(SamplePath, documentId: null, cancellationToken);
-        desktop.Addin.Revit.Settings = new EmulatorSettings { Delay = TimeSpan.FromMilliseconds(responseMilliseconds) };
+        await desktop.ChangeDelayAsync(TimeSpan.FromMilliseconds(responseMilliseconds), cancellationToken);
         var recorder = new FrameRecorder<(Section Section, string? Name)>(timeProvider, () => (window.ViewModel.Section, window.Inspector.CurrentStep?.Target.Name));
 
         // Act

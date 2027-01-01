@@ -388,9 +388,9 @@ internal sealed class RowFinderTests
     public async Task ReloadObjects_RequestForRowIsRunning_ScrollsToRow(CancellationToken cancellationToken)
     {
         // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider);
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider, isDirect: true);
         var wall = desktop.Walls[2];
-        desktop.Addin.Revit.Settings = new EmulatorSettings { Delay = RequestDelay };
+        await desktop.ChangeDelayAsync(RequestDelay, cancellationToken);
         var opening = desktop.RequestWindowAsync(cancellationToken, wall);
 
         await Polling.WaitUntilAsync(() =>
@@ -505,7 +505,7 @@ internal sealed class RowFinderTests
         var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Addin.Revit.Session.ActiveDocument!);
         window.Resize(window.MinWidth, window.MinHeight);
         await window.WaitForObjectAsync(cancellationToken);
-        desktop.Addin.Revit.Settings = desktop.Addin.Revit.Settings with { Delay = RequestDelay };
+        await desktop.ChangeDelayAsync(RequestDelay, cancellationToken);
         var startTime = _timeProvider.GetUtcNow();
 
         // Act
