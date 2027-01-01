@@ -24,7 +24,7 @@ namespace RevitLookup.Playground.Gallery.Emulators;
 ///     Represents the list of the RevitLookup window for a page that shows only one part of it.
 /// </summary>
 /// <param name="desktop">The services of the window.</param>
-internal sealed partial class EmulatedInspector(EmulatedDesktop desktop) : ObservableObject, IDisposable
+internal sealed partial class PageInspector(PageDesktop desktop) : ObservableObject, IDisposable
 {
     private IServiceScope? _scope;
 

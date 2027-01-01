@@ -25,7 +25,7 @@ namespace RevitLookup.Playground.Gallery.ViewModels.Pages.Controls;
 ///     Represents the options of <see cref="ChartCardView" /> and of <see cref="DistributionChart" />.
 /// </summary>
 /// <param name="desktop">The services of the window.</param>
-internal sealed partial class ChartCardPageViewModel(EmulatedDesktop desktop) : ObservableObject, IDisposable
+internal sealed partial class ChartCardPageViewModel(PageDesktop desktop) : ObservableObject, IDisposable
 {
     /// <summary>
     ///     The height of the columns in the header of the table.

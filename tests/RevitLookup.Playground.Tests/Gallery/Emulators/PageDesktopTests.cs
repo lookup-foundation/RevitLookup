@@ -28,13 +28,13 @@ namespace RevitLookup.Playground.Tests.Gallery.Emulators;
 
 [NotInParallel("headless")]
 [TestExecutor<HeadlessTestExecutor>]
-internal sealed class EmulatedDesktopTests
+internal sealed class PageDesktopTests
 {
     [Test]
     public async Task Services_Folders_AreInTemporaryFolder()
     {
         // Arrange
-        using var desktop = new EmulatedDesktop(revitVersion: 2027, ModelSize.Empty, NullLoggerFactory.Instance);
+        using var desktop = new PageDesktop(revitVersion: 2027, ModelSize.Empty, NullLoggerFactory.Instance);
         var productFolder = desktop.Services.GetRequiredService<IOptions<ProductFolderOptions>>().Value;
 
         // Act

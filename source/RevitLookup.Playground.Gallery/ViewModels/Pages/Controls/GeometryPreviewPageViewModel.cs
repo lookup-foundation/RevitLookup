@@ -31,7 +31,7 @@ namespace RevitLookup.Playground.Gallery.ViewModels.Pages.Controls;
 /// </summary>
 /// <param name="desktop">The services of the window with the objects that Revit draws.</param>
 /// <param name="logger">The <see cref="ILogger{TCategoryName}" /> of the shape.</param>
-internal sealed partial class GeometryPreviewPageViewModel(EmulatedDesktop desktop, ILogger<GeometryPreviewViewModel> logger) : ObservableObject, IDisposable
+internal sealed partial class GeometryPreviewPageViewModel(PageDesktop desktop, ILogger<GeometryPreviewViewModel> logger) : ObservableObject, IDisposable
 {
     /// <summary>
     ///     The largest width of the picture.
@@ -80,10 +80,10 @@ internal sealed partial class GeometryPreviewPageViewModel(EmulatedDesktop deskt
     /// <summary>
     ///     Gets or sets a value indicating whether Revit rejects each drawing.
     /// </summary>
-    public bool HasDrawingError
+    public bool ShouldFailDrawing
     {
         get => desktop.Addin.Revit.Settings.ShouldFailDrawing;
-        set => SetProperty(desktop.Addin.Revit.Settings.ShouldFailDrawing, value, desktop.Addin.Revit, static (revit, hasError) => revit.Settings = revit.Settings with { ShouldFailDrawing = hasError });
+        set => SetProperty(desktop.Addin.Revit.Settings.ShouldFailDrawing, value, desktop.Addin.Revit, static (revit, shouldFail) => revit.Settings = revit.Settings with { ShouldFailDrawing = shouldFail });
     }
 
     /// <summary>

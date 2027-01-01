@@ -28,7 +28,7 @@ namespace RevitLookup.Playground.Gallery.ViewModels.Pages.Windows;
 ///     Represents the options of <see cref="MainWindow" />.
 /// </summary>
 /// <param name="window">The window with the emulated Revit.</param>
-internal sealed partial class MainWindowPageViewModel(EmulatedWindow window) : ObservableObject
+internal sealed partial class MainWindowPageViewModel(PageWindow window) : ObservableObject
 {
     /// <summary>
     ///     Gets the years of the supported versions of Revit.

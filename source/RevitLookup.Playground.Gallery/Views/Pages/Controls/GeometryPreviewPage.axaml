@@ -40,7 +40,7 @@
                             SmallChange="2"
                             TickFrequency="8"
                             Value="{Binding Width}" />
-                        <CheckBox Content="Geometry display error" IsChecked="{Binding HasDrawingError}" />
+                        <CheckBox Content="Geometry display error" IsChecked="{Binding ShouldFailDrawing}" />
                     </StackPanel>
                 </controls:ControlExample.Options>
             </controls:ControlExample>

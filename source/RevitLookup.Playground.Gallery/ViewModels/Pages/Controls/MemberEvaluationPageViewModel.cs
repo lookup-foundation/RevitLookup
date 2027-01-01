@@ -32,13 +32,13 @@ internal sealed partial class MemberEvaluationPageViewModel : ObservableObject, 
     /// </summary>
     private const string SamplePath = "Samples[\"Sample 1\"]";
 
-    private readonly EmulatedInspector _inspector;
+    private readonly PageInspector _inspector;
 
     /// <summary>
     ///     Initializes a new instance of the <see cref="MemberEvaluationPageViewModel" /> class.
     /// </summary>
     /// <param name="inspector">The members of the object.</param>
-    public MemberEvaluationPageViewModel(EmulatedInspector inspector)
+    public MemberEvaluationPageViewModel(PageInspector inspector)
     {
         _inspector = inspector;
         _inspector.PropertyChanged += OnInspectorPropertyChanged;
@@ -75,7 +75,7 @@ internal sealed partial class MemberEvaluationPageViewModel : ObservableObject, 
 
     private void OnInspectorPropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)
     {
-        if (eventArgs.PropertyName is not nameof(EmulatedInspector.Rows))
+        if (eventArgs.PropertyName is not nameof(PageInspector.Rows))
         {
             return;
         }

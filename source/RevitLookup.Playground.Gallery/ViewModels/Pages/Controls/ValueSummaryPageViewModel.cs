@@ -27,7 +27,7 @@ namespace RevitLookup.Playground.Gallery.ViewModels.Pages.Controls;
 /// </summary>
 /// <param name="desktop">The services of the window.</param>
 /// <param name="table">The comparison with a column for each member.</param>
-internal sealed partial class ValueSummaryPageViewModel(EmulatedDesktop desktop, EmulatedInspector table) : ObservableObject, IDisposable
+internal sealed partial class ValueSummaryPageViewModel(PageDesktop desktop, PageInspector table) : ObservableObject, IDisposable
 {
     /// <summary>
     ///     Gets the XAML of the summary.
@@ -42,7 +42,7 @@ internal sealed partial class ValueSummaryPageViewModel(EmulatedDesktop desktop,
     /// <summary>
     ///     Gets the comparison with a column for each member.
     /// </summary>
-    public EmulatedInspector Table => table;
+    public PageInspector Table => table;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(Members))]

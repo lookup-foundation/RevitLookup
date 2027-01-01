@@ -38,20 +38,20 @@ namespace RevitLookup.Playground.Gallery.Emulators;
 ///     The settings, the logs, and the files of the AI clients are in a temporary folder, which <see cref="Dispose" /> deletes.
 ///     The background services don't run, because a page of the gallery shows a part of the window without them.
 /// </remarks>
-internal sealed class EmulatedDesktop : IDisposable
+internal sealed class PageDesktop : IDisposable
 {
     private readonly IHost _host;
     private readonly DirectoryInfo _folder = Directory.CreateTempSubdirectory("RevitLookup.Playground.Gallery.");
     private Task? _connection;
 
     /// <summary>
-    ///     Initializes a new instance of the <see cref="EmulatedDesktop" /> class.
+    ///     Initializes a new instance of the <see cref="PageDesktop" /> class.
     /// </summary>
     /// <param name="revitVersion">The year of Revit.</param>
     /// <param name="modelSize">The size of the open model.</param>
     /// <param name="loggerFactory">The factory of the loggers of the emulated add-in.</param>
     /// <param name="updates">The updates of RevitLookup, or <see langword="null" /> for an add-in that doesn't connect to GitHub.</param>
-    public EmulatedDesktop(int revitVersion, ModelSize modelSize, ILoggerFactory loggerFactory, EmulatedUpdates? updates = null)
+    public PageDesktop(int revitVersion, ModelSize modelSize, ILoggerFactory loggerFactory, EmulatedUpdates? updates = null)
     {
         Addin = new EmulatedAddin(revitVersion, modelSize, TimeProvider.System, loggerFactory, updates);
 

@@ -26,7 +26,7 @@ namespace RevitLookup.Playground.Gallery.ViewModels.Pages.Windows;
 /// </summary>
 internal sealed partial class DeletionDialogPageViewModel : ObservableObject
 {
-    private readonly EmulatedDesktop _desktop;
+    private readonly PageDesktop _desktop;
     private readonly DeletionDialog _dialog;
 
     /// <summary>
@@ -34,7 +34,7 @@ internal sealed partial class DeletionDialogPageViewModel : ObservableObject
     /// </summary>
     /// <param name="desktop">The emulated Revit with the elements.</param>
     /// <param name="dialogService">The dialogs of the gallery.</param>
-    public DeletionDialogPageViewModel(EmulatedDesktop desktop, IContentDialogService dialogService)
+    public DeletionDialogPageViewModel(PageDesktop desktop, IContentDialogService dialogService)
     {
         _desktop = desktop;
         _dialog = new DeletionDialog(dialogService);

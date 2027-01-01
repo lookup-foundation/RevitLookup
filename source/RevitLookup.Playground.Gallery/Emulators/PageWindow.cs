@@ -38,24 +38,24 @@ namespace RevitLookup.Playground.Gallery.Emulators;
 /// <summary>
 ///     Opens the RevitLookup window for an emulated Revit in the process of the gallery.
 /// </summary>
-internal sealed partial class EmulatedWindow : IDisposable
+internal sealed partial class PageWindow : IDisposable
 {
     private readonly IAppearanceService _appearanceService;
     private readonly ILoggerFactory _loggerFactory;
     private readonly IDisposable _openHandler;
     private readonly List<MainWindow> _windows = [];
-    private EmulatedDesktop? _desktop;
+    private PageDesktop? _desktop;
     private (int RevitVersion, ModelSize ModelSize) _model;
     private Section _section;
     private GitHubServer? _server;
     private EmulatedUpdates? _updates;
 
     /// <summary>
-    ///     Initializes a new instance of the <see cref="EmulatedWindow" /> class.
+    ///     Initializes a new instance of the <see cref="PageWindow" /> class.
     /// </summary>
     /// <param name="appearanceService">The theme of the gallery, which is also the theme of the window.</param>
     /// <param name="loggerFactory">The factory of the loggers.</param>
-    public EmulatedWindow(IAppearanceService appearanceService, ILoggerFactory loggerFactory)
+    public PageWindow(IAppearanceService appearanceService, ILoggerFactory loggerFactory)
     {
         _appearanceService = appearanceService;
         _loggerFactory = loggerFactory;
@@ -119,7 +119,7 @@ internal sealed partial class EmulatedWindow : IDisposable
             _model = (revitVersion, modelSize);
             _server ??= GitHubServer.Start();
             _updates = new EmulatedUpdates(revitVersion, ReleaseCatalog.FirstVersion, GitHubReleases.Create(_server.Address), TimeProvider.System, _loggerFactory);
-            _desktop = new EmulatedDesktop(revitVersion, modelSize, _loggerFactory, _updates) { MemberDelay = MemberDelay };
+            _desktop = new PageDesktop(revitVersion, modelSize, _loggerFactory, _updates) { MemberDelay = MemberDelay };
             await _desktop.ConnectAsync();
 
             ShowTheme();
@@ -154,7 +154,7 @@ internal sealed partial class EmulatedWindow : IDisposable
         }
         catch (Exception exception)
         {
-            LogWindowsFailed(_loggerFactory.CreateLogger<EmulatedWindow>(), exception);
+            LogWindowsFailed(_loggerFactory.CreateLogger<PageWindow>(), exception);
         }
     }
 

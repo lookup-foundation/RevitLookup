@@ -26,7 +26,7 @@ namespace RevitLookup.Playground.Gallery.ViewModels.Pages.Controls;
 ///     Represents the options of <see cref="CompoundStructureView" />.
 /// </summary>
 /// <param name="desktop">The emulated Revit with the types of the walls and the floors.</param>
-internal sealed partial class CompoundStructurePageViewModel(EmulatedDesktop desktop) : ObservableObject
+internal sealed partial class CompoundStructurePageViewModel(PageDesktop desktop) : ObservableObject
 {
     /// <summary>
     ///     Gets the names of the constructions, one for each number of layers, from the most layers to a single one.
