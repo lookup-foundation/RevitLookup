@@ -27,7 +27,7 @@ namespace RevitLookup.Backend.Inspection.Objects;
 ///     <para>Between two portions, the person can delete an object and close its document. <see cref="OpenObjects{TDocument}" /> calls <see cref="EnsureExists" /> before each step.</para>
 ///     <para>Only the Revit thread calls the methods. Any thread can call <see cref="Release" />.</para>
 /// </remarks>
-internal sealed class ObjectBatch<TDocument>(ObjectRegistry<TDocument> registry, IRevitDocuments<TDocument> documents) where TDocument : class
+public sealed class ObjectBatch<TDocument>(ObjectRegistry<TDocument> registry, IRevitDocuments<TDocument> documents) where TDocument : class
 {
     private readonly List<TDocument> _documents = [];
     private readonly Lock _lock = new();

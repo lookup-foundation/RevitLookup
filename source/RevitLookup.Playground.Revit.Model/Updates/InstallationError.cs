@@ -17,7 +17,7 @@ namespace RevitLookup.Playground.Revit.Model.Updates;
 /// <summary>
 ///     Determines how the installation of a downloaded update fails.
 /// </summary>
-internal enum InstallationError
+public enum InstallationError
 {
     /// <summary>
     ///     Every installation succeeds.

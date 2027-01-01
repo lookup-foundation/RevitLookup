@@ -22,9 +22,9 @@ using RevitLookup.Contracts.Tree;
 using RevitLookup.Desktop.Explorer;
 using RevitLookup.Desktop.Explorer.OpenRows;
 using RevitLookup.Desktop.Explorer.Rows;
-using RevitLookup.Desktop.Inspector;
 using RevitLookup.Desktop.Inspector.Comparison;
 using RevitLookup.Desktop.Inspector.Rows;
+using RevitLookup.Desktop.Sessions;
 using RevitLookup.Desktop.Tests.Inspector;
 using RevitLookup.Desktop.Tests.Inspector.Comparison;
 using RevitLookup.Desktop.Windows;
@@ -490,7 +490,7 @@ internal sealed class RowFinderTests
         // Act
         desktop.Addin.Selection.Select([desktop.Walls[1]]);
         await window.WaitAsync(() => window.IsReplacing, cancellationToken);
-        _timeProvider.Advance(InspectorViewModel.ReplacementDelay - TimeSpan.FromMilliseconds(1));
+        _timeProvider.Advance(ContentDelays.Replacement - TimeSpan.FromMilliseconds(1));
         ConnectedDesktop.Settle();
         var rowsBeforeDelay = window.Explorer.Tree.SelectedRows;
         _timeProvider.Advance(TimeSpan.FromMilliseconds(1));

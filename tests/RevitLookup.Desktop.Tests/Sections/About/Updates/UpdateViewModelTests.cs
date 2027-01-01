@@ -17,7 +17,6 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
 using RevitLookup.Contracts.Sessions;
 using RevitLookup.Contracts.Updates;
-using RevitLookup.Desktop.Inspector;
 using RevitLookup.Desktop.Sections.About.Updates;
 using RevitLookup.Desktop.Sessions;
 using RevitLookup.Testing.Updates;
@@ -65,7 +64,7 @@ internal sealed class UpdateViewModelTests : IDisposable
 
         // Act
         _updates.Report(state);
-        _timeProvider.Advance(InspectorViewModel.ReplacementDelay);
+        _timeProvider.Advance(ContentDelays.Replacement);
 
         // Assert
         using (Assert.Multiple())
@@ -85,7 +84,7 @@ internal sealed class UpdateViewModelTests : IDisposable
 
         // Act
         _updates.Report(new UpdateState { Stage = UpdateStage.Failed, Failure = new UpdateFailure { Step = UpdateStep.Check, Cause = cause, Code = code, CanRetry = true } });
-        _timeProvider.Advance(InspectorViewModel.ReplacementDelay);
+        _timeProvider.Advance(ContentDelays.Replacement);
 
         // Assert
         await Assert.That(_viewModel.Description).IsEqualTo(description);
@@ -103,7 +102,7 @@ internal sealed class UpdateViewModelTests : IDisposable
 
         // Act
         _updates.Report(new UpdateState { Stage = UpdateStage.Latest, CheckedAt = DateTimeOffset.Parse(checkedAt, CultureInfo.InvariantCulture) });
-        _timeProvider.Advance(InspectorViewModel.ReplacementDelay);
+        _timeProvider.Advance(ContentDelays.Replacement);
 
         // Assert
         await Assert.That(_viewModel.LastCheck).IsEqualTo(expectedText);
@@ -117,7 +116,7 @@ internal sealed class UpdateViewModelTests : IDisposable
 
         // Act
         _updates.Report(new UpdateState { Stage = UpdateStage.Available, Releases = [Release with { DownloadUrl = null }] });
-        _timeProvider.Advance(InspectorViewModel.ReplacementDelay);
+        _timeProvider.Advance(ContentDelays.Replacement);
         var bundleLink = (_viewModel.ActionText, _viewModel.LinkText, _viewModel.Link);
         _updates.Report(CreateFailedInstallation(canRetry: false));
         var failureLink = (_viewModel.ActionText, _viewModel.LinkText, _viewModel.Link);
@@ -139,7 +138,7 @@ internal sealed class UpdateViewModelTests : IDisposable
         // Arrange
         await StartMonitorAsync(cancellationToken);
         _updates.Report(state);
-        _timeProvider.Advance(InspectorViewModel.ReplacementDelay);
+        _timeProvider.Advance(ContentDelays.Replacement);
 
         // Act
         await _viewModel.RunCommand.ExecuteAsync(null);
@@ -154,7 +153,7 @@ internal sealed class UpdateViewModelTests : IDisposable
         // Arrange
         _updates.Report(new UpdateState { Stage = UpdateStage.Latest });
         await StartMonitorAsync(cancellationToken);
-        _timeProvider.Advance(InspectorViewModel.ReplacementDelay);
+        _timeProvider.Advance(ContentDelays.Replacement);
         _updates.IsDisconnected = true;
 
         // Act
@@ -172,14 +171,14 @@ internal sealed class UpdateViewModelTests : IDisposable
         // Arrange
         await StartMonitorAsync(cancellationToken);
         _updates.Report(new UpdateState { Stage = UpdateStage.Latest });
-        _timeProvider.Advance(InspectorViewModel.ReplacementDelay);
+        _timeProvider.Advance(ContentDelays.Replacement);
         var stages = RecordStages();
 
         // Act
         _updates.Report(new UpdateState { Stage = UpdateStage.Checking });
-        _timeProvider.Advance(InspectorViewModel.ReplacementDelay - TimeSpan.FromMilliseconds(1));
+        _timeProvider.Advance(ContentDelays.Replacement - TimeSpan.FromMilliseconds(1));
         _updates.Report(new UpdateState { Stage = UpdateStage.Available, Releases = [Release] });
-        _timeProvider.Advance(InspectorViewModel.ReplacementDelay);
+        _timeProvider.Advance(ContentDelays.Replacement);
 
         // Assert
         await Assert.That(stages).IsEquivalentTo([UpdateStage.Available], CollectionOrdering.Matching);
@@ -191,16 +190,16 @@ internal sealed class UpdateViewModelTests : IDisposable
         // Arrange
         await StartMonitorAsync(cancellationToken);
         _updates.Report(new UpdateState { Stage = UpdateStage.Latest });
-        _timeProvider.Advance(InspectorViewModel.ReplacementDelay);
+        _timeProvider.Advance(ContentDelays.Replacement);
         var stages = RecordStages();
 
         // Act
         _updates.Report(new UpdateState { Stage = UpdateStage.Checking });
-        _timeProvider.Advance(InspectorViewModel.ReplacementDelay);
+        _timeProvider.Advance(ContentDelays.Replacement);
         var stageAfterDelay = _viewModel.State.Stage;
         _updates.Report(new UpdateState { Stage = UpdateStage.Latest });
         var stageAfterResult = _viewModel.State.Stage;
-        _timeProvider.Advance(InspectorViewModel.ReplacementDelay);
+        _timeProvider.Advance(ContentDelays.Replacement);
 
         // Assert
         await Assert.That(stageAfterDelay).IsEqualTo(UpdateStage.Checking);
@@ -214,12 +213,12 @@ internal sealed class UpdateViewModelTests : IDisposable
         // Arrange
         await StartMonitorAsync(cancellationToken);
         _updates.Report(new UpdateState { Stage = UpdateStage.Failed, Failure = new UpdateFailure { Step = UpdateStep.Check, Cause = UpdateFailureCause.Connection, CanRetry = true } });
-        _timeProvider.Advance(InspectorViewModel.ReplacementDelay);
+        _timeProvider.Advance(ContentDelays.Replacement);
         var descriptionBeforeCheck = _viewModel.Description;
 
         // Act
         _updates.Report(new UpdateState { Stage = UpdateStage.Checking });
-        _timeProvider.Advance(InspectorViewModel.ReplacementDelay);
+        _timeProvider.Advance(ContentDelays.Replacement);
 
         // Assert
         using (Assert.Multiple())
@@ -236,7 +235,7 @@ internal sealed class UpdateViewModelTests : IDisposable
         // Arrange
         await StartMonitorAsync(cancellationToken);
         _updates.Report(new UpdateState { Stage = UpdateStage.Downloading, Releases = [Release], DownloadedBytes = 0 });
-        _timeProvider.Advance(InspectorViewModel.ReplacementDelay);
+        _timeProvider.Advance(ContentDelays.Replacement);
 
         // Act
         _updates.Report(new UpdateState { Stage = UpdateStage.Downloading, Releases = [Release], DownloadedBytes = Release.SizeBytes / 2 });

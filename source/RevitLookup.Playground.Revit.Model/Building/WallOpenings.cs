@@ -20,7 +20,7 @@ namespace RevitLookup.Playground.Revit.Model.Building;
 ///     Divides the walls of a document between their doors and their windows.
 /// </summary>
 /// <remarks>The parts of one wall don't overlap.</remarks>
-internal sealed class WallOpenings
+public sealed class WallOpenings
 {
     private readonly Dictionary<SampleFamilyInstance, WallPart> _parts = [];
     private readonly ILookup<SampleElement, SampleFamilyInstance> _openings;
@@ -98,5 +98,5 @@ internal sealed class WallOpenings
     /// <param name="Wall">The wall.</param>
     /// <param name="StartMeters">The distance from the start of the location line to the first place of the opening.</param>
     /// <param name="FreeMeters">The distance between the first and the last place of the opening.</param>
-    internal sealed record WallPart(SampleWall Wall, double StartMeters, double FreeMeters);
+    public sealed record WallPart(SampleWall Wall, double StartMeters, double FreeMeters);
 }

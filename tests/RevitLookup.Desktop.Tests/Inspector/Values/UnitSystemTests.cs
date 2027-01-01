@@ -19,11 +19,10 @@ using Avalonia.Input;
 using Microsoft.Extensions.Time.Testing;
 using RevitLookup.Backend.Inspection.Values;
 using RevitLookup.Contracts.Inspection;
-using RevitLookup.Desktop.Inspector;
-using RevitLookup.Desktop.Inspector.Details;
 using RevitLookup.Desktop.Inspector.Members;
 using RevitLookup.Desktop.Inspector.Steps;
 using RevitLookup.Desktop.Objects;
+using RevitLookup.Desktop.Sessions;
 using RevitLookup.Desktop.Settings;
 using RevitLookup.Desktop.Tests.Inspector.Details;
 using RevitLookup.Desktop.Windows;
@@ -95,7 +94,7 @@ internal sealed class UnitSystemTests
         using (Assert.Multiple())
         {
             await Assert.That(recorder.Frames).Count().IsEqualTo(2);
-            await Assert.That(recorder.Frames[^1].Time).IsLessThanOrEqualTo(InspectorViewModel.ReplacementDelay);
+            await Assert.That(recorder.Frames[^1].Time).IsLessThanOrEqualTo(ContentDelays.Replacement);
             await Assert.That(recorder.Frames[^1].Content.List).Contains(FormatHeight(desktop, QuantityUnits.Imperial).Row).And.DoesNotContain(" mm").And.DoesNotContain(" m²");
             await Assert.That(window.Members.Select(static member => member.PreviousText)).ContainsOnly(static text => text is null);
         }
@@ -134,7 +133,7 @@ internal sealed class UnitSystemTests
         {
             await Assert.That(frames).Count().IsEqualTo(2);
             await Assert.That(frames[0].Content.Texts).Matches(MetricUnit);
-            await Assert.That(frames[^1].Time).IsLessThanOrEqualTo(InspectorViewModel.ReplacementDelay);
+            await Assert.That(frames[^1].Time).IsLessThanOrEqualTo(ContentDelays.Replacement);
             await Assert.That(frames[^1].Content.Texts).DoesNotMatch(MetricUnit);
             await Assert.That(frames[^1].Content.Texts).Matches(ImperialUnit);
             await Assert.That(frames[^1].Content.Picture).IsEqualTo(frames[0].Content.Picture);
@@ -227,7 +226,7 @@ internal sealed class UnitSystemTests
             await Assert.That(recorder.Frames.Select(static frame => frame.Content.StepCount)).IsEquivalentTo([3, 2], CollectionOrdering.Matching);
             await Assert.That(recorder.Frames.Select(static frame => frame.Content.List)).ContainsOnly(static list => !list.Contains(" mm"));
             await Assert.That(recorder.Frames[^1].Content.List).Contains(FormatHeight(desktop, QuantityUnits.Imperial).Row);
-            await Assert.That(recorder.Frames[^1].Time).IsLessThanOrEqualTo(InspectorViewModel.ReplacementDelay);
+            await Assert.That(recorder.Frames[^1].Time).IsLessThanOrEqualTo(ContentDelays.Replacement);
         }
     }
 
@@ -311,7 +310,7 @@ internal sealed class UnitSystemTests
 
     private async Task WaitForDetailsAsync(LookupWindow window, CancellationToken cancellationToken)
     {
-        _timeProvider.Advance(DetailsViewModel.RequestDelay);
+        _timeProvider.Advance(ContentDelays.Request);
         await window.WaitForDetailsAsync(cancellationToken);
         ConnectedDesktop.Settle();
     }

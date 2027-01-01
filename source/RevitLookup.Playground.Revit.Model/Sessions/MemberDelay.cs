@@ -17,7 +17,7 @@ namespace RevitLookup.Playground.Revit.Model.Sessions;
 /// <summary>
 ///     Represents the time that the emulated Revit needs to read a member.
 /// </summary>
-internal record MemberDelay
+public record MemberDelay
 {
     /// <summary>
     ///     Gets the shortest time.

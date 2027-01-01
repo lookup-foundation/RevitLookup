@@ -20,7 +20,7 @@ namespace RevitLookup.Backend.Events;
 ///     Represents a handler of one event of one object.
 /// </summary>
 /// <remarks>Only the Revit thread creates and removes a subscription.</remarks>
-internal sealed class EventSubscription
+public sealed class EventSubscription
 {
     private static readonly MethodInfo HandlerMethod = typeof(EventSubscription).GetMethod(nameof(OnSenderRaised), BindingFlags.NonPublic | BindingFlags.Instance)!;
 

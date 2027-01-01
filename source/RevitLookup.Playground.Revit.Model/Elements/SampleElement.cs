@@ -30,7 +30,7 @@ namespace RevitLookup.Playground.Revit.Model.Elements;
 /// <param name="index">The index of the element in the category.</param>
 /// <param name="id">The ID of the element.</param>
 /// <param name="name">The name of the element, or <see langword="null" /> for the name that the category defines.</param>
-internal class SampleElement(SampleDocument document, SampleCategory category, int index, long id, string? name = null)
+public class SampleElement(SampleDocument document, SampleCategory category, int index, long id, string? name = null)
 {
     private Dictionary<string, object?>? _writtenValues;
 

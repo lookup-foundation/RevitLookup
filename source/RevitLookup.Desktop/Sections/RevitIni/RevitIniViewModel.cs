@@ -244,7 +244,7 @@ internal sealed partial class RevitIniViewModel : SectionViewModel, IDisposable
         {
             await _editor.LoadAsync();
         }
-        catch (Exception exception) when (exception is ConnectionLostException or IOException or ObjectDisposedException)
+        catch (Exception exception) when (exception.IsConnectionClosed)
         {
             return;
         }

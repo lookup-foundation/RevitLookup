@@ -26,7 +26,7 @@ namespace RevitLookup.Playground.Revit.Model.Samples;
 /// </summary>
 /// <param name="revitEntryPoints">The objects of the API.</param>
 /// <param name="session">The session that delays a slow method.</param>
-internal sealed class SampleEntryPoints(RevitEntryPoints<Document> revitEntryPoints, SampleSession session) : IRevitEntryPoints
+public sealed class SampleEntryPoints(RevitEntryPoints<Document> revitEntryPoints, SampleSession session) : IRevitEntryPoints
 {
     private const string SamplesStart = "Samples";
     private static readonly int[] ItemCounts = [10, 1_000, 10_000];

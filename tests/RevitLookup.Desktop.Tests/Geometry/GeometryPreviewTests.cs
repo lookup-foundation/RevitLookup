@@ -17,6 +17,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using LookupFoundation.UI.Avalonia.Controls;
 using LookupFoundation.UI.Avalonia.Inspection;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
 using RevitLookup.Backend.Geometry.Shapes;
 using RevitLookup.Contracts.Geometry;
@@ -24,10 +25,9 @@ using RevitLookup.Contracts.Inspection;
 using RevitLookup.Desktop.Geometry;
 using RevitLookup.Desktop.Geometry.Styles;
 using RevitLookup.Desktop.Geometry.Styles.Definitions;
-using RevitLookup.Desktop.Inspector;
-using RevitLookup.Desktop.Inspector.Details;
 using RevitLookup.Desktop.Inspector.Details.Pictures;
 using RevitLookup.Desktop.Inspector.Items;
+using RevitLookup.Desktop.Sessions;
 using RevitLookup.Desktop.Settings;
 using RevitLookup.Desktop.Tests.Explorer;
 using RevitLookup.Desktop.Tests.Inspector;
@@ -244,6 +244,47 @@ internal sealed class GeometryPreviewTests
     }
 
     [Test]
+    public async Task ShowInRevit_ReleasedObject_ShowsFailure(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.OpenPictureAsync(desktop.Door, cancellationToken);
+        await desktop.GetService<IInspection>().ReleaseAsync(new ReleaseObjectsRequest { ObjectIds = window.Inspector.ObjectIds }, cancellationToken);
+
+        // Act
+        window.Click(window.ShowButton);
+        await window.WaitAsync(() => window.FindVisible<InfoBar>().Any(), cancellationToken);
+
+        // Assert
+        await Assert.That(window.FindVisible<InfoBar>().Single().Title).IsEqualTo("Drawing failed");
+        await Assert.That(window.ShowButton.IsChecked).IsFalse();
+    }
+
+    [Test]
+    public async Task IsShown_RequestThatFailsAtOnce_ReturnsAfterChoiceOfPerson(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.OpenPictureAsync(desktop.Door, cancellationToken);
+        var picture = ((GeometryPreviewViewModel)window.Inspector.Details.Picture!).Picture;
+        using var shapes = new DrawnShapes(new FailingGeometry(), desktop.GetService<RevitRequests>(), desktop.GetService<GeometryStyles>(), desktop.GetService<RevitSession>(), SynchronizationContext.Current!, NullLogger<DrawnShapes>.Instance);
+        using var preview = new GeometryPreviewViewModel(picture, desktop.GetKindStyle(picture.Kind), shapes, NullLogger.Instance);
+
+        // Act
+        preview.IsShown = true;
+        var isShownAfterChoice = preview.IsShown;
+        ConnectedDesktop.Settle();
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(isShownAfterChoice).IsTrue();
+            await Assert.That(preview.IsShown).IsFalse();
+            await Assert.That(preview.ErrorMessage).IsEqualTo(FailingGeometry.Message);
+        }
+    }
+
+    [Test]
     public async Task ShowInRevit_OpenDialog_ShowsThatRequestWaits(CancellationToken cancellationToken)
     {
         // Arrange
@@ -406,7 +447,7 @@ internal sealed class GeometryPreviewTests
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: timeProvider);
         var window = await OpenFacesAsync(desktop, cancellationToken);
         SelectFace(window, 0);
-        timeProvider.Advance(DetailsViewModel.RequestDelay);
+        timeProvider.Advance(ContentDelays.Request);
         await window.WaitForDetailsAsync(cancellationToken);
         var details = window.Inspector.Details;
         var previousPicture = details.Picture;
@@ -421,7 +462,7 @@ internal sealed class GeometryPreviewTests
 
         // Act
         SelectFace(window, 1);
-        timeProvider.Advance(DetailsViewModel.RequestDelay);
+        timeProvider.Advance(ContentDelays.Request);
         await window.WaitForDetailsAsync(cancellationToken);
 
         // Assert
@@ -437,7 +478,7 @@ internal sealed class GeometryPreviewTests
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: timeProvider);
         var window = await OpenFacesAsync(desktop, cancellationToken);
         SelectFace(window, 0);
-        timeProvider.Advance(DetailsViewModel.RequestDelay);
+        timeProvider.Advance(ContentDelays.Request);
         await window.WaitForDetailsAsync(cancellationToken);
         var details = window.Inspector.Details;
         var previousPicture = details.Picture;
@@ -445,13 +486,13 @@ internal sealed class GeometryPreviewTests
 
         // Act
         SelectFace(window, 1);
-        timeProvider.Advance(InspectorViewModel.ReplacementDelay - TimeSpan.FromMilliseconds(1));
+        timeProvider.Advance(ContentDelays.Replacement - TimeSpan.FromMilliseconds(1));
         ConnectedDesktop.Settle();
         var pictureBeforeDelay = details.Picture;
         timeProvider.Advance(TimeSpan.FromMilliseconds(1));
         await window.WaitAsync(() => details.Picture is PendingPicture, cancellationToken);
         desktop.Addin.Revit.IsDialogOpen = false;
-        timeProvider.Advance(InspectorViewModel.ReplacementDelay);
+        timeProvider.Advance(ContentDelays.Replacement);
         await window.WaitAsync(() => details.Picture is GeometryPreviewViewModel, cancellationToken);
 
         // Assert

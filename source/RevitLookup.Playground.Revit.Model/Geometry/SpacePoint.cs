@@ -20,7 +20,7 @@ namespace RevitLookup.Playground.Revit.Model.Geometry;
 /// <param name="X">The coordinate along the building.</param>
 /// <param name="Y">The coordinate across the building.</param>
 /// <param name="Z">The height above the ground.</param>
-internal readonly record struct SpacePoint(double X, double Y, double Z)
+public readonly record struct SpacePoint(double X, double Y, double Z)
 {
     /// <summary>
     ///     Adds the coordinates of two points.

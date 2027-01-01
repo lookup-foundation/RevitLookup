@@ -164,7 +164,7 @@ internal sealed partial class ModulesViewModel : SectionViewModel
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
         }
-        catch (Exception exception) when (exception is ConnectionLostException or IOException or ObjectDisposedException)
+        catch (Exception exception) when (exception.IsConnectionClosed)
         {
         }
         catch (RemoteRpcException exception)

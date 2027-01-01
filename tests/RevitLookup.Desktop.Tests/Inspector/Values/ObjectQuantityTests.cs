@@ -15,7 +15,6 @@
 using Avalonia.Controls;
 using Microsoft.Extensions.Time.Testing;
 using RevitLookup.Contracts.Inspection;
-using RevitLookup.Desktop.Inspector;
 using RevitLookup.Desktop.Inspector.Comparison;
 using RevitLookup.Desktop.Inspector.Comparison.Table;
 using RevitLookup.Desktop.Inspector.Items;
@@ -23,6 +22,7 @@ using RevitLookup.Desktop.Inspector.Steps;
 using RevitLookup.Desktop.Inspector.Values;
 using RevitLookup.Desktop.Objects;
 using RevitLookup.Desktop.Objects.Copying;
+using RevitLookup.Desktop.Sessions;
 using RevitLookup.Desktop.Settings;
 using RevitLookup.Desktop.Tests.Inspector.Comparison;
 using RevitLookup.Desktop.Tests.Inspector.Details;
@@ -87,7 +87,7 @@ internal sealed class ObjectQuantityTests
             await Assert.That(recorder.Frames.Select(static frame => frame.Content.List).Distinct()).Count().IsEqualTo(2);
             await Assert.That(recorder.Frames.Select(static frame => frame.Content.Details).Distinct()).IsEquivalentTo([$"PlanarFace, {metricAreas[1]}", $"PlanarFace, {imperialAreas[1]}"], CollectionOrdering.Matching);
             await Assert.That(recorder.Frames[^1].Content.List).Contains(imperialAreas[0]).And.DoesNotContain(" m²");
-            await Assert.That(recorder.Frames[^1].Time).IsLessThanOrEqualTo(InspectorViewModel.ReplacementDelay);
+            await Assert.That(recorder.Frames[^1].Time).IsLessThanOrEqualTo(ContentDelays.Replacement);
         }
     }
 
@@ -114,7 +114,7 @@ internal sealed class ObjectQuantityTests
         {
             await Assert.That(recorder.Frames.Select(static frame => frame.Content)).ContainsOnly(static list => !list.Contains(" m²"));
             await Assert.That(recorder.Frames[^1].Content).Contains(" SF");
-            await Assert.That(recorder.Frames[^1].Time).IsLessThanOrEqualTo(InspectorViewModel.ReplacementDelay);
+            await Assert.That(recorder.Frames[^1].Time).IsLessThanOrEqualTo(ContentDelays.Replacement);
         }
     }
 

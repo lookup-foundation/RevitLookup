@@ -20,4 +20,4 @@ namespace RevitLookup.Backend.Inspection.Documents;
 /// <typeparam name="TDocument">The type of a document.</typeparam>
 /// <param name="Host">The document that contains the element of the link.</param>
 /// <param name="Element">The element that shows the linked document.</param>
-internal sealed record DocumentLink<TDocument>(TDocument Host, object Element) where TDocument : class;
+public sealed record DocumentLink<TDocument>(TDocument Host, object Element) where TDocument : class;

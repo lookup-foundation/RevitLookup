@@ -21,7 +21,7 @@ namespace RevitLookup.Backend.Inspection.Values;
 /// <summary>
 ///     Formats the values of .NET independently of the language of Windows.
 /// </summary>
-internal static class ValueText
+public static class ValueText
 {
     /// <summary>
     ///     The text of <see langword="null" />.

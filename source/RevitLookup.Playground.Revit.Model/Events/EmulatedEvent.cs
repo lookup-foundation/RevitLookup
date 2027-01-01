@@ -23,7 +23,7 @@ namespace RevitLookup.Playground.Revit.Model.Events;
 ///     Represents an event of the emulated Revit with the values of its arguments.
 /// </summary>
 /// <param name="name">The full name of the event, for example <c>Autodesk.Revit.UI.UIApplication.Idling</c>.</param>
-internal sealed class EmulatedEvent(string name)
+public sealed class EmulatedEvent(string name)
 {
     /// <summary>
     ///     The name of the event that reports a transaction.

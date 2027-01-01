@@ -16,13 +16,11 @@ using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using RevitLookup.Contracts.Errors;
-using RevitLookup.Contracts.Selection;
 using RevitLookup.Playground.Revit.Desktop;
 using RevitLookup.Playground.Revit.Model;
 using RevitLookup.Playground.Revit.Model.Documents;
 using RevitLookup.Playground.Revit.Model.Editing;
 using RevitLookup.Playground.Revit.Model.Elements;
-using RevitLookup.Playground.Revit.Model.Events;
 using RevitLookup.Playground.Revit.Model.Sessions;
 using RevitLookup.Playground.Revit.Model.Units;
 
@@ -49,17 +47,17 @@ internal sealed partial class DocumentsViewModel : ObservableObject, IDisposable
     private readonly DesktopSession _session;
     private readonly SynchronizationContext _synchronizationContext = SynchronizationContext.Current ?? new SynchronizationContext();
     private EmulatedAddin _addin;
-    private EventGenerator _eventGenerator;
 
     /// <summary>
     ///     Initializes a new instance of the <see cref="DocumentsViewModel" /> class.
     /// </summary>
     /// <param name="session">The emulated add-in with its window process.</param>
-    public DocumentsViewModel(DesktopSession session)
+    /// <param name="randomEvents">The random events that a person raises.</param>
+    public DocumentsViewModel(DesktopSession session, RandomEventsViewModel randomEvents)
     {
         _session = session;
         _addin = session.Addin;
-        _eventGenerator = CreateEventGenerator();
+        RandomEvents = randomEvents;
 
         Subscribe();
         Refresh();
@@ -169,32 +167,6 @@ internal sealed partial class DocumentsViewModel : ObservableObject, IDisposable
     public string LastChangeText => LastChangeName is null ? "No changes" : $"Last change: {LastChangeName}";
 
     /// <summary>
-    ///     Gets the kind of the object that RevitLookup asks a person to pick, or <see langword="null" /> if no pick is active.
-    /// </summary>
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsPickActive), nameof(PickTitle))]
-    [NotifyCanExecuteChangedFor(nameof(PickCommand), nameof(CancelPickCommand))]
-    public partial PickKind? ActivePickKind { get; private set; }
-
-    /// <summary>
-    ///     Gets a value indicating whether RevitLookup asks a person to pick an object.
-    /// </summary>
-    public bool IsPickActive => ActivePickKind is not null;
-
-    /// <summary>
-    ///     Gets the text about the object that RevitLookup asks a person to pick.
-    /// </summary>
-    public string PickTitle => ActivePickKind switch
-    {
-        PickKind.Face => "Pick a face",
-        PickKind.Edge => "Pick an edge",
-        PickKind.Point => "Pick a point",
-        PickKind.SubElement => "Pick a subelement",
-        PickKind.LinkedElement => "Pick a linked element",
-        _ => string.Empty
-    };
-
-    /// <summary>
     ///     Gets the message about the last rejected transaction, or <see langword="null" /> if Revit committed it.
     /// </summary>
     [ObservableProperty]
@@ -207,15 +179,9 @@ internal sealed partial class DocumentsViewModel : ObservableObject, IDisposable
     public bool HasRejection => RejectionMessage is not null;
 
     /// <summary>
-    ///     Gets the numbers of the events that <see cref="RaiseEventsCommand" /> can raise.
+    ///     Gets the random events that a person raises.
     /// </summary>
-    public IReadOnlyList<int> EventCounts { get; } = [1, 100, 1_000, 10_000];
-
-    /// <summary>
-    ///     Gets or sets the number of the events that <see cref="RaiseEventsCommand" /> raises.
-    /// </summary>
-    [ObservableProperty]
-    public partial int EventCount { get; set; } = 1;
+    public RandomEventsViewModel RandomEvents { get; }
 
     private bool CanDeleteSelection => SelectedElements.Count > 0;
 
@@ -297,34 +263,6 @@ internal sealed partial class DocumentsViewModel : ObservableObject, IDisposable
         _addin.Events.ExportView(_addin.Revit.Settings.ShouldFailExports);
     }
 
-    [RelayCommand]
-    private void RaiseEvents()
-    {
-        var names = _addin.Events.SubscribedNames;
-
-        for (var index = 0; index < EventCount && _eventGenerator.Create(names) is { } randomEvent; index++)
-        {
-            _addin.Events.Raise(randomEvent);
-        }
-    }
-
-    [RelayCommand(CanExecute = nameof(IsPickActive))]
-    private void Pick()
-    {
-        _addin.Selection.CompletePick(isCanceled: false);
-    }
-
-    [RelayCommand(CanExecute = nameof(IsPickActive))]
-    private void CancelPick()
-    {
-        _addin.Selection.CompletePick(isCanceled: true);
-    }
-
-    private EventGenerator CreateEventGenerator()
-    {
-        return new EventGenerator(_addin.Revit, _addin.Events.ArgumentTypes);
-    }
-
     private void Commit(Action transaction)
     {
         RejectionMessage = null;
@@ -343,7 +281,6 @@ internal sealed partial class DocumentsViewModel : ObservableObject, IDisposable
     {
         Unsubscribe();
         _addin = _session.Addin;
-        _eventGenerator = CreateEventGenerator();
         RejectionMessage = null;
         Subscribe();
         Refresh();
@@ -359,7 +296,6 @@ internal sealed partial class DocumentsViewModel : ObservableObject, IDisposable
         _addin.Revit.StateChanged += OnRevitChanged;
         _addin.Revit.TransactionCommitted += OnRevitChanged;
         _addin.Selection.Changed += OnRevitChanged;
-        _addin.Selection.PickChanged += OnRevitChanged;
     }
 
     private void Unsubscribe()
@@ -367,7 +303,6 @@ internal sealed partial class DocumentsViewModel : ObservableObject, IDisposable
         _addin.Revit.StateChanged -= OnRevitChanged;
         _addin.Revit.TransactionCommitted -= OnRevitChanged;
         _addin.Selection.Changed -= OnRevitChanged;
-        _addin.Selection.PickChanged -= OnRevitChanged;
     }
 
     private void Refresh()
@@ -388,7 +323,6 @@ internal sealed partial class DocumentsViewModel : ObservableObject, IDisposable
         HasDoors = activeProject is { Size: not ModelSize.Empty };
         RefreshSelection();
         LastChangeName = _addin.Revit.LastTransactionName;
-        ActivePickKind = _addin.Selection.ActivePickKind;
     }
 
     private void RefreshProjects(SampleSession session)

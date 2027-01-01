@@ -330,7 +330,7 @@ internal sealed partial class ReferenceViewModel : SectionViewModel, IDisposable
         {
             return;
         }
-        catch (Exception exception) when (exception is ConnectionLostException or IOException or ObjectDisposedException)
+        catch (Exception exception) when (exception.IsConnectionClosed)
         {
             return;
         }

@@ -17,7 +17,7 @@ namespace RevitLookup.Backend.Desktop;
 /// <summary>
 ///     Defines a contract that starts the window process for the commands of a person.
 /// </summary>
-internal interface IWindowProcess
+public interface IWindowProcess
 {
     /// <summary>
     ///     Starts the window process if it isn't running.

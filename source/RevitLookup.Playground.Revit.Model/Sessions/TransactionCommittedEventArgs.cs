@@ -20,7 +20,7 @@ namespace RevitLookup.Playground.Revit.Model.Sessions;
 ///     Represents the data of the <see cref="SampleSession.TransactionCommitted" /> event.
 /// </summary>
 /// <param name="transaction">The changes of the document.</param>
-internal sealed class TransactionCommittedEventArgs(ModelTransaction transaction) : EventArgs
+public sealed class TransactionCommittedEventArgs(ModelTransaction transaction) : EventArgs
 {
     /// <summary>
     ///     Gets the changes of the document.

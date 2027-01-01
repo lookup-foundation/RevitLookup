@@ -132,7 +132,7 @@ internal sealed class McpPageTests
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-        var serverTools = ModelServer.CreateTools(new ModelOperations(new RevitConnector(static () => [], TimeProvider.System), ModelServer.Syntax)).Select(static tool => tool.ProtocolTool);
+        var serverTools = ModelServer.CreateTools(new ModelOperations(new SessionSelector(new RevitConnector(static () => [], TimeProvider.System), ModelServer.Syntax), ModelServer.Syntax)).Select(static tool => tool.ProtocolTool);
 
         // Act
         var window = await OpenPageAsync(desktop, cancellationToken);

@@ -25,7 +25,7 @@ namespace RevitLookup.Playground.Revit.Model.Geometry.Rendering;
 /// <param name="document">The document with the views.</param>
 /// <param name="drawing">The layers of the shape.</param>
 /// <param name="styles">The color of each layer.</param>
-internal sealed class EmulatedViewShape(SampleSession session, Document document, ShapeDrawing drawing, IReadOnlyList<LayerStyle> styles) : IViewShape
+public sealed class EmulatedViewShape(SampleSession session, Document document, ShapeDrawing drawing, IReadOnlyList<LayerStyle> styles) : IViewShape
 {
     /// <inheritdoc />
     public event EventHandler<ShapeFailedEventArgs>? Failed;

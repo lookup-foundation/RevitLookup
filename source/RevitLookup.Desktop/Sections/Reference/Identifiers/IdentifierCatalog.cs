@@ -110,7 +110,7 @@ internal sealed partial class IdentifierCatalog(IIdentifiers identifiers, RevitR
         {
             await read();
         }
-        catch (Exception exception) when (exception is ConnectionLostException or IOException or ObjectDisposedException)
+        catch (Exception exception) when (exception.IsConnectionClosed)
         {
             return;
         }

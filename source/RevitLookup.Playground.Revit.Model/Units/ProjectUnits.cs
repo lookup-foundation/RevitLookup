@@ -20,7 +20,7 @@ namespace RevitLookup.Playground.Revit.Model.Units;
 /// <summary>
 ///     Represents the units of a project.
 /// </summary>
-internal sealed class ProjectUnits
+public sealed class ProjectUnits
 {
     private readonly SampleUnit _area;
     private readonly SampleUnit _length;

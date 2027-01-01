@@ -96,13 +96,16 @@ internal sealed partial class GeometryPreviewViewModel : ObservableObject, IDisp
     [RelayCommand]
     private async Task ApplyAsync()
     {
+        // The button ignores a value that returns before the end of its own change, for example after an immediate error
+        await Task.Yield();
+
         while (_requestedState is { } isShown)
         {
             try
             {
                 await ApplyAsync(isShown);
             }
-            catch (Exception exception) when (exception is ConnectionLostException or ObjectDisposedException or OperationCanceledException)
+            catch (Exception exception) when (exception.IsConnectionClosed || exception is OperationCanceledException)
             {
             }
             catch (RemoteRpcException exception)

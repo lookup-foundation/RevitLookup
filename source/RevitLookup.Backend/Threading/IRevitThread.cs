@@ -19,7 +19,7 @@ namespace RevitLookup.Backend.Threading;
 /// <summary>
 ///     Defines a contract that starts work on the Revit thread and recognizes what blocks it.
 /// </summary>
-internal interface IRevitThread
+public interface IRevitThread
 {
     /// <summary>
     ///     Requests one call of the specified action at the next idle moment of Revit.

@@ -27,7 +27,8 @@ namespace RevitLookup.Playground.Revit.ControlPanel;
 /// <param name="documents">The documents in Revit.</param>
 /// <param name="revit">The settings and the state of Revit.</param>
 /// <param name="updates">The releases and the installation of RevitLookup.</param>
-internal sealed partial class ControlPanelViewModel(RevitLookupViewModel revitLookup, DocumentsViewModel documents, RevitViewModel revit, UpdatesViewModel updates) : ObservableObject
+/// <param name="pick">The pick that RevitLookup waits for.</param>
+internal sealed partial class ControlPanelViewModel(RevitLookupViewModel revitLookup, DocumentsViewModel documents, RevitViewModel revit, UpdatesViewModel updates, PickViewModel pick) : ObservableObject
 {
     /// <summary>
     ///     Gets the commands of RevitLookup and its window process.
@@ -48,6 +49,11 @@ internal sealed partial class ControlPanelViewModel(RevitLookupViewModel revitLo
     ///     Gets the releases and the installation of RevitLookup.
     /// </summary>
     public UpdatesViewModel Updates { get; } = updates;
+
+    /// <summary>
+    ///     Gets the pick that RevitLookup waits for.
+    /// </summary>
+    public PickViewModel Pick { get; } = pick;
 
     /// <summary>
     ///     Gets or sets the index of the visible tab in the order RevitLookup, documents, Revit, updates.

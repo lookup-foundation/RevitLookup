@@ -16,10 +16,10 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using LookupFoundation.UI.Avalonia.Controls;
 using Microsoft.Extensions.Time.Testing;
-using RevitLookup.Desktop.Inspector.Details;
 using RevitLookup.Desktop.Objects;
 using RevitLookup.Desktop.Sections;
 using RevitLookup.Desktop.Sections.Reference.Elements;
+using RevitLookup.Desktop.Sessions;
 using RevitLookup.Desktop.Tests.Explorer;
 using RevitLookup.Desktop.Windows;
 using RevitLookup.Playground.Revit.Model.Documents;
@@ -103,7 +103,7 @@ internal sealed class IdentifierElementsTests
         var opening = window.OpenReferenceAsync(cancellationToken);
         await window.WaitAsync(() =>
         {
-            timeProvider.Advance(DetailsViewModel.RequestDelay);
+            timeProvider.Advance(ContentDelays.Request);
 
             return opening.IsCompleted;
         }, cancellationToken);
@@ -117,7 +117,7 @@ internal sealed class IdentifierElementsTests
         // Act
         window.ClickTableRow("OST_Walls");
         window.ClickTableRow("OST_Doors");
-        timeProvider.Advance(DetailsViewModel.RequestDelay);
+        timeProvider.Advance(ContentDelays.Request);
         await window.WaitAsync(() => desktop.Requests.Count("search/find") > requestCount, cancellationToken);
         var skeletonCount = window.FindVisible<ElementsView>().Single().FindVisible<Skeleton>().Count();
         var selectedName = window.Reference.SelectedRow!.Name;

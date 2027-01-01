@@ -19,7 +19,7 @@ namespace RevitLookup.Playground.Revit.Model.Geometry;
 /// </summary>
 /// <param name="Minimum">The corner with the smallest coordinates.</param>
 /// <param name="Maximum">The corner with the largest coordinates.</param>
-internal readonly record struct ElementBox(SpacePoint Minimum, SpacePoint Maximum)
+public readonly record struct ElementBox(SpacePoint Minimum, SpacePoint Maximum)
 {
     /// <summary>
     ///     Gets the size of the box.

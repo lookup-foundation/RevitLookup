@@ -22,6 +22,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Time.Testing;
 using RevitLookup.Desktop.Sections;
 using RevitLookup.Desktop.Sections.Reference.Identifiers;
+using RevitLookup.Desktop.Tests.Inspector;
 using RevitLookup.Desktop.Tests.Objects.Menus;
 using RevitLookup.Testing.Timing;
 using TUnit.Assertions.Enums;
@@ -278,6 +279,28 @@ internal sealed class IdentifierTableTests
         await Assert.That(newWindow.Reference.SelectedRow).IsEqualTo(window.Reference.SelectedRow);
         await Assert.That(newWindow.Reference.Tree.Tree.SelectedNode!.Name).IsEqualTo("BuiltInCategory");
         await Assert.That(desktop.Requests!.Count("identifiers/getClasses")).IsEqualTo(1).Because("all windows share the identifiers");
+    }
+
+    [Test]
+    public async Task Open_ErrorOfAddin_ShowsReasonUntilNextAttempt(CancellationToken cancellationToken)
+    {
+        // Arrange
+        FailingIdentifiers? identifiers = null;
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, prepare: desktop => desktop.Contracts = desktop.Contracts with { Identifiers = identifiers = new FailingIdentifiers(desktop.Contracts.Identifiers!) });
+        var window = await desktop.RequestWindowAsync(cancellationToken);
+
+        // Act
+        window.Open(Section.Reference);
+        await window.WaitAsync(() => window.FindVisible<InfoBar>().Any(), cancellationToken);
+        var message = window.FindVisible<InfoBar>().Single();
+        var texts = (message.Title, message.Message);
+        identifiers!.IsFailing = false;
+        window.Click(message.FindVisible<Button>().Single());
+        await window.WaitAsync(() => window.Reference.Rows.Count > 0, cancellationToken);
+
+        // Assert
+        await Assert.That(texts).IsEqualTo(("Reading the identifiers failed", FailingIdentifiers.Message));
+        await Assert.That(window.FindVisible<InfoBar>()).IsEmpty();
     }
 
     [Test]

@@ -22,7 +22,7 @@ namespace RevitLookup.Backend.Inspection.Values;
 ///     Defines a contract that reads the values of the Revit API.
 /// </summary>
 /// <remarks>Only the Revit thread calls the methods.</remarks>
-internal interface IRevitValues
+public interface IRevitValues
 {
     /// <summary>
     ///     Converts a value of a Revit type that has its own kind in the contract.

@@ -26,7 +26,6 @@ using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Time.Testing;
 using RevitLookup.Contracts.Sessions;
 using RevitLookup.Contracts.Updates;
-using RevitLookup.Desktop.Inspector;
 using RevitLookup.Desktop.Sections.About;
 using RevitLookup.Desktop.Sections.About.Software;
 using RevitLookup.Desktop.Sections.About.Updates;
@@ -220,7 +219,7 @@ internal sealed class ReleaseListTests
         {
             _updates.Report(new UpdateState { Stage = UpdateStage.Latest, Releases = releases });
             ConnectedDesktop.Settle();
-            _timeProvider.Advance(InspectorViewModel.ReplacementDelay);
+            _timeProvider.Advance(ContentDelays.Replacement);
             ConnectedDesktop.Settle();
         }
 

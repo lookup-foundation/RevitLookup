@@ -21,4 +21,4 @@ namespace RevitLookup.Backend.Scripts;
 /// </summary>
 /// <param name="RevitVersion">The year in the name of the Revit version.</param>
 /// <param name="Assemblies">The assemblies of the Revit API in this process.</param>
-internal sealed record ScriptReferences(string RevitVersion, params IReadOnlyList<Assembly> Assemblies);
+public sealed record ScriptReferences(string RevitVersion, params IReadOnlyList<Assembly> Assemblies);

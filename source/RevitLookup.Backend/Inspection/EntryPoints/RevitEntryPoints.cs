@@ -25,7 +25,7 @@ namespace RevitLookup.Backend.Inspection.EntryPoints;
 /// <typeparam name="TDocument">The type of a document.</typeparam>
 /// <param name="registries">The objects of the application and the registered objects.</param>
 /// <param name="revitObjects">The finder of the parts of the ribbon.</param>
-internal sealed class RevitEntryPoints<TDocument>(IRevitRegistries registries, IRevitObjects<TDocument> revitObjects) : IRevitEntryPoints where TDocument : class
+public sealed class RevitEntryPoints<TDocument>(IRevitRegistries registries, IRevitObjects<TDocument> revitObjects) : IRevitEntryPoints where TDocument : class
 {
     /// <summary>
     ///     The first step of a path to the application.

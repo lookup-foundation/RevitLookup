@@ -21,7 +21,7 @@ namespace RevitLookup.Backend.Inspection.Objects;
 /// <param name="Value">The object.</param>
 /// <param name="Document">The document that the members of the object receive.</param>
 /// <param name="Path">The path that opens the object.</param>
-internal sealed record InspectedSource<TDocument>(object Value, TDocument? Document, string Path) where TDocument : class
+public sealed record InspectedSource<TDocument>(object Value, TDocument? Document, string Path) where TDocument : class
 {
     /// <summary>
     ///     Gets or initializes the type of the member that returned <see cref="Value" />, or <see langword="null" /> if it is unknown.

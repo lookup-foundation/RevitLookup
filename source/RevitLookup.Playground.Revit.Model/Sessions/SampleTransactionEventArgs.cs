@@ -20,7 +20,7 @@ namespace RevitLookup.Playground.Revit.Model.Sessions;
 ///     Represents the data of the <see cref="SampleSession.FailuresProcessing" /> event.
 /// </summary>
 /// <param name="transaction">The transaction with the failures.</param>
-internal sealed class SampleTransactionEventArgs(SampleTransaction transaction) : EventArgs
+public sealed class SampleTransactionEventArgs(SampleTransaction transaction) : EventArgs
 {
     /// <summary>
     ///     Gets the transaction with the failures.

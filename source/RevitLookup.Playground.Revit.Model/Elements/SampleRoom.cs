@@ -25,7 +25,7 @@ namespace RevitLookup.Playground.Revit.Model.Elements;
 /// <param name="category">The category of the rooms.</param>
 /// <param name="index">The index of the room.</param>
 /// <param name="id">The ID of the room.</param>
-internal sealed class SampleRoom(SampleDocument document, SampleCategory category, int index, long id) : SampleElement(document, category, index, id)
+public sealed class SampleRoom(SampleDocument document, SampleCategory category, int index, long id) : SampleElement(document, category, index, id)
 {
     /// <summary>
     ///     Gets the solid of the room.

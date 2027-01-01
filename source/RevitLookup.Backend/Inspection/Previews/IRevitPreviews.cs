@@ -23,7 +23,7 @@ namespace RevitLookup.Backend.Inspection.Previews;
 /// </summary>
 /// <typeparam name="TDocument">The type of a document.</typeparam>
 /// <remarks>Only the Revit thread calls the methods.</remarks>
-internal interface IRevitPreviews<TDocument> where TDocument : class
+public interface IRevitPreviews<TDocument> where TDocument : class
 {
     /// <summary>
     ///     Returns the size of an image.

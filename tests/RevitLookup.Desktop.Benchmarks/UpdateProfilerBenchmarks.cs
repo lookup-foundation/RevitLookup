@@ -22,6 +22,7 @@ using Microsoft.Extensions.Time.Testing;
 using RevitLookup.Desktop.BottomPanel.Profiler;
 using RevitLookup.Desktop.Inspector;
 using RevitLookup.Desktop.Inspector.Members;
+using RevitLookup.Desktop.Sessions;
 using RevitLookup.Desktop.Testing.Headless;
 
 namespace RevitLookup.Desktop.Benchmarks;
@@ -81,7 +82,7 @@ public class UpdateProfilerBenchmarks
             while (_step.CanCancel || _step.EvaluatedMembers.Count < MemberCount)
             {
                 _step.SetVisibleRange(..20);
-                _timeProvider.Advance(InspectorViewModel.ReplacementDelay);
+                _timeProvider.Advance(ContentDelays.Replacement);
                 ShowFrame();
             }
 
@@ -119,7 +120,7 @@ public class UpdateProfilerBenchmarks
         return _session.Dispatch(async () =>
         {
             _inspection.EvaluationMilliseconds = _inspection.EvaluationMilliseconds == 0 ? MemberCount : 0;
-            _timeProvider.Advance(InspectorViewModel.ReplacementDelay);
+            _timeProvider.Advance(ContentDelays.Replacement);
             await _step.EvaluateAsync(_member, isInTransaction: false);
             ShowFrame();
 

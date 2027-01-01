@@ -22,7 +22,7 @@ namespace RevitLookup.Backend.Inspection.Identifiers;
 ///     Represents the identifiers that an assembly of the Revit API declares.
 /// </summary>
 /// <remarks>The catalog reads only the metadata of the assembly.</remarks>
-internal sealed class IdentifierCatalog
+public sealed class IdentifierCatalog
 {
     private const string EnumerationNamespace = "Autodesk.Revit.DB";
     private const string TypeIdName = "Autodesk.Revit.DB.ForgeTypeId";

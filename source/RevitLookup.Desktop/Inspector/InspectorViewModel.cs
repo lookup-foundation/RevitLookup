@@ -41,15 +41,6 @@ namespace RevitLookup.Desktop.Inspector;
 /// </summary>
 internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
 {
-    /// <summary>
-    ///     The time in which the window shows the previous content while Revit reads the next one.
-    /// </summary>
-    /// <remarks>
-    ///     The bars in place of the unread values appear after the same time. It also passes between two updates of an incomplete content.
-    ///     The applications of JetBrains show a progress after <see href="https://github.com/JetBrains/intellij-community/blob/master/platform/analysis-impl/src/com/intellij/openapi/progress/util/ProgressIndicatorWithDelayedPresentation.java">300 milliseconds</see> (<c>DEFAULT_PROGRESS_DIALOG_POSTPONE_TIME_MILLIS</c>).
-    /// </remarks>
-    public static readonly TimeSpan ReplacementDelay = TimeSpan.FromMilliseconds(300);
-
     private readonly CopyOperation _copying = new();
     private readonly ElementDeletion _deletion;
     private readonly SettingsFile<GeneralSettings> _generalSettings;
@@ -192,7 +183,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     /// <summary>
     ///     Gets the path that a person opened last.
     /// </summary>
-    /// <remarks>The path replaces <see cref="Path" /> after the first response of Revit, or after <see cref="ReplacementDelay" /> without a response.</remarks>
+    /// <remarks>The path replaces <see cref="Path" /> after the first response of Revit, or after <see cref="ContentDelays.Replacement" /> without a response.</remarks>
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(GoBackCommand))]
     public partial IReadOnlyList<InspectorStep> RequestedPath { get; private set; } = [];
@@ -223,7 +214,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     ///     Gets or sets a value indicating whether the tree requests the rows of the open objects.
     /// </summary>
     /// <remarks>
-    ///     The next object replaces the previous one together with its row, but at most after <see cref="ReplacementDelay" />.
+    ///     The next object replaces the previous one together with its row, but at most after <see cref="ContentDelays.Replacement" />.
     ///     During the requests of the tree, the next object reads only its visible members, one after another.
     /// </remarks>
     public bool IsFindingRows
@@ -332,7 +323,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     /// <remarks>
     ///     The next object opens with the search text of the last members.
     ///     If the objects are still visible, their path remains open.
-    ///     After <see cref="Pause" />, the previous object is visible until the call of <see cref="Resume" />, but at most during <see cref="ReplacementDelay" />.
+    ///     After <see cref="Pause" />, the previous object is visible until the call of <see cref="Resume" />, but at most during <see cref="ContentDelays.Replacement" />.
     /// </remarks>
     public void Open(IReadOnlyList<string> objectIds, string? branchName = null, IReadOnlyList<ObjectGroup>? groups = null)
     {
@@ -447,7 +438,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
         {
             return CurrentStep is { } step ? await step.DescribeSelectionAsync(includesUnread: false, CancellationToken.None) : [];
         }
-        catch (Exception exception) when (exception is RemoteRpcException or ConnectionLostException or ObjectDisposedException)
+        catch (Exception exception) when (exception is RemoteRpcException || exception.IsConnectionClosed)
         {
             LogRequestFailed(_logger, exception);
 
@@ -722,7 +713,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
         {
             await operation();
         }
-        catch (Exception exception) when (exception is ConnectionLostException or ObjectDisposedException)
+        catch (Exception exception) when (exception.IsConnectionClosed)
         {
         }
         catch (RemoteRpcException exception)
@@ -858,7 +849,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
         (nextStep as MembersStep)?.IsLowPriority = IsFindingRows;
 
         using var replacement = new CancellationTokenSource();
-        var remainingDelay = ReplacementDelay - _timeProvider.GetElapsedTime(start.Timestamp);
+        var remainingDelay = ContentDelays.Replacement - _timeProvider.GetElapsedTime(start.Timestamp);
         using var delay = new CancellationTokenSource(remainingDelay > TimeSpan.Zero ? remainingDelay : TimeSpan.Zero, _timeProvider);
         using var waiting = CancellationTokenSource.CreateLinkedTokenSource(replacement.Token, delay.Token);
         _replacement = replacement;

@@ -19,7 +19,7 @@ namespace RevitLookup.Backend.Editing;
 /// </summary>
 /// <typeparam name="TDocument">The type of a document.</typeparam>
 /// <remarks>Only the Revit thread calls the methods.</remarks>
-internal interface IRevitTransactions<in TDocument> where TDocument : class
+public interface IRevitTransactions<in TDocument> where TDocument : class
 {
     /// <summary>
     ///     Checks whether Revit rejected a call because no transaction is open.

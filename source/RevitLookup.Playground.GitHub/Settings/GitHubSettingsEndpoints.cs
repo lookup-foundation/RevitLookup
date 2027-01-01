@@ -20,7 +20,7 @@ namespace RevitLookup.Playground.GitHub.Settings;
 ///     Contains extension members for <see cref="IEndpointRouteBuilder" /> to control the emulated GitHub.
 /// </summary>
 /// <remarks>The real GitHub doesn't have this route.</remarks>
-internal static partial class GitHubSettingsEndpoints
+public static partial class GitHubSettingsEndpoints
 {
     /// <summary>
     ///     The path of the settings.

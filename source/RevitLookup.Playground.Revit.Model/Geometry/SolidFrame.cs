@@ -20,7 +20,7 @@ namespace RevitLookup.Playground.Revit.Model.Geometry;
 /// <param name="Origin">The origin of the section.</param>
 /// <param name="XAxis">The direction of the X axis of the section.</param>
 /// <param name="YAxis">The direction of the Y axis of the section.</param>
-internal sealed record SolidFrame(SpacePoint Origin, SpacePoint XAxis, SpacePoint YAxis)
+public sealed record SolidFrame(SpacePoint Origin, SpacePoint XAxis, SpacePoint YAxis)
 {
     /// <summary>
     ///     Gets the direction in which a solid extends from its section.

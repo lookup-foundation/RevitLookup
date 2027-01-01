@@ -20,7 +20,7 @@ namespace RevitLookup.Playground.GitHub;
 ///     Represents the emulated GitHub in the process of its client.
 /// </summary>
 /// <remarks><see cref="DisposeAsync" /> stops the server and closes its connections.</remarks>
-internal sealed class GitHubServer : IAsyncDisposable
+public sealed class GitHubServer : IAsyncDisposable
 {
     private readonly WebApplication _application;
 

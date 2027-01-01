@@ -51,7 +51,7 @@ namespace RevitLookup.Backend;
 /// <summary>
 ///     Contains extension members for <see cref="IServiceCollection" /> to add the implementations of the contracts.
 /// </summary>
-internal static class BackendRegistration
+public static class BackendRegistration
 {
     /// <summary>
     ///     Defines extensions for <see cref="IServiceCollection" />.

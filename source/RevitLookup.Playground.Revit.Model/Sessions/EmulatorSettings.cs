@@ -19,7 +19,7 @@ namespace RevitLookup.Playground.Revit.Model.Sessions;
 /// <summary>
 ///     Represents the delays, the themes, and the errors that a developer selects for the emulated Revit.
 /// </summary>
-internal sealed record EmulatorSettings
+public sealed record EmulatorSettings
 {
     /// <summary>
     ///     Gets the time before Revit processes a request.

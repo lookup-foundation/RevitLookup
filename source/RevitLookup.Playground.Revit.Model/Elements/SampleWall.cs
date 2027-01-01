@@ -27,7 +27,7 @@ namespace RevitLookup.Playground.Revit.Model.Elements;
 /// <param name="category">The category of the walls.</param>
 /// <param name="index">The index of the wall.</param>
 /// <param name="id">The ID of the wall.</param>
-internal sealed class SampleWall(SampleDocument document, SampleCategory category, int index, long id) : SampleElement(document, category, index, id)
+public sealed class SampleWall(SampleDocument document, SampleCategory category, int index, long id) : SampleElement(document, category, index, id)
 {
     /// <summary>
     ///     The share of the walls whose sides a person exchanged.

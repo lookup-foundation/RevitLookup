@@ -21,7 +21,7 @@ namespace RevitLookup.Backend.Geometry.Shapes;
 /// <param name="Y">The second coordinate.</param>
 /// <param name="Z">The third coordinate.</param>
 /// <remarks>Any thread can read the value, because it is a copy of the coordinates of Revit.</remarks>
-internal readonly record struct ModelVector(double X, double Y, double Z)
+public readonly record struct ModelVector(double X, double Y, double Z)
 {
     /// <summary>
     ///     The length below which a vector has no direction.

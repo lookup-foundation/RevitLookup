@@ -19,7 +19,7 @@ namespace RevitLookup.Backend.Inspection.EntryPoints;
 /// <summary>
 ///     Contains extension members for <see cref="string" /> to show a name of the Revit API to a person.
 /// </summary>
-internal static class StringExtensions
+public static class StringExtensions
 {
     /// <summary>
     ///     Defines extensions for <see cref="string" />.

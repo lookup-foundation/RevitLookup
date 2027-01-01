@@ -18,7 +18,6 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
 using RevitLookup.Contracts.Search;
-using RevitLookup.Desktop.Inspector.Details;
 using RevitLookup.Desktop.Objects;
 using RevitLookup.Desktop.Sections.Reference.Identifiers;
 using RevitLookup.Desktop.Sessions;
@@ -195,7 +194,7 @@ internal sealed partial class ElementsViewModel : ObservableObject, IDisposable
 
         try
         {
-            await Task.Delay(DetailsViewModel.RequestDelay, _timeProvider, cancellationToken);
+            await Task.Delay(ContentDelays.Request, _timeProvider, cancellationToken);
             var result = await _requests.SendAsync(token => _search.FindAsync(CreateRequest(identifier, take: 0), token), cancellationToken);
 
             if (!cancellationToken.IsCancellationRequested)
@@ -207,7 +206,7 @@ internal sealed partial class ElementsViewModel : ObservableObject, IDisposable
         catch (Exception) when (cancellationToken.IsCancellationRequested)
         {
         }
-        catch (Exception exception) when (exception is ConnectionLostException or IOException or ObjectDisposedException)
+        catch (Exception exception) when (exception.IsConnectionClosed)
         {
         }
         catch (RemoteRpcException exception)
@@ -257,7 +256,7 @@ internal sealed partial class ElementsViewModel : ObservableObject, IDisposable
         catch (Exception) when (cancellationToken.IsCancellationRequested)
         {
         }
-        catch (Exception exception) when (exception is ConnectionLostException or IOException or ObjectDisposedException)
+        catch (Exception exception) when (exception.IsConnectionClosed)
         {
         }
         catch (RemoteRpcException exception)

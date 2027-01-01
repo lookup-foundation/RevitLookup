@@ -17,10 +17,9 @@ using Microsoft.Extensions.Time.Testing;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Previews;
 using RevitLookup.Desktop.Geometry;
-using RevitLookup.Desktop.Inspector;
-using RevitLookup.Desktop.Inspector.Details;
 using RevitLookup.Desktop.Inspector.Details.Pictures;
 using RevitLookup.Desktop.Objects;
+using RevitLookup.Desktop.Sessions;
 using RevitLookup.Desktop.Windows;
 using RevitLookup.Playground.Revit.Model.Elements;
 using TUnit.Assertions.Enums;
@@ -55,7 +54,7 @@ internal sealed class DetailsFrameTests
         using (Assert.Multiple())
         {
             await Assert.That(frames).Count().IsEqualTo(2);
-            await Assert.That(frames[^1].Time).IsLessThanOrEqualTo(InspectorViewModel.ReplacementDelay);
+            await Assert.That(frames[^1].Time).IsLessThanOrEqualTo(ContentDelays.Replacement);
             await Assert.That(frames[^1].Content.Step).IsEqualTo($"Wall {nextWall.Id}");
             await Assert.That(frames[^1].Content.Title).IsEqualTo(nextWall.Name);
             await Assert.That(frames[^1].Content.Picture).IsEqualTo(typeof(GeometryPreviewViewModel));
@@ -70,7 +69,7 @@ internal sealed class DetailsFrameTests
         var window = await desktop.RequestWindowAsync(cancellationToken);
         window.Resize(width: 1400, height: 1000);
         var firstObject = await desktop.GetService<ObjectReader>().OpenAsync($"{desktop.Walls[0].Id}", documentId: null, cancellationToken);
-        await desktop.ChangeDelayAsync(InspectorViewModel.ReplacementDelay * 1.5, cancellationToken);
+        await desktop.ChangeDelayAsync(ContentDelays.Replacement * 1.5, cancellationToken);
 
         // Act
         var frames = Record(window, () => window.Inspector.Open([firstObject.ObjectId]));
@@ -106,7 +105,7 @@ internal sealed class DetailsFrameTests
         {
             await Assert.That(frames[^1].Content.Title).IsEqualTo(GetCurtainWall(desktop).Name);
             await Assert.That(frames[^1].Content.Picture).IsEqualTo(typeof(GeometryPreviewViewModel));
-            await Assert.That(frames[^1].Time).IsLessThan(InspectorViewModel.ReplacementDelay);
+            await Assert.That(frames[^1].Time).IsLessThan(ContentDelays.Replacement);
         }
     }
 
@@ -130,7 +129,7 @@ internal sealed class DetailsFrameTests
         using (Assert.Multiple())
         {
             await Assert.That(frames.Select(frame => frame.Content.Title)).IsEquivalentTo(["Location", "WallType"], CollectionOrdering.Matching);
-            await Assert.That(frames[^1].Time).IsLessThanOrEqualTo(InspectorViewModel.ReplacementDelay);
+            await Assert.That(frames[^1].Time).IsLessThanOrEqualTo(ContentDelays.Replacement);
             await Assert.That(frames[^1].Content.Picture).IsEqualTo(typeof(LayersPicture));
             await Assert.That(window.DetailsValues["Class"]).IsEqualTo("Autodesk.Revit.DB.WallType");
         }
@@ -152,7 +151,7 @@ internal sealed class DetailsFrameTests
         using (Assert.Multiple())
         {
             await Assert.That(frames.Select(frame => frame.Content.Title)).IsEquivalentTo(["Location", "WallType"], CollectionOrdering.Matching);
-            await Assert.That(frames[^1].Time).IsEqualTo(InspectorViewModel.ReplacementDelay);
+            await Assert.That(frames[^1].Time).IsEqualTo(ContentDelays.Replacement);
             await Assert.That(window.Inspector.Details.Content!.Values.Single(namedValue => namedValue.Name is "Class").Text).IsNull();
         }
     }
@@ -164,10 +163,10 @@ internal sealed class DetailsFrameTests
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider, isDirect: true);
         var window = await OpenAsync(desktop, new ObjectWithElements(desktop.Walls), cancellationToken);
         await SelectAsync(window, "Element1", cancellationToken);
-        var keyInterval = InspectorViewModel.ReplacementDelay / 10;
+        var keyInterval = ContentDelays.Replacement / 10;
 
         // Act
-        for (var time = TimeSpan.Zero; time < InspectorViewModel.ReplacementDelay; time += keyInterval)
+        for (var time = TimeSpan.Zero; time < ContentDelays.Replacement; time += keyInterval)
         {
             window.Press(window.Inspector.CurrentStep!.SelectedRow == window.GetMember("Element1") ? PhysicalKey.ArrowDown : PhysicalKey.ArrowUp);
             _timeProvider.Advance(keyInterval);
@@ -243,7 +242,7 @@ internal sealed class DetailsFrameTests
     private async Task SelectAsync(LookupWindow window, string memberName, CancellationToken cancellationToken)
     {
         window.Inspector.CurrentStep!.SelectedRow = window.GetMember(memberName);
-        _timeProvider.Advance(DetailsViewModel.RequestDelay);
+        _timeProvider.Advance(ContentDelays.Request);
         await window.WaitForDetailsAsync(cancellationToken);
         ConnectedDesktop.Settle();
     }
@@ -258,7 +257,7 @@ internal sealed class DetailsFrameTests
         var window = await desktop.RequestWindowAsync(cancellationToken, item);
         window.Resize(width: 1400, height: 1000);
         await window.WaitForMembersAsync(cancellationToken);
-        _timeProvider.Advance(DetailsViewModel.RequestDelay);
+        _timeProvider.Advance(ContentDelays.Request);
         await window.WaitForDetailsAsync(cancellationToken);
         ConnectedDesktop.Settle();
 

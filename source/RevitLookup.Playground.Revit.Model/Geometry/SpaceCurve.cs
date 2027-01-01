@@ -19,7 +19,7 @@ namespace RevitLookup.Playground.Revit.Model.Geometry;
 /// </summary>
 /// <param name="Points">The points from the start to the end, two for a line.</param>
 /// <param name="Length">The length in meters.</param>
-internal sealed record SpaceCurve(IReadOnlyList<SpacePoint> Points, double Length)
+public sealed record SpaceCurve(IReadOnlyList<SpacePoint> Points, double Length)
 {
     /// <summary>
     ///     Gets the start of the curve.
@@ -63,7 +63,7 @@ internal sealed record SpaceCurve(IReadOnlyList<SpacePoint> Points, double Lengt
 /// </summary>
 /// <param name="Center">The center.</param>
 /// <param name="Normal">The direction from which the arc is counterclockwise.</param>
-internal sealed record SpaceCircle(SpacePoint Center, SpacePoint Normal)
+public sealed record SpaceCircle(SpacePoint Center, SpacePoint Normal)
 {
     /// <summary>
     ///     Creates the same circle with the opposite direction.

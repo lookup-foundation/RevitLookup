@@ -23,4 +23,4 @@ namespace RevitLookup.Backend.Inspection.Elements;
 /// <param name="Storage">The data that the parameter stores.</param>
 /// <param name="ValueType">The type of the value in the Revit API.</param>
 /// <param name="IsReadOnly"><see langword="true" /> if a person can't change the value; otherwise, <see langword="false" />.</param>
-internal sealed record ParameterDefinition(string Group, string? BuiltInParameter, Guid? Guid, ParameterStorage Storage, Type ValueType, bool IsReadOnly);
+public sealed record ParameterDefinition(string Group, string? BuiltInParameter, Guid? Guid, ParameterStorage Storage, Type ValueType, bool IsReadOnly);

@@ -19,4 +19,4 @@ namespace RevitLookup.Playground.Revit.Model.Building;
 /// </summary>
 /// <param name="Name">The name of the level.</param>
 /// <param name="ElevationMeters">The height above the ground.</param>
-internal sealed record LevelLayout(string Name, double ElevationMeters);
+public sealed record LevelLayout(string Name, double ElevationMeters);

@@ -223,6 +223,9 @@ internal sealed partial class EventRecorder : BackgroundService
     {
         _isSubscribing = true;
 
+        // The button ignores a value that returns before the end of its own change, for example after an immediate error
+        await Task.Yield();
+
         try
         {
             while (!_isSubscribed)
@@ -234,10 +237,10 @@ internal sealed partial class EventRecorder : BackgroundService
                 await _requests.SendAsync(token => _events.SubscribeAsync(request, token), _cancellationToken);
             }
         }
-        catch (Exception exception) when (exception is RemoteRpcException or IOException or ObjectDisposedException or OperationCanceledException)
+        catch (Exception exception) when (exception is RemoteRpcException or OperationCanceledException || exception.IsConnectionClosed)
         {
             LogSubscriptionFailed(_logger, exception);
-            ErrorMessage = IsRecording && exception is RemoteRpcException error and not ConnectionLostException ? error.UserMessage : null;
+            ErrorMessage = IsRecording && !exception.IsConnectionClosed && exception is RemoteRpcException error ? error.UserMessage : null;
             IsRecording = false;
         }
         finally
@@ -317,7 +320,7 @@ internal sealed partial class EventRecorder : BackgroundService
 
             return arguments;
         }
-        catch (Exception exception) when (exception is RemoteRpcException or IOException or ObjectDisposedException)
+        catch (Exception exception) when (exception is RemoteRpcException || exception.IsConnectionClosed)
         {
             LogDeclarationsFailed(_logger, exception, revitEvent.Name);
 

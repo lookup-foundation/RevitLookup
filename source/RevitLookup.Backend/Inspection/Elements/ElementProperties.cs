@@ -17,7 +17,7 @@ namespace RevitLookup.Backend.Inspection.Elements;
 /// <summary>
 ///     Represents the properties that group an element.
 /// </summary>
-internal sealed record ElementProperties
+public sealed record ElementProperties
 {
     /// <summary>
     ///     Gets or initializes the ID of the element.

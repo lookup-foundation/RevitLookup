@@ -111,7 +111,7 @@ internal sealed partial class EventFilterViewModel : ObservableObject, IDisposab
             Arrange();
             ErrorMessage = null;
         }
-        catch (Exception exception) when (exception is ConnectionLostException or IOException or ObjectDisposedException or OperationCanceledException)
+        catch (Exception exception) when (exception.IsConnectionClosed || exception is OperationCanceledException)
         {
         }
         catch (RemoteRpcException exception)

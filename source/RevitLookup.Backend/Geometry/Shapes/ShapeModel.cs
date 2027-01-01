@@ -21,7 +21,7 @@ namespace RevitLookup.Backend.Geometry.Shapes;
 /// </summary>
 /// <param name="Kind">The kind of the geometry.</param>
 /// <remarks>The model is a copy of the data of Revit. The drawing doesn't call the Revit API to read it.</remarks>
-internal closed record ShapeModel(ShapeKind Kind);
+public closed record ShapeModel(ShapeKind Kind);
 
 /// <summary>
 ///     Represents a box with sides along the axes of the model.
@@ -29,7 +29,7 @@ internal closed record ShapeModel(ShapeKind Kind);
 /// <param name="Min">The first corner.</param>
 /// <param name="Max">The opposite corner.</param>
 /// <param name="AxisOffset">The distance from a corner to its arrows along each axis.</param>
-internal sealed record BoxModel(ModelVector Min, ModelVector Max, double AxisOffset) : ShapeModel(ShapeKind.BoundingBox);
+public sealed record BoxModel(ModelVector Min, ModelVector Max, double AxisOffset) : ShapeModel(ShapeKind.BoundingBox);
 
 /// <summary>
 ///     Represents a face.
@@ -39,7 +39,7 @@ internal sealed record BoxModel(ModelVector Min, ModelVector Max, double AxisOff
 /// <param name="Area">The area in square feet.</param>
 /// <param name="Center">The point in the middle of the parameters of the face.</param>
 /// <param name="Normal">The normal at <paramref name="Center" />.</param>
-internal sealed record FaceModel(TriangleMesh Mesh, ModelVector[] VertexNormals, double Area, ModelVector Center, ModelVector Normal) : ShapeModel(ShapeKind.Face);
+public sealed record FaceModel(TriangleMesh Mesh, ModelVector[] VertexNormals, double Area, ModelVector Center, ModelVector Normal) : ShapeModel(ShapeKind.Face);
 
 /// <summary>
 ///     Represents a mesh.
@@ -47,7 +47,7 @@ internal sealed record FaceModel(TriangleMesh Mesh, ModelVector[] VertexNormals,
 /// <param name="Mesh">The triangles.</param>
 /// <param name="VertexNormals">The normal at each vertex of <paramref name="Mesh" />.</param>
 /// <param name="Area">The area in square feet.</param>
-internal sealed record MeshModel(TriangleMesh Mesh, ModelVector[] VertexNormals, double Area) : ShapeModel(ShapeKind.Mesh);
+public sealed record MeshModel(TriangleMesh Mesh, ModelVector[] VertexNormals, double Area) : ShapeModel(ShapeKind.Mesh);
 
 /// <summary>
 ///     Represents a solid.
@@ -57,14 +57,14 @@ internal sealed record MeshModel(TriangleMesh Mesh, ModelVector[] VertexNormals,
 /// <param name="Center">The point from which the size changes.</param>
 /// <param name="Size">The longest side of the box around the solid.</param>
 /// <param name="Gap">The addition to <paramref name="Size" /> that separates the drawing from the solid in the view.</param>
-internal sealed record SolidModel(IReadOnlyList<TriangleMesh> Faces, IReadOnlyList<ModelVector[]> Edges, ModelVector Center, double Size, double Gap) : ShapeModel(ShapeKind.Solid);
+public sealed record SolidModel(IReadOnlyList<TriangleMesh> Faces, IReadOnlyList<ModelVector[]> Edges, ModelVector Center, double Size, double Gap) : ShapeModel(ShapeKind.Solid);
 
 /// <summary>
 ///     Represents a curve, an edge, or a chain of curves.
 /// </summary>
 /// <param name="Kind">The kind of the geometry.</param>
 /// <param name="Points">Two or more points along the curve.</param>
-internal sealed record CurveModel(ShapeKind Kind, ModelVector[] Points) : ShapeModel(Kind)
+public sealed record CurveModel(ShapeKind Kind, ModelVector[] Points) : ShapeModel(Kind)
 {
     /// <summary>
     ///     Creates a chain of curves.
@@ -105,4 +105,4 @@ internal sealed record CurveModel(ShapeKind Kind, ModelVector[] Points) : ShapeM
 ///     Represents a point.
 /// </summary>
 /// <param name="Position">The point.</param>
-internal sealed record PointModel(ModelVector Position) : ShapeModel(ShapeKind.Point);
+public sealed record PointModel(ModelVector Position) : ShapeModel(ShapeKind.Point);

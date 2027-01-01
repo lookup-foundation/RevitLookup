@@ -17,7 +17,7 @@ namespace RevitLookup.Playground.Revit.Model.Constructions;
 /// <summary>
 ///     Determines the structure of a wall type. The names are the ones of <c>WallKind</c> in the Revit API.
 /// </summary>
-internal enum ConstructionKind
+public enum ConstructionKind
 {
     /// <summary>
     ///     A wall or a floor with layers.

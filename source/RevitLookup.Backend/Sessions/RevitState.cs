@@ -21,7 +21,7 @@ namespace RevitLookup.Backend.Sessions;
 ///     Represents the last documents, theme, and background of the views of Revit together with the wait of its requests.
 /// </summary>
 /// <remarks>Any thread can read the state. The thread that reads the documents updates it.</remarks>
-internal sealed class RevitState
+public sealed class RevitState
 {
     private readonly RevitQueue _queue;
 

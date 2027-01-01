@@ -22,7 +22,7 @@ namespace RevitLookup.Playground.Revit.Model.Sessions;
 /// </summary>
 /// <param name="revitVersion">The year in the name of the version.</param>
 /// <remarks>The first request creates the folders in the temporary folder of the user. A client changes the files as it changes the files of Revit.</remarks>
-internal sealed class RevitFolders(int revitVersion) : IDisposable
+public sealed class RevitFolders(int revitVersion) : IDisposable
 {
     private readonly Lock _lock = new();
     private RevitConfiguration? _configuration;

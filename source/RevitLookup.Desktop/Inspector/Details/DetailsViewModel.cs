@@ -41,20 +41,11 @@ namespace RevitLookup.Desktop.Inspector.Details;
 ///     Represents the description of the selected member or, without a selection, of the open object.
 /// </summary>
 /// <remarks>
-///     The pane shows the previous description until the next one is complete, but at most during <see cref="InspectorViewModel.ReplacementDelay" />.
-///     It requests the data that the list doesn't contain only if a person selects no other row within <see cref="RequestDelay" />.
+///     The pane shows the previous description until the next one is complete, but at most during <see cref="ContentDelays.Replacement" />.
+///     It requests the data that the list doesn't contain only if a person selects no other row within <see cref="ContentDelays.Request" />.
 /// </remarks>
 internal sealed partial class DetailsViewModel : ObservableObject, IDisposable
 {
-    /// <summary>
-    ///     The time between the selection of a row and the request of its data.
-    /// </summary>
-    /// <remarks>
-    ///     The time is longer than the pause between two repetitions of a pressed key, which is about <see href="https://learn.microsoft.com/windows/win32/api/winuser/nf-winuser-systemparametersinfow">33 milliseconds</see> at the fastest setting of Windows.
-    ///     It is half of the <see href="https://web.dev/articles/rail">100 milliseconds</see> in which a person perceives a response as immediate.
-    /// </remarks>
-    public static readonly TimeSpan RequestDelay = TimeSpan.FromMilliseconds(50);
-
     private readonly ConditionalWeakTable<InspectorStep, DetailsDescription> _descriptions = [];
     private readonly DetailsReader _detailsReader;
     private readonly SettingsFile<GeneralSettings> _generalSettings;
@@ -212,7 +203,7 @@ internal sealed partial class DetailsViewModel : ObservableObject, IDisposable
     /// <summary>
     ///     Reads the data of the description again after a change of the units.
     /// </summary>
-    /// <remarks>The previous description remains visible until the response, but at most during <see cref="InspectorViewModel.ReplacementDelay" />.</remarks>
+    /// <remarks>The previous description remains visible until the response, but at most during <see cref="ContentDelays.Replacement" />.</remarks>
     public void UpdateUnits()
     {
         _unitsRevision++;
@@ -251,7 +242,7 @@ internal sealed partial class DetailsViewModel : ObservableObject, IDisposable
     {
         if (description.Source != _visibleDescription?.Source || description.Subject!.UnitsRevision == _visibleDescription?.Subject?.UnitsRevision)
         {
-            await Task.Delay(RequestDelay, _timeProvider, cancellationToken);
+            await Task.Delay(ContentDelays.Request, _timeProvider, cancellationToken);
         }
 
         return await ReadSupplementAsync(description.Subject!, _row, cancellationToken);

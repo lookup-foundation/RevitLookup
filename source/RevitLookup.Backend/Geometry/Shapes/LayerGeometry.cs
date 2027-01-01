@@ -19,7 +19,7 @@ namespace RevitLookup.Backend.Geometry.Shapes;
 /// </summary>
 /// <param name="Vertices">The points.</param>
 /// <param name="Indices">The positions in <paramref name="Vertices" />, three for each triangle or two for each line.</param>
-internal readonly record struct LayerGeometry(ModelVector[] Vertices, int[] Indices)
+public readonly record struct LayerGeometry(ModelVector[] Vertices, int[] Indices)
 {
     /// <summary>
     ///     The largest number of the vertices in one buffer of Revit.

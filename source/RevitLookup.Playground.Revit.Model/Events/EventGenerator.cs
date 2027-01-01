@@ -29,7 +29,7 @@ namespace RevitLookup.Playground.Revit.Model.Events;
 ///     The elements and the views come from the open document. Each event has the same probability.
 ///     The same document gives the same events, therefore a defect of the window repeats after a restart of the emulator.
 /// </remarks>
-internal sealed class EventGenerator(EmulatedRevit revit, IReadOnlyDictionary<string, Type> argumentTypes)
+public sealed class EventGenerator(EmulatedRevit revit, IReadOnlyDictionary<string, Type> argumentTypes)
 {
     /// <summary>
     ///     The largest number of the elements in one collection.

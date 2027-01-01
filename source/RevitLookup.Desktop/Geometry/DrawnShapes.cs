@@ -168,9 +168,8 @@ internal sealed partial class DrawnShapes : ObservableObject, IDisposable
         {
             await HideAsync(Shapes);
         }
-        catch (Exception exception) when (IsConnectionClosed(exception))
+        catch (Exception exception) when (exception.IsConnectionClosed || exception is OperationCanceledException)
         {
-            // The window closes together with the connection
         }
         catch (RemoteRpcException exception)
         {
@@ -211,7 +210,7 @@ internal sealed partial class DrawnShapes : ObservableObject, IDisposable
                 }
             }
         }
-        catch (Exception exception) when (IsConnectionClosed(exception))
+        catch (Exception exception) when (exception.IsConnectionClosed || exception is OperationCanceledException)
         {
         }
     }
@@ -232,11 +231,6 @@ internal sealed partial class DrawnShapes : ObservableObject, IDisposable
             _sentStyles[shapeId] = GetStyle(kindStyle);
             LogRequestFailed(_logger, exception);
         }
-    }
-
-    private static bool IsConnectionClosed(Exception exception)
-    {
-        return exception is ConnectionLostException or ObjectDisposedException or OperationCanceledException;
     }
 
     private bool HasPreviousLook(DrawnShape shape)

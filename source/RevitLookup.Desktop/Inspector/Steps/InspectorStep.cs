@@ -22,7 +22,7 @@ using RevitLookup.Desktop.Inspector.Members;
 using RevitLookup.Desktop.Inspector.Rows;
 using RevitLookup.Desktop.Objects;
 using RevitLookup.Desktop.Objects.Copying;
-using StreamJsonRpc;
+using RevitLookup.Desktop.Sessions;
 
 namespace RevitLookup.Desktop.Inspector.Steps;
 
@@ -319,7 +319,7 @@ internal abstract partial class InspectorStep : ObservableObject, IDisposable
     /// </summary>
     /// <remarks>
     ///     The rows show their previous values until Revit returns the current ones.
-    ///     The previous <see cref="Failure" /> remains until the response, but at most during <see cref="InspectorViewModel.ReplacementDelay" />.
+    ///     The previous <see cref="Failure" /> remains until the response, but at most during <see cref="ContentDelays.Replacement" />.
     /// </remarks>
     public void Refresh()
     {
@@ -592,7 +592,7 @@ internal abstract partial class InspectorStep : ObservableObject, IDisposable
     /// <remarks>The method ignores the end of the connection, because the window closes together with it.</remarks>
     public void Fail(Exception exception)
     {
-        if (exception is ConnectionLostException or ObjectDisposedException)
+        if (exception.IsConnectionClosed)
         {
             Stop();
             return;
@@ -786,7 +786,7 @@ internal abstract partial class InspectorStep : ObservableObject, IDisposable
 
     private async Task RemoveOutdatedFailureAsync(CancellationToken cancellationToken)
     {
-        await Task.Delay(InspectorViewModel.ReplacementDelay, _timeProvider, cancellationToken).ConfigureAwait(ConfigureAwaitOptions.ContinueOnCapturedContext | ConfigureAwaitOptions.SuppressThrowing);
+        await Task.Delay(ContentDelays.Replacement, _timeProvider, cancellationToken).ConfigureAwait(ConfigureAwaitOptions.ContinueOnCapturedContext | ConfigureAwaitOptions.SuppressThrowing);
 
         if (!cancellationToken.IsCancellationRequested)
         {
