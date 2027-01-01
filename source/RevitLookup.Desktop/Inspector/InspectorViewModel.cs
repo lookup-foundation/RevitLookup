@@ -43,12 +43,11 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     private readonly ObjectCommands _commands;
     private readonly SettingsFile<GeneralSettings> _generalSettings;
     private readonly ILogger<InspectorViewModel> _logger;
-    private readonly MemberWriter _memberWriter;
     private readonly ObjectReader _objectReader;
     private readonly OpenObjects _openObjects;
     private readonly SettingsFile<PinnedMembers> _pinnedMembers;
     private readonly RevitSession _session;
-    private readonly MemberTimes _memberTimes;
+    private readonly InspectorStepFactory _stepFactory;
     private readonly TimeProvider _timeProvider;
 
     /// <summary>
@@ -84,29 +83,27 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     /// <summary>
     ///     Initializes a new instance of the <see cref="InspectorViewModel" /> class.
     /// </summary>
+    /// <param name="stepFactory">The factory of the steps.</param>
     /// <param name="commands">The commands on the selected objects.</param>
-    /// <param name="objectReader">The requests to Revit.</param>
-    /// <param name="memberWriter">The writer of the new values.</param>
+    /// <param name="objectReader">The reader that opens an object again.</param>
     /// <param name="openObjects">The objects that the windows opened.</param>
     /// <param name="session">The session with the changes of the model.</param>
     /// <param name="pinnedMembers">The members that are first in the list of each object.</param>
     /// <param name="memberListSettings">The settings with the filter and the order of the members in the next window.</param>
     /// <param name="comparisonSettings">The settings with the layout of the next window.</param>
     /// <param name="generalSettings">The settings with the units and the number of digits.</param>
-    /// <param name="memberTimes">The expected times of the members.</param>
     /// <param name="details">The description of the selected member or the open object.</param>
     /// <param name="timeProvider">The clock that measures the responses.</param>
     /// <param name="logger">The logger of the failures.</param>
-    public InspectorViewModel(ObjectCommands commands, ObjectReader objectReader, MemberWriter memberWriter, OpenObjects openObjects, RevitSession session, SettingsFile<PinnedMembers> pinnedMembers, SettingsFile<MemberListSettings> memberListSettings, SettingsFile<ComparisonSettings> comparisonSettings, SettingsFile<GeneralSettings> generalSettings, MemberTimes memberTimes, DetailsViewModel details, TimeProvider timeProvider, ILogger<InspectorViewModel> logger)
+    public InspectorViewModel(InspectorStepFactory stepFactory, ObjectCommands commands, ObjectReader objectReader, OpenObjects openObjects, RevitSession session, SettingsFile<PinnedMembers> pinnedMembers, SettingsFile<MemberListSettings> memberListSettings, SettingsFile<ComparisonSettings> comparisonSettings, SettingsFile<GeneralSettings> generalSettings, DetailsViewModel details, TimeProvider timeProvider, ILogger<InspectorViewModel> logger)
     {
+        _stepFactory = stepFactory;
         _commands = commands;
         _objectReader = objectReader;
-        _memberWriter = memberWriter;
         _openObjects = openObjects;
         _session = session;
         _pinnedMembers = pinnedMembers;
         _generalSettings = generalSettings;
-        _memberTimes = memberTimes;
         _timeProvider = timeProvider;
         _logger = logger;
         Details = details;
@@ -117,9 +114,9 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
         session.ModelChanged += OnSessionModelChanged;
         session.UnitsChanged += OnSessionUnitsChanged;
         session.StateChanged += OnSessionStateChanged;
+        stepFactory.IsWaitingChanged += OnRequestsIsWaitingChanged;
         commands.IsWaitingChanged += OnRequestsIsWaitingChanged;
         objectReader.IsWaitingChanged += OnRequestsIsWaitingChanged;
-        memberWriter.IsWaitingChanged += OnRequestsIsWaitingChanged;
         details.Shapes.PropertyChanged += OnShapesPropertyChanged;
         MemberList.PropertyChanged += OnOptionsPropertyChanged;
         pinnedMembers.Changed += OnPinnedMembersChanged;
@@ -311,7 +308,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     /// <summary>
     ///     Gets a value indicating whether a request of the list, the details, or the shapes waits for the end of a dialog or a command in Revit.
     /// </summary>
-    public bool IsWaiting => _commands.IsWaiting || _objectReader.IsWaiting || _memberWriter.IsWaiting || Details.Shapes.IsWaiting;
+    public bool IsWaiting => _stepFactory.IsWaiting || _commands.IsWaiting || _objectReader.IsWaiting || Details.Shapes.IsWaiting;
 
     /// <summary>
     ///     Opens objects in place of the current ones.
@@ -568,9 +565,9 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
         _session.ModelChanged -= OnSessionModelChanged;
         _session.UnitsChanged -= OnSessionUnitsChanged;
         _session.StateChanged -= OnSessionStateChanged;
+        _stepFactory.IsWaitingChanged -= OnRequestsIsWaitingChanged;
         _commands.IsWaitingChanged -= OnRequestsIsWaitingChanged;
         _objectReader.IsWaitingChanged -= OnRequestsIsWaitingChanged;
-        _memberWriter.IsWaitingChanged -= OnRequestsIsWaitingChanged;
         Details.Shapes.PropertyChanged -= OnShapesPropertyChanged;
         MemberList.PropertyChanged -= OnOptionsPropertyChanged;
         _pinnedMembers.Changed -= OnPinnedMembersChanged;
@@ -734,34 +731,23 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
 
     private InspectorStep CreateStep(InspectorTarget target)
     {
-        InspectorStep step = target switch
-        {
-            MembersTarget item => new MembersStep(item, _objectReader, _memberWriter, _openObjects, MemberList, _pinnedMembers, _generalSettings, _memberTimes, _session, _timeProvider, _logger),
-            ItemsTarget { HasObjectList: true } objects when Comparison.Layout is ComparisonLayout.List => CreateItemsStep(objects),
-            ItemsTarget set => CreateComparisonStep(set)
-        };
+        var step = _stepFactory.Create(target, MemberList, Comparison);
 
         if (step is MemberListStep memberList)
         {
             memberList.ChangeRejected += OnMemberListStepChangeRejected;
         }
 
-        return step;
-    }
-
-    private ItemsStep CreateItemsStep(ItemsTarget target)
-    {
-        var step = new ItemsStep(target, _objectReader, _openObjects, _session, _timeProvider);
-        step.ParametersFound += OnItemsStepParametersFound;
-
-        return step;
-    }
-
-    private ComparisonStep CreateComparisonStep(ItemsTarget target)
-    {
-        var step = new ComparisonStep(target, _objectReader, _memberWriter, _openObjects, Comparison, MemberList, _pinnedMembers, _generalSettings, _session, _timeProvider);
-        step.ParametersFound += OnItemsStepParametersFound;
-        step.BranchOpened += OnComparisonStepBranchOpened;
+        switch (step)
+        {
+            case ItemsStep items:
+                items.ParametersFound += OnItemsStepParametersFound;
+                break;
+            case ComparisonStep comparison:
+                comparison.ParametersFound += OnItemsStepParametersFound;
+                comparison.BranchOpened += OnComparisonStepBranchOpened;
+                break;
+        }
 
         return step;
     }
@@ -781,7 +767,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
 
     private InspectorStep ApplyLayout(InspectorStep step)
     {
-        return step is ItemsStep && Comparison.Layout is not ComparisonLayout.List || step is ComparisonStep { Target: ItemsTarget { HasObjectList: true } } && Comparison.Layout is ComparisonLayout.List ? CreateStep(step.Target) : step;
+        return InspectorStepFactory.HasLayout(step, Comparison.Layout) ? step : CreateStep(step.Target);
     }
 
     /// <summary>
