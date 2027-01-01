@@ -44,7 +44,6 @@ internal sealed partial class ObjectTableView : UserControl
     private readonly MemberColumns _columns;
     private readonly HashSet<DataGridRow> _loadedRows = [];
     private readonly ObjectRows _rows = new();
-    private bool _isNewWindowClick;
     private bool _isUpdating;
 
     /// <summary>
@@ -70,10 +69,9 @@ internal sealed partial class ObjectTableView : UserControl
         Objects.SortingModel.SortingChanged += OnSortingChanged;
         Objects.LayoutUpdated += OnObjectsLayoutUpdated;
 
-        AddHandler(PointerReleasedEvent, OnPointerReleasedPreview, RoutingStrategies.Tunnel);
-        AddHandler(Button.ClickEvent, OnButtonClick, RoutingStrategies.Bubble);
         AddHandler(DoubleTappedEvent, OnRowDoubleTapped, RoutingStrategies.Bubble);
         AddHandler(KeyDownEvent, OnKeyDownPreview, RoutingStrategies.Tunnel);
+        this.AddNewWindowClickHandler(TryOpenNewWindow);
     }
 
     /// <summary>
@@ -305,20 +303,16 @@ internal sealed partial class ObjectTableView : UserControl
         Inspector.Comparison.MoveColumn(column.Member.Values.Key, _columns.FindPrevious(column)?.Member.Values.Key);
     }
 
-    private void OnPointerReleasedPreview(object? sender, PointerReleasedEventArgs eventArgs)
+    private bool TryOpenNewWindow(Button button)
     {
-        _isNewWindowClick = eventArgs.KeyModifiers is KeyModifiers.Control;
-    }
-
-    private void OnButtonClick(object? sender, RoutedEventArgs eventArgs)
-    {
-        if (_isNewWindowClick && eventArgs.Source is Button { Command: not null } button && FindRow(button) is { } row)
+        if (FindRow(button) is not { } row)
         {
-            _step!.Open(row, button.DataContext is LinkValue ? button.FindAncestorOfType<ComparedCell>()?.Member : null, isNewWindow: true);
-            eventArgs.Handled = true;
+            return false;
         }
 
-        _isNewWindowClick = false;
+        _step!.Open(row, button.FindAncestorOfType<ComparedCell>()?.Member, isNewWindow: true);
+
+        return true;
     }
 
     private void OnRowDoubleTapped(object? sender, TappedEventArgs eventArgs)

@@ -75,7 +75,6 @@ internal sealed partial class RowListView : UserControl
     private const double GapWidth = 16;
 
     private double? _chosenNameWidth;
-    private bool _isNewWindowClick;
     private bool _isUpdatingRows;
     private double _longestNameWidth;
     private InspectorStep? _step;
@@ -91,10 +90,9 @@ internal sealed partial class RowListView : UserControl
 
         List.LayoutUpdated += OnListLayoutUpdated;
         AddHandler(PointerPressedEvent, OnPointerPressedPreview, RoutingStrategies.Tunnel);
-        AddHandler(PointerReleasedEvent, OnPointerReleasedPreview, RoutingStrategies.Tunnel);
-        AddHandler(Button.ClickEvent, OnButtonClick, RoutingStrategies.Bubble);
         AddHandler(DoubleTappedEvent, OnRowDoubleTapped, RoutingStrategies.Bubble);
         AddHandler(KeyDownEvent, OnKeyDownPreview, RoutingStrategies.Tunnel);
+        this.AddNewWindowClickHandler(TryOpenNewWindow);
     }
 
     /// <summary>
@@ -306,27 +304,15 @@ internal sealed partial class RowListView : UserControl
         eventArgs.Handled = IsReplaced() && eventArgs.Source is Visual source && FindRow(source) is not null;
     }
 
-    private void OnPointerReleasedPreview(object? sender, PointerReleasedEventArgs eventArgs)
+    private static bool TryOpenNewWindow(Button button)
     {
-        _isNewWindowClick = eventArgs.KeyModifiers is KeyModifiers.Control;
-    }
-
-    private void OnButtonClick(object? sender, RoutedEventArgs eventArgs)
-    {
-        if (_isNewWindowClick && eventArgs.Source is Button { Command: { } command } button)
+        if (button.DataContext is DistributionSegment segment)
         {
-            if (button.DataContext is DistributionSegment segment)
-            {
-                segment.FilterInNewWindowCommand.Execute(segment.Values);
-                eventArgs.Handled = true;
-            }
-            else if (FindRow(button) is { } row && command == row.OpenCommand)
-            {
-                eventArgs.Handled = row.TryOpen(isNewWindow: true);
-            }
+            segment.FilterInNewWindowCommand.Execute(segment.Values);
+            return true;
         }
 
-        _isNewWindowClick = false;
+        return FindRow(button) is { } row && button.Command == row.OpenCommand && row.TryOpen(isNewWindow: true);
     }
 
     private void OnRowDoubleTapped(object? sender, TappedEventArgs eventArgs)
