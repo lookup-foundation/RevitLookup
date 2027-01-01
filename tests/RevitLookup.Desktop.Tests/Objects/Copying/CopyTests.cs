@@ -30,7 +30,6 @@ using RevitLookup.Desktop.Sections.Settings.Mcp.Clients;
 using RevitLookup.Desktop.Sections.Workspace;
 using RevitLookup.Desktop.Sessions;
 using RevitLookup.Desktop.Settings;
-using RevitLookup.Desktop.Settings.General;
 using RevitLookup.Desktop.Tests.Explorer;
 using RevitLookup.Desktop.Tests.Inspector;
 using RevitLookup.Desktop.Tests.Inspector.Comparison;

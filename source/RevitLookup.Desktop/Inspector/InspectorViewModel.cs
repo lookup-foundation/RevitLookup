@@ -32,7 +32,6 @@ using RevitLookup.Desktop.Objects;
 using RevitLookup.Desktop.Objects.Copying;
 using RevitLookup.Desktop.Sessions;
 using RevitLookup.Desktop.Settings;
-using RevitLookup.Desktop.Settings.General;
 using StreamJsonRpc;
 
 namespace RevitLookup.Desktop.Inspector;

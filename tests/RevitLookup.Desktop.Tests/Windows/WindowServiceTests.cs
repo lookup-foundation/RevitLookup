@@ -18,7 +18,6 @@ using Avalonia.Input;
 using Microsoft.Extensions.Hosting;
 using RevitLookup.Desktop.Sections;
 using RevitLookup.Desktop.Settings;
-using RevitLookup.Desktop.Settings.General;
 using RevitLookup.Testing.Timing;
 using TUnit.Core.Executors;
 

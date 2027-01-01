@@ -17,7 +17,6 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using RevitLookup.Desktop.Settings;
-using RevitLookup.Desktop.Settings.General;
 using RevitLookup.Desktop.Windows.Placement;
 using TUnit.Core.Executors;
 

@@ -18,7 +18,6 @@ using RevitLookup.Contracts.Inspection.Previews;
 using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Desktop.Objects;
 using RevitLookup.Desktop.Settings;
-using RevitLookup.Desktop.Settings.General;
 using RevitLookup.Desktop.Tests.Inspector;
 using RevitLookup.Testing.Threading;
 using RevitLookup.Testing.Timing;

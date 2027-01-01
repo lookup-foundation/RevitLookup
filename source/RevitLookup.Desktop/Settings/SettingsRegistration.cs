@@ -24,7 +24,6 @@ using RevitLookup.Desktop.Sections.Settings.Mcp;
 using RevitLookup.Desktop.Sections.Settings.Mcp.Clients;
 using RevitLookup.Desktop.Sections.Settings.Shortcuts;
 using RevitLookup.Desktop.Sessions;
-using RevitLookup.Desktop.Settings.General;
 
 namespace RevitLookup.Desktop.Settings;
 

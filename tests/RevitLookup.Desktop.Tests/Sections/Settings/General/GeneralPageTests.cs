@@ -20,7 +20,6 @@ using RevitLookup.Contracts.Inspection;
 using RevitLookup.Desktop.Appearance;
 using RevitLookup.Desktop.Sections;
 using RevitLookup.Desktop.Settings;
-using RevitLookup.Desktop.Settings.General;
 using RevitLookup.Desktop.Tests.Inspector;
 using RevitLookup.Desktop.Windows;
 using TUnit.Assertions.Enums;

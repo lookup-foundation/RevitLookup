@@ -23,7 +23,6 @@ using RevitLookup.Desktop.BottomPanel.Events;
 using RevitLookup.Desktop.Sections;
 using RevitLookup.Desktop.Sections.About.Updates;
 using RevitLookup.Desktop.Settings;
-using RevitLookup.Desktop.Settings.General;
 using RevitLookup.Desktop.Windows;
 using RevitLookup.Playground.GitHub;
 using RevitLookup.Playground.GitHub.Releases;

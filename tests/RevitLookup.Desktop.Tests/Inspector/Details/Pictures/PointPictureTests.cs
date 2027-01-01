@@ -21,7 +21,6 @@ using RevitLookup.Desktop.Inspector.Details.NamedValues;
 using RevitLookup.Desktop.Inspector.Steps;
 using RevitLookup.Desktop.Objects;
 using RevitLookup.Desktop.Settings;
-using RevitLookup.Desktop.Settings.General;
 using RevitLookup.Desktop.Tests.Inspector.Comparison;
 using RevitLookup.Desktop.Windows;
 using RevitLookup.Playground.Revit.Model.Elements;

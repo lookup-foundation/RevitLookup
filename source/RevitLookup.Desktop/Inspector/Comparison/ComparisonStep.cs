@@ -36,7 +36,6 @@ using RevitLookup.Desktop.Objects;
 using RevitLookup.Desktop.Objects.Copying;
 using RevitLookup.Desktop.Sessions;
 using RevitLookup.Desktop.Settings;
-using RevitLookup.Desktop.Settings.General;
 
 namespace RevitLookup.Desktop.Inspector.Comparison;
 

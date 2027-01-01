@@ -15,7 +15,6 @@
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Desktop.Sessions;
 using RevitLookup.Desktop.Settings;
-using RevitLookup.Desktop.Settings.General;
 
 namespace RevitLookup.Desktop.Objects;
 

@@ -17,7 +17,6 @@ using Avalonia.Styling;
 using RevitLookup.Desktop.Appearance;
 using RevitLookup.Desktop.BottomPanel.Events;
 using RevitLookup.Desktop.Settings;
-using RevitLookup.Desktop.Settings.General;
 using RevitLookup.Testing.Timing;
 using TUnit.Core.Executors;
 

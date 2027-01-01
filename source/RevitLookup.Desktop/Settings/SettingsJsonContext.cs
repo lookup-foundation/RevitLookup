@@ -19,7 +19,6 @@ using RevitLookup.Desktop.Geometry.Styles;
 using RevitLookup.Desktop.Inspector.Comparison;
 using RevitLookup.Desktop.Inspector.Details;
 using RevitLookup.Desktop.Inspector.Members.Filters;
-using RevitLookup.Desktop.Settings.General;
 using RevitLookup.Desktop.Windows.Placement;
 using RevitLookup.Ipc.Mcp;
 

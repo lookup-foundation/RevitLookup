@@ -22,7 +22,6 @@ using RevitLookup.Desktop.Geometry;
 using RevitLookup.Desktop.Geometry.Styles;
 using RevitLookup.Desktop.Geometry.Styles.Definitions;
 using RevitLookup.Desktop.Settings;
-using RevitLookup.Desktop.Settings.General;
 using RevitLookup.Desktop.Tests.Inspector;
 using RevitLookup.Desktop.Tests.Sections.Settings;
 using RevitLookup.Playground.Revit.Model.Sessions;

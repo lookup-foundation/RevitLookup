@@ -23,7 +23,6 @@ using RevitLookup.Desktop.BottomPanel.Events.Arguments;
 using RevitLookup.Desktop.Inspector;
 using RevitLookup.Desktop.Sections;
 using RevitLookup.Desktop.Settings;
-using RevitLookup.Desktop.Settings.General;
 using RevitLookup.Desktop.Tests.Inspector;
 using RevitLookup.Desktop.Windows;
 using RevitLookup.Playground.Revit.Model.Editing;

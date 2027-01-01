@@ -16,7 +16,6 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Threading;
 using RevitLookup.Desktop.Settings;
-using RevitLookup.Desktop.Settings.General;
 
 namespace RevitLookup.Desktop.Windows.Placement;
 

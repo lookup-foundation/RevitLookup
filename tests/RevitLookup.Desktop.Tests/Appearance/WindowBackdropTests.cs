@@ -18,7 +18,6 @@ using Avalonia.Media;
 using RevitLookup.Desktop.Appearance;
 using RevitLookup.Desktop.Sections;
 using RevitLookup.Desktop.Settings;
-using RevitLookup.Desktop.Settings.General;
 using TUnit.Core.Executors;
 
 namespace RevitLookup.Desktop.Tests.Appearance;

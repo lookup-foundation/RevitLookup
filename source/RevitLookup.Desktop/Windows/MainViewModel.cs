@@ -26,7 +26,6 @@ using RevitLookup.Desktop.Sections.Reference.Elements;
 using RevitLookup.Desktop.Sections.Workspace;
 using RevitLookup.Desktop.Sessions;
 using RevitLookup.Desktop.Settings;
-using RevitLookup.Desktop.Settings.General;
 
 namespace RevitLookup.Desktop.Windows;
 

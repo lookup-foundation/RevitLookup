@@ -24,7 +24,6 @@ using RevitLookup.Desktop.Inspector.Values;
 using RevitLookup.Desktop.Objects;
 using RevitLookup.Desktop.Objects.Copying;
 using RevitLookup.Desktop.Settings;
-using RevitLookup.Desktop.Settings.General;
 using RevitLookup.Desktop.Tests.Inspector.Comparison;
 using RevitLookup.Desktop.Tests.Inspector.Details;
 using RevitLookup.Desktop.Windows;

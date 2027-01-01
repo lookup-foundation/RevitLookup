@@ -18,7 +18,6 @@ using Avalonia.Input;
 using Avalonia.Input.Platform;
 using RevitLookup.Desktop.Inspector.Details.NamedValues;
 using RevitLookup.Desktop.Settings;
-using RevitLookup.Desktop.Settings.General;
 using RevitLookup.Desktop.Tests.BottomPanel.Events;
 using RevitLookup.Desktop.Tests.Inspector.Details;
 using RevitLookup.Desktop.Windows;

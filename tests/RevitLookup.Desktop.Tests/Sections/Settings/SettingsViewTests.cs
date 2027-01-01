@@ -26,7 +26,6 @@ using RevitLookup.Desktop.Geometry.Styles;
 using RevitLookup.Desktop.Inspector.Details;
 using RevitLookup.Desktop.Sections.Settings;
 using RevitLookup.Desktop.Settings;
-using RevitLookup.Desktop.Settings.General;
 using RevitLookup.Desktop.Tests.Inspector;
 using RevitLookup.Desktop.Windows;
 using TUnit.Assertions.Enums;

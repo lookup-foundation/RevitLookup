@@ -19,7 +19,6 @@ using Microsoft.Extensions.Options;
 using RevitLookup.Desktop.Geometry.Styles;
 using RevitLookup.Desktop.Inspector.Members.Filters;
 using RevitLookup.Desktop.Sessions;
-using RevitLookup.Desktop.Settings.General;
 using RevitLookup.ServiceDefaults;
 using RevitLookup.ServiceDefaults.Folders;
 

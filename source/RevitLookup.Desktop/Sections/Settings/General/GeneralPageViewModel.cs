@@ -20,7 +20,6 @@ using RevitLookup.Desktop.Appearance;
 using RevitLookup.Desktop.Inspector.Values;
 using RevitLookup.Desktop.Sessions;
 using RevitLookup.Desktop.Settings;
-using RevitLookup.Desktop.Settings.General;
 
 namespace RevitLookup.Desktop.Sections.Settings.General;
 

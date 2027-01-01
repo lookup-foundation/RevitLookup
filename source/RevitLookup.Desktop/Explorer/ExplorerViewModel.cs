@@ -34,7 +34,6 @@ using RevitLookup.Desktop.Objects.Copying;
 using RevitLookup.Desktop.Sections;
 using RevitLookup.Desktop.Sessions;
 using RevitLookup.Desktop.Settings;
-using RevitLookup.Desktop.Settings.General;
 using RevitLookup.Desktop.Trees;
 using RevitLookup.Desktop.Windows;
 using StreamJsonRpc;

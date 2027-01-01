@@ -15,7 +15,7 @@
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Desktop.Appearance;
 
-namespace RevitLookup.Desktop.Settings.General;
+namespace RevitLookup.Desktop.Settings;
 
 /// <summary>
 ///     Represents the settings of the page General.

@@ -17,7 +17,6 @@ using Avalonia;
 using Avalonia.Input;
 using RevitLookup.Desktop.Sections;
 using RevitLookup.Desktop.Settings;
-using RevitLookup.Desktop.Settings.General;
 using RevitLookup.Desktop.Tests.Explorer;
 using RevitLookup.Desktop.Tests.Inspector;
 using RevitLookup.Desktop.Windows;

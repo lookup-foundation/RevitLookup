@@ -19,7 +19,6 @@ using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Desktop.Inspector.Steps;
 using RevitLookup.Desktop.Sessions;
 using RevitLookup.Desktop.Settings;
-using RevitLookup.Desktop.Settings.General;
 using StreamJsonRpc;
 
 namespace RevitLookup.Desktop.BottomPanel.Events.Arguments;
