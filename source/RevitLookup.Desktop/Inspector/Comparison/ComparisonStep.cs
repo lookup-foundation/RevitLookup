@@ -16,21 +16,16 @@ using System.ComponentModel;
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using RevitLookup.Contracts.Editing;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Members;
-using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Contracts.Tree;
 using RevitLookup.Desktop.Inspector.Comparison.Charts;
 using RevitLookup.Desktop.Inspector.Comparison.Distributions;
 using RevitLookup.Desktop.Inspector.Comparison.Table;
-using RevitLookup.Desktop.Inspector.Details.NamedValues;
-using RevitLookup.Desktop.Inspector.Editing;
 using RevitLookup.Desktop.Inspector.Items;
 using RevitLookup.Desktop.Inspector.Members;
 using RevitLookup.Desktop.Inspector.Members.Filters;
 using RevitLookup.Desktop.Inspector.Steps;
-using RevitLookup.Desktop.Inspector.Values;
 using RevitLookup.Desktop.Objects;
 using RevitLookup.Desktop.Objects.Copying;
 using RevitLookup.Desktop.Sessions;
@@ -51,9 +46,8 @@ internal sealed partial class ComparisonStep : MemberListStep
 
     private readonly ComparisonClipboardFormatter _clipboardFormatter;
     private readonly ComparisonState _comparisonState;
-    private readonly SettingsFile<GeneralSettings> _generalSettings;
+    private readonly ComparisonEditor _editor;
     private readonly ComparisonNavigator _navigator;
-    private readonly MemberWriter _memberWriter;
     private readonly ObjectReader _objectReader;
     private readonly OpenObjects _openObjects;
     private readonly ChartBoard _overviewCharts;
@@ -88,15 +82,14 @@ internal sealed partial class ComparisonStep : MemberListStep
     public ComparisonStep(ItemsTarget target, ObjectReader objectReader, MemberWriter memberWriter, OpenObjects openObjects, ComparisonState comparisonState, MemberListState memberListState, SettingsFile<PinnedMembers> pinnedMembers, SettingsFile<GeneralSettings> generalSettings, RevitSession session, TimeProvider timeProvider) : base(target, openObjects, memberListState, pinnedMembers, generalSettings, timeProvider)
     {
         _objectReader = objectReader;
-        _memberWriter = memberWriter;
         _openObjects = openObjects;
         _comparisonState = comparisonState;
         _memberListState = memberListState;
-        _generalSettings = generalSettings;
         _navigator = new ComparisonNavigator(target, objectReader, openObjects, session);
         ComparedObjects = new ComparedObjects(objectReader, timeProvider, Open);
         ComparedObjects.RowsRead += OnComparedObjectsRowsRead;
         ComparedObjects.Failed += OnReaderFailed;
+        _editor = new ComparisonEditor(ComparedObjects, objectReader, memberWriter, openObjects, generalSettings);
         _throttle = new ContentThrottle(timeProvider, ShowValues);
         _isObjectSearch = Layout is ComparisonLayout.Table;
         Charts = new ChartBoard(this, BarCount);
@@ -410,25 +403,23 @@ internal sealed partial class ComparisonStep : MemberListStep
     /// <remarks>In the table, the change applies to the selected objects. In the list, it applies to all objects.</remarks>
     public async Task EditAsync(ComparedMemberRow member)
     {
-        var rows = GetEditedRows();
-        var readRows = rows.Where(row => Comparison.IsRead(row.Index)).ToArray();
-
-        if (State is StepState.Replaced || !member.CanEdit || readRows.Length == 0)
+        if (State is StepState.Replaced)
         {
             return;
         }
 
+        ItemRow[] rows = [..GetEditedRows()];
         var cancellationToken = CommandToken;
-        var values = member.Values.CreateSubset([..readRows.Select(row => row.Index)], [..Enumerable.Range(0, readRows.Length)]);
         var editedRow = Layout is ComparisonLayout.Table ? SelectedRow as ItemRow : null;
 
         try
         {
-            var firstMember = values.Frequencies[0].Member;
-            var text = values.HasOneValue ? await ReadTextAsync(readRows[0], firstMember, cancellationToken) : null;
-            var placeholder = values.IsDifferent ? new Distribution(values, DecimalDigitCount).CountText : firstMember.Value?.Text;
+            if (await _editor.ReadAsync(member, rows, cancellationToken) is not var (editedMember, text, placeholder))
+            {
+                return;
+            }
 
-            member.Show(CreateEditor(firstMember, text, placeholder, (newText, token) => WriteAsync(member, [..rows.Select(row => (row, firstMember.AddUnit(newText, _generalSettings.Current.UnitSystem)))], token)));
+            member.Show(CreateEditor(editedMember, text, placeholder, async (newText, token) => ShowChange(await _editor.WriteAsync(member, rows, editedMember, newText, token))));
             member.Editor!.Closed += (_, _) => Table.EditedRow = null;
             Table.EditedRow = editedRow;
         }
@@ -442,21 +433,19 @@ internal sealed partial class ComparisonStep : MemberListStep
     /// </summary>
     /// <param name="member">The member.</param>
     /// <returns>A task that represents the asynchronous operation.</returns>
-    public Task RestoreAsync(ComparedMemberRow member)
+    public async Task RestoreAsync(ComparedMemberRow member)
     {
-        return WriteAsync(member, FindOriginalTexts(member), CancellationToken.None);
+        ShowChange(await _editor.RestoreAsync(member, GetEditedRows()));
     }
 
     /// <summary>
-    ///     Finds the objects on which the commands act and whose values differ from the ones before the first change in the window.
+    ///     Determines whether an object on which the commands act has another value than before the first change in the window.
     /// </summary>
     /// <param name="member">The member.</param>
-    /// <returns>The texts that write the previous values again.</returns>
-    public IReadOnlyList<(ItemRow Row, string Text)> FindOriginalTexts(ComparedMemberRow member)
+    /// <returns><see langword="true" /> if <see cref="RestoreAsync" /> changes a value; otherwise, <see langword="false" />.</returns>
+    public bool CanRestore(ComparedMemberRow member)
     {
-        return member.OriginalTexts is { Count: > 0 } originalTexts
-            ? [..GetEditedRows().Where(row => originalTexts.TryGetValue(row.Index, out var text) && Comparison.Find(row.Index, member.Values.Key) is { } value && value.Member.EditedText != text).Select(row => (row, originalTexts[row.Index]))]
-            : [];
+        return _editor.FindOriginalTexts(member, GetEditedRows()).Count > 0;
     }
 
     /// <summary>
@@ -739,49 +728,21 @@ internal sealed partial class ComparisonStep : MemberListStep
         return comparison == ComparedObjects.NextComparison ? comparison : null;
     }
 
-    private ItemRow[] GetEditedRows()
+    private IEnumerable<ItemRow> GetEditedRows()
     {
-        IEnumerable<ItemRow> rows = Layout is ComparisonLayout.Table ? GetSelectedRows<ItemRow>() : ComparedObjects.Rows;
+        var rows = Layout is ComparisonLayout.Table ? GetSelectedRows<ItemRow>() : ComparedObjects.Rows;
 
-        return [..rows.Where(static row => row.Content is not { IsDeleted: true })];
+        return rows.Where(static row => row.Content is not { IsDeleted: true });
     }
 
-    private async Task<string?> ReadTextAsync(ItemRow row, InspectedMember member, CancellationToken cancellationToken)
+    private void ShowChange(bool isChanged)
     {
-        return member.Value is TextValue { IsCut: true } text ? await _objectReader.ReadTextAsync(row.ObjectId, member.Path, text.FullLength, cancellationToken) : member.EditedText;
-    }
-
-    private async Task WriteAsync(ComparedMemberRow member, IReadOnlyList<(ItemRow Row, string Text)> changes, CancellationToken cancellationToken)
-    {
-        if (changes.Count == 0)
+        if (isChanged)
         {
-            return;
+            _overview = null;
+            Arrange();
+            OnPropertyChanged(nameof(Comparison));
         }
-
-        var objects = await _memberWriter.WriteAsync([..changes.DistinctBy(change => change.Row.ObjectId).Select(change => new MemberChange { ObjectId = change.Row.ObjectId, MemberPath = member.Path, Value = change.Text })], cancellationToken);
-        _openObjects.Release(objects.Select(item => item.Members[0].Value?.ObjectId).OfType<string>());
-
-        var membersById = objects.ToDictionary(item => item.ObjectId, item => item.Members[0]);
-        var changedMembers = ComparedObjects.Rows.Where(row => membersById.ContainsKey(row.ObjectId)).ToDictionary(row => row.Index, row => membersById[row.ObjectId]);
-        ShowChange(member, changedMembers);
-    }
-
-    private void ShowChange(ComparedMemberRow member, IReadOnlyDictionary<int, InspectedMember> changedMembers)
-    {
-        var key = member.Values.Key;
-        var previousMembers = changedMembers.Keys.ToDictionary(objectIndex => objectIndex, objectIndex => Comparison.Find(objectIndex, key)?.Member);
-
-        ComparedObjects.Change(key, changedMembers);
-
-        if (Comparison.Find(key) is not { } values)
-        {
-            return;
-        }
-
-        member.ShowChange(values, previousMembers);
-        _overview = null;
-        Arrange();
-        OnPropertyChanged(nameof(Comparison));
     }
 
     private void ShowValues()
