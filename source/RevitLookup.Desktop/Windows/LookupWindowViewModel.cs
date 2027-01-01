@@ -66,8 +66,8 @@ internal sealed partial class LookupWindowViewModel : ObservableObject, IDisposa
         GetWorkspace(Section.Model).Explorer.PropertyChanged += OnModelExplorerPropertyChanged;
         GetWorkspace(Section.Model).Explorer.SectionFound += OnSectionFound;
         GetWorkspace(Section.Application).Explorer.SectionFound += OnSectionFound;
-        bottomPanel.Events.Opened += OnEventsOpened;
-        elements.Found += OnElementsFound;
+        bottomPanel.Events.TargetsOpened += OnTargetsOpened;
+        elements.IdentifiersFound += OnIdentifiersFound;
 
         foreach (var section in _sections.Values)
         {
@@ -223,7 +223,7 @@ internal sealed partial class LookupWindowViewModel : ObservableObject, IDisposa
         return (WorkspaceViewModel)_sections[section];
     }
 
-    private void OnElementsFound(object? sender, IReadOnlyList<string> objectIds)
+    private void OnIdentifiersFound(object? sender, IReadOnlyList<string> objectIds)
     {
         Section = Section.Model;
         Explorer?.OpenCommand.Execute(objectIds);
@@ -244,7 +244,7 @@ internal sealed partial class LookupWindowViewModel : ObservableObject, IDisposa
         }
     }
 
-    private void OnEventsOpened(object? sender, IReadOnlyList<InspectorTarget> path)
+    private void OnTargetsOpened(object? sender, IReadOnlyList<InspectorTarget> path)
     {
         Section = Section is Section.Application || !GetWorkspace(Section.Model).Explorer.HasDocument ? Section.Application : Section.Model;
         GetWorkspace(Section).Inspector.OpenPath(path);

@@ -70,7 +70,7 @@ internal sealed partial class DrawnShapes : ObservableObject, IDisposable
 
         geometry.Changed += OnGeometryChanged;
         requests.IsWaitingChanged += OnRequestsIsWaitingChanged;
-        styles.Changed += OnStylesChanged;
+        styles.StylesChanged += OnStylesChanged;
         session.StateChanged += OnSessionStateChanged;
     }
 
@@ -157,7 +157,7 @@ internal sealed partial class DrawnShapes : ObservableObject, IDisposable
         _stopping.Dispose();
         _geometry.Changed -= OnGeometryChanged;
         _requests.IsWaitingChanged -= OnRequestsIsWaitingChanged;
-        _styles.Changed -= OnStylesChanged;
+        _styles.StylesChanged -= OnStylesChanged;
         _session.StateChanged -= OnSessionStateChanged;
     }
 

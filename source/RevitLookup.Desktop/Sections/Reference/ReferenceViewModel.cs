@@ -66,7 +66,7 @@ internal sealed partial class ReferenceViewModel : SectionViewModel, IDisposable
         Inspector = inspector;
         Elements = elements;
 
-        catalog.Changed += OnCatalogChanged;
+        catalog.CatalogChanged += OnCatalogChanged;
         catalog.IsWaitingChanged += OnIsWaitingChanged;
         objectReader.IsWaitingChanged += OnIsWaitingChanged;
         elements.IsWaitingChanged += OnIsWaitingChanged;
@@ -292,7 +292,7 @@ internal sealed partial class ReferenceViewModel : SectionViewModel, IDisposable
     /// <inheritdoc />
     public void Dispose()
     {
-        _catalog.Changed -= OnCatalogChanged;
+        _catalog.CatalogChanged -= OnCatalogChanged;
         _catalog.IsWaitingChanged -= OnIsWaitingChanged;
         OpenMembersCommand.Cancel();
         _step?.PropertyChanged -= OnStepPropertyChanged;

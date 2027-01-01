@@ -45,7 +45,7 @@ internal sealed partial class RevitIniEditor(ISession session, TimeProvider time
     /// <summary>
     ///     An event that is raised after a change of the entries.
     /// </summary>
-    public event EventHandler? Changed;
+    public event EventHandler? EntriesChanged;
 
     /// <summary>
     ///     Gets the path of the file, or an empty string before the end of the loading.
@@ -81,7 +81,7 @@ internal sealed partial class RevitIniEditor(ISession session, TimeProvider time
     {
         if (ReadFile())
         {
-            Changed?.Invoke(this, EventArgs.Empty);
+            EntriesChanged?.Invoke(this, EventArgs.Empty);
         }
     }
 
@@ -114,7 +114,7 @@ internal sealed partial class RevitIniEditor(ISession session, TimeProvider time
     public void Set(params IReadOnlyCollection<IniEntry> entries)
     {
         Change([..entries.Select(static entry => entry.Key)], document => entries.Aggregate(document, static (current, entry) => current.Set(entry)));
-        Changed?.Invoke(this, EventArgs.Empty);
+        EntriesChanged?.Invoke(this, EventArgs.Empty);
     }
 
     /// <summary>
@@ -125,7 +125,7 @@ internal sealed partial class RevitIniEditor(ISession session, TimeProvider time
     public void Remove(IReadOnlyCollection<EntryKey> keys)
     {
         Change(keys, document => keys.Aggregate(document, static (current, key) => current.Remove(key)));
-        Changed?.Invoke(this, EventArgs.Empty);
+        EntriesChanged?.Invoke(this, EventArgs.Empty);
     }
 
     /// <summary>
@@ -144,7 +144,7 @@ internal sealed partial class RevitIniEditor(ISession session, TimeProvider time
             _originalKeys[entry.Key] = originalKey;
         }
 
-        Changed?.Invoke(this, EventArgs.Empty);
+        EntriesChanged?.Invoke(this, EventArgs.Empty);
     }
 
     /// <summary>
@@ -165,7 +165,7 @@ internal sealed partial class RevitIniEditor(ISession session, TimeProvider time
         _originalKeys.Clear();
 
         LogUndone(logger);
-        Changed?.Invoke(this, EventArgs.Empty);
+        EntriesChanged?.Invoke(this, EventArgs.Empty);
     }
 
     private async Task LoadFilesAsync()

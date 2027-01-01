@@ -55,13 +55,13 @@ internal sealed partial class EventsViewModel : ObservableObject, IDisposable
         recorder.PropertyChanged += OnRecorderPropertyChanged;
         reader.RowsRead += OnReaderRowsRead;
         reader.Failed += OnReaderFailed;
-        arguments.Opened += OnArgumentsOpened;
+        arguments.TargetsOpened += OnTargetsOpened;
     }
 
     /// <summary>
     ///     An event that is raised when a person opens the arguments of an event or one of their values. The argument contains the path to the object.
     /// </summary>
-    public event EventHandler<IReadOnlyList<InspectorTarget>>? Opened;
+    public event EventHandler<IReadOnlyList<InspectorTarget>>? TargetsOpened;
 
     /// <summary>
     ///     Gets the selection of the events that Revit reports.
@@ -193,7 +193,7 @@ internal sealed partial class EventsViewModel : ObservableObject, IDisposable
     [RelayCommand(CanExecute = nameof(HasSelectedRow))]
     private void OpenArguments()
     {
-        Opened?.Invoke(this, [SelectedRow!.Target]);
+        TargetsOpened?.Invoke(this, [SelectedRow!.Target]);
     }
 
     private bool HasSelectedRow()
@@ -315,9 +315,9 @@ internal sealed partial class EventsViewModel : ObservableObject, IDisposable
         LogReadFailed(_logger, exception);
     }
 
-    private void OnArgumentsOpened(object? sender, IReadOnlyList<InspectorTarget> path)
+    private void OnTargetsOpened(object? sender, IReadOnlyList<InspectorTarget> path)
     {
-        Opened?.Invoke(this, path);
+        TargetsOpened?.Invoke(this, path);
     }
 
     [LoggerMessage(LogLevel.Warning, "Revit returned no arguments of the events")]

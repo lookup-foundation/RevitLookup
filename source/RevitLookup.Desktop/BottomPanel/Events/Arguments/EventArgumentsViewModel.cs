@@ -58,7 +58,7 @@ internal sealed partial class EventArgumentsViewModel : ObservableObject, IDispo
     /// <summary>
     ///     An event that is raised when a person opens a value. The argument contains the path from the arguments to the value.
     /// </summary>
-    public event EventHandler<IReadOnlyList<InspectorTarget>>? Opened;
+    public event EventHandler<IReadOnlyList<InspectorTarget>>? TargetsOpened;
 
     /// <summary>
     ///     Gets or sets the selected event, or <see langword="null" />.
@@ -204,7 +204,7 @@ internal sealed partial class EventArgumentsViewModel : ObservableObject, IDispo
 
     private void Open(InspectorTarget target)
     {
-        Opened?.Invoke(this, [Content!.Row.Target, target]);
+        TargetsOpened?.Invoke(this, [Content!.Row.Target, target]);
     }
 
     private void OnSettingsChanged(object? sender, EventArgs eventArgs)

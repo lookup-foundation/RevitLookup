@@ -36,7 +36,7 @@ internal sealed partial class IdentifierCatalog(IIdentifiers identifiers, RevitR
     /// <summary>
     ///     An event that is raised when the names appear and after the labels of each class.
     /// </summary>
-    public event EventHandler? Changed;
+    public event EventHandler? CatalogChanged;
 
     /// <summary>
     ///     An event that is raised when <see cref="IsWaiting" /> changes.
@@ -120,7 +120,7 @@ internal sealed partial class IdentifierCatalog(IIdentifiers identifiers, RevitR
             ErrorMessage = exception.Message;
         }
 
-        Changed?.Invoke(this, EventArgs.Empty);
+        CatalogChanged?.Invoke(this, EventArgs.Empty);
     }
 
     [LoggerMessage(LogLevel.Warning, "The reading of the identifiers failed")]

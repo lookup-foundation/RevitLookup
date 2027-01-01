@@ -41,7 +41,7 @@ internal sealed partial class GeometryStyles
     /// <summary>
     ///     An event that is raised after a change of a style.
     /// </summary>
-    public event EventHandler? Changed;
+    public event EventHandler? StylesChanged;
 
     /// <summary>
     ///     Gets the kinds in the order of the settings.
@@ -74,7 +74,7 @@ internal sealed partial class GeometryStyles
         if (Shapes.Count(static shape => shape.Refresh()) > 0)
         {
             ResetCommand.NotifyCanExecuteChanged();
-            Changed?.Invoke(this, EventArgs.Empty);
+            StylesChanged?.Invoke(this, EventArgs.Empty);
         }
     }
 }

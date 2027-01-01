@@ -177,7 +177,7 @@ internal sealed class RevitIniEditorTests : IDisposable
     {
         // Arrange
         var changeEventCount = 0;
-        _editor.Changed += (_, _) => changeEventCount++;
+        _editor.EntriesChanged += (_, _) => changeEventCount++;
         await File.WriteAllTextAsync(_configuration.Path, Text.Replace("AntiAliasing=1", "AntiAliasing=5", StringComparison.Ordinal), Encoding.Unicode, cancellationToken);
 
         // Act

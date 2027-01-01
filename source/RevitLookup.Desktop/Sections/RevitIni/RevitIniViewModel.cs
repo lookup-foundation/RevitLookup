@@ -42,7 +42,7 @@ internal sealed partial class RevitIniViewModel : SectionViewModel, IDisposable
     {
         _editor = editor;
         _logger = logger;
-        _editor.Changed += OnEditorChanged;
+        _editor.EntriesChanged += OnEntriesChanged;
 
         HelpAddress = new Uri($"https://help.autodesk.com/view/RVT/{session.RevitVersion}/ENU/?guid=GUID-9ECD669E-81D3-43E5-9970-9FA1C38E8507");
         SelectedFilter = SectionFilters[0];
@@ -138,7 +138,7 @@ internal sealed partial class RevitIniViewModel : SectionViewModel, IDisposable
     /// <inheritdoc />
     public void Dispose()
     {
-        _editor.Changed -= OnEditorChanged;
+        _editor.EntriesChanged -= OnEntriesChanged;
     }
 
     /// <inheritdoc />
@@ -301,7 +301,7 @@ internal sealed partial class RevitIniViewModel : SectionViewModel, IDisposable
         ApplyFilters([]);
     }
 
-    private void OnEditorChanged(object? sender, EventArgs eventArgs)
+    private void OnEntriesChanged(object? sender, EventArgs eventArgs)
     {
         ShowEntries();
     }
