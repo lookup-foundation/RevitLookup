@@ -51,14 +51,14 @@ internal sealed class EventsViewTests
         await window.WaitForEventsAsync(count: 4, cancellationToken);
 
         // Assert
-        var badges = window.BottomTable.FindVisible<Badge>().ToDictionary(badge => ((EventRow)badge.DataContext!).Name, badge => string.Join(" ", badge.Classes.Where(name => name is "canceled" or "failed")));
+        var badges = window.BottomTable.FindVisible<Badge>().ToDictionary(badge => ((EventRow)badge.DataContext!).Name, badge => string.Join(" ", badge.Classes.Where(name => name is "caution" or "critical")));
 
         using (Assert.Multiple())
         {
-            await Assert.That(badges["DocumentSaving"]).IsEqualTo("canceled");
-            await Assert.That(badges["DocumentSaved"]).IsEqualTo("canceled");
+            await Assert.That(badges["DocumentSaving"]).IsEqualTo("caution");
+            await Assert.That(badges["DocumentSaved"]).IsEqualTo("caution");
             await Assert.That(badges["FileExporting"]).IsEqualTo(string.Empty);
-            await Assert.That(badges["FileExported"]).IsEqualTo("failed");
+            await Assert.That(badges["FileExported"]).IsEqualTo("critical");
         }
     }
 

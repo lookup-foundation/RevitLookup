@@ -34,9 +34,9 @@
                     <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
                 </Button>
                 <SelectableTextBlock
-                    Classes="caption secondary inset"
-                    Text="{Binding Member.Exception?.Message}"
-                    TextWrapping="Wrap" />
+                    Classes="secondary inset"
+                    Theme="{StaticResource CaptionSelectableTextBlockStyle}"
+                    Text="{Binding Member.Exception?.Message}" />
             </StackPanel>
         </DataTemplate>
 
@@ -133,9 +133,9 @@
                         <DataTemplate x:DataType="pictures:OptionItem">
                             <Grid Margin="0,4" ColumnDefinitions="24,*">
                                 <ui:SymbolIcon
+                                    Classes="accent"
                                     HorizontalAlignment="Left"
                                     AutomationProperties.Name="Current value"
-                                    Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}"
                                     IsVisible="{Binding IsCurrent}"
                                     Symbol="Checkmark" />
                                 <SelectableTextBlock
@@ -159,15 +159,12 @@
     <ScrollViewer x:Name="Scroll" IsVisible="{Binding Content, Converter={x:Static ObjectConverters.IsNotNull}}">
         <StackPanel Margin="7,16" Spacing="16">
             <StackPanel Classes="inset" Spacing="4">
+                <SelectableTextBlock Theme="{StaticResource BodyLargeStrongSelectableTextBlockStyle}" Text="{Binding Content?.Title, Converter={x:Static details:DetailsConverters.BreakableText}}" />
                 <SelectableTextBlock
-                    Classes="title"
-                    Text="{Binding Content?.Title, Converter={x:Static details:DetailsConverters.BreakableText}}"
-                    TextWrapping="Wrap" />
-                <SelectableTextBlock
-                    Classes="caption secondary"
+                    Classes="secondary"
+                    Theme="{StaticResource CaptionSelectableTextBlockStyle}"
                     IsVisible="{Binding Content?.Subtitle.Length, TargetNullValue=False}"
-                    Text="{Binding Content?.Subtitle, Converter={x:Static details:DetailsConverters.BreakableText}}"
-                    TextWrapping="Wrap" />
+                    Text="{Binding Content?.Subtitle, Converter={x:Static details:DetailsConverters.BreakableText}}" />
             </StackPanel>
             <SelectableTextBlock
                 Classes="inset"

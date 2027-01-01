@@ -5,10 +5,11 @@
     <ResourceDictionary.ThemeDictionaries>
         <ResourceDictionary x:Key="Default">
             <StaticResource x:Key="WindowFillBrush" ResourceKey="SolidBackgroundFillColorSecondaryBrush" />
-            <StaticResource x:Key="IslandFillBrush" ResourceKey="SolidBackgroundFillColorQuarternaryBrush" />
-            <StaticResource x:Key="IslandStrokeBrush" ResourceKey="CardStrokeColorDefaultBrush" />
+            <StaticResource x:Key="IslandBackground" ResourceKey="SolidBackgroundFillColorQuarternaryBrush" />
+            <StaticResource x:Key="IslandBorderBrush" ResourceKey="CardStrokeColorDefaultBrush" />
 
-            <StaticResource x:Key="RowFillSelectedBrush" ResourceKey="ControlAltFillColorQuarternaryBrush" />
+            <StaticResource x:Key="ListViewItemBackgroundSelected" ResourceKey="ControlAltFillColorQuarternaryBrush" />
+            <StaticResource x:Key="ListViewItemBackgroundSelectedPointerOver" ResourceKey="ControlAltFillColorQuarternaryBrush" />
             <StaticResource x:Key="TreeViewItemBackgroundSelected" ResourceKey="ControlAltFillColorQuarternaryBrush" />
             <StaticResource x:Key="TreeViewItemBackgroundSelectedPointerOver" ResourceKey="ControlAltFillColorQuarternaryBrush" />
 
@@ -16,17 +17,20 @@
             <StaticResource x:Key="NavigationMenuItemBackgroundSelected" ResourceKey="ControlAltFillColorTertiaryBrush" />
             <StaticResource x:Key="NavigationMenuItemBackgroundSelectedPointerOver" ResourceKey="ControlAltFillColorTertiaryBrush" />
 
-            <StaticResource x:Key="SettingsGroupFillBrush" ResourceKey="ControlAltFillColorSecondaryBrush" />
+            <StaticResource x:Key="GridSplitterBackgroundPointerOver" ResourceKey="SubtleFillColorTransparentBrush" />
+
+            <StaticResource x:Key="SettingsGroupBackground" ResourceKey="ControlAltFillColorSecondaryBrush" />
             <StaticResource x:Key="SettingsCardBackground" ResourceKey="SubtleFillColorTransparentBrush" />
             <StaticResource x:Key="SettingsGroupBorderBrush" ResourceKey="SubtleFillColorTransparentBrush" />
             <StaticResource x:Key="SettingsGroupItemBorderBrush" ResourceKey="DividerStrokeColorDefaultBrush" />
         </ResourceDictionary>
         <ResourceDictionary x:Key="Dark">
             <StaticResource x:Key="WindowFillBrush" ResourceKey="SolidBackgroundFillColorQuarternaryBrush" />
-            <StaticResource x:Key="IslandFillBrush" ResourceKey="SolidBackgroundFillColorSecondaryBrush" />
-            <StaticResource x:Key="IslandStrokeBrush" ResourceKey="SubtleFillColorTransparentBrush" />
+            <StaticResource x:Key="IslandBackground" ResourceKey="SolidBackgroundFillColorSecondaryBrush" />
+            <StaticResource x:Key="IslandBorderBrush" ResourceKey="SubtleFillColorTransparentBrush" />
 
-            <StaticResource x:Key="RowFillSelectedBrush" ResourceKey="ControlAltFillColorQuarternaryBrush" />
+            <StaticResource x:Key="ListViewItemBackgroundSelected" ResourceKey="ControlAltFillColorQuarternaryBrush" />
+            <StaticResource x:Key="ListViewItemBackgroundSelectedPointerOver" ResourceKey="ControlAltFillColorQuarternaryBrush" />
             <StaticResource x:Key="TreeViewItemBackgroundSelected" ResourceKey="ControlAltFillColorQuarternaryBrush" />
             <StaticResource x:Key="TreeViewItemBackgroundSelectedPointerOver" ResourceKey="ControlAltFillColorQuarternaryBrush" />
 
@@ -34,7 +38,9 @@
             <StaticResource x:Key="NavigationMenuItemBackgroundSelected" ResourceKey="ControlAltFillColorTertiaryBrush" />
             <StaticResource x:Key="NavigationMenuItemBackgroundSelectedPointerOver" ResourceKey="ControlAltFillColorTertiaryBrush" />
 
-            <StaticResource x:Key="SettingsGroupFillBrush" ResourceKey="CardBackgroundFillColorDefaultBrush" />
+            <StaticResource x:Key="GridSplitterBackgroundPointerOver" ResourceKey="SubtleFillColorTransparentBrush" />
+
+            <StaticResource x:Key="SettingsGroupBackground" ResourceKey="CardBackgroundFillColorDefaultBrush" />
             <StaticResource x:Key="SettingsCardBackground" ResourceKey="SubtleFillColorTransparentBrush" />
             <StaticResource x:Key="SettingsGroupBorderBrush" ResourceKey="SubtleFillColorTransparentBrush" />
             <StaticResource x:Key="SettingsGroupItemBorderBrush" ResourceKey="DividerStrokeColorDefaultBrush" />

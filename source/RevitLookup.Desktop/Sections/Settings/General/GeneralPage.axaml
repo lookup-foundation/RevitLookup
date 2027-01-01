@@ -34,12 +34,6 @@
         <Style Selector="ListBoxItem:selected Border.tile">
             <Setter Property="BorderBrush" Value="{DynamicResource AccentFillColorDefaultBrush}" />
         </Style>
-        <Style Selector="TextBlock.number">
-            <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
-        </Style>
-        <Style Selector="TextBlock.number:disabled">
-            <Setter Property="Foreground" Value="{DynamicResource TextFillColorDisabledBrush}" />
-        </Style>
     </UserControl.Styles>
 
     <StackPanel Spacing="24">
@@ -101,9 +95,9 @@
                 <ui:SettingsCard.Description>
                     <TextBlock TextWrapping="Wrap">
                         <TextBlock.Text>
-                            <MultiBinding Converter="{x:Static appearance:WindowBackdrop.ToDescription}">
-                                <Binding Path="$parent[Window].(appearance:WindowBackdrop.Background)" />
-                                <Binding Path="$parent[Window].(appearance:WindowBackdrop.IsReplaced)" />
+                            <MultiBinding Converter="{x:Static appearance:WindowBackgroundConverters.ToDescription}">
+                                <Binding Path="Background" />
+                                <Binding Path="$parent[Window].ActualTransparencyLevel" />
                             </MultiBinding>
                         </TextBlock.Text>
                     </TextBlock>
@@ -153,7 +147,7 @@
                 Description="A tree with more levels shows the outermost parents"
                 IsEnabled="{Binding HasStickyLines}">
                 <StackPanel Orientation="Horizontal" Spacing="12">
-                    <TextBlock Classes="number" VerticalAlignment="Center" Text="{Binding MaxStickyLineCount}" />
+                    <TextBlock Classes="secondary" VerticalAlignment="Center" Text="{Binding MaxStickyLineCount}" />
                     <Slider
                         Width="224"
                         VerticalAlignment="Center"

@@ -32,8 +32,8 @@
                             <StackPanel Grid.Column="1" VerticalAlignment="Center">
                                 <TextBlock Text="{Binding Name}" />
                                 <TextBlock
+                                    Classes="secondary"
                                     Theme="{StaticResource CaptionTextBlockStyle}"
-                                    Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                                     Text="{Binding Shape.KindStyle.Description}"
                                     TextWrapping="Wrap" />
                             </StackPanel>

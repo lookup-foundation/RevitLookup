@@ -12,15 +12,6 @@
         <x:Double x:Key="CheckBoxMinHeight">30</x:Double>
     </UserControl.Resources>
 
-    <UserControl.Styles>
-        <Style Selector="StackPanel.actions">
-            <Setter Property="IsVisible" Value="False" />
-        </Style>
-        <Style Selector="DataGridRow:pointerover StackPanel.actions, DataGridRow:selected StackPanel.actions">
-            <Setter Property="IsVisible" Value="True" />
-        </Style>
-    </UserControl.Styles>
-
     <sections:SectionLayout Header="{x:Static sections:SectionNames.RevitIni}" SearchBox="{Binding #SearchBox}">
         <sections:SectionLayout.Tools>
             <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
@@ -286,7 +277,7 @@
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate x:DataType="entries:EntryRow">
                                     <StackPanel
-                                        Classes="actions"
+                                        Classes="cellActions"
                                         Margin="0,0,12,0"
                                         HorizontalAlignment="Right"
                                         Orientation="Horizontal">

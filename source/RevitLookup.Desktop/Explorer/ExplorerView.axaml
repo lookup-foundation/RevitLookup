@@ -14,10 +14,10 @@
             <Panel>
                 <DockPanel IsVisible="{Binding IsLoaded}">
                     <TextBlock
+                        Classes="secondary"
                         DockPanel.Dock="Right"
                         Margin="8,0,16,0"
                         VerticalAlignment="Center"
-                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                         Text="{Binding Description}" />
                     <TextBlock
                         VerticalAlignment="Center"

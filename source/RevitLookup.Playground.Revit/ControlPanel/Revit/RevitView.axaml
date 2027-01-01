@@ -20,10 +20,10 @@
                 Background="{DynamicResource WindowFillBrush}">
                 <Panel>
                     <Grid ColumnDefinitions="48,*" ColumnSpacing="4">
-                        <Border Background="{DynamicResource IslandFillBrush}" CornerRadius="4" />
+                        <Border Background="{DynamicResource IslandBackground}" CornerRadius="4" />
                         <Border
                             Grid.Column="1"
-                            Background="{DynamicResource IslandFillBrush}"
+                            Background="{DynamicResource IslandBackground}"
                             CornerRadius="4" />
                     </Grid>
                     <Path
@@ -82,15 +82,15 @@
                             <DataTemplate x:DataType="revit:RevitFeature">
                                 <StackPanel Orientation="Horizontal" Spacing="6">
                                     <ui:SymbolIcon
+                                        Classes="success"
                                         AutomationProperties.Name="Available"
                                         FontSize="16"
-                                        Foreground="{DynamicResource SystemFillColorSuccessBrush}"
                                         IsVisible="{Binding IsAvailable}"
                                         Symbol="CheckmarkCircle" />
                                     <ui:SymbolIcon
+                                        Classes="secondary"
                                         AutomationProperties.Name="Requires a newer version of Revit"
                                         FontSize="16"
-                                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                                         IsVisible="{Binding !IsAvailable}"
                                         Symbol="Prohibited" />
                                     <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" VerticalAlignment="Center" Text="{Binding Name}" />
@@ -107,7 +107,7 @@
                 </ui:SettingsGroup>
 
                 <ui:SettingsGroup
-                    Classes="tiles"
+                    Classes="subtle"
                     Header="Theme"
                     Description="Dark theme requires Revit 2024 or later">
                     <ListBox

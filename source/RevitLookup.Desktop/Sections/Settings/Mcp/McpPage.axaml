@@ -18,24 +18,6 @@
         </MenuFlyout>
     </UserControl.Resources>
 
-    <UserControl.Styles>
-        <Style Selector="ui|SymbolIcon.state">
-            <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
-        </Style>
-        <Style Selector="ui|SymbolIcon.state.success">
-            <Setter Property="Foreground" Value="{DynamicResource SystemFillColorSuccessBrush}" />
-        </Style>
-        <Style Selector="ui|SymbolIcon.state.caution">
-            <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCautionBrush}" />
-        </Style>
-        <Style Selector="ui|SymbolIcon.state.critical">
-            <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCriticalBrush}" />
-        </Style>
-        <Style Selector="TextBlock.critical">
-            <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCriticalBrush}" />
-        </Style>
-    </UserControl.Styles>
-
     <StackPanel Spacing="24">
         <ui:SettingsGroup
             Header="Clients Auto-Configuration"
@@ -61,7 +43,7 @@
                         Header="{Binding Name}">
                         <ui:SettingsCard.HeaderIcon>
                             <ui:SymbolIcon
-                                Classes="state"
+                                Classes="secondary"
                                 Classes.success="{Binding IsConfigured}"
                                 Classes.caution="{Binding IsOutdated}"
                                 Classes.critical="{Binding HasFileError}"
@@ -109,11 +91,10 @@
                 </Button>
                 <ui:SettingsExpander.ItemsHeader>
                     <SelectableTextBlock
-                        Classes="caption"
+                        Theme="{StaticResource CaptionSelectableTextBlockStyle}"
                         Margin="16,12"
                         AutomationProperties.Name="Configuration"
-                        Text="{Binding Configuration}"
-                        TextWrapping="Wrap" />
+                        Text="{Binding Configuration}" />
                 </ui:SettingsExpander.ItemsHeader>
             </ui:SettingsExpander>
         </ui:SettingsGroup>
@@ -140,9 +121,9 @@
                         </ui:SettingsCard.Description>
                         <StackPanel Orientation="Horizontal" Spacing="16">
                             <TextBlock
+                                Classes="secondary"
                                 Theme="{StaticResource CaptionTextBlockStyle}"
                                 VerticalAlignment="Center"
-                                Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                                 IsVisible="{Binding CanChangeModel}"
                                 Text="Changes the model" />
                             <ToggleSwitch AutomationProperties.Name="{Binding Name}" IsChecked="{Binding IsEnabled}" />

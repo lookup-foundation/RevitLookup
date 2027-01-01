@@ -11,14 +11,11 @@
     <ScrollViewer IsVisible="{Binding DescribedIdentifier, Converter={x:Static ObjectConverters.IsNotNull}}">
         <StackPanel Margin="16" Spacing="16">
             <StackPanel Spacing="4">
+                <SelectableTextBlock Theme="{StaticResource BodyLargeStrongSelectableTextBlockStyle}" Text="{Binding DescribedIdentifier?.Name, Converter={x:Static details:DetailsConverters.BreakableText}}" />
                 <SelectableTextBlock
-                    Classes="title"
-                    Text="{Binding DescribedIdentifier?.Name, Converter={x:Static details:DetailsConverters.BreakableText}}"
-                    TextWrapping="Wrap" />
-                <SelectableTextBlock
-                    Classes="caption secondary"
-                    Text="{Binding DescribedIdentifier?.ClassName}"
-                    TextWrapping="Wrap" />
+                    Classes="secondary"
+                    Theme="{StaticResource CaptionSelectableTextBlockStyle}"
+                    Text="{Binding DescribedIdentifier?.ClassName}" />
             </StackPanel>
             <ui:KeyValueList Theme="{StaticResource NamedValueListTheme}" ItemsSource="{Binding Values}" />
             <StackPanel Spacing="8">

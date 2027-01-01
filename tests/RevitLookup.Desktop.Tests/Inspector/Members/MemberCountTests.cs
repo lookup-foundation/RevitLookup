@@ -162,7 +162,7 @@ internal sealed class MemberCountTests
 
     private static string? GetCountText(LookupWindow window)
     {
-        return window.FindVisible<ComboBox>().Single().FindVisible<TextBlock>().Single(static textBlock => textBlock.Classes.Contains("count")).VisibleText;
+        return window.FindVisible<ComboBox>().Single().FindVisible<TextBlock>().Single(static textBlock => textBlock.Classes.Contains("secondary")).VisibleText;
     }
 
     private static string GetMemberCount(LookupWindow window)

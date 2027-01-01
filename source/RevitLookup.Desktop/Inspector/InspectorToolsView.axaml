@@ -59,7 +59,7 @@
                     <Panel>
                         <ui:SymbolIcon IsVisible="{Binding !IsFilterChanged}" Symbol="Filter" />
                         <ui:SymbolIcon
-                            Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}"
+                            Classes="accent"
                             IsVisible="{Binding IsFilterChanged}"
                             Symbol="Filter" />
                     </Panel>
@@ -83,13 +83,6 @@
                         <Setter Property="IsEnabled" Value="{Binding HasMembers}" />
                     </Style>
 
-                    <Style Selector="TextBlock.count">
-                        <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
-                    </Style>
-                    <Style Selector="ComboBoxItem:disabled TextBlock.count">
-                        <Setter Property="Foreground" Value="{DynamicResource TextFillColorDisabledBrush}" />
-                    </Style>
-
                     <Style Selector="Panel.kind">
                         <Setter Property="IsVisible" Value="False" />
                     </Style>
@@ -111,7 +104,7 @@
                                 VerticalAlignment="Center"
                                 Text="{Binding Name}" />
                             <TextBlock
-                                Classes="count"
+                                Classes="secondary"
                                 Grid.Column="2"
                                 Margin="8,0,0,0"
                                 VerticalAlignment="Center"

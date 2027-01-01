@@ -59,8 +59,8 @@
                                 TextWrapping="Wrap" />
                         </Grid>
                         <TextBlock
+                            Classes="secondary"
                             Theme="{StaticResource CaptionTextBlockStyle}"
-                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                             Text="{TemplateBinding Description}"
                             TextWrapping="Wrap" />
                     </StackPanel>

@@ -16,9 +16,9 @@
             ChartContent="{Binding HeaderChart}"
             IsVisible="{Binding HeaderChart, Converter={x:Static ObjectConverters.IsNotNull}}" />
         <TextBlock
+            Classes="secondary"
             Theme="{StaticResource CaptionTextBlockStyle}"
             Height="24"
-            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
             IsVisible="{Binding HeaderText, Converter={x:Static ObjectConverters.IsNotNull}}"
             Text="{Binding HeaderText}" />
     </StackPanel>

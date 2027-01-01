@@ -26,7 +26,12 @@
     WindowDrawnDecorations.TitleBarDecorations="MinimizeButton, MaximizeButton, CloseButton"
     ui:StickyRows.IsEnabled="{Binding HasStickyLines}"
     ui:StickyRows.MaxRows="{Binding MaxStickyLineCount}"
-    appearance:WindowBackdrop.Background="{Binding Background}">
+    TransparencyLevelHint="{Binding Background, Converter={x:Static appearance:WindowBackgroundConverters.ToTransparencyLevelHint}}">
+
+    <Window.Resources>
+        <x:String x:Key="NavigationButtonClosedName">Show the names of the sections</x:String>
+        <x:String x:Key="NavigationButtonOpenName">Hide the names of the sections</x:String>
+    </Window.Resources>
 
     <Window.WindowDecorationsTheme>
         <!-- On Linux the shadow and the border of the frame move the window buttons below the line of the tools -->
@@ -46,20 +51,9 @@
         <Style Selector="Window">
             <Setter Property="Background" Value="{DynamicResource WindowFillBrush}" />
         </Style>
-        <Style Selector="Window.translucent">
-            <Setter Property="Background" Value="Transparent" />
-        </Style>
         <Style Selector="DrawerPage#Drawer /template/ ToggleButton#PART_CompactPaneToggle">
             <Setter Property="Margin" Value="4,4,4,2" />
             <Setter Property="ToolTip.Placement" Value="Right" />
-        </Style>
-        <Style Selector="DrawerPage#Drawer[IsOpen=False] /template/ ToggleButton#PART_CompactPaneToggle">
-            <Setter Property="AutomationProperties.Name" Value="Section names" />
-            <Setter Property="ToolTip.Tip" Value="Show the names of the sections" />
-        </Style>
-        <Style Selector="DrawerPage#Drawer[IsOpen=True] /template/ ToggleButton#PART_CompactPaneToggle">
-            <Setter Property="AutomationProperties.Name" Value="Section names" />
-            <Setter Property="ToolTip.Tip" Value="Hide the names of the sections" />
         </Style>
         <Style Selector="ui|NavigationMenu ui|InfoBadge">
             <Setter Property="IsVisible" Value="False" />
@@ -172,7 +166,6 @@
                         Grid.Row="1"
                         MinHeight="1"
                         AutomationProperties.Name="Height of the panel"
-                        Background="Transparent"
                         IsVisible="{Binding IsOpen}"
                         ResizeDirection="Rows"
                         DragCompleted="OnPanelSplitterDragCompleted"

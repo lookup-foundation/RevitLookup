@@ -9,10 +9,7 @@
                 <ListBoxItem Content="Selected row" />
                 <ListBoxItem Content="Row" />
             </ListBox>
-            <ui:SettingsGroup Header="Group">
-                <ui:SettingsCard Header="Setting" />
-                <ui:SettingsCard Header="Setting" Description="Description" />
-            </ui:SettingsGroup>
+            <ui:InfoBar Classes="waiting" IsOpen="True" />
         </StackPanel>
     </Design.PreviewWith>
 
@@ -26,23 +23,6 @@
         <Setter Property="HorizontalContentAlignment" Value="Stretch" />
     </Style>
 
-    <Style Selector="ListBox.rows ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter, ListBox.rows ListBoxItem:selected:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-        <Setter Property="Background" Value="{DynamicResource RowFillSelectedBrush}" />
-    </Style>
-
-    <Style Selector="SelectableTextBlock.title">
-        <Setter Property="FontSize" Value="{StaticResource BodyLargeTextBlockFontSize}" />
-        <Setter Property="LineHeight" Value="{StaticResource BodyLargeTextBlockLineHeight}" />
-        <Setter Property="FontWeight" Value="SemiBold" />
-    </Style>
-    <Style Selector="SelectableTextBlock.caption">
-        <Setter Property="FontSize" Value="{StaticResource CaptionTextBlockFontSize}" />
-        <Setter Property="LineHeight" Value="{StaticResource CaptionTextBlockLineHeight}" />
-    </Style>
-    <Style Selector=":is(TextBlock).secondary, ui|SymbolIcon.secondary">
-        <Setter Property="TextElement.Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
-    </Style>
-
     <Style Selector="Button.text">
         <Setter Property="MinHeight" Value="0" />
         <Setter Property="Padding" Value="0" />
@@ -51,14 +31,6 @@
 
     <Style Selector=":is(Control).inset">
         <Setter Property="Margin" Value="9,0" />
-    </Style>
-
-    <Style Selector="Border.island">
-        <Setter Property="Background" Value="{DynamicResource IslandFillBrush}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource IslandStrokeBrush}" />
-        <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="ClipToBounds" Value="True" />
-        <Setter Property="CornerRadius" Value="{DynamicResource OverlayCornerRadius}" />
     </Style>
 
     <Style Selector="Border.picture">
@@ -78,10 +50,6 @@
         <Setter Property="IsClosable" Value="False" />
         <Setter Property="Severity" Value="Warning" />
         <Setter Property="Title" Value="Waiting for Revit" />
-    </Style>
-
-    <Style Selector="ui|SettingsGroup">
-        <Setter Property="Background" Value="{DynamicResource SettingsGroupFillBrush}" />
     </Style>
 
 </Styles>

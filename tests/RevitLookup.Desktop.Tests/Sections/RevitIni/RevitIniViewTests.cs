@@ -359,9 +359,9 @@ internal sealed class RevitIniViewTests
         ConnectedDesktop.Settle();
 
         // Act
-        Click(window, FindRowButton(window, "Revert to Default"));
+        Click(window, FindRowButton(window, row, "Revert to Default"));
         var defaultState = row.State;
-        Click(window, FindRowButton(window, "Delete the entry"));
+        Click(window, FindRowButton(window, row, "Delete the entry"));
 
         // Assert
         await Assert.That(defaultState).Member(static state => state.Value, static value => value.IsEqualTo("16777215")).And.Member(static state => state.IsEnabled, static isEnabled => isEnabled.IsTrue());
@@ -565,9 +565,9 @@ internal sealed class RevitIniViewTests
         return window.FindVisible<CheckBox>().Single(checkBox => checkBox.DataContext is EntryRow row && row.State.Key.Name == name);
     }
 
-    private static Button FindRowButton(LookupWindow window, string toolTip)
+    private static Button FindRowButton(LookupWindow window, EntryRow row, string toolTip)
     {
-        return window.FindVisible<Button>().Single(button => ToolTip.GetTip(button) is string text && text == toolTip);
+        return window.FindVisible<Button>().Single(button => button.DataContext == row && ToolTip.GetTip(button) is string text && text == toolTip);
     }
 
     private static Button FindNewEntryButton(LookupWindow window)
