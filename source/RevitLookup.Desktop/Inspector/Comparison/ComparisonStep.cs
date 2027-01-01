@@ -65,7 +65,7 @@ internal sealed partial class ComparisonStep : InspectorStep
     private readonly SettingsFile<GeneralSettings> _generalSettings;
     private readonly RowGroups _groups;
     private readonly ObjectReader _objectReader;
-    private readonly ComparisonOpener _opener;
+    private readonly ComparisonNavigator _navigator;
     private readonly ChartBoard _overviewCharts;
     private readonly OpenObjects _openObjects;
     private readonly MemberListOptions _options;
@@ -119,7 +119,7 @@ internal sealed partial class ComparisonStep : InspectorStep
         _pinnedMembers = pinnedMembers;
         _generalSettings = generalSettings;
         _groups = new RowGroups(this);
-        _opener = new ComparisonOpener(target, objectReader, openObjects, session);
+        _navigator = new ComparisonNavigator(target, objectReader, openObjects, session);
         _reader = new ComparisonReader(objectReader, timeProvider) { Comparison = new ObjectComparison(0) };
         _reader.RowsRead += OnReaderRowsRead;
         _reader.Failed += OnReaderFailed;
@@ -820,7 +820,7 @@ internal sealed partial class ComparisonStep : InspectorStep
     private void Open(ItemRow row, bool isNewWindow)
     {
         SelectedRow = row;
-        OpenTarget(_opener.CreateObject(row), isNewWindow);
+        OpenTarget(_navigator.CreateObject(row), isNewWindow);
     }
 
     private void Filter(ComparedRow member, ObjectComparison comparison, ValueGroup values, bool isNewWindow)
@@ -834,7 +834,7 @@ internal sealed partial class ComparisonStep : InspectorStep
 
     private void OpenPart(IReadOnlyList<ItemRow> rows, string name, ObjectComparison comparison, bool isNewWindow)
     {
-        if (_opener.CreatePart(rows, name, FindCurrentComparison(comparison)) is { } part)
+        if (_navigator.CreatePart(rows, name, FindCurrentComparison(comparison)) is { } part)
         {
             OpenTarget(part, isNewWindow);
         }
@@ -842,15 +842,15 @@ internal sealed partial class ComparisonStep : InspectorStep
 
     private Task OpenValueAsync(ItemRow row, ComparedRow member, bool hasObject, bool isNewWindow)
     {
-        return RunCommandAsync(cancellationToken => _opener.OpenValueAsync(row, member, value => OpenTargets(hasObject ? [_opener.CreateObject(row), value] : [value], isNewWindow), cancellationToken));
+        return RunCommandAsync(cancellationToken => _navigator.OpenValueAsync(row, member, value => OpenTargets(hasObject ? [_navigator.CreateObject(row), value] : [value], isNewWindow), cancellationToken));
     }
 
     private Task OpenValuesAsync(ItemRow[] owners, ComparedRow member, bool isNewWindow)
     {
         return RunCommandAsync(async cancellationToken =>
         {
-            var parameters = await _opener.FindParametersAsync(owners[0], member, cancellationToken);
-            OpenTarget(parameters.Count == 0 ? ComparisonOpener.CreateValues(owners, member) : ComparisonOpener.CreateParameters([.._rows.Where(row => !Comparison.IsRead(row.Index)).Union(owners).OrderBy(row => row.Index)], member, parameters, FindCurrentComparison(Comparison)), isNewWindow);
+            var parameters = await _navigator.FindParametersAsync(owners[0], member, cancellationToken);
+            OpenTarget(parameters.Count == 0 ? ComparisonNavigator.CreateValues(owners, member) : ComparisonNavigator.CreateParameters([.._rows.Where(row => !Comparison.IsRead(row.Index)).Union(owners).OrderBy(row => row.Index)], member, parameters, FindCurrentComparison(Comparison)), isNewWindow);
         });
     }
 

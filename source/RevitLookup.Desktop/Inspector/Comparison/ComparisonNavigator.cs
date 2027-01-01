@@ -31,7 +31,7 @@ namespace RevitLookup.Desktop.Inspector.Comparison;
 /// <param name="objectReader">The requests to Revit.</param>
 /// <param name="openObjects">The objects that the windows opened.</param>
 /// <param name="session">The session with the open documents.</param>
-internal sealed class ComparisonOpener(ItemsTarget set, ObjectReader objectReader, OpenObjects openObjects, RevitSession session)
+internal sealed class ComparisonNavigator(ItemsTarget set, ObjectReader objectReader, OpenObjects openObjects, RevitSession session)
 {
     /// <summary>
     ///     Creates the step of an object.
