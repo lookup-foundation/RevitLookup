@@ -83,7 +83,7 @@ internal static class ReleaseCatalog
             Body = notes,
             PublishedAt = new DateTimeOffset(date, new TimeOnly(hour: 12, minute: 0), TimeSpan.Zero),
             HtmlUrl = $"https://github.com{PagePath}/tag/{version}",
-            Prerelease = false,
+            IsPrerelease = false,
             Assets = [CreateInstaller(address, version, InstallationKind.MultiUser), CreateInstaller(address, version, InstallationKind.SingleUser)]
         };
     }
