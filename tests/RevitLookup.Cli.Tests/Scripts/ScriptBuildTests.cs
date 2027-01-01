@@ -110,7 +110,7 @@ internal sealed class ScriptBuildTests
                 <UsingTask TaskName="StartProcess" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)/Microsoft.Build.Tasks.Core.dll">
                     <Task>
                         <Code Type="Fragment" Language="cs">
-                            var startInfo = new System.Diagnostics.ProcessStartInfo({{command}}) { UseShellExecute = false };
+                            var startInfo = new System.Diagnostics.ProcessStartInfo({{command}}) { UseShellExecute = false, WorkingDirectory = System.IO.Path.GetTempPath() };
                             System.IO.File.WriteAllText(@"{{processIdPath}}", System.Diagnostics.Process.Start(startInfo).Id.ToString());
                         </Code>
                     </Task>
