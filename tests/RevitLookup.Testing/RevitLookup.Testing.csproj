@@ -6,7 +6,7 @@
     </PropertyGroup>
 
     <ItemGroup>
-        <Compile Remove="Contracts\ScriptTransactionsContract.cs;Scripts\**" Condition="'$(TargetFramework)' == 'net48'"/>
+        <Compile Remove="Revit\ScriptTransactionsTestBase.cs;Scripts\**" Condition="'$(TargetFramework)' == 'net48'"/>
     </ItemGroup>
 
     <ItemGroup>

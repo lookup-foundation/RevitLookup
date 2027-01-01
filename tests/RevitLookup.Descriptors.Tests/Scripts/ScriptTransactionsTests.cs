@@ -15,12 +15,12 @@
 #if REVIT2025_OR_GREATER
 using Microsoft.Extensions.DependencyInjection;
 using RevitLookup.Backend.Scripts;
-using RevitLookup.Testing.Contracts;
+using RevitLookup.Testing.Revit;
 
 namespace RevitLookup.Descriptors.Tests.Scripts;
 
 [InheritsTests]
-internal sealed class ScriptTransactionsTests : ScriptTransactionsContract<Document>
+internal sealed class ScriptTransactionsTests : ScriptTransactionsTestBase<Document>
 {
     private const string Mark = "W-1";
 

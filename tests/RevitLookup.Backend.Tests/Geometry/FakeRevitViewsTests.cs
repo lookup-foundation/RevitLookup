@@ -14,12 +14,12 @@
 
 using RevitLookup.Backend.Geometry;
 using RevitLookup.Backend.Tests.Inspection.Model;
-using RevitLookup.Testing.Contracts;
+using RevitLookup.Testing.Revit;
 
 namespace RevitLookup.Backend.Tests.Geometry;
 
 [InheritsTests]
-internal sealed class FakeRevitViewsTests : RevitViewsContract<SampleDocument>
+internal sealed class FakeRevitViewsTests : RevitViewsTestBase<SampleDocument>
 {
     private readonly FakeRevitViews _views = new();
 

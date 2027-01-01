@@ -12,12 +12,12 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using RevitLookup.Testing.Contracts;
+using RevitLookup.Testing.Revit;
 
 namespace RevitLookup.Backend.Tests.Inspection.Model;
 
 [InheritsTests]
-internal sealed class FakeRevitModelTests : RevitModelContract<SampleDocument>, IDisposable
+internal sealed class FakeRevitModelTests : RevitModelTestBase<SampleDocument>, IDisposable
 {
     private readonly InspectionClient _client = new();
 

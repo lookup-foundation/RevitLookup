@@ -18,12 +18,12 @@ using Microsoft.Extensions.Logging.Abstractions;
 using RevitLookup.Backend.Inspection.Elements;
 using RevitLookup.Playground.Revit.Model;
 using RevitLookup.Playground.Revit.Model.Documents;
-using RevitLookup.Testing.Contracts;
+using RevitLookup.Testing.Revit;
 
 namespace RevitLookup.Playground.Tests.Revit.Inspection;
 
 [InheritsTests]
-internal sealed class EmulatedElementsTests : RevitElementsContract<Document>, IDisposable
+internal sealed class EmulatedElementsTests : RevitElementsTestBase<Document>, IDisposable
 {
     private readonly EmulatedAddin _addin = new(EmulatedAddin.RevitVersions[^1], ModelSize.Medium, TimeProvider.System, NullLoggerFactory.Instance);
 

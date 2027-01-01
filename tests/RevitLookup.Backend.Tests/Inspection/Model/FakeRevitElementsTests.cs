@@ -14,12 +14,12 @@
 
 using Microsoft.Extensions.Time.Testing;
 using RevitLookup.Backend.Inspection.Elements;
-using RevitLookup.Testing.Contracts;
+using RevitLookup.Testing.Revit;
 
 namespace RevitLookup.Backend.Tests.Inspection.Model;
 
 [InheritsTests]
-internal sealed class FakeRevitElementsTests : RevitElementsContract<SampleDocument>
+internal sealed class FakeRevitElementsTests : RevitElementsTestBase<SampleDocument>
 {
     public FakeRevitElementsTests()
     {

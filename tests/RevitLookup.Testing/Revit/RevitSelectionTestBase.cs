@@ -15,13 +15,13 @@
 using RevitLookup.Backend.Inspection.Objects;
 using RevitLookup.Backend.Selection;
 
-namespace RevitLookup.Testing.Contracts;
+namespace RevitLookup.Testing.Revit;
 
 /// <summary>
 ///     Defines the tests that each implementation of <see cref="IRevitSelection{TDocument}" /> passes.
 /// </summary>
 /// <typeparam name="TDocument">The type of a document.</typeparam>
-internal abstract class RevitSelectionContract<TDocument> : RevitContract where TDocument : class
+internal abstract class RevitSelectionTestBase<TDocument> : RevitTestBase where TDocument : class
 {
     /// <summary>
     ///     Gets the tested selection.

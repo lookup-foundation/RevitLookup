@@ -14,12 +14,12 @@
 
 using Microsoft.Extensions.DependencyInjection;
 using RevitLookup.Backend.Events;
-using RevitLookup.Testing.Contracts;
+using RevitLookup.Testing.Revit;
 
 namespace RevitLookup.Descriptors.Tests.Events;
 
 [InheritsTests]
-internal sealed class RevitEventSendersTests : RevitEventSendersContract
+internal sealed class RevitEventSendersTests : RevitEventSendersTestBase
 {
     protected override IRevitEventSenders Senders => Project.Services.GetRequiredService<IRevitEventSenders>();
     protected override object Document => Project.Document;

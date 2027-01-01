@@ -14,12 +14,12 @@
 
 using RevitLookup.Backend.Events;
 
-namespace RevitLookup.Testing.Contracts;
+namespace RevitLookup.Testing.Revit;
 
 /// <summary>
 ///     Defines the tests that each implementation of <see cref="IRevitEventSenders" /> passes.
 /// </summary>
-internal abstract class RevitEventSendersContract : RevitContract
+internal abstract class RevitEventSendersTestBase : RevitTestBase
 {
     /// <summary>
     ///     Gets the tested senders with one open document.

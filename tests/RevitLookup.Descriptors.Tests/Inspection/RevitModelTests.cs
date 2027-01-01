@@ -13,12 +13,12 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using RevitLookup.Inspection.Objects;
-using RevitLookup.Testing.Contracts;
+using RevitLookup.Testing.Revit;
 
 namespace RevitLookup.Descriptors.Tests.Inspection;
 
 [InheritsTests]
-internal sealed class RevitModelTests : RevitModelContract<Document>
+internal sealed class RevitModelTests : RevitModelTestBase<Document>
 {
     private (long First, long Second)? _elementIds;
 

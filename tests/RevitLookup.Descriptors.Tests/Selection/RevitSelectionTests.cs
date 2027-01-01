@@ -16,12 +16,12 @@ using Microsoft.Extensions.DependencyInjection;
 using RevitLookup.Backend.Inspection.Objects;
 using RevitLookup.Backend.Selection;
 using RevitLookup.Inspection.Objects;
-using RevitLookup.Testing.Contracts;
+using RevitLookup.Testing.Revit;
 
 namespace RevitLookup.Descriptors.Tests.Selection;
 
 [InheritsTests]
-internal sealed class RevitSelectionTests : RevitSelectionContract<Document>
+internal sealed class RevitSelectionTests : RevitSelectionTestBase<Document>
 {
     protected override IRevitSelection<Document> Selection => Project.Services.GetRequiredService<IRevitSelection<Document>>();
     protected override (InspectedSource<Document> Element, InspectedSource<Document> Type) Sources => (CreateSource(Project.Wall), CreateSource(Project.Wall.WallType));

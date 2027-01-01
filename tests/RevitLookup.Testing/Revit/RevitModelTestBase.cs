@@ -25,13 +25,13 @@ using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Contracts.Inspection.Values;
 
-namespace RevitLookup.Testing.Contracts;
+namespace RevitLookup.Testing.Revit;
 
 /// <summary>
 ///     Defines the tests that the implementations of the documents, the objects, the parameters, the arguments, and the transactions of one Revit pass.
 /// </summary>
 /// <typeparam name="TDocument">The type of a document.</typeparam>
-internal abstract class RevitModelContract<TDocument> : RevitContract where TDocument : class
+internal abstract class RevitModelTestBase<TDocument> : RevitTestBase where TDocument : class
 {
     private const string UnknownDocumentId = "d:999";
     private const long UnknownElementId = 999_999_999;

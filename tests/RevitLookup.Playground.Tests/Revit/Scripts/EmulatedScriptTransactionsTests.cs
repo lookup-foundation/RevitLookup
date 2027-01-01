@@ -19,12 +19,12 @@ using RevitLookup.Playground.Revit.Model;
 using RevitLookup.Playground.Revit.Model.Documents;
 using RevitLookup.Playground.Revit.Model.Scripts;
 using RevitLookup.Playground.Revit.Model.Sessions;
-using RevitLookup.Testing.Contracts;
+using RevitLookup.Testing.Revit;
 
 namespace RevitLookup.Playground.Tests.Revit.Scripts;
 
 [InheritsTests]
-internal sealed class EmulatedScriptTransactionsTests : ScriptTransactionsContract<Document>, IDisposable
+internal sealed class EmulatedScriptTransactionsTests : ScriptTransactionsTestBase<Document>, IDisposable
 {
     private const string ParameterName = "Mark";
     private const string ParameterValue = "W-1";

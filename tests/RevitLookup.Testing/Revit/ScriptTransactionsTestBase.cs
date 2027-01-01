@@ -15,13 +15,13 @@
 using RevitLookup.Backend.Scripts;
 using RevitLookup.Contracts.Scripts;
 
-namespace RevitLookup.Testing.Contracts;
+namespace RevitLookup.Testing.Revit;
 
 /// <summary>
 ///     Defines the tests that each implementation of <see cref="IScriptTransactions{TDocument}" /> passes.
 /// </summary>
 /// <typeparam name="TDocument">The type of a document.</typeparam>
-internal abstract class ScriptTransactionsContract<TDocument> : RevitContract where TDocument : class
+internal abstract class ScriptTransactionsTestBase<TDocument> : RevitTestBase where TDocument : class
 {
     /// <summary>
     ///     Gets the tested transaction groups.

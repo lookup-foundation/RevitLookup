@@ -15,12 +15,12 @@
 using Microsoft.Extensions.DependencyInjection;
 using RevitLookup.Backend.Inspection.Elements;
 using RevitLookup.Inspection.Objects;
-using RevitLookup.Testing.Contracts;
+using RevitLookup.Testing.Revit;
 
 namespace RevitLookup.Descriptors.Tests.Inspection.Elements;
 
 [InheritsTests]
-internal sealed class RevitElementsTests : RevitElementsContract<Document>
+internal sealed class RevitElementsTests : RevitElementsTestBase<Document>
 {
     protected override IRevitElements<Document> Elements => Project.Services.GetRequiredService<IRevitElements<Document>>();
     protected override Document Document => Project.Document;

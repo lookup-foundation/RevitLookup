@@ -15,12 +15,12 @@
 using Microsoft.Extensions.Time.Testing;
 using RevitLookup.Backend.Scripts;
 using RevitLookup.Backend.Tests.Inspection.Model;
-using RevitLookup.Testing.Contracts;
+using RevitLookup.Testing.Revit;
 
 namespace RevitLookup.Backend.Tests.Scripts;
 
 [InheritsTests]
-internal sealed class FakeScriptTransactionsTests : ScriptTransactionsContract<SampleDocument>
+internal sealed class FakeScriptTransactionsTests : ScriptTransactionsTestBase<SampleDocument>
 {
     private readonly FakeScriptTransactions _transactions = new(new FakeRevitElements(new FakeTimeProvider())) { HasChanges = false };
 

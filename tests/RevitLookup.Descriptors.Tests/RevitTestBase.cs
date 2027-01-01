@@ -12,21 +12,39 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-namespace RevitLookup.Testing.Contracts;
+using Nice3point.TUnit.Revit;
+
+namespace RevitLookup.Descriptors.Tests;
 
 /// <summary>
-///     Represents the tests that each implementation of an interface for the calls of the Revit API passes.
+///     Represents the tests that each implementation of an interface for the calls of the Revit API passes, with a project in the window of Revit.
 /// </summary>
-/// <remarks>The project with the tests in a real Revit replaces the class.</remarks>
-internal abstract class RevitContract
+internal abstract class RevitTestBase : RevitApiUiTest
 {
     /// <summary>
-    ///     Calls the interface on the thread of the implementation.
+    ///     Gets the project of the test.
+    /// </summary>
+    protected WindowProject Project { get; private set; } = null!;
+
+    [Before(Test)]
+    public void OpenProject()
+    {
+        Project = new WindowProject(UiApplication);
+    }
+
+    [After(Test)]
+    public void ReleaseProject()
+    {
+        Project.Dispose();
+    }
+
+    /// <summary>
+    ///     Calls the interface. The test already runs on the thread of Revit.
     /// </summary>
     /// <typeparam name="TResult">The type of the result.</typeparam>
     /// <param name="call">The function with the calls.</param>
     /// <returns>The result of the function.</returns>
-    protected virtual TResult Run<TResult>(Func<TResult> call)
+    protected static TResult Run<TResult>(Func<TResult> call)
     {
         return call.Invoke();
     }

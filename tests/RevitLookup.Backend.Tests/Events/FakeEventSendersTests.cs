@@ -14,12 +14,12 @@
 
 using RevitLookup.Backend.Events;
 using RevitLookup.Backend.Tests.Inspection.Model;
-using RevitLookup.Testing.Contracts;
+using RevitLookup.Testing.Revit;
 
 namespace RevitLookup.Backend.Tests.Events;
 
 [InheritsTests]
-internal sealed class FakeEventSendersTests : RevitEventSendersContract
+internal sealed class FakeEventSendersTests : RevitEventSendersTestBase
 {
     private readonly SampleDocument _document;
     private readonly FakeEventSenders _senders = new(new FakeRevitModel());

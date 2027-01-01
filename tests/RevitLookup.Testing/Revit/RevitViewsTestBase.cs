@@ -15,13 +15,13 @@
 using RevitLookup.Backend.Geometry;
 using RevitLookup.Backend.Geometry.Shapes;
 
-namespace RevitLookup.Testing.Contracts;
+namespace RevitLookup.Testing.Revit;
 
 /// <summary>
 ///     Defines the tests that each implementation of <see cref="IRevitViews{TDocument}" /> passes.
 /// </summary>
 /// <typeparam name="TDocument">The type of a document.</typeparam>
-internal abstract class RevitViewsContract<TDocument> : RevitContract where TDocument : class
+internal abstract class RevitViewsTestBase<TDocument> : RevitTestBase where TDocument : class
 {
     /// <summary>
     ///     Gets the tested views.

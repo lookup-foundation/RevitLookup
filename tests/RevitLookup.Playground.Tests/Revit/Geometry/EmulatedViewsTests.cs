@@ -18,12 +18,12 @@ using RevitLookup.Backend.Geometry;
 using RevitLookup.Playground.Revit.Model;
 using RevitLookup.Playground.Revit.Model.Documents;
 using RevitLookup.Playground.Revit.Model.Geometry.Rendering;
-using RevitLookup.Testing.Contracts;
+using RevitLookup.Testing.Revit;
 
 namespace RevitLookup.Playground.Tests.Revit.Geometry;
 
 [InheritsTests]
-internal sealed class EmulatedViewsTests : RevitViewsContract<Document>, IDisposable
+internal sealed class EmulatedViewsTests : RevitViewsTestBase<Document>, IDisposable
 {
     private readonly EmulatedAddin _addin = new(EmulatedAddin.RevitVersions[^1], ModelSize.Medium, TimeProvider.System, NullLoggerFactory.Instance);
 

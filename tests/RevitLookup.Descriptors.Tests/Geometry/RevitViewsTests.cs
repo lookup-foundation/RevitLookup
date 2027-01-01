@@ -16,12 +16,12 @@ using Autodesk.Revit.DB.ExternalService;
 using Microsoft.Extensions.DependencyInjection;
 using RevitLookup.Backend.Geometry;
 using RevitLookup.Geometry.Rendering;
-using RevitLookup.Testing.Contracts;
+using RevitLookup.Testing.Revit;
 
 namespace RevitLookup.Descriptors.Tests.Geometry;
 
 [InheritsTests]
-internal sealed class RevitViewsTests : RevitViewsContract<Document>
+internal sealed class RevitViewsTests : RevitViewsTestBase<Document>
 {
     private Document _linkedDocument = null!;
 

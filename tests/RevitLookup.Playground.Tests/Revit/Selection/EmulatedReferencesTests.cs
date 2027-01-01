@@ -19,12 +19,12 @@ using RevitLookup.Backend.Inspection.Objects;
 using RevitLookup.Backend.Selection;
 using RevitLookup.Playground.Revit.Model;
 using RevitLookup.Playground.Revit.Model.Documents;
-using RevitLookup.Testing.Contracts;
+using RevitLookup.Testing.Revit;
 
 namespace RevitLookup.Playground.Tests.Revit.Selection;
 
 [InheritsTests]
-internal sealed class EmulatedReferencesTests : RevitSelectionContract<Document>, IDisposable
+internal sealed class EmulatedReferencesTests : RevitSelectionTestBase<Document>, IDisposable
 {
     private readonly EmulatedAddin _addin = new(EmulatedAddin.RevitVersions[^1], ModelSize.Medium, TimeProvider.System, NullLoggerFactory.Instance);
 

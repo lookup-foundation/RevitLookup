@@ -16,12 +16,12 @@ using Microsoft.Extensions.Logging.Abstractions;
 using RevitLookup.Backend.Events;
 using RevitLookup.Playground.Revit.Model;
 using RevitLookup.Playground.Revit.Model.Documents;
-using RevitLookup.Testing.Contracts;
+using RevitLookup.Testing.Revit;
 
 namespace RevitLookup.Playground.Tests.Revit.Events;
 
 [InheritsTests]
-internal sealed class EmulatedEventSendersTests : RevitEventSendersContract, IDisposable
+internal sealed class EmulatedEventSendersTests : RevitEventSendersTestBase, IDisposable
 {
     private readonly EmulatedAddin _addin = new(EmulatedAddin.RevitVersions[^1], ModelSize.Medium, TimeProvider.System, NullLoggerFactory.Instance);
 

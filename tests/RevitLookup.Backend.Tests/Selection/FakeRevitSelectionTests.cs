@@ -15,12 +15,12 @@
 using RevitLookup.Backend.Inspection.Objects;
 using RevitLookup.Backend.Selection;
 using RevitLookup.Backend.Tests.Inspection.Model;
-using RevitLookup.Testing.Contracts;
+using RevitLookup.Testing.Revit;
 
 namespace RevitLookup.Backend.Tests.Selection;
 
 [InheritsTests]
-internal sealed class FakeRevitSelectionTests : RevitSelectionContract<SampleDocument>
+internal sealed class FakeRevitSelectionTests : RevitSelectionTestBase<SampleDocument>
 {
     public FakeRevitSelectionTests()
     {

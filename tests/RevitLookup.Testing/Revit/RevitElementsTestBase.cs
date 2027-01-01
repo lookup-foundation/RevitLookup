@@ -14,13 +14,13 @@
 
 using RevitLookup.Backend.Inspection.Elements;
 
-namespace RevitLookup.Testing.Contracts;
+namespace RevitLookup.Testing.Revit;
 
 /// <summary>
 ///     Defines the tests that each implementation of <see cref="IRevitElements{TDocument}" /> passes.
 /// </summary>
 /// <typeparam name="TDocument">The type of a document.</typeparam>
-internal abstract class RevitElementsContract<TDocument> : RevitContract where TDocument : class
+internal abstract class RevitElementsTestBase<TDocument> : RevitTestBase where TDocument : class
 {
     private const long UnknownElementId = 999_999_999;
 

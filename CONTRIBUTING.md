@@ -534,7 +534,7 @@ A test calls `RunIdle` of the fake Revit thread to run one portion of the reques
 The tests of the identifiers read `RevitAPI.dll` of every supported version from its NuGet package.
 
 The fake Revit, the emulated Revit, and a real one pass the same tests.
-Their base classes are in [Contracts](tests/RevitLookup.Testing/Contracts), and a class with the attribute `[InheritsTests]` runs them for one implementation.
+Their base classes are in [Revit](tests/RevitLookup.Testing/Revit), and a class with the attribute `[InheritsTests]` runs them for one implementation.
 
 `RevitLookup.Tests` checks the logic of the add-in and the descriptors that doesn't require Revit, for example the settings of the ribbon and the names of the colors.
 
