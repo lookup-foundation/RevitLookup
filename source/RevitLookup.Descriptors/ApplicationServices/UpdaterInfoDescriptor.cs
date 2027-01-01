@@ -12,19 +12,28 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-namespace RevitLookup.Descriptors.Documents;
+namespace RevitLookup.Descriptors.ApplicationServices;
 
-internal sealed class PrintManagerDescriptor : Descriptor, IDescriptorConfigurator
+internal sealed class UpdaterInfoDescriptor : Descriptor, IDescriptorConfigurator, IDescriptorAnnotator
 {
-    public PrintManagerDescriptor(PrintManager printManager)
+    private readonly UpdaterInfo _info;
+
+    public UpdaterInfoDescriptor(UpdaterInfo info)
     {
-        Name = printManager.PrinterName;
+        _info = info;
+        Name = info.UpdaterName;
     }
+
+    /// <inheritdoc />
+    /// <value>The name of the application that registered the updater.</value>
+    public string RowText => _info.ApplicationName;
+
+    /// <inheritdoc />
+    public string Summary => _info.AdditionalInformation;
 
     /// <inheritdoc />
     public void Configure(IMemberConfigurator configuration)
     {
-        configuration.Member(nameof(PrintManager.Dispose)).Disable();
-        configuration.Member(nameof(PrintManager.SubmitPrint)).When(static parameters => parameters.Length == 0).Defer();
+        configuration.Member(nameof(UpdaterInfo.Dispose)).Disable();
     }
 }

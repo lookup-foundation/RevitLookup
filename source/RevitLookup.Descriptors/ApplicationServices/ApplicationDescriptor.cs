@@ -18,7 +18,7 @@ using Autodesk.Revit.DB.PointClouds;
 using Autodesk.Revit.DB.Structure.StructuralSections;
 using Autodesk.Revit.DB.Visual;
 
-namespace RevitLookup.Descriptors.Documents;
+namespace RevitLookup.Descriptors.ApplicationServices;
 
 internal sealed class ApplicationDescriptor : Descriptor, IDescriptorConfigurator
 {

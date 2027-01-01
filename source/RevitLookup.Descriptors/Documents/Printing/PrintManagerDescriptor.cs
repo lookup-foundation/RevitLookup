@@ -12,18 +12,19 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-namespace RevitLookup.Descriptors.Documents;
+namespace RevitLookup.Descriptors.Documents.Printing;
 
-internal sealed class WorksetDescriptor : Descriptor, IDescriptorConfigurator
+internal sealed class PrintManagerDescriptor : Descriptor, IDescriptorConfigurator
 {
-    public WorksetDescriptor(Workset workset)
+    public PrintManagerDescriptor(PrintManager printManager)
     {
-        Name = workset.Name;
+        Name = printManager.PrinterName;
     }
 
     /// <inheritdoc />
     public void Configure(IMemberConfigurator configuration)
     {
-        configuration.Member(nameof(Workset.Dispose)).Disable();
+        configuration.Member(nameof(PrintManager.Dispose)).Disable();
+        configuration.Member(nameof(PrintManager.SubmitPrint)).When(static parameters => parameters.Length == 0).Defer();
     }
 }

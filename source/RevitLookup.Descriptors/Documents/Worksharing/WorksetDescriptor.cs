@@ -12,28 +12,18 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-namespace RevitLookup.Descriptors.Documents;
+namespace RevitLookup.Descriptors.Documents.Worksharing;
 
-internal sealed class UpdaterInfoDescriptor : Descriptor, IDescriptorConfigurator, IDescriptorAnnotator
+internal sealed class WorksetDescriptor : Descriptor, IDescriptorConfigurator
 {
-    private readonly UpdaterInfo _info;
-
-    public UpdaterInfoDescriptor(UpdaterInfo info)
+    public WorksetDescriptor(Workset workset)
     {
-        _info = info;
-        Name = info.UpdaterName;
+        Name = workset.Name;
     }
-
-    /// <inheritdoc />
-    /// <value>The name of the application that registered the updater.</value>
-    public string RowText => _info.ApplicationName;
-
-    /// <inheritdoc />
-    public string Summary => _info.AdditionalInformation;
 
     /// <inheritdoc />
     public void Configure(IMemberConfigurator configuration)
     {
-        configuration.Member(nameof(UpdaterInfo.Dispose)).Disable();
+        configuration.Member(nameof(Workset.Dispose)).Disable();
     }
 }

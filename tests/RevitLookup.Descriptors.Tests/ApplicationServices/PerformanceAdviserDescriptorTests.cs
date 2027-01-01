@@ -14,7 +14,7 @@
 
 using LookupEngine.Abstractions.Decomposition;
 
-namespace RevitLookup.Descriptors.Tests.Documents;
+namespace RevitLookup.Descriptors.Tests.ApplicationServices;
 
 internal sealed class PerformanceAdviserDescriptorTests : DocumentTest
 {

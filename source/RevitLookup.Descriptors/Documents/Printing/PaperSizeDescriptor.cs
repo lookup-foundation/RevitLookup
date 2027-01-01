@@ -12,7 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-namespace RevitLookup.Descriptors.Documents;
+namespace RevitLookup.Descriptors.Documents.Printing;
 
 internal sealed class PaperSizeDescriptor : Descriptor, IDescriptorConfigurator
 {

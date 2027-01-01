@@ -12,7 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-namespace RevitLookup.Descriptors.Documents;
+namespace RevitLookup.Descriptors.Documents.Worksharing;
 
 internal sealed class WorksetTableDescriptor(WorksetTable worksetTable) : Descriptor, IDescriptorConfigurator, IDescriptorConfigurator<Document>
 {

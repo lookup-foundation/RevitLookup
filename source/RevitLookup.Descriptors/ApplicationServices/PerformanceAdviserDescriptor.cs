@@ -14,7 +14,7 @@
 
 using System.Reflection;
 
-namespace RevitLookup.Descriptors.Documents;
+namespace RevitLookup.Descriptors.ApplicationServices;
 
 internal sealed class PerformanceAdviserDescriptor(PerformanceAdviser adviser) : Descriptor, IDescriptorConfigurator, IDescriptorConfigurator<Document>
 {
