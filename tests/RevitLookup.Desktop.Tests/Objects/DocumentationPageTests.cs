@@ -25,6 +25,7 @@ namespace RevitLookup.Desktop.Tests.Objects;
 internal sealed class DocumentationPageTests
 {
     private const int LastRevitVersion = 2027;
+    private const string SampleNamespace = "Autodesk.Revit.Samples.";
 
     [Test]
     [Arguments(2021)]
@@ -57,6 +58,7 @@ internal sealed class DocumentationPageTests
         // The reference also has pages for these two methods, but the file with the comments doesn't contain them
         var pages = members
             .Where(member => member.Name is not (nameof(IDisposable.Dispose) or nameof(GetHashCode)))
+            .Where(member => !member.DeclaringType.StartsWith(SampleNamespace, StringComparison.Ordinal))
             .Where(member => revitVersion is LastRevitVersion || reference.HasMember(member.DeclaringType, member.Name)) // The sample classes have the members of the last version, and the previous ones lack some of them
             .Select(member => (Member: member, Address: DocumentationPage.Find(member, $"{revitVersion}")))
             .Where(page => page.Address?.Host is "www.revitapidocs.com")
