@@ -1841,6 +1841,10 @@ resharper_not_disposed_resource_is_returned_by_property_highlighting = none
 [{source/RevitLookup,tests/RevitLookup.Descriptors.Tests}/**.cs]
 resharper_invalid_xml_doc_comment_highlighting = none
 
+[source/RevitLookup.Desktop/**.cs]
+resharper_async_void_event_handler_method_highlighting = none
+resharper_async_void_method_highlighting = none
+
 [source/RevitLookup.Playground.Revit.Model/{RevitApi,Samples}/**.cs]
 resharper_check_namespace_highlighting = none
 
