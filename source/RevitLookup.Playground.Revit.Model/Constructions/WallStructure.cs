@@ -12,9 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using RevitLookup.Playground.Revit.Model.Constructions;
-
-namespace RevitLookup.Playground.Revit.Model.Elements;
+namespace RevitLookup.Playground.Revit.Model.Constructions;
 
 /// <summary>
 ///     Creates the drawings and the objects of the layers in the wall types and in the floor types.

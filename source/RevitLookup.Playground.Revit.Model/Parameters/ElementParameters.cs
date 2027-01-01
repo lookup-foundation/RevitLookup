@@ -14,6 +14,7 @@
 
 using RevitLookup.Backend.Inspection.Values;
 using RevitLookup.Playground.Revit.Model.Building;
+using RevitLookup.Playground.Revit.Model.Constructions;
 using RevitLookup.Playground.Revit.Model.Elements;
 using RevitLookup.Playground.Revit.Model.Elements.Members;
 using RevitLookup.Playground.Revit.Model.Units;
