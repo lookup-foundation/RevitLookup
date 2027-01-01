@@ -12,9 +12,9 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using RevitLookup.Cli.Paths;
+using RevitLookup.Cli.Inspection;
 
-namespace RevitLookup.Cli.Tests.Paths;
+namespace RevitLookup.Cli.Tests.Inspection;
 
 internal sealed class PathTextTests
 {

@@ -16,7 +16,7 @@ using RevitLookup.Contracts.Background;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Sessions;
 
-namespace RevitLookup.Cli.Model;
+namespace RevitLookup.Cli.Sessions;
 
 /// <summary>
 ///     Formats the fields of the open Revit processes as JSON.

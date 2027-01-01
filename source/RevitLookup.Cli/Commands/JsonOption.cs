@@ -14,7 +14,7 @@
 
 using System.CommandLine;
 using System.CommandLine.Parsing;
-using RevitLookup.Cli.Paths;
+using RevitLookup.Cli.Inspection;
 
 namespace RevitLookup.Cli.Commands;
 

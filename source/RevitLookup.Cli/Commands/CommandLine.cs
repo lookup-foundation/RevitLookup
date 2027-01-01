@@ -16,6 +16,7 @@ using System.CommandLine;
 using System.CommandLine.Help;
 using System.CommandLine.Parsing;
 using RevitLookup.Cli.Model;
+using RevitLookup.Cli.Output;
 using RevitLookup.Cli.Sessions;
 
 namespace RevitLookup.Cli.Commands;

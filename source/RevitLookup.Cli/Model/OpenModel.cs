@@ -13,7 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using RevitLookup.Cli.Commands;
-using RevitLookup.Cli.Members;
+using RevitLookup.Cli.Inspection;
 using RevitLookup.Cli.Output;
 using RevitLookup.Cli.Scripts;
 using RevitLookup.Cli.Sessions;

@@ -16,7 +16,6 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.Text;
 using System.Text.RegularExpressions;
-using RevitLookup.Cli.Commands;
 using RevitLookup.Contracts.Scripts;
 
 namespace RevitLookup.Cli.Scripts;

@@ -12,7 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-namespace RevitLookup.Cli.Commands;
+namespace RevitLookup.Cli;
 
 /// <summary>
 ///     The exception that is thrown when a command can't finish.

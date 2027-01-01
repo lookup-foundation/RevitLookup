@@ -15,7 +15,7 @@
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Values;
 
-namespace RevitLookup.Cli.Members;
+namespace RevitLookup.Cli.Inspection;
 
 /// <summary>
 ///     Represents the value at a path.

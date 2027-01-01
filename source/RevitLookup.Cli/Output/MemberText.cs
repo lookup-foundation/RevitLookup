@@ -12,12 +12,11 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using RevitLookup.Cli.Output;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Contracts.Inspection.Values;
 
-namespace RevitLookup.Cli.Members;
+namespace RevitLookup.Cli.Output;
 
 /// <summary>
 ///     Formats members with their values.

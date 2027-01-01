@@ -15,7 +15,6 @@
 using System.IO.Pipes;
 using Microsoft.Extensions.Logging.Abstractions;
 using RevitLookup.Cli.Background;
-using RevitLookup.Cli.Commands;
 using RevitLookup.Contracts.Background;
 using RevitLookup.Contracts.Sessions;
 using RevitLookup.Ipc.Background;

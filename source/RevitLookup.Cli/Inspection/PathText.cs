@@ -15,7 +15,7 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Text.RegularExpressions;
 
-namespace RevitLookup.Cli.Paths;
+namespace RevitLookup.Cli.Inspection;
 
 /// <summary>
 ///     Reads the text of a path, for example <c>850211.Parameters["Mark"]</c>.

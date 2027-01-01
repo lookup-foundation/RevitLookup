@@ -13,8 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using System.Diagnostics;
-using RevitLookup.Cli.Members;
-using RevitLookup.Cli.Model;
+using RevitLookup.Cli.Output;
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Contracts.Scripts;

@@ -16,7 +16,7 @@ using RevitLookup.Contracts.Errors;
 using RevitLookup.Contracts.Sessions;
 using StreamJsonRpc;
 
-namespace RevitLookup.Cli.Model;
+namespace RevitLookup.Cli.Output;
 
 /// <summary>
 ///     Writes the message about a command that failed.
