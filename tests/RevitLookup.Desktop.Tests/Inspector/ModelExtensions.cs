@@ -22,6 +22,7 @@ using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Playground.Revit.Model.Descriptors;
 using RevitLookup.Playground.Revit.Model.Elements;
 using RevitLookup.Playground.Revit.Model.Inspection;
+using RevitLookup.Playground.Revit.Model.Parameters;
 using RevitLookup.Playground.Revit.Model.Sessions;
 using RevitLookup.Playground.Revit.Model.Units;
 

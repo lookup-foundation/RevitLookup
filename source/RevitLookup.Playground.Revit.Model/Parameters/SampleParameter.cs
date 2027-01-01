@@ -12,9 +12,10 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using RevitLookup.Playground.Revit.Model.Elements;
 using RevitLookup.Playground.Revit.Model.Units;
 
-namespace RevitLookup.Playground.Revit.Model.Elements;
+namespace RevitLookup.Playground.Revit.Model.Parameters;
 
 /// <summary>
 ///     Represents a parameter of an element.

@@ -14,11 +14,12 @@
 
 using RevitLookup.Backend.Inspection.Values;
 using RevitLookup.Playground.Revit.Model.Building;
+using RevitLookup.Playground.Revit.Model.Elements;
 using RevitLookup.Playground.Revit.Model.Elements.Members;
 using RevitLookup.Playground.Revit.Model.Units;
 using static RevitLookup.Playground.Revit.Model.Units.SampleQuantity;
 
-namespace RevitLookup.Playground.Revit.Model.Elements;
+namespace RevitLookup.Playground.Revit.Model.Parameters;
 
 /// <summary>
 ///     Creates the parameters of the elements.

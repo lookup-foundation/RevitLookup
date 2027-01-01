@@ -14,7 +14,7 @@
 
 using RevitLookup.Playground.Revit.Model.Sessions;
 
-namespace RevitLookup.Playground.Revit.Model.Elements;
+namespace RevitLookup.Playground.Revit.Model.Parameters;
 
 /// <summary>
 ///     Defines the groups of the parameters in the Properties palette.

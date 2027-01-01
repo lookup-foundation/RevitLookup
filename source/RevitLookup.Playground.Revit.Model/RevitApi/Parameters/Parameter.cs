@@ -15,6 +15,7 @@
 using System.Collections;
 using Autodesk.Revit.Exceptions;
 using RevitLookup.Playground.Revit.Model.Elements;
+using RevitLookup.Playground.Revit.Model.Parameters;
 using RevitLookup.Playground.Revit.Model.Units;
 using InvalidOperationException = Autodesk.Revit.Exceptions.InvalidOperationException;
 
