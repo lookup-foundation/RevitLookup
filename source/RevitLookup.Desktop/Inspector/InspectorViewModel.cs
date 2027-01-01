@@ -46,29 +46,9 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     private readonly ObjectReader _objectReader;
     private readonly OpenObjects _openObjects;
     private readonly SettingsFile<PinnedMembers> _pinnedMembers;
+    private readonly StepReplacement _replacement;
     private readonly RevitSession _session;
     private readonly InspectorStepFactory _stepFactory;
-    private readonly TimeProvider _timeProvider;
-
-    /// <summary>
-    ///     The time between <see cref="Pause" /> and <see cref="Resume" />, or <see langword="null" />.
-    /// </summary>
-    private TaskCompletionSource? _pause;
-
-    /// <summary>
-    ///     The cancellation of the waiting for the next object, or <see langword="null" />.
-    /// </summary>
-    private CancellationTokenSource? _replacement;
-
-    /// <summary>
-    ///     The start of the waiting for the next object, or <see langword="null" />.
-    /// </summary>
-    private ReplacementStart? _replacementStart;
-
-    /// <summary>
-    ///     The search of the tree for the rows of the open objects, or <see langword="null" />.
-    /// </summary>
-    private TaskCompletionSource? _rowSearch;
 
     /// <summary>
     ///     The search text for the members of the next object.
@@ -104,8 +84,8 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
         _session = session;
         _pinnedMembers = pinnedMembers;
         _generalSettings = generalSettings;
-        _timeProvider = timeProvider;
         _logger = logger;
+        _replacement = new StepReplacement(details, timeProvider, ShowRequestedPath);
         Details = details;
         MemberList = new MemberListState(memberListSettings);
         Comparison = new ComparisonState(comparisonSettings);
@@ -221,24 +201,19 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     /// </remarks>
     public bool IsFindingRows
     {
-        get => _rowSearch is not null;
+        get => _replacement.IsFindingRows;
         set
         {
-            if (value)
+            // The end of the search continues the reading of the hidden rows, and its requests depend on the priority
+            if (!value)
             {
-                _rowSearch ??= new TaskCompletionSource();
-                return;
+                foreach (var step in Path.Concat(RequestedPath).OfType<MembersStep>())
+                {
+                    step.IsLowPriority = false;
+                }
             }
 
-            var rowSearch = _rowSearch;
-            _rowSearch = null;
-
-            foreach (var step in Path.Concat(RequestedPath).OfType<MembersStep>())
-            {
-                step.IsLowPriority = false;
-            }
-
-            rowSearch?.SetResult();
+            _replacement.IsFindingRows = value;
         }
     }
 
@@ -298,7 +273,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     /// <summary>
     ///     Gets a value indicating whether no object is open and the section requests none.
     /// </summary>
-    public bool HasNoObject => CurrentStep is null && _pause is null;
+    public bool HasNoObject => CurrentStep is null && !_replacement.IsPaused;
 
     /// <summary>
     ///     Gets a value indicating whether <see cref="Cancel" /> stops a reading.
@@ -346,7 +321,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
             nextStep.SearchText = _searchText;
         }
 
-        Show(path, _pause?.Task ?? Task.CompletedTask);
+        Show(path, waitsForPause: true);
     }
 
     /// <summary>
@@ -503,7 +478,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     /// </summary>
     public void Pause()
     {
-        _pause ??= new TaskCompletionSource();
+        _replacement.Pause();
         OnPropertyChanged(nameof(HasNoObject));
 
         if (CurrentStep is { State: StepState.Open } step)
@@ -517,16 +492,13 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     /// </summary>
     public void Resume()
     {
-        var pause = _pause;
-        _pause = null;
+        _replacement.Resume();
         OnPropertyChanged(nameof(HasNoObject));
 
         if (CurrentStep is { State: StepState.Paused } step)
         {
             step.Start();
         }
-
-        pause?.SetResult();
     }
 
     /// <summary>
@@ -573,7 +545,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
         _pinnedMembers.Changed -= OnPinnedMembersChanged;
         _commands.TryCancelCopying();
         _generalSettings.Changed -= OnGeneralSettingsChanged;
-        CancelReplacement();
+        _replacement.Cancel();
         Details.Dispose();
 
         foreach (var step in Path.Union(RequestedPath))
@@ -752,17 +724,12 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
         return step;
     }
 
-    private void Show(IReadOnlyList<InspectorStep> path)
-    {
-        Show(path, Task.CompletedTask);
-    }
-
     /// <summary>
     ///     Opens a path that a person selected in the window.
     /// </summary>
     private void Navigate(IReadOnlyList<InspectorStep> path)
     {
-        Show([..path.SkipLast(1), ApplyLayout(path[^1])], Task.CompletedTask, isNavigation: true);
+        Show([..path.SkipLast(1), ApplyLayout(path[^1])], isNavigation: true);
     }
 
     private InspectorStep ApplyLayout(InspectorStep step)
@@ -773,9 +740,9 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     /// <summary>
     ///     Opens a path. The visible step remains until the last step of the path has its first content and the pause is over.
     /// </summary>
-    private void Show(IReadOnlyList<InspectorStep> path, Task pause, bool isNavigation = false, ReplacementStart? start = null)
+    private void Show(IReadOnlyList<InspectorStep> path, bool waitsForPause = false, bool isNavigation = false, bool continuesReplacement = false)
     {
-        CancelReplacement();
+        var canceledStart = _replacement.Cancel();
 
         foreach (var unusedStep in RequestedPath.Except(Path).Except(path))
         {
@@ -797,68 +764,13 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
         if (CurrentStep is { HasContent: true } step && path is [.., var nextStep] && nextStep != step && (!nextStep.HasContent || nextStep.HasOutdatedQuantities))
         {
             step.Stop(StepState.Replaced);
-            _ = ReplaceAsync(step, nextStep, pause, start ?? new ReplacementStart(_timeProvider.GetTimestamp(), step.SearchText));
+            (nextStep as MembersStep)?.IsLowPriority = IsFindingRows;
+            _replacement.Start(step, nextStep, VisibleRowCount, waitsForPause, continuesReplacement ? canceledStart : null);
         }
         else
         {
             ShowRequestedPath(CurrentStep is { HasContent: false, IsDelayed: true });
         }
-    }
-
-    private async Task ReplaceAsync(InspectorStep previousStep, InspectorStep nextStep, Task pause, ReplacementStart start)
-    {
-        (nextStep as MembersStep)?.IsLowPriority = IsFindingRows;
-
-        using var replacement = new CancellationTokenSource();
-        var remainingDelay = ContentDelays.Replacement - _timeProvider.GetElapsedTime(start.Timestamp);
-        using var delay = new CancellationTokenSource(remainingDelay > TimeSpan.Zero ? remainingDelay : TimeSpan.Zero, _timeProvider);
-        using var waiting = CancellationTokenSource.CreateLinkedTokenSource(replacement.Token, delay.Token);
-        _replacement = replacement;
-        _replacementStart = start;
-
-        try
-        {
-            await nextStep.PrepareAsync(VisibleRowCount, waiting.Token);
-            await Task.WhenAll(Details.PrepareAsync(nextStep, replacement.Token), PrepareHiddenRowsAsync(waiting.Token)).WaitAsync(waiting.Token);
-        }
-        catch (OperationCanceledException) when (waiting.IsCancellationRequested)
-        {
-        }
-
-        if (_replacement != replacement)
-        {
-            return;
-        }
-
-        _replacement = null;
-        _replacementStart = null;
-
-        if (previousStep.SearchText != start.SearchText)
-        {
-            nextStep.SearchText = previousStep.SearchText;
-        }
-
-        ShowRequestedPath(delay.IsCancellationRequested);
-
-        async Task PrepareHiddenRowsAsync(CancellationToken cancellationToken)
-        {
-            await pause.WaitAsync(cancellationToken);
-
-            while (_rowSearch is { } rowSearch)
-            {
-                await rowSearch.Task.WaitAsync(cancellationToken);
-            }
-
-            await nextStep.PrepareHiddenRowsAsync(cancellationToken);
-        }
-    }
-
-    private void CancelReplacement()
-    {
-        var replacement = _replacement;
-        _replacement = null;
-        _replacementStart = null;
-        replacement?.Cancel();
     }
 
     private void ShowRequestedPath(bool isDelayed)
@@ -913,7 +825,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
         var parameters = CreateStep(eventArgs.Target);
         parameters.SearchText = ((InspectorStep)sender!).SearchText;
 
-        Show(RequestedPath.Select(step => step == sender ? parameters : step).ToArray(), Task.CompletedTask, start: _replacementStart);
+        Show(RequestedPath.Select(step => step == sender ? parameters : step).ToArray(), continuesReplacement: true);
     }
 
     private void OnComparisonStepBranchOpened(object? sender, BranchOpenedEventArgs eventArgs)
@@ -1048,9 +960,4 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
 
     [LoggerMessage(LogLevel.Warning, "A command of the list failed")]
     private static partial void LogRequestFailed(ILogger logger, Exception exception);
-
-    /// <summary>
-    ///     Represents the moment when a person opened another path and the search text at this moment.
-    /// </summary>
-    private readonly record struct ReplacementStart(long Timestamp, string SearchText);
 }
