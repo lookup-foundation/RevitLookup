@@ -49,6 +49,7 @@ internal sealed partial class SectionLayout : ContentControl
     /// <summary>
     ///     The height of the title bar of a window and of the tools above the islands.
     /// </summary>
+    /// <remarks>The closed menu of a window has the same width.</remarks>
     public const double HeaderHeight = 48;
 
     /// <summary>
