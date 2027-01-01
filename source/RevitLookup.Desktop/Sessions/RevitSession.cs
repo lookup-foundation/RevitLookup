@@ -149,7 +149,7 @@ internal sealed class RevitSession(SynchronizationContext synchronizationContext
     ///     Replaces the state of Revit.
     /// </summary>
     /// <param name="state">The new state.</param>
-    public void Update(SessionState state)
+    public void UpdateState(SessionState state)
     {
         synchronizationContext.Post(_ => SetState(state), null);
     }
@@ -158,7 +158,7 @@ internal sealed class RevitSession(SynchronizationContext synchronizationContext
     ///     Replaces the selection in a document.
     /// </summary>
     /// <param name="selection">The new selection.</param>
-    public void Update(SelectionState selection)
+    public void UpdateSelection(SelectionState selection)
     {
         synchronizationContext.Post(_ =>
         {
@@ -170,7 +170,7 @@ internal sealed class RevitSession(SynchronizationContext synchronizationContext
     /// <summary>
     ///     Reports a change of a document.
     /// </summary>
-    public void ReportModelChange()
+    public void NotifyModelChanged()
     {
         synchronizationContext.Post(_ => ModelChanged?.Invoke(this, EventArgs.Empty), null);
     }
@@ -178,7 +178,7 @@ internal sealed class RevitSession(SynchronizationContext synchronizationContext
     /// <summary>
     ///     Reports a change of the units of a document.
     /// </summary>
-    public void ReportUnitsChange()
+    public void NotifyUnitsChanged()
     {
         synchronizationContext.Post(_ => UnitsChanged?.Invoke(this, EventArgs.Empty), null);
     }

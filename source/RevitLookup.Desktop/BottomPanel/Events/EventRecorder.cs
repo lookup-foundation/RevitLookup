@@ -338,7 +338,7 @@ internal sealed partial class EventRecorder : BackgroundService
     {
         if (revitEvent.Name is DocumentChangedEvent)
         {
-            _session.ReportModelChange();
+            _session.NotifyModelChanged();
         }
 
         _receivedEvents.Writer.TryWrite(revitEvent);

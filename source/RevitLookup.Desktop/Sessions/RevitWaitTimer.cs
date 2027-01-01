@@ -23,7 +23,7 @@ namespace RevitLookup.Desktop.Sessions;
 ///     Represents the time during which a dialog, a command, or a script blocks Revit.
 /// </summary>
 /// <remarks>The time starts when the add-in reports the reason.</remarks>
-internal sealed partial class WaitTime : ObservableObject, IDisposable
+internal sealed partial class RevitWaitTimer : ObservableObject, IDisposable
 {
     private const string PersonReason = "Revit responds after the active tool or dialog closes.";
     private const string ScriptReason = "Revit responds after the active script ends.";
@@ -39,12 +39,12 @@ internal sealed partial class WaitTime : ObservableObject, IDisposable
     private long? _startTimestamp;
 
     /// <summary>
-    ///     Initializes a new instance of the <see cref="WaitTime" /> class.
+    ///     Initializes a new instance of the <see cref="RevitWaitTimer" /> class.
     /// </summary>
     /// <param name="session">The session with the state of Revit.</param>
     /// <param name="synchronizationContext">The user interface thread, which receives the updates of the text from the thread of the timer.</param>
     /// <param name="timeProvider">The clock that measures the time.</param>
-    public WaitTime(RevitSession session, SynchronizationContext synchronizationContext, TimeProvider timeProvider)
+    public RevitWaitTimer(RevitSession session, SynchronizationContext synchronizationContext, TimeProvider timeProvider)
     {
         _session = session;
         _timeProvider = timeProvider;

@@ -180,7 +180,7 @@ internal sealed class MemberCallTests
         var project = desktop.Addin.Revit.OpenDocument(ModelSize.Empty);
         var window = await OpenAsync(desktop, wall, cancellationToken);
         var session = desktop.GetService<RevitSession>();
-        session.Update(session.State with { Documents = [..session.State.Documents.Select(static document => document with { Name = "Project1" })] });
+        session.UpdateState(session.State with { Documents = [..session.State.Documents.Select(static document => document with { Name = "Project1" })] });
         desktop.Addin.Revit.Settings = new EmulatorSettings { Delay = TimeSpan.FromMilliseconds(delayMilliseconds) };
         var member = await SelectAsync(window, "IsValidTargetAttachment", cancellationToken);
         var field = window.Details.FindVisible<ComboBox>().Single();

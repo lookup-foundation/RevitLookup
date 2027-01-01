@@ -79,16 +79,16 @@ internal sealed partial class AddinConnection(Func<CancellationToken, Task<Strea
         _client = client;
 
         // Revit can send an event before the response of the handshake
-        client.Session.StateChanged += (_, state) => session.Update(state);
-        client.Session.UnitsChanged += (_, _) => session.ReportUnitsChange();
+        client.Session.StateChanged += (_, state) => session.UpdateState(state);
+        client.Session.UnitsChanged += (_, _) => session.NotifyUnitsChanged();
         client.Session.WindowRequested += (_, request) => session.RequestWindow(request);
-        client.Selection.Changed += (_, selection) => session.Update(selection);
+        client.Selection.Changed += (_, selection) => session.UpdateSelection(selection);
 
         var revit = await InitializeAsync(client, cancellationToken);
         session.Initialize(revit, processId);
         LogConnected(logger, revit.RevitVersion, revit.ProductVersion);
 
-        _ = StopAfterAsync(client.Completion);
+        _ = StopWhenDisconnectedAsync(client.Completion);
     }
 
     private static async Task<InitializeResult> InitializeAsync(AddinClient client, CancellationToken cancellationToken)
@@ -103,7 +103,7 @@ internal sealed partial class AddinConnection(Func<CancellationToken, Task<Strea
         }
     }
 
-    private async Task StopAfterAsync(Task completion)
+    private async Task StopWhenDisconnectedAsync(Task completion)
     {
         await completion;
 

@@ -47,11 +47,11 @@ internal sealed partial class LookupWindowViewModel : ObservableObject, IDisposa
     /// <param name="elements">The elements that the section Reference finds.</param>
     /// <param name="document">The document of the window.</param>
     /// <param name="session">The session with the version and the documents of Revit.</param>
-    /// <param name="waitTime">The time during which a dialog or a command blocks Revit.</param>
+    /// <param name="waitTimer">The time during which a dialog or a command blocks Revit.</param>
     /// <param name="settings">The settings with the background and the sticky lines.</param>
     /// <param name="updateMonitor">The update of RevitLookup.</param>
     /// <param name="windowService">The service that opens a new window.</param>
-    public LookupWindowViewModel(IEnumerable<SectionViewModel> sections, BottomPanelViewModel bottomPanel, ElementsViewModel elements, WindowDocument document, RevitSession session, WaitTime waitTime, SettingsFile<GeneralSettings> settings, UpdateMonitor updateMonitor, IWindowService windowService)
+    public LookupWindowViewModel(IEnumerable<SectionViewModel> sections, BottomPanelViewModel bottomPanel, ElementsViewModel elements, WindowDocument document, RevitSession session, RevitWaitTimer waitTimer, SettingsFile<GeneralSettings> settings, UpdateMonitor updateMonitor, IWindowService windowService)
     {
         _sections = sections.ToDictionary(section => section.Section);
         _settings = settings;
@@ -62,7 +62,7 @@ internal sealed partial class LookupWindowViewModel : ObservableObject, IDisposa
         Title = new WindowTitle(document, session);
         BottomPanel = bottomPanel;
         UpdateInspector();
-        WaitTime = waitTime;
+        WaitTimer = waitTimer;
         GetWorkspace(Section.Model).Explorer.PropertyChanged += OnModelExplorerPropertyChanged;
         GetWorkspace(Section.Model).Explorer.SectionFound += OnSectionFound;
         GetWorkspace(Section.Application).Explorer.SectionFound += OnSectionFound;
@@ -117,7 +117,7 @@ internal sealed partial class LookupWindowViewModel : ObservableObject, IDisposa
     /// <summary>
     ///     Gets the time during which a dialog or a command blocks Revit.
     /// </summary>
-    public WaitTime WaitTime { get; }
+    public RevitWaitTimer WaitTimer { get; }
 
     /// <summary>
     ///     Gets the panel below the sections.

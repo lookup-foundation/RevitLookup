@@ -81,7 +81,7 @@
                     IsClosable="False"
                     IsOpen="{Binding IsWaiting, Mode=OneWay}"
                     IsVisible="{Binding IsWaiting}"
-                    Message="{Binding $parent[windows:LookupWindow].((windows:LookupWindowViewModel)DataContext)?.WaitTime.Message}"
+                    Message="{Binding $parent[windows:LookupWindow].((windows:LookupWindowViewModel)DataContext)?.WaitTimer.Message}"
                     Severity="Warning"
                     Title="Waiting for Revit" />
             </Panel>

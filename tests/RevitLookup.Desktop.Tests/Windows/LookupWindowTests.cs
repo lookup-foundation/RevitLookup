@@ -300,7 +300,7 @@ internal sealed class LookupWindowTests
         var session = desktop.GetService<RevitSession>();
 
         // Act
-        session.Update(session.State with { Documents = [session.State.Documents[0] with { Name = "Tower.rvt" }] });
+        session.UpdateState(session.State with { Documents = [session.State.Documents[0] with { Name = "Tower.rvt" }] });
         ConnectedDesktop.Settle();
 
         // Assert

@@ -31,7 +31,7 @@ namespace RevitLookup.Desktop.Tests.Sessions;
 
 [NotInParallel("headless")]
 [TestExecutor<HeadlessTestExecutor>]
-internal sealed class WaitTimeTests
+internal sealed class RevitWaitTimerTests
 {
     private const string Reason = "Revit responds after the active tool or dialog closes.";
 
@@ -47,14 +47,14 @@ internal sealed class WaitTimeTests
     {
         // Arrange
         using var desktop = await StartWithoutRequestsAsync(cancellationToken);
-        var waitTime = desktop.GetService<WaitTime>();
+        var waitTimer = desktop.GetService<RevitWaitTimer>();
 
         // Act
         Report(desktop, WaitReason.DialogOpen);
         Advance(seconds);
 
         // Assert
-        await Assert.That(waitTime.Message).IsEqualTo(expectedMessage);
+        await Assert.That(waitTimer.Message).IsEqualTo(expectedMessage);
     }
 
     [Test]
@@ -62,7 +62,7 @@ internal sealed class WaitTimeTests
     {
         // Arrange
         using var desktop = await StartWithoutRequestsAsync(cancellationToken);
-        var waitTime = desktop.GetService<WaitTime>();
+        var waitTimer = desktop.GetService<RevitWaitTimer>();
 
         // Act
         Report(desktop, WaitReason.CommandActive);
@@ -71,7 +71,7 @@ internal sealed class WaitTimeTests
         Advance(4);
 
         // Assert
-        await Assert.That(waitTime.Message).IsEqualTo($"{Reason} Waiting time: 7 seconds.");
+        await Assert.That(waitTimer.Message).IsEqualTo($"{Reason} Waiting time: 7 seconds.");
     }
 
     [Test]
@@ -79,7 +79,7 @@ internal sealed class WaitTimeTests
     {
         // Arrange
         using var desktop = await StartWithoutRequestsAsync(cancellationToken);
-        var waitTime = desktop.GetService<WaitTime>();
+        var waitTimer = desktop.GetService<RevitWaitTimer>();
         Report(desktop, WaitReason.CommandActive);
         Advance(3);
 
@@ -87,7 +87,7 @@ internal sealed class WaitTimeTests
         Report(desktop, WaitReason.ScriptActive);
 
         // Assert
-        await Assert.That(waitTime.Message).IsEqualTo("Revit responds after the active script ends. Waiting time: 3 seconds.");
+        await Assert.That(waitTimer.Message).IsEqualTo("Revit responds after the active script ends. Waiting time: 3 seconds.");
     }
 
     [Test]
@@ -95,20 +95,20 @@ internal sealed class WaitTimeTests
     {
         // Arrange
         using var desktop = await StartWithoutRequestsAsync(cancellationToken);
-        var waitTime = desktop.GetService<WaitTime>();
+        var waitTimer = desktop.GetService<RevitWaitTimer>();
         Report(desktop, WaitReason.DialogOpen);
         Advance(30);
 
         // Act
         Report(desktop, reason: null);
         Advance(30);
-        var messageBetweenDialogs = waitTime.Message;
+        var messageBetweenDialogs = waitTimer.Message;
         Report(desktop, WaitReason.DialogOpen);
         Advance(2);
 
         // Assert
         await Assert.That(messageBetweenDialogs).IsEqualTo(Reason);
-        await Assert.That(waitTime.Message).IsEqualTo($"{Reason} Waiting time: 2 seconds.");
+        await Assert.That(waitTimer.Message).IsEqualTo($"{Reason} Waiting time: 2 seconds.");
     }
 
     [Test]
@@ -220,7 +220,7 @@ internal sealed class WaitTimeTests
     private static void Report(ConnectedDesktop desktop, WaitReason? reason)
     {
         var session = desktop.GetService<RevitSession>();
-        session.Update(session.State with { WaitReason = reason });
+        session.UpdateState(session.State with { WaitReason = reason });
         ConnectedDesktop.Settle();
     }
 
