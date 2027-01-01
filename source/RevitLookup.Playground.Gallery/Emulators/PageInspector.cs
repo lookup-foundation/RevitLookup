@@ -97,7 +97,7 @@ internal sealed partial class PageInspector(PageDesktop desktop) : ObservableObj
         _scope = desktop.Services.CreateScope();
 
         var inspector = _scope.ServiceProvider.GetRequiredService<InspectorViewModel>();
-        inspector.Options.HasMethodsWithParameters = true;
+        inspector.MemberList.HasMethodsWithParameters = true;
         inspector.PropertyChanged += OnInspectorPropertyChanged;
 
         return inspector;

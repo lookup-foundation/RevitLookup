@@ -22,30 +22,30 @@ namespace RevitLookup.Desktop.Tests.Inspector.Members.Filters;
 
 [NotInParallel("headless")]
 [TestExecutor<HeadlessTestExecutor>]
-internal sealed class MemberListOptionsTests
+internal sealed class MemberListStateTests
 {
     [Test]
     public async Task ChangeOptions_NextWindow_HasSameOptionsWithoutKind(CancellationToken cancellationToken)
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-        var options = (await desktop.RequestWindowAsync(cancellationToken)).Inspector.Options;
+        var memberListState = (await desktop.RequestWindowAsync(cancellationToken)).Inspector.MemberList;
 
         // Act
-        options.HasFields = true;
-        options.HasStaticMembers = false;
-        options.IsReversed = true;
-        options.SelectedKind = options.Kinds.Single(static kind => kind.Kind is MemberKind.Method);
-        var nextOptions = new MemberListOptions(desktop.GetService<SettingsFile<MemberListSettings>>());
+        memberListState.HasFields = true;
+        memberListState.HasStaticMembers = false;
+        memberListState.IsReversed = true;
+        memberListState.SelectedKind = memberListState.Kinds.Single(static kind => kind.Kind is MemberKind.Method);
+        var nextState = new MemberListState(desktop.GetService<SettingsFile<MemberListSettings>>());
 
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(nextOptions.HasFields).IsTrue();
-            await Assert.That(nextOptions.HasStaticMembers).IsFalse();
-            await Assert.That(nextOptions.IsReversed).IsTrue();
-            await Assert.That(nextOptions.IsAlphabetical).IsFalse();
-            await Assert.That(nextOptions.SelectedKind.Kind).IsNull();
+            await Assert.That(nextState.HasFields).IsTrue();
+            await Assert.That(nextState.HasStaticMembers).IsFalse();
+            await Assert.That(nextState.IsReversed).IsTrue();
+            await Assert.That(nextState.IsAlphabetical).IsFalse();
+            await Assert.That(nextState.SelectedKind.Kind).IsNull();
         }
     }
 
@@ -54,15 +54,15 @@ internal sealed class MemberListOptionsTests
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-        var options = (await desktop.RequestWindowAsync(cancellationToken)).Inspector.Options;
-        options.HasMethodsWithParameters = true;
-        options.HasStaticMembers = false;
+        var memberListState = (await desktop.RequestWindowAsync(cancellationToken)).Inspector.MemberList;
+        memberListState.HasMethodsWithParameters = true;
+        memberListState.HasStaticMembers = false;
 
         // Act
-        options.ResetCommand.Execute(null);
+        memberListState.ResetCommand.Execute(null);
 
         // Assert
-        await Assert.That(options.IsChanged).IsFalse();
+        await Assert.That(memberListState.IsChanged).IsFalse();
         await Assert.That(desktop.GetService<SettingsFile<MemberListSettings>>().Current).IsEqualTo(new MemberListSettings());
     }
 
@@ -76,7 +76,7 @@ internal sealed class MemberListOptionsTests
 
         // Act
         await window.SearchAsync($"{desktop.Walls[0].Id}.IsWrappingAtLocationAllowed", cancellationToken);
-        await window.WaitAsync(() => window.Inspector.Options.HasMethodsWithParameters, cancellationToken);
+        await window.WaitAsync(() => window.Inspector.MemberList.HasMethodsWithParameters, cancellationToken);
 
         // Assert
         await Assert.That(desktop.GetService<SettingsFile<MemberListSettings>>().Current.HasMethodsWithParameters).IsFalse();

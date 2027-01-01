@@ -54,7 +54,7 @@ internal sealed class InspectorViewTests
 
         // Act
         var window = await desktop.RequestWindowAsync(cancellationToken, GetWalls(desktop)[0]);
-        window.Inspector.Options.IsReversed = isReversed;
+        window.Inspector.MemberList.IsReversed = isReversed;
         await window.WaitForMembersAsync(cancellationToken);
 
         // Assert
@@ -535,10 +535,10 @@ internal sealed class InspectorViewTests
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var window = await desktop.RequestWindowAsync(cancellationToken, GetWalls(desktop)[0]);
         await window.WaitForMembersAsync(cancellationToken);
-        var options = window.Inspector.Options;
+        var memberListState = window.Inspector.MemberList;
 
         // Act
-        options.SelectedKind = options.Kinds.First(kind => kind.Kind is MemberKind.Property);
+        memberListState.SelectedKind = memberListState.Kinds.First(kind => kind.Kind is MemberKind.Property);
         window.FindVisible<TextBox>().Single().Text = "partition";
         ConnectedDesktop.Settle();
         var foundByValue = window.Members.Select(member => member.Name).ToArray();
@@ -857,7 +857,7 @@ internal sealed class InspectorViewTests
         // Act
         if (isKindSelected)
         {
-            window.Inspector.Options.SelectedKind = window.Inspector.Options.Kinds.Single(static kind => kind.Kind is MemberKind.Method);
+            window.Inspector.MemberList.SelectedKind = window.Inspector.MemberList.Kinds.Single(static kind => kind.Kind is MemberKind.Method);
         }
         else
         {

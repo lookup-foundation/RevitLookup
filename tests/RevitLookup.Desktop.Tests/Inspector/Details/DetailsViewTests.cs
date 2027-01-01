@@ -124,7 +124,7 @@ internal sealed class DetailsViewTests
         var window = await OpenAsync(desktop, GetWall(desktop), cancellationToken);
         var step = window.Inspector.CurrentStep!;
         step.Rows.OfType<GroupRow>().Single(group => group.Name == "Element").ToggleCommand.Execute(null);
-        window.Inspector.Options.SelectedKind = window.Inspector.Options.Kinds.Single(kind => kind.Kind is MemberKind.Property);
+        window.Inspector.MemberList.SelectedKind = window.Inspector.MemberList.Kinds.Single(kind => kind.Kind is MemberKind.Property);
         step.SearchText = "Width";
         ConnectedDesktop.Settle();
         var isVisibleBefore = window.Members.Any(member => member.Name == "GetExternalFileReference()");
@@ -154,9 +154,9 @@ internal sealed class DetailsViewTests
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var window = await OpenAsync(desktop, GetWall(desktop), cancellationToken);
-        var memberKind = window.Inspector.Options.Kinds.Single(kind => kind.Kind == window.GetMember("GetTopFaces()").Key.Kind);
+        var memberKind = window.Inspector.MemberList.Kinds.Single(kind => kind.Kind == window.GetMember("GetTopFaces()").Key.Kind);
         var step = window.Inspector.CurrentStep!;
-        window.Inspector.Options.SelectedKind = memberKind;
+        window.Inspector.MemberList.SelectedKind = memberKind;
         step.SearchText = "Faces";
         ConnectedDesktop.Settle();
 
@@ -168,7 +168,7 @@ internal sealed class DetailsViewTests
         {
             await Assert.That(step.SelectedRow?.Name).IsEqualTo("GetTopFaces()");
             await Assert.That(step.SearchText).IsEqualTo("Faces");
-            await Assert.That(window.Inspector.Options.SelectedKind).IsEqualTo(memberKind);
+            await Assert.That(window.Inspector.MemberList.SelectedKind).IsEqualTo(memberKind);
         }
     }
 

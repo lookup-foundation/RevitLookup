@@ -17,7 +17,7 @@ using Avalonia.Controls;
 namespace RevitLookup.Desktop.Inspector.Members.Filters;
 
 /// <summary>
-///     Represents the view of <see cref="MemberListOptions" />.
+///     Represents the view of <see cref="MemberListState" />.
 /// </summary>
 internal sealed partial class MemberFilterView : UserControl
 {

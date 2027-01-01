@@ -184,8 +184,8 @@ internal sealed class OpenedParametersTests
         await window.OpenParametersAsync(cancellationToken);
 
         // Act
-        window.Inspector.Options.IsAlphabetical = true;
-        window.Inspector.Options.IsReversed = isReversed;
+        window.Inspector.MemberList.IsAlphabetical = true;
+        window.Inspector.MemberList.IsReversed = isReversed;
         ConnectedDesktop.Settle();
 
         // Assert

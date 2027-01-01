@@ -21,7 +21,7 @@ namespace RevitLookup.Desktop.Inspector.Comparison.Table.Columns;
 ///     Represents the columns that a person showed, hid, and moved.
 /// </summary>
 /// <remarks>The choices apply to each set that has the members.</remarks>
-internal sealed record ColumnOptions
+internal sealed record ColumnSelection
 {
     private ImmutableDictionary<MemberKey, bool> _choices = ImmutableDictionary<MemberKey, bool>.Empty;
     private ImmutableList<ColumnMove> _moves = [];
@@ -29,7 +29,7 @@ internal sealed record ColumnOptions
     /// <summary>
     ///     Gets the columns without a choice of a person.
     /// </summary>
-    public static ColumnOptions Default { get; } = new();
+    public static ColumnSelection Default { get; } = new();
 
     /// <summary>
     ///     Gets a value indicating whether a person hid a column.
@@ -51,8 +51,8 @@ internal sealed record ColumnOptions
     /// </summary>
     /// <param name="member">The member.</param>
     /// <param name="isVisible"><see langword="true" /> to show the member; <see langword="false" /> to hide it.</param>
-    /// <returns>The <see cref="ColumnOptions" /> with the choice.</returns>
-    public ColumnOptions Choose(MemberKey member, bool isVisible)
+    /// <returns>The <see cref="ColumnSelection" /> with the choice.</returns>
+    public ColumnSelection Choose(MemberKey member, bool isVisible)
     {
         return this with { _choices = _choices.SetItem(member, isVisible) };
     }
@@ -60,8 +60,8 @@ internal sealed record ColumnOptions
     /// <summary>
     ///     Shows each hidden member again.
     /// </summary>
-    /// <returns>The <see cref="ColumnOptions" /> without hidden members.</returns>
-    public ColumnOptions ShowAll()
+    /// <returns>The <see cref="ColumnSelection" /> without hidden members.</returns>
+    public ColumnSelection ShowAll()
     {
         return this with { _choices = _choices.RemoveRange(_choices.Where(choice => !choice.Value).Select(choice => choice.Key)) };
     }
@@ -71,8 +71,8 @@ internal sealed record ColumnOptions
     /// </summary>
     /// <param name="member">The member.</param>
     /// <param name="previousMember">The member on the left side, or <see langword="null" /> for the first position.</param>
-    /// <returns>The <see cref="ColumnOptions" /> with the new position.</returns>
-    public ColumnOptions Move(MemberKey member, MemberKey? previousMember)
+    /// <returns>The <see cref="ColumnSelection" /> with the new position.</returns>
+    public ColumnSelection Move(MemberKey member, MemberKey? previousMember)
     {
         return this with { _moves = _moves.RemoveAll(move => move.Member == member).Add(new ColumnMove { Member = member, PreviousMember = previousMember }) };
     }

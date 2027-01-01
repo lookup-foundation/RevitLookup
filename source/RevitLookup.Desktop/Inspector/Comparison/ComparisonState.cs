@@ -22,17 +22,17 @@ namespace RevitLookup.Desktop.Inspector.Comparison;
 /// <summary>
 ///     Represents the choices of a person for the sets of objects in one section of a window.
 /// </summary>
-internal sealed partial class ComparisonOptions : ObservableObject
+internal sealed partial class ComparisonState : ObservableObject
 {
     private readonly SettingsFile<ComparisonSettings> _settings;
     private bool _hasCommonValuesInList = true;
     private bool _hasCommonValuesInTable;
 
     /// <summary>
-    ///     Initializes a new instance of the <see cref="ComparisonOptions" /> class.
+    ///     Initializes a new instance of the <see cref="ComparisonState" /> class.
     /// </summary>
     /// <param name="settings">The settings with the layout for the next windows.</param>
-    public ComparisonOptions(SettingsFile<ComparisonSettings> settings)
+    public ComparisonState(SettingsFile<ComparisonSettings> settings)
     {
         _settings = settings;
         Layout = settings.Current.Layout is ComparisonLayout.UnknownFutureValue ? ComparisonLayout.List : settings.Current.Layout;
@@ -108,18 +108,18 @@ internal sealed partial class ComparisonOptions : ObservableObject
     /// </summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsChanged))]
-    public partial ColumnOptions Columns { get; private set; } = ColumnOptions.Default;
+    public partial ColumnSelection Columns { get; private set; } = ColumnSelection.Default;
 
     /// <summary>
     ///     Gets a value indicating whether the filter of the layout differs from the default one.
     /// </summary>
-    public bool IsChanged => HasCommonValues != Layout is ComparisonLayout.List || Layout is ComparisonLayout.Table && Columns != ColumnOptions.Default;
+    public bool IsChanged => HasCommonValues != Layout is ComparisonLayout.List || Layout is ComparisonLayout.Table && Columns != ColumnSelection.Default;
 
     /// <summary>
     ///     Copies the choices of another window.
     /// </summary>
     /// <param name="source">The choices of the other window.</param>
-    public void CopyFrom(ComparisonOptions source)
+    public void CopyFrom(ComparisonState source)
     {
         _hasCommonValuesInList = source._hasCommonValuesInList;
         _hasCommonValuesInTable = source._hasCommonValuesInTable;
@@ -136,7 +136,7 @@ internal sealed partial class ComparisonOptions : ObservableObject
 
         if (Layout is ComparisonLayout.Table)
         {
-            Columns = ColumnOptions.Default;
+            Columns = ColumnSelection.Default;
         }
     }
 

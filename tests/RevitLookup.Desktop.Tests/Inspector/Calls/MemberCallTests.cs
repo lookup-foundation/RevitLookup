@@ -381,7 +381,7 @@ internal sealed class MemberCallTests
         var window = await desktop.RequestWindowAsync(cancellationToken);
         await desktop.OpenSampleAsync();
         await window.WaitForMembersAsync(cancellationToken);
-        window.Inspector.Options.HasMethodsWithParameters = true;
+        window.Inspector.MemberList.HasMethodsWithParameters = true;
         ConnectedDesktop.Settle();
 
         // Act
@@ -402,7 +402,7 @@ internal sealed class MemberCallTests
     {
         var window = await desktop.RequestWindowAsync(cancellationToken, item);
         await window.WaitForMembersAsync(cancellationToken);
-        window.Inspector.Options.HasMethodsWithParameters = true;
+        window.Inspector.MemberList.HasMethodsWithParameters = true;
         ConnectedDesktop.Settle();
 
         return window;

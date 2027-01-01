@@ -163,7 +163,7 @@ internal sealed class ComparisonStepTests
         DirectRequests.Current.Duration = TimeSpan.Zero;
 
         // Act
-        Dispatcher.UIThread.Invoke(() => window.Inspector.Options.HasPrivateMembers = true, DispatcherPriority.Background);
+        Dispatcher.UIThread.Invoke(() => window.Inspector.MemberList.HasPrivateMembers = true, DispatcherPriority.Background);
         await window.WaitAsync(() => window.Comparison.Comparison.ReadCount == 2, cancellationToken);
 
         // Assert

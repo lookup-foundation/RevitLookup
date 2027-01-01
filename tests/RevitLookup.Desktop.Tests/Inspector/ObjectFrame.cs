@@ -73,7 +73,7 @@ internal sealed record ObjectFrame
         {
             Path = string.Join(" › ", window.Inspector.Path.Select(step => step.Target.Name)),
             MarkedRow = window.Explorer.Tree.SelectedRows.SingleOrDefault()?.Name ?? string.Empty,
-            MemberCount = window.Inspector.Options.Kinds[0].Count,
+            MemberCount = window.Inspector.MemberList.Kinds[0].Count,
             UnreadRowCount = window.VisibleRows.Count(row => row.IsUnread),
             Details = details is null ? string.Empty : $"{details.Title}: {string.Join(", ", details.Values.Select(namedValue => namedValue.Name))}",
             Status = window.Inspector.CurrentStep!.Status,

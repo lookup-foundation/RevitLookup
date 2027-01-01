@@ -47,12 +47,12 @@ internal sealed partial class MembersStep : InspectorStep
     private readonly RowGroups _groups;
     private readonly ItemList _items;
     private readonly ILogger _logger;
+    private readonly MemberListState _memberListState;
     private readonly MemberReader _memberReader;
     private readonly MemberTimes _memberTimes;
     private readonly string _objectId;
     private readonly ObjectReader _objectReader;
     private readonly OpenObjects _openObjects;
-    private readonly MemberListOptions _options;
     private readonly ParametersTarget? _parameters;
     private readonly SettingsFile<PinnedMembers> _pinnedMembers;
     private readonly RevitSession _session;
@@ -69,20 +69,20 @@ internal sealed partial class MembersStep : InspectorStep
     /// <param name="target">The object or the parameters.</param>
     /// <param name="objectReader">The requests to Revit.</param>
     /// <param name="openObjects">The objects that the windows opened.</param>
-    /// <param name="options">The filter and the order of the members.</param>
+    /// <param name="memberListState">The filter and the order of the members.</param>
     /// <param name="pinnedMembers">The members that are first in the list of each object.</param>
     /// <param name="generalSettings">The settings with the number of digits.</param>
     /// <param name="memberTimes">The expected times of the members.</param>
     /// <param name="session">The session with the open documents.</param>
     /// <param name="timeProvider">The clock that measures the responses and the delays.</param>
     /// <param name="logger">The logger of the failures.</param>
-    public MembersStep(MembersTarget target, ObjectReader objectReader, OpenObjects openObjects, MemberListOptions options, SettingsFile<PinnedMembers> pinnedMembers, SettingsFile<GeneralSettings> generalSettings, MemberTimes memberTimes, RevitSession session, TimeProvider timeProvider, ILogger logger) : base(target, openObjects, timeProvider)
+    public MembersStep(MembersTarget target, ObjectReader objectReader, OpenObjects openObjects, MemberListState memberListState, SettingsFile<PinnedMembers> pinnedMembers, SettingsFile<GeneralSettings> generalSettings, MemberTimes memberTimes, RevitSession session, TimeProvider timeProvider, ILogger logger) : base(target, openObjects, timeProvider)
     {
         _objectId = target.ObjectId;
         _parameters = target as ParametersTarget;
         _objectReader = objectReader;
         _openObjects = openObjects;
-        _options = options;
+        _memberListState = memberListState;
         _pinnedMembers = pinnedMembers;
         _session = session;
         _generalSettings = generalSettings;
@@ -149,7 +149,7 @@ internal sealed partial class MembersStep : InspectorStep
     public override string EmptyText => SelectedKind.EmptyText;
 
     /// <inheritdoc />
-    public override bool CanShowAll => base.CanShowAll || HasKinds && _options.SelectedKind != _options.Kinds[0];
+    public override bool CanShowAll => base.CanShowAll || HasKinds && _memberListState.SelectedKind != _memberListState.Kinds[0];
 
     /// <inheritdoc />
     public override string CountText => _parameters is not null && HasList ? RowNoun.Parameter.Format(_members.Count) : string.Empty;
@@ -171,9 +171,9 @@ internal sealed partial class MembersStep : InspectorStep
 
     private bool HasUnreadMembers => IsLoading || _memberReader.HasUnreadRows || _memberReader.HasUnreadVisibleRows;
 
-    private MemberKindFilter SelectedKind => HasKinds ? _options.SelectedKind : MemberKindFilter.OnlyParameters;
+    private MemberKindFilter SelectedKind => HasKinds ? _memberListState.SelectedKind : MemberKindFilter.OnlyParameters;
 
-    private IEnumerable<MemberRow> ListedMembers => HasKinds ? _members.Where(_options.Kinds[0].Contains) : _members;
+    private IEnumerable<MemberRow> ListedMembers => HasKinds ? _members.Where(_memberListState.Kinds[0].Contains) : _members;
 
     private bool HasItemRows => SelectedKind.Kind is null;
 
@@ -191,7 +191,7 @@ internal sealed partial class MembersStep : InspectorStep
     {
         UpdatePins();
 
-        var members = _members.Where(_options.Contains).ToArray();
+        var members = _members.Where(_memberListState.Contains).ToArray();
         UpdateCounts(members);
 
         members = members.Where(SelectedKind.Contains).ToArray();
@@ -268,7 +268,7 @@ internal sealed partial class MembersStep : InspectorStep
     {
         if (HasKinds)
         {
-            _options.SelectedKind = _options.Kinds[0];
+            _memberListState.SelectedKind = _memberListState.Kinds[0];
         }
 
         base.ShowAll();
@@ -419,7 +419,7 @@ internal sealed partial class MembersStep : InspectorStep
 
         if (HasKinds)
         {
-            _options.Include(member);
+            _memberListState.Include(member);
         }
 
         _groups.Expand(CreateGroups([member]).Single().Name);
@@ -595,7 +595,7 @@ internal sealed partial class MembersStep : InspectorStep
 
         if (eventArgs.PropertyName is nameof(Failure))
         {
-            UpdateCounts([.._members.Where(_options.Contains)]);
+            UpdateCounts([.._members.Where(_memberListState.Contains)]);
         }
     }
 
@@ -626,7 +626,7 @@ internal sealed partial class MembersStep : InspectorStep
     {
         if (HasKinds && IsVisible)
         {
-            _options.UpdateCounts(HasList ? members : null);
+            _memberListState.UpdateCounts(HasList ? members : null);
         }
     }
 
@@ -800,7 +800,7 @@ internal sealed partial class MembersStep : InspectorStep
 
     private IEnumerable<(string Name, IReadOnlyList<MemberRow> Members)> CreateGroups(IReadOnlyList<MemberRow> members)
     {
-        return new MemberArrangement(_options, SelectedKind, _pinnedMembers.Current).CreateGroups(members);
+        return new MemberArrangement(_memberListState, SelectedKind, _pinnedMembers.Current).CreateGroups(members);
     }
 
     private void Release(string? objectId)

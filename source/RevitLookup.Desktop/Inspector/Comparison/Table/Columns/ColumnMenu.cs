@@ -27,16 +27,16 @@ internal static class ColumnMenu
     ///     Creates the groups of the commands.
     /// </summary>
     /// <param name="member">The member of the column.</param>
-    /// <param name="options">The choices of a person for the columns.</param>
+    /// <param name="comparisonState">The choices of a person for the columns.</param>
     /// <returns>The commands, which a line separates between the groups.</returns>
-    public static IEnumerable<IReadOnlyList<Control>> CreateGroups(ComparedMemberRow member, ComparisonOptions options)
+    public static IEnumerable<IReadOnlyList<Control>> CreateGroups(ComparedMemberRow member, ComparisonState comparisonState)
     {
         yield return [CommandMenu.CreateItem(member.PinCommandName, gesture: null, () => member.TogglePinCommand.Execute(null), member.IsPinned ? Symbol.PinOff : Symbol.Pin)];
 
         yield return
         [
-            CommandMenu.CreateItem("Hide Column", gesture: null, () => options.ChooseColumn(member.Values.Key, isVisible: false)),
-            ..options.Columns.HasHiddenColumns ? [CommandMenu.CreateItem("Show All Columns", gesture: null, options.ShowAllColumns)] : Array.Empty<Control>()
+            CommandMenu.CreateItem("Hide Column", gesture: null, () => comparisonState.ChooseColumn(member.Values.Key, isVisible: false)),
+            ..comparisonState.Columns.HasHiddenColumns ? [CommandMenu.CreateItem("Show All Columns", gesture: null, comparisonState.ShowAllColumns)] : Array.Empty<Control>()
         ];
     }
 }

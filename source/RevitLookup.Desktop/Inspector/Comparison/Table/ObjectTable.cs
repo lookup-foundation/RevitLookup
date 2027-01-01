@@ -21,8 +21,8 @@ namespace RevitLookup.Desktop.Inspector.Comparison.Table;
 ///     Arranges the objects and the members of a set in a table.
 /// </summary>
 /// <param name="step">The step with the set.</param>
-/// <param name="options">The choices of a person for the columns.</param>
-internal sealed partial class ObjectTable(ComparisonStep step, ComparisonOptions options) : ObservableObject
+/// <param name="comparisonState">The choices of a person for the columns.</param>
+internal sealed partial class ObjectTable(ComparisonStep step, ComparisonState comparisonState) : ObservableObject
 {
     private ItemRow[] _rows = [];
 
@@ -117,7 +117,7 @@ internal sealed partial class ObjectTable(ComparisonStep step, ComparisonOptions
     /// <param name="members">The members in the order of the list.</param>
     public void ShowColumns(IReadOnlyList<ComparedMemberRow> members)
     {
-        var columns = options.Columns.Arrange(members.Where(IsColumn));
+        var columns = comparisonState.Columns.Arrange(members.Where(IsColumn));
 
         if (!members.SequenceEqual(AvailableColumns))
         {
@@ -144,7 +144,7 @@ internal sealed partial class ObjectTable(ComparisonStep step, ComparisonOptions
     /// <returns><see langword="true" /> if the table shows the member; otherwise, <see langword="false" />.</returns>
     public bool IsColumn(ComparedMemberRow member)
     {
-        return options.Columns.FindChoice(member.Values.Key) ?? (member.IsPinned || (options.HasCommonValues || member.Values.IsDifferent) && !HasObjectNames(member));
+        return comparisonState.Columns.FindChoice(member.Values.Key) ?? (member.IsPinned || (comparisonState.HasCommonValues || member.Values.IsDifferent) && !HasObjectNames(member));
     }
 
     /// <summary>
@@ -154,7 +154,7 @@ internal sealed partial class ObjectTable(ComparisonStep step, ComparisonOptions
     /// <param name="isVisible"><see langword="true" /> to show the member; <see langword="false" /> to hide it.</param>
     public void ChooseColumn(ComparedMemberRow member, bool isVisible)
     {
-        options.ChooseColumn(member.Values.Key, isVisible);
+        comparisonState.ChooseColumn(member.Values.Key, isVisible);
     }
 
     /// <summary>

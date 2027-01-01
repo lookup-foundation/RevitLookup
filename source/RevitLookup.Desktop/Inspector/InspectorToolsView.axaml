@@ -79,8 +79,8 @@
             <ComboBox
                 AutomationProperties.Name="Kind of the members"
                 IsVisible="{Binding HasKinds}"
-                ItemsSource="{Binding Options.Kinds}"
-                SelectedItem="{Binding Options.SelectedKind}">
+                ItemsSource="{Binding MemberList.Kinds}"
+                SelectedItem="{Binding MemberList.SelectedKind}">
                 <ComboBox.Resources>
                     <StaticResource x:Key="ComboBoxBackground" ResourceKey="SubtleFillColorTransparentBrush" />
                     <StaticResource x:Key="ComboBoxBackgroundPointerOver" ResourceKey="SubtleFillColorSecondaryBrush" />

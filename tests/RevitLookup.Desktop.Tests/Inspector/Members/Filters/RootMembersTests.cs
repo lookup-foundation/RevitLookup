@@ -44,12 +44,12 @@ internal sealed class RootMembersTests
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0]);
         await window.WaitForMembersAsync(cancellationToken);
-        window.Inspector.Options.HasMethodsWithParameters = hasMethodsWithParameters;
+        window.Inspector.MemberList.HasMethodsWithParameters = hasMethodsWithParameters;
         var previousNames = window.Members.Select(static member => member.Name).ToArray();
         var previousCount = GetMethodCount(window);
 
         // Act
-        window.Inspector.Options.HasRootMembers = true;
+        window.Inspector.MemberList.HasRootMembers = true;
 
         // Assert
         var rows = window.Inspector.CurrentStep!.Rows;
@@ -77,15 +77,15 @@ internal sealed class RootMembersTests
         var requestCountBefore = desktop.Requests!.Count("inspection/readMembers");
 
         // Act
-        window.Inspector.Options.HasRootMembers = true;
+        window.Inspector.MemberList.HasRootMembers = true;
         await WaitForRootMembersAsync(window, cancellationToken);
         var requestCount = desktop.Requests.Count("inspection/readMembers");
 
-        window.Inspector.Options.HasRootMembers = false;
+        window.Inspector.MemberList.HasRootMembers = false;
         ConnectedDesktop.Settle();
         var groupWithoutFilter = window.Inspector.CurrentStep!.Rows[0].Name;
 
-        window.Inspector.Options.HasRootMembers = true;
+        window.Inspector.MemberList.HasRootMembers = true;
         ConnectedDesktop.Settle();
 
         // Assert
@@ -108,7 +108,7 @@ internal sealed class RootMembersTests
         await window.WaitForSetAsync(objectCount: 3, cancellationToken);
 
         // Act
-        window.Inspector.Options.HasRootMembers = true;
+        window.Inspector.MemberList.HasRootMembers = true;
         await WaitForRootMembersAsync(window, cancellationToken);
 
         // Assert
@@ -134,7 +134,7 @@ internal sealed class RootMembersTests
         var segment = window.GetComparedMemberRow("Orientation").Segments[0];
         segment.FilterCommand.Execute(segment.Values);
         await window.WaitForSetAsync(segment.Values.ObjectCount, cancellationToken);
-        window.Inspector.Options.HasRootMembers = true;
+        window.Inspector.MemberList.HasRootMembers = true;
         await WaitForRootMembersAsync(window, cancellationToken);
         var groupInPart = window.Comparison.Rows[0].Name;
 
@@ -156,7 +156,7 @@ internal sealed class RootMembersTests
         var door = desktop.Addin.Revit.Session.ActiveDocument!.GetElements("Doors")[0];
         var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0], door);
         await window.WaitForSetAsync(objectCount: 2, cancellationToken);
-        window.Inspector.Options.HasRootMembers = true;
+        window.Inspector.MemberList.HasRootMembers = true;
         await WaitForRootMembersAsync(window, cancellationToken);
 
         // Act
@@ -178,7 +178,7 @@ internal sealed class RootMembersTests
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var window = await OpenAsync(desktop, SetSize, cancellationToken);
-        window.Inspector.Options.HasRootMembers = true;
+        window.Inspector.MemberList.HasRootMembers = true;
         await WaitForRootMembersAsync(window, cancellationToken);
 
         // Act
@@ -213,7 +213,7 @@ internal sealed class RootMembersTests
         var rowsWithoutFilter = step.Rows.ToArray();
 
         // Act
-        window.Inspector.Options.HasRootMembers = true;
+        window.Inspector.MemberList.HasRootMembers = true;
         await WaitForRootMembersAsync(window, cancellationToken);
 
         // Assert
@@ -227,7 +227,7 @@ internal sealed class RootMembersTests
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var window = await OpenAsync(desktop, objectCount: 1, cancellationToken);
-        window.Inspector.Options.HasRootMembers = true;
+        window.Inspector.MemberList.HasRootMembers = true;
         await WaitForRootMembersAsync(window, cancellationToken);
 
         // Act
@@ -267,6 +267,6 @@ internal sealed class RootMembersTests
 
     private static int GetMethodCount(LookupWindow window)
     {
-        return window.Inspector.Options.Kinds.Single(static kind => kind.Kind is MemberKind.Method).Count!.Value;
+        return window.Inspector.MemberList.Kinds.Single(static kind => kind.Kind is MemberKind.Method).Count!.Value;
     }
 }

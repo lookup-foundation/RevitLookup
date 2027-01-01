@@ -23,7 +23,7 @@ namespace RevitLookup.Desktop.Inspector.Members.Filters;
 ///     Represents the filter and the order of the members in one window.
 /// </summary>
 /// <remarks>The options apply to each object that a person opens. The settings contain the choices of a person for the next window except the kind.</remarks>
-internal sealed partial class MemberListOptions : ObservableObject
+internal sealed partial class MemberListState : ObservableObject
 {
     private readonly SettingsFile<MemberListSettings> _settings;
 
@@ -33,10 +33,10 @@ internal sealed partial class MemberListOptions : ObservableObject
     private bool _isTemporary;
 
     /// <summary>
-    ///     Initializes a new instance of the <see cref="MemberListOptions" /> class.
+    ///     Initializes a new instance of the <see cref="MemberListState" /> class.
     /// </summary>
     /// <param name="settings">The settings with the options for the next windows.</param>
-    public MemberListOptions(SettingsFile<MemberListSettings> settings)
+    public MemberListState(SettingsFile<MemberListSettings> settings)
     {
         _settings = settings;
         SelectedKind = Kinds[0];
@@ -188,7 +188,7 @@ internal sealed partial class MemberListOptions : ObservableObject
     /// </summary>
     /// <param name="source">The options of the window.</param>
     /// <remarks>The settings don't change.</remarks>
-    public void CopyFrom(MemberListOptions source)
+    public void CopyFrom(MemberListState source)
     {
         SelectedKind = Kinds.Single(kind => kind.Kind == source.SelectedKind.Kind);
 

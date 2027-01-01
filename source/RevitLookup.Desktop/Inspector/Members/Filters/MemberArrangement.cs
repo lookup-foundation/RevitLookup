@@ -19,10 +19,10 @@ namespace RevitLookup.Desktop.Inspector.Members.Filters;
 /// <summary>
 ///     Arranges members into groups.
 /// </summary>
-/// <param name="options">The order of the members.</param>
+/// <param name="memberListState">The order of the members.</param>
 /// <param name="kind">The kind of the members.</param>
 /// <param name="pinnedMembers">The members of the first group.</param>
-internal sealed class MemberArrangement(MemberListOptions options, MemberKindFilter kind, PinnedMembers pinnedMembers)
+internal sealed class MemberArrangement(MemberListState memberListState, MemberKindFilter kind, PinnedMembers pinnedMembers)
 {
     private const string PinnedGroupName = "Pinned";
 
@@ -41,9 +41,9 @@ internal sealed class MemberArrangement(MemberListOptions options, MemberKindFil
     {
         var pinned = pinnedMembers.Find(members).ToArray();
         var others = members.Except(pinned);
-        var groups = options.IsAlphabetical ? CreateAlphabeticalGroup(others) : CreateClassGroups(others);
+        var groups = memberListState.IsAlphabetical ? CreateAlphabeticalGroup(others) : CreateClassGroups(others);
 
-        if (options.IsReversed)
+        if (memberListState.IsReversed)
         {
             groups = groups.Reverse();
         }
@@ -55,7 +55,7 @@ internal sealed class MemberArrangement(MemberListOptions options, MemberKindFil
     {
         var sortedMembers = members.OrderBy(member => member.Name, StringComparer.OrdinalIgnoreCase);
 
-        yield return (kind.Name, options.IsReversed ? sortedMembers.Reverse().ToArray() : sortedMembers.ToArray());
+        yield return (kind.Name, memberListState.IsReversed ? sortedMembers.Reverse().ToArray() : sortedMembers.ToArray());
     }
 
     private static IEnumerable<(string Name, IReadOnlyList<TRow> Members)> CreateClassGroups<TRow>(IEnumerable<TRow> members) where TRow : MemberRowBase

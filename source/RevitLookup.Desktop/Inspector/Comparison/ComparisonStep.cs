@@ -61,14 +61,14 @@ internal sealed partial class ComparisonStep : InspectorStep
 
     private readonly ComparisonClipboardFormatter _clipboardFormatter;
     private readonly RequestCancellation _commands = new();
-    private readonly ComparisonOptions _comparisonOptions;
+    private readonly ComparisonState _comparisonState;
     private readonly SettingsFile<GeneralSettings> _generalSettings;
     private readonly RowGroups _groups;
     private readonly ComparisonNavigator _navigator;
     private readonly ObjectReader _objectReader;
     private readonly OpenObjects _openObjects;
     private readonly ChartBoard _overviewCharts;
-    private readonly MemberListOptions _options;
+    private readonly MemberListState _memberListState;
     private readonly SettingsFile<PinnedMembers> _pinnedMembers;
     private readonly ComparisonReader _reader;
     private readonly ContentThrottle _throttle;
@@ -104,18 +104,18 @@ internal sealed partial class ComparisonStep : InspectorStep
     /// <param name="target">The set.</param>
     /// <param name="objectReader">The reader of the objects.</param>
     /// <param name="openObjects">The objects that the windows opened.</param>
-    /// <param name="comparisonOptions">The layout and the filter of the sets.</param>
-    /// <param name="options">The filter and the order of the members.</param>
+    /// <param name="comparisonState">The layout and the filter of the sets.</param>
+    /// <param name="memberListState">The filter and the order of the members.</param>
     /// <param name="pinnedMembers">The members that are first.</param>
     /// <param name="generalSettings">The settings with the number of digits.</param>
     /// <param name="session">The connection with Revit.</param>
     /// <param name="timeProvider">The clock of the delays.</param>
-    public ComparisonStep(ItemsTarget target, ObjectReader objectReader, OpenObjects openObjects, ComparisonOptions comparisonOptions, MemberListOptions options, SettingsFile<PinnedMembers> pinnedMembers, SettingsFile<GeneralSettings> generalSettings, RevitSession session, TimeProvider timeProvider) : base(target, openObjects, timeProvider)
+    public ComparisonStep(ItemsTarget target, ObjectReader objectReader, OpenObjects openObjects, ComparisonState comparisonState, MemberListState memberListState, SettingsFile<PinnedMembers> pinnedMembers, SettingsFile<GeneralSettings> generalSettings, RevitSession session, TimeProvider timeProvider) : base(target, openObjects, timeProvider)
     {
         _objectReader = objectReader;
         _openObjects = openObjects;
-        _comparisonOptions = comparisonOptions;
-        _options = options;
+        _comparisonState = comparisonState;
+        _memberListState = memberListState;
         _pinnedMembers = pinnedMembers;
         _generalSettings = generalSettings;
         _groups = new RowGroups(this);
@@ -127,7 +127,7 @@ internal sealed partial class ComparisonStep : InspectorStep
         _isObjectSearch = Layout is ComparisonLayout.Table;
         Charts = new ChartBoard(this, BarCount);
         _overviewCharts = new ChartBoard(this, ComparedMemberRow.VisibleValueCount);
-        Table = new ObjectTable(this, comparisonOptions);
+        Table = new ObjectTable(this, comparisonState);
         _clipboardFormatter = new ComparisonClipboardFormatter(target, Table, _reader, objectReader, session);
         _valueReader = target is ValuesTarget values ? new ValueObjectReader(values, objectReader, openObjects, timeProvider) : null;
     }
@@ -151,7 +151,7 @@ internal sealed partial class ComparisonStep : InspectorStep
     /// <summary>
     ///     Gets the layout of the set.
     /// </summary>
-    public ComparisonLayout Layout => _comparisonOptions.Layout;
+    public ComparisonLayout Layout => _comparisonState.Layout;
 
     /// <summary>
     ///     Gets the objects in the order of the table, or an empty list in another layout.
@@ -224,7 +224,7 @@ internal sealed partial class ComparisonStep : InspectorStep
     };
 
     /// <inheritdoc />
-    public override bool CanShowAll => SearchText.Length > 0 || HasKinds && _options.SelectedKind != _options.Kinds[0] || Layout is ComparisonLayout.List && !_comparisonOptions.HasCommonValues;
+    public override bool CanShowAll => SearchText.Length > 0 || HasKinds && _memberListState.SelectedKind != _memberListState.Kinds[0] || Layout is ComparisonLayout.List && !_comparisonState.HasCommonValues;
 
     /// <inheritdoc />
     /// <remarks>The list of the kinds shows the number of the members.</remarks>
@@ -254,7 +254,7 @@ internal sealed partial class ComparisonStep : InspectorStep
         var members = GetListedMembers();
         UpdateCounts(members);
 
-        var groups = new MemberArrangement(_options, SelectedKind, _pinnedMembers.Current).CreateGroups(members.Where(SelectedKind.Contains).ToArray()).ToArray();
+        var groups = new MemberArrangement(_memberListState, SelectedKind, _pinnedMembers.Current).CreateGroups(members.Where(SelectedKind.Contains).ToArray()).ToArray();
         ComparedMemberRow[] arrangedMembers = [..groups.SelectMany(group => group.Members)];
 
         switch (Layout)
@@ -376,10 +376,10 @@ internal sealed partial class ComparisonStep : InspectorStep
     {
         if (HasKinds)
         {
-            _options.SelectedKind = _options.Kinds[0];
+            _memberListState.SelectedKind = _memberListState.Kinds[0];
         }
 
-        _comparisonOptions.HasCommonValues = true;
+        _comparisonState.HasCommonValues = true;
         base.ShowAll();
     }
 
@@ -714,14 +714,14 @@ internal sealed partial class ComparisonStep : InspectorStep
 
     private ComparedMemberRow[] GetListedMembers()
     {
-        return [.._members.Where(member => _options.Contains(member) && IsInLayout(member))];
+        return [.._members.Where(member => _memberListState.Contains(member) && IsInLayout(member))];
     }
 
     private void UpdateCounts(IReadOnlyList<ComparedMemberRow> members)
     {
         if (HasKinds && IsVisible)
         {
-            _options.UpdateCounts(HasList ? members : null);
+            _memberListState.UpdateCounts(HasList ? members : null);
         }
     }
 
@@ -1026,7 +1026,7 @@ internal sealed partial class ComparisonStep : InspectorStep
 
     private SetOverview CreateOverview()
     {
-        var groups = new MemberArrangement(_options, _options.Kinds[0], _pinnedMembers.Current).CreateGroups(_members.Where(_options.Contains).ToArray());
+        var groups = new MemberArrangement(_memberListState, _memberListState.Kinds[0], _pinnedMembers.Current).CreateGroups(_members.Where(_memberListState.Contains).ToArray());
         _overviewCharts.Update([..groups.SelectMany(group => group.Members)], Groups);
         var signature = (Target as SelectionTarget)?.Signature;
         var commonObject = signature is null ? Comparison.FindCommonObject() : null;
@@ -1047,14 +1047,14 @@ internal sealed partial class ComparisonStep : InspectorStep
     [RelayCommand]
     private void ShowCharts()
     {
-        _comparisonOptions.Layout = ComparisonLayout.Charts;
+        _comparisonState.Layout = ComparisonLayout.Charts;
     }
 
     private IReadOnlySet<MemberKey>? Parameters => (Target as SelectionTarget)?.Parameters;
 
-    private MemberFilter ComparedMembers => HasKinds ? _options.ComparedMembers : new MemberFilter();
+    private MemberFilter ComparedMembers => HasKinds ? _memberListState.ComparedMembers : new MemberFilter();
 
-    private MemberKindFilter SelectedKind => HasKinds ? _options.SelectedKind : MemberKindFilter.OnlyParameters;
+    private MemberKindFilter SelectedKind => HasKinds ? _memberListState.SelectedKind : MemberKindFilter.OnlyParameters;
 
     private IReadOnlyList<ObjectGroup> Groups => (Target as SelectionTarget)?.Groups ?? [];
 
@@ -1063,7 +1063,7 @@ internal sealed partial class ComparisonStep : InspectorStep
         return Layout switch
         {
             ComparisonLayout.Table or ComparisonLayout.Charts => true,
-            _ => _comparisonOptions.HasCommonValues || member.Values.IsDifferent || member.IsPinned
+            _ => _comparisonState.HasCommonValues || member.Values.IsDifferent || member.IsPinned
         };
     }
 

@@ -44,13 +44,13 @@ internal sealed class AdditionalMembersTests
         await desktop.OpenSampleAsync();
         await window.WaitAsync(() => window.ViewModel.Section is Section.Application, cancellationToken);
         await window.WaitForObjectAsync(cancellationToken);
-        var options = window.Inspector.Options;
+        var memberListState = window.Inspector.MemberList;
 
         // Act
-        options.HasFields = hasFields;
-        options.HasPrivateMembers = hasPrivateMembers;
-        options.HasRootMembers = hasRootMembers;
-        options.HasStaticMembers = hasStaticMembers;
+        memberListState.HasFields = hasFields;
+        memberListState.HasPrivateMembers = hasPrivateMembers;
+        memberListState.HasRootMembers = hasRootMembers;
+        memberListState.HasStaticMembers = hasStaticMembers;
         ConnectedDesktop.Settle();
         await window.WaitForMembersAsync(cancellationToken);
         MemberKey[] objectMembers = [..GetMembers(window).Where(HasPath)];
@@ -71,11 +71,11 @@ internal sealed class AdditionalMembersTests
         var previousMembers = GetMembers(window);
 
         // Act
-        window.Inspector.Options.HasFields = true;
+        window.Inspector.MemberList.HasFields = true;
         await window.WaitAsync(() => window.Comparison is { IsReading: false, Comparison.Filter.IncludeFields: true }, cancellationToken);
         ConnectedDesktop.Settle();
         var field = window.GetComparedMemberRow("Number");
-        window.Inspector.Options.HasFields = false;
+        window.Inspector.MemberList.HasFields = false;
         ConnectedDesktop.Settle();
 
         // Assert
@@ -107,7 +107,7 @@ internal sealed class AdditionalMembersTests
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0]);
         await window.WaitForSummaryAsync(cancellationToken);
-        window.Inspector.Options.HasMethodsWithParameters = true;
+        window.Inspector.MemberList.HasMethodsWithParameters = true;
         var isChangedForObject = window.Inspector.IsFilterChanged;
         var objectOptions = FindOptions(window);
 
@@ -115,7 +115,7 @@ internal sealed class AdditionalMembersTests
         desktop.Addin.Selection.Select([..desktop.Walls.Take(2)]);
         await window.WaitForSetAsync(objectCount: 2, cancellationToken);
         var isChangedForSet = window.Inspector.IsFilterChanged;
-        window.Inspector.Options.HasPrivateMembers = true;
+        window.Inspector.MemberList.HasPrivateMembers = true;
 
         // Assert
         using (Assert.Multiple())

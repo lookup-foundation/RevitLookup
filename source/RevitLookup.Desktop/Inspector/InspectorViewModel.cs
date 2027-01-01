@@ -121,8 +121,8 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
         _timeProvider = timeProvider;
         _logger = logger;
         Details = details;
-        Options = new MemberListOptions(memberListSettings);
-        Comparison = new ComparisonOptions(comparisonSettings);
+        MemberList = new MemberListState(memberListSettings);
+        Comparison = new ComparisonState(comparisonSettings);
         _unitSystem = generalSettings.Current.UnitSystem;
 
         session.ModelChanged += OnSessionModelChanged;
@@ -130,7 +130,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
         session.StateChanged += OnSessionStateChanged;
         objectReader.IsWaitingChanged += OnObjectReaderIsWaitingChanged;
         details.Shapes.PropertyChanged += OnShapesPropertyChanged;
-        Options.PropertyChanged += OnOptionsPropertyChanged;
+        MemberList.PropertyChanged += OnOptionsPropertyChanged;
         pinnedMembers.Changed += OnPinnedMembersChanged;
         generalSettings.Changed += OnGeneralSettingsChanged;
         Comparison.PropertyChanged += OnComparisonPropertyChanged;
@@ -170,12 +170,12 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     /// <summary>
     ///     Gets the filter and the order of the members.
     /// </summary>
-    public MemberListOptions Options { get; }
+    public MemberListState MemberList { get; }
 
     /// <summary>
     ///     Gets the layout and the filter of the sets of objects.
     /// </summary>
-    public ComparisonOptions Comparison { get; }
+    public ComparisonState Comparison { get; }
 
     /// <summary>
     ///     Gets the description of the selected member or the open object.
@@ -298,8 +298,8 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     /// <summary>
     ///     Gets a value indicating whether a visible option of the filter differs from its default.
     /// </summary>
-    public bool IsFilterChanged => Options.IsOrderChanged
-                                   || HasKinds && (Options.HasChangedMembers || !HasLayouts && Options.HasMethodsWithParameters)
+    public bool IsFilterChanged => MemberList.IsOrderChanged
+                                   || HasKinds && (MemberList.HasChangedMembers || !HasLayouts && MemberList.HasMethodsWithParameters)
                                    || CurrentStep is ComparisonStep && Comparison.IsChanged;
 
     /// <summary>
@@ -569,7 +569,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     /// <param name="path">The path from the first object to the open one.</param>
     public void CopyFrom(InspectorViewModel source, IReadOnlyList<InspectorTarget> path)
     {
-        Options.CopyFrom(source.Options);
+        MemberList.CopyFrom(source.MemberList);
         Comparison.CopyFrom(source.Comparison);
         Show(path.Select(CreateStep).ToArray());
     }
@@ -582,7 +582,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
         _session.StateChanged -= OnSessionStateChanged;
         _objectReader.IsWaitingChanged -= OnObjectReaderIsWaitingChanged;
         Details.Shapes.PropertyChanged -= OnShapesPropertyChanged;
-        Options.PropertyChanged -= OnOptionsPropertyChanged;
+        MemberList.PropertyChanged -= OnOptionsPropertyChanged;
         _pinnedMembers.Changed -= OnPinnedMembersChanged;
         _copying.TryCancel();
         _generalSettings.Changed -= OnGeneralSettingsChanged;
@@ -615,7 +615,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     [RelayCommand]
     private void ResetFilter()
     {
-        Options.ResetCommand.Execute(null);
+        MemberList.ResetCommand.Execute(null);
         Comparison.Reset();
     }
 
@@ -773,7 +773,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     {
         InspectorStep step = target switch
         {
-            MembersTarget item => new MembersStep(item, _objectReader, _openObjects, Options, _pinnedMembers, _generalSettings, _memberTimes, _session, _timeProvider, _logger),
+            MembersTarget item => new MembersStep(item, _objectReader, _openObjects, MemberList, _pinnedMembers, _generalSettings, _memberTimes, _session, _timeProvider, _logger),
             ItemsTarget { HasObjectList: true } objects when Comparison.Layout is ComparisonLayout.List => CreateItemsStep(objects),
             ItemsTarget set => CreateComparisonStep(set)
         };
@@ -793,7 +793,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
 
     private ComparisonStep CreateComparisonStep(ItemsTarget target)
     {
-        var step = new ComparisonStep(target, _objectReader, _openObjects, Comparison, Options, _pinnedMembers, _generalSettings, _session, _timeProvider);
+        var step = new ComparisonStep(target, _objectReader, _openObjects, Comparison, MemberList, _pinnedMembers, _generalSettings, _session, _timeProvider);
         step.ParametersFound += OnItemsStepParametersFound;
         step.BranchOpened += OnComparisonStepBranchOpened;
 
@@ -1025,7 +1025,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
 
     private void OnOptionsPropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)
     {
-        if (eventArgs.PropertyName is nameof(MemberListOptions.IsChanged))
+        if (eventArgs.PropertyName is nameof(MemberListState.IsChanged))
         {
             OnPropertyChanged(nameof(IsFilterChanged));
         }
@@ -1058,20 +1058,20 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     {
         switch (eventArgs.PropertyName)
         {
-            case nameof(ComparisonOptions.Layout):
+            case nameof(ComparisonState.Layout):
                 OnPropertyChanged(nameof(ListStep));
                 OnPropertyChanged(nameof(TableStep));
                 OnPropertyChanged(nameof(ChartsStep));
                 UpdateDetailsWidth();
                 ChangeLayout();
                 break;
-            case nameof(ComparisonOptions.HasCommonValues) or nameof(ComparisonOptions.Columns):
+            case nameof(ComparisonState.HasCommonValues) or nameof(ComparisonState.Columns):
                 CurrentStep?.Arrange();
                 break;
-            case nameof(ComparisonOptions.CanHideCommonValues):
+            case nameof(ComparisonState.CanHideCommonValues):
                 OnPropertyChanged(nameof(CanHideCommonValues));
                 break;
-            case nameof(ComparisonOptions.IsChanged):
+            case nameof(ComparisonState.IsChanged):
                 OnPropertyChanged(nameof(IsFilterChanged));
                 break;
         }

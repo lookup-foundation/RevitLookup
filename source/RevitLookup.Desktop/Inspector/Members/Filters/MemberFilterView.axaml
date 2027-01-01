@@ -29,7 +29,7 @@
                 Grid.Column="1"
                 HorizontalAlignment="Stretch"
                 AutomationProperties.Name="Sort by"
-                SelectedIndex="{Binding Options.IsAlphabetical, Converter={x:Static filters:BooleanIndexConverter.Instance}}">
+                SelectedIndex="{Binding MemberList.IsAlphabetical, Converter={x:Static filters:BooleanIndexConverter.Instance}}">
                 <ui:SegmentedItem Content="Original" />
                 <ui:SegmentedItem Content="Alphabetical" />
             </ui:Segmented>
@@ -44,7 +44,7 @@
                 Margin="0,12,0,0"
                 HorizontalAlignment="Stretch"
                 AutomationProperties.Name="Order"
-                SelectedIndex="{Binding Options.IsReversed, Converter={x:Static filters:BooleanIndexConverter.Instance}}">
+                SelectedIndex="{Binding MemberList.IsReversed, Converter={x:Static filters:BooleanIndexConverter.Instance}}">
                 <ui:SegmentedItem AutomationProperties.Name="Ascending" ToolTip.Tip="Ascending">
                     <ui:SegmentedItem.Icon>
                         <ui:SymbolIcon Symbol="ArrowDown" />
@@ -79,14 +79,14 @@
                 Theme="{StaticResource BodyStrongTextBlockStyle}"
                 Margin="0,0,0,4"
                 Text="Show" />
-            <CheckBox Content="Fields" IsChecked="{Binding Options.HasFields}" />
-            <CheckBox Content="Inherited from Object" IsChecked="{Binding Options.HasRootMembers}" />
+            <CheckBox Content="Fields" IsChecked="{Binding MemberList.HasFields}" />
+            <CheckBox Content="Inherited from Object" IsChecked="{Binding MemberList.HasRootMembers}" />
             <CheckBox
                 Content="Methods with parameters"
-                IsChecked="{Binding Options.HasMethodsWithParameters}"
+                IsChecked="{Binding MemberList.HasMethodsWithParameters}"
                 IsVisible="{Binding !HasLayouts}" />
-            <CheckBox Content="Non-public" IsChecked="{Binding Options.HasPrivateMembers}" />
-            <CheckBox Content="Static" IsChecked="{Binding Options.HasStaticMembers}" />
+            <CheckBox Content="Non-public" IsChecked="{Binding MemberList.HasPrivateMembers}" />
+            <CheckBox Content="Static" IsChecked="{Binding MemberList.HasStaticMembers}" />
         </StackPanel>
         <columns:ColumnListView DataContext="{Binding TableStep}" IsVisible="{Binding $parent[filters:MemberFilterView].((inspector:InspectorViewModel)DataContext)?.TableStep, Converter={x:Static ObjectConverters.IsNotNull}}" />
     </StackPanel>

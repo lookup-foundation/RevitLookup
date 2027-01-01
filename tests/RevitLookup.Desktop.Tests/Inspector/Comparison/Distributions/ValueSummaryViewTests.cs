@@ -141,10 +141,10 @@ internal sealed class ValueSummaryViewTests
         var window = await OpenListAsync(desktop, cancellationToken);
 
         // Act
-        window.Inspector.Options.SelectedKind = window.Inspector.Options.Kinds.Single(kind => kind.Name == "Methods");
+        window.Inspector.MemberList.SelectedKind = window.Inspector.MemberList.Kinds.Single(kind => kind.Name == "Methods");
         ConnectedDesktop.Settle();
         var kinds = window.Comparison.Rows.OfType<ComparedMemberRow>().Select(row => row.Declaration.Kind).Distinct().ToArray();
-        window.Inspector.Options.SelectedKind = window.Inspector.Options.Kinds[0];
+        window.Inspector.MemberList.SelectedKind = window.Inspector.MemberList.Kinds[0];
         window.Comparison.SearchText = "orient";
         await window.WaitAsync(() => window.Comparison.Rows.OfType<ComparedMemberRow>().Count() < 5, cancellationToken);
 
