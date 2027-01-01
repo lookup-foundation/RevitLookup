@@ -44,11 +44,11 @@ internal static class SettingsRegistration
         /// <returns>The <see cref="IServiceCollection" /> for chaining.</returns>
         /// <remarks>
         ///     The section shows the pages in the order of their registration.
-        ///     The host starts the transfer of the settings after the connection of <see cref="SessionsRegistration" />, which reports the version of Revit.
+        ///     The host starts the import of the settings after the connection of <see cref="SessionsRegistration" />, which reports the version of Revit.
         /// </remarks>
         public IServiceCollection AddSettings()
         {
-            services.AddHostedService<SettingsTransfer>();
+            services.AddHostedService<SettingsImporter>();
 
             services.AddSettingsFile(GeneralSettings.FileName, SettingsJsonContext.Default.GeneralSettings);
             services.AddScoped<SettingsPageViewModel, GeneralPageViewModel>();

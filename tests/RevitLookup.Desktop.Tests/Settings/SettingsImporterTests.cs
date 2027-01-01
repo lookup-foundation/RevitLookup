@@ -25,12 +25,12 @@ namespace RevitLookup.Desktop.Tests.Settings;
 
 [NotInParallel("headless")]
 [TestExecutor<HeadlessTestExecutor>]
-internal sealed class SettingsTransferTests : IDisposable
+internal sealed class SettingsImporterTests : IDisposable
 {
     private readonly ProductFolderOptions _folders;
     private readonly string _path = Path.Combine(Path.GetTempPath(), "RevitLookup.Desktop.Tests", Guid.NewGuid().ToString("N"));
 
-    public SettingsTransferTests()
+    public SettingsImporterTests()
     {
         _folders = new ProductFolderOptions { RoamingDataPath = Path.Combine(_path, "Roaming"), LocalDataPath = Path.Combine(_path, "Local") };
     }
@@ -158,7 +158,7 @@ internal sealed class SettingsTransferTests : IDisposable
     }
 
     [Test]
-    public async Task Start_AfterReset_DoesNotRepeatTransfer(CancellationToken cancellationToken)
+    public async Task Start_AfterReset_DoesNotRepeatImport(CancellationToken cancellationToken)
     {
         // Arrange
         await WriteAsync(2026, "General.json", """{ "theme": "dark" }""", cancellationToken);
@@ -180,7 +180,7 @@ internal sealed class SettingsTransferTests : IDisposable
     [Test]
     [Arguments("")]
     [Arguments("{}")]
-    public async Task Start_ExistingSettings_DoesNotTransfer(string text, CancellationToken cancellationToken)
+    public async Task Start_ExistingSettings_DoesNotImport(string text, CancellationToken cancellationToken)
     {
         // Arrange
         await WriteAsync(2026, "General.json", """{ "theme": "dark" }""", cancellationToken);
@@ -196,7 +196,7 @@ internal sealed class SettingsTransferTests : IDisposable
     }
 
     [Test]
-    public async Task Start_SourceAfterStartWithDefaults_DoesNotTransfer(CancellationToken cancellationToken)
+    public async Task Start_SourceAfterStartWithDefaults_DoesNotImport(CancellationToken cancellationToken)
     {
         // Arrange
         using (await StartAsync(2027, cancellationToken))
@@ -213,7 +213,7 @@ internal sealed class SettingsTransferTests : IDisposable
     }
 
     [Test]
-    public async Task Start_FileInAnotherProgram_RepeatsTransferAtNextStart(CancellationToken cancellationToken)
+    public async Task Start_FileInAnotherProgram_RepeatsImportAtNextStart(CancellationToken cancellationToken)
     {
         // Arrange
         await WriteAsync(2026, "Geometry.json", """{ "solid": { "scalePercent": 200 } }""", cancellationToken);
@@ -256,7 +256,7 @@ internal sealed class SettingsTransferTests : IDisposable
     }
 
     [Test]
-    public async Task Update_AfterTransferFromEarlierVersion_ChangesOnlyItsVersion(CancellationToken cancellationToken)
+    public async Task Update_AfterImportFromEarlierVersion_ChangesOnlyItsVersion(CancellationToken cancellationToken)
     {
         // Arrange
         await WriteAsync(2026, "General.json", """{ "theme": "dark", "background": "blur" }""", cancellationToken);

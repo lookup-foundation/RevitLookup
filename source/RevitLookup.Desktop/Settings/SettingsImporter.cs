@@ -31,25 +31,25 @@ namespace RevitLookup.Desktop.Settings;
 /// <param name="session">The session with the version of Revit.</param>
 /// <param name="logger">The logger of the source and the failures.</param>
 /// <remarks>
-///     The transfer copies the settings with the latest change from another version of Revit. If two times are equal, the later version of Revit is the source. If no version has settings, the defaults apply.
+///     The import copies the settings with the latest change from another version of Revit. If two times are equal, the later version of Revit is the source. If no version has settings, the defaults apply.
 ///     The time of a change is the latest write time of the files with the general settings, the settings of the shapes, and the filter of the members.
-///     A version with the file <see cref="GeneralSettings.FileName" /> has its settings. The transfer creates this file last, also for the defaults.
+///     A version with the file <see cref="GeneralSettings.FileName" /> has its settings. The import creates this file last, also for the defaults.
 /// </remarks>
-internal sealed partial class SettingsTransfer(IOptions<ProductFolderOptions> productFolder, RevitSession session, ILogger<SettingsTransfer> logger) : IHostedService
+internal sealed partial class SettingsImporter(IOptions<ProductFolderOptions> productFolder, RevitSession session, ILogger<SettingsImporter> logger) : IHostedService
 {
     private static readonly string[] ComparedFileNames = [GeneralSettings.FileName, GeometrySettings.FileName, MemberListSettings.FileName];
 
     /// <inheritdoc />
-    /// <remarks>If the file system refuses the transfer, the window starts with the defaults. The next start repeats the transfer.</remarks>
+    /// <remarks>If the file system refuses the import, the window starts with the defaults. The next start repeats the import.</remarks>
     public Task StartAsync(CancellationToken cancellationToken)
     {
         try
         {
-            Transfer();
+            Import();
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            LogTransferFailed(logger, exception, session.RevitVersion);
+            LogImportFailed(logger, exception, session.RevitVersion);
         }
 
         return Task.CompletedTask;
@@ -61,7 +61,7 @@ internal sealed partial class SettingsTransfer(IOptions<ProductFolderOptions> pr
         return Task.CompletedTask;
     }
 
-    private void Transfer()
+    private void Import()
     {
         var targetPath = productFolder.Value.GetSettingsPath(session.RevitVersion);
         if (HasSettings(targetPath))
@@ -72,7 +72,7 @@ internal sealed partial class SettingsTransfer(IOptions<ProductFolderOptions> pr
         Directory.CreateDirectory(targetPath);
         if (FindLatestSettings() is { } sourcePath)
         {
-            LogTransfer(logger, session.RevitVersion, sourcePath);
+            LogImport(logger, session.RevitVersion, sourcePath);
             Copy(sourcePath, targetPath);
         }
         else
@@ -117,8 +117,8 @@ internal sealed partial class SettingsTransfer(IOptions<ProductFolderOptions> pr
     }
 
     [LoggerMessage(LogLevel.Information, "Creating the settings of Revit {RevitVersion} from {SourcePath}")]
-    private static partial void LogTransfer(ILogger logger, string revitVersion, string sourcePath);
+    private static partial void LogImport(ILogger logger, string revitVersion, string sourcePath);
 
     [LoggerMessage(LogLevel.Warning, "Settings of Revit {RevitVersion} could not be created; the next start repeats the transfer")]
-    private static partial void LogTransferFailed(ILogger logger, Exception exception, string revitVersion);
+    private static partial void LogImportFailed(ILogger logger, Exception exception, string revitVersion);
 }
