@@ -26,7 +26,6 @@ using RevitLookup.Desktop.Tests.Inspector;
 using RevitLookup.Desktop.Windows;
 using RevitLookup.Desktop.Windows.BottomPanel;
 using RevitLookup.Playground.Revit.Model.Editing;
-using RevitLookup.Playground.Revit.Model.Sessions;
 using TUnit.Assertions.Enums;
 using TUnit.Core.Executors;
 
@@ -100,7 +99,7 @@ internal sealed class EventsViewTests
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: timeProvider, isDirect: true);
         var window = await desktop.RequestWindowAsync(cancellationToken);
         var (events, nextRow) = await RecordTwoOperationsAsync(desktop, window, timeProvider, cancellationToken);
-        desktop.Addin.Revit.Settings = new EmulatorSettings { Delay = TimeSpan.FromMilliseconds(responseMilliseconds) };
+        await desktop.ChangeDelayAsync(TimeSpan.FromMilliseconds(responseMilliseconds), cancellationToken);
         var recorder = CreateRecorder(events, timeProvider);
 
         // Act
@@ -118,7 +117,7 @@ internal sealed class EventsViewTests
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: timeProvider, isDirect: true);
         var window = await desktop.RequestWindowAsync(cancellationToken);
         var (events, nextRow) = await RecordTwoOperationsAsync(desktop, window, timeProvider, cancellationToken);
-        desktop.Addin.Revit.Settings = new EmulatorSettings { Delay = TimeSpan.FromSeconds(1) };
+        await desktop.ChangeDelayAsync(TimeSpan.FromSeconds(1), cancellationToken);
         var recorder = CreateRecorder(events, timeProvider);
 
         // Act

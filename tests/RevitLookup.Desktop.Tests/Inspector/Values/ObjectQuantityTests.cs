@@ -25,7 +25,6 @@ using RevitLookup.Desktop.Settings.General;
 using RevitLookup.Desktop.Tests.Inspector.Comparison;
 using RevitLookup.Desktop.Tests.Inspector.Details;
 using RevitLookup.Desktop.Windows;
-using RevitLookup.Playground.Revit.Model.Sessions;
 using RevitLookup.Playground.Revit.Model.Units;
 using TUnit.Assertions.Enums;
 using TUnit.Core.Executors;
@@ -74,7 +73,7 @@ internal sealed class ObjectQuantityTests
         await WaitAsync(desktop, window, cancellationToken);
         var metricAreas = FormatAreas(desktop, UnitSystem.Metric);
         var imperialAreas = FormatAreas(desktop, UnitSystem.Imperial);
-        desktop.Addin.Revit.Settings = new EmulatorSettings { Delay = TimeSpan.FromMilliseconds(responseMilliseconds) };
+        await desktop.ChangeDelayAsync(TimeSpan.FromMilliseconds(responseMilliseconds), cancellationToken);
         var recorder = new FrameRecorder<(string List, string Details)>(_timeProvider, () => (ReadList(window), window.DetailsValues.GetValueOrDefault("Value", string.Empty)));
 
         // Act
@@ -102,7 +101,7 @@ internal sealed class ObjectQuantityTests
         await WaitAsync(desktop, window, cancellationToken);
         SelectSettings(desktop, UnitSystem.Imperial);
         await WaitAsync(desktop, window, cancellationToken);
-        desktop.Addin.Revit.Settings = new EmulatorSettings { Delay = TimeSpan.FromMilliseconds(responseMilliseconds) };
+        await desktop.ChangeDelayAsync(TimeSpan.FromMilliseconds(responseMilliseconds), cancellationToken);
         var recorder = new FrameRecorder<string>(_timeProvider, () => window.Inspector.CurrentStep is ItemsStep ? ReadList(window) : string.Empty);
 
         // Act

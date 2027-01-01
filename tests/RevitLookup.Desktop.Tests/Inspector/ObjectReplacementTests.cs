@@ -29,7 +29,6 @@ using RevitLookup.Desktop.Tests.Inspector.Comparison;
 using RevitLookup.Desktop.Tests.Inspector.Details;
 using RevitLookup.Desktop.Windows;
 using RevitLookup.Playground.Revit.Model.Elements;
-using RevitLookup.Playground.Revit.Model.Sessions;
 using TUnit.Assertions.Enums;
 using TUnit.Core.Executors;
 
@@ -50,7 +49,7 @@ internal sealed class ObjectReplacementTests
         var objectReader = desktop.GetService<ObjectReader>();
         var previousWall = await objectReader.OpenAsync($"{desktop.Walls[2].Id}", documentId: null, cancellationToken);
         var nextWall = await objectReader.OpenAsync($"{desktop.Walls[1].Id}", documentId: null, cancellationToken);
-        desktop.Addin.Revit.Settings = new EmulatorSettings { Delay = InspectorViewModel.ReplacementDelay };
+        await desktop.ChangeDelayAsync(InspectorViewModel.ReplacementDelay, cancellationToken);
         window.Inspector.Open([previousWall.ObjectId]);
         await desktop.WaitForNextObjectAsync(window, _timeProvider, cancellationToken);
         window.Inspector.IsFindingRows = true;
@@ -164,7 +163,7 @@ internal sealed class ObjectReplacementTests
         var window = await OpenWallAsync(desktop, cancellationToken);
         var names = window.Members.Select(member => member.Name).ToArray();
         var statusOfWall = window.Inspector.CurrentStep!.Status;
-        desktop.Addin.Revit.Settings = new EmulatorSettings { Delay = TimeSpan.FromSeconds(1) };
+        await desktop.ChangeDelayAsync(TimeSpan.FromSeconds(1), cancellationToken);
 
         // Act
         desktop.Select(desktop.Walls[1]);
@@ -373,10 +372,10 @@ internal sealed class ObjectReplacementTests
     public async Task Open_ObjectWithSlowItems_ShowsMembersFirst(CancellationToken cancellationToken)
     {
         // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider);
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider, isDirect: true);
         var window = await OpenWallAsync(desktop, cancellationToken);
         var previousStep = window.Inspector.CurrentStep!;
-        desktop.AfterNextObjects(() => desktop.Addin.Revit.Settings = new EmulatorSettings { Delay = TimeSpan.FromSeconds(1) });
+        desktop.DelayAfterNextObjects(TimeSpan.FromSeconds(1));
 
         // Act
         await desktop.Addin.OpenWindowAsync([new ItemSource(() => desktop.Walls)]);
@@ -443,7 +442,7 @@ internal sealed class ObjectReplacementTests
         var items = desktop.Walls.Take(3).ToList();
         var window = await OpenItemsAsync(desktop, items, cancellationToken);
         var step = window.Inspector.CurrentStep!;
-        desktop.Addin.Revit.Settings = new EmulatorSettings { Delay = TimeSpan.FromSeconds(1) };
+        await desktop.ChangeDelayAsync(TimeSpan.FromSeconds(1), cancellationToken);
 
         // Act
         items.RemoveAt(0);

@@ -27,7 +27,6 @@ using RevitLookup.Desktop.Settings.General;
 using RevitLookup.Desktop.Tests.Inspector.Details;
 using RevitLookup.Desktop.Windows;
 using RevitLookup.Playground.Revit.Model.Elements;
-using RevitLookup.Playground.Revit.Model.Sessions;
 using RevitLookup.Playground.Revit.Model.Units;
 using TUnit.Assertions.Enums;
 using TUnit.Core.Executors;
@@ -60,7 +59,7 @@ internal sealed partial class ComparisonUnitsTests
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider, isDirect: true);
         var window = await OpenAsync(desktop, layout, cancellationToken);
-        desktop.Addin.Revit.Settings = new EmulatorSettings { Delay = TimeSpan.FromMilliseconds(responseMilliseconds) };
+        await desktop.ChangeDelayAsync(TimeSpan.FromMilliseconds(responseMilliseconds), cancellationToken);
         var recorder = new FrameRecorder<string>(_timeProvider, () => ReadContent(window));
 
         // Act
@@ -113,7 +112,7 @@ internal sealed partial class ComparisonUnitsTests
         window.Comparison.SelectedRow = window.Comparison.Rows.OfType<ComparedRow>().FirstOrDefault(member => member.Name == memberName);
         _timeProvider.Advance(DetailsViewModel.RequestDelay);
         await window.WaitForDetailsAsync(cancellationToken);
-        desktop.Addin.Revit.Settings = new EmulatorSettings { Delay = TimeSpan.FromMilliseconds(responseMilliseconds) };
+        await desktop.ChangeDelayAsync(TimeSpan.FromMilliseconds(responseMilliseconds), cancellationToken);
         var recorder = new FrameRecorder<string>(_timeProvider, () => ReadDetails(window));
 
         // Act
@@ -175,7 +174,7 @@ internal sealed partial class ComparisonUnitsTests
         await WaitForSetAsync(window, share.Values.ObjectCount, cancellationToken);
         SelectUnits(desktop, UnitSystem.Imperial);
         await WaitForSetAsync(window, share.Values.ObjectCount, cancellationToken);
-        desktop.Addin.Revit.Settings = new EmulatorSettings { Delay = TimeSpan.FromMilliseconds(responseMilliseconds) };
+        await desktop.ChangeDelayAsync(TimeSpan.FromMilliseconds(responseMilliseconds), cancellationToken);
         var recorder = new FrameRecorder<(int StepCount, string List)>(_timeProvider, () => (window.Inspector.Path.Count, ReadContent(window)));
 
         // Act
@@ -220,7 +219,7 @@ internal sealed partial class ComparisonUnitsTests
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider, isDirect: true);
-        desktop.AfterNextObjects(() => desktop.Addin.Revit.Settings = new EmulatorSettings { Delay = TimeSpan.FromMilliseconds(100) });
+        desktop.DelayAfterNextObjects(TimeSpan.FromMilliseconds(100));
         var window = await desktop.RequestWindowAsync(cancellationToken, [.. desktop.Walls]);
         await window.WaitAsync(() =>
         {

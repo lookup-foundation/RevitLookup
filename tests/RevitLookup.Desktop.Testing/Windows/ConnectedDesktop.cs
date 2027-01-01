@@ -324,6 +324,28 @@ internal sealed class ConnectedDesktop : IDisposable
     }
 
     /// <summary>
+    ///     Changes the time before Revit processes a request after Revit opens the objects of the next command or selection and before the window receives their identifiers.
+    /// </summary>
+    /// <param name="delay">The time.</param>
+    public void DelayAfterNextObjects(TimeSpan delay)
+    {
+        AfterNextObjects(() => ChangeDelayAsync(delay, CancellationToken.None).GetAwaiter().GetResult());
+    }
+
+    /// <summary>
+    ///     Changes the time before Revit processes a request, and waits for the end of the requests without a delay.
+    /// </summary>
+    /// <param name="delay">The time.</param>
+    /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    /// <remarks>A new request joins the running ones, and the changed time doesn't apply to it.</remarks>
+    public async Task ChangeDelayAsync(TimeSpan delay, CancellationToken cancellationToken)
+    {
+        Addin.Revit.Settings = Addin.Revit.Settings with { Delay = delay };
+        await Polling.WaitUntilAsync(() => Addin.IsWaiting(requestCount: 0), cancellationToken);
+    }
+
+    /// <summary>
     ///     Waits for a request that Revit can't start, advances the clock to the report of its wait, and waits until the window receives the reason.
     /// </summary>
     /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
@@ -382,9 +404,12 @@ internal sealed class ConnectedDesktop : IDisposable
     /// <remarks>The delay of Revit applies to the requests of the window and not to the notification, so the window receives the notification without the clock of the test.</remarks>
     public void Select(params SampleElement[] elements)
     {
-        var delay = Addin.Revit.Settings.Delay;
-        Addin.Revit.Settings = Addin.Revit.Settings with { Delay = TimeSpan.Zero };
-        AfterNextObjects(() => Addin.Revit.Settings = Addin.Revit.Settings with { Delay = delay });
+        if (Addin.Revit.Settings.Delay is { Ticks: > 0 } delay)
+        {
+            Addin.Revit.Settings = Addin.Revit.Settings with { Delay = TimeSpan.Zero };
+            DelayAfterNextObjects(delay);
+        }
+
         Addin.Revit.Run(() =>
         {
             Addin.Revit.Session.Select(elements.FirstOrDefault()?.Document ?? Addin.Revit.Session.ActiveDocument!, [..elements.Select(static element => new Autodesk.Revit.DB.Reference(element.Object))]);

@@ -12,6 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using System.ComponentModel;
 using LookupFoundation.UI.Avalonia.Controls;
 using Microsoft.Extensions.Time.Testing;
 using RevitLookup.Desktop.Inspector;
@@ -20,7 +21,6 @@ using RevitLookup.Desktop.Inspector.Comparison.Charts;
 using RevitLookup.Desktop.Tests.Explorer;
 using RevitLookup.Desktop.Tests.Inspector.Comparison;
 using RevitLookup.Desktop.Windows;
-using RevitLookup.Playground.Revit.Model.Sessions;
 using TUnit.Core.Executors;
 
 namespace RevitLookup.Desktop.Tests.Inspector;
@@ -41,22 +41,11 @@ internal sealed class PendingContentTests
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider);
         var window = await OpenDoorsAsync(desktop, layout, cancellationToken);
         var step = window.Comparison;
-        desktop.Addin.Revit.Settings = new EmulatorSettings { Delay = InspectorViewModel.ReplacementDelay };
+        window.Inspector.PropertyChanged += OnInspectorPropertyChanged;
 
         // Act
         window.Click(window.FindRow("Curtain Panels"));
-        await window.WaitAsync(() =>
-        {
-            if (window.IsReplacing)
-            {
-                return true;
-            }
-
-            _timeProvider.Advance(InspectorViewModel.ReplacementDelay);
-
-            return false;
-        }, cancellationToken);
-        desktop.Addin.Revit.IsDialogOpen = true;
+        await window.WaitAsync(() => window.IsReplacing, cancellationToken);
         var barsBeforeDelay = window.FindVisible<Skeleton>().ToArray();
         var stepBeforeDelay = window.Inspector.CurrentStep;
         _timeProvider.Advance(InspectorViewModel.ReplacementDelay);
@@ -70,6 +59,15 @@ internal sealed class PendingContentTests
             await Assert.That(barsBeforeDelay).IsEmpty();
             await Assert.That(window.Comparison.Target.Name).StartsWith("Curtain Panels");
             await Assert.That(window.FindVisible<Skeleton>()).IsNotEmpty();
+        }
+
+        void OnInspectorPropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)
+        {
+            // The window requests the content of the branch directly after this event. A dialog that opens later doesn't block the request
+            if (eventArgs.PropertyName is nameof(InspectorViewModel.RequestedPath))
+            {
+                desktop.Addin.Revit.IsDialogOpen = true;
+            }
         }
     }
 

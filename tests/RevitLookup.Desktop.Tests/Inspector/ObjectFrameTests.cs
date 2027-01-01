@@ -50,7 +50,7 @@ internal sealed class ObjectFrameTests
         var objectReader = desktop.GetService<ObjectReader>();
         var previousWall = await objectReader.OpenAsync($"{desktop.Walls[2].Id}", documentId: null, cancellationToken);
         var nextWall = await objectReader.OpenAsync($"{desktop.Walls[1].Id}", documentId: null, cancellationToken);
-        desktop.Addin.Revit.Settings = new EmulatorSettings { Delay = TimeSpan.FromMilliseconds(responseMilliseconds) };
+        await desktop.ChangeDelayAsync(TimeSpan.FromMilliseconds(responseMilliseconds), cancellationToken);
         window.Inspector.Open([previousWall.ObjectId]);
         await desktop.WaitForNextObjectAsync(window, _timeProvider, cancellationToken);
         var recorder = CreateRecorder(window, profiler);
@@ -81,7 +81,7 @@ internal sealed class ObjectFrameTests
         var window = await OpenWallAsync(desktop, cancellationToken);
         var profiler = window.OpenProfiler();
         var nextWall = await desktop.GetService<ObjectReader>().OpenAsync($"{desktop.Walls[1].Id}", documentId: null, cancellationToken);
-        desktop.Addin.Revit.Settings = new EmulatorSettings { Delay = TimeSpan.FromMilliseconds(responseMilliseconds) };
+        await desktop.ChangeDelayAsync(TimeSpan.FromMilliseconds(responseMilliseconds), cancellationToken);
         var recorder = CreateRecorder(window, profiler);
 
         // Act
@@ -100,7 +100,7 @@ internal sealed class ObjectFrameTests
         var profiler = window.OpenProfiler();
         var nextWall = await desktop.GetService<ObjectReader>().OpenAsync($"{desktop.Walls[1].Id}", documentId: null, cancellationToken);
         ((DirectInspection)desktop.GetService<IInspection>()).IsDescriptionLast = true;
-        desktop.Addin.Revit.Settings = new EmulatorSettings { Delay = TimeSpan.FromMilliseconds(100) };
+        await desktop.ChangeDelayAsync(TimeSpan.FromMilliseconds(100), cancellationToken);
         var recorder = CreateRecorder(window, profiler);
 
         // Act
@@ -122,7 +122,7 @@ internal sealed class ObjectFrameTests
         var profiler = window.OpenProfiler();
         await FollowAsync(desktop, window, desktop.Walls[1], cancellationToken);
         await desktop.WaitForNextObjectAsync(window, _timeProvider, cancellationToken);
-        desktop.Addin.Revit.Settings = new EmulatorSettings { Delay = TimeSpan.FromMilliseconds(responseMilliseconds) };
+        await desktop.ChangeDelayAsync(TimeSpan.FromMilliseconds(responseMilliseconds), cancellationToken);
         await FollowAsync(desktop, window, desktop.Walls[2], cancellationToken);
         await desktop.WaitForNextObjectAsync(window, _timeProvider, cancellationToken);
         var recorder = CreateRecorder(window, profiler);
@@ -145,7 +145,7 @@ internal sealed class ObjectFrameTests
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider, isDirect: true);
         var window = await OpenWallAsync(desktop, cancellationToken);
         var profiler = window.OpenProfiler();
-        desktop.Addin.Revit.Settings = new EmulatorSettings { Delay = TimeSpan.FromMilliseconds(responseMilliseconds) };
+        await desktop.ChangeDelayAsync(TimeSpan.FromMilliseconds(responseMilliseconds), cancellationToken);
         var recorder = CreateRecorder(window, profiler);
 
         // Act
@@ -191,7 +191,7 @@ internal sealed class ObjectFrameTests
         window.Resize(width: 1400, height: 1400);
         await window.WaitForObjectAsync(cancellationToken);
         var rows = window.Explorer.Tree.SelectedRows[0].Parent!.Children;
-        desktop.Addin.Revit.Settings = new EmulatorSettings { Delay = TimeSpan.FromMilliseconds(responseMilliseconds) };
+        await desktop.ChangeDelayAsync(TimeSpan.FromMilliseconds(responseMilliseconds), cancellationToken);
         window.Click(rows[1]);
         await desktop.WaitForNextObjectAsync(window, _timeProvider, cancellationToken);
         var recorder = CreateRecorder(window, profiler);
@@ -216,7 +216,7 @@ internal sealed class ObjectFrameTests
         var profiler = window.OpenProfiler();
         await window.WaitForObjectAsync(cancellationToken);
         await EnterPathAsync($"{desktop.Walls[2].Id}.WallType");
-        desktop.Addin.Revit.Settings = new EmulatorSettings { Delay = TimeSpan.FromMilliseconds(responseMilliseconds) };
+        await desktop.ChangeDelayAsync(TimeSpan.FromMilliseconds(responseMilliseconds), cancellationToken);
         window.Explorer.OpenPathCommand.Execute(window.Explorer.Path);
         await AdvanceUntilAsync(() => window.Inspector.HasPath);
         await desktop.WaitForNextObjectAsync(window, _timeProvider, cancellationToken);
