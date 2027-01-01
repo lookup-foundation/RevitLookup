@@ -15,7 +15,7 @@
 using Aspire.Hosting.Dotnet;
 using RevitLookup.Updates.Releases;
 
-namespace RevitLookup.Playground.Emulator;
+namespace RevitLookup.Playground.Emulators;
 
 /// <summary>
 ///     Contains extension members to add the emulated GitHub and to connect a resource to it.

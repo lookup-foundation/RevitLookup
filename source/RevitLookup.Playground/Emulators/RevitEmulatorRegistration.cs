@@ -14,7 +14,7 @@
 
 using Aspire.Hosting.Dotnet;
 
-namespace RevitLookup.Playground.Emulator;
+namespace RevitLookup.Playground.Emulators;
 
 /// <summary>
 ///     Contains extension members for <see cref="IDistributedApplicationBuilder" /> to add the emulated Revit.

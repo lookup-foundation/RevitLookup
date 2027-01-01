@@ -13,7 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using RevitLookup.Playground.Addins;
-using RevitLookup.Playground.Emulator;
+using RevitLookup.Playground.Emulators;
 using RevitLookup.Playground.Gallery;
 
 var builder = DistributedApplication.CreateBuilder(args);

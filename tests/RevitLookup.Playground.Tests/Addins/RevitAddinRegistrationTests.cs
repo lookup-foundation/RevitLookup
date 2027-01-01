@@ -16,7 +16,7 @@ using Aspire.Hosting;
 using Aspire.Hosting.ApplicationModel;
 using Microsoft.Extensions.DependencyInjection;
 using RevitLookup.Playground.Addins;
-using RevitLookup.Playground.Emulator;
+using RevitLookup.Playground.Emulators;
 
 namespace RevitLookup.Playground.Tests.Addins;
 
