@@ -264,18 +264,21 @@ internal sealed class TreeSearchTests : IDisposable
         var reference = OpenSecondDocument();
         await _client.FindAsync("Grid A", cancellationToken);
 
-        // The test continues on the stack of the finished request, which refers to the document
-        await Task.Yield();
-
         // Act
         CloseSecondDocument();
 
+        // Assert
+        // The thread of the finished request can still return from its methods, and their stack references the document
+        await Assert.That(() => IsReferenced(reference)).WaitsFor(static isReferenced => isReferenced.IsFalse(), TimeSpan.FromSeconds(30));
+    }
+
+    private static bool IsReferenced(WeakReference reference)
+    {
         GC.Collect();
         GC.WaitForPendingFinalizers();
         GC.Collect();
 
-        // Assert
-        await Assert.That(reference.IsAlive).IsFalse();
+        return reference.IsAlive;
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]
