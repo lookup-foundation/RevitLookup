@@ -18,6 +18,7 @@ using RevitLookup.Cli.Mcp;
 using RevitLookup.Cli.Scripts;
 using RevitLookup.Contracts.Scripts;
 using RevitLookup.Contracts.Serialization;
+using StreamJsonRpc;
 
 namespace RevitLookup.Cli.Tests.Scripts;
 
@@ -45,8 +46,44 @@ internal sealed class ScriptRunnerTests
         }
     }
 
+    [Test]
+    public async Task Run_RejectedOutput_ReturnsExitCodeAndCause(CancellationToken cancellationToken)
+    {
+        // Arrange
+        await using var output = new FullDiskWriter();
+        await using var error = new StringWriter();
+        var scripts = new FakeScripts("""{"kind":"text","text":"42 walls"}""", """{"kind":"text","text":"7 doors"}""", """{"kind":"exit","exitCode":3,"hasUndoneChanges":false}""");
+
+        // Act
+        var result = await new ScriptRunner(scripts, ModelServer.Syntax, output, error).RunAsync(Request, cancellationToken);
+
+        // Assert
+        await Assert.That(result.ExitCode).IsEqualTo(3);
+        await Assert.That(result.Messages).IsEquivalentTo([$"Can't write the output of the script. {FullDiskWriter.Message}"]);
+    }
+
+    [Test]
+    public async Task Run_ConnectionLostAfterExit_ReturnsExitCode(CancellationToken cancellationToken)
+    {
+        // Arrange
+        await using var output = new StringWriter();
+        await using var error = new StringWriter();
+        var scripts = new FakeScripts("""{"kind":"exit","exitCode":3,"hasUndoneChanges":false}""") { Failure = new ConnectionLostException() };
+
+        // Act
+        var result = await new ScriptRunner(scripts, ModelServer.Syntax, output, error).RunAsync(Request, cancellationToken);
+
+        // Assert
+        await Assert.That(result.ExitCode).IsEqualTo(3);
+    }
+
     private sealed class FakeScripts(params string[] outputs) : IScripts
     {
+        /// <summary>
+        ///     Gets the exception after the last output, or <see langword="null" /> for a complete run.
+        /// </summary>
+        public Exception? Failure { get; init; }
+
         /// <inheritdoc />
         public Task<GetReferencesResult> GetReferencesAsync(CancellationToken cancellationToken)
         {
@@ -60,6 +97,11 @@ internal sealed class ScriptRunnerTests
             {
                 await Task.Yield();
                 yield return JsonSerializer.Deserialize(output, ContractJsonContext.Default.ScriptOutput)!;
+            }
+
+            if (Failure is not null)
+            {
+                throw Failure;
             }
         }
     }

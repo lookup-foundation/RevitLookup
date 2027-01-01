@@ -21,7 +21,7 @@ using RevitLookup.Contracts.Scripts;
 namespace RevitLookup.Cli.Scripts;
 
 /// <summary>
-///     Represents the temporary folder with a compiled script.
+///     Represents a compiled script in a temporary folder.
 /// </summary>
 internal sealed partial class ScriptBuild : IDisposable
 {
@@ -30,9 +30,9 @@ internal sealed partial class ScriptBuild : IDisposable
     /// </summary>
     private const int MinSdkVersion = 10;
 
-    private readonly DirectoryInfo _folder;
+    private readonly ScriptFolder _folder;
 
-    private ScriptBuild(DirectoryInfo folder, string assemblyPath)
+    private ScriptBuild(ScriptFolder folder, string assemblyPath)
     {
         _folder = folder;
         AssemblyPath = assemblyPath;
@@ -55,25 +55,15 @@ internal sealed partial class ScriptBuild : IDisposable
     /// </returns>
     /// <exception cref="CommandException">The computer has no .NET SDK, or the script has errors.</exception>
     /// <remarks>Each compilation has a separate folder, therefore a compilation doesn't replace the assembly of a running script.</remarks>
-    public static async Task<ScriptBuild> CreateAsync(FileInfo script, GetReferencesResult references, CancellationToken cancellationToken)
+    public static Task<ScriptBuild> CreateAsync(FileInfo script, GetReferencesResult references, CancellationToken cancellationToken)
     {
-        var folder = Directory.CreateTempSubdirectory("RevitLookup-");
-
-        try
-        {
-            return new ScriptBuild(folder, await CompileAsync(script, references, folder.FullName, cancellationToken));
-        }
-        catch
-        {
-            Delete(folder);
-            throw;
-        }
+        return ScriptFolder.CreateAsync(async folder => new ScriptBuild(folder, await CompileAsync(script, references, folder.Path, cancellationToken)));
     }
 
     /// <inheritdoc />
     public void Dispose()
     {
-        Delete(_folder);
+        _folder.Dispose();
     }
 
     private static async Task<string> CompileAsync(FileInfo script, GetReferencesResult references, string folder, CancellationToken cancellationToken)
@@ -98,18 +88,6 @@ internal sealed partial class ScriptBuild : IDisposable
         var configurationPath = Directory.EnumerateFiles(outputPath, "*.runtimeconfig.json").Single();
 
         return configurationPath.Replace(".runtimeconfig.json", ".dll");
-    }
-
-    private static void Delete(DirectoryInfo folder)
-    {
-        try
-        {
-            folder.Delete(recursive: true);
-        }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-        {
-            // Revit locks the native libraries of a script until the runtime unloads the script
-        }
     }
 
     private static async Task EnsureSdkAsync(string folder, CancellationToken cancellationToken)

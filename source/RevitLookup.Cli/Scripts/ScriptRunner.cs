@@ -38,33 +38,29 @@ internal sealed class ScriptRunner(IScripts scripts, CommandSyntax syntax, TextW
     ///     A task that represents the asynchronous run.
     ///     The task result contains the exit code of the script.
     /// </returns>
+    /// <remarks>If a writer rejects the output, the script runs to its end, and the result contains the cause.</remarks>
     public async Task<ScriptResult> RunAsync(RunScriptRequest request, CancellationToken cancellationToken)
     {
         ScriptResult? result = null;
+        IOException? writeFailure = null;
 
         try
         {
             await foreach (var item in scripts.RunAsync(request, cancellationToken))
             {
-                switch (item)
+                if (item is ExitOutput exit)
                 {
-                    case TextOutput text:
-                        await output.WriteAsync(text.Text);
-                        break;
-                    case ErrorOutput text:
-                        await error.WriteAsync(text.Text);
-                        break;
-                    case ObjectOutput target:
-                        await WriteObjectAsync(target);
-                        break;
-                    case FailureOutput failure:
-                        await error.WriteLineAsync(failure.IsRolledBack ? $"Revit rolled back the transaction: {failure.Text}" : $"Warning: {failure.Text}");
-                        break;
-                    case ExitOutput exit:
-                        result = new ScriptResult(exit.ExitCode, [..GetMessages(exit)]);
-                        break;
+                    result = new ScriptResult(exit.ExitCode, [..GetMessages(exit, writeFailure)]);
+                }
+                else if (writeFailure is null)
+                {
+                    writeFailure = await TryWriteAsync(item);
                 }
             }
+        }
+        catch (Exception) when (result is not null)
+        {
+            // The script is complete, and a repeated command would change the model twice
         }
         catch (OperationCanceledException)
         {
@@ -73,6 +69,39 @@ internal sealed class ScriptRunner(IScripts scripts, CommandSyntax syntax, TextW
         }
 
         return result ?? throw new UnreachableException("The exit code is the last output of a script.");
+    }
+
+    private async Task<IOException?> TryWriteAsync(ScriptOutput item)
+    {
+        try
+        {
+            await WriteAsync(item);
+
+            return null;
+        }
+        catch (IOException exception)
+        {
+            return exception;
+        }
+    }
+
+    private async Task WriteAsync(ScriptOutput item)
+    {
+        switch (item)
+        {
+            case TextOutput text:
+                await output.WriteAsync(text.Text);
+                break;
+            case ErrorOutput text:
+                await error.WriteAsync(text.Text);
+                break;
+            case ObjectOutput target:
+                await WriteObjectAsync(target);
+                break;
+            case FailureOutput failure:
+                await error.WriteLineAsync(failure.IsRolledBack ? $"Revit rolled back the transaction: {failure.Text}" : $"Warning: {failure.Text}");
+                break;
+        }
     }
 
     private async Task WriteObjectAsync(ObjectOutput target)
@@ -96,8 +125,13 @@ internal sealed class ScriptRunner(IScripts scripts, CommandSyntax syntax, TextW
         }
     }
 
-    private IEnumerable<string> GetMessages(ExitOutput exit)
+    private IEnumerable<string> GetMessages(ExitOutput exit, IOException? writeFailure)
     {
+        if (writeFailure is not null)
+        {
+            yield return $"Can't write the output of the script. {writeFailure.Message}";
+        }
+
         if (exit.Exception is { } exception)
         {
             var position = exception.FilePath is null ? string.Empty : $"{exception.FilePath}({exception.LineNumber}): ";

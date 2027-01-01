@@ -19,12 +19,12 @@ namespace RevitLookup.Cli.Scripts;
 /// </summary>
 internal sealed class TemporaryScript : IDisposable
 {
-    private readonly DirectoryInfo _folder;
+    private readonly ScriptFolder _folder;
 
-    private TemporaryScript(DirectoryInfo folder)
+    private TemporaryScript(ScriptFolder folder)
     {
         _folder = folder;
-        Path = System.IO.Path.Combine(folder.FullName, "Script.cs");
+        Path = System.IO.Path.Combine(folder.Path, "Script.cs");
     }
 
     /// <summary>
@@ -41,27 +41,20 @@ internal sealed class TemporaryScript : IDisposable
     ///     A task that represents the asynchronous write operation.
     ///     The task result contains the file that the caller deletes after the run.
     /// </returns>
-    public static async Task<TemporaryScript> CreateAsync(string code, CancellationToken cancellationToken)
+    public static Task<TemporaryScript> CreateAsync(string code, CancellationToken cancellationToken)
     {
-        var script = new TemporaryScript(Directory.CreateTempSubdirectory("RevitLookup-"));
-
-        try
+        return ScriptFolder.CreateAsync(async folder =>
         {
+            var script = new TemporaryScript(folder);
             await File.WriteAllTextAsync(script.Path, code, cancellationToken);
 
             return script;
-        }
-        catch
-        {
-            script.Dispose();
-            throw;
-        }
+        });
     }
 
     /// <inheritdoc />
-    /// <remarks>Only the program and the .NET SDK open the file, and both close it before the script starts.</remarks>
     public void Dispose()
     {
-        _folder.Delete(recursive: true);
+        _folder.Dispose();
     }
 }

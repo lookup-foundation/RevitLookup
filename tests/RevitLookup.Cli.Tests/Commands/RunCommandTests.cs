@@ -201,6 +201,27 @@ internal sealed class RunCommandTests
 
     [Test]
     [ParallelLimiter<ScriptBuildLimit>]
+    public async Task Run_RejectedOutputAndMessages_ReturnsCodeOfScript(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var registry = new TestRegistry();
+        await registry.OpenRevitAsync(processId: 100, cancellationToken);
+        using var script = new ScriptFile("""
+                                          Console.WriteLine("Walls");
+                                          return 7;
+                                          """);
+
+        await using var file = new FullDiskWriter();
+
+        // Act
+        var exitCode = await CommandLine.RunAsync(["run", script.Path], new RevitConnector(() => [registry.RevitVersion], TimeProvider.System), file, file, TextWriter.Null, cancellationToken);
+
+        // Assert
+        await Assert.That(exitCode).IsEqualTo(7);
+    }
+
+    [Test]
+    [ParallelLimiter<ScriptBuildLimit>]
     public async Task Run_ExceptionOfScript_PrintsLineAndUndoesChanges(CancellationToken cancellationToken)
     {
         // Arrange

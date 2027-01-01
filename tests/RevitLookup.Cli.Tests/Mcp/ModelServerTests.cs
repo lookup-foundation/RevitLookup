@@ -19,6 +19,7 @@ using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Contracts.Search;
 using RevitLookup.Ipc.Connections;
+using RevitLookup.Testing.Timing;
 using TUnit.Assertions.Enums;
 
 namespace RevitLookup.Cli.Tests.Mcp;
@@ -299,6 +300,47 @@ internal sealed class ModelServerTests
             await Assert.That(result.IsError).IsFalse();
             await Assert.That(result.Texts).IsEquivalentTo(["Written"]);
             await Assert.That(comments.Output).IsEqualTo($"Checked{Environment.NewLine}");
+        }
+    }
+
+    [Test]
+    [ParallelLimiter<ScriptBuildLimit>]
+    public async Task Run_CodeInLockedFolder_ReturnsResultOfScript(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var registry = new TestRegistry();
+        await registry.OpenRevitAsync(processId: 100, cancellationToken);
+        await using var agent = await TestAgent.ConnectAsync(registry.RevitVersion, cancellationToken);
+        using var files = new ScriptFile(string.Empty);
+        var (pathFile, endFile) = (files.GetPath("path"), files.GetPath("end"));
+        const string code = """
+                            using System.Runtime.CompilerServices;
+                            using RevitLookup.Playground.Revit.Model.Scripts;
+                            EmulatedModel.SetParameter(875267, "Comments", "Checked");
+                            Console.WriteLine("Written");
+                            File.WriteAllText($"{args[0]}.tmp", GetPath());
+                            File.Move($"{args[0]}.tmp", args[0]);
+                            while (!File.Exists(args[1])) Thread.Sleep(10);
+
+                            static string GetPath([CallerFilePath] string path = "")
+                            {
+                                return path;
+                            }
+                            """;
+
+        // Act
+        var call = agent.CallForTextsAsync("run", $$"""{ "code": "{{JsonEncodedText.Encode(code)}}", "arguments": ["{{JsonEncodedText.Encode(pathFile)}}", "{{JsonEncodedText.Encode(endFile)}}"], "commit": true }""", cancellationToken);
+        await Polling.WaitUntilAsync(() => File.Exists(pathFile) || call.IsCompleted, cancellationToken);
+        using var folder = new LockedFolder(await File.ReadAllTextAsync(pathFile, cancellationToken));
+        await File.WriteAllTextAsync(endFile, string.Empty, cancellationToken);
+        var result = await call;
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(folder.Exists).IsTrue();
+            await Assert.That(result.IsError).IsFalse();
+            await Assert.That(result.Texts).IsEquivalentTo(["Written"]);
         }
     }
 

@@ -18,5 +18,5 @@ namespace RevitLookup.Cli.Scripts;
 ///     Represents the end of a script.
 /// </summary>
 /// <param name="ExitCode">The exit code of the script.</param>
-/// <param name="Messages">The exception of the script and the message about the undone changes.</param>
+/// <param name="Messages">The cause of an incomplete output, the exception of the script, and the message about the undone changes.</param>
 internal sealed record ScriptResult(int ExitCode, IReadOnlyList<string> Messages);
