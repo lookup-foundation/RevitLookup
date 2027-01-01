@@ -9,12 +9,10 @@
     x:DataType="comparison:ComparisonStep">
 
     <UserControl.Styles>
-        <Style Selector="Border.card">
+        <Style Selector="ui|Card">
             <Setter Property="Padding" Value="16,12" />
-            <Setter Property="Background" Value="{DynamicResource CardBackgroundFillColorDefaultBrush}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource CardStrokeColorDefaultBrush}" />
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="CornerRadius" Value="{DynamicResource ControlCornerRadius}" />
+            <Setter Property="VerticalAlignment" Value="Stretch" />
+            <Setter Property="VerticalContentAlignment" Value="Top" />
         </Style>
     </UserControl.Styles>
 
@@ -61,9 +59,9 @@
                                 </ItemsControl.ItemsPanel>
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate x:DataType="charts:ChartCard">
-                                        <Border Classes="card">
+                                        <ui:Card>
                                             <charts:ChartCardView />
-                                        </Border>
+                                        </ui:Card>
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
@@ -79,18 +77,18 @@
             ColumnSpacing="12"
             Columns="{Binding #View.ColumnCount}"
             RowSpacing="12">
-            <Border Classes="card" Height="248">
+            <ui:Card Height="248">
                 <StackPanel Spacing="12">
                     <ui:Skeleton Width="96" />
                     <ui:Skeleton Height="160" />
                 </StackPanel>
-            </Border>
-            <Border Classes="card" Height="248">
+            </ui:Card>
+            <ui:Card Height="248">
                 <StackPanel Spacing="12">
                     <ui:Skeleton Width="128" />
                     <ui:Skeleton Height="160" />
                 </StackPanel>
-            </Border>
+            </ui:Card>
         </UniformGrid>
     </Panel>
 
