@@ -47,6 +47,21 @@ internal sealed class ScriptRunnerTests
     }
 
     [Test]
+    public async Task Run_WarningOfRevit_PrintsItWithoutRollback(CancellationToken cancellationToken)
+    {
+        // Arrange
+        await using var output = new StringWriter();
+        await using var error = new StringWriter();
+        var scripts = new FakeScripts("""{"kind":"failure","text":"Elements have duplicate values.","isRolledBack":false}""", """{"kind":"exit","exitCode":0,"hasUndoneChanges":false}""");
+
+        // Act
+        await new ScriptRunner(scripts, ModelServer.Syntax, output, error).RunAsync(Request, cancellationToken);
+
+        // Assert
+        await Assert.That(error.ToString()).IsEqualTo($"Warning: Elements have duplicate values.{Environment.NewLine}");
+    }
+
+    [Test]
     public async Task Run_RejectedOutput_ReturnsExitCodeAndCause(CancellationToken cancellationToken)
     {
         // Arrange

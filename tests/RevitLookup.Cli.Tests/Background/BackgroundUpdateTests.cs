@@ -94,6 +94,33 @@ internal sealed class BackgroundUpdateTests : ISignatureVerifier, IRevitProcesse
     }
 
     [Test]
+    public async Task Run_RejectedInstallationAfterLastConnection_EndsAfterFiveMinutes(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var registry = new TestRegistry(CreateService());
+        var revit = await registry.OpenRevitAsync(processId: 100, cancellationToken);
+        var updates = revit.Connection.Updates;
+        await WaitForStageAsync(updates, UpdateStage.Available, cancellationToken);
+        await updates.DownloadAsync(cancellationToken);
+        await WaitForStageAsync(updates, UpdateStage.Ready, cancellationToken);
+        await updates.InstallAsync(cancellationToken);
+        await WaitForStageAsync(updates, UpdateStage.Waiting, cancellationToken);
+        revit.Dispose();
+        await TestRegistry.WaitForSessionsAsync(registry.RevitVersion, static sessions => sessions.Count == 0, cancellationToken);
+        var isEndedDuringWait = registry.EndsWithin(TimeSpan.FromMinutes(10));
+        var packagePath = Directory.EnumerateFiles(_folder.FullName, "*.msi", SearchOption.AllDirectories).Single();
+
+        // Act
+        await File.WriteAllTextAsync(packagePath, "Damaged", cancellationToken);
+        _exit.SetResult();
+        await Polling.WaitUntilAsync(() => registry.EndsWithin(TimeSpan.FromMinutes(5)), cancellationToken);
+
+        // Assert
+        await Assert.That(isEndedDuringWait).IsFalse();
+        await Assert.That(_startCount).IsEqualTo(0);
+    }
+
+    [Test]
     public async Task Register_RunningInstallation_StartsNoBackgroundProcess(CancellationToken cancellationToken)
     {
         // Arrange
