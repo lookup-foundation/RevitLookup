@@ -53,7 +53,11 @@
                     <controls:StateMatrixRow Header="Frequent value" StateControlName="Segment">
                         <DataTemplate>
                             <distributions:ValueSummaryView>
-                                <Button Name="Segment" Classes="segment">
+                                <Button
+                                    Name="Segment"
+                                    Classes="text"
+                                    VerticalAlignment="Stretch"
+                                    Focusable="False">
                                     <TextBlock Text="Exterior (24)" />
                                 </Button>
                             </distributions:ValueSummaryView>
