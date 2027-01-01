@@ -637,7 +637,7 @@ dotnet run --project tests/RevitLookup.Desktop.Benchmarks -c Release -- --filter
 
 The report of the last run is a comment above the class of the benchmark.
 Replace it when you change the measured code.
-Measure while no other program uses the processor, and repeat a measurement whose error is more than 5 % of the mean.
+Measure while no other program uses the processor.
 
 ## Versions of Revit
 
