@@ -75,14 +75,13 @@ internal sealed class ModelWalker : IDisposable
     ///     Connects the services of the window process to a new add-in.
     /// </summary>
     /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
-    /// <param name="revitVersion">The year in the name of the version.</param>
     /// <returns>
     ///     A task that represents the asynchronous operation.
     ///     The task result contains the walker before its first object.
     /// </returns>
-    public static async Task<ModelWalker> StartAsync(CancellationToken cancellationToken, int revitVersion = 2027)
+    public static async Task<ModelWalker> StartAsync(CancellationToken cancellationToken)
     {
-        var addin = new EmulatedAddin(revitVersion, ModelSize.Medium, TimeProvider.System, NullLoggerFactory.Instance);
+        var addin = new EmulatedAddin(2027, ModelSize.Medium, TimeProvider.System, NullLoggerFactory.Instance);
         var foldersPath = Path.Combine(Path.GetTempPath(), "RevitLookup.Desktop.Tests", Guid.NewGuid().ToString("N"));
 
         var builder = new DesktopFolders(foldersPath).CreateBuilder(() => addin.Connect());

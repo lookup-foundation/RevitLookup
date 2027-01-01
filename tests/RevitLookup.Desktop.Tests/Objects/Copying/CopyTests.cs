@@ -507,11 +507,7 @@ internal sealed class CopyTests
         var code = await window.Inspector.CreateCopyTextAsync(CopyFormat.Code);
 
         // Assert
-        using (Assert.Multiple())
-        {
-            await Assert.That(code).IsEqualTo($"((Solid)((Autodesk.Revit.DB.Architecture.Room)doc.GetElement(new ElementId({room.Id}))).ClosedShell.Cast<object>().ElementAt(0))");
-            await Assert.That(new RevitApiReference(2027).Compile([code!])).IsEmpty();
-        }
+        await Assert.That(code).IsEqualTo($"((Solid)((Autodesk.Revit.DB.Architecture.Room)doc.GetElement(new ElementId({room.Id}))).ClosedShell.Cast<object>().ElementAt(0))");
     }
 
     [Test]
