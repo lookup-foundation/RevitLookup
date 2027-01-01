@@ -246,7 +246,14 @@ internal sealed class ModelOperations(RevitConnector connector, CommandSyntax sy
 
     private string FormatSessions(IEnumerable<OpenSession> sessions)
     {
-        return TextTable.Format(["ID", "REVIT", "DOCUMENTS"], sessions.Select(static session => new[] { $"{session.ProcessId}", session.RevitVersion, string.Join(", ", session.Documents.Select(static document => document.IsActive ? $"{document.Name} (active)" : document.Name)) }), syntax.HasAlignedColumns);
+        var rows = sessions.Select(static session => new[] { $"{session.ProcessId}", session.RevitVersion, FormatDocuments(session.Documents) });
+
+        return TextTable.Format(["ID", "REVIT", "DOCUMENTS"], rows, syntax.HasAlignedColumns);
+    }
+
+    private static string FormatDocuments(IReadOnlyList<OpenDocument> documents)
+    {
+        return string.Join(", ", documents.Select(static document => document.IsActive ? $"{document.Name} (active)" : document.Name));
     }
 
     private async Task<(IReadOnlyList<OpenSession> Sessions, IReadOnlyList<string> Failures)> GetSessionsAsync(string? selectedVersion, CancellationToken cancellationToken)
