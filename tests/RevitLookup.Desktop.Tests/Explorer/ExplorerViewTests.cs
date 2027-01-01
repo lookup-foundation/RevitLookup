@@ -152,6 +152,56 @@ internal sealed class ExplorerViewTests
     }
 
     [Test]
+    public async Task IsWindowVisible_ElementDeletedWhileWindowIsClosed_RemovesItsRow(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var walls = desktop.Walls.Where(wall => wall.Name == desktop.Walls[0].Name).ToArray();
+        var window = await desktop.RequestWindowAsync(cancellationToken, walls[0]);
+        await window.WaitForObjectAsync(cancellationToken);
+        var branch = window.Explorer.Tree.SelectedRows.Single().Parent!;
+        await window.ScrollToAsync(branch.Children[^1], cancellationToken);
+        window.Close();
+        var requestCount = CountTreeRequests(desktop);
+        ModelCommands.Delete(desktop.Addin.Revit, [walls[1]]);
+        await window.WaitAsync(() => window.Explorer.Loader.IsPostponed, cancellationToken);
+        var requestCountWhileHidden = CountTreeRequests(desktop);
+
+        // Act
+        await desktop.RequestWindowAsync(cancellationToken);
+        await window.WaitAsync(() => window.Explorer.Loader is { Loading.IsCompleted: true, IsLoadingPages: false }, cancellationToken);
+
+        // Assert
+        await Assert.That(requestCountWhileHidden).IsEqualTo(requestCount);
+        await Assert.That(branch.Children.Select(static row => row.Name!)).IsEquivalentTo(walls.Where((_, index) => index != 1).Select(static wall => $"{wall.Id}"));
+    }
+
+    [Test]
+    public async Task IsWindowVisible_ElementAddedWhileWindowIsClosed_AddsItsRow(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var walls = desktop.Walls.Where(wall => wall.Name == desktop.Walls[0].Name).ToArray();
+        ModelCommands.Delete(desktop.Addin.Revit, [walls[1]]);
+        var window = await desktop.RequestWindowAsync(cancellationToken, walls[0]);
+        await window.WaitForObjectAsync(cancellationToken);
+        var branch = window.Explorer.Tree.SelectedRows.Single().Parent!;
+        await window.ScrollToAsync(branch.Children[^1], cancellationToken);
+        window.Close();
+        var rowCount = branch.Children.Length;
+        desktop.Addin.Revit.Undo();
+        await window.WaitAsync(() => window.Explorer.Loader.IsPostponed, cancellationToken);
+
+        // Act
+        await desktop.RequestWindowAsync(cancellationToken);
+        await window.WaitAsync(() => window.Explorer.Loader is { Loading.IsCompleted: true, IsLoadingPages: false }, cancellationToken);
+
+        // Assert
+        await Assert.That(rowCount).IsEqualTo(walls.Length - 1);
+        await Assert.That(branch.Children.Select(static row => row.Name!)).IsEquivalentTo(walls.Select(static wall => $"{wall.Id}"));
+    }
+
+    [Test]
     public async Task Click_RangeAfterObjectOfRevit_SelectsRowsFromItsRow(CancellationToken cancellationToken)
     {
         // Arrange
@@ -839,5 +889,10 @@ internal sealed class ExplorerViewTests
         // Assert
         await Assert.That(expandedRows).Contains(branch.Children[0]);
         await Assert.That(window.FindRows()).IsEquivalentTo(collapsedRows);
+    }
+
+    private static int CountTreeRequests(ConnectedDesktop desktop)
+    {
+        return new[] { "tree/getRoots", "tree/getChildren" }.Sum(desktop.Requests!.Count);
     }
 }

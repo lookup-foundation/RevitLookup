@@ -538,6 +538,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
 
         if (Loader.IsPostponed)
         {
+            Tree.Invalidate();
             Load(TimeSpan.Zero);
             Navigator.ReloadObjects();
         }
