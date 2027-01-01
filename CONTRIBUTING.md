@@ -623,26 +623,21 @@ dotnet test --project tests/RevitLookup.Descriptors.Tests -c Release.R27
 
 ### Benchmarks
 
-To measure the speed of the contracts:
-
-```shell
-dotnet run --project tests/RevitLookup.Contracts.Benchmarks -c Release -- --filter "*"
-```
-
-To measure the time to draw a mesh, to update the profiler, and to compare 300,000 objects in the window:
-
-```shell
-dotnet run --project tests/RevitLookup.Desktop.Benchmarks -c Release -- --filter "*"
-```
-
-To measure the time that the add-in adds to the calls of the Revit API:
+To measure the time that the add-in and the contracts add to the calls of the Revit API:
 
 ```shell
 dotnet run --project tests/RevitLookup.Benchmarks -c Release -- --filter "*"
 ```
 
+To measure the time to update the profiler, to scroll the tree and the table, and to compare 300,000 objects in the window:
+
+```shell
+dotnet run --project tests/RevitLookup.Desktop.Benchmarks -c Release -- --filter "*"
+```
+
 The report of the last run is a comment above the class of the benchmark.
 Replace it when you change the measured code.
+Measure while no other program uses the processor, and repeat a measurement whose error is more than 5 % of the mean.
 
 ## Versions of Revit
 
