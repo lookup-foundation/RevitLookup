@@ -35,7 +35,7 @@ internal sealed class SampleRegistries : IRevitRegistries
     public object UIControlledApplication { get; } = new SampleObject();
 
     /// <inheritdoc />
-    public object Ribbon { get; } = new SampleObject();
+    public object Ribbon { get; } = Array.Empty<object>();
 
     /// <inheritdoc />
     public IEnumerable Commands { get; } = Array.Empty<object>();
