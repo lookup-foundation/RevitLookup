@@ -49,7 +49,7 @@ internal sealed class RevitSelection(UIControlledApplication application, IRevit
     private readonly Dictionary<string, HashSet<ReferenceKey>> _lastSelections = [];
 
     /// <inheritdoc />
-    public event EventHandler<SelectedReferences<Document>>? Changed;
+    public event EventHandler<SelectionChangedEventArgs<Document>>? Changed;
 
     /// <inheritdoc />
     public Task StartAsync(CancellationToken cancellationToken)
@@ -237,7 +237,7 @@ internal sealed class RevitSelection(UIControlledApplication application, IRevit
         }
 
         _lastSelections[documentId] = selection;
-        Changed?.Invoke(this, new SelectedReferences<Document>(document, references));
+        Changed?.Invoke(this, new SelectionChangedEventArgs<Document>(new SelectedReferences<Document>(document, references)));
     }
 
     private void Select(UIDocument uiDocument, IReadOnlyList<object> references)

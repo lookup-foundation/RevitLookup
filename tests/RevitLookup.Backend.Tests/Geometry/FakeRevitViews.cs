@@ -71,7 +71,7 @@ internal sealed class FakeRevitViews : IRevitViews<SampleDocument>
 internal sealed class FakeViewShape(FakeRevitViews views, SampleDocument document, ShapeDrawing drawing, IReadOnlyList<LayerLook> looks) : IViewShape
 {
     /// <inheritdoc />
-    public event EventHandler<Exception>? Failed;
+    public event EventHandler<ShapeFailedEventArgs>? Failed;
 
     /// <summary>
     ///     Gets the document with the views.
@@ -107,6 +107,6 @@ internal sealed class FakeViewShape(FakeRevitViews views, SampleDocument documen
     /// <param name="exception">The failure.</param>
     public void Fail(Exception exception)
     {
-        Failed?.Invoke(this, exception);
+        Failed?.Invoke(this, new ShapeFailedEventArgs(exception));
     }
 }

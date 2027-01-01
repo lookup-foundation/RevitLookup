@@ -15,9 +15,20 @@
 namespace RevitLookup.Backend.Inspection.Elements;
 
 /// <summary>
-///     Represents the elements that a transaction, an undo, or a redo changed.
+///     Represents the data of the <see cref="IRevitElements{TDocument}.DocumentChanged" /> event.
 /// </summary>
 /// <typeparam name="TDocument">The type of a document.</typeparam>
-/// <param name="Document">The changed document.</param>
-/// <param name="ElementIds">The IDs of the added, the modified, and the deleted elements.</param>
-internal sealed record DocumentChangedEventArgs<TDocument>(TDocument Document, IReadOnlyCollection<long> ElementIds) where TDocument : class;
+/// <param name="document">The changed document.</param>
+/// <param name="elementIds">The IDs of the changed elements.</param>
+internal sealed class DocumentChangedEventArgs<TDocument>(TDocument document, IReadOnlyCollection<long> elementIds) : EventArgs where TDocument : class
+{
+    /// <summary>
+    ///     Gets the changed document.
+    /// </summary>
+    public TDocument Document { get; } = document;
+
+    /// <summary>
+    ///     Gets the IDs of the elements that the transaction, the undo, or the redo added, modified, or deleted.
+    /// </summary>
+    public IReadOnlyCollection<long> ElementIds { get; } = elementIds;
+}

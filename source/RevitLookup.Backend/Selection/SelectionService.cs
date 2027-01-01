@@ -106,9 +106,9 @@ internal sealed class SelectionService<TDocument> : ISelection, IDisposable wher
         }
     }
 
-    private void OnSelectionChanged(object? sender, SelectedReferences<TDocument> selection)
+    private void OnSelectionChanged(object? sender, SelectionChangedEventArgs<TDocument> eventArgs)
     {
-        var documentId = _documents.GetDocumentId(selection.Document);
+        var documentId = _documents.GetDocumentId(eventArgs.Selection.Document);
         var change = new CancellationTokenSource();
 
         if (_lastChanges.TryGetValue(documentId, out var previousChange))
@@ -117,7 +117,7 @@ internal sealed class SelectionService<TDocument> : ISelection, IDisposable wher
         }
 
         _lastChanges[documentId] = change;
-        _ = RaiseChangedAsync(documentId, selection, _sentSources, change.Token);
+        _ = RaiseChangedAsync(documentId, eventArgs.Selection, _sentSources, change.Token);
     }
 
     private async Task RaiseChangedAsync(string documentId, SelectedReferences<TDocument> selection, IReadOnlyList<InspectedSource<TDocument>> sentSources, CancellationToken cancellationToken)

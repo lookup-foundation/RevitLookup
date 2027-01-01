@@ -43,7 +43,7 @@ internal sealed class ShapeServer : IDirectContext3DServer, IViewShape
     }
 
     /// <inheritdoc />
-    public event EventHandler<Exception>? Failed;
+    public event EventHandler<ShapeFailedEventArgs>? Failed;
 
     /// <summary>
     ///     Adds a shape to the views of a document.
@@ -132,7 +132,7 @@ internal sealed class ShapeServer : IDirectContext3DServer, IViewShape
             }
         }
 
-        Failed?.Invoke(this, failure);
+        Failed?.Invoke(this, new ShapeFailedEventArgs(failure));
     }
 
     /// <inheritdoc />

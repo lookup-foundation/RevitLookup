@@ -28,7 +28,7 @@ namespace RevitLookup.Playground.Revit.Model.Geometry.Rendering;
 internal sealed class EmulatedViewShape(SampleSession session, Document document, ShapeDrawing drawing, IReadOnlyList<LayerLook> looks) : IViewShape
 {
     /// <inheritdoc />
-    public event EventHandler<Exception>? Failed;
+    public event EventHandler<ShapeFailedEventArgs>? Failed;
 
     /// <summary>
     ///     Gets the document with the views.
@@ -58,7 +58,7 @@ internal sealed class EmulatedViewShape(SampleSession session, Document document
     public void Fail()
     {
         Dispose();
-        Failed?.Invoke(this, new Autodesk.Revit.Exceptions.InvalidOperationException("The vertex buffer is invalid."));
+        Failed?.Invoke(this, new ShapeFailedEventArgs(new Autodesk.Revit.Exceptions.InvalidOperationException("The vertex buffer is invalid.")));
     }
 
     /// <inheritdoc />

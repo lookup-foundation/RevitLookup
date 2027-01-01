@@ -30,7 +30,7 @@ internal interface IViewShape : IDisposable
     ///     The views don't contain the shape after the failure.
     ///     A subscriber can't call the Revit API.
     /// </remarks>
-    event EventHandler<Exception>? Failed;
+    event EventHandler<ShapeFailedEventArgs>? Failed;
 
     /// <summary>
     ///     Changes the shape.

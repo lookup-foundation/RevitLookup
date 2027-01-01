@@ -110,7 +110,7 @@ internal sealed partial class GeometryService<TDocument> : IGeometry, IDisposabl
         else
         {
             shape.View = _views.Add(shape.ViewDocument, shape.Drawing, looks);
-            shape.View.Failed += (view, exception) => OnShapeFailed(shape, view, exception);
+            shape.View.Failed += (view, eventArgs) => OnShapeFailed(shape, view, eventArgs.Exception);
             shape.ErrorMessage = null;
         }
 

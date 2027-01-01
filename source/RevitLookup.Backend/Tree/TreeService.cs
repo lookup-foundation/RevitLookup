@@ -103,15 +103,15 @@ internal sealed class TreeService<TDocument> : ITree, IDisposable where TDocumen
         _documents.DocumentClosed -= OnDocumentsDocumentClosed;
     }
 
-    private void OnElementsDocumentChanged(object? sender, DocumentChangedEventArgs<TDocument> change)
+    private void OnElementsDocumentChanged(object? sender, DocumentChangedEventArgs<TDocument> eventArgs)
     {
         _search.Invalidate();
 
         foreach (var index in _indexes.Values)
         {
-            if (index.Document.Equals(change.Document))
+            if (index.Document.Equals(eventArgs.Document))
             {
-                index.Invalidate(change.ElementIds);
+                index.Invalidate(eventArgs.ElementIds);
             }
         }
     }

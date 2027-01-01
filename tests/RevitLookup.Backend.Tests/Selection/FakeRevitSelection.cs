@@ -26,7 +26,7 @@ namespace RevitLookup.Backend.Tests.Selection;
 internal sealed class FakeRevitSelection : IRevitSelection<SampleDocument>
 {
     /// <inheritdoc />
-    public event EventHandler<SelectedReferences<SampleDocument>>? Changed;
+    public event EventHandler<SelectionChangedEventArgs<SampleDocument>>? Changed;
 
     /// <summary>
     ///     Gets or sets the last selection, or <see langword="null" /> if a person selected nothing.
@@ -133,6 +133,6 @@ internal sealed class FakeRevitSelection : IRevitSelection<SampleDocument>
         }
 
         Current = selection;
-        Changed?.Invoke(this, selection);
+        Changed?.Invoke(this, new SelectionChangedEventArgs<SampleDocument>(selection));
     }
 }

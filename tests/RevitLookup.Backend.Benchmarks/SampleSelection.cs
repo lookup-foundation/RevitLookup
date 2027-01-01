@@ -24,7 +24,7 @@ namespace RevitLookup.Backend.Benchmarks;
 internal sealed class SampleSelection : IRevitSelection<SampleDocument>
 {
     /// <inheritdoc />
-    public event EventHandler<SelectedReferences<SampleDocument>>? Changed
+    public event EventHandler<SelectionChangedEventArgs<SampleDocument>>? Changed
     {
         add { }
         remove { }
