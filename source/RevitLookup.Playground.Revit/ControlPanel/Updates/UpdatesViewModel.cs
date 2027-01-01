@@ -50,8 +50,8 @@ internal sealed partial class UpdatesViewModel : ObservableObject, IDisposable
         _logger = logger;
         _session = session;
         _updates = session.Updates;
-        _session.Restarted += OnSessionRestarted;
-        _updates.InstalledProductChanged += OnInstalledProductChanged;
+        _session.Restarted += OnSessionChanged;
+        _session.InstalledProductChanged += OnSessionChanged;
         _request = ReadSettingsAsync();
     }
 
@@ -223,8 +223,8 @@ internal sealed partial class UpdatesViewModel : ObservableObject, IDisposable
     /// <inheritdoc />
     public void Dispose()
     {
-        _session.Restarted -= OnSessionRestarted;
-        _updates.InstalledProductChanged -= OnInstalledProductChanged;
+        _session.Restarted -= OnSessionChanged;
+        _session.InstalledProductChanged -= OnSessionChanged;
     }
 
     [RelayCommand]
@@ -296,12 +296,7 @@ internal sealed partial class UpdatesViewModel : ObservableObject, IDisposable
         }
     }
 
-    private void OnSessionRestarted(object? sender, EventArgs eventArgs)
-    {
-        RaiseVersionsChanged();
-    }
-
-    private void OnInstalledProductChanged(object? sender, EventArgs eventArgs)
+    private void OnSessionChanged(object? sender, EventArgs eventArgs)
     {
         RaiseVersionsChanged();
     }

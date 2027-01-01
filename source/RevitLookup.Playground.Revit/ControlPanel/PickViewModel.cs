@@ -16,7 +16,6 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using RevitLookup.Contracts.Selection;
 using RevitLookup.Playground.Revit.Desktop;
-using RevitLookup.Playground.Revit.Model;
 
 namespace RevitLookup.Playground.Revit.ControlPanel;
 
@@ -26,8 +25,6 @@ namespace RevitLookup.Playground.Revit.ControlPanel;
 internal sealed partial class PickViewModel : ObservableObject, IDisposable
 {
     private readonly DesktopSession _session;
-    private readonly SynchronizationContext _synchronizationContext = SynchronizationContext.Current ?? new SynchronizationContext();
-    private EmulatedAddin _addin;
 
     /// <summary>
     ///     Initializes a new instance of the <see cref="PickViewModel" /> class.
@@ -36,11 +33,10 @@ internal sealed partial class PickViewModel : ObservableObject, IDisposable
     public PickViewModel(DesktopSession session)
     {
         _session = session;
-        _addin = session.Addin;
 
-        _addin.Selection.PickChanged += OnSelectionPickChanged;
         Refresh();
-        session.Restarted += OnSessionRestarted;
+        session.Restarted += OnSessionChanged;
+        session.PickChanged += OnSessionChanged;
     }
 
     /// <summary>
@@ -72,37 +68,29 @@ internal sealed partial class PickViewModel : ObservableObject, IDisposable
     /// <inheritdoc />
     public void Dispose()
     {
-        _session.Restarted -= OnSessionRestarted;
-        _addin.Selection.PickChanged -= OnSelectionPickChanged;
+        _session.Restarted -= OnSessionChanged;
+        _session.PickChanged -= OnSessionChanged;
     }
 
     [RelayCommand(CanExecute = nameof(IsActive))]
     private void Pick()
     {
-        _addin.Selection.CompletePick(isCanceled: false);
+        _session.Addin.Selection.CompletePick(isCanceled: false);
     }
 
     [RelayCommand(CanExecute = nameof(IsActive))]
     private void Cancel()
     {
-        _addin.Selection.CompletePick(isCanceled: true);
+        _session.Addin.Selection.CompletePick(isCanceled: true);
     }
 
-    private void OnSelectionPickChanged(object? sender, EventArgs eventArgs)
+    private void OnSessionChanged(object? sender, EventArgs eventArgs)
     {
-        _synchronizationContext.Post(_ => Refresh(), state: null);
-    }
-
-    private void OnSessionRestarted(object? sender, EventArgs eventArgs)
-    {
-        _addin.Selection.PickChanged -= OnSelectionPickChanged;
-        _addin = _session.Addin;
-        _addin.Selection.PickChanged += OnSelectionPickChanged;
         Refresh();
     }
 
     private void Refresh()
     {
-        Kind = _addin.Selection.ActivePickKind;
+        Kind = _session.Addin.Selection.ActivePickKind;
     }
 }

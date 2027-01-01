@@ -30,7 +30,6 @@ namespace RevitLookup.Playground.Revit.ControlPanel.Product;
 internal sealed partial class RevitLookupViewModel : ObservableObject, IDisposable
 {
     private readonly DesktopSession _session;
-    private readonly SynchronizationContext _synchronizationContext = SynchronizationContext.Current ?? new SynchronizationContext();
 
     /// <summary>
     ///     Initializes a new instance of the <see cref="RevitLookupViewModel" /> class.
@@ -197,11 +196,11 @@ internal sealed partial class RevitLookupViewModel : ObservableObject, IDisposab
 
     private void OnSessionFailed(object? sender, DesktopFailedEventArgs eventArgs)
     {
-        _synchronizationContext.Post(_ => FailureMessage = eventArgs.Exception.Message, state: null);
+        FailureMessage = eventArgs.Exception.Message;
     }
 
     private void OnSessionWindowDisconnected(object? sender, EventArgs eventArgs)
     {
-        _synchronizationContext.Post(_ => RefreshProcess(), state: null);
+        RefreshProcess();
     }
 }

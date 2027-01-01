@@ -28,8 +28,6 @@ namespace RevitLookup.Playground.Revit.ControlPanel.Revit;
 internal sealed partial class RevitViewModel : ObservableObject, IDisposable
 {
     private readonly DesktopSession _session;
-    private readonly SynchronizationContext _synchronizationContext = SynchronizationContext.Current ?? new SynchronizationContext();
-    private EmulatedRevit _revit;
 
     /// <summary>
     ///     Initializes a new instance of the <see cref="RevitViewModel" /> class.
@@ -38,11 +36,10 @@ internal sealed partial class RevitViewModel : ObservableObject, IDisposable
     public RevitViewModel(DesktopSession session)
     {
         _session = session;
-        _revit = session.Addin.Revit;
 
         Refresh();
-        _revit.StateChanged += OnRevitStateChanged;
-        session.Restarted += OnSessionRestarted;
+        session.Restarted += OnSessionChanged;
+        session.RevitStateChanged += OnSessionChanged;
     }
 
     /// <summary>
@@ -103,8 +100,8 @@ internal sealed partial class RevitViewModel : ObservableObject, IDisposable
     /// </summary>
     public TimeSpan Delay
     {
-        get => _revit.Settings.Delay;
-        set => ChangeSettings(_revit.Settings with { Delay = value });
+        get => Revit.Settings.Delay;
+        set => ChangeSettings(Revit.Settings with { Delay = value });
     }
 
     /// <summary>
@@ -113,8 +110,8 @@ internal sealed partial class RevitViewModel : ObservableObject, IDisposable
     /// <remarks>A time above <see cref="MaximumMemberDelay" /> changes the longest time to the same value.</remarks>
     public TimeSpan MinimumMemberDelay
     {
-        get => _revit.Settings.MemberDelay.Minimum;
-        set => ChangeSettings(_revit.Settings with { MemberDelay = new MemberDelay { Minimum = value, Maximum = value > MaximumMemberDelay ? value : MaximumMemberDelay } });
+        get => Revit.Settings.MemberDelay.Minimum;
+        set => ChangeSettings(Revit.Settings with { MemberDelay = new MemberDelay { Minimum = value, Maximum = value > MaximumMemberDelay ? value : MaximumMemberDelay } });
     }
 
     /// <summary>
@@ -123,8 +120,8 @@ internal sealed partial class RevitViewModel : ObservableObject, IDisposable
     /// <remarks>A time below <see cref="MinimumMemberDelay" /> changes the shortest time to the same value.</remarks>
     public TimeSpan MaximumMemberDelay
     {
-        get => _revit.Settings.MemberDelay.Maximum;
-        set => ChangeSettings(_revit.Settings with { MemberDelay = new MemberDelay { Minimum = value < MinimumMemberDelay ? value : MinimumMemberDelay, Maximum = value } });
+        get => Revit.Settings.MemberDelay.Maximum;
+        set => ChangeSettings(Revit.Settings with { MemberDelay = new MemberDelay { Minimum = value < MinimumMemberDelay ? value : MinimumMemberDelay, Maximum = value } });
     }
 
     /// <summary>
@@ -132,7 +129,7 @@ internal sealed partial class RevitViewModel : ObservableObject, IDisposable
     /// </summary>
     public ThemeOption Theme
     {
-        get => _revit.Settings.ThemeOption;
+        get => Revit.Settings.ThemeOption;
         set
         {
             if (value != Theme)
@@ -169,8 +166,8 @@ internal sealed partial class RevitViewModel : ObservableObject, IDisposable
     /// </summary>
     public RevitTheme SystemTheme
     {
-        get => _revit.Settings.SystemTheme;
-        set => ChangeSettings(_revit.Settings with { SystemTheme = value });
+        get => Revit.Settings.SystemTheme;
+        set => ChangeSettings(Revit.Settings with { SystemTheme = value });
     }
 
     /// <summary>
@@ -192,8 +189,8 @@ internal sealed partial class RevitViewModel : ObservableObject, IDisposable
     /// </summary>
     public bool ShouldRejectTransactions
     {
-        get => _revit.Settings.ShouldRejectTransactions;
-        set => ChangeSettings(_revit.Settings with { ShouldRejectTransactions = value });
+        get => Revit.Settings.ShouldRejectTransactions;
+        set => ChangeSettings(Revit.Settings with { ShouldRejectTransactions = value });
     }
 
     /// <summary>
@@ -201,8 +198,8 @@ internal sealed partial class RevitViewModel : ObservableObject, IDisposable
     /// </summary>
     public bool ShouldFailReading
     {
-        get => _revit.Settings.ShouldFailReading;
-        set => ChangeSettings(_revit.Settings with { ShouldFailReading = value });
+        get => Revit.Settings.ShouldFailReading;
+        set => ChangeSettings(Revit.Settings with { ShouldFailReading = value });
     }
 
     /// <summary>
@@ -210,8 +207,8 @@ internal sealed partial class RevitViewModel : ObservableObject, IDisposable
     /// </summary>
     public bool ShouldCancelSaves
     {
-        get => _revit.Settings.ShouldCancelSaves;
-        set => ChangeSettings(_revit.Settings with { ShouldCancelSaves = value });
+        get => Revit.Settings.ShouldCancelSaves;
+        set => ChangeSettings(Revit.Settings with { ShouldCancelSaves = value });
     }
 
     /// <summary>
@@ -219,8 +216,8 @@ internal sealed partial class RevitViewModel : ObservableObject, IDisposable
     /// </summary>
     public bool ShouldFailExports
     {
-        get => _revit.Settings.ShouldFailExports;
-        set => ChangeSettings(_revit.Settings with { ShouldFailExports = value });
+        get => Revit.Settings.ShouldFailExports;
+        set => ChangeSettings(Revit.Settings with { ShouldFailExports = value });
     }
 
     /// <summary>
@@ -228,8 +225,8 @@ internal sealed partial class RevitViewModel : ObservableObject, IDisposable
     /// </summary>
     public bool ShouldFailDrawing
     {
-        get => _revit.Settings.ShouldFailDrawing;
-        set => ChangeSettings(_revit.Settings with { ShouldFailDrawing = value });
+        get => Revit.Settings.ShouldFailDrawing;
+        set => ChangeSettings(Revit.Settings with { ShouldFailDrawing = value });
     }
 
     /// <summary>
@@ -258,16 +255,18 @@ internal sealed partial class RevitViewModel : ObservableObject, IDisposable
     /// </summary>
     public ThemeOption VisibleTheme => HasThemes ? Theme : ThemeOption.System;
 
+    private EmulatedRevit Revit => _session.Addin.Revit;
+
     /// <inheritdoc />
     public void Dispose()
     {
-        _session.Restarted -= OnSessionRestarted;
-        _revit.StateChanged -= OnRevitStateChanged;
+        _session.Restarted -= OnSessionChanged;
+        _session.RevitStateChanged -= OnSessionChanged;
     }
 
     partial void OnVersionChanged(int value)
     {
-        if (value != _revit.Session.RevitVersion)
+        if (value != Revit.Session.RevitVersion)
         {
             RestartCommand.Execute(null);
         }
@@ -275,12 +274,12 @@ internal sealed partial class RevitViewModel : ObservableObject, IDisposable
 
     partial void OnIsDialogOpenChanged(bool value)
     {
-        _revit.IsDialogOpen = value;
+        Revit.IsDialogOpen = value;
     }
 
     partial void OnIsCommandActiveChanged(bool value)
     {
-        _revit.IsCommandActive = value;
+        Revit.IsCommandActive = value;
     }
 
     [RelayCommand]
@@ -306,34 +305,25 @@ internal sealed partial class RevitViewModel : ObservableObject, IDisposable
         return EmulatedSession.GetCapabilities(Version).Contains(capability);
     }
 
-    private void OnSessionRestarted(object? sender, EventArgs eventArgs)
+    private void OnSessionChanged(object? sender, EventArgs eventArgs)
     {
-        _revit.StateChanged -= OnRevitStateChanged;
-        _revit = _session.Addin.Revit;
-        _revit.StateChanged += OnRevitStateChanged;
-
         Refresh();
-    }
-
-    private void OnRevitStateChanged(object? sender, EventArgs eventArgs)
-    {
-        _synchronizationContext.Post(_ => Refresh(), state: null);
     }
 
     private void ChangeSettings(EmulatorSettings settings)
     {
-        if (settings != _revit.Settings)
+        if (settings != Revit.Settings)
         {
-            _revit.Settings = settings;
+            Revit.Settings = settings;
             RaiseSettingsChanged();
         }
     }
 
     private void Refresh()
     {
-        Version = _revit.Session.RevitVersion;
-        IsDialogOpen = _revit.IsDialogOpen;
-        IsCommandActive = _revit.IsCommandActive;
+        Version = Revit.Session.RevitVersion;
+        IsDialogOpen = Revit.IsDialogOpen;
+        IsCommandActive = Revit.IsCommandActive;
         RaiseSettingsChanged();
     }
 

@@ -13,6 +13,8 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using Autodesk.Revit.DB;
+using Avalonia;
+using Avalonia.Threading;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using RevitLookup.Backend.Connections;
@@ -32,6 +34,7 @@ namespace RevitLookup.Playground.Revit.Desktop;
 /// <summary>
 ///     Represents the emulated add-in together with its window process.
 /// </summary>
+/// <remarks>The user interface thread raises the events of Revit, of the installation, and of the window process. Their subscriptions remain after a restart of Revit.</remarks>
 internal sealed class DesktopSession : IAsyncDisposable
 {
     private readonly string _executablePath;
@@ -60,6 +63,7 @@ internal sealed class DesktopSession : IAsyncDisposable
         _loggerFactory = loggerFactory;
 
         Updates = new EmulatedUpdates(EmulatedAddin.RevitVersions[^1], ReleaseCatalog.FirstVersion, releases, timeProvider, loggerFactory);
+        Updates.InstalledProductChanged += (_, _) => Post(() => InstalledProductChanged?.Invoke(this, EventArgs.Empty));
         (Addin, _launcher) = StartRevit(EmulatedAddin.RevitVersions[^1], ModelSize.Medium);
     }
 
@@ -69,15 +73,38 @@ internal sealed class DesktopSession : IAsyncDisposable
     public event EventHandler? Restarted;
 
     /// <summary>
+    ///     An event that is raised when a document opens, closes, or becomes active, when Revit starts or stops processing the requests, and when the theme changes.
+    /// </summary>
+    public event EventHandler? RevitStateChanged;
+
+    /// <summary>
+    ///     An event that is raised when a document changes.
+    /// </summary>
+    public event EventHandler? DocumentChanged;
+
+    /// <summary>
+    ///     An event that is raised when the selection of a document changes.
+    /// </summary>
+    public event EventHandler? SelectionChanged;
+
+    /// <summary>
+    ///     An event that is raised when RevitLookup starts to wait for a pick and when the pick ends.
+    /// </summary>
+    public event EventHandler? PickChanged;
+
+    /// <summary>
+    ///     An event that is raised when the installed files of RevitLookup change.
+    /// </summary>
+    public event EventHandler? InstalledProductChanged;
+
+    /// <summary>
     ///     An event that is raised after the third failure of the window process within five minutes.
     /// </summary>
-    /// <remarks>The thread pool raises the event.</remarks>
     public event EventHandler<DesktopFailedEventArgs>? Failed;
 
     /// <summary>
     ///     An event that is raised when the connection of the window process closes.
     /// </summary>
-    /// <remarks>The thread pool raises the event.</remarks>
     public event EventHandler? WindowDisconnected;
 
     /// <summary>
@@ -172,6 +199,10 @@ internal sealed class DesktopSession : IAsyncDisposable
     private (EmulatedAddin Addin, DesktopLauncher Launcher) StartRevit(int revitVersion, ModelSize? modelSize)
     {
         var addin = new EmulatedAddin(revitVersion, modelSize, _timeProvider, _loggerFactory, Updates, AddWindowProcess);
+        addin.Revit.StateChanged += (_, _) => Post(() => RevitStateChanged?.Invoke(this, EventArgs.Empty));
+        addin.Revit.TransactionCommitted += (_, _) => Post(() => DocumentChanged?.Invoke(this, EventArgs.Empty));
+        addin.Selection.Changed += (_, _) => Post(() => SelectionChanged?.Invoke(this, EventArgs.Empty));
+        addin.Selection.PickChanged += (_, _) => Post(() => PickChanged?.Invoke(this, EventArgs.Empty));
 
         return (addin, addin.Services.GetRequiredService<DesktopLauncher>());
     }
@@ -190,8 +221,8 @@ internal sealed class DesktopSession : IAsyncDisposable
             EnvironmentVariables = new Dictionary<string, string> { [ProductFolderOptions.NameVariable] = _productFolderName }
         };
 
-        launcher.Failed += (_, eventArgs) => Failed?.Invoke(this, eventArgs);
-        launcher.Disconnected += (_, _) => WindowDisconnected?.Invoke(this, EventArgs.Empty);
+        launcher.Failed += (_, eventArgs) => Post(() => Failed?.Invoke(this, eventArgs));
+        launcher.Disconnected += (_, _) => Post(() => WindowDisconnected?.Invoke(this, EventArgs.Empty));
 
         return launcher;
 
@@ -200,6 +231,15 @@ internal sealed class DesktopSession : IAsyncDisposable
             _windowSettings.FollowTheme();
 
             return contractsFactory.CreateWindowContracts();
+        }
+    }
+
+    private static void Post(Action raiseEvent)
+    {
+        // The first call of the dispatcher selects its thread. Revit starts on the thread pool before the application.
+        if (Application.Current is not null)
+        {
+            Dispatcher.UIThread.Post(raiseEvent);
         }
     }
 

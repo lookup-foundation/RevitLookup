@@ -45,8 +45,6 @@ internal sealed partial class DocumentsViewModel : ObservableObject, IDisposable
     private static readonly ProjectUnits[] UnitOptions = [ProjectUnits.Metric, ProjectUnits.Imperial];
 
     private readonly DesktopSession _session;
-    private readonly SynchronizationContext _synchronizationContext = SynchronizationContext.Current ?? new SynchronizationContext();
-    private EmulatedAddin _addin;
 
     /// <summary>
     ///     Initializes a new instance of the <see cref="DocumentsViewModel" /> class.
@@ -56,12 +54,13 @@ internal sealed partial class DocumentsViewModel : ObservableObject, IDisposable
     public DocumentsViewModel(DesktopSession session, RandomEventsViewModel randomEvents)
     {
         _session = session;
-        _addin = session.Addin;
         RandomEvents = randomEvents;
 
-        Subscribe();
         Refresh();
         session.Restarted += OnSessionRestarted;
+        session.RevitStateChanged += OnSessionChanged;
+        session.DocumentChanged += OnSessionChanged;
+        session.SelectionChanged += OnSessionChanged;
     }
 
     /// <summary>
@@ -105,12 +104,12 @@ internal sealed partial class DocumentsViewModel : ObservableObject, IDisposable
     /// <remarks>A control without a selected item sends -1. This value doesn't change the units.</remarks>
     public int UnitsIndex
     {
-        get => UnitOptions.IndexOf(_addin.Revit.Session.ActiveDocument?.Units ?? ProjectUnits.Metric);
+        get => UnitOptions.IndexOf(Addin.Revit.Session.ActiveDocument?.Units ?? ProjectUnits.Metric);
         set
         {
             if (value >= 0)
             {
-                _addin.Revit.ChangeUnits(UnitOptions[value]);
+                Addin.Revit.ChangeUnits(UnitOptions[value]);
             }
         }
     }
@@ -183,6 +182,8 @@ internal sealed partial class DocumentsViewModel : ObservableObject, IDisposable
     /// </summary>
     public RandomEventsViewModel RandomEvents { get; }
 
+    private EmulatedAddin Addin => _session.Addin;
+
     private bool CanDeleteSelection => SelectedElements.Count > 0;
 
     private bool CanUndo => LastChangeName is not null;
@@ -191,40 +192,42 @@ internal sealed partial class DocumentsViewModel : ObservableObject, IDisposable
     public void Dispose()
     {
         _session.Restarted -= OnSessionRestarted;
-        Unsubscribe();
+        _session.RevitStateChanged -= OnSessionChanged;
+        _session.DocumentChanged -= OnSessionChanged;
+        _session.SelectionChanged -= OnSessionChanged;
     }
 
     partial void OnSelectionChanged(SelectionOption? value)
     {
-        if (value is null || _addin.Revit.Session.ActiveDocument is not { } document)
+        if (value is null || Addin.Revit.Session.ActiveDocument is not { } document)
         {
             return;
         }
 
-        var elements = _addin.Revit.Run(() => value.Find(document).ToArray());
+        var elements = Addin.Revit.Run(() => value.Find(document).ToArray());
 
         if (!elements.SequenceEqual(SelectedElements))
         {
-            _addin.Selection.Select(elements);
+            Addin.Selection.Select(elements);
         }
     }
 
     [RelayCommand]
     private void OpenProject(ModelSize size)
     {
-        _addin.Revit.OpenDocument(size);
+        Addin.Revit.OpenDocument(size);
     }
 
     [RelayCommand]
     private void ActivateProject(ProjectViewModel project)
     {
-        _addin.Revit.ActivateDocument(project.Document);
+        Addin.Revit.ActivateDocument(project.Document);
     }
 
     [RelayCommand]
     private void CloseProject(ProjectViewModel project)
     {
-        _addin.Revit.CloseDocument(project.Document);
+        Addin.Revit.CloseDocument(project.Document);
     }
 
     [RelayCommand]
@@ -236,31 +239,31 @@ internal sealed partial class DocumentsViewModel : ObservableObject, IDisposable
     [RelayCommand(CanExecute = nameof(CanDeleteSelection))]
     private void DeleteSelection()
     {
-        Commit(() => ModelCommands.Delete(_addin.Revit, _addin.Selection.SelectedElements));
+        Commit(() => ModelCommands.Delete(Addin.Revit, Addin.Selection.SelectedElements));
     }
 
     [RelayCommand(CanExecute = nameof(HasDoors))]
     private void RenumberDoors()
     {
-        Commit(() => ModelCommands.RenumberDoors(_addin.Revit));
+        Commit(() => ModelCommands.RenumberDoors(Addin.Revit));
     }
 
     [RelayCommand(CanExecute = nameof(CanUndo))]
     private void Undo()
     {
-        _addin.Revit.Undo();
+        Addin.Revit.Undo();
     }
 
     [RelayCommand(CanExecute = nameof(HasActiveDocument))]
     private void Save()
     {
-        _addin.Events.SaveDocument(_addin.Revit.Settings.ShouldCancelSaves);
+        Addin.Events.SaveDocument(Addin.Revit.Settings.ShouldCancelSaves);
     }
 
     [RelayCommand(CanExecute = nameof(HasActiveDocument))]
     private void Export()
     {
-        _addin.Events.ExportView(_addin.Revit.Settings.ShouldFailExports);
+        Addin.Events.ExportView(Addin.Revit.Settings.ShouldFailExports);
     }
 
     private void Commit(Action transaction)
@@ -279,35 +282,18 @@ internal sealed partial class DocumentsViewModel : ObservableObject, IDisposable
 
     private void OnSessionRestarted(object? sender, EventArgs eventArgs)
     {
-        Unsubscribe();
-        _addin = _session.Addin;
         RejectionMessage = null;
-        Subscribe();
         Refresh();
     }
 
-    private void OnRevitChanged(object? sender, EventArgs eventArgs)
+    private void OnSessionChanged(object? sender, EventArgs eventArgs)
     {
-        _synchronizationContext.Post(_ => Refresh(), state: null);
-    }
-
-    private void Subscribe()
-    {
-        _addin.Revit.StateChanged += OnRevitChanged;
-        _addin.Revit.TransactionCommitted += OnRevitChanged;
-        _addin.Selection.Changed += OnRevitChanged;
-    }
-
-    private void Unsubscribe()
-    {
-        _addin.Revit.StateChanged -= OnRevitChanged;
-        _addin.Revit.TransactionCommitted -= OnRevitChanged;
-        _addin.Selection.Changed -= OnRevitChanged;
+        Refresh();
     }
 
     private void Refresh()
     {
-        var session = _addin.Revit.Session;
+        var session = Addin.Revit.Session;
         RefreshProjects(session);
 
         var activeProject = Projects.FirstOrDefault(static project => project.IsActive);
@@ -322,7 +308,7 @@ internal sealed partial class DocumentsViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(UnitsIndex));
         HasDoors = activeProject is { Size: not ModelSize.Empty };
         RefreshSelection();
-        LastChangeName = _addin.Revit.LastTransactionName;
+        LastChangeName = Addin.Revit.LastTransactionName;
     }
 
     private void RefreshProjects(SampleSession session)
@@ -347,11 +333,11 @@ internal sealed partial class DocumentsViewModel : ObservableObject, IDisposable
 
     private void RefreshSelection()
     {
-        SelectedElements = _addin.Selection.SelectedElements;
+        SelectedElements = Addin.Selection.SelectedElements;
 
-        var (options, selectedOption) = _addin.Revit.Run(() =>
+        var (options, selectedOption) = Addin.Revit.Run(() =>
         {
-            if (_addin.Revit.Session.ActiveDocument is not { } document)
+            if (Addin.Revit.Session.ActiveDocument is not { } document)
             {
                 return ([EmptySelection], EmptySelection);
             }
