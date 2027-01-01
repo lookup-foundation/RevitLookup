@@ -464,6 +464,18 @@ internal sealed class ConnectedDesktop : IDisposable
     }
 
     /// <summary>
+    ///     Stops the service with the windows as the host does before it closes the connection.
+    /// </summary>
+    /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    public async Task StopWindowsAsync(CancellationToken cancellationToken)
+    {
+        // If the application doesn't stop, the host reports the canceled service as a failed one
+        GetService<IHostApplicationLifetime>().StopApplication();
+        await GetService<WindowService>().StopAsync(cancellationToken);
+    }
+
+    /// <summary>
     ///     Runs the pending jobs, the layout, and the animations of the windows.
     /// </summary>
     public static void Settle()
@@ -490,12 +502,6 @@ internal sealed class ConnectedDesktop : IDisposable
         StopHost();
         _host.Dispose();
         Addin.Dispose();
-
-        // The window of a document cancels its closing, and Avalonia references each open window
-        foreach (var window in _windows.ToArray())
-        {
-            window.PlatformImpl?.Dispose();
-        }
 
         if (Directory.Exists(_path))
         {

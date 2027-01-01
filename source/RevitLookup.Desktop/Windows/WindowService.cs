@@ -42,6 +42,7 @@ namespace RevitLookup.Desktop.Windows;
 ///     <para>The user interface thread calls the service.</para>
 ///     <para>Each document has at most one window that isn't pinned. If a person closes this window, it is hidden, and the next request for the document shows it with the same content. Only the window that was closed last is hidden.</para>
 ///     <para>A pinned window contains what a person opened from another window. No request of Revit changes it.</para>
+///     <para>The service closes every window when it stops. The host stops it before the connection to Revit.</para>
 /// </remarks>
 internal sealed partial class WindowService(
     IServiceScopeFactory scopeFactory,
@@ -105,15 +106,22 @@ internal sealed partial class WindowService(
     ///     Prepares the first window and shows a window at each request of Revit.
     /// </summary>
     /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
-    /// <returns>A task that represents the asynchronous operation, which completes together with the application.</returns>
+    /// <returns>A task that represents the asynchronous operation, which completes after the last window closes.</returns>
     private async Task ShowWindowsAsync(CancellationToken cancellationToken)
     {
         appearance.Attach(Application.Current!);
         CreateWindow();
 
-        await foreach (var request in session.WindowRequests.ReadAllAsync(cancellationToken))
+        try
         {
-            Show(request);
+            await foreach (var request in session.WindowRequests.ReadAllAsync(cancellationToken))
+            {
+                Show(request);
+            }
+        }
+        finally
+        {
+            CloseWindows();
         }
     }
 
@@ -312,6 +320,16 @@ internal sealed partial class WindowService(
         entry.StopPlacementAboveRevit();
         entry.Window.Hide();
         entry.ViewModel.OnClosed();
+    }
+
+    private void CloseWindows()
+    {
+        SaveLastPlacement();
+
+        foreach (var entry in _windows.ToArray())
+        {
+            Close(entry);
+        }
     }
 
     private void Close(WindowEntry entry)

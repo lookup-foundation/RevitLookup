@@ -16,7 +16,9 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Microsoft.Extensions.Hosting;
+using RevitLookup.Desktop.Objects;
 using RevitLookup.Desktop.Sections;
+using RevitLookup.Desktop.Sessions;
 using RevitLookup.Desktop.Settings;
 using RevitLookup.Testing.Timing;
 using TUnit.Core.Executors;
@@ -111,6 +113,51 @@ internal sealed class WindowServiceTests
 
         // Assert
         await Assert.That(lifetime.ApplicationStopping.IsCancellationRequested).IsTrue();
+    }
+
+    [Test]
+    public async Task StopAsync_OpenWindows_ClosesThemBeforeConnection(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var (window, _) = await desktop.OpenTwoWindowsAsync(cancellationToken);
+        window.Press(PhysicalKey.Enter, RawInputModifiers.Shift);
+        var closedWindowCount = 0;
+
+        foreach (var openWindow in desktop.Windows)
+        {
+            openWindow.Closed += (_, _) => closedWindowCount++;
+        }
+
+        // Act
+        await desktop.StopWindowsAsync(cancellationToken);
+
+        // Assert
+        await Assert.That(closedWindowCount).IsEqualTo(desktop.Windows.Count);
+        await Assert.That(desktop.GetService<AddinConnection>().Client.Completion.IsCompleted).IsFalse();
+    }
+
+    [Test]
+    public async Task StopAsync_OpenObjects_ReleasesEachObjectOnce(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var document = desktop.Addin.Revit.Session.ActiveDocument!;
+        var window = await desktop.RequestWindowAsync(cancellationToken, document.GetElements("Walls")[0]);
+        window.Press(PhysicalKey.Enter, RawInputModifiers.Shift);
+        await Polling.WaitUntilAsync(() => desktop.Addin.IsWaiting(requestCount: 0), cancellationToken);
+        ConnectedDesktop.Settle();
+        var openObjects = desktop.GetService<OpenObjects>();
+        var openObjectCount = openObjects.Count;
+        var releasedObjectCount = desktop.Requests!.GetReleasedIds().Count;
+
+        // Act
+        await desktop.StopWindowsAsync(cancellationToken);
+        await Polling.WaitUntilAsync(() => openObjects.Count == 0 && desktop.Requests.GetReleasedIds().Count >= releasedObjectCount + openObjectCount, cancellationToken);
+
+        // Assert
+        await Assert.That(openObjectCount).IsGreaterThan(0);
+        await Assert.That(desktop.Requests.GetReleasedIds()).HasDistinctItems();
     }
 
     [Test]
