@@ -15,11 +15,12 @@
 using System.Runtime.CompilerServices;
 using BenchmarkDotNet.Attributes;
 using Microsoft.Extensions.DependencyInjection;
+using RevitLookup.Backend;
 using RevitLookup.Backend.Events;
 using RevitLookup.Backend.Inspection.Objects;
 using RevitLookup.Contracts.Events;
 
-namespace RevitLookup.Backend.Benchmarks;
+namespace RevitLookup.Benchmarks;
 
 // BenchmarkDotNet v0.15.8, Linux CachyOS
 // AMD Ryzen 9 9950X3D 0.62GHz, 1 CPU, 32 logical and 16 physical cores
@@ -39,7 +40,6 @@ namespace RevitLookup.Backend.Benchmarks;
 /// </summary>
 /// <remarks>The handler stores the arguments and searches the whole call stack, because the stack contains no method of an add-in.</remarks>
 [InProcess]
-[MemoryDiagnoser]
 public class RecordEventBenchmarks
 {
     private readonly SampleEventSender _sender = new();

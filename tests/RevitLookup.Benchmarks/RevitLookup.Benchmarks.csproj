@@ -7,10 +7,11 @@
 
     <ItemGroup>
         <PackageReference Include="BenchmarkDotNet"/>
+        <PackageReference Include="Microsoft.Extensions.DependencyInjection"/>
     </ItemGroup>
 
     <ItemGroup>
-        <ProjectReference Include="..\..\source\RevitLookup.Contracts\RevitLookup.Contracts.csproj"/>
+        <ProjectReference Include="..\..\source\RevitLookup.Backend\RevitLookup.Backend.csproj"/>
         <ProjectReference Include="..\..\source\RevitLookup.Ipc\RevitLookup.Ipc.csproj"/>
     </ItemGroup>
 

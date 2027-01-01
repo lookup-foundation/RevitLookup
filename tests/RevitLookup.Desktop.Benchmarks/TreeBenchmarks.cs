@@ -51,7 +51,6 @@ namespace RevitLookup.Desktop.Benchmarks;
 ///     Measures the time between a scroll of a tree with 373,461 rows and the next frame.
 /// </summary>
 [InProcess]
-[MemoryDiagnoser]
 [MaxIterationCount(20)]
 public class TreeBenchmarks
 {

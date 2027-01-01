@@ -50,7 +50,6 @@ namespace RevitLookup.Desktop.Benchmarks;
 /// </summary>
 /// <remarks>Revit returned the values of all objects before the measurement.</remarks>
 [InProcess]
-[MemoryDiagnoser]
 [MaxIterationCount(20)]
 public class ObjectTableBenchmarks
 {
@@ -110,7 +109,7 @@ public class ObjectTableBenchmarks
     [GlobalCleanup]
     public void Close()
     {
-        _host.Dispose();
+        _session.Dispatch(_host.Dispose, CancellationToken.None).GetAwaiter().GetResult();
         _session.Dispose();
 
         if (Directory.Exists(_path))

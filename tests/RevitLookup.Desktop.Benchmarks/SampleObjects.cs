@@ -110,7 +110,7 @@ internal sealed class SampleObjects : IInspection
     /// <inheritdoc />
     public Task<InspectedMembers> GetMembersAsync(GetMembersRequest request, CancellationToken cancellationToken)
     {
-        throw new NotSupportedException();
+        return Task.FromResult(new InspectedMembers { ObjectId = request.ObjectId, Members = CreateMembers(GetIndex(request.ObjectId)) });
     }
 
     /// <inheritdoc />

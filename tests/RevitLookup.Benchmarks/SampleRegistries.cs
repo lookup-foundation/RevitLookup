@@ -15,7 +15,7 @@
 using System.Collections;
 using RevitLookup.Backend.Inspection.EntryPoints;
 
-namespace RevitLookup.Backend.Benchmarks;
+namespace RevitLookup.Benchmarks;
 
 /// <summary>
 ///     Represents a Revit without registered objects.

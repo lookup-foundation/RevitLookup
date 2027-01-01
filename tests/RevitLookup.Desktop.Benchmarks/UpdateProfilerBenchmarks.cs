@@ -33,19 +33,17 @@ namespace RevitLookup.Desktop.Benchmarks;
 //   [Host] : .NET 11.0.1 (11.0.1, 11.0.126.57004), X64 RyuJIT x86-64-v4
 //
 // Job=InProcess  Toolchain=InProcessEmitToolchain
-// Other programs used the processor during the measurement
 //
 // | Method | MemberCount | Mean     | Error     | StdDev    | Gen0    | Gen1    | Gen2    | Allocated |
 // |------- |------------ |---------:|----------:|----------:|--------:|--------:|--------:|----------:|
-// | Update | 100         | 1.692 ms | 0.0333 ms | 0.0311 ms | 70.3125 | 54.6875 | 46.8750 |   2.02 MB |
-// | Update | 1000        | 1.683 ms | 0.0260 ms | 0.0230 ms | 50.7813 | 37.1094 | 25.3906 |   2.07 MB |
+// | Update | 100         | 1.734 ms | 0.0304 ms | 0.0284 ms | 78.1250 | 62.5000 | 54.6875 |   2.07 MB |
+// | Update | 1000        | 1.731 ms | 0.0135 ms | 0.0113 ms | 56.6406 | 41.0156 | 29.2969 |   2.13 MB |
 
 /// <summary>
 ///     Measures the time between a response of Revit and the next frame of the profiler.
 /// </summary>
 /// <remarks>The slowest member becomes the fastest one and returns, therefore each row of the table shows another member.</remarks>
 [InProcess]
-[MemoryDiagnoser]
 public class UpdateProfilerBenchmarks
 {
     private readonly string _path = Path.Combine(Path.GetTempPath(), "RevitLookup.Desktop.Benchmarks", Guid.NewGuid().ToString("N"));
