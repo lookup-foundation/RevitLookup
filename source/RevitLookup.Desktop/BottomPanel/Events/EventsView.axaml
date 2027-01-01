@@ -48,18 +48,14 @@
             </Button>
             <TextBox
                 x:Name="SearchBox"
-                Classes="clearButton"
+                Classes="search clearButton"
                 Grid.Column="3"
                 Width="240"
                 AutomationProperties.Name="Search events"
                 PlaceholderText="Search events"
                 Text="{Binding SearchText}"
                 IsVisible="{Binding IsSearchOpen}"
-                LostFocus="OnSearchBoxLostFocus">
-                <TextBox.InnerLeftContent>
-                    <ui:SymbolIcon Margin="8,0,0,0" Symbol="Search" />
-                </TextBox.InnerLeftContent>
-            </TextBox>
+                LostFocus="OnSearchBoxLostFocus" />
             <Button
                 Classes="subtle"
                 Grid.Column="4"

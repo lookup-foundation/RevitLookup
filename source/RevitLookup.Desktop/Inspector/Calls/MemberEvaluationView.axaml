@@ -29,7 +29,6 @@
                                 ToolTip.Tip="{Binding Limitation}">
                                 <TextBox.InnerLeftContent>
                                     <ui:SymbolIcon
-                                        Margin="8,0,0,0"
                                         Foreground="{DynamicResource SystemFillColorCautionBrush}"
                                         IsVisible="{Binding !IsSupported}"
                                         Symbol="Warning" />

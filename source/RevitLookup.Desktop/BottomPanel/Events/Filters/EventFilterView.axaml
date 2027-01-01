@@ -12,14 +12,10 @@
         RowSpacing="8">
         <TextBox
             x:Name="SearchBox"
-            Classes="clearButton"
+            Classes="search clearButton"
             AutomationProperties.Name="Search by name"
             PlaceholderText="Search by name"
-            Text="{Binding SearchText}">
-            <TextBox.InnerLeftContent>
-                <ui:SymbolIcon Margin="8,0,0,0" Symbol="Search" />
-            </TextBox.InnerLeftContent>
-        </TextBox>
+            Text="{Binding SearchText}" />
         <ScrollViewer Grid.Row="1">
             <ItemsControl ItemsSource="{Binding Groups}">
                 <ItemsControl.ItemTemplate>

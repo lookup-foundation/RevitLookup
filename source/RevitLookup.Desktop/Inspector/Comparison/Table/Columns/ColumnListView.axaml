@@ -3,20 +3,15 @@
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:comparison="using:RevitLookup.Desktop.Inspector.Comparison"
-    xmlns:ui="https://github.com/lookup-foundation"
     x:DataType="comparison:ComparisonStep">
 
     <StackPanel Spacing="8">
         <TextBlock Theme="{StaticResource BodyStrongTextBlockStyle}" Text="Columns" />
         <TextBox
-            Classes="clearButton"
+            Classes="search clearButton"
             AutomationProperties.Name="Search columns"
             PlaceholderText="Search columns"
-            Text="{Binding Table.ColumnSearchText}">
-            <TextBox.InnerLeftContent>
-                <ui:SymbolIcon Margin="8,0,0,0" Symbol="Search" />
-            </TextBox.InnerLeftContent>
-        </TextBox>
+            Text="{Binding Table.ColumnSearchText}" />
         <ScrollViewer Height="224">
             <ItemsControl ItemsSource="{Binding Table.FoundColumns}">
                 <ItemsControl.ItemsPanel>

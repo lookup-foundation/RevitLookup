@@ -73,14 +73,10 @@
             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" Margin="12">
                 <TextBox
                     x:Name="SearchBox"
-                    Classes="clearButton"
+                    Classes="search clearButton"
                     AutomationProperties.Name="Search modules"
                     PlaceholderText="Name, version, or path"
-                    Text="{Binding SearchText}">
-                    <TextBox.InnerLeftContent>
-                        <ui:SymbolIcon Symbol="Search" />
-                    </TextBox.InnerLeftContent>
-                </TextBox>
+                    Text="{Binding SearchText}" />
                 <ComboBox
                     Grid.Column="1"
                     AutomationProperties.Name="{Binding LoadContextHeader}"

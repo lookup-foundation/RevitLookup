@@ -22,15 +22,11 @@
         <ui:SearchToolbar.SearchBox>
             <TextBox
                 x:Name="SearchBox"
-                Classes="clearButton"
+                Classes="search clearButton"
                 AutomationProperties.Name="Search"
                 IsEnabled="{Binding CurrentStep, Converter={x:Static ObjectConverters.IsNotNull}}"
                 PlaceholderText="{Binding CurrentStep?.SearchPrompt, TargetNullValue='Search members'}"
-                Text="{Binding CurrentStep?.SearchText}">
-                <TextBox.InnerLeftContent>
-                    <ui:SymbolIcon Margin="8,0,0,0" Symbol="Search" />
-                </TextBox.InnerLeftContent>
-            </TextBox>
+                Text="{Binding CurrentStep?.SearchText}" />
         </ui:SearchToolbar.SearchBox>
         <ui:SearchToolbar.EndTools>
             <StackPanel Orientation="Horizontal" Spacing="4">
