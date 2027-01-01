@@ -25,32 +25,32 @@ namespace RevitLookup.Desktop.Tests.Geometry.Styles;
 
 [NotInParallel("headless")]
 [TestExecutor<HeadlessTestExecutor>]
-internal sealed class GeometryOptionsTests
+internal sealed class GeometryStylesTests
 {
     [Test]
     public async Task Update_EachOption_ChangesOnlyItself(CancellationToken cancellationToken)
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-        var options = desktop.GetService<GeometryOptions>();
-        var changes = options.Shapes.SelectMany(CreateChanges).ToArray();
+        var styles = desktop.GetService<GeometryStyles>();
+        var changes = styles.Shapes.SelectMany(CreateChanges).ToArray();
 
         using (Assert.Multiple())
         {
             foreach (var (name, change) in changes)
             {
                 // Act
-                options.Reset();
-                var valuesBefore = ReadValues(options);
+                styles.Reset();
+                var valuesBefore = ReadValues(styles);
                 change();
-                var changedNames = ReadValues(options).Except(valuesBefore).Select(static value => value.Name);
+                var changedNames = ReadValues(styles).Except(valuesBefore).Select(static value => value.Name);
 
                 // Assert
                 await Assert.That(changedNames).IsEquivalentTo([name]);
             }
         }
 
-        await Assert.That(changes.Length).IsEqualTo(ReadValues(options).Length);
+        await Assert.That(changes.Length).IsEqualTo(ReadValues(styles).Length);
     }
 
     [Test]
@@ -60,7 +60,7 @@ internal sealed class GeometryOptionsTests
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-        var (solid, curve) = (desktop.GetOptions(ShapeKind.Solid), desktop.GetOptions(ShapeKind.Curve));
+        var (solid, curve) = (desktop.GetKindStyle(ShapeKind.Solid), desktop.GetKindStyle(ShapeKind.Curve));
         var (colors, otherColors) = (solid.GetColors(ColorSet.All[setIndex]), solid.GetColors(ColorSet.All[1 - setIndex]));
         colors.Parts[0].Color = Color.Parse("#112233");
         otherColors.Parts[0].Color = Color.Parse("#445566");
@@ -87,8 +87,8 @@ internal sealed class GeometryOptionsTests
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-        var geometry = desktop.GetService<GeometryOptions>();
-        var solid = desktop.GetOptions(ShapeKind.Solid);
+        var geometry = desktop.GetService<GeometryStyles>();
+        var solid = desktop.GetKindStyle(ShapeKind.Solid);
         var (light, dark) = (solid.GetColors(ColorSet.Light), solid.GetColors(ColorSet.Dark));
         var (surface, defaultColor) = (light.Parts[0], light.Parts[0].Color);
 
@@ -130,11 +130,11 @@ internal sealed class GeometryOptionsTests
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-        var options = desktop.GetOptions(ShapeKind.Face);
-        options.GetColors(ColorSet.Light).Parts[0].Color = Color.Parse("#112233");
-        options.GetColors(ColorSet.Dark).Parts[0].Color = Color.Parse("#445566");
-        options.GetColors(ColorSet.Light).Parts[2].IsVisible = false;
-        options.Sizes[1].Value = 150;
+        var kindStyle = desktop.GetKindStyle(ShapeKind.Face);
+        kindStyle.GetColors(ColorSet.Light).Parts[0].Color = Color.Parse("#112233");
+        kindStyle.GetColors(ColorSet.Dark).Parts[0].Color = Color.Parse("#445566");
+        kindStyle.GetColors(ColorSet.Light).Parts[2].IsVisible = false;
+        kindStyle.Sizes[1].Value = 150;
 
         // Act
         var text = await File.ReadAllTextAsync(GetPath(desktop), cancellationToken);
@@ -142,8 +142,8 @@ internal sealed class GeometryOptionsTests
 
         // Assert
         await Assert.That(settings.Face.Parts).IsEquivalentTo([new PartSettings { Part = ShapePart.Surface, LightColor = "#112233", DarkColor = "#445566" }, new PartSettings { Part = ShapePart.Normals, IsVisible = false }]);
-        await Assert.That(settings.Face).IsEqualTo(options.Settings);
-        await Assert.That(settings).IsEqualTo(new GeometrySettings { Face = options.Settings });
+        await Assert.That(settings.Face).IsEqualTo(kindStyle.Settings);
+        await Assert.That(settings).IsEqualTo(new GeometrySettings { Face = kindStyle.Settings });
     }
 
     [Test]
@@ -160,14 +160,14 @@ internal sealed class GeometryOptionsTests
         });
 
         // Assert
-        var style = desktop.GetOptions(ShapeKind.Face).GetColors(ColorSet.Light).Style;
+        var style = desktop.GetKindStyle(ShapeKind.Face).GetColors(ColorSet.Light).Style;
 
         using (Assert.Multiple())
         {
             await Assert.That(style.TransparencyPercent).IsEqualTo(100);
             await Assert.That(style.ExtrusionMillimeters).IsEqualTo(0);
             await Assert.That(style.Parts![0].Color).IsEqualTo("#0078D4");
-            await Assert.That(desktop.GetOptions(ShapeKind.Face).GetColors(ColorSet.Dark).Style.Parts![0].Color).IsEqualTo("#005A9E");
+            await Assert.That(desktop.GetKindStyle(ShapeKind.Face).GetColors(ColorSet.Dark).Style.Parts![0].Color).IsEqualTo("#005A9E");
         }
     }
 
@@ -176,7 +176,7 @@ internal sealed class GeometryOptionsTests
         return Path.Combine(desktop.Folders.RoamingDataPath, "2027", "Settings", "Geometry.json");
     }
 
-    private static IEnumerable<(string Name, Action Change)> CreateChanges(ShapeOptions shape)
+    private static IEnumerable<(string Name, Action Change)> CreateChanges(ShapeKindStyle shape)
     {
         foreach (var part in shape.GetColors(ColorSet.Light).Parts)
         {
@@ -197,13 +197,13 @@ internal sealed class GeometryOptionsTests
         }
     }
 
-    private static (string Name, object Value)[] ReadValues(GeometryOptions options)
+    private static (string Name, object Value)[] ReadValues(GeometryStyles styles)
     {
         return
         [
-            ..options.Shapes.SelectMany(static shape => shape.GetColors(ColorSet.Light).Parts.Select(part => ($"{shape.Name}, visibility of {part.Name}", (object)part.IsVisible))),
-            ..options.Shapes.SelectMany(static shape => ColorSet.All.SelectMany(set => shape.GetColors(set).Parts.Where(static part => part.HasColor).Select(part => ($"{shape.Name}, {set.Theme} color of {part.Name}", (object)part.Color)))),
-            ..options.Shapes.SelectMany(static shape => shape.Sizes.Select(size => ($"{shape.Name}, {size.Definition.Name}", (object)size.Value)))
+            ..styles.Shapes.SelectMany(static shape => shape.GetColors(ColorSet.Light).Parts.Select(part => ($"{shape.Name}, visibility of {part.Name}", (object)part.IsVisible))),
+            ..styles.Shapes.SelectMany(static shape => ColorSet.All.SelectMany(set => shape.GetColors(set).Parts.Where(static part => part.HasColor).Select(part => ($"{shape.Name}, {set.Theme} color of {part.Name}", (object)part.Color)))),
+            ..styles.Shapes.SelectMany(static shape => shape.Sizes.Select(size => ($"{shape.Name}, {size.Definition.Name}", (object)size.Value)))
         ];
     }
 }

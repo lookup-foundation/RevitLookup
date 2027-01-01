@@ -41,8 +41,8 @@
                             Height="200"
                             AutomationProperties.Name="Preview"
                             shapes:ShapeAppearance.Style="{Binding Shape.Colors.Style}"
-                            Frame="{Binding Shape.Options.PreviewFrame}"
-                            Geometry="{Binding Shape.Options.Preview}" />
+                            Frame="{Binding Shape.KindStyle.PreviewFrame}"
+                            Geometry="{Binding Shape.KindStyle.Preview}" />
                     </Border>
                 </Border>
             </ThemeVariantScope>
@@ -50,7 +50,7 @@
 
         <ui:SettingsGroup Header="Colors" ItemsSource="{Binding Shape.Colors.Parts}">
             <ui:SettingsGroup.ItemTemplate>
-                <DataTemplate x:DataType="styles:PartOption">
+                <DataTemplate x:DataType="styles:PartStyle">
                     <ui:SettingsCard Header="{Binding Name}" Description="{Binding Description}">
                         <ui:SettingsCard.HeaderIcon>
                             <ui:SymbolIcon Symbol="{Binding Icon}" />
@@ -81,9 +81,9 @@
             </ui:SettingsGroup.ItemTemplate>
         </ui:SettingsGroup>
 
-        <ui:SettingsGroup Header="Appearance" ItemsSource="{Binding Shape.Options.Sizes}">
+        <ui:SettingsGroup Header="Appearance" ItemsSource="{Binding Shape.KindStyle.Sizes}">
             <ui:SettingsGroup.ItemTemplate>
-                <DataTemplate x:DataType="styles:SizeOption">
+                <DataTemplate x:DataType="styles:SizeStyle">
                     <ui:SettingsCard Header="{Binding Definition.Name}" Description="{Binding Definition.Description}">
                         <ui:SettingsCard.HeaderIcon>
                             <ui:SymbolIcon Symbol="{Binding Definition.Icon}" />

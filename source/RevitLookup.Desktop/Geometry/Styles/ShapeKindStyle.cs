@@ -24,7 +24,7 @@ namespace RevitLookup.Desktop.Geometry.Styles;
 /// <summary>
 ///     Represents one kind of geometry with the settings that a person changes on a page of the settings or beside a picture.
 /// </summary>
-internal sealed partial class ShapeOptions : ObservableObject
+internal sealed partial class ShapeKindStyle : ObservableObject
 {
     private readonly ShapeColors _darkColors;
     private readonly ShapeDefinition _definition;
@@ -32,16 +32,16 @@ internal sealed partial class ShapeOptions : ObservableObject
     private readonly ShapeColors _lightColors;
 
     /// <summary>
-    ///     Initializes a new instance of the <see cref="ShapeOptions" /> class.
+    ///     Initializes a new instance of the <see cref="ShapeKindStyle" /> class.
     /// </summary>
     /// <param name="definition">The kind with its defaults.</param>
     /// <param name="file">The settings of all kinds.</param>
-    public ShapeOptions(ShapeDefinition definition, SettingsFile<GeometrySettings> file)
+    public ShapeKindStyle(ShapeDefinition definition, SettingsFile<GeometrySettings> file)
     {
         _definition = definition;
         _file = file;
         Settings = definition.Read(file.Current);
-        Sizes = definition.Sizes.Select(size => new SizeOption(size, this)).ToArray();
+        Sizes = definition.Sizes.Select(size => new SizeStyle(size, this)).ToArray();
         _lightColors = new ShapeColors(definition, this, ColorSet.Light);
         _darkColors = new ShapeColors(definition, this, ColorSet.Dark);
         Sample = definition.Sample.CreateGeometry();
@@ -72,7 +72,7 @@ internal sealed partial class ShapeOptions : ObservableObject
     /// <summary>
     ///     Gets the transparency and the sizes.
     /// </summary>
-    public IReadOnlyList<SizeOption> Sizes { get; }
+    public IReadOnlyList<SizeStyle> Sizes { get; }
 
     /// <summary>
     ///     Gets the geometry of an example.

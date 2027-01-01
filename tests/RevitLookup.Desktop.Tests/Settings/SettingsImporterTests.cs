@@ -166,7 +166,7 @@ internal sealed class SettingsImporterTests : IDisposable
         using (var desktop = await StartAsync(2027, cancellationToken))
         {
             desktop.GetService<SettingsFile<GeneralSettings>>().Update(static _ => new GeneralSettings());
-            desktop.GetService<GeometryOptions>().Reset();
+            desktop.GetService<GeometryStyles>().Reset();
         }
 
         // Act

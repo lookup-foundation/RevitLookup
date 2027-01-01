@@ -23,7 +23,7 @@ namespace RevitLookup.Desktop.Geometry.Styles;
 /// </summary>
 /// <param name="definition">The number with its limits.</param>
 /// <param name="shape">The kind that has the number.</param>
-internal sealed class SizeOption(SizeDefinition definition, ShapeOptions shape) : ObservableObject
+internal sealed class SizeStyle(SizeDefinition definition, ShapeKindStyle shape) : ObservableObject
 {
     /// <summary>
     ///     Gets the name, the limits, and the step.

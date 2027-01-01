@@ -25,7 +25,7 @@ namespace RevitLookup.Desktop.Geometry.Styles;
 /// <param name="definition">The part with its default colors.</param>
 /// <param name="shape">The kind that contains the part.</param>
 /// <param name="colorSet">The set with the color.</param>
-internal sealed class PartOption(PartDefinition definition, ShapeOptions shape, ColorSet colorSet) : ObservableObject
+internal sealed class PartStyle(PartDefinition definition, ShapeKindStyle shape, ColorSet colorSet) : ObservableObject
 {
     /// <summary>
     ///     Gets the name of the part.

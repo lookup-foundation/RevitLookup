@@ -19,12 +19,12 @@ namespace RevitLookup.Desktop.Geometry.Styles;
 /// <summary>
 ///     Represents the view of the preview, the parts with their colors, and the sizes beside a picture.
 /// </summary>
-internal sealed partial class ShapeOptionsView : UserControl
+internal sealed partial class ShapeKindStyleView : UserControl
 {
     /// <summary>
-    ///     Initializes a new instance of the <see cref="ShapeOptionsView" /> class.
+    ///     Initializes a new instance of the <see cref="ShapeKindStyleView" /> class.
     /// </summary>
-    public ShapeOptionsView()
+    public ShapeKindStyleView()
     {
         InitializeComponent();
     }

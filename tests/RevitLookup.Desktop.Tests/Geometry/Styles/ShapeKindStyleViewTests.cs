@@ -32,7 +32,7 @@ namespace RevitLookup.Desktop.Tests.Geometry.Styles;
 
 [NotInParallel("headless")]
 [TestExecutor<HeadlessTestExecutor>]
-internal sealed class ShapeOptionsViewTests
+internal sealed class ShapeKindStyleViewTests
 {
     [Test]
     public async Task Shade_Click_ChangesSettingOfPart(CancellationToken cancellationToken)
@@ -49,7 +49,7 @@ internal sealed class ShapeOptionsViewTests
 
         // Assert
         await Assert.That(shades).Count().IsEqualTo(4);
-        await Assert.That(desktop.GetOptions(ShapeKind.Solid).GetColors(ColorSet.Light).Style.Parts![0].Color).IsEqualTo(expectedCode);
+        await Assert.That(desktop.GetKindStyle(ShapeKind.Solid).GetColors(ColorSet.Light).Style.Parts![0].Color).IsEqualTo(expectedCode);
     }
 
     [Test]
@@ -62,7 +62,7 @@ internal sealed class ShapeOptionsViewTests
         desktop.GetService<SettingsFile<GeneralSettings>>().Update(settings => settings with { Theme = windowTheme });
         var window = await desktop.OpenPictureAsync(desktop.Door, cancellationToken);
         var button = window.FindVisible<Button>().Single(static button => ToolTip.GetTip(button) is "Graphic Display Options");
-        var options = desktop.GetOptions(ShapeKind.BoundingBox);
+        var kindStyle = desktop.GetKindStyle(ShapeKind.BoundingBox);
 
         // Act
         var first = OpenOptions();
@@ -78,17 +78,17 @@ internal sealed class ShapeOptionsViewTests
         {
             await Assert.That(first.Index).IsEqualTo(expectedIndex);
             await Assert.That(chosenTheme).IsEqualTo(ColorSet.All[1 - expectedIndex].Theme);
-            await Assert.That(chosenStyle).IsSameReferenceAs(options.GetColors(ColorSet.All[1 - expectedIndex]).Style);
+            await Assert.That(chosenStyle).IsSameReferenceAs(kindStyle.GetColors(ColorSet.All[1 - expectedIndex]).Style);
             await Assert.That(second.Index).IsEqualTo(expectedIndex);
             await Assert.That(second.Preview.ActualThemeVariant).IsEqualTo(ColorSet.All[expectedIndex].Theme);
-            await Assert.That(ShapeAppearance.GetStyle(second.Preview)).IsSameReferenceAs(options.GetColors(ColorSet.All[expectedIndex]).Style);
+            await Assert.That(ShapeAppearance.GetStyle(second.Preview)).IsSameReferenceAs(kindStyle.GetColors(ColorSet.All[expectedIndex]).Style);
             await Assert.That(window.ActualThemeVariant).IsEqualTo(windowTheme is WindowTheme.Dark ? ThemeVariant.Dark : ThemeVariant.Light);
         }
 
         (Segmented Switch, GeometryView Preview, int Index) OpenOptions()
         {
             window.Click(button);
-            var view = window.FindVisible<ShapeOptionsView>().Single();
+            var view = window.FindVisible<ShapeKindStyleView>().Single();
             var backgroundSwitch = view.FindVisible<Segmented>().Single();
 
             return (backgroundSwitch, view.FindVisible<GeometryView>().Single(), backgroundSwitch.SelectedIndex);
@@ -122,7 +122,7 @@ internal sealed class ShapeOptionsViewTests
 
         int ReadIndex()
         {
-            return window.FindVisible<ShapeOptionsView>().Single().FindVisible<Segmented>().Single().SelectedIndex;
+            return window.FindVisible<ShapeKindStyleView>().Single().FindVisible<Segmented>().Single().SelectedIndex;
         }
 
         async Task ChangeThemeAsync(ThemeOption theme, ColorSet expectedSet)

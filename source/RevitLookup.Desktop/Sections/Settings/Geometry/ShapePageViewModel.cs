@@ -26,24 +26,24 @@ internal sealed class ShapePageViewModel : SettingsPageViewModel
     /// <summary>
     ///     Initializes a new instance of the <see cref="ShapePageViewModel" /> class.
     /// </summary>
-    /// <param name="options">The kind.</param>
+    /// <param name="kindStyle">The kind.</param>
     /// <param name="choice">The choice of the colors, which the pages of all kinds in a window have in common.</param>
-    public ShapePageViewModel(ShapeOptions options, ColorSetChoice choice)
+    public ShapePageViewModel(ShapeKindStyle kindStyle, ColorSetChoice choice)
     {
-        Shape = new ShapeOptionsViewModel(options, choice);
+        Shape = new ShapeKindStyleViewModel(kindStyle, choice);
         Shape.PropertyChanged += (_, _) => OnPropertyChanged(nameof(RestoreDefaultsCommand));
     }
 
     /// <summary>
     ///     Gets the preview, the parts, and the sizes of the kind.
     /// </summary>
-    public ShapeOptionsViewModel Shape { get; }
+    public ShapeKindStyleViewModel Shape { get; }
 
     /// <inheritdoc />
-    public override string Name => Shape.Options.Name;
+    public override string Name => Shape.KindStyle.Name;
 
     /// <inheritdoc />
-    public override Symbol Icon => Shape.Options.Icon;
+    public override Symbol Icon => Shape.KindStyle.Icon;
 
     /// <inheritdoc />
     public override IRelayCommand RestoreDefaultsCommand => Shape.Colors.ResetCommand;

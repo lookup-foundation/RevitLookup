@@ -28,7 +28,7 @@ using RevitLookup.Playground.Gallery.Emulators;
 namespace RevitLookup.Playground.Gallery.ViewModels.Pages.Controls;
 
 /// <summary>
-///     Represents the options of <see cref="GeometryPreview" /> and of <see cref="ShapeOptionsView" />.
+///     Represents the options of <see cref="GeometryPreview" /> and of <see cref="ShapeKindStyleView" />.
 /// </summary>
 /// <param name="desktop">The services of the window with the objects that Revit draws.</param>
 /// <param name="logger">The <see cref="ILogger{TCategoryName}" /> of the shape.</param>
@@ -118,7 +118,7 @@ internal sealed partial class GeometryPreviewPageViewModel(PageDesktop desktop, 
         }
 
         var previousShape = Shape;
-        Shape = new GeometryPreviewViewModel(picture, desktop.Services.GetRequiredService<GeometryOptions>().Find(picture.Kind)!, desktop.Services.GetRequiredService<DrawnShapes>(), logger);
+        Shape = new GeometryPreviewViewModel(picture, desktop.Services.GetRequiredService<GeometryStyles>().Find(picture.Kind)!, desktop.Services.GetRequiredService<DrawnShapes>(), logger);
         previousShape?.Dispose();
     }
 }

@@ -51,9 +51,9 @@ internal sealed class GeometryPreviewTests
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-        var options = desktop.GetOptions(ShapeKind.BoundingBox);
-        options.GetColors(ColorSet.Light).Parts[0].Color = Color.Parse("#123456");
-        options.Sizes[0].Value = 90;
+        var kindStyle = desktop.GetKindStyle(ShapeKind.BoundingBox);
+        kindStyle.GetColors(ColorSet.Light).Parts[0].Color = Color.Parse("#123456");
+        kindStyle.Sizes[0].Value = 90;
         var window = await desktop.OpenPictureAsync(desktop.Door, cancellationToken);
         var textBefore = window.ShapesText;
 
@@ -310,14 +310,14 @@ internal sealed class GeometryPreviewTests
         window.Click(button);
 
         // Act
-        var options = window.FindVisible<ShapeOptionsView>().Single();
-        options.FindVisible<CheckBox>().Single(static checkBox => checkBox.Content is "Edges").IsChecked = false;
-        options.FindVisible<Slider>().Single().Value = 30;
+        var view = window.FindVisible<ShapeKindStyleView>().Single();
+        view.FindVisible<CheckBox>().Single(static checkBox => checkBox.Content is "Edges").IsChecked = false;
+        view.FindVisible<Slider>().Single().Value = 30;
         ConnectedDesktop.Settle();
 
         // Assert
-        var style = desktop.GetOptions(ShapeKind.BoundingBox).GetColors(ColorSet.Light).Style;
-        var preview = options.FindVisible<GeometryView>().Single();
+        var style = desktop.GetKindStyle(ShapeKind.BoundingBox).GetColors(ColorSet.Light).Style;
+        var preview = view.FindVisible<GeometryView>().Single();
 
         using (Assert.Multiple())
         {
@@ -325,7 +325,7 @@ internal sealed class GeometryPreviewTests
             await Assert.That((picture.SurfaceOpacity, picture.EdgeColor)).IsEqualTo((1, edgeColor)).Because("the picture has the colors of the theme");
             await Assert.That(style.TransparencyPercent).IsEqualTo(30);
             await Assert.That(style.Parts!.Where(static part => !part.IsVisible).Select(static part => part.Part)).IsEquivalentTo([ShapePart.Edges]);
-            await Assert.That(options.FindVisible<TextBlock>().Select(static text => text.Text)).Contains("30 %");
+            await Assert.That(view.FindVisible<TextBlock>().Select(static text => text.Text)).Contains("30 %");
         }
     }
 
@@ -339,13 +339,13 @@ internal sealed class GeometryPreviewTests
         var colors = (picture.SurfaceColor, picture.EdgeColor, picture.AxisColor, picture.SurfaceOpacity);
 
         // Act
-        var options = desktop.GetOptions(ShapeKind.BoundingBox);
-        foreach (var part in ColorSet.All.SelectMany(set => options.GetColors(set).Parts))
+        var kindStyle = desktop.GetKindStyle(ShapeKind.BoundingBox);
+        foreach (var part in ColorSet.All.SelectMany(set => kindStyle.GetColors(set).Parts))
         {
             part.Color = Color.Parse("#123456");
         }
 
-        options.Sizes[0].Value = 90;
+        kindStyle.Sizes[0].Value = 90;
         ConnectedDesktop.Settle();
 
         // Assert
@@ -385,7 +385,7 @@ internal sealed class GeometryPreviewTests
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-        desktop.GetOptions(ShapeKind.Point).GetColors(ColorSet.Light).Parts.Single(static part => part.Name is "X axis").Color = Color.Parse("#123456");
+        desktop.GetKindStyle(ShapeKind.Point).GetColors(ColorSet.Light).Parts.Single(static part => part.Name is "X axis").Color = Color.Parse("#123456");
         var window = await OpenVertexAsync(desktop, cancellationToken);
 
         // Act

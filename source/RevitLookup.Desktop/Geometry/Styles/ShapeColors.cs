@@ -26,7 +26,7 @@ internal sealed partial class ShapeColors : ObservableObject
 {
     private readonly ColorSet _colorSet;
     private readonly ShapeDefinition _definition;
-    private readonly ShapeOptions _shape;
+    private readonly ShapeKindStyle _shape;
 
     /// <summary>
     ///     Initializes a new instance of the <see cref="ShapeColors" /> class.
@@ -34,19 +34,19 @@ internal sealed partial class ShapeColors : ObservableObject
     /// <param name="definition">The kind with its defaults.</param>
     /// <param name="shape">The kind with the values that both sets have in common.</param>
     /// <param name="colorSet">The set with the colors.</param>
-    public ShapeColors(ShapeDefinition definition, ShapeOptions shape, ColorSet colorSet)
+    public ShapeColors(ShapeDefinition definition, ShapeKindStyle shape, ColorSet colorSet)
     {
         _definition = definition;
         _shape = shape;
         _colorSet = colorSet;
         Style = definition.CreateStyle(shape.Settings, colorSet);
-        Parts = definition.Parts.Select(part => new PartOption(part, shape, colorSet)).ToArray();
+        Parts = definition.Parts.Select(part => new PartStyle(part, shape, colorSet)).ToArray();
     }
 
     /// <summary>
     ///     Gets the parts with their colors in the set.
     /// </summary>
-    public IReadOnlyList<PartOption> Parts { get; }
+    public IReadOnlyList<PartStyle> Parts { get; }
 
     /// <summary>
     ///     Gets the current style for Revit and for the previews.

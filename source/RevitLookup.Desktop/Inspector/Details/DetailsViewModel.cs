@@ -58,7 +58,7 @@ internal sealed partial class DetailsViewModel : ObservableObject, IDisposable
     private readonly ConditionalWeakTable<InspectorStep, DetailsDescription> _descriptions = [];
     private readonly DetailsReader _detailsReader;
     private readonly SettingsFile<GeneralSettings> _generalSettings;
-    private readonly GeometryOptions _geometryOptions;
+    private readonly GeometryStyles _geometryStyles;
     private readonly ILogger<DetailsViewModel> _logger;
     private readonly ObjectReader _objectReader;
     private readonly SettingsFile<DetailsSettings> _settings;
@@ -79,16 +79,16 @@ internal sealed partial class DetailsViewModel : ObservableObject, IDisposable
     /// <param name="settings">The choice of a person for the pane.</param>
     /// <param name="generalSettings">The settings with the number of digits.</param>
     /// <param name="shapes">The shapes in the views of Revit.</param>
-    /// <param name="geometryOptions">The looks of the shapes.</param>
+    /// <param name="geometryStyles">The styles of the shapes.</param>
     /// <param name="timeProvider">The clock of the delays.</param>
     /// <param name="logger">The logger of the failures.</param>
-    public DetailsViewModel(ObjectReader objectReader, SettingsFile<DetailsSettings> settings, SettingsFile<GeneralSettings> generalSettings, DrawnShapes shapes, GeometryOptions geometryOptions, TimeProvider timeProvider, ILogger<DetailsViewModel> logger)
+    public DetailsViewModel(ObjectReader objectReader, SettingsFile<DetailsSettings> settings, SettingsFile<GeneralSettings> generalSettings, DrawnShapes shapes, GeometryStyles geometryStyles, TimeProvider timeProvider, ILogger<DetailsViewModel> logger)
     {
         _detailsReader = new DetailsReader(objectReader);
         _objectReader = objectReader;
         _settings = settings;
         _generalSettings = generalSettings;
-        _geometryOptions = geometryOptions;
+        _geometryStyles = geometryStyles;
         _timeProvider = timeProvider;
         _logger = logger;
         _throttle = new ContentThrottle(timeProvider, ShowNextDescription);
@@ -472,7 +472,7 @@ internal sealed partial class DetailsViewModel : ObservableObject, IDisposable
 
         Picture = value?.Picture switch
         {
-            ShapePicture picture when _geometryOptions.Find(picture.Kind) is { } options => new GeometryPreviewViewModel(picture, options, Shapes, _logger),
+            ShapePicture picture when _geometryStyles.Find(picture.Kind) is { } kindStyle => new GeometryPreviewViewModel(picture, kindStyle, Shapes, _logger),
             PendingPicture { Kind: PreviewKind.CompoundStructure } picture => picture with { LayerCount = _lastLayerCount },
             var picture => picture
         };

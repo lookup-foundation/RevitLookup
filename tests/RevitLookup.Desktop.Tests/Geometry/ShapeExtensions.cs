@@ -34,9 +34,9 @@ internal static class ShapeExtensions
 
         public IReadOnlyList<IReadOnlyList<(ShapePart Part, LayerStyle Look)>> VisibleShapes => desktop.Addin.Revit.Run(() => desktop.Addin.Revit.Session.Shapes.Select(static shape => shape.Drawing.Layers.Zip(shape.Styles, static (layer, look) => (layer.Part, look)).ToArray()).ToArray());
 
-        public ShapeOptions GetOptions(ShapeKind kind)
+        public ShapeKindStyle GetKindStyle(ShapeKind kind)
         {
-            return desktop.GetService<GeometryOptions>().Find(kind)!;
+            return desktop.GetService<GeometryStyles>().Find(kind)!;
         }
 
         public async Task<LookupWindow> OpenPictureAsync(object item, CancellationToken cancellationToken)

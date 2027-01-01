@@ -19,16 +19,16 @@ namespace RevitLookup.Desktop.Geometry.Styles;
 /// <summary>
 ///     Represents the preview, the parts with their colors, and the sizes of one kind of geometry.
 /// </summary>
-internal sealed class ShapeOptionsViewModel : ObservableObject
+internal sealed class ShapeKindStyleViewModel : ObservableObject
 {
     /// <summary>
-    ///     Initializes a new instance of the <see cref="ShapeOptionsViewModel" /> class.
+    ///     Initializes a new instance of the <see cref="ShapeKindStyleViewModel" /> class.
     /// </summary>
-    /// <param name="options">The kind.</param>
+    /// <param name="kindStyle">The kind.</param>
     /// <param name="choice">The choice of the colors, which has the same lifetime as the view model.</param>
-    public ShapeOptionsViewModel(ShapeOptions options, ColorSetChoice choice)
+    public ShapeKindStyleViewModel(ShapeKindStyle kindStyle, ColorSetChoice choice)
     {
-        Options = options;
+        KindStyle = kindStyle;
         Choice = choice;
 
         choice.PropertyChanged += (_, _) => OnPropertyChanged(string.Empty);
@@ -37,7 +37,7 @@ internal sealed class ShapeOptionsViewModel : ObservableObject
     /// <summary>
     ///     Gets the kind with the values that both sets of colors have in common.
     /// </summary>
-    public ShapeOptions Options { get; }
+    public ShapeKindStyle KindStyle { get; }
 
     /// <summary>
     ///     Gets the choice between the colors for a light and for a dark background.
@@ -47,10 +47,10 @@ internal sealed class ShapeOptionsViewModel : ObservableObject
     /// <summary>
     ///     Gets the parts and the style with the selected colors.
     /// </summary>
-    public ShapeColors Colors => Options.GetColors(Choice.Set);
+    public ShapeColors Colors => KindStyle.GetColors(Choice.Set);
 
     /// <summary>
     ///     Gets the parts and the style with the colors before a choice.
     /// </summary>
-    public ShapeColors DefaultColors => Options.GetColors(Choice.DefaultSet);
+    public ShapeColors DefaultColors => KindStyle.GetColors(Choice.DefaultSet);
 }

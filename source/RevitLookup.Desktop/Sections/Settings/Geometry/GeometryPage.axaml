@@ -27,14 +27,14 @@
                                     Width="192"
                                     Height="128"
                                     shapes:ShapeAppearance.Style="{Binding Shape.DefaultColors.Style}"
-                                    Geometry="{Binding Shape.Options.Sample}" />
+                                    Geometry="{Binding Shape.KindStyle.Sample}" />
                             </Viewbox>
                             <StackPanel Grid.Column="1" VerticalAlignment="Center">
                                 <TextBlock Text="{Binding Name}" />
                                 <TextBlock
                                     Theme="{StaticResource CaptionTextBlockStyle}"
                                     Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                    Text="{Binding Shape.Options.Description}"
+                                    Text="{Binding Shape.KindStyle.Description}"
                                     TextWrapping="Wrap" />
                             </StackPanel>
                         </Grid>

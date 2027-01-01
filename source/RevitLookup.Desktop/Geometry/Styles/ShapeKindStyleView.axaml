@@ -1,12 +1,12 @@
 <UserControl
-    x:Class="RevitLookup.Desktop.Geometry.Styles.ShapeOptionsView"
+    x:Class="RevitLookup.Desktop.Geometry.Styles.ShapeKindStyleView"
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:geometry="using:RevitLookup.Desktop.Geometry"
     xmlns:inspection="using:LookupFoundation.UI.Avalonia.Inspection"
     xmlns:styles="using:RevitLookup.Desktop.Geometry.Styles"
     xmlns:ui="https://github.com/lookup-foundation"
-    x:DataType="styles:ShapeOptionsViewModel">
+    x:DataType="styles:ShapeKindStyleViewModel">
 
     <StackPanel Spacing="4">
         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
@@ -38,14 +38,14 @@
                     <inspection:GeometryView
                         AutomationProperties.Name="Preview"
                         geometry:ShapeAppearance.Style="{Binding Colors.Style}"
-                        Frame="{Binding Options.PreviewFrame}"
-                        Geometry="{Binding Options.Preview}" />
+                        Frame="{Binding KindStyle.PreviewFrame}"
+                        Geometry="{Binding KindStyle.Preview}" />
                 </Border>
             </Border>
         </ThemeVariantScope>
         <ItemsControl ItemsSource="{Binding Colors.Parts}">
             <ItemsControl.ItemTemplate>
-                <DataTemplate x:DataType="styles:PartOption">
+                <DataTemplate x:DataType="styles:PartStyle">
                     <Grid MinHeight="36" ColumnDefinitions="*,184">
                         <CheckBox
                             MinWidth="0"
@@ -74,9 +74,9 @@
                 </DataTemplate>
             </ItemsControl.ItemTemplate>
         </ItemsControl>
-        <ItemsControl ItemsSource="{Binding Options.Sizes}">
+        <ItemsControl ItemsSource="{Binding KindStyle.Sizes}">
             <ItemsControl.ItemTemplate>
-                <DataTemplate x:DataType="styles:SizeOption">
+                <DataTemplate x:DataType="styles:SizeStyle">
                     <Grid
                         MinHeight="36"
                         ColumnDefinitions="96,*,56"

@@ -32,11 +32,11 @@ internal sealed class DrawnShapesTests
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         await desktop.ShowDoorAsync(cancellationToken);
-        var options = desktop.GetOptions(ShapeKind.BoundingBox);
+        var kindStyle = desktop.GetKindStyle(ShapeKind.BoundingBox);
 
         // Act
-        options.GetColors(ColorSet.Light).Parts[0].Color = Color.Parse("#112233");
-        options.GetColors(ColorSet.Light).Parts[2].IsVisible = false;
+        kindStyle.GetColors(ColorSet.Light).Parts[0].Color = Color.Parse("#112233");
+        kindStyle.GetColors(ColorSet.Light).Parts[2].IsVisible = false;
         await WaitForLookAsync(desktop, cancellationToken);
 
         // Assert
@@ -52,7 +52,7 @@ internal sealed class DrawnShapesTests
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         await desktop.ShowDoorAsync(cancellationToken);
-        var transparency = desktop.GetOptions(ShapeKind.BoundingBox).Sizes[0];
+        var transparency = desktop.GetKindStyle(ShapeKind.BoundingBox).Sizes[0];
         var countBefore = desktop.Requests!.Count("geometry/draw");
         desktop.Addin.Revit.IsDialogOpen = true;
 
@@ -87,7 +87,7 @@ internal sealed class DrawnShapesTests
         var countBefore = desktop.Requests!.Count("geometry/draw");
 
         // Act
-        desktop.GetOptions(kind).GetColors(ColorSet.All[setIndex]).Parts[0].Color = Color.Parse("#112233");
+        desktop.GetKindStyle(kind).GetColors(ColorSet.All[setIndex]).Parts[0].Color = Color.Parse("#112233");
         ConnectedDesktop.Settle();
 
         // Assert
@@ -131,7 +131,7 @@ internal sealed class DrawnShapesTests
 
         // Act
         shapes.HideAllCommand.Execute(null);
-        desktop.GetOptions(ShapeKind.BoundingBox).GetColors(ColorSet.Light).Parts[0].Color = Color.Parse("#112233");
+        desktop.GetKindStyle(ShapeKind.BoundingBox).GetColors(ColorSet.Light).Parts[0].Color = Color.Parse("#112233");
         await desktop.WaitForShapesAsync(0, cancellationToken);
         await Polling.WaitUntilAsync(() => !shapes.UpdateLooksCommand.IsRunning, cancellationToken);
         ConnectedDesktop.Settle();
@@ -152,7 +152,7 @@ internal sealed class DrawnShapesTests
         var countBefore = desktop.Requests!.Count("geometry/draw");
 
         // Act
-        desktop.GetOptions(ShapeKind.BoundingBox).GetColors(ColorSet.Light).Parts[0].Color = Color.Parse("#112233");
+        desktop.GetKindStyle(ShapeKind.BoundingBox).GetColors(ColorSet.Light).Parts[0].Color = Color.Parse("#112233");
         ConnectedDesktop.Settle();
 
         // Assert

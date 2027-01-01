@@ -37,7 +37,7 @@ internal static class GeometryRegistration
         public IServiceCollection AddGeometry()
         {
             services.AddSettingsFile(GeometrySettings.FileName, SettingsJsonContext.Default.GeometrySettings);
-            services.AddSingleton<GeometryOptions>();
+            services.AddSingleton<GeometryStyles>();
             services.AddSingleton<DrawnShapes>();
 
             return services;

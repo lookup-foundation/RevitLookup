@@ -20,42 +20,42 @@ using RevitLookup.Desktop.Settings;
 namespace RevitLookup.Desktop.Geometry.Styles;
 
 /// <summary>
-///     Represents the looks of all kinds of geometry, which are the same in all windows.
+///     Represents the styles of all kinds of geometry, which are the same in all windows.
 /// </summary>
-/// <remarks>The user interface thread reads and changes the looks.</remarks>
-internal sealed partial class GeometryOptions
+/// <remarks>The user interface thread reads and changes the styles.</remarks>
+internal sealed partial class GeometryStyles
 {
     private readonly SettingsFile<GeometrySettings> _file;
 
     /// <summary>
-    ///     Initializes a new instance of the <see cref="GeometryOptions" /> class.
+    ///     Initializes a new instance of the <see cref="GeometryStyles" /> class.
     /// </summary>
     /// <param name="file">The settings of all kinds.</param>
-    public GeometryOptions(SettingsFile<GeometrySettings> file)
+    public GeometryStyles(SettingsFile<GeometrySettings> file)
     {
         _file = file;
-        Shapes = ShapeDefinition.All.Select(definition => new ShapeOptions(definition, file)).ToArray();
+        Shapes = ShapeDefinition.All.Select(definition => new ShapeKindStyle(definition, file)).ToArray();
         file.Changed += OnFileChanged;
     }
 
     /// <summary>
-    ///     An event that is raised after a change of a look.
+    ///     An event that is raised after a change of a style.
     /// </summary>
     public event EventHandler? Changed;
 
     /// <summary>
     ///     Gets the kinds in the order of the settings.
     /// </summary>
-    public IReadOnlyList<ShapeOptions> Shapes { get; }
+    public IReadOnlyList<ShapeKindStyle> Shapes { get; }
 
     private bool HasChanges => Shapes.Any(static shape => shape.HasChanges);
 
     /// <summary>
-    ///     Finds the look of a kind.
+    ///     Finds the style of a kind.
     /// </summary>
     /// <param name="kind">The kind.</param>
-    /// <returns>The look, or <see langword="null" /> for a kind of a later version of Revit.</returns>
-    public ShapeOptions? Find(ShapeKind kind)
+    /// <returns>The style, or <see langword="null" /> for a kind of a later version of Revit.</returns>
+    public ShapeKindStyle? Find(ShapeKind kind)
     {
         return Shapes.FirstOrDefault(shape => shape.Kind == kind);
     }

@@ -48,8 +48,8 @@ internal sealed class ShapePageTests
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var window = await desktop.RequestWindowAsync(cancellationToken);
-        var options = desktop.GetOptions(kind);
-        var sample = options.Sample;
+        var kindStyle = desktop.GetKindStyle(kind);
+        var sample = kindStyle.Sample;
         window.OpenPage(name);
         var preview = window.FindVisible<GeometryView>().Single();
         var geometry = preview.Geometry;
@@ -62,7 +62,7 @@ internal sealed class ShapePageTests
         using (Assert.Multiple())
         {
             await Assert.That(preview.Geometry).IsNotSameReferenceAs(geometry);
-            await Assert.That(options.Sample).IsSameReferenceAs(sample);
+            await Assert.That(kindStyle.Sample).IsSameReferenceAs(sample);
         }
 
         // Act
@@ -118,7 +118,7 @@ internal sealed class ShapePageTests
         window.OpenPage("Geometry");
 
         // Assert
-        var windowColors = desktop.GetService<GeometryOptions>().Shapes.Select(ShapeStyle? (shape) => shape.GetColors(ColorSet.All[1 - otherIndex]).Style);
+        var windowColors = desktop.GetService<GeometryStyles>().Shapes.Select(ShapeStyle? (shape) => shape.GetColors(ColorSet.All[1 - otherIndex]).Style);
         await Assert.That(window.FindVisible<GeometryView>().Select(ShapeAppearance.GetStyle)).IsEquivalentTo(windowColors);
     }
 
@@ -161,7 +161,7 @@ internal sealed class ShapePageTests
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var window = await desktop.RequestWindowAsync(cancellationToken);
-        var solid = desktop.GetOptions(ShapeKind.Solid);
+        var solid = desktop.GetKindStyle(ShapeKind.Solid);
         window.OpenPage("Solid");
         var button = window.FindVisible<Button>().Single(static button => button.Content is "Restore Defaults");
         solid.GetColors(ColorSet.Dark).Parts[0].Color = Color.Parse("#112233");
@@ -186,7 +186,7 @@ internal sealed class ShapePageTests
 
     private static async Task AssertPreviewAsync(ConnectedDesktop desktop, LookupWindow window, ShapeKind kind, int expectedIndex)
     {
-        var expectedColors = desktop.GetOptions(kind).GetColors(ColorSet.All[expectedIndex]);
+        var expectedColors = desktop.GetKindStyle(kind).GetColors(ColorSet.All[expectedIndex]);
         var expectedTheme = ColorSet.All[expectedIndex].Theme;
         var preview = window.FindVisible<GeometryView>().Single();
 

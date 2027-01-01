@@ -52,7 +52,7 @@
                 <ui:SymbolIcon Symbol="Options" />
                 <Button.Flyout>
                     <Flyout Placement="BottomEdgeAlignedRight" Opening="OnOptionsOpening">
-                        <styles:ShapeOptionsView Width="320" DataContext="{Binding Options}" />
+                        <styles:ShapeKindStyleView Width="320" DataContext="{Binding Style}" />
                     </Flyout>
                 </Button.Flyout>
             </Button>

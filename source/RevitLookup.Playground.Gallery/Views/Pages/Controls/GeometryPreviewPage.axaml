@@ -47,10 +47,10 @@
             <controls:ControlExample
                 Header="Graphic display options"
                 Description="The options change the preview and the shape in Revit. Each kind of a shape has its own parts and sizes.">
-                <styles:ShapeOptionsView
+                <styles:ShapeKindStyleView
                     Width="320"
                     HorizontalAlignment="Left"
-                    DataContext="{Binding Shape?.Options}" />
+                    DataContext="{Binding Shape?.Style}" />
             </controls:ControlExample>
         </StackPanel>
     </ScrollViewer>

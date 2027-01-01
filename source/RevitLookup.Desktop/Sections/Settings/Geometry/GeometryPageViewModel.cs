@@ -27,19 +27,19 @@ internal sealed class GeometryPageViewModel : SettingsPageViewModel, IDisposable
 {
     private readonly ApplicationAppearance _appearance;
     private readonly ColorSetChoice _choice;
-    private readonly GeometryOptions _options;
+    private readonly GeometryStyles _styles;
 
     /// <summary>
     ///     Initializes a new instance of the <see cref="GeometryPageViewModel" /> class.
     /// </summary>
-    /// <param name="options">The kinds.</param>
+    /// <param name="styles">The kinds.</param>
     /// <param name="appearance">The theme of the window, which determines the first colors of the previews.</param>
-    public GeometryPageViewModel(GeometryOptions options, ApplicationAppearance appearance)
+    public GeometryPageViewModel(GeometryStyles styles, ApplicationAppearance appearance)
     {
-        _options = options;
+        _styles = styles;
         _appearance = appearance;
         _choice = new ColorSetChoice(GetWindowSet());
-        Children = options.Shapes.Select(shape => new ShapePageViewModel(shape, _choice)).ToArray();
+        Children = styles.Shapes.Select(shape => new ShapePageViewModel(shape, _choice)).ToArray();
 
         appearance.ThemeChanged += OnThemeChanged;
     }
@@ -51,7 +51,7 @@ internal sealed class GeometryPageViewModel : SettingsPageViewModel, IDisposable
     public override Symbol Icon => Symbol.Color;
 
     /// <inheritdoc />
-    public override IRelayCommand RestoreDefaultsCommand => _options.ResetCommand;
+    public override IRelayCommand RestoreDefaultsCommand => _styles.ResetCommand;
 
     /// <inheritdoc />
     public override IReadOnlyList<SettingsPageViewModel> Children { get; }
