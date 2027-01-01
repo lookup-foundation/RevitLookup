@@ -14,7 +14,6 @@
 
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
-using CommunityToolkit.Mvvm.Input;
 using LookupFoundation.UI.Avalonia.Inspection;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Desktop.Inspector.Rows;
@@ -114,10 +113,8 @@ internal sealed partial class ItemRow : InspectorRow
     /// </summary>
     public InspectorFailure? Failure => IsUnread ? null : Content?.Failure;
 
-    /// <summary>
-    ///     Gets a value indicating whether the object opens.
-    /// </summary>
-    public bool CanOpen => Content is { Failure: null };
+    /// <inheritdoc />
+    public override bool CanOpen => Content is { Failure: null };
 
     /// <summary>
     ///     Gets a value indicating whether the row shows the previous quantity until the next reading.
@@ -203,12 +200,17 @@ internal sealed partial class ItemRow : InspectorRow
         }
     }
 
-    /// <summary>
-    ///     Opens the object in a new window.
-    /// </summary>
-    public void OpenInNewWindow()
+    /// <inheritdoc />
+    public override bool TryOpen(bool isNewWindow)
     {
-        _open(this, true);
+        if (!CanOpen)
+        {
+            return false;
+        }
+
+        _open(this, isNewWindow);
+
+        return true;
     }
 
     private ItemContent CreateContent(InspectedObject item, int? decimalDigitCount)
@@ -240,11 +242,5 @@ internal sealed partial class ItemRow : InspectorRow
         Content = content;
         IsPending = false;
         IsUnread = false;
-    }
-
-    [RelayCommand(CanExecute = nameof(CanOpen))]
-    private void Open()
-    {
-        _open(this, false);
     }
 }

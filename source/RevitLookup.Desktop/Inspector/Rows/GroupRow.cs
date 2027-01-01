@@ -56,6 +56,20 @@ internal sealed partial class GroupRow(string name, int count, RowNoun noun, boo
         return Name == other.Name && CountText == other.CountText && IsExpanded == other.IsExpanded;
     }
 
+    /// <inheritdoc />
+    /// <remarks>The method shows or hides the rows of the group.</remarks>
+    public override bool TryOpen(bool isNewWindow)
+    {
+        if (isNewWindow)
+        {
+            return false;
+        }
+
+        Toggle();
+
+        return true;
+    }
+
     [RelayCommand]
     private void Toggle()
     {

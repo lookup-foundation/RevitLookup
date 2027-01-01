@@ -428,13 +428,9 @@ internal sealed partial class ObjectTableView : UserControl
         {
             _step!.OpenValue(row, cell.Member, isNewWindow);
         }
-        else if (isNewWindow)
-        {
-            row.OpenInNewWindow();
-        }
         else
         {
-            row.OpenCommand.Execute(null);
+            _step!.Open(row, isNewWindow);
         }
     }
 

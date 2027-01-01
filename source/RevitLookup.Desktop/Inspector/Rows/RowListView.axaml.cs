@@ -22,12 +22,8 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.VisualTree;
-using LookupFoundation.UI.Avalonia.Inspection;
-using RevitLookup.Desktop.Inspector.Comparison;
 using RevitLookup.Desktop.Inspector.Comparison.Distributions;
 using RevitLookup.Desktop.Inspector.Editing;
-using RevitLookup.Desktop.Inspector.Items;
-using RevitLookup.Desktop.Inspector.Members;
 using RevitLookup.Desktop.Inspector.Steps;
 using RevitLookup.Desktop.Inspector.Values;
 using RevitLookup.Desktop.Objects.Copying;
@@ -319,17 +315,16 @@ internal sealed partial class RowListView : UserControl
 
     private void OnButtonClick(object? sender, RoutedEventArgs eventArgs)
     {
-        if (_isNewWindowClick && eventArgs.Source is Button { Command: not null } button)
+        if (_isNewWindowClick && eventArgs.Source is Button { Command: { } command } button)
         {
-            switch (button.DataContext)
+            if (button.DataContext is DistributionSegment segment)
             {
-                case LinkValue or ItemRow:
-                    eventArgs.Handled = TryOpenInNewWindow(FindRow(button));
-                    break;
-                case DistributionSegment segment when FindRow(button) is ComparedMemberRow member:
-                    member.FilterInNewWindow(segment.Values);
-                    eventArgs.Handled = true;
-                    break;
+                segment.FilterInNewWindowCommand.Execute(segment.Values);
+                eventArgs.Handled = true;
+            }
+            else if (FindRow(button) is { } row && command == row.OpenCommand)
+            {
+                eventArgs.Handled = row.TryOpen(isNewWindow: true);
             }
         }
 
@@ -338,10 +333,9 @@ internal sealed partial class RowListView : UserControl
 
     private void OnRowDoubleTapped(object? sender, TappedEventArgs eventArgs)
     {
-        if (eventArgs.Source is Visual source && !ValueEditorView.Contains(source) && source.FindAncestorOfType<Button>(includeSelf: true) is null)
+        if (eventArgs.Source is Visual source && !ValueEditorView.Contains(source) && source.FindAncestorOfType<Button>(includeSelf: true) is null && FindRow(source) is { } row)
         {
-            var row = FindRow(source);
-            eventArgs.Handled = row is not (MemberRow { CanOpen: true } or ComparedMemberRow { CanOpen: true }) && TryEdit(row) || TryOpen(row);
+            eventArgs.Handled = !row.CanOpen && TryEdit(row) || row.TryOpen(isNewWindow: false);
         }
     }
 
@@ -378,13 +372,14 @@ internal sealed partial class RowListView : UserControl
             return;
         }
 
+        var row = _step?.SelectedRow;
         eventArgs.Handled = (eventArgs.KeyModifiers, eventArgs.Key) switch
         {
-            (KeyModifiers.None, Key.Enter) => TryOpen(_step?.SelectedRow) || TryEvaluate(_step?.SelectedRow),
-            (KeyModifiers.Shift, Key.Enter) => TryOpenInNewWindow(_step?.SelectedRow),
-            (KeyModifiers.None, Key.F2) => TryEdit(_step?.SelectedRow),
-            (KeyModifiers.None, Key.F8) => TryRepeat(_step?.SelectedRow),
-            (KeyModifiers.Alt, Key.F8) => TryEvaluateInTransaction(_step?.SelectedRow),
+            (KeyModifiers.None, Key.Enter) => row is not null && (row.TryOpen(isNewWindow: false) || row.TryEvaluate()),
+            (KeyModifiers.Shift, Key.Enter) => row?.TryOpen(isNewWindow: true) is true,
+            (KeyModifiers.None, Key.F2) => TryEdit(row),
+            (KeyModifiers.None, Key.F8) => row?.TryEvaluateAgain(isInTransaction: false) is true,
+            (KeyModifiers.Alt, Key.F8) => row?.TryEvaluateAgain(isInTransaction: true) is true,
             (KeyModifiers.Control, Key.C) => TryCopySelection(),
             (KeyModifiers.None, Key.F6) => TryExecute(Inspector?.SelectInRevitCommand),
             (KeyModifiers.None, Key.F7) => TryExecute(Inspector?.ShowInRevitCommand),
@@ -434,7 +429,7 @@ internal sealed partial class RowListView : UserControl
 
     private bool TryEdit(InspectorRow? row)
     {
-        if (row is not MemberRowBase { CanEdit: true })
+        if (row is not { CanEdit: true })
         {
             return false;
         }
@@ -457,80 +452,6 @@ internal sealed partial class RowListView : UserControl
     private static InspectorRow? FindRow(Visual source)
     {
         return source.FindAncestorOfType<ListBoxItem>(includeSelf: true)?.Content as InspectorRow;
-    }
-
-    private static bool TryOpen(InspectorRow? row)
-    {
-        switch (row)
-        {
-            case GroupRow group:
-                group.ToggleCommand.Execute(null);
-                return true;
-            case MemberRow { CanOpen: true } member:
-                member.OpenCommand.Execute(null);
-                return true;
-            case MemberRow { IsParameter: true } parameter:
-                parameter.OpenParameter(isNewWindow: false);
-                return true;
-            case ComparedMemberRow { CanOpen: true } member:
-                member.OpenCommand.Execute(null);
-                return true;
-            case ItemRow { CanOpen: true } item:
-                item.OpenCommand.Execute(null);
-                return true;
-            default:
-                return false;
-        }
-    }
-
-    private static bool TryOpenInNewWindow(InspectorRow? row)
-    {
-        switch (row)
-        {
-            case MemberRow { CanOpen: true } member:
-                member.OpenInNewWindow();
-                return true;
-            case MemberRow { IsParameter: true } parameter:
-                parameter.OpenParameter(isNewWindow: true);
-                return true;
-            case ComparedMemberRow { CanOpen: true } member:
-                member.OpenInNewWindow();
-                return true;
-            case ItemRow { CanOpen: true } item:
-                item.OpenInNewWindow();
-                return true;
-            default:
-                return false;
-        }
-    }
-
-    private static bool TryEvaluate(InspectorRow? row)
-    {
-        return row is MemberRow { CanEvaluate: true } or MemberRow { IsWaitingForArguments: true } && TryRepeat(row);
-    }
-
-    private static bool TryRepeat(InspectorRow? row)
-    {
-        if (row is not MemberRow { CanRepeat: true } member)
-        {
-            return false;
-        }
-
-        member.EvaluateCommand.Execute(null);
-
-        return true;
-    }
-
-    private static bool TryEvaluateInTransaction(InspectorRow? row)
-    {
-        if (row is not MemberRow { CanRepeat: true } member)
-        {
-            return false;
-        }
-
-        member.EvaluateInTransaction();
-
-        return true;
     }
 
     private void OnNameSplitterDragDelta(object? sender, VectorEventArgs eventArgs)

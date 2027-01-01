@@ -13,13 +13,14 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 
 namespace RevitLookup.Desktop.Inspector.Rows;
 
 /// <summary>
 ///     Represents a row of the list.
 /// </summary>
-internal abstract class InspectorRow : ObservableObject
+internal abstract partial class InspectorRow : ObservableObject
 {
     /// <summary>
     ///     Gets the name in the first column.
@@ -36,6 +37,16 @@ internal abstract class InspectorRow : ObservableObject
     ///     Gets a value indicating whether the content of the row requires a request.
     /// </summary>
     public bool IsUnread { get; protected set; }
+
+    /// <summary>
+    ///     Gets a value indicating whether the row shows an object or a value that opens.
+    /// </summary>
+    public virtual bool CanOpen => false;
+
+    /// <summary>
+    ///     Gets a value indicating whether a person can change the value in the row.
+    /// </summary>
+    public virtual bool CanEdit => false;
 
     /// <summary>
     ///     Gets the texts of the values that the row shows.
@@ -61,5 +72,40 @@ internal abstract class InspectorRow : ObservableObject
         {
             return text?.Contains(searchText, StringComparison.CurrentCultureIgnoreCase) is true;
         }
+    }
+
+    /// <summary>
+    ///     Attempts to open the content of the row.
+    /// </summary>
+    /// <param name="isNewWindow"><see langword="true" /> to open a new window; otherwise, <see langword="false" />.</param>
+    /// <returns><see langword="true" /> if the row has a content that opens; otherwise, <see langword="false" />.</returns>
+    public virtual bool TryOpen(bool isNewWindow)
+    {
+        return false;
+    }
+
+    /// <summary>
+    ///     Attempts to evaluate a member without a value.
+    /// </summary>
+    /// <returns><see langword="true" /> if the row shows a member that waits for a person; otherwise, <see langword="false" />.</returns>
+    public virtual bool TryEvaluate()
+    {
+        return false;
+    }
+
+    /// <summary>
+    ///     Attempts to evaluate a member with or without a value.
+    /// </summary>
+    /// <param name="isInTransaction"><see langword="true" /> to evaluate the member in a transaction; otherwise, <see langword="false" />.</param>
+    /// <returns><see langword="true" /> if the row shows a member that a person can evaluate; otherwise, <see langword="false" />.</returns>
+    public virtual bool TryEvaluateAgain(bool isInTransaction)
+    {
+        return false;
+    }
+
+    [RelayCommand(CanExecute = nameof(CanOpen))]
+    private void Open()
+    {
+        TryOpen(isNewWindow: false);
     }
 }

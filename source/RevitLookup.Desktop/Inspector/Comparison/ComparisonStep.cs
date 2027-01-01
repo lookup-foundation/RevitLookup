@@ -438,6 +438,18 @@ internal sealed partial class ComparisonStep : MemberListStep
     }
 
     /// <summary>
+    ///     Opens an object.
+    /// </summary>
+    /// <param name="row">The object.</param>
+    /// <param name="isNewWindow"><see langword="true" /> to open the object in a new window; otherwise, <see langword="false" />.</param>
+    /// <remarks>An object that Revit couldn't read also opens, and the next step shows the reason.</remarks>
+    public void Open(ItemRow row, bool isNewWindow)
+    {
+        SelectedRow = row;
+        Navigator.OpenObject(row, isNewWindow);
+    }
+
+    /// <summary>
     ///     Opens the values of all objects.
     /// </summary>
     /// <param name="member">The member with the values.</param>
@@ -612,12 +624,6 @@ internal sealed partial class ComparisonStep : MemberListStep
         ComparedObjects.Show(itemIds, comparison: null, ComparedMembers);
         _openObjects.Release(previousIds);
         Target = Target.WithCount(itemIds.Count);
-    }
-
-    private void Open(ItemRow row, bool isNewWindow)
-    {
-        SelectedRow = row;
-        Navigator.OpenObject(row, isNewWindow);
     }
 
     private async Task RunCommandAsync(Func<CancellationToken, Task> command)
