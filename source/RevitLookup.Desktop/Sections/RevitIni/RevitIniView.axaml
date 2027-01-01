@@ -13,9 +13,6 @@
     </UserControl.Resources>
 
     <UserControl.Styles>
-        <Style Selector="TextBlock.secondary">
-            <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
-        </Style>
         <Style Selector="StackPanel.actions">
             <Setter Property="IsVisible" Value="False" />
         </Style>
@@ -140,7 +137,6 @@
                 Margin="12,0,12,8"
                 IsClosable="False"
                 IsOpen="{Binding ChangeError, Converter={x:Static ObjectConverters.IsNotNull}}"
-                IsVisible="{Binding ChangeError, Converter={x:Static ObjectConverters.IsNotNull}}"
                 Message="{Binding ChangeError}"
                 Severity="Error" />
             <ui:InfoBar
@@ -148,7 +144,6 @@
                 Margin="12,0,12,8"
                 IsClosable="False"
                 IsOpen="{Binding HasChanges, Mode=OneWay}"
-                IsVisible="{Binding HasChanges}"
                 Message="{Binding ChangesText}">
                 <ui:InfoBar.ActionButton>
                     <Button Command="{Binding UndoCommand}" Content="Undo" />

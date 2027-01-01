@@ -34,7 +34,7 @@
             </ThemeVariantScope.Styles>
 
             <Border Classes="flyout" CornerRadius="{DynamicResource ControlCornerRadius}">
-                <Border Classes="picture" Height="160">
+                <Border Classes="picture">
                     <inspection:GeometryView
                         AutomationProperties.Name="Preview"
                         geometry:ShapeAppearance.Style="{Binding Colors.Style}"

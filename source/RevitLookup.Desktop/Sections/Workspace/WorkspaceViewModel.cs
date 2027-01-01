@@ -13,11 +13,13 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using System.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 using RevitLookup.Desktop.Explorer;
 using RevitLookup.Desktop.Explorer.OpenRows;
 using RevitLookup.Desktop.Inspector;
 using RevitLookup.Desktop.Inspector.Comparison;
 using RevitLookup.Desktop.Inspector.Steps;
+using RevitLookup.Desktop.Sessions;
 using RevitLookup.Desktop.Windows;
 
 namespace RevitLookup.Desktop.Sections.Workspace;
@@ -25,7 +27,7 @@ namespace RevitLookup.Desktop.Sections.Workspace;
 /// <summary>
 ///     Represents a section with a tree at the left and the members of the selected objects in the middle.
 /// </summary>
-internal abstract class WorkspaceViewModel : SectionViewModel
+internal abstract partial class WorkspaceViewModel : SectionViewModel
 {
     private readonly IWindowService _windowService;
     private bool _isRefreshingList;
@@ -36,12 +38,14 @@ internal abstract class WorkspaceViewModel : SectionViewModel
     /// <param name="section">The section.</param>
     /// <param name="explorer">The tree with its search.</param>
     /// <param name="inspector">The open objects.</param>
-    /// <param name="windowService">The service that opens a value in a new window.</param>
-    protected WorkspaceViewModel(Section section, ExplorerViewModel explorer, InspectorViewModel inspector, IWindowService windowService) : base(section)
+    /// <param name="waitTimer">The time during which a dialog or a command blocks Revit.</param>
+    /// <param name="windowService">The service that opens a new window.</param>
+    protected WorkspaceViewModel(Section section, ExplorerViewModel explorer, InspectorViewModel inspector, RevitWaitTimer waitTimer, IWindowService windowService) : base(section)
     {
         _windowService = windowService;
         Explorer = explorer;
         Inspector = inspector;
+        WaitTimer = waitTimer;
 
         explorer.PropertyChanged += OnExplorerPropertyChanged;
         explorer.ObjectPath.PropertyChanged += OnObjectPathPropertyChanged;
@@ -67,6 +71,11 @@ internal abstract class WorkspaceViewModel : SectionViewModel
     ///     Gets the open objects.
     /// </summary>
     public InspectorViewModel Inspector { get; }
+
+    /// <summary>
+    ///     Gets the time during which a dialog or a command blocks Revit.
+    /// </summary>
+    public RevitWaitTimer WaitTimer { get; }
 
     /// <inheritdoc />
     public override bool HasInspector => true;
@@ -168,6 +177,12 @@ internal abstract class WorkspaceViewModel : SectionViewModel
         {
             Inspector.GoBackCommand.Execute(null);
         }
+    }
+
+    [RelayCommand]
+    private void OpenNewWindow()
+    {
+        _windowService.OpenWindow(this, workspace => workspace.CopyFrom(this));
     }
 
     private void CopyFrom(WorkspaceViewModel source, IReadOnlyList<InspectorTarget> path)

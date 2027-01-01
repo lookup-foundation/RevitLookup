@@ -53,8 +53,9 @@ internal sealed partial class ReferenceViewModel : SectionViewModel, IDisposable
     /// <param name="openObjects">The objects that the windows opened.</param>
     /// <param name="document">The document of the window.</param>
     /// <param name="session">The session with the version of Revit.</param>
-    /// <param name="windowService">The service that opens a value in a new window.</param>
-    public ReferenceViewModel(IdentifierCatalog catalog, InspectorViewModel inspector, ElementsViewModel elements, ObjectReader objectReader, OpenObjects openObjects, WindowDocument document, RevitSession session, IWindowService windowService) : base(Section.Reference)
+    /// <param name="waitTimer">The time during which a dialog or a command blocks Revit.</param>
+    /// <param name="windowService">The service that opens a new window.</param>
+    public ReferenceViewModel(IdentifierCatalog catalog, InspectorViewModel inspector, ElementsViewModel elements, ObjectReader objectReader, OpenObjects openObjects, WindowDocument document, RevitSession session, RevitWaitTimer waitTimer, IWindowService windowService) : base(Section.Reference)
     {
         _catalog = catalog;
         _objectReader = objectReader;
@@ -65,6 +66,7 @@ internal sealed partial class ReferenceViewModel : SectionViewModel, IDisposable
         Tree = new IdentifierTreeViewModel(session);
         Inspector = inspector;
         Elements = elements;
+        WaitTimer = waitTimer;
 
         catalog.CatalogChanged += OnCatalogChanged;
         catalog.IsWaitingChanged += OnIsWaitingChanged;
@@ -99,6 +101,11 @@ internal sealed partial class ReferenceViewModel : SectionViewModel, IDisposable
     ///     Gets the elements with the parameter or of the category.
     /// </summary>
     public ElementsViewModel Elements { get; }
+
+    /// <summary>
+    ///     Gets the time during which a dialog or a command blocks Revit.
+    /// </summary>
+    public RevitWaitTimer WaitTimer { get; }
 
     /// <summary>
     ///     Gets the identifiers in the table.
@@ -344,6 +351,12 @@ internal sealed partial class ReferenceViewModel : SectionViewModel, IDisposable
         Elements.Show(identifier);
         Inspector.Open(objectIds);
         _openObjects.Release(objectIds);
+    }
+
+    [RelayCommand]
+    private void OpenNewWindow()
+    {
+        _windowService.OpenWindow(this, section => section.CopyFrom(this));
     }
 
     [RelayCommand]

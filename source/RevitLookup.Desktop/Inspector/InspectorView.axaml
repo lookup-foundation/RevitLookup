@@ -8,7 +8,6 @@
     xmlns:steps="using:RevitLookup.Desktop.Inspector.Steps"
     xmlns:table="using:RevitLookup.Desktop.Inspector.Comparison.Table"
     xmlns:ui="https://github.com/lookup-foundation"
-    xmlns:windows="using:RevitLookup.Desktop.Windows"
     x:Name="View"
     x:DataType="inspector:InspectorViewModel">
 
@@ -27,18 +26,14 @@
         </ui:BreadcrumbBar>
         <StackPanel Grid.Row="1">
             <ui:InfoBar
+                Classes="waiting"
                 Margin="16,8"
-                IsClosable="False"
                 IsOpen="{Binding #View.IsWaiting, Mode=OneWay}"
-                IsVisible="{Binding #View.IsWaiting}"
-                Message="{Binding $parent[windows:LookupWindow].((windows:LookupWindowViewModel)DataContext)?.WaitTimer.Message}"
-                Severity="Warning"
-                Title="Waiting for Revit" />
+                Message="{Binding #View.WaitTimer?.Message}" />
             <ui:InfoBar
                 Margin="16,8"
                 CloseButtonCommand="{Binding Runner.CloseErrorCommand}"
                 IsOpen="{Binding Runner.ErrorMessage, Mode=OneWay, Converter={x:Static ObjectConverters.IsNotNull}}"
-                IsVisible="{Binding Runner.ErrorMessage, Converter={x:Static ObjectConverters.IsNotNull}}"
                 Message="{Binding Runner.ErrorMessage}"
                 Severity="Error"
                 Title="Request failed" />

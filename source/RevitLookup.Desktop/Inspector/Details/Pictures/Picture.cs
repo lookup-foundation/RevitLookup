@@ -102,7 +102,6 @@ internal closed record Picture
 /// <param name="Kind">The kind of the picture.</param>
 internal sealed record PendingPicture(PreviewKind Kind) : Picture
 {
-    private const double RowSpacing = 8;
     private const double CommandHeight = 32;
 
     /// <summary>
@@ -111,18 +110,18 @@ internal sealed record PendingPicture(PreviewKind Kind) : Picture
     public int LayerCount { get; init; }
 
     /// <summary>
-    ///     Gets the height of the frame around the picture.
+    ///     Gets a value indicating whether the picture has the large frame.
     /// </summary>
-    public double FrameHeight => Kind is PreviewKind.Shape or PreviewKind.RoomBoundary or PreviewKind.Sheet ? 208 : 160;
+    public bool IsLarge => Kind is PreviewKind.Shape or PreviewKind.RoomBoundary or PreviewKind.Sheet;
 
     /// <summary>
-    ///     Gets the height of the frame and the rows below it: the commands of a geometry or the layers.
+    ///     Gets the height of the rows below the picture: the commands of a geometry or the layers.
     /// </summary>
-    public double Height => Kind switch
+    public double RowsHeight => Kind switch
     {
-        PreviewKind.Shape => FrameHeight + RowSpacing + CommandHeight,
-        PreviewKind.CompoundStructure when LayerCount > 0 => FrameHeight + RowSpacing + LayerCount * LayersPicture.LayerHeight,
-        _ => FrameHeight
+        PreviewKind.Shape => CommandHeight,
+        PreviewKind.CompoundStructure => LayerCount * LayersPicture.LayerHeight,
+        _ => 0
     };
 }
 

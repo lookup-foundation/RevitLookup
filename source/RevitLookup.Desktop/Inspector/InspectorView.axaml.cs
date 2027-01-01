@@ -16,6 +16,7 @@ using Avalonia;
 using Avalonia.Controls;
 using LookupFoundation.UI.Avalonia.Navigation;
 using RevitLookup.Desktop.Inspector.Steps;
+using RevitLookup.Desktop.Sessions;
 
 namespace RevitLookup.Desktop.Inspector;
 
@@ -37,6 +38,12 @@ internal sealed partial class InspectorView : UserControl
     /// </summary>
     [GeneratedStyledProperty]
     public partial bool IsWaiting { get; set; }
+
+    /// <summary>
+    ///     Gets or sets the time during which a dialog or a command blocks Revit.
+    /// </summary>
+    [GeneratedStyledProperty]
+    public partial RevitWaitTimer? WaitTimer { get; set; }
 
     private void OnPathItemClicked(object? sender, BreadcrumbBarItemClickedEventArgs eventArgs)
     {

@@ -95,7 +95,6 @@
                     Grid.Row="1"
                     IsClosable="False"
                     IsOpen="{Binding RevitLookup.HasFailed, Mode=OneWay}"
-                    IsVisible="{Binding RevitLookup.HasFailed}"
                     Message="{Binding RevitLookup.FailureMessage}"
                     Severity="Error"
                     Title="RevitLookup failed" />

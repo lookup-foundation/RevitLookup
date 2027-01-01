@@ -11,12 +11,6 @@
     x:DataType="comparison:ComparisonStep">
 
     <UserControl.Styles>
-        <Style Selector="TextBlock.muted">
-            <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
-        </Style>
-        <Style Selector="ui|SymbolIcon.muted">
-            <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
-        </Style>
         <Style Selector="DataGridColumnHeader">
             <Setter Property="VerticalContentAlignment" Value="Top" />
         </Style>
@@ -36,16 +30,6 @@
         <Style Selector="editing|ValueEditorView TextBox /template/ DataValidationErrors, editing|ValueEditorView ComboBox /template/ DataValidationErrors">
             <Setter Property="Theme" Value="{DynamicResource TooltipDataValidationErrors}" />
         </Style>
-        <Style Selector="Button.name">
-            <Setter Property="Padding" Value="0" />
-            <Setter Property="MinHeight" Value="0" />
-            <Setter Property="Background" Value="Transparent" />
-            <Setter Property="BorderThickness" Value="0" />
-            <Setter Property="Focusable" Value="False" />
-        </Style>
-        <Style Selector="Button.name:pointerover TextBlock">
-            <Setter Property="Foreground" Value="{DynamicResource AccentTextFillColorPrimaryBrush}" />
-        </Style>
     </UserControl.Styles>
 
     <Panel>
@@ -60,7 +44,7 @@
             FrozenColumnCount="1"
             GridLinesVisibility="Horizontal"
             IsReadOnly="True"
-            RowHeight="36"
+            RowHeight="{x:Static table:ObjectTableView.TableRowHeight}"
             SelectionMode="Extended"
             ColumnReordered="OnObjectsColumnReordered"
             ContextRequested="OnObjectsContextRequested"
@@ -87,16 +71,17 @@
                                     IsVisible="{Binding IsPending}" />
                                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                                     <Button
-                                        Classes="name"
+                                        Classes="text"
                                         HorizontalAlignment="Left"
-                                        Command="{Binding OpenCommand}">
+                                        Command="{Binding OpenCommand}"
+                                        Focusable="False">
                                         <TextBlock
                                             Text="{Binding Name}"
                                             TextTrimming="CharacterEllipsis"
                                             ToolTip.Tip="{Binding Name}" />
                                     </Button>
                                     <TextBlock
-                                        Classes="muted"
+                                        Classes="secondary"
                                         Grid.Column="1"
                                         Text="{Binding Content, Converter={x:Static values:ContentConverters.Item}}" />
                                     <ContentControl Grid.Column="1" Content="{Binding Content?.Failure?.Error}" />
@@ -113,7 +98,7 @@
             IsHitTestVisible="False">
             <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="x:Int32">
-                    <Grid Height="36" ColumnDefinitions="176,176,*">
+                    <Grid Height="{x:Static table:ObjectTableView.TableRowHeight}" ColumnDefinitions="176,176,*">
                         <ui:Skeleton
                             Width="{Binding Converter={x:Static values:ContentConverters.PendingRowWidth}}"
                             HorizontalAlignment="Left"

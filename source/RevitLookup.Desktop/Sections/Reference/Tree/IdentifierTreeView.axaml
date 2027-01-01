@@ -2,13 +2,12 @@
     x:Class="RevitLookup.Desktop.Sections.Reference.Tree.IdentifierTreeView"
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:appearance="using:RevitLookup.Desktop.Appearance"
     xmlns:tree="using:RevitLookup.Desktop.Sections.Reference.Tree"
     xmlns:ui="https://github.com/lookup-foundation"
-    x:Name="View"
     x:DataType="tree:IdentifierTreeViewModel">
 
     <UserControl.Resources>
-        <x:Double x:Key="TableViewRowMinHeight">32</x:Double>
         <Thickness x:Key="TreeViewItemPresenterMargin">4,2,8,2</Thickness>
 
         <DataTemplate x:Key="IdentifierNode" x:DataType="tree:IdentifierNode">
@@ -33,8 +32,8 @@
             x:Name="Tree"
             Margin="4,4,0,0"
             AutomationProperties.Name="Tree"
-            ui:StickyRows.IsEnabled="{Binding #View.HasStickyLines}"
-            ui:StickyRows.MaxRows="{Binding #View.MaxStickyLineCount}"
+            ui:StickyRows.IsEnabled="{Binding $self.(appearance:StickyLines.IsEnabled)}"
+            ui:StickyRows.MaxRows="{Binding $self.(appearance:StickyLines.MaxCount)}"
             Focusable="True"
             IsTabStop="False"
             IsVisible="{Binding !HasNoMatches}"

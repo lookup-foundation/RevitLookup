@@ -48,16 +48,52 @@
         <Setter Property="FontSize" Value="{StaticResource CaptionTextBlockFontSize}" />
         <Setter Property="LineHeight" Value="{StaticResource CaptionTextBlockLineHeight}" />
     </Style>
-    <Style Selector="SelectableTextBlock.muted">
-        <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+    <Style Selector=":is(TextBlock).secondary, ui|SymbolIcon.secondary">
+        <Setter Property="TextElement.Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+    </Style>
+
+    <Style Selector="Button.text">
+        <Setter Property="MinHeight" Value="0" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+    </Style>
+    <Style Selector="Button.text:pointerover TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+    </Style>
+
+    <Style Selector=":is(Control).inset">
+        <Setter Property="Margin" Value="9,0" />
+    </Style>
+
+    <Style Selector="Border.island">
+        <Setter Property="Background" Value="{DynamicResource IslandFillBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource IslandStrokeBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="ClipToBounds" Value="True" />
+        <Setter Property="CornerRadius" Value="{DynamicResource OverlayCornerRadius}" />
     </Style>
 
     <Style Selector="Border.picture">
+        <Setter Property="Height" Value="{StaticResource PictureHeight}" />
         <Setter Property="Background" Value="{DynamicResource ControlAltFillColorSecondaryBrush}" />
         <Setter Property="BorderBrush" Value="{DynamicResource CardStrokeColorDefaultBrush}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CornerRadius" Value="{DynamicResource ControlCornerRadius}" />
         <Setter Property="ClipToBounds" Value="True" />
+    </Style>
+
+    <Style Selector="Border.picture.large">
+        <Setter Property="Height" Value="208" />
+    </Style>
+
+    <Style Selector="ui|InfoBar:not(:open)">
+        <Setter Property="IsVisible" Value="False" />
+    </Style>
+    <Style Selector="ui|InfoBar.waiting">
+        <Setter Property="IsClosable" Value="False" />
+        <Setter Property="Severity" Value="Warning" />
+        <Setter Property="Title" Value="Waiting for Revit" />
     </Style>
 
     <Style Selector="ui|Segmented">

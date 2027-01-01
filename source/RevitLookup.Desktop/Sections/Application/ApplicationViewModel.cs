@@ -16,6 +16,7 @@ using Microsoft.Extensions.DependencyInjection;
 using RevitLookup.Desktop.Explorer;
 using RevitLookup.Desktop.Inspector;
 using RevitLookup.Desktop.Sections.Workspace;
+using RevitLookup.Desktop.Sessions;
 using RevitLookup.Desktop.Windows;
 
 namespace RevitLookup.Desktop.Sections.Application;
@@ -25,5 +26,6 @@ namespace RevitLookup.Desktop.Sections.Application;
 /// </summary>
 /// <param name="explorer">The tree with the running Revit and its entry points.</param>
 /// <param name="inspector">The open objects.</param>
-/// <param name="windowService">The service that opens a value in a new window.</param>
-internal sealed class ApplicationViewModel([FromKeyedServices(Section.Application)] ExplorerViewModel explorer, InspectorViewModel inspector, IWindowService windowService) : WorkspaceViewModel(Section.Application, explorer, inspector, windowService);
+/// <param name="waitTimer">The time during which a dialog or a command blocks Revit.</param>
+/// <param name="windowService">The service that opens a new window.</param>
+internal sealed class ApplicationViewModel([FromKeyedServices(Section.Application)] ExplorerViewModel explorer, InspectorViewModel inspector, RevitWaitTimer waitTimer, IWindowService windowService) : WorkspaceViewModel(Section.Application, explorer, inspector, waitTimer, windowService);

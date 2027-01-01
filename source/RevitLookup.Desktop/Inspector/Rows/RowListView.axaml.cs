@@ -43,6 +43,11 @@ namespace RevitLookup.Desktop.Inspector.Rows;
 internal sealed partial class RowListView : UserControl
 {
     /// <summary>
+    ///     The height of a row without an open editor.
+    /// </summary>
+    public const double RowHeight = 32;
+
+    /// <summary>
     ///     Identifies the <see cref="NameWidth" /> property.
     /// </summary>
     public static readonly DirectProperty<RowListView, double> NameWidthProperty = AvaloniaProperty.RegisterDirect<RowListView, double>(nameof(NameWidth), view => view.NameWidth);
@@ -74,8 +79,6 @@ internal sealed partial class RowListView : UserControl
     private const double RowEnd = 28;
     private const double IconWidth = 24;
     private const double GapWidth = 16;
-
-    private const double RowHeight = 32;
 
     private double? _chosenNameWidth;
     private bool _isNewWindowClick;

@@ -37,7 +37,10 @@ namespace RevitLookup.Desktop.Inspector.Comparison.Table;
 /// </summary>
 internal sealed partial class ObjectTableView : UserControl
 {
-    private const double TableRowHeight = 36;
+    /// <summary>
+    ///     The height of a row with an object.
+    /// </summary>
+    public const double TableRowHeight = 36;
 
     private readonly MemberColumns _columns;
     private readonly HashSet<DataGridRow> _loadedRows = [];

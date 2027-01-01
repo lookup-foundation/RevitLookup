@@ -5,21 +5,6 @@
     xmlns:charts="using:RevitLookup.Desktop.Inspector.Comparison.Charts"
     x:DataType="charts:ChartCard">
 
-    <UserControl.Styles>
-        <Style Selector="TextBlock.muted">
-            <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
-        </Style>
-        <Style Selector="Button.title">
-            <Setter Property="Padding" Value="0" />
-            <Setter Property="MinHeight" Value="0" />
-            <Setter Property="Background" Value="Transparent" />
-            <Setter Property="BorderThickness" Value="0" />
-        </Style>
-        <Style Selector="Button.title:pointerover TextBlock">
-            <Setter Property="Foreground" Value="{DynamicResource AccentTextFillColorPrimaryBrush}" />
-        </Style>
-    </UserControl.Styles>
-
     <StackPanel Spacing="8">
         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
             <TextBlock
@@ -28,7 +13,7 @@
                 Text="{Binding Name}" />
             <Button
                 x:Name="NameButton"
-                Classes="title"
+                Classes="text"
                 HorizontalAlignment="Left"
                 Command="{Binding SelectCommand}"
                 IsVisible="{Binding Member, Converter={x:Static ObjectConverters.IsNotNull}}"
@@ -40,13 +25,13 @@
                     TextWrapping="NoWrap" />
             </Button>
             <TextBlock
-                Classes="muted"
+                Classes="secondary"
                 Grid.Column="1"
                 Text="{Binding Summary.CountText}" />
         </Grid>
-        <charts:DistributionChart ColumnHeight="160" ChartContent="{Binding Summary.Content}" />
+        <charts:DistributionChart ColumnHeight="{StaticResource PictureHeight}" ChartContent="{Binding Summary.Content}" />
         <TextBlock
-            Classes="muted"
+            Classes="secondary"
             IsVisible="{Binding Summary.RestText, Converter={x:Static ObjectConverters.IsNotNull}}"
             Text="{Binding Summary.RestText}" />
         <Grid
@@ -55,10 +40,10 @@
             IsVisible="{Binding Summary.Sum, Converter={x:Static ObjectConverters.IsNotNull}}"
             RowDefinitions="Auto,Auto"
             RowSpacing="4">
-            <TextBlock Classes="muted" Text="Average" />
+            <TextBlock Classes="secondary" Text="Average" />
             <SelectableTextBlock Grid.Column="1" Text="{Binding Summary.Average}" />
             <TextBlock
-                Classes="muted"
+                Classes="secondary"
                 Grid.Row="1"
                 Text="Sum" />
             <SelectableTextBlock
@@ -67,7 +52,7 @@
                 Text="{Binding Summary.Sum}" />
         </Grid>
         <TextBlock
-            Classes="muted"
+            Classes="secondary"
             Theme="{StaticResource CaptionTextBlockStyle}"
             IsVisible="{Binding Summary.SameMembers, Converter={x:Static ObjectConverters.IsNotNull}}"
             Text="{Binding Summary.SameMembers}"

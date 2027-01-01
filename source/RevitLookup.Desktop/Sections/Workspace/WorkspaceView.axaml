@@ -7,7 +7,6 @@
     xmlns:trees="using:RevitLookup.Desktop.Trees"
     xmlns:inspector="using:RevitLookup.Desktop.Inspector"
     xmlns:sections="using:RevitLookup.Desktop.Sections"
-    xmlns:windows="using:RevitLookup.Desktop.Windows"
     xmlns:workspace="using:RevitLookup.Desktop.Sections.Workspace"
     x:Name="View"
     x:DataType="workspace:WorkspaceViewModel">
@@ -28,9 +27,7 @@
             <explorer:ExplorerView
                 x:Name="Explorer"
                 DataContext="{Binding Explorer}"
-                HasStickyLines="{Binding $parent[windows:LookupWindow].((windows:LookupWindowViewModel)DataContext)?.HasStickyLines}"
-                MaxStickyLineCount="{Binding $parent[windows:LookupWindow].((windows:LookupWindowViewModel)DataContext)?.MaxStickyLineCount}"
-                OpenNewWindowCommand="{Binding $parent[windows:LookupWindow].((windows:LookupWindowViewModel)DataContext)?.OpenNewWindowCommand}" />
+                OpenNewWindowCommand="{Binding #View.((workspace:WorkspaceViewModel)DataContext)?.OpenNewWindowCommand}" />
         </sections:SectionLayout.LeftPane>
         <sections:SectionLayout.Tools>
             <inspector:InspectorToolsView x:Name="InspectorTools" DataContext="{Binding Inspector}" />
@@ -38,7 +35,10 @@
         <sections:SectionLayout.RightPane>
             <details:DetailsView DataContext="{Binding Inspector.Details}" />
         </sections:SectionLayout.RightPane>
-        <inspector:InspectorView DataContext="{Binding Inspector}" IsWaiting="{Binding #View.((workspace:WorkspaceViewModel)DataContext)?.IsWaiting}" />
+        <inspector:InspectorView
+            DataContext="{Binding Inspector}"
+            IsWaiting="{Binding #View.((workspace:WorkspaceViewModel)DataContext)?.IsWaiting}"
+            WaitTimer="{Binding #View.((workspace:WorkspaceViewModel)DataContext)?.WaitTimer}" />
     </sections:SectionLayout>
 
 </UserControl>

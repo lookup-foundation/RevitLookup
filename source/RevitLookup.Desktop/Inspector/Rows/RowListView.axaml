@@ -11,7 +11,6 @@
     xmlns:distributions="using:RevitLookup.Desktop.Inspector.Comparison.Distributions"
     xmlns:ui="https://github.com/lookup-foundation"
     xmlns:values="using:RevitLookup.Desktop.Inspector.Values"
-    xmlns:windows="using:RevitLookup.Desktop.Windows"
     x:DataType="steps:InspectorStep">
 
     <UserControl.Resources>
@@ -76,8 +75,7 @@
 
     <UserControl.Styles>
         <Style Selector="ListBox.rows ListBoxItem">
-            <Setter Property="MinHeight" Value="32" />
-            <Setter Property="Height" Value="32" />
+            <Setter Property="Height" Value="{x:Static rows:RowListView.RowHeight}" />
         </Style>
         <Style Selector="ListBox.rows ListBoxItem.edited">
             <Setter Property="Height" Value="NaN" />
@@ -92,12 +90,6 @@
             <Setter Property="MaxHeight" Value="28" />
         </Style>
 
-        <Style Selector="TextBlock.muted">
-            <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
-        </Style>
-        <Style Selector="ui|SymbolIcon.muted">
-            <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
-        </Style>
         <Style Selector="ui|SymbolIcon.small">
             <Setter Property="Width" Value="12" />
             <Setter Property="Height" Value="12" />
@@ -148,7 +140,7 @@
                         VerticalAlignment="Center"
                         Text="{Binding Name}" />
                     <TextBlock
-                        Classes="muted"
+                        Classes="secondary"
                         Grid.Column="2"
                         Margin="8,0,0,0"
                         VerticalAlignment="Center"
@@ -164,7 +156,7 @@
                 ColumnDefinitions="Auto,Auto,*,Auto"
                 Background="Transparent">
                 <ui:SymbolIcon
-                    Classes="muted"
+                    Classes="secondary"
                     Margin="0,0,8,0"
                     Symbol="{Binding Declaration, Converter={x:Static members:MemberIcons.MemberSymbol}}"
                     ToolTip.Tip="{Binding Declaration, Converter={x:Static members:MemberIcons.MemberName}}" />
@@ -209,7 +201,7 @@
                 ColumnDefinitions="Auto,Auto,*,Auto"
                 Background="Transparent">
                 <ui:SymbolIcon
-                    Classes="muted"
+                    Classes="secondary"
                     Margin="0,0,8,0"
                     Symbol="{Binding Declaration, Converter={x:Static members:MemberIcons.MemberSymbol}}"
                     ToolTip.Tip="{Binding Declaration, Converter={x:Static members:MemberIcons.MemberName}}" />
@@ -245,7 +237,7 @@
                 ColumnDefinitions="Auto,Auto,*,Auto"
                 Background="Transparent">
                 <ui:SymbolIcon
-                    Classes="muted"
+                    Classes="secondary"
                     Margin="0,0,8,0"
                     Symbol="{Binding Kind, Converter={x:Static items:ItemIcons.ItemSymbol}}"
                     ToolTip.Tip="{Binding Kind, Converter={x:Static items:ItemIcons.ItemName}}" />
@@ -276,7 +268,7 @@
                     Command="{Binding OpenCommand}"
                     IsVisible="{Binding CanOpen}"
                     ToolTip.Tip="Open (Enter)">
-                    <ui:SymbolIcon Classes="muted small" Symbol="ChevronRight" />
+                    <ui:SymbolIcon Classes="secondary small" Symbol="ChevronRight" />
                 </Button>
             </Grid>
         </DataTemplate>
@@ -294,7 +286,7 @@
             SelectionChanged="OnListSelectionChanged">
             <ListBox.ItemsPanel>
                 <ItemsPanelTemplate>
-                    <rows:StickyGroupPanel IsHeaderSticky="{Binding $parent[windows:LookupWindow].((windows:LookupWindowViewModel)DataContext)?.HasStickyLines}" />
+                    <rows:StickyGroupPanel />
                 </ItemsPanelTemplate>
             </ListBox.ItemsPanel>
         </ListBox>
@@ -306,7 +298,7 @@
             <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="x:Int32">
                     <Grid
-                        Height="32"
+                        Height="{x:Static rows:RowListView.RowHeight}"
                         Margin="28,0"
                         ColumnDefinitions="Auto,*">
                         <Panel Width="{Binding $parent[rows:RowListView].NameWidth}" Margin="0,0,16,0">

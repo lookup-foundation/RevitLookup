@@ -16,34 +16,21 @@ using System.ComponentModel;
 using Avalonia.Controls;
 using Avalonia.Input;
 using RevitLookup.Desktop.BottomPanel;
+using RevitLookup.Desktop.Sections;
 
 namespace RevitLookup.Desktop.Windows;
 
 internal sealed partial class LookupWindow
 {
-    /// <summary>
-    ///     The minimum height of the panel and of the islands above it.
-    /// </summary>
-    /// <remarks>The smallest window has this place for both of them.</remarks>
-    private const double MinIslandHeight = 170;
-
-    /// <summary>
-    ///     The minimum height of a section: the header, whose height is the resource <c>WindowBarSize</c>, and the islands.
-    /// </summary>
-    private const double MinSectionHeight = 48 + MinIslandHeight;
-
-    /// <summary>
-    ///     The gap between the panel and the islands above it, which the islands of a section also have.
-    /// </summary>
-    private const double IslandGap = 4;
+    private const double MinSectionHeight = SectionLayout.HeaderHeight + SectionLayout.MinIslandSize;
 
     private void ShowPanel(BottomPanelViewModel panel)
     {
         if (SectionArea.RowDefinitions is [var section, var gap, var bottom])
         {
             section.MinHeight = panel.IsOpen ? MinSectionHeight : 0;
-            gap.Height = new GridLength(panel.IsOpen ? IslandGap : 0);
-            bottom.MinHeight = panel.IsOpen ? MinIslandHeight : 0;
+            gap.Height = panel.IsOpen ? SectionLayout.IslandGap : new GridLength(0);
+            bottom.MinHeight = panel.IsOpen ? SectionLayout.MinIslandSize : 0;
             bottom.Height = new GridLength(panel.IsOpen ? panel.Height : 0);
 
             LimitPanelHeight();
@@ -54,7 +41,7 @@ internal sealed partial class LookupWindow
     {
         if (SectionArea.Bounds.Height > 0)
         {
-            SectionArea.RowDefinitions[2].MaxHeight = Math.Max(MinIslandHeight, SectionArea.Bounds.Height - MinSectionHeight - IslandGap);
+            SectionArea.RowDefinitions[2].MaxHeight = Math.Max(SectionLayout.MinIslandSize, SectionArea.Bounds.Height - MinSectionHeight - SectionLayout.IslandGap.Value);
         }
     }
 

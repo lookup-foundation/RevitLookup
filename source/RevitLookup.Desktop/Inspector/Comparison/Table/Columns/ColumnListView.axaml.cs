@@ -12,7 +12,6 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using System.ComponentModel;
 using Avalonia.Controls;
 
 namespace RevitLookup.Desktop.Inspector.Comparison.Table.Columns;
@@ -22,43 +21,11 @@ namespace RevitLookup.Desktop.Inspector.Comparison.Table.Columns;
 /// </summary>
 internal sealed partial class ColumnListView : UserControl
 {
-    private ObjectTable? _table;
-
     /// <summary>
     ///     Initializes a new instance of the <see cref="ColumnListView" /> class.
     /// </summary>
     public ColumnListView()
     {
         InitializeComponent();
-    }
-
-    /// <inheritdoc />
-    protected override void OnDataContextChanged(EventArgs eventArgs)
-    {
-        base.OnDataContextChanged(eventArgs);
-
-        _table?.PropertyChanged -= OnTablePropertyChanged;
-        _table = (DataContext as ComparisonStep)?.Table;
-        _table?.PropertyChanged += OnTablePropertyChanged;
-        ShowMembers();
-    }
-
-    private void ShowMembers()
-    {
-        var searchText = SearchBox.Text ?? string.Empty;
-        Members.ItemsSource = _table?.AvailableColumns.Where(member => member.Name.Contains(searchText, StringComparison.CurrentCultureIgnoreCase)).ToArray();
-    }
-
-    private void OnSearchBoxTextChanged(object? sender, TextChangedEventArgs eventArgs)
-    {
-        ShowMembers();
-    }
-
-    private void OnTablePropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)
-    {
-        if (eventArgs.PropertyName is nameof(ObjectTable.AvailableColumns))
-        {
-            ShowMembers();
-        }
     }
 }

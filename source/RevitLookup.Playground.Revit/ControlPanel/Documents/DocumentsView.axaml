@@ -182,7 +182,6 @@
             Grid.Row="3"
             CloseButtonCommand="{Binding CloseRejectionCommand}"
             IsOpen="{Binding HasRejection, Mode=OneWay}"
-            IsVisible="{Binding HasRejection}"
             Message="{Binding RejectionMessage}"
             Severity="Error"
             Title="Revit rolled back the change" />

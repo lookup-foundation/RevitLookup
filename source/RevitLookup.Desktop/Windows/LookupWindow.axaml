@@ -22,8 +22,10 @@
     Title="{Binding Title.Text}"
     Icon="/Assets/ProductIcon.ico"
     ExtendClientAreaToDecorationsHint="True"
-    ExtendClientAreaTitleBarHeightHint="{StaticResource WindowBarSize}"
+    ExtendClientAreaTitleBarHeightHint="{x:Static sections:SectionLayout.HeaderHeight}"
     WindowDrawnDecorations.TitleBarDecorations="MinimizeButton, MaximizeButton, CloseButton"
+    appearance:StickyLines.IsEnabled="{Binding HasStickyLines}"
+    appearance:StickyLines.MaxCount="{Binding MaxStickyLineCount}"
     appearance:WindowBackdrop.Background="{Binding Background}">
 
     <Window.WindowDecorationsTheme>
@@ -78,7 +80,7 @@
             x:Name="Drawer"
             Background="Transparent"
             BorderThickness="0"
-            CompactDrawerLength="{StaticResource WindowBarSize}"
+            CompactDrawerLength="{x:Static sections:SectionLayout.HeaderHeight}"
             DrawerLayoutBehavior="CompactInline"
             DrawerLength="184">
             <DrawerPage.DrawerIcon>
@@ -177,12 +179,8 @@
                         KeyUp="OnPanelSplitterKeyUp" />
                     <Border
                         x:Name="PanelIsland"
+                        Classes="island"
                         Grid.Row="2"
-                        Background="{DynamicResource IslandFillBrush}"
-                        BorderBrush="{DynamicResource IslandStrokeBrush}"
-                        BorderThickness="1"
-                        ClipToBounds="True"
-                        CornerRadius="{DynamicResource OverlayCornerRadius}"
                         IsVisible="{Binding IsOpen}" />
                 </Grid>
                 <windows:StatusBarView Grid.Row="1" Height="{StaticResource StatusBarHeight}" IsVisible="{Binding IsAvailable}" />

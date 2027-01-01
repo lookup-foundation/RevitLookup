@@ -11,24 +11,11 @@
             <Setter Property="VerticalAlignment" Value="Center" />
             <Setter Property="TextTrimming" Value="CharacterEllipsis" />
         </Style>
-        <Style Selector="TextBlock.muted">
-            <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
-        </Style>
         <Style Selector="Border.segment">
             <Setter Property="Background" Value="{DynamicResource AccentFillColorDefaultBrush}" />
         </Style>
         <Style Selector="Border.segment.rest">
             <Setter Property="Background" Value="{DynamicResource ControlStrongFillColorDisabledBrush}" />
-        </Style>
-        <Style Selector="Button.segment">
-            <Setter Property="Padding" Value="0" />
-            <Setter Property="Background" Value="Transparent" />
-            <Setter Property="BorderThickness" Value="0" />
-            <Setter Property="Focusable" Value="False" />
-            <Setter Property="VerticalAlignment" Value="Stretch" />
-        </Style>
-        <Style Selector="Button.segment:pointerover TextBlock">
-            <Setter Property="Foreground" Value="{DynamicResource AccentTextFillColorPrimaryBrush}" />
         </Style>
     </UserControl.Styles>
 
@@ -65,16 +52,18 @@
             <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="distributions:DistributionSegment">
                     <Button
-                        Classes="segment"
+                        Classes="text"
+                        VerticalAlignment="Stretch"
                         Command="{Binding FilterCommand}"
-                        CommandParameter="{Binding Values}">
+                        CommandParameter="{Binding Values}"
+                        Focusable="False">
                         <TextBlock Text="{Binding Text}" ToolTip.Tip="{Binding Text}" />
                     </Button>
                 </DataTemplate>
             </ItemsControl.ItemTemplate>
         </ItemsControl>
         <TextBlock IsVisible="{Binding Range, Converter={x:Static ObjectConverters.IsNotNull}}" Text="{Binding Range}" />
-        <TextBlock Classes="muted" Text="{Binding Summary}" />
+        <TextBlock Classes="secondary" Text="{Binding Summary}" />
     </DockPanel>
 
 </UserControl>

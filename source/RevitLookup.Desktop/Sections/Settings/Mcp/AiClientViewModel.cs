@@ -124,6 +124,21 @@ internal sealed partial class AiClientViewModel(AiClient client, AiClientSetting
         Run(static _ => { });
     }
 
+    /// <summary>
+    ///     Finds the folder of the settings file.
+    /// </summary>
+    /// <returns>The folder, or its nearest parent that exists.</returns>
+    public DirectoryInfo FindSettingsFolder()
+    {
+        var folder = new FileInfo(SettingsPath).Directory!;
+        while (!folder.Exists)
+        {
+            folder = folder.Parent!;
+        }
+
+        return folder;
+    }
+
     [RelayCommand]
     private void Configure()
     {

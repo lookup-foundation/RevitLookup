@@ -27,7 +27,7 @@
             <ThemeVariantScope RequestedThemeVariant="{Binding Shape.Choice.Set.Theme}">
                 <ThemeVariantScope.Styles>
                     <!-- Avalonia 12.2.2: a DynamicResource of an attribute can return the brush of the light theme if the theme of the scope has a binding -->
-                    <Style Selector="Border.island">
+                    <Style Selector="Border.preview">
                         <Setter Property="Background" Value="{DynamicResource IslandFillBrush}" />
                     </Style>
                     <Style Selector="Border.group">
@@ -35,7 +35,7 @@
                     </Style>
                 </ThemeVariantScope.Styles>
 
-                <Border Classes="island" CornerRadius="{DynamicResource OverlayCornerRadius}">
+                <Border Classes="preview" CornerRadius="{DynamicResource OverlayCornerRadius}">
                     <Border Classes="group" CornerRadius="{DynamicResource OverlayCornerRadius}">
                         <inspection:GeometryView
                             Height="200"

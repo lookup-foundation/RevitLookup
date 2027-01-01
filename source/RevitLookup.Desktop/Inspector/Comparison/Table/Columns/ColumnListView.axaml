@@ -9,17 +9,16 @@
     <StackPanel Spacing="8">
         <TextBlock Theme="{StaticResource BodyStrongTextBlockStyle}" Text="Columns" />
         <TextBox
-            x:Name="SearchBox"
             Classes="clearButton"
             AutomationProperties.Name="Search columns"
             PlaceholderText="Search columns"
-            TextChanged="OnSearchBoxTextChanged">
+            Text="{Binding Table.ColumnSearchText}">
             <TextBox.InnerLeftContent>
                 <ui:SymbolIcon Margin="8,0,0,0" Symbol="Search" />
             </TextBox.InnerLeftContent>
         </TextBox>
         <ScrollViewer Height="224">
-            <ItemsControl x:Name="Members">
+            <ItemsControl ItemsSource="{Binding Table.FoundColumns}">
                 <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate>
                         <VirtualizingStackPanel />

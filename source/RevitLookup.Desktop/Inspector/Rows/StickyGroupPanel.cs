@@ -20,13 +20,14 @@ using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Markup.Xaml.MarkupExtensions;
 using Avalonia.VisualTree;
+using RevitLookup.Desktop.Appearance;
 
 namespace RevitLookup.Desktop.Inspector.Rows;
 
 /// <summary>
 ///     Represents the rows of a list and, above them, the header of the group of the first visible row.
 /// </summary>
-internal sealed partial class StickyGroupPanel : VirtualizingStackPanel
+internal sealed class StickyGroupPanel : VirtualizingStackPanel
 {
     private readonly ListBoxItem _header;
     private readonly Panel _headerLayer;
@@ -35,7 +36,7 @@ internal sealed partial class StickyGroupPanel : VirtualizingStackPanel
 
     static StickyGroupPanel()
     {
-        AffectsArrange<StickyGroupPanel>(IsHeaderStickyProperty);
+        AffectsArrange<StickyGroupPanel>(StickyLines.IsEnabledProperty);
     }
 
     /// <summary>
@@ -58,15 +59,9 @@ internal sealed partial class StickyGroupPanel : VirtualizingStackPanel
     }
 
     /// <summary>
-    ///     Gets or sets a value indicating whether the header of the group remains at the top while its rows scroll.
-    /// </summary>
-    [GeneratedStyledProperty]
-    public partial bool IsHeaderSticky { get; set; }
-
-    /// <summary>
     ///     Gets a value indicating whether the rows have groups whose header remains at the top.
     /// </summary>
-    public bool HasStickyHeader => IsHeaderSticky && Items is [GroupRow, ..];
+    public bool HasStickyHeader => StickyLines.GetIsEnabled(this) && Items is [GroupRow, ..];
 
     /// <inheritdoc />
     protected override Size ArrangeOverride(Size finalSize)

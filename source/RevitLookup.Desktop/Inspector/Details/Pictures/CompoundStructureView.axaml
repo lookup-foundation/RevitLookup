@@ -8,10 +8,7 @@
     x:DataType="pictures:LayersPicture">
 
     <StackPanel Spacing="8">
-        <Border
-            Classes="picture"
-            Height="160"
-            Margin="9,0">
+        <Border Classes="picture inset">
             <inspection:MaterialLayersView
                 AutomationProperties.Name="Layers"
                 EndText="Interior"
@@ -66,7 +63,7 @@
                                 TextTrimming="CharacterEllipsis" />
                         </Grid>
                         <SelectableTextBlock
-                            Classes="muted"
+                            Classes="secondary"
                             Grid.Column="1"
                             VerticalAlignment="Center"
                             Text="{Binding Detail}" />

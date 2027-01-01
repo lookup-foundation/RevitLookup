@@ -14,12 +14,6 @@
     x:Name="View"
     x:DataType="details:DetailsViewModel">
 
-    <UserControl.Styles>
-        <Style Selector=":is(Control).inset">
-            <Setter Property="Margin" Value="9,0" />
-        </Style>
-    </UserControl.Styles>
-
     <UserControl.DataTemplates>
         <DataTemplate DataType="members:MemberRow">
             <StackPanel Margin="0,0,0,8">
@@ -40,7 +34,7 @@
                     <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
                 </Button>
                 <SelectableTextBlock
-                    Classes="caption muted inset"
+                    Classes="caption secondary inset"
                     Text="{Binding Member.Exception?.Message}"
                     TextWrapping="Wrap" />
             </StackPanel>
@@ -60,17 +54,18 @@
         </DataTemplate>
 
         <DataTemplate DataType="pictures:PendingPicture">
-            <Panel Height="{Binding Height}">
-                <Border Classes="picture inset" Height="{Binding FrameHeight}" VerticalAlignment="Top" />
-            </Panel>
+            <StackPanel Spacing="8">
+                <Border Classes="picture inset" Classes.large="{Binding IsLarge}" />
+                <Panel Height="{Binding RowsHeight}" IsVisible="{Binding RowsHeight}" />
+            </StackPanel>
         </DataTemplate>
         <DataTemplate DataType="pictures:DirectionPicture">
-            <Border Classes="picture inset" Height="160">
+            <Border Classes="picture inset">
                 <inspection:DirectionView AutomationProperties.Name="Direction" Direction="{Binding Direction}" />
             </Border>
         </DataTemplate>
         <DataTemplate DataType="pictures:PointPicture">
-            <Border Classes="picture inset" Height="160">
+            <Border Classes="picture inset">
                 <inspection:PointView
                     AutomationProperties.Name="Point"
                     Point="{Binding Point}"
@@ -83,22 +78,22 @@
             <ui:ColorSwatch
                 Classes="inset"
                 Width="NaN"
-                Height="160"
+                Height="{StaticResource PictureHeight}"
                 HorizontalAlignment="Stretch"
                 Color="{Binding Color}" />
         </DataTemplate>
         <DataTemplate DataType="pictures:BoundaryPicture">
-            <Border Classes="picture inset" Height="208">
+            <Border Classes="picture large inset">
                 <inspection:OutlineView AutomationProperties.Name="Boundary" Loops="{Binding Loops}" />
             </Border>
         </DataTemplate>
         <DataTemplate DataType="pictures:SheetPicture">
-            <Border Classes="picture inset" Height="208">
+            <Border Classes="picture large inset">
                 <inspection:SheetView AutomationProperties.Name="Sheet" SheetSize="{Binding Size}" Viewports="{Binding Viewports}" />
             </Border>
         </DataTemplate>
         <DataTemplate DataType="pictures:ImagePicture">
-            <Border Classes="picture inset" Height="160">
+            <Border Classes="picture inset">
                 <Image
                     AutomationProperties.Name="Image"
                     Source="{Binding Bitmap}"
@@ -114,11 +109,14 @@
         <DataTemplate DataType="pictures:DistributionPicture">
             <charts:DistributionChart
                 Classes="inset"
-                ColumnHeight="160"
+                ColumnHeight="{StaticResource PictureHeight}"
                 ChartContent="{Binding Chart}" />
         </DataTemplate>
         <DataTemplate DataType="pictures:TextPicture">
-            <Border Classes="picture inset" MaxHeight="320">
+            <Border
+                Classes="picture inset"
+                Height="NaN"
+                MaxHeight="320">
                 <ScrollViewer>
                     <SelectableTextBlock
                         Margin="12,8"
@@ -141,7 +139,7 @@
                                     IsVisible="{Binding IsCurrent}"
                                     Symbol="Checkmark" />
                                 <SelectableTextBlock
-                                    Classes.muted="{Binding !IsCurrent}"
+                                    Classes.secondary="{Binding !IsCurrent}"
                                     Grid.Column="1"
                                     Text="{Binding Name}"
                                     TextTrimming="CharacterEllipsis"
@@ -151,7 +149,7 @@
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
                 <SelectableTextBlock
-                    Classes="muted"
+                    Classes="secondary"
                     IsVisible="{Binding OtherOptions, Converter={x:Static ObjectConverters.IsNotNull}}"
                     Text="{Binding OtherOptions}" />
             </StackPanel>
@@ -166,7 +164,7 @@
                     Text="{Binding Content?.Title, Converter={x:Static details:DetailsConverters.BreakableText}}"
                     TextWrapping="Wrap" />
                 <SelectableTextBlock
-                    Classes="caption muted"
+                    Classes="caption secondary"
                     IsVisible="{Binding Content?.Subtitle.Length, TargetNullValue=False}"
                     Text="{Binding Content?.Subtitle, Converter={x:Static details:DetailsConverters.BreakableText}}"
                     TextWrapping="Wrap" />
@@ -182,7 +180,7 @@
                 Content="{Binding Call}"
                 IsVisible="{Binding Call, Converter={x:Static ObjectConverters.IsNotNull}}" />
             <SelectableTextBlock
-                Classes="muted inset"
+                Classes="secondary inset"
                 IsVisible="{Binding Content?.Explanation, Converter={x:Static ObjectConverters.IsNotNull}}"
                 Text="{Binding Content?.Explanation}"
                 TextWrapping="Wrap" />
@@ -206,7 +204,6 @@
                 Classes="inset"
                 IsClosable="False"
                 IsOpen="{Binding Runner.ErrorMessage, Mode=OneWay, Converter={x:Static ObjectConverters.IsNotNull}}"
-                IsVisible="{Binding Runner.ErrorMessage, Converter={x:Static ObjectConverters.IsNotNull}}"
                 Message="{Binding Runner.ErrorMessage}"
                 Severity="Error"
                 Title="The command failed" />
