@@ -113,13 +113,19 @@ internal sealed class PageDesktop : IDisposable
         return await Reader.OpenAsync(path, documentId: null, CancellationToken.None);
     }
 
+    /// <summary>
+    ///     Cancels the services that observe the end of the application.
+    /// </summary>
+    public void Stop()
+    {
+        Services.GetRequiredService<IHostApplicationLifetime>().StopApplication();
+    }
+
     /// <inheritdoc />
+    /// <remarks>The container of the gallery disposes the instance synchronously. The host has no background service to wait for.</remarks>
     public void Dispose()
     {
-        _host.StopAsync()
-            .GetAwaiter()
-            .GetResult();
-
+        Stop();
         _host.Dispose();
         Addin.Dispose();
         _folder.Delete(recursive: true);

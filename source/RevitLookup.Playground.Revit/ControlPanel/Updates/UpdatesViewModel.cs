@@ -224,9 +224,9 @@ internal sealed partial class UpdatesViewModel : ObservableObject, IDisposable
     }
 
     [RelayCommand]
-    private void Restart()
+    private Task RestartAsync()
     {
-        _session.Restart();
+        return _session.RestartAsync();
     }
 
     [RelayCommand]
@@ -238,9 +238,9 @@ internal sealed partial class UpdatesViewModel : ObservableObject, IDisposable
     }
 
     [RelayCommand]
-    private void ClearCache()
+    private Task ClearCacheAsync()
     {
-        _updates.ClearCache();
+        return _updates.ClearCacheAsync();
     }
 
     private async Task ReadSettingsAsync()

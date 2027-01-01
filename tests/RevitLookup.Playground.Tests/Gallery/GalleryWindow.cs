@@ -40,6 +40,8 @@ internal sealed class GalleryWindow : IDisposable
 
     public PlaygroundViewModel Menu => (PlaygroundViewModel)Window.DataContext!;
 
+    public IServiceProvider Services => _scope.ServiceProvider;
+
     public static GalleryWindow Open(ThemeVariant theme)
     {
         Application.Current!.RequestedThemeVariant = theme;

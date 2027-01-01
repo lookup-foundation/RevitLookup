@@ -12,7 +12,6 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using Microsoft.Extensions.DependencyInjection.Extensions;
 using RevitLookup.Playground.GitHub.Settings;
 
 namespace RevitLookup.Playground.GitHub;
@@ -20,8 +19,8 @@ namespace RevitLookup.Playground.GitHub;
 /// <summary>
 ///     Represents the emulated GitHub in the process of its client.
 /// </summary>
-/// <remarks><see cref="Dispose" /> stops the server and closes its connections.</remarks>
-internal sealed class GitHubServer : IDisposable
+/// <remarks><see cref="DisposeAsync" /> stops the server and closes its connections.</remarks>
+internal sealed class GitHubServer : IAsyncDisposable
 {
     private readonly WebApplication _application;
 
@@ -48,9 +47,12 @@ internal sealed class GitHubServer : IDisposable
     /// <summary>
     ///     Starts the server on a free port of this computer.
     /// </summary>
-    /// <param name="timeProvider">The clock of the delays, or <see langword="null" /> for the clock of the system.</param>
-    /// <returns>The started server.</returns>
-    public static GitHubServer Start(TimeProvider? timeProvider = null)
+    /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the start.</param>
+    /// <returns>
+    ///     A task that represents the asynchronous start.
+    ///     The task result contains the started server.
+    /// </returns>
+    public static async Task<GitHubServer> StartAsync(CancellationToken cancellationToken)
     {
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions
         {
@@ -61,17 +63,16 @@ internal sealed class GitHubServer : IDisposable
 
         builder.WebHost.UseUrls("http://127.0.0.1:0");
         builder.Logging.ClearProviders();
-        builder.Services.Replace(ServiceDescriptor.Singleton(timeProvider ?? TimeProvider.System));
 
         var application = GitHubApplication.Build(builder);
-        application.Start();
+        await application.StartAsync(cancellationToken);
 
         return new GitHubServer(application);
     }
 
     /// <inheritdoc />
-    public void Dispose()
+    public ValueTask DisposeAsync()
     {
-        ((IDisposable)_application).Dispose();
+        return _application.DisposeAsync();
     }
 }

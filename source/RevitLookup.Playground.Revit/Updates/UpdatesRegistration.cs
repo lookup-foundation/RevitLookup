@@ -12,9 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using RevitLookup.Playground.GitHub;
 using RevitLookup.Updates.Releases;
 
 namespace RevitLookup.Playground.Revit.Updates;
@@ -33,21 +31,12 @@ internal static class UpdatesRegistration
         /// <summary>
         ///     Adds the releases and the settings of the emulated GitHub to the specified <see cref="IServiceCollection" />.
         /// </summary>
-        /// <param name="configuration">The configuration with the section <see cref="GitHubOptions.ConfigurationSectionName" />.</param>
+        /// <param name="address">The address of the server.</param>
         /// <returns>The <see cref="IServiceCollection" /> for chaining.</returns>
-        /// <remarks>If the configuration contains no address, the server runs in this process.</remarks>
-        public IServiceCollection AddEmulatedGitHub(IConfiguration configuration)
+        public IServiceCollection AddEmulatedGitHub(Uri address)
         {
-            services.AddSingleton(static _ => GitHubServer.Start());
-            services.AddSingleton(provider =>
-            {
-                var address = configuration[ConfigurationPath.Combine(GitHubOptions.ConfigurationSectionName, nameof(GitHubOptions.Address))];
-
-                return new GitHubOptions { Address = address is null ? provider.GetRequiredService<GitHubServer>().Address : new Uri(address) };
-            });
-
-            services.AddSingleton<IReleaseSource>(static provider => GitHubReleases.Create(provider.GetRequiredService<GitHubOptions>().Address));
-            services.AddSingleton(static provider => new GitHubSettingsClient(provider.GetRequiredService<GitHubOptions>().Address));
+            services.AddSingleton<IReleaseSource>(_ => GitHubReleases.Create(address));
+            services.AddSingleton(_ => new GitHubSettingsClient(address));
 
             return services;
         }

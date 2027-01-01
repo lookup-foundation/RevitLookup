@@ -46,13 +46,15 @@ namespace RevitLookup.Desktop.Tests.About;
 
 [NotInParallel("headless")]
 [TestExecutor<HeadlessTestExecutor>]
-internal sealed class AboutViewTests : IDisposable
+internal sealed class AboutViewTests : IAsyncDisposable
 {
-    private readonly GitHubServer _server = GitHubServer.Start();
-    private readonly EmulatedUpdates _updates;
+    private GitHubServer _server = null!;
+    private EmulatedUpdates _updates = null!;
 
-    public AboutViewTests()
+    [Before(Test)]
+    public async Task StartServerAsync(CancellationToken cancellationToken)
     {
+        _server = await GitHubServer.StartAsync(cancellationToken);
         _updates = new EmulatedUpdates(revitVersion: 2027, ReleaseCatalog.FirstVersion, GitHubReleases.Create(_server.Address), TimeProvider.System, NullLoggerFactory.Instance);
     }
 
@@ -75,7 +77,7 @@ internal sealed class AboutViewTests : IDisposable
         }
 
         var versionBeforeRestart = $"{_updates.InstalledProduct.Version}";
-        _updates.Restart(revitVersion: 2027);
+        await _updates.RestartAsync(revitVersion: 2027);
 
         // Assert
         using (Assert.Multiple())
@@ -223,7 +225,7 @@ internal sealed class AboutViewTests : IDisposable
         await WaitForServiceAsync(UpdateStage.Latest, cancellationToken);
         _server.Settings = _server.Settings with { Delay = TimeSpan.FromHours(1) };
 
-        _updates.Restart(revitVersion: 2026);
+        await _updates.RestartAsync(revitVersion: 2026);
         using var desktop = await StartAsync(cancellationToken);
 
         // Act
@@ -245,7 +247,7 @@ internal sealed class AboutViewTests : IDisposable
         // Arrange
         await WaitForServiceAsync(UpdateStage.Latest, cancellationToken);
         _server.Settings = _server.Settings with { Delay = TimeSpan.FromHours(1) };
-        _updates.Restart(revitVersion: 2027);
+        await _updates.RestartAsync(revitVersion: 2027);
         using var desktop = await StartAsync(cancellationToken);
 
         // Act
@@ -268,7 +270,7 @@ internal sealed class AboutViewTests : IDisposable
         // Arrange
         await WaitForServiceAsync(UpdateStage.Latest, cancellationToken);
         _server.Settings = _server.Settings with { Error = ResponseError.Connection };
-        _updates.Restart(revitVersion: 2026);
+        await _updates.RestartAsync(revitVersion: 2026);
         using var desktop = await StartAsync(cancellationToken);
         var window = await OpenSectionAsync(desktop, cancellationToken);
         await WaitForStageAsync(window, UpdateStage.Failed, cancellationToken);
@@ -356,12 +358,12 @@ internal sealed class AboutViewTests : IDisposable
         _server.Settings = new GitHubSettings { Delay = TimeSpan.FromHours(1) };
 
         // Act
-        _updates.ClearCache();
+        await _updates.ClearCacheAsync();
         await WaitForStageAsync(window, UpdateStage.Checking, cancellationToken);
         var isSkeletonVisible = Find<Control>(window, "ReleaseSkeleton").IsEffectivelyVisible;
         var releasesDuringCheck = FindReleases(window);
         _server.Settings = new GitHubSettings();
-        _updates.ClearCache();
+        await _updates.ClearCacheAsync();
         await WaitForStageAsync(window, UpdateStage.Latest, cancellationToken);
 
         // Assert
@@ -384,7 +386,7 @@ internal sealed class AboutViewTests : IDisposable
         await _updates.Contract.InstallAsync(cancellationToken);
 
         // Act
-        _updates.Restart(revitVersion: 2027);
+        await _updates.RestartAsync(revitVersion: 2027);
         using var desktop = await StartAsync(cancellationToken);
         var window = await OpenSectionAsync(desktop, cancellationToken);
         window.Resize(width: 1200, height: 12000);
@@ -462,10 +464,10 @@ internal sealed class AboutViewTests : IDisposable
         await Assert.That(window.FindVisible<ContentDialog>()).IsEmpty();
     }
 
-    public void Dispose()
+    public async ValueTask DisposeAsync()
     {
-        _updates.Dispose();
-        _server.Dispose();
+        await _updates.DisposeAsync();
+        await _server.DisposeAsync();
     }
 
     private Task<ConnectedDesktop> StartAsync(CancellationToken cancellationToken)

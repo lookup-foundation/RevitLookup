@@ -27,7 +27,7 @@ internal sealed class GitHubSettingsEndpointsTests
     public async Task ReplaceSettings_Json_AppliesToServer(CancellationToken cancellationToken)
     {
         // Arrange
-        using var server = GitHubServer.Start();
+        await using var server = await GitHubServer.StartAsync(cancellationToken);
         using var client = new HttpClient();
         client.BaseAddress = server.Address;
         using var content = new StringContent(Json, Encoding.UTF8, MediaTypeNames.Application.Json);

@@ -29,7 +29,7 @@ namespace RevitLookup.Playground.Revit.Desktop;
 /// <summary>
 ///     Represents the emulated add-in together with its window process.
 /// </summary>
-internal sealed class DesktopSession : IDisposable
+internal sealed class DesktopSession : IAsyncDisposable
 {
     private readonly string _executablePath;
     private readonly ILoggerFactory _loggerFactory;
@@ -100,23 +100,25 @@ internal sealed class DesktopSession : IDisposable
     /// <summary>
     ///     Starts the same version of Revit again.
     /// </summary>
-    public void Restart()
+    /// <returns>A task that represents the asynchronous restart.</returns>
+    public Task RestartAsync()
     {
-        Restart(Addin.Revit.Session.RevitVersion);
+        return RestartAsync(Addin.Revit.Session.RevitVersion);
     }
 
     /// <summary>
     ///     Starts Revit again and ends the window process.
     /// </summary>
     /// <param name="revitVersion">The year in the name of the version.</param>
+    /// <returns>A task that represents the asynchronous restart.</returns>
     /// <remarks>The next Revit has the projects with their units and the settings of the previous one. A requested update installs between them.</remarks>
-    public void Restart(int revitVersion)
+    public async Task RestartAsync(int revitVersion)
     {
+        await Updates.RestartAsync(revitVersion);
         _launcher.Dispose();
 
         var previousRevit = Addin.Revit;
         Addin.Dispose();
-        Updates.Restart(revitVersion);
         (Addin, _launcher) = StartRevit(revitVersion, modelSize: null);
         OpenDocuments(previousRevit.Session);
         Addin.Revit.Settings = previousRevit.Settings;
@@ -146,11 +148,11 @@ internal sealed class DesktopSession : IDisposable
     }
 
     /// <inheritdoc />
-    public void Dispose()
+    public async ValueTask DisposeAsync()
     {
         _launcher.Dispose();
         Addin.Dispose();
-        Updates.Dispose();
+        await Updates.DisposeAsync();
     }
 
     private void OpenDocuments(SampleSession previousSession)
