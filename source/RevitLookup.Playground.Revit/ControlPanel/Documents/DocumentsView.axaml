@@ -163,15 +163,15 @@
                             <ComboBox
                                 MinWidth="96"
                                 AutomationProperties.Name="Number of events"
-                                ItemsSource="{Binding EventCounts}"
-                                SelectedItem="{Binding EventCount}">
+                                ItemsSource="{Binding RandomEvents.Counts}"
+                                SelectedItem="{Binding RandomEvents.Count}">
                                 <ComboBox.ItemTemplate>
                                     <DataTemplate x:DataType="x:Int32">
                                         <TextBlock Text="{Binding Converter={x:Static controlPanel:ControlPanelConverters.CountToText}}" />
                                     </DataTemplate>
                                 </ComboBox.ItemTemplate>
                             </ComboBox>
-                            <Button Command="{Binding RaiseEventsCommand}" Content="Raise" />
+                            <Button Command="{Binding RandomEvents.RaiseCommand}" Content="Raise" />
                         </StackPanel>
                     </ui:SettingsCard>
                 </ui:SettingsGroup>

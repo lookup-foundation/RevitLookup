@@ -100,19 +100,19 @@
                 <ui:SettingsCard
                     Classes="message"
                     Grid.Row="2"
-                    Header="{Binding Documents.PickTitle}"
+                    Header="{Binding Pick.Title}"
                     Description="RevitLookup waits for a click in the model"
                     Background="{DynamicResource SystemFillColorAttentionBackgroundBrush}"
-                    IsVisible="{Binding Documents.IsPickActive}">
+                    IsVisible="{Binding Pick.IsActive}">
                     <ui:SettingsCard.HeaderIcon>
                         <ui:SymbolIcon Foreground="{DynamicResource SystemFillColorAttentionBrush}" Symbol="CursorClick" />
                     </ui:SettingsCard.HeaderIcon>
                     <StackPanel Orientation="Horizontal" Spacing="8">
                         <Button
                             Classes="accent"
-                            Command="{Binding Documents.PickCommand}"
+                            Command="{Binding Pick.PickCommand}"
                             Content="Pick" />
-                        <Button Command="{Binding Documents.CancelPickCommand}" Content="Cancel" />
+                        <Button Command="{Binding Pick.CancelCommand}" Content="Cancel" />
                     </StackPanel>
                 </ui:SettingsCard>
             </Grid>
