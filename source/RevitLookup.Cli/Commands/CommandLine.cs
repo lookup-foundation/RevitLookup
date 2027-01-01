@@ -93,9 +93,17 @@ internal static class CommandLine
     ///     A task that represents the asynchronous write operation.
     ///     The task result is the exit code of a command that succeeded.
     /// </returns>
+    /// <exception cref="CommandException">The writer of the data rejected the result.</exception>
     public static async Task<int> WriteAsync(InvocationConfiguration configuration, ModelResponse response)
     {
-        await configuration.Output.WriteAsync(response.Text);
+        try
+        {
+            await configuration.Output.WriteAsync(response.Text);
+        }
+        catch (IOException exception)
+        {
+            throw new CommandException($"Can't write the output. {exception.Message}");
+        }
 
         foreach (var message in response.Messages)
         {

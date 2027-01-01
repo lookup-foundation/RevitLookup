@@ -14,6 +14,7 @@
 
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Microsoft.Extensions.Logging;
 using RevitLookup.Playground.GitHub.Releases;
 using RevitLookup.Playground.GitHub.Settings;
 using RevitLookup.Playground.Revit.Desktop;
@@ -31,6 +32,7 @@ namespace RevitLookup.Playground.Revit.ControlPanel.Updates;
 internal sealed partial class UpdatesViewModel : ObservableObject, IDisposable
 {
     private readonly GitHubSettingsClient _client;
+    private readonly ILogger<UpdatesViewModel> _logger;
     private readonly DesktopSession _session;
     private readonly EmulatedUpdates _updates;
     private Task _request;
@@ -41,9 +43,11 @@ internal sealed partial class UpdatesViewModel : ObservableObject, IDisposable
     /// </summary>
     /// <param name="session">The emulated add-in with its installation.</param>
     /// <param name="client">The client of the emulated GitHub.</param>
-    public UpdatesViewModel(DesktopSession session, GitHubSettingsClient client)
+    /// <param name="logger">The logger of the failed requests.</param>
+    public UpdatesViewModel(DesktopSession session, GitHubSettingsClient client, ILogger<UpdatesViewModel> logger)
     {
         _client = client;
+        _logger = logger;
         _session = session;
         _updates = session.Updates;
         _session.Restarted += OnSessionRestarted;
@@ -224,9 +228,9 @@ internal sealed partial class UpdatesViewModel : ObservableObject, IDisposable
     }
 
     [RelayCommand]
-    private void Restart()
+    private Task RestartAsync()
     {
-        _session.Restart();
+        return _session.RestartAsync();
     }
 
     [RelayCommand]
@@ -238,9 +242,9 @@ internal sealed partial class UpdatesViewModel : ObservableObject, IDisposable
     }
 
     [RelayCommand]
-    private void ClearCache()
+    private Task ClearCacheAsync()
     {
-        _updates.ClearCache();
+        return _updates.ClearCacheAsync();
     }
 
     private async Task ReadSettingsAsync()
@@ -255,8 +259,9 @@ internal sealed partial class UpdatesViewModel : ObservableObject, IDisposable
                 RaiseVersionsChanged();
             }
         }
-        catch (Exception)
+        catch (Exception exception)
         {
+            LogReadFailed(exception);
             IsDisconnected = true;
         }
     }
@@ -284,8 +289,9 @@ internal sealed partial class UpdatesViewModel : ObservableObject, IDisposable
             await _client.WriteAsync(settings, CancellationToken.None);
             IsDisconnected = false;
         }
-        catch (Exception)
+        catch (Exception exception)
         {
+            LogWriteFailed(exception);
             IsDisconnected = true;
         }
     }
@@ -324,4 +330,10 @@ internal sealed partial class UpdatesViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(IsRestartRequired));
         OnPropertyChanged(nameof(InstallationKind));
     }
+
+    [LoggerMessage(LogLevel.Warning, "Settings of the emulated GitHub could not be read")]
+    private partial void LogReadFailed(Exception exception);
+
+    [LoggerMessage(LogLevel.Warning, "Settings of the emulated GitHub could not be replaced")]
+    private partial void LogWriteFailed(Exception exception);
 }

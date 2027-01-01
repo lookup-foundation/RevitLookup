@@ -269,7 +269,7 @@ internal sealed partial class RevitViewModel : ObservableObject, IDisposable
     {
         if (value != _revit.Session.RevitVersion)
         {
-            _session.Restart(value);
+            RestartCommand.Execute(null);
         }
     }
 
@@ -284,9 +284,9 @@ internal sealed partial class RevitViewModel : ObservableObject, IDisposable
     }
 
     [RelayCommand]
-    private void Restart()
+    private Task RestartAsync()
     {
-        _session.Restart();
+        return _session.RestartAsync(Version);
     }
 
     [RelayCommand]

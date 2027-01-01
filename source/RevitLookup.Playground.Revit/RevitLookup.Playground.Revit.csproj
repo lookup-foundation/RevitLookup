@@ -29,7 +29,6 @@
     </ItemGroup>
 
     <ItemGroup>
-        <InternalsVisibleTo Include="RevitLookup.Desktop.Benchmarks"/>
         <InternalsVisibleTo Include="RevitLookup.Playground.Tests"/>
     </ItemGroup>
 

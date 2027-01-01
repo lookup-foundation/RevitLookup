@@ -95,7 +95,7 @@ public sealed partial class UpdateService(InstalledProduct product, UpdateStore 
             _state = CreateState(UpdateStage.Checking);
         }
 
-        Run(() => _record is { IsInstallationRequested: true, File: not null } ? CreateState(UpdateStage.Waiting) : null, InstallAfterExitAsync);
+        Run(UpdateStep.Installation, () => _record is { IsInstallationRequested: true, File: not null } ? CreateState(UpdateStage.Waiting) : null, InstallAfterExitAsync);
     }
 
     /// <summary>
@@ -126,7 +126,7 @@ public sealed partial class UpdateService(InstalledProduct product, UpdateStore 
     /// <inheritdoc />
     public Task CheckAsync(CancellationToken cancellationToken)
     {
-        Run(() => _state.Stage is UpdateStage.Installing ? null : CreateState(UpdateStage.Checking), FindUpdateAsync);
+        Run(UpdateStep.Check, () => _state.Stage is UpdateStage.Installing ? null : CreateState(UpdateStage.Checking), FindUpdateAsync);
 
         return Task.CompletedTask;
     }
@@ -134,7 +134,7 @@ public sealed partial class UpdateService(InstalledProduct product, UpdateStore 
     /// <inheritdoc />
     public Task DownloadAsync(CancellationToken cancellationToken)
     {
-        Run(() => _record.File is not null && _state is { Stage: UpdateStage.Available } or { Failure.Step: UpdateStep.Download } ? CreateState(UpdateStage.Downloading) with { DownloadedBytes = 0 } : null, DownloadPackageAsync);
+        Run(UpdateStep.Download, () => _record.File is not null && _state is { Stage: UpdateStage.Available } or { Failure.Step: UpdateStep.Download } ? CreateState(UpdateStage.Downloading) with { DownloadedBytes = 0 } : null, DownloadPackageAsync);
 
         return Task.CompletedTask;
     }
@@ -142,7 +142,7 @@ public sealed partial class UpdateService(InstalledProduct product, UpdateStore 
     /// <inheritdoc />
     public Task InstallAsync(CancellationToken cancellationToken)
     {
-        Run(() =>
+        Run(UpdateStep.Installation, () =>
         {
             if (_state is not ({ Stage: UpdateStage.Ready } or { Failure: { Step: UpdateStep.Installation, CanRetry: true } }))
             {
@@ -391,9 +391,10 @@ public sealed partial class UpdateService(InstalledProduct product, UpdateStore 
     /// <summary>
     ///     Starts an operation if no other one runs.
     /// </summary>
+    /// <param name="step">The step that the operation completes.</param>
     /// <param name="createFirstState">The function that creates the state during the operation, or returns <see langword="null" /> if the current state doesn't permit the operation.</param>
     /// <param name="operation">The operation, which returns the state after its end.</param>
-    private void Run(Func<UpdateState?> createFirstState, Func<CancellationToken, Task<UpdateState>> operation)
+    private void Run(UpdateStep step, Func<UpdateState?> createFirstState, Func<CancellationToken, Task<UpdateState>> operation)
     {
         lock (_lock)
         {
@@ -406,13 +407,23 @@ public sealed partial class UpdateService(InstalledProduct product, UpdateStore 
             SetState(firstState);
 
             var cancellationToken = _operation.Token;
-            _completion = Task.Run(() => CompleteAsync(operation, cancellationToken), CancellationToken.None);
+            _completion = Task.Run(() => CompleteAsync(step, operation, cancellationToken), CancellationToken.None);
         }
     }
 
-    private async Task CompleteAsync(Func<CancellationToken, Task<UpdateState>> operation, CancellationToken cancellationToken)
+    private async Task CompleteAsync(UpdateStep step, Func<CancellationToken, Task<UpdateState>> operation, CancellationToken cancellationToken)
     {
-        var state = await operation(cancellationToken).ConfigureAwait(false);
+        UpdateState state;
+
+        try
+        {
+            state = await operation(cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception exception)
+        {
+            LogStepFailed(step, exception);
+            state = CreateFailedState(step, exception);
+        }
 
         lock (_lock)
         {

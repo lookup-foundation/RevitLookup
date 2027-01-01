@@ -13,6 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using Autodesk.Revit.DB.Events;
+using Bogus;
 using RevitLookup.Playground.Revit.Model.Documents;
 using RevitLookup.Playground.Revit.Model.Elements;
 using RevitLookup.Playground.Revit.Model.Sessions;
@@ -24,9 +25,11 @@ namespace RevitLookup.Playground.Revit.Model.Events;
 /// </summary>
 /// <param name="revit">The Revit with the document.</param>
 /// <param name="argumentTypes">The full names of the events with the classes of their arguments.</param>
-/// <param name="seed">The seed of the random numbers. The same seed gives the same events for the same document.</param>
-/// <remarks>The elements and the views come from the open document. Each event has the same probability.</remarks>
-internal sealed class EventGenerator(EmulatedRevit revit, IReadOnlyDictionary<string, Type> argumentTypes, int seed)
+/// <remarks>
+///     The elements and the views come from the open document. Each event has the same probability.
+///     The same document gives the same events, therefore a defect of the window repeats after a restart of the emulator.
+/// </remarks>
+internal sealed class EventGenerator(EmulatedRevit revit, IReadOnlyDictionary<string, Type> argumentTypes)
 {
     /// <summary>
     ///     The largest number of the elements in one collection.
@@ -41,7 +44,7 @@ internal sealed class EventGenerator(EmulatedRevit revit, IReadOnlyDictionary<st
     private static readonly string[] ModelCategories = ["Walls", "Doors", "Furniture", "Rooms"];
     private static readonly string[] Operations = ["Opening", "Regenerating", "Saving"];
 
-    private readonly Random _random = new(seed);
+    private readonly Randomizer _random = SampleRandom.Create("Events");
 
     /// <summary>
     ///     Creates the next event.
@@ -76,9 +79,9 @@ internal sealed class EventGenerator(EmulatedRevit revit, IReadOnlyDictionary<st
             ["DocumentId"] = 1,
             ["Format"] = fileFormat,
             ["GetSelectedElements"] = document is null ? null : SelectElements(document).Select(static element => element.ObjectId).ToArray(),
-            ["IsCancelled"] = EmulatedEvent.IsCancellable(name) && _random.Next(2) == 0,
+            ["IsCancelled"] = EmulatedEvent.IsCancellable(name) && _random.Bool(),
             ["Path"] = $@"C:\Projects\Export\{SelectView()?.Name ?? "Level 1"}.{fileFormat.ToString().ToLowerInvariant()}",
-            ["Position"] = _random.Next(ProgressUpperRange + 1),
+            ["Position"] = _random.Int(0, ProgressUpperRange),
             ["PreviousActiveView"] = SelectView()?.Object,
             ["Stage"] = Select(Enum.GetValues<ProgressStage>()),
             ["Status"] = Select(Enum.GetValues<RevitAPIEventStatus>()),
@@ -95,7 +98,7 @@ internal sealed class EventGenerator(EmulatedRevit revit, IReadOnlyDictionary<st
 
     private ModelTransaction CreateTransaction(SampleDocument document)
     {
-        return _random.Next(3) switch
+        return _random.Int(0, 2) switch
         {
             0 => new ModelTransaction { Name = "Renumber doors", Document = document, ModifiedElements = SelectElements(document), CalledFrom = "DoorTools.RenumberCommand.Execute" },
             1 => new ModelTransaction { Name = "Delete Selection", Document = document, DeletedElements = SelectElements(document) },
@@ -107,12 +110,12 @@ internal sealed class EventGenerator(EmulatedRevit revit, IReadOnlyDictionary<st
     {
         var elements = document.GetElements(Select(ModelCategories));
 
-        return elements.Skip(_random.Next(elements.Count)).Take(_random.Next(1, MaxElementCount + 1)).ToArray();
+        return elements.Count == 0 ? [] : elements.Skip(_random.Int(0, elements.Count - 1)).Take(_random.Int(1, MaxElementCount)).ToArray();
     }
 
     private TItem Select<TItem>(IReadOnlyList<TItem> items)
     {
-        return items[_random.Next(items.Count)];
+        return items[_random.Int(0, items.Count - 1)];
     }
 
     private static bool HasDocument(Type argumentsType)

@@ -16,48 +16,39 @@ using Avalonia.Controls;
 using Avalonia.Styling;
 using LookupFoundation.UI.Avalonia.Playground.Appearance;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Logging;
 using RevitLookup.Desktop.Appearance;
-using RevitLookup.Desktop.BottomPanel.Events;
 using RevitLookup.Desktop.Sections;
-using RevitLookup.Desktop.Sections.About.Updates;
 using RevitLookup.Desktop.Settings;
 using RevitLookup.Desktop.Windows;
-using RevitLookup.Playground.GitHub;
-using RevitLookup.Playground.GitHub.Releases;
 using RevitLookup.Playground.Revit.Model.Documents;
 using RevitLookup.Playground.Revit.Model.Elements;
 using RevitLookup.Playground.Revit.Model.Sessions;
-using RevitLookup.Playground.Revit.Model.Updates;
-using RevitLookup.Updates.Releases;
 
 namespace RevitLookup.Playground.Gallery.Emulators;
 
 /// <summary>
 ///     Opens the RevitLookup window for an emulated Revit in the process of the gallery.
 /// </summary>
-internal sealed partial class PageWindow : IDisposable
+internal sealed class PageWindow : IDisposable
 {
+    private readonly SemaphoreSlim _access = new(initialCount: 1);
     private readonly IAppearanceService _appearanceService;
-    private readonly ILoggerFactory _loggerFactory;
     private readonly IDisposable _openHandler;
+    private readonly PageRevit _revit;
     private readonly List<LookupWindow> _windows = [];
     private PageDesktop? _desktop;
     private (int RevitVersion, ModelSize ModelSize) _model;
     private Section _section;
-    private GitHubServer? _server;
-    private EmulatedUpdates? _updates;
 
     /// <summary>
     ///     Initializes a new instance of the <see cref="PageWindow" /> class.
     /// </summary>
     /// <param name="appearanceService">The theme of the gallery, which is also the theme of the window.</param>
-    /// <param name="loggerFactory">The factory of the loggers.</param>
-    public PageWindow(IAppearanceService appearanceService, ILoggerFactory loggerFactory)
+    /// <param name="revit">The emulated Revit that opens the window.</param>
+    public PageWindow(IAppearanceService appearanceService, PageRevit revit)
     {
         _appearanceService = appearanceService;
-        _loggerFactory = loggerFactory;
+        _revit = revit;
 
         _appearanceService.ActualThemeVariantChanged += OnActualThemeVariantChanged;
         _openHandler = Window.WindowOpenedEvent.AddClassHandler<LookupWindow>((window, _) => AddWindow(window));
@@ -105,25 +96,13 @@ internal sealed partial class PageWindow : IDisposable
     public void Dispose()
     {
         _appearanceService.ActualThemeVariantChanged -= OnActualThemeVariantChanged;
-        Close();
-        _server?.Dispose();
+        CloseWindows();
         _openHandler.Dispose();
     }
 
     private async Task ShowAsync(int revitVersion, ModelSize modelSize, Section section, Func<SampleDocument, IEnumerable<SampleElement>> selectElements)
     {
-        if (_desktop is null || _model != (revitVersion, modelSize))
-        {
-            Close();
-            _model = (revitVersion, modelSize);
-            _server ??= GitHubServer.Start();
-            _updates = new EmulatedUpdates(revitVersion, ReleaseCatalog.FirstVersion, GitHubReleases.Create(_server.Address), TimeProvider.System, _loggerFactory);
-            _desktop = new PageDesktop(revitVersion, modelSize, _loggerFactory, _updates) { MemberDelay = MemberDelay };
-            await _desktop.ConnectAsync();
-
-            ShowTheme();
-            _ = RunWindowsAsync(_desktop.Services);
-        }
+        var desktop = await StartRevitAsync(revitVersion, modelSize);
 
         _section = section;
         if (_windows is [var window, ..])
@@ -131,29 +110,32 @@ internal sealed partial class PageWindow : IDisposable
             ShowSection(window);
         }
 
-        await _desktop.Addin.OpenWindowAsync(selectElements(_desktop.Addin.Revit.Session.ActiveDocument!).Select(static element => element.Object));
+        await desktop.Addin.OpenWindowAsync(selectElements(desktop.Addin.Revit.Session.ActiveDocument!).Select(static element => element.Object));
     }
 
-    private async Task RunWindowsAsync(IServiceProvider services)
+    private async Task<PageDesktop> StartRevitAsync(int revitVersion, ModelSize modelSize)
     {
-        var cancellationToken = services.GetRequiredService<IHostApplicationLifetime>().ApplicationStopping;
-        BackgroundService[] windowServices = [services.GetRequiredService<EventRecorder>(), services.GetRequiredService<UpdateMonitor>(), services.GetRequiredService<WindowService>()];
+        await _access.WaitAsync();
 
         try
         {
-            foreach (var windowService in windowServices)
+            if (_desktop is null || _model != (revitVersion, modelSize))
             {
-                await windowService.StartAsync(cancellationToken);
+                CloseWindows();
+                _desktop = null;
+                _desktop = await _revit.StartAsync(revitVersion, modelSize);
+                _desktop.MemberDelay = MemberDelay;
+                _model = (revitVersion, modelSize);
+
+                ShowTheme();
+                _revit.StartWindowServices(_desktop);
             }
 
-            await Task.WhenAll(windowServices.Select(static windowService => windowService.ExecuteTask!));
+            return _desktop;
         }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        finally
         {
-        }
-        catch (Exception exception)
-        {
-            LogWindowsFailed(_loggerFactory.CreateLogger<PageWindow>(), exception);
+            _access.Release();
         }
     }
 
@@ -184,7 +166,7 @@ internal sealed partial class PageWindow : IDisposable
         _desktop?.Services.GetRequiredService<SettingsFile<GeneralSettings>>().Update(settings => settings with { Theme = theme });
     }
 
-    private void Close()
+    private void CloseWindows()
     {
         // The window of a document cancels its closing
         foreach (var window in _windows.ToArray())
@@ -193,17 +175,10 @@ internal sealed partial class PageWindow : IDisposable
         }
 
         _windows.Clear();
-        _desktop?.Dispose();
-        _desktop = null;
-        _updates?.Dispose();
-        _updates = null;
     }
 
     private void OnActualThemeVariantChanged(object? sender, EventArgs eventArgs)
     {
         ShowTheme();
     }
-
-    [LoggerMessage(LogLevel.Critical, "The window could not be opened")]
-    private static partial void LogWindowsFailed(ILogger logger, Exception exception);
 }

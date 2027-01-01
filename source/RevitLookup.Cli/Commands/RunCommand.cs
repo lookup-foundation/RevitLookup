@@ -68,9 +68,16 @@ internal sealed class RunCommand : DocumentedCommand
             ShouldCommit = parseResult.GetValue(_commit)
         }, configuration.Output, configuration.Error, _progress, cancellationToken);
 
-        foreach (var message in result.Messages)
+        try
         {
-            await configuration.Error.WriteLineAsync(message);
+            foreach (var message in result.Messages)
+            {
+                await configuration.Error.WriteLineAsync(message);
+            }
+        }
+        catch (IOException)
+        {
+            // The exit code is the result of the script, and a repeated command would change the model twice
         }
 
         return result.ExitCode;

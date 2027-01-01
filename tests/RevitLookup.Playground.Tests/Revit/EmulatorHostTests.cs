@@ -13,8 +13,13 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
+using RevitLookup.Playground.GitHub.Settings;
 using RevitLookup.Playground.Revit;
+using RevitLookup.Playground.Revit.Desktop;
+using RevitLookup.Playground.Revit.Updates;
 using RevitLookup.ServiceDefaults;
 using RevitLookup.ServiceDefaults.Folders;
 
@@ -39,6 +44,25 @@ internal sealed class EmulatorHostTests
         // Assert
         await Assert.That(emulatorName).IsEqualTo(expectedName);
         await Assert.That(commandLineName).IsEqualTo(expectedName).Because("the pipe of the background process contains the name of the folder");
+    }
+
+    [Test]
+    public async Task Start_NoAddressOfGitHub_StartsServerAndRevit(CancellationToken cancellationToken)
+    {
+        // Arrange
+        var builder = EmulatorHost.CreateBuilder([$"--{ProductFolderOptions.ConfigurationSectionName}:{nameof(ProductFolderOptions.Name)}=RevitLookup.Tests"]);
+        builder.Services.RemoveAll<IHostedService>();
+
+        // Act
+        EmulatorHost.Start(builder);
+        var settings = await EmulatorHost.GetService<GitHubSettingsClient>().ReadAsync(cancellationToken);
+        var session = EmulatorHost.GetService<DesktopSession>();
+        await session.RestartAsync(revitVersion: 2026);
+        EmulatorHost.Stop();
+
+        // Assert
+        await Assert.That(settings).IsEqualTo(new GitHubSettings());
+        await Assert.That(session.Addin.Revit.Session.RevitVersion).IsEqualTo(2026);
     }
 
     private static string GetProductFolderName()

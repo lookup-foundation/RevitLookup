@@ -21,17 +21,18 @@ using TUnit.Assertions.Enums;
 
 namespace RevitLookup.Playground.Tests.GitHub.Releases;
 
-internal sealed class ReleaseEndpointsTests : IDisposable
+internal sealed class ReleaseEndpointsTests : IAsyncDisposable
 {
     private const string ReleasesPath = "repos/lookup-foundation/RevitLookup/releases";
     private const string InstallerPath = "lookup-foundation/RevitLookup/releases/download/1.0.0/RevitLookup-1.0.0-SingleUser.msi";
 
-    private readonly HttpClient _client;
-    private readonly GitHubServer _server;
+    private HttpClient _client = null!;
+    private GitHubServer _server = null!;
 
-    public ReleaseEndpointsTests()
+    [Before(Test)]
+    public async Task StartServerAsync(CancellationToken cancellationToken)
     {
-        _server = GitHubServer.Start();
+        _server = await GitHubServer.StartAsync(cancellationToken);
         _client = new HttpClient { BaseAddress = _server.Address };
     }
 
@@ -108,10 +109,10 @@ internal sealed class ReleaseEndpointsTests : IDisposable
         await Assert.That($"sha256:{Convert.ToHexStringLower(SHA256.HashData(content))}" == digest).IsEqualTo(isEqual);
     }
 
-    public void Dispose()
+    public async ValueTask DisposeAsync()
     {
         _client.Dispose();
-        _server.Dispose();
+        await _server.DisposeAsync();
     }
 
     private async Task<JsonDocument> ListReleasesAsync(string query, CancellationToken cancellationToken)

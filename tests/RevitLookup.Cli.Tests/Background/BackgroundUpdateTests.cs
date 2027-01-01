@@ -29,18 +29,17 @@ using RevitLookup.Updates.Signatures;
 
 namespace RevitLookup.Cli.Tests.Background;
 
-internal sealed class BackgroundUpdateTests : ISignatureVerifier, IRevitProcesses, IUpdater, IDisposable
+internal sealed class BackgroundUpdateTests : ISignatureVerifier, IRevitProcesses, IUpdater, IAsyncDisposable
 {
     private readonly TaskCompletionSource _exit = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly DirectoryInfo _folder = Directory.CreateTempSubdirectory("RevitLookup.Tests.");
-    private readonly GitHubServer _server = GitHubServer.Start();
+    private GitHubServer _server = null!;
     private int _startCount;
 
-    /// <summary>
-    ///     Initializes a new instance of the <see cref="BackgroundUpdateTests" /> class.
-    /// </summary>
-    public BackgroundUpdateTests()
+    [Before(Test)]
+    public async Task StartServerAsync(CancellationToken cancellationToken)
     {
+        _server = await GitHubServer.StartAsync(cancellationToken);
         _server.Settings = new GitHubSettings { HasNewVersion = true };
     }
 
@@ -130,9 +129,9 @@ internal sealed class BackgroundUpdateTests : ISignatureVerifier, IRevitProcesse
     }
 
     /// <inheritdoc />
-    public void Dispose()
+    public async ValueTask DisposeAsync()
     {
-        _server.Dispose();
+        await _server.DisposeAsync();
         _folder.Delete(recursive: true);
     }
 

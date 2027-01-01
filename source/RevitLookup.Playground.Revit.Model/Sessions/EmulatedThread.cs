@@ -12,6 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using Microsoft.Extensions.Logging;
 using RevitLookup.Backend.Threading;
 using RevitLookup.Contracts.Sessions;
 
@@ -22,7 +23,8 @@ namespace RevitLookup.Playground.Revit.Model.Sessions;
 /// </summary>
 /// <param name="revit">The Revit that processes the requests.</param>
 /// <param name="timeProvider">The clock of the delay.</param>
-internal sealed class EmulatedThread(EmulatedRevit revit, TimeProvider timeProvider) : IRevitThread
+/// <param name="logger">The logger of the failed requests.</param>
+internal sealed partial class EmulatedThread(EmulatedRevit revit, TimeProvider timeProvider, ILogger<EmulatedThread> logger) : IRevitThread
 {
     private volatile Task? _delay;
     private int _actionCount;
@@ -67,19 +69,31 @@ internal sealed class EmulatedThread(EmulatedRevit revit, TimeProvider timeProvi
 
     private async Task RunAsync(Action action)
     {
-        await revit.Ready.ConfigureAwait(false);
-
-        if (revit.Settings.Delay is { Ticks: > 0 } delay)
-        {
-            _delay = Task.Delay(delay, timeProvider);
-            await _delay.ConfigureAwait(false);
-        }
-
-        while (!await Task.Run(() => revit.TryRun(action)).ConfigureAwait(false))
+        try
         {
             await revit.Ready.ConfigureAwait(false);
-        }
 
-        Interlocked.Decrement(ref _actionCount);
+            if (revit.Settings.Delay is { Ticks: > 0 } delay)
+            {
+                _delay = Task.Delay(delay, timeProvider);
+                await _delay.ConfigureAwait(false);
+            }
+
+            while (!await Task.Run(() => revit.TryRun(action)).ConfigureAwait(false))
+            {
+                await revit.Ready.ConfigureAwait(false);
+            }
+        }
+        catch (Exception exception)
+        {
+            LogActionFailed(exception);
+        }
+        finally
+        {
+            Interlocked.Decrement(ref _actionCount);
+        }
     }
+
+    [LoggerMessage(LogLevel.Error, "Requests of the add-in failed on the emulated Revit thread")]
+    private partial void LogActionFailed(Exception exception);
 }

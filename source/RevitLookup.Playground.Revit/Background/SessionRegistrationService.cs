@@ -27,39 +27,43 @@ namespace RevitLookup.Playground.Revit.Background;
 /// <param name="session">The session that replaces the emulated Revit.</param>
 /// <param name="timeProvider">The clock of the attempts and the failures.</param>
 /// <param name="logger">The logger of the connections.</param>
-internal sealed class SessionRegistrationService(string executablePath, string productFolderName, DesktopSession session, TimeProvider timeProvider, ILogger<SessionRegistrationService> logger) : IHostedService
+internal sealed class SessionRegistrationService(string executablePath, string productFolderName, DesktopSession session, TimeProvider timeProvider, ILogger<SessionRegistrationService> logger) : BackgroundService
 {
-    private SessionRegistryConnection? _connection;
+    private readonly SemaphoreSlim _restarts = new(initialCount: 0);
 
     /// <inheritdoc />
-    public Task StartAsync(CancellationToken cancellationToken)
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         session.Restarted += OnSessionRestarted;
-        Register();
 
-        return Task.CompletedTask;
+        try
+        {
+            while (!stoppingToken.IsCancellationRequested)
+            {
+                await RegisterAsync(stoppingToken);
+            }
+        }
+        finally
+        {
+            session.Restarted -= OnSessionRestarted;
+        }
     }
 
-    /// <inheritdoc />
-    public Task StopAsync(CancellationToken cancellationToken)
+    private async Task RegisterAsync(CancellationToken cancellationToken)
     {
-        session.Restarted -= OnSessionRestarted;
-        _connection?.Dispose();
+        using var connection = new SessionRegistryConnection(executablePath, productFolderName, session.Addin.Session, session.Addin.CreateCommandContracts, timeProvider, logger);
+        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        var registration = connection.RunAsync(cancellation.Token);
 
-        return Task.CompletedTask;
+        // A restart and the end of the emulator both end the registration
+        await _restarts.WaitAsync(cancellationToken).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+
+        await cancellation.CancelAsync();
+        await registration;
     }
 
     private void OnSessionRestarted(object? sender, EventArgs eventArgs)
     {
-        Register();
-    }
-
-    private void Register()
-    {
-        _connection?.Dispose();
-
-        var connection = new SessionRegistryConnection(executablePath, productFolderName, session.Addin.Session, session.Addin.CreateCommandContracts, timeProvider, logger);
-        _ = Task.Run(() => connection.RunAsync(CancellationToken.None));
-        _connection = connection;
+        _restarts.Release();
     }
 }

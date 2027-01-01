@@ -101,12 +101,19 @@ public sealed partial class UpdateStore(string folder, ILogger logger)
             return;
         }
 
-        foreach (var pattern in (string[])[PackagePattern, PackagePattern + PartialExtension])
+        try
         {
-            foreach (var path in Directory.GetFiles(folder, pattern))
+            foreach (var pattern in (string[])[PackagePattern, PackagePattern + PartialExtension])
             {
-                Delete(Path.GetFileName(path));
+                foreach (var path in Directory.GetFiles(folder, pattern))
+                {
+                    Delete(Path.GetFileName(path));
+                }
             }
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            LogDeleteFailed(PackagePattern, exception);
         }
     }
 
@@ -151,6 +158,7 @@ public sealed partial class UpdateStore(string folder, ILogger logger)
         }
         catch (DirectoryNotFoundException)
         {
+            // The first write creates the folder
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {

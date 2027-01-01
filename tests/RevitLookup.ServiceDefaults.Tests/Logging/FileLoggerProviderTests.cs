@@ -16,6 +16,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Time.Testing;
 using RevitLookup.ServiceDefaults.Folders;
 using RevitLookup.ServiceDefaults.Logging;
+using TUnit.Core.Enums;
 
 namespace RevitLookup.ServiceDefaults.Tests.Logging;
 
@@ -117,6 +118,29 @@ internal sealed class FileLoggerProviderTests : IDisposable
 
         // Act & Assert
         await Assert.That(() => logger.LogInformation("Connected")).ThrowsNothing();
+    }
+
+    [Test]
+    [RunOn(OS.Linux)]
+    public async Task Log_FullDisk_ClosesFileAfterEachRecord()
+    {
+        // Arrange
+        const string fullDevice = "/dev/full";
+        var folder = Directory.CreateDirectory(Path.Combine(_path, "Logs"));
+        File.CreateSymbolicLink(Path.Combine(folder.FullName, $"Desktop-20261228-093000-{Environment.ProcessId}.0.log"), fullDevice);
+        var provider = new FileLoggerProvider("Desktop", _folders, _timeProvider);
+        var logger = provider.CreateLogger("Windows");
+
+        // Act
+        for (var index = 0; index < 10; index++)
+        {
+            logger.LogInformation("Connected");
+        }
+
+        // Assert
+        var openFiles = new DirectoryInfo("/proc/self/fd").GetFiles().Count(static file => file.LinkTarget == fullDevice);
+        await Assert.That(openFiles).IsEqualTo(0);
+        await Assert.That(provider.Dispose).ThrowsNothing();
     }
 
     public void Dispose()

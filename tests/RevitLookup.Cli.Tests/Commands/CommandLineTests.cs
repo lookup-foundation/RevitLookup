@@ -12,6 +12,9 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using RevitLookup.Cli.Commands;
+using RevitLookup.Cli.Sessions;
+
 namespace RevitLookup.Cli.Tests.Commands;
 
 internal sealed class CommandLineTests
@@ -185,5 +188,22 @@ internal sealed class CommandLineTests
 
         // Assert
         await Assert.That(result).IsEqualTo(new CommandResult(ExitCode: 1, Output: string.Empty, $"Revit is closed. Open Revit and repeat the command.{Environment.NewLine}"));
+    }
+
+    [Test]
+    public async Task Run_RejectedOutput_PrintsCause(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var registry = new TestRegistry();
+        await registry.OpenRevitAsync(processId: 100, cancellationToken);
+        await using var output = new FullDiskWriter();
+        await using var error = new StringWriter();
+
+        // Act
+        var exitCode = await CommandLine.RunAsync(["get", "875267.Width"], new RevitConnector(() => [registry.RevitVersion], TimeProvider.System), output, error, TextWriter.Null, cancellationToken);
+
+        // Assert
+        await Assert.That(exitCode).IsEqualTo(1);
+        await Assert.That(error.ToString()).IsEqualTo($"Can't write the output. {FullDiskWriter.Message}{Environment.NewLine}");
     }
 }

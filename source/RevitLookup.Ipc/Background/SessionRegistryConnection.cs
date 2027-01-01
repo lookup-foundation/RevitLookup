@@ -123,7 +123,7 @@ public sealed partial class SessionRegistryConnection(string executablePath, str
 
             return false;
         }
-        catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
+        catch (Exception exception) when (exception is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
         {
             LogConnectionFailed(exception);
         }

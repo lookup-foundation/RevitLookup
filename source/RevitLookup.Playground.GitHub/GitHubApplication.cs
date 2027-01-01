@@ -24,6 +24,12 @@ namespace RevitLookup.Playground.GitHub;
 internal static class GitHubApplication
 {
     /// <summary>
+    ///     The path that answers when the server is ready.
+    /// </summary>
+    /// <remarks>The real GitHub doesn't have this route. The delay and the error of the settings don't change its answer.</remarks>
+    private const string HealthPath = "/health";
+
+    /// <summary>
     ///     Builds the server.
     /// </summary>
     /// <param name="builder">The builder with the address and the log of the server.</param>
@@ -32,12 +38,14 @@ internal static class GitHubApplication
     {
         builder.Services.TryAddSingleton(TimeProvider.System);
         builder.Services.AddSingleton<GitHubSettingsStore>();
+        builder.Services.AddHealthChecks();
         builder.Services.ConfigureHttpJsonOptions(static options => options.SerializerOptions.TypeInfoResolverChain.Insert(0, GitHubSettingsJsonContext.Default));
 
         var application = builder.Build();
 
         application.MapReleases();
         application.MapSettings();
+        application.MapHealthChecks(HealthPath);
 
         return application;
     }

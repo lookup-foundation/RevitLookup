@@ -39,6 +39,8 @@ internal static class EmulatorsRegistration
         {
             services.AddSingleton(static provider => new PageDesktop(EmulatedAddin.RevitVersions[^1], ModelSize.Medium, provider.GetRequiredService<ILoggerFactory>()));
             services.AddTransient<PageInspector>();
+            services.AddSingleton<PageRevit>();
+            services.AddHostedService(static provider => provider.GetRequiredService<PageRevit>());
             services.AddScoped<PageWindow>();
 
             return services;

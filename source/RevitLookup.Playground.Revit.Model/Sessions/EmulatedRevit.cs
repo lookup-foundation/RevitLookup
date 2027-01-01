@@ -199,13 +199,22 @@ internal sealed class EmulatedRevit
     /// <typeparam name="TResult">The type of the result.</typeparam>
     /// <param name="action">The task that completes after the action.</param>
     /// <returns>The result of the action.</returns>
-    /// <remarks>Only a function that <see cref="Run{TResult}" /> or <see cref="TryRun" /> runs can call the method.</remarks>
+    /// <exception cref="InvalidOperationException">The calling function runs inside another one, therefore other threads can't use the document.</exception>
+    /// <remarks>
+    ///     Only a function that <see cref="Run{TResult}" /> or <see cref="TryRun" /> runs can call the method.
+    ///     The thread waits, because the Revit API returns the picked object from a synchronous method.
+    /// </remarks>
     public TResult WaitForPerson<TResult>(Task<TResult> action)
     {
         _lock.Exit();
 
         try
         {
+            if (_lock.IsHeldByCurrentThread)
+            {
+                throw new InvalidOperationException("A function inside another function of the emulated Revit can't wait for a person, because the document remains locked.");
+            }
+
             return action.GetAwaiter().GetResult();
         }
         finally
