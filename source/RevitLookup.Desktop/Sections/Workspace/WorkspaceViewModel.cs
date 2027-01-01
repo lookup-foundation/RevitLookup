@@ -289,6 +289,6 @@ internal abstract class WorkspaceViewModel : SectionViewModel
 
     private void OnInspectorNewWindowRequested(object? sender, IReadOnlyList<InspectorTarget> path)
     {
-        _windowService.OpenNewWindow(this, workspace => workspace.CopyFrom(this, path));
+        _windowService.OpenWindow(this, workspace => workspace.CopyFrom(this, path));
     }
 }

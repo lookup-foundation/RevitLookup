@@ -507,6 +507,6 @@ internal sealed partial class ReferenceViewModel : SectionViewModel, IDisposable
 
     private void OnInspectorNewWindowRequested(object? sender, IReadOnlyList<InspectorTarget> path)
     {
-        _windowService.OpenNewWindow(this, section => section.CopyFrom(this, path));
+        _windowService.OpenWindow(this, section => section.CopyFrom(this, path));
     }
 }

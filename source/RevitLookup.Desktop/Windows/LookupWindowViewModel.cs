@@ -215,7 +215,7 @@ internal sealed partial class LookupWindowViewModel : ObservableObject, IDisposa
     [RelayCommand]
     private void OpenNewWindow()
     {
-        _windowService.OpenNewWindow(this);
+        _windowService.OpenWindow(this);
     }
 
     private WorkspaceViewModel GetWorkspace(Section section)
