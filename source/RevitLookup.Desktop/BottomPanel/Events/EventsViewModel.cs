@@ -49,7 +49,7 @@ internal sealed partial class EventsViewModel : ObservableObject, IDisposable
         _logger = logger;
         Filter = filter;
         Arguments = arguments;
-        Rows = new ObservableCollection<EventRow>(recorder.Rows.Where(IsFound));
+        Rows = new ObservableCollection<EventRow>(recorder.Rows.Where(MatchesFilter));
         SelectedRow = Rows.FirstOrDefault();
 
         recorder.RowsChanged += OnRecorderRowsChanged;
@@ -205,7 +205,7 @@ internal sealed partial class EventsViewModel : ObservableObject, IDisposable
     partial void OnSearchTextChanged(string value)
     {
         var selectedRow = SelectedRow;
-        Rows = new ObservableCollection<EventRow>(_recorder.Rows.Where(IsFound));
+        Rows = new ObservableCollection<EventRow>(_recorder.Rows.Where(MatchesFilter));
         SelectedRow = selectedRow is not null && Rows.Contains(selectedRow) ? selectedRow : Rows.FirstOrDefault();
 
         ReadRowsForSearch();
@@ -218,7 +218,7 @@ internal sealed partial class EventsViewModel : ObservableObject, IDisposable
         ReadVisibleRows();
     }
 
-    private bool IsFound(EventRow row)
+    private bool MatchesFilter(EventRow row)
     {
         return _recorder.IsSelected(row) && (SearchText.Length == 0 || Contains(row.Name) || Contains(row.Caller) || Contains(row.Text));
     }
@@ -246,9 +246,9 @@ internal sealed partial class EventsViewModel : ObservableObject, IDisposable
         var isFollowing = SelectedRow is null || (IsNewestFirst && SelectedRow == Rows.FirstOrDefault());
         var position = 0;
 
-        foreach (var row in _recorder.Rows.Where(IsFound))
+        foreach (var row in _recorder.Rows.Where(MatchesFilter))
         {
-            while (position < Rows.Count && Rows[position] != row && (Rows[position].IsRemoved || !IsFound(Rows[position])))
+            while (position < Rows.Count && Rows[position] != row && (Rows[position].IsRemoved || !MatchesFilter(Rows[position])))
             {
                 Rows.RemoveAt(position);
             }

@@ -152,7 +152,7 @@ internal sealed class ItemList : IDisposable
     /// <returns>The objects in the order of the collection.</returns>
     public IReadOnlyList<ItemRow> Find(string searchText)
     {
-        return searchText.Length == 0 ? Rows : Rows.Where(row => row.IsFound(searchText)).ToArray();
+        return searchText.Length == 0 ? Rows : Rows.Where(row => row.Matches(searchText)).ToArray();
     }
 
     /// <summary>

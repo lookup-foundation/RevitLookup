@@ -208,7 +208,7 @@ internal abstract class MemberListStep : InspectorStep
     protected IEnumerable<InspectorRow> CreateRows<TRow>(IEnumerable<(string Name, IReadOnlyList<TRow> Members)> groups) where TRow : MemberRowBase
     {
         return groups
-            .Select(group => group with { Members = SearchText.Length == 0 ? group.Members : [..group.Members.Where(member => member.IsFound(SearchText))] })
+            .Select(group => group with { Members = SearchText.Length == 0 ? group.Members : [..group.Members.Where(member => member.Matches(SearchText))] })
             .Where(group => group.Members.Count > 0)
             .SelectMany(group => RowGroups.Create(group.Name, group.Members));
     }

@@ -228,7 +228,7 @@ internal sealed partial class ComparisonStep : MemberListStep
             case ComparisonLayout.Charts:
                 Charts.ShowMeasures(groupedMembers);
                 Charts.Update(groupedMembers, Groups);
-                Show([..Charts.Cards.Where(card => SearchText.Length == 0 || card.IsFound(SearchText))]);
+                Show([..Charts.Cards.Where(card => SearchText.Length == 0 || card.Matches(SearchText))]);
                 break;
             default:
                 Show([..CreateRows(groups)]);

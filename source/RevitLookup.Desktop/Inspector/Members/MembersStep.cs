@@ -376,7 +376,7 @@ internal sealed partial class MembersStep : MemberListStep
             return;
         }
 
-        if (SearchText.Length > 0 && !member.IsFound(SearchText))
+        if (SearchText.Length > 0 && !member.Matches(SearchText))
         {
             SearchText = string.Empty;
         }

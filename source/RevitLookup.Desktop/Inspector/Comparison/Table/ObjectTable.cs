@@ -106,7 +106,7 @@ internal sealed partial class ObjectTable(ComparisonStep step, ComparisonState c
     {
         _orderedRows ??= Order is { } order ? order.Sort(_rows, step.Comparison) : _rows;
 
-        return searchText.Length == 0 ? _orderedRows : _orderedRows.Where(row => row.IsFound(searchText)).ToArray();
+        return searchText.Length == 0 ? _orderedRows : _orderedRows.Where(row => row.Matches(searchText)).ToArray();
     }
 
     /// <summary>

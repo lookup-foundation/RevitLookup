@@ -64,7 +64,7 @@ internal abstract partial class InspectorRow : ObservableObject
     /// <param name="searchText">The text of the search.</param>
     /// <returns><see langword="true" /> if the name or a visible value contains the text, or the text is a complete hidden text; otherwise, <see langword="false" />.</returns>
     /// <remarks>A person pastes an identifier as a whole. A part of a hidden text would find the row without a visible reason.</remarks>
-    public virtual bool IsFound(string searchText)
+    public virtual bool Matches(string searchText)
     {
         return Contains(Name) || ValueTexts.Any(Contains) || HiddenTexts.Contains(searchText, StringComparer.OrdinalIgnoreCase);
 

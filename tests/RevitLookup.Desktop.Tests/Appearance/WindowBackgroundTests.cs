@@ -50,7 +50,7 @@ internal sealed class WindowBackgroundTests
     [Arguments(WindowBackground.Blur, "Blurred desktop behind the window")]
     [Arguments(WindowBackground.Acrylic, "Translucent, like frosted glass")]
     [Arguments(WindowBackground.Mica, "Light tint of the desktop wallpaper")]
-    public async Task ToDescription_DrawnBackground_ReturnsLook(WindowBackground background, string expectedDescription)
+    public async Task ToDescription_DrawnBackground_ReturnsDescription(WindowBackground background, string expectedDescription)
     {
         // Act
         var description = WindowBackgroundConverters.ToDescription.Convert([background, FindRequestedLevel(background)], typeof(string), parameter: null, CultureInfo.InvariantCulture);
@@ -60,7 +60,7 @@ internal sealed class WindowBackgroundTests
     }
 
     [Test]
-    public async Task Background_Solid_ShowsLook(CancellationToken cancellationToken)
+    public async Task Background_Solid_ShowsDescription(CancellationToken cancellationToken)
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
