@@ -84,6 +84,16 @@ internal closed record InspectorTarget
     }
 
     /// <summary>
+    ///     Creates an <see cref="InspectorTarget" /> with the same content and the number of its objects in the name.
+    /// </summary>
+    /// <param name="objectCount">The number of the objects.</param>
+    /// <returns>The <see cref="InspectorTarget" />. Only the name of a <see cref="ValuesTarget" /> changes.</returns>
+    public InspectorTarget WithCount(int objectCount)
+    {
+        return this is ValuesTarget values ? values with { Name = string.Create(CultureInfo.InvariantCulture, $"{values.MemberName} ({objectCount:N0})") } : this;
+    }
+
+    /// <summary>
     ///     Returns the name of the first step.
     /// </summary>
     /// <param name="inspectedObject">The object of the step.</param>
@@ -243,14 +253,4 @@ internal sealed record ValuesTarget : ItemsTarget
     ///     Gets a value indicating whether the member returns collections, and the step contains their items.
     /// </summary>
     public required bool HasItems { get; init; }
-
-    /// <summary>
-    ///     Adds the number of the objects to the name.
-    /// </summary>
-    /// <param name="objectCount">The number of the objects.</param>
-    /// <returns>The content of the step with the new name.</returns>
-    public ValuesTarget CreateCounted(int objectCount)
-    {
-        return this with { Name = string.Create(CultureInfo.InvariantCulture, $"{MemberName} ({objectCount:N0})") };
-    }
 }
