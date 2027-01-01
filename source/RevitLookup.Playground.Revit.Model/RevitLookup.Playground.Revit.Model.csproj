@@ -31,7 +31,6 @@
         <EmbeddedResource Include="RevitApi\RevitIdentifiers.json" LogicalName="RevitIdentifiers.json"/>
     </ItemGroup>
 
-    <!-- Global usings -->
     <ItemGroup>
         <Using Include="Autodesk.Revit.DB"/>
         <Using Include="LookupEngine.Abstractions.Configuration"/>

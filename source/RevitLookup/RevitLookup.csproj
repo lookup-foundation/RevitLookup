@@ -22,7 +22,6 @@
         <Using Include="Nice3point.Revit.Toolkit"/>
     </ItemGroup>
 
-    <!-- Compatibility -->
     <PropertyGroup>
         <IsRepackable Condition="'$(RevitVersion)' &lt; '2027'">true</IsRepackable>
     </PropertyGroup>

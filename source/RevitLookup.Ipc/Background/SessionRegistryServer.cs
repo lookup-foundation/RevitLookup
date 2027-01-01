@@ -28,7 +28,6 @@ public sealed class SessionRegistryServer : IDisposable
     private readonly JsonRpc _rpc;
     private readonly ISessionRegistry _registry;
 
-    // The generator of StreamJsonRpc replaces Attach only if the type of the receiver is JsonRpc
     private SessionRegistryServer(JsonRpc rpc, Func<IClientConnector, ISessionRegistry> createRegistry, Task close)
     {
         _rpc = rpc;

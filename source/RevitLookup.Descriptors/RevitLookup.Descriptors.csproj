@@ -42,7 +42,6 @@
         <PackageReference Include="Nice3point.Revit.Api.RevitAPIMacros" PrivateAssets="all"/>
     </ItemGroup>
 
-    <!-- Global usings -->
     <ItemGroup>
         <Using Include="LookupEngine.Abstractions.Configuration"/>
         <Using Include="LookupEngine.Abstractions.Decomposition"/>

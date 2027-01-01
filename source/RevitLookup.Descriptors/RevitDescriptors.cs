@@ -64,12 +64,9 @@ public static class RevitDescriptors
     /// </summary>
     /// <remarks>The types of .NET have a separate map: <c>DescriptorMap.Combine(SystemDescriptors.Default, RevitDescriptors.Default)</c> returns a map of both.</remarks>
     public static DescriptorMap Default { get; } = new DescriptorMapBuilder()
-        // Common base types
         .Add<APIObject>(static _ => new ApiObjectDescriptor())
         .Add<IDisposable>(static _ => new DisposableDescriptor())
         .Add<IEnumerable>(static collection => new EnumerableDescriptor(collection))
-
-        // Elements
         .Add<Element>(static element => new ElementDescriptor(element))
         .Add<ElementType>(static elementType => new ElementTypeDescriptor(elementType))
         .Add<ElementId>(static elementId => new ElementIdDescriptor(elementId))
@@ -84,8 +81,6 @@ public static class RevitDescriptors
 #if REVIT2022_OR_GREATER
         .Add<RevisionNumberingSequence>(static sequence => new RevisionNumberingSequenceDescriptor(sequence))
 #endif
-
-        // Host elements
         .Add<HostObject>(static hostObject => new HostObjectDescriptor(hostObject))
         .Add<HostObjAttributes>(static hostType => new HostObjectTypeDescriptor(hostType))
         .Add<Wall>(static wall => new WallDescriptor(wall))
@@ -94,8 +89,6 @@ public static class RevitDescriptors
         .Add<CompoundStructureLayer>(static layer => new CompoundStructureLayerDescriptor(layer))
         .Add<CurtainGrid>(static curtainGrid => new CurtainGridDescriptor(curtainGrid))
         .Add<Panel>(static panel => new PanelDescriptor(panel))
-
-        // Families
         .Add<Family>(static family => new FamilyDescriptor(family))
         .Add<FamilySymbol>(static familySymbol => new FamilySymbolDescriptor(familySymbol))
         .Add<FamilyInstance>(static familyInstance => new FamilyInstanceDescriptor(familyInstance))
@@ -105,8 +98,6 @@ public static class RevitDescriptors
         .Add<FamilySizeTableColumn>(static column => new FamilySizeTableColumnDescriptor(column))
         .Add<LightFamily>(static lightFamily => new LightFamilyDescriptor(lightFamily))
         .Add<ReferencePoint>(static referencePoint => new ReferencePointDescriptor(referencePoint))
-
-        // Parameters
         .Add<Parameter>(static parameter => new ParameterDescriptor(parameter))
         .Add<FamilyParameter>(static familyParameter => new FamilyParameterDescriptor(familyParameter))
         .Add<GlobalParameter>(static globalParameter => new GlobalParameterDescriptor(globalParameter))
@@ -118,24 +109,16 @@ public static class RevitDescriptors
         .Add<DefinitionFile>(static definitionFile => new DefinitionFileDescriptor(definitionFile))
         .Add<DefinitionGroup>(static definitionGroup => new DefinitionGroupDescriptor(definitionGroup))
         .Add<DefinitionBindingMapIterator>(static iterator => new DefinitionBindingMapIteratorDescriptor(iterator))
-
-        // Extensible Storage
         .Add<Entity>(static entity => new EntityDescriptor(entity))
         .Add<Field>(static field => new FieldDescriptor(field))
         .Add<Schema>(static schema => new SchemaDescriptor(schema))
-
-        // Units
         .Add<ForgeTypeId>(static typeId => new ForgeTypeIdDescriptor(typeId))
         .Add<GuidEnum>(static guidEnum => new GuidEnumDescriptor(guidEnum))
         .Add<Units>(static units => new UnitsDescriptor(units))
-
-        // Appearance
         .Add<Material>(static material => new MaterialDescriptor(material))
         .Add<Color>(static color => new ColorDescriptor(color))
         .Add<AssetProperties>(static assetProperties => new AssetPropertiesDescriptor(assetProperties))
         .Add<AssetProperty>(static assetProperty => new AssetPropertyDescriptor(assetProperty))
-
-        // Geometry
         .Add<XYZ>(static point => new XyzDescriptor(point))
         .Add<BoundingBoxXYZ>(static box => new BoundingBoxXyzDescriptor(box))
         .Add<GeometryObject>(static geometryObject => new GeometryObjectDescriptor(geometryObject))
@@ -152,13 +135,9 @@ public static class RevitDescriptors
         .Add<Surface>(static surface => new SurfaceDescriptor(surface))
         .Add<Mesh>(static mesh => new MeshDescriptor(mesh))
         .Add<TriangulationInterface>(static triangulation => new TriangulationInterfaceDescriptor(triangulation))
-
-        // Rooms, areas, and spaces
         .Add<SpatialElement>(static spatialElement => new SpatialElementDescriptor(spatialElement))
         .Add<BoundarySegment>(static boundarySegment => new BoundarySegmentDescriptor(boundarySegment))
         .Add<AreaVolumeSettings>(static settings => new AreaVolumeSettingsDescriptor(settings))
-
-        // MEP systems
         .Add<MEPSystem>(static mepSystem => new MepSystemDescriptor(mepSystem))
         .Add<MEPSection>(static mepSection => new MepSectionDescriptor(mepSection))
         .Add<Duct>(static duct => new DuctDescriptor(duct))
@@ -166,14 +145,10 @@ public static class RevitDescriptors
         .Add<Wire>(static wire => new WireDescriptor(wire))
         .Add<Connector>(static connector => new ConnectorDescriptor(connector))
         .Add<ConnectorManager>(static connectorManager => new ConnectorManagerDescriptor(connectorManager))
-
-        // Structure
         .Add<Rebar>(static rebar => new RebarDescriptor(rebar))
         .Add<RebarShape>(static rebarShape => new RebarShapeDescriptor(rebarShape))
         .Add<StructuralSettings>(static structuralSettings => new StructuralSettingsDescriptor(structuralSettings))
         .Add<AnalyticalLinkType>(static analyticalLinkType => new AnalyticalLinkTypeDescriptor(analyticalLinkType))
-
-        // Views
         .Add<View>(static view => new ViewDescriptor(view))
         .Add<ViewSheet>(static sheet => new ViewSheetDescriptor(sheet))
         .Add<ElevationMarker>(static elevationMarker => new ElevationMarkerDescriptor(elevationMarker))
@@ -181,16 +156,12 @@ public static class RevitDescriptors
         .Add<PlanViewRange>(static viewRange => new PlanViewRangeDescriptor(viewRange))
         .Add<IndependentTag>(static tag => new IndependentTagDescriptor(tag))
         .Add<DatumPlane>(static datumPlane => new DatumPlaneDescriptor(datumPlane))
-
-        // Schedules
         .Add<ViewSchedule>(static viewSchedule => new ViewScheduleDescriptor(viewSchedule))
         .Add<TableView>(static tableView => new TableViewDescriptor(tableView))
         .Add<TableData>(static tableData => new TableDataDescriptor(tableData))
         .Add<TableSectionData>(static section => new TableSectionDataDescriptor(section))
         .Add<ScheduleDefinition>(static scheduleDefinition => new ScheduleDefinitionDescriptor(scheduleDefinition))
         .Add<SchedulableField>(static field => new SchedulableFieldDescriptor(field))
-
-        // Documents
         .Add<Application>(static application => new ApplicationDescriptor(application))
         .Add<Document>(static document => new DocumentDescriptor(document))
         .Add<CreationDocument>(static _ => new DocumentCreationDescriptor())

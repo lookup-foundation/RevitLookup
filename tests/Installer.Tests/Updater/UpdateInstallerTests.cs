@@ -135,7 +135,6 @@ internal sealed class UpdateInstallerTests
         {
             isInstallationRunning = UpdateInstallation.IsRunning(installation.RevitVersion);
 
-            // The mutex belongs to a thread, therefore the second updater runs on another one
             var secondUpdater = new Thread(() => secondExitCode = installation.CreateInstaller().Run());
             secondUpdater.Start();
             secondUpdater.Join();

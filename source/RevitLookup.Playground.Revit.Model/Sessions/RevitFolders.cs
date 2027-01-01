@@ -52,7 +52,6 @@ internal sealed class RevitFolders(int revitVersion) : IDisposable
                 return;
             }
 
-            // Windows can't delete a read-only file
             foreach (var file in _root.EnumerateFiles("*", SearchOption.AllDirectories))
             {
                 file.Attributes = FileAttributes.Normal;
