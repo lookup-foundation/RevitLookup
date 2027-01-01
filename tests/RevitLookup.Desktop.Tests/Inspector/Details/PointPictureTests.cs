@@ -16,6 +16,7 @@ using Autodesk.Revit.DB;
 using Avalonia.Controls;
 using Avalonia.Input.Platform;
 using LookupFoundation.UI.Avalonia.Inspection;
+using RevitLookup.Contracts.Inspection;
 using RevitLookup.Desktop.Inspector;
 using RevitLookup.Desktop.Inspector.Details;
 using RevitLookup.Desktop.Settings;
@@ -27,7 +28,6 @@ using RevitLookup.Playground.Revit.Model.Geometry;
 using RevitLookup.Playground.Revit.Model.Units;
 using TUnit.Assertions.Enums;
 using TUnit.Core.Executors;
-using UnitSystem = RevitLookup.Contracts.Inspection.UnitSystem;
 
 namespace RevitLookup.Desktop.Tests.Inspector.Details;
 
@@ -74,7 +74,7 @@ internal sealed class PointPictureTests
         var coordinatesBefore = ReadCoordinates(window);
 
         // Act
-        SelectSettings(desktop, static settings => settings with { UnitSystem = UnitSystem.Imperial });
+        SelectSettings(desktop, static settings => settings with { UnitSystem = QuantityUnits.Imperial });
         await window.WaitForMembersAsync(cancellationToken);
         await window.WaitForDetailsAsync(cancellationToken);
 
@@ -185,7 +185,7 @@ internal sealed class PointPictureTests
         var coordinatesBefore = ReadCoordinates(window);
 
         // Act
-        SelectSettings(desktop, static settings => settings with { UnitSystem = UnitSystem.Imperial });
+        SelectSettings(desktop, static settings => settings with { UnitSystem = QuantityUnits.Imperial });
         await window.WaitForSetAsync(views.Length, cancellationToken);
 
         // Assert

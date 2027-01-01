@@ -12,8 +12,8 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Values;
-using UnitSystem = RevitLookup.Contracts.Inspection.UnitSystem;
 
 namespace RevitLookup.Backend.Inspection.Values;
 
@@ -23,9 +23,9 @@ namespace RevitLookup.Backend.Inspection.Values;
 /// <typeparam name="TDocument">The type of a document.</typeparam>
 /// <param name="units">The units of Revit.</param>
 /// <param name="document">The document of the object, or <see langword="null" /> if the object has none.</param>
-/// <param name="unitSystem">The units that the client requests.</param>
+/// <param name="quantityUnits">The units that the client requests.</param>
 /// <remarks>Only the Revit thread calls the methods.</remarks>
-internal sealed class QuantityConverter<TDocument>(IRevitUnits<TDocument> units, TDocument? document, UnitSystem unitSystem) where TDocument : class
+internal sealed class QuantityConverter<TDocument>(IRevitUnits<TDocument> units, TDocument? document, QuantityUnits quantityUnits) where TDocument : class
 {
     /// <summary>
     ///     Converts a number with a specification.
@@ -40,7 +40,7 @@ internal sealed class QuantityConverter<TDocument>(IRevitUnits<TDocument> units,
             return null;
         }
 
-        var format = units.GetFormat(specification, document, unitSystem);
+        var format = units.GetFormat(specification, document, quantityUnits);
 
         return format.HasUnit ? Convert(value, format) : null;
     }
@@ -99,7 +99,7 @@ internal sealed class QuantityConverter<TDocument>(IRevitUnits<TDocument> units,
 
     private QuantityFormat GetFormat(QuantityKind kind)
     {
-        return units.GetFormat(units.GetSpecification(kind), document, unitSystem);
+        return units.GetFormat(units.GetSpecification(kind), document, quantityUnits);
     }
 
     private static bool IsFinite(double value)

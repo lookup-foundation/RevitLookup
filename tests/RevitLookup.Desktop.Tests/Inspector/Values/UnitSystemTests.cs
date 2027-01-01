@@ -18,6 +18,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Microsoft.Extensions.Time.Testing;
 using RevitLookup.Backend.Inspection.Values;
+using RevitLookup.Contracts.Inspection;
 using RevitLookup.Desktop.Inspector;
 using RevitLookup.Desktop.Inspector.Details;
 using RevitLookup.Desktop.Inspector.Members;
@@ -30,7 +31,6 @@ using RevitLookup.Playground.Revit.Model.Sessions;
 using RevitLookup.Playground.Revit.Model.Units;
 using TUnit.Assertions.Enums;
 using TUnit.Core.Executors;
-using UnitSystem = RevitLookup.Contracts.Inspection.UnitSystem;
 
 namespace RevitLookup.Desktop.Tests.Inspector.Values;
 
@@ -62,7 +62,7 @@ internal sealed class UnitSystemTests
         var textsBefore = desktop.Windows.Select(ReadHeight).ToArray();
 
         // Act
-        SelectUnits(desktop, UnitSystem.Imperial);
+        SelectUnits(desktop, QuantityUnits.Imperial);
         foreach (var window in desktop.Windows)
         {
             await window.WaitForMembersAsync(cancellationToken);
@@ -70,8 +70,8 @@ internal sealed class UnitSystemTests
         }
 
         // Assert
-        await Assert.That(textsBefore).IsEquivalentTo(Enumerable.Repeat(FormatHeight(desktop, UnitSystem.Metric), 2));
-        await Assert.That(desktop.Windows.Select(ReadHeight)).IsEquivalentTo(Enumerable.Repeat(FormatHeight(desktop, UnitSystem.Imperial), 2));
+        await Assert.That(textsBefore).IsEquivalentTo(Enumerable.Repeat(FormatHeight(desktop, QuantityUnits.Metric), 2));
+        await Assert.That(desktop.Windows.Select(ReadHeight)).IsEquivalentTo(Enumerable.Repeat(FormatHeight(desktop, QuantityUnits.Imperial), 2));
     }
 
     [Test]
@@ -88,14 +88,14 @@ internal sealed class UnitSystemTests
         var recorder = new FrameRecorder<(string List, string Details)>(_timeProvider, () => (ReadList(window), DetailsFrame.Create(window).Texts));
 
         // Act
-        recorder.Record(TimeSpan.FromSeconds(1), () => SelectUnits(desktop, UnitSystem.Imperial));
+        recorder.Record(TimeSpan.FromSeconds(1), () => SelectUnits(desktop, QuantityUnits.Imperial));
 
         // Assert
         using (Assert.Multiple())
         {
             await Assert.That(recorder.Frames).Count().IsEqualTo(2);
             await Assert.That(recorder.Frames[^1].Time).IsLessThanOrEqualTo(InspectorViewModel.ReplacementDelay);
-            await Assert.That(recorder.Frames[^1].Content.List).Contains(FormatHeight(desktop, UnitSystem.Imperial).Row).And.DoesNotContain(" mm").And.DoesNotContain(" m²");
+            await Assert.That(recorder.Frames[^1].Content.List).Contains(FormatHeight(desktop, QuantityUnits.Imperial).Row).And.DoesNotContain(" mm").And.DoesNotContain(" m²");
             await Assert.That(window.Members.Select(static member => member.PreviousText)).ContainsOnly(static text => text is null);
         }
     }
@@ -124,7 +124,7 @@ internal sealed class UnitSystemTests
         var recorder = new FrameRecorder<(string Texts, Type? Picture)>(_timeProvider, () => ReadDetails(window));
 
         // Act
-        recorder.Record(TimeSpan.FromSeconds(1), () => SelectUnits(desktop, UnitSystem.Imperial));
+        recorder.Record(TimeSpan.FromSeconds(1), () => SelectUnits(desktop, QuantityUnits.Imperial));
 
         // Assert
         var frames = recorder.Frames;
@@ -152,17 +152,17 @@ internal sealed class UnitSystemTests
         var textBefore = window.GetMember(Height).Text;
 
         // Act
-        SelectUnits(desktop, UnitSystem.Imperial);
+        SelectUnits(desktop, QuantityUnits.Imperial);
         await window.WaitForMembersAsync(cancellationToken);
 
         // Assert
-        await Assert.That((textBefore, window.GetMember(Height).Text)).IsEqualTo((FormatHeight(desktop, UnitSystem.Metric).Row, FormatHeight(desktop, UnitSystem.Imperial).Row));
+        await Assert.That((textBefore, window.GetMember(Height).Text)).IsEqualTo((FormatHeight(desktop, QuantityUnits.Metric).Row, FormatHeight(desktop, QuantityUnits.Imperial).Row));
     }
 
     [Test]
-    [Arguments(UnitSystem.Project, UnitSystem.Imperial)]
-    [Arguments(UnitSystem.Metric, UnitSystem.Metric)]
-    public async Task UnitsOfProject_Change_AppliesOnlyToProjectUnits(UnitSystem unitSystem, UnitSystem expectedUnits, CancellationToken cancellationToken)
+    [Arguments(QuantityUnits.Project, QuantityUnits.Imperial)]
+    [Arguments(QuantityUnits.Metric, QuantityUnits.Metric)]
+    public async Task UnitsOfProject_Change_AppliesOnlyToProjectUnits(QuantityUnits unitSystem, QuantityUnits expectedUnits, CancellationToken cancellationToken)
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
@@ -199,7 +199,7 @@ internal sealed class UnitSystemTests
         }
 
         // Assert
-        await Assert.That(heights).IsEquivalentTo([FormatHeight(metricWall, UnitSystem.Metric), FormatHeight(imperialWall, UnitSystem.Imperial), FormatHeight(metricWall, UnitSystem.Metric)], CollectionOrdering.Matching);
+        await Assert.That(heights).IsEquivalentTo([FormatHeight(metricWall, QuantityUnits.Metric), FormatHeight(imperialWall, QuantityUnits.Imperial), FormatHeight(metricWall, QuantityUnits.Metric)], CollectionOrdering.Matching);
     }
 
     [Test]
@@ -212,7 +212,7 @@ internal sealed class UnitSystemTests
         var window = await OpenParametersAsync(desktop, cancellationToken);
         window.Inspector.CurrentStep!.OpenTarget(new ObjectTarget { ObjectId = await OpenAsync(desktop, "WallType", cancellationToken), Name = "WallType" }, isNewWindow: false);
         await desktop.WaitForNextObjectAsync(window, _timeProvider, cancellationToken);
-        SelectUnits(desktop, UnitSystem.Imperial);
+        SelectUnits(desktop, QuantityUnits.Imperial);
         await desktop.WaitForNextObjectAsync(window, _timeProvider, cancellationToken);
         desktop.Addin.Revit.Settings = new EmulatorSettings { Delay = TimeSpan.FromMilliseconds(responseMilliseconds) };
         var recorder = new FrameRecorder<(int StepCount, string List)>(_timeProvider, () => (window.Inspector.Path.Count, ReadList(window)));
@@ -225,7 +225,7 @@ internal sealed class UnitSystemTests
         {
             await Assert.That(recorder.Frames.Select(static frame => frame.Content.StepCount)).IsEquivalentTo([3, 2], CollectionOrdering.Matching);
             await Assert.That(recorder.Frames.Select(static frame => frame.Content.List)).ContainsOnly(static list => !list.Contains(" mm"));
-            await Assert.That(recorder.Frames[^1].Content.List).Contains(FormatHeight(desktop, UnitSystem.Imperial).Row);
+            await Assert.That(recorder.Frames[^1].Content.List).Contains(FormatHeight(desktop, QuantityUnits.Imperial).Row);
             await Assert.That(recorder.Frames[^1].Time).IsLessThanOrEqualTo(InspectorViewModel.ReplacementDelay);
         }
     }
@@ -235,7 +235,7 @@ internal sealed class UnitSystemTests
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-        desktop.GetService<SettingsFile<GeneralSettings>>().Update(static settings => settings with { UnitSystem = UnitSystem.Imperial, DecimalDigitCount = 2 });
+        desktop.GetService<SettingsFile<GeneralSettings>>().Update(static settings => settings with { UnitSystem = QuantityUnits.Imperial, DecimalDigitCount = 2 });
         var window = await OpenParametersAsync(desktop, cancellationToken);
 
         // Act
@@ -251,7 +251,7 @@ internal sealed class UnitSystemTests
 
         using (Assert.Multiple())
         {
-            await Assert.That(height).IsEqualTo(FormatHeight(desktop, UnitSystem.Imperial).Row);
+            await Assert.That(height).IsEqualTo(FormatHeight(desktop, QuantityUnits.Imperial).Row);
             await Assert.That(area).Matches(@"^\d+\.\d{2} SF$");
             await Assert.That(window.DetailsValues["Length"]).IsEqualTo(ProjectUnits.Imperial.Convert(new SampleQuantity(width, QuantityKind.Length)).Text);
             await Assert.That(window.DetailsValues["Area"]).IsEqualTo(string.Create(CultureInfo.InvariantCulture, $"{width:0.##} SF"));
@@ -260,9 +260,9 @@ internal sealed class UnitSystemTests
     }
 
     [Test]
-    [Arguments(UnitSystem.Imperial)]
-    [Arguments(UnitSystem.Metric)]
-    public async Task Copy_Quantity_TakesShownUnits(UnitSystem unitSystem, CancellationToken cancellationToken)
+    [Arguments(QuantityUnits.Imperial)]
+    [Arguments(QuantityUnits.Metric)]
+    public async Task Copy_Quantity_TakesShownUnits(QuantityUnits unitSystem, CancellationToken cancellationToken)
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
@@ -315,17 +315,17 @@ internal sealed class UnitSystemTests
         ConnectedDesktop.Settle();
     }
 
-    private static void SelectUnits(ConnectedDesktop desktop, UnitSystem unitSystem)
+    private static void SelectUnits(ConnectedDesktop desktop, QuantityUnits unitSystem)
     {
         desktop.GetService<SettingsFile<GeneralSettings>>().Update(settings => settings with { UnitSystem = unitSystem });
     }
 
-    private static (string Row, string Value, string InternalValue) FormatHeight(ConnectedDesktop desktop, UnitSystem unitSystem)
+    private static (string Row, string Value, string InternalValue) FormatHeight(ConnectedDesktop desktop, QuantityUnits unitSystem)
     {
         return FormatHeight(desktop.Walls[0], unitSystem);
     }
 
-    private static (string Row, string Value, string InternalValue) FormatHeight(SampleElement wall, UnitSystem unitSystem)
+    private static (string Row, string Value, string InternalValue) FormatHeight(SampleElement wall, QuantityUnits unitSystem)
     {
         var height = (SampleQuantity)wall.GetParameter("WALL_USER_HEIGHT_PARAM").Value!;
         var text = ProjectUnits.Get(unitSystem).Convert(height).Text;

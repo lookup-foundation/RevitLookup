@@ -21,9 +21,9 @@ using RevitLookup.Backend.Inspection.Members;
 using RevitLookup.Backend.Inspection.Objects;
 using RevitLookup.Backend.Inspection.Paths;
 using RevitLookup.Contracts.Errors;
+using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Contracts.Inspection.Values;
-using UnitSystem = RevitLookup.Contracts.Inspection.UnitSystem;
 
 namespace RevitLookup.Testing.Contracts;
 
@@ -296,7 +296,7 @@ internal abstract class RevitModelContract<TDocument> : RevitContract where TDoc
 
     private string ReadMark()
     {
-        return Parameters.Read(Parameters.FindParameter(Element, "Mark")!, UnitSystem.Metric) switch
+        return Parameters.Read(Parameters.FindParameter(Element, "Mark")!, QuantityUnits.Metric) switch
         {
             InspectedValue value => value.Text,
             var text => $"{text}"

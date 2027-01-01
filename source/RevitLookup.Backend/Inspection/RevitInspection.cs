@@ -24,7 +24,6 @@ using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Contracts.Inspection.Previews;
 using RevitLookup.Contracts.Inspection.Values;
-using UnitSystem = RevitLookup.Contracts.Inspection.UnitSystem;
 
 namespace RevitLookup.Backend.Inspection;
 
@@ -196,7 +195,7 @@ internal sealed class RevitInspection<TDocument>(OpenObjects<TDocument> objects,
         yield return new RunActionResult { ObjectIds = [..results.Select(result => batch.Add(new InspectedSource<TDocument>(result, source.Document, source.Path)))] };
     }
 
-    private InspectedObject DescribeSelectedObject(string objectId, InspectedSource<TDocument> source, UnitSystem units)
+    private InspectedObject DescribeSelectedObject(string objectId, InspectedSource<TDocument> source, QuantityUnits units)
     {
         FindParameters(objectId, source);
 

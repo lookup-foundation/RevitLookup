@@ -153,7 +153,7 @@ internal sealed partial class GeneralPageViewModel : SettingsPageViewModel, IDis
     public int UnitSystemIndex
     {
         get => (int)_settings.Current.UnitSystem;
-        set => _settings.Update(settings => value < 0 ? settings : settings with { UnitSystem = (UnitSystem)value });
+        set => _settings.Update(settings => value < 0 ? settings : settings with { UnitSystem = (QuantityUnits)value });
     }
 
     /// <summary>

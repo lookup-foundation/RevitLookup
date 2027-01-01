@@ -94,10 +94,10 @@ internal sealed class DetailsContentTests
     }
 
     [Test]
-    [Arguments(UnitSystem.Metric, null, new[] { "Length: 304.8 mm", "Area: 0.09290304 m²", "Volume: 0.028316846592 m³", "Angle: 57.2957795130823°" })]
-    [Arguments(UnitSystem.Metric, 3, new[] { "Length: 304.8 mm", "Area: 0.093 m² (0.09290304 m²)", "Volume: 0.028 m³ (0.028316846592 m³)", "Angle: 57.296° (57.2957795130823°)" })]
-    [Arguments(UnitSystem.Imperial, 3, new[] { "Length: 1' - 0\"", "Area: 1 SF", "Volume: 1 CF", "Angle: 57.296° (57.2957795130823°)" })]
-    public async Task Create_Number_ShowsItsMeanings(UnitSystem unitSystem, int? decimalDigitCount, string[] conversions)
+    [Arguments(QuantityUnits.Metric, null, new[] { "Length: 304.8 mm", "Area: 0.09290304 m²", "Volume: 0.028316846592 m³", "Angle: 57.2957795130823°" })]
+    [Arguments(QuantityUnits.Metric, 3, new[] { "Length: 304.8 mm", "Area: 0.093 m² (0.09290304 m²)", "Volume: 0.028 m³ (0.028316846592 m³)", "Angle: 57.296° (57.2957795130823°)" })]
+    [Arguments(QuantityUnits.Imperial, 3, new[] { "Length: 1' - 0\"", "Area: 1 SF", "Volume: 1 CF", "Angle: 57.296° (57.2957795130823°)" })]
+    public async Task Create_Number_ShowsItsMeanings(QuantityUnits unitSystem, int? decimalDigitCount, string[] conversions)
     {
         // Arrange
         var units = ProjectUnits.Get(unitSystem);
@@ -120,10 +120,10 @@ internal sealed class DetailsContentTests
     }
 
     [Test]
-    [Arguments(UnitSystem.Metric, null, "Length: 30480, -2952.75, 0 mm")]
-    [Arguments(UnitSystem.Metric, 1, "Length: 30480, -2952.8, 0 mm (30480, -2952.75, 0 mm)")]
-    [Arguments(UnitSystem.Imperial, 1, "Length: 100' - 0\", -9' - 8 1/4\", 0' - 0\"")]
-    public async Task Create_Point_ShowsItsLengthsBeforeResponse(UnitSystem unitSystem, int? decimalDigitCount, string length)
+    [Arguments(QuantityUnits.Metric, null, "Length: 30480, -2952.75, 0 mm")]
+    [Arguments(QuantityUnits.Metric, 1, "Length: 30480, -2952.8, 0 mm (30480, -2952.75, 0 mm)")]
+    [Arguments(QuantityUnits.Imperial, 1, "Length: 100' - 0\", -9' - 8 1/4\", 0' - 0\"")]
+    public async Task Create_Point_ShowsItsLengthsBeforeResponse(QuantityUnits unitSystem, int? decimalDigitCount, string length)
     {
         // Arrange
         var subject = CreateSubject(CreateVector(x: 100, y: -9.6875, z: 0, ProjectUnits.Get(unitSystem)));
@@ -303,10 +303,10 @@ internal sealed class DetailsContentTests
     }
 
     [Test]
-    [Arguments(UnitSystem.Metric, null, "212.95 mm", new[] { "Concrete: 200.25 mm", "Gypsum: 12.7 mm", "By category: Membrane" })]
-    [Arguments(UnitSystem.Metric, 0, "213 mm", new[] { "Concrete: 200 mm", "Gypsum: 13 mm", "By category: Membrane" })]
-    [Arguments(UnitSystem.Imperial, 0, "0' - 8 3/8\"", new[] { "Concrete: 0' - 7 7/8\"", "Gypsum: 0' - 0 1/2\"", "By category: Membrane" })]
-    public async Task Create_Layers_RoundsTheirThickness(UnitSystem unitSystem, int? decimalDigitCount, string expectedThickness, string[] expectedLayers)
+    [Arguments(QuantityUnits.Metric, null, "212.95 mm", new[] { "Concrete: 200.25 mm", "Gypsum: 12.7 mm", "By category: Membrane" })]
+    [Arguments(QuantityUnits.Metric, 0, "213 mm", new[] { "Concrete: 200 mm", "Gypsum: 13 mm", "By category: Membrane" })]
+    [Arguments(QuantityUnits.Imperial, 0, "0' - 8 3/8\"", new[] { "Concrete: 0' - 7 7/8\"", "Gypsum: 0' - 0 1/2\"", "By category: Membrane" })]
+    public async Task Create_Layers_RoundsTheirThickness(QuantityUnits unitSystem, int? decimalDigitCount, string expectedThickness, string[] expectedLayers)
     {
         // Arrange
         var units = ProjectUnits.Get(unitSystem);

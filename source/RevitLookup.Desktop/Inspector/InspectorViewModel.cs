@@ -91,7 +91,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     /// <summary>
     ///     The units of the values in the open steps.
     /// </summary>
-    private UnitSystem _unitSystem;
+    private QuantityUnits _unitSystem;
 
     /// <summary>
     ///     Initializes a new instance of the <see cref="InspectorViewModel" /> class.
@@ -994,7 +994,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
 
     private void OnSessionUnitsChanged(object? sender, EventArgs eventArgs)
     {
-        if (_unitSystem is UnitSystem.Project)
+        if (_unitSystem is QuantityUnits.Project)
         {
             ReadQuantities();
         }

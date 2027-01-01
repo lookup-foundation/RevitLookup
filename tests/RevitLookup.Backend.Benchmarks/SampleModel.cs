@@ -26,11 +26,11 @@ using RevitLookup.Backend.Inspection.Previews;
 using RevitLookup.Backend.Inspection.Values;
 using RevitLookup.Backend.Threading;
 using RevitLookup.Contracts.Identifiers;
+using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Contracts.Inspection.Previews;
 using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Contracts.Sessions;
-using UnitSystem = RevitLookup.Contracts.Inspection.UnitSystem;
 
 namespace RevitLookup.Backend.Benchmarks;
 
@@ -305,7 +305,7 @@ internal sealed class SampleModel(SampleDocument activeDocument) : IRevitDocumen
     }
 
     /// <inheritdoc />
-    public QuantityFormat GetFormat(object specification, SampleDocument? document, UnitSystem unitSystem)
+    public QuantityFormat GetFormat(object specification, SampleDocument? document, QuantityUnits quantityUnits)
     {
         return new QuantityFormat("mm", Accuracy: 1, HasUnit: true, static value => value * 304.8, Format: null);
     }

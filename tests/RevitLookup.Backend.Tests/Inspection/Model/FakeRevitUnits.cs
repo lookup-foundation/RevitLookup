@@ -14,7 +14,7 @@
 
 using System.Globalization;
 using RevitLookup.Backend.Inspection.Values;
-using UnitSystem = RevitLookup.Contracts.Inspection.UnitSystem;
+using RevitLookup.Contracts.Inspection;
 
 namespace RevitLookup.Backend.Tests.Inspection.Model;
 
@@ -42,11 +42,11 @@ internal sealed class FakeRevitUnits : IRevitUnits<SampleDocument>
 
     /// <inheritdoc />
     /// <remarks>An area has a unit without a symbol. The unit of an angle is the name of the document.</remarks>
-    public QuantityFormat GetFormat(object specification, SampleDocument? document, UnitSystem unitSystem)
+    public QuantityFormat GetFormat(object specification, SampleDocument? document, QuantityUnits quantityUnits)
     {
         return specification switch
         {
-            QuantityKind.Length when unitSystem is UnitSystem.Imperial => new QuantityFormat("ft", Accuracy: 0.01, HasUnit: true, static value => value, Format: null),
+            QuantityKind.Length when quantityUnits is QuantityUnits.Imperial => new QuantityFormat("ft", Accuracy: 0.01, HasUnit: true, static value => value, Format: null),
             QuantityKind.Length => new QuantityFormat("mm", Accuracy: 1, HasUnit: true, static value => value * MillimetersInFoot, Format: null),
             QuantityKind.Area => new QuantityFormat("Square feet", Accuracy: 1, HasUnit: true, static value => value, static value => string.Format(CultureInfo.InvariantCulture, "about {0} square feet", value)),
             QuantityKind.Angle => new QuantityFormat(document?.Id ?? "No document", Accuracy: 1, HasUnit: true, static value => value, Format: null),

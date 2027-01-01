@@ -16,6 +16,7 @@ using Autodesk.Revit.DB;
 using LookupEngine.Abstractions.Decomposition;
 using RevitLookup.Backend.Inspection.Previews;
 using RevitLookup.Backend.Inspection.Values;
+using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Previews;
 using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Playground.Revit.Model.Descriptors;
@@ -23,7 +24,6 @@ using RevitLookup.Playground.Revit.Model.Elements;
 using RevitLookup.Playground.Revit.Model.Inspection;
 using RevitLookup.Playground.Revit.Model.Sessions;
 using RevitLookup.Playground.Revit.Model.Units;
-using UnitSystem = RevitLookup.Contracts.Inspection.UnitSystem;
 
 namespace RevitLookup.Desktop.Tests.Inspector;
 
@@ -80,9 +80,9 @@ internal static class ModelExtensions
         /// </summary>
         /// <param name="unitSystem">The system of the units.</param>
         /// <returns>The units.</returns>
-        public static ProjectUnits Get(UnitSystem unitSystem)
+        public static ProjectUnits Get(QuantityUnits unitSystem)
         {
-            return unitSystem is UnitSystem.Imperial ? ProjectUnits.Imperial : ProjectUnits.Metric;
+            return unitSystem is QuantityUnits.Imperial ? ProjectUnits.Imperial : ProjectUnits.Metric;
         }
 
         /// <summary>
@@ -107,7 +107,7 @@ internal static class ModelExtensions
 
         private QuantityConverter<Document> CreateConverter()
         {
-            return new QuantityConverter<Document>(Units, document: null, units == ProjectUnits.Imperial ? UnitSystem.Imperial : UnitSystem.Metric);
+            return new QuantityConverter<Document>(Units, document: null, units == ProjectUnits.Imperial ? QuantityUnits.Imperial : QuantityUnits.Metric);
         }
     }
 }

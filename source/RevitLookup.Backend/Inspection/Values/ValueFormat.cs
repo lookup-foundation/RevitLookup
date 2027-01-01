@@ -12,7 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using UnitSystem = RevitLookup.Contracts.Inspection.UnitSystem;
+using RevitLookup.Contracts.Inspection;
 
 namespace RevitLookup.Backend.Inspection.Values;
 
@@ -22,4 +22,4 @@ namespace RevitLookup.Backend.Inspection.Values;
 /// <param name="MaxItemCount">The maximum number of items whose texts a collection contains.</param>
 /// <param name="MaxTextLength">The maximum number of characters in a text.</param>
 /// <param name="Units">The units of the quantities.</param>
-internal readonly record struct ValueFormat(int MaxItemCount, int MaxTextLength, UnitSystem Units);
+internal readonly record struct ValueFormat(int MaxItemCount, int MaxTextLength, QuantityUnits Units);

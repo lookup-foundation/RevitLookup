@@ -13,7 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using RevitLookup.Backend.Inspection.Values;
-using UnitSystem = RevitLookup.Contracts.Inspection.UnitSystem;
+using RevitLookup.Contracts.Inspection;
 
 namespace RevitLookup.Inspection.Values;
 
@@ -40,13 +40,13 @@ internal sealed class RevitUnits : IRevitUnits<Document>
     }
 
     /// <inheritdoc />
-    public QuantityFormat GetFormat(object specification, Document? document, UnitSystem unitSystem)
+    public QuantityFormat GetFormat(object specification, Document? document, QuantityUnits quantityUnits)
     {
         var specTypeId = (ForgeTypeId)specification;
 
-        if (unitSystem is UnitSystem.Metric or UnitSystem.Imperial || (document ?? RevitContext.ActiveDocument) is not { } project)
+        if (quantityUnits is QuantityUnits.Metric or QuantityUnits.Imperial || (document ?? RevitContext.ActiveDocument) is not { } project)
         {
-            return CreateFormat(specTypeId, unitSystem is UnitSystem.Imperial ? _imperialUnits ??= new Units(Autodesk.Revit.DB.UnitSystem.Imperial) : _metricUnits ??= new Units(Autodesk.Revit.DB.UnitSystem.Metric));
+            return CreateFormat(specTypeId, quantityUnits is QuantityUnits.Imperial ? _imperialUnits ??= new Units(UnitSystem.Imperial) : _metricUnits ??= new Units(UnitSystem.Metric));
         }
 
         var units = project.GetUnits();

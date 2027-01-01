@@ -20,6 +20,7 @@ using LookupFoundation.UI.Avalonia.Inspection;
 using Microsoft.Extensions.Time.Testing;
 using RevitLookup.Backend.Geometry.Shapes;
 using RevitLookup.Contracts.Geometry;
+using RevitLookup.Contracts.Inspection;
 using RevitLookup.Desktop.Geometry;
 using RevitLookup.Desktop.Geometry.Options;
 using RevitLookup.Desktop.Inspector;
@@ -38,7 +39,6 @@ using RevitLookup.Playground.Revit.Model.Units;
 using TUnit.Assertions.Enums;
 using TUnit.Core.Executors;
 using Color = Avalonia.Media.Color;
-using UnitSystem = RevitLookup.Contracts.Inspection.UnitSystem;
 
 namespace RevitLookup.Desktop.Tests.Geometry;
 
@@ -362,7 +362,7 @@ internal sealed class GeometryPreviewTests
         var metricTexts = ReadCoordinates();
 
         // Act
-        desktop.GetService<SettingsFile<GeneralSettings>>().Update(static settings => settings with { UnitSystem = UnitSystem.Imperial });
+        desktop.GetService<SettingsFile<GeneralSettings>>().Update(static settings => settings with { UnitSystem = QuantityUnits.Imperial });
         await window.WaitAsync(() => ReadCoordinates().All(static text => !text.EndsWith("mm", StringComparison.Ordinal)), cancellationToken);
         var imperialTexts = ReadCoordinates();
 

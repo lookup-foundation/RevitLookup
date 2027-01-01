@@ -64,7 +64,7 @@ internal sealed partial class ComparisonUnitsTests
         var recorder = new FrameRecorder<string>(_timeProvider, () => ReadContent(window));
 
         // Act
-        recorder.Record(TimeSpan.FromSeconds(1), () => SelectUnits(desktop, UnitSystem.Imperial));
+        recorder.Record(TimeSpan.FromSeconds(1), () => SelectUnits(desktop, QuantityUnits.Imperial));
 
         // Assert
         using (Assert.Multiple())
@@ -87,7 +87,7 @@ internal sealed partial class ComparisonUnitsTests
         var metricSum = window.Comparison.Comparison.Members.Single(static member => member.Declaration.Name == "Length").Shares.Sum(static share => share.Number!.Value * share.ObjectCount);
 
         // Act
-        SelectUnits(desktop, UnitSystem.Imperial);
+        SelectUnits(desktop, QuantityUnits.Imperial);
         await window.WaitForSetAsync(HistogramObjectCount, cancellationToken);
 
         // Assert
@@ -117,7 +117,7 @@ internal sealed partial class ComparisonUnitsTests
         var recorder = new FrameRecorder<string>(_timeProvider, () => ReadDetails(window));
 
         // Act
-        recorder.Record(TimeSpan.FromSeconds(1), () => SelectUnits(desktop, UnitSystem.Imperial));
+        recorder.Record(TimeSpan.FromSeconds(1), () => SelectUnits(desktop, QuantityUnits.Imperial));
 
         // Assert
         using (Assert.Multiple())
@@ -173,7 +173,7 @@ internal sealed partial class ComparisonUnitsTests
         var share = window.Comparison.Rows.OfType<ComparedRow>().First(static member => member.Shares is [{ Values.ObjectCount: > 1 }, ..]).Shares[0];
         share.FilterCommand.Execute(share.Values);
         await WaitForSetAsync(window, share.Values.ObjectCount, cancellationToken);
-        SelectUnits(desktop, UnitSystem.Imperial);
+        SelectUnits(desktop, QuantityUnits.Imperial);
         await WaitForSetAsync(window, share.Values.ObjectCount, cancellationToken);
         desktop.Addin.Revit.Settings = new EmulatorSettings { Delay = TimeSpan.FromMilliseconds(responseMilliseconds) };
         var recorder = new FrameRecorder<(int StepCount, string List)>(_timeProvider, () => (window.Inspector.Path.Count, ReadContent(window)));
@@ -200,7 +200,7 @@ internal sealed partial class ComparisonUnitsTests
         var share = window.Comparison.Rows.OfType<ComparedRow>().First(static member => member.Shares is [{ Values.ObjectCount: > 1 }, ..]).Shares[0];
         share.FilterCommand.Execute(share.Values);
         await window.WaitForSetAsync(share.Values.ObjectCount, cancellationToken);
-        SelectUnits(desktop, UnitSystem.Imperial);
+        SelectUnits(desktop, QuantityUnits.Imperial);
         await window.WaitForSetAsync(share.Values.ObjectCount, cancellationToken);
 
         // Act
@@ -234,9 +234,9 @@ internal sealed partial class ComparisonUnitsTests
         var previousComparison = window.Comparison.Comparison;
 
         // Act
-        SelectUnits(desktop, UnitSystem.Imperial);
+        SelectUnits(desktop, QuantityUnits.Imperial);
         Advance();
-        SelectUnits(desktop, UnitSystem.Metric);
+        SelectUnits(desktop, QuantityUnits.Metric);
         await window.WaitAsync(() =>
         {
             Advance();
@@ -266,7 +266,7 @@ internal sealed partial class ComparisonUnitsTests
         var requestCount = desktop.Requests!.Count("inspection/readMembers");
 
         // Act
-        SelectUnits(desktop, UnitSystem.Imperial);
+        SelectUnits(desktop, QuantityUnits.Imperial);
         ConnectedDesktop.Settle();
 
         // Assert
@@ -319,7 +319,7 @@ internal sealed partial class ComparisonUnitsTests
         }
     }
 
-    private static void SelectUnits(ConnectedDesktop desktop, UnitSystem unitSystem)
+    private static void SelectUnits(ConnectedDesktop desktop, QuantityUnits unitSystem)
     {
         desktop.GetService<SettingsFile<GeneralSettings>>().Update(settings => settings with { UnitSystem = unitSystem });
     }

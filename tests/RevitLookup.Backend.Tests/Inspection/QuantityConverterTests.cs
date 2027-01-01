@@ -14,14 +14,14 @@
 
 using RevitLookup.Backend.Inspection.Values;
 using RevitLookup.Backend.Tests.Inspection.Model;
+using RevitLookup.Contracts.Inspection;
 using TUnit.Assertions.Enums;
-using UnitSystem = RevitLookup.Contracts.Inspection.UnitSystem;
 
 namespace RevitLookup.Backend.Tests.Inspection;
 
 internal sealed class QuantityConverterTests
 {
-    private readonly QuantityConverter<SampleDocument> _converter = new(new FakeRevitUnits(), document: null, UnitSystem.Metric);
+    private readonly QuantityConverter<SampleDocument> _converter = new(new FakeRevitUnits(), document: null, QuantityUnits.Metric);
 
     [Test]
     public async Task Convert_UnitWithoutSymbol_HasTextOfRevit()
