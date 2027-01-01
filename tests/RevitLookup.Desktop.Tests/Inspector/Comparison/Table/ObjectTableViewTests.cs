@@ -50,7 +50,7 @@ internal sealed class ObjectTableViewTests
         // Act
         window.Click(window.ShowColumn("Length").FindVisible<TextBlock>().First());
         var ascendingNumbers = GetNumbers();
-        var ascendingTexts = window.Comparison.Objects.Select(row => window.Comparison.FindValue(row, member)!.Text!).ToArray();
+        var ascendingTexts = window.Comparison.Objects.Select(row => window.Comparison.ComparedObjects.FindValue(row, member)!.Text!).ToArray();
         window.Click(window.ShowColumn("Length").FindVisible<TextBlock>().First());
         var descendingNumbers = GetNumbers();
 

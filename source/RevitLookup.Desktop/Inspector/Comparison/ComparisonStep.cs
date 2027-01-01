@@ -45,15 +45,6 @@ namespace RevitLookup.Desktop.Inspector.Comparison;
 internal sealed partial class ComparisonStep : MemberListStep
 {
     /// <summary>
-    ///     The number of the objects that Revit reads without a command of a person.
-    /// </summary>
-    /// <remarks>
-    ///     A person waits for a result with attention <see href="https://www.nngroup.com/articles/response-times-3-important-limits/">about 10 seconds</see>.
-    ///     The add-in and the window require 0.4 ms for an object, therefore the calls of Revit for an object can take 1.6 ms.
-    /// </remarks>
-    public const int ObjectLimit = 5_000;
-
-    /// <summary>
     ///     The number of the bars in a card.
     /// </summary>
     private const int BarCount = 6;
@@ -67,13 +58,10 @@ internal sealed partial class ComparisonStep : MemberListStep
     private readonly OpenObjects _openObjects;
     private readonly ChartBoard _overviewCharts;
     private readonly MemberListState _memberListState;
-    private readonly ComparisonReader _reader;
     private readonly ContentThrottle _throttle;
     private readonly ValueObjectReader? _valueReader;
     private TaskCompletionSource? _firstValues;
-    private bool _hasOutdatedQuantities;
     private bool _isObjectSearch;
-    private bool _isReadingAll;
     private InspectedObject? _requestedVariant;
     private IReadOnlyList<ComparedMemberRow> _members = [];
 
@@ -82,18 +70,7 @@ internal sealed partial class ComparisonStep : MemberListStep
     /// </summary>
     private SetOverview? _overview;
 
-    /// <summary>
-    ///     The values that <see cref="Comparison" /> replaced, or <see langword="null" /> if Revit returned all current ones.
-    /// </summary>
-    private ObjectComparison? _previousComparison;
-
-    /// <summary>
-    ///     The objects whose values Revit reads without the scrolling of the table.
-    /// </summary>
-    private ItemRow[] _queue = [];
-
     private IReadOnlyList<string> _receivedIds = [];
-    private ItemRow[] _rows = [];
 
     /// <summary>
     ///     Initializes a new instance of the <see cref="ComparisonStep" /> class.
@@ -117,15 +94,15 @@ internal sealed partial class ComparisonStep : MemberListStep
         _memberListState = memberListState;
         _generalSettings = generalSettings;
         _navigator = new ComparisonNavigator(target, objectReader, openObjects, session);
-        _reader = new ComparisonReader(objectReader, timeProvider) { Comparison = new ObjectComparison(0) };
-        _reader.RowsRead += OnReaderRowsRead;
-        _reader.Failed += OnReaderFailed;
+        ComparedObjects = new ComparedObjects(objectReader, timeProvider, Open);
+        ComparedObjects.RowsRead += OnComparedObjectsRowsRead;
+        ComparedObjects.Failed += OnReaderFailed;
         _throttle = new ContentThrottle(timeProvider, ShowValues);
         _isObjectSearch = Layout is ComparisonLayout.Table;
         Charts = new ChartBoard(this, BarCount);
         _overviewCharts = new ChartBoard(this, ComparedMemberRow.VisibleValueCount);
         Table = new ObjectTable(this, comparisonState);
-        _clipboardFormatter = new ComparisonClipboardFormatter(target, Table, _reader, objectReader, session);
+        _clipboardFormatter = new ComparisonClipboardFormatter(target, Table, ComparedObjects, objectReader, session);
         _valueReader = target is ValuesTarget values ? new ValueObjectReader(values, objectReader, openObjects, timeProvider) : null;
     }
 
@@ -140,10 +117,15 @@ internal sealed partial class ComparisonStep : MemberListStep
     public event EventHandler<ParametersFoundEventArgs>? ParametersFound;
 
     /// <summary>
+    ///     Gets the objects of the set.
+    /// </summary>
+    public ComparedObjects ComparedObjects { get; }
+
+    /// <summary>
     ///     Gets the values that the window shows.
     /// </summary>
     /// <remarks>The next values replace them after the first response.</remarks>
-    public ObjectComparison Comparison { get; private set; } = new(0);
+    public ObjectComparison Comparison => ComparedObjects.Comparison;
 
     /// <summary>
     ///     Gets the layout of the set.
@@ -194,11 +176,6 @@ internal sealed partial class ComparisonStep : MemberListStep
     [ObservableProperty]
     public partial bool CanReadAll { get; private set; }
 
-    /// <summary>
-    ///     Gets the number of the objects that Revit can't return.
-    /// </summary>
-    public int UnreadableCount => _rows.Count(static row => row.Failure is not null);
-
     /// <inheritdoc />
     public override string SearchPrompt => Layout is ComparisonLayout.Table ? "Search objects" : base.SearchPrompt;
 
@@ -214,11 +191,10 @@ internal sealed partial class ComparisonStep : MemberListStep
     public override bool CanShowAll => base.CanShowAll || Layout is ComparisonLayout.List && !_comparisonState.HasCommonValues;
 
     /// <inheritdoc />
-    public override bool CanCancel => IsLoading || _reader.HasUnreadRows;
+    public override bool CanCancel => IsLoading || ComparedObjects.HasUnreadRows;
 
     /// <inheritdoc />
-    // ReSharper disable once ConvertToAutoPropertyWithPrivateSetter
-    public override bool HasOutdatedQuantities => _hasOutdatedQuantities;
+    public override bool HasOutdatedQuantities => ComparedObjects.HasOutdatedQuantities;
 
     /// <inheritdoc />
     protected override IReadOnlyList<MemberRowBase> Members => _members;
@@ -229,7 +205,7 @@ internal sealed partial class ComparisonStep : MemberListStep
 
     /// <inheritdoc />
     /// <remarks>The window waits for all values of a small set, because the first ones describe only a part of it.</remarks>
-    protected override bool HasUnreadVisibleRows => _reader.HasUnreadRows || _reader.HasUnreadVisibleRows;
+    protected override bool HasUnreadVisibleRows => ComparedObjects.HasUnreadRows || ComparedObjects.HasUnreadVisibleRows;
 
     /// <inheritdoc />
     public override void Arrange()
@@ -335,20 +311,15 @@ internal sealed partial class ComparisonStep : MemberListStep
     /// <inheritdoc />
     public override void Cancel()
     {
-        _isReadingAll = false;
-
-        if (_reader.Comparison.ReadCount == 0)
+        if (ComparedObjects.Cancel())
         {
-            ReadQueue([]);
-            _throttle.Stop();
-            CancelReading();
-            UpdateStatus();
+            _throttle.Update();
             return;
         }
 
-        ReadQueue([.._queue.Where(static row => !row.IsUnread)]);
-
-        _throttle.Update();
+        _throttle.Stop();
+        CancelReading();
+        UpdateStatus();
     }
 
     /// <inheritdoc />
@@ -359,12 +330,11 @@ internal sealed partial class ComparisonStep : MemberListStep
     }
 
     /// <summary>
-    ///     Reads the objects above <see cref="ObjectLimit" />.
+    ///     Reads the objects that Revit reads only after a command of a person.
     /// </summary>
     public void ReadAll()
     {
-        _isReadingAll = true;
-        ReadQueue(CreateQueue());
+        ComparedObjects.ReadAll();
         UpdateStatus();
     }
 
@@ -373,12 +343,12 @@ internal sealed partial class ComparisonStep : MemberListStep
     {
         RemoveTargetValues();
 
-        if (Failure is not null || _reader is { HasUnreadRows: false, Comparison.HasQuantities: false })
+        if (Failure is not null || ComparedObjects is { HasUnreadRows: false, NextComparison.HasQuantities: false })
         {
             return;
         }
 
-        _hasOutdatedQuantities = IsLoaded;
+        ComparedObjects.HasOutdatedQuantities = IsLoaded;
         ReadValuesAgain();
     }
 
@@ -398,7 +368,7 @@ internal sealed partial class ComparisonStep : MemberListStep
     public void OpenSelection(bool isNewWindow)
     {
         var rows = GetSelectedRows<ItemRow>();
-        OpenPart(rows, string.Create(CultureInfo.InvariantCulture, $"{rows.Count:N0} objects"), _reader.Comparison, isNewWindow);
+        OpenPart(rows, string.Create(CultureInfo.InvariantCulture, $"{rows.Count:N0} objects"), ComparedObjects.NextComparison, isNewWindow);
     }
 
     /// <summary>
@@ -409,31 +379,14 @@ internal sealed partial class ComparisonStep : MemberListStep
     /// <param name="isNewWindow"><see langword="true" /> to open the objects in a new window; otherwise, <see langword="false" />.</param>
     public void OpenPart(string name, Func<int, bool> contains, bool isNewWindow)
     {
-        var rows = _rows.Where(row => contains(row.Index)).ToArray();
+        var rows = ComparedObjects.Rows.Where(row => contains(row.Index)).ToArray();
         OpenPart(rows, string.Create(CultureInfo.InvariantCulture, $"{name} ({rows.Length:N0})"), Comparison, isNewWindow);
-    }
-
-    /// <summary>
-    ///     Finds a value of an object.
-    /// </summary>
-    /// <param name="row">The object.</param>
-    /// <param name="member">The member.</param>
-    /// <returns>The value, or <see langword="null" /> if Revit hasn't returned it.</returns>
-    /// <remarks>After a refresh, an object has its previous values until Revit returns the current ones.</remarks>
-    public ValueFrequency? FindValue(ItemRow row, ComparedMemberRow member)
-    {
-        var comparison = Comparison.IsRead(row.Index) ? Comparison : _previousComparison;
-
-        return comparison?.Find(row.Index, member.Values.Key);
     }
 
     /// <inheritdoc />
     public override void UpdateNumbers()
     {
-        foreach (var row in _rows)
-        {
-            row.UpdateNumbers(DecimalDigitCount);
-        }
+        ComparedObjects.UpdateNumbers();
 
         foreach (var member in _members)
         {
@@ -535,7 +488,7 @@ internal sealed partial class ComparisonStep : MemberListStep
     /// <param name="value">The value.</param>
     public void FilterByValue(ComparedMemberRow member, ValueFrequency value)
     {
-        var comparison = Comparison.Find(member.Values.Key)!.Frequencies.Contains(value) ? Comparison : _previousComparison!;
+        var comparison = ComparedObjects.FindComparison(member, value);
         var valueIndex = comparison.Find(member.Values.Key)!.Frequencies.Index().First(frequency => frequency.Item == value).Index;
 
         Filter(member, comparison, new ValueGroup { Text = member.Distribution.FormatValue(value), ObjectCount = value.ObjectCount, ValueIndexes = [valueIndex] }, isNewWindow: false);
@@ -555,7 +508,7 @@ internal sealed partial class ComparisonStep : MemberListStep
         SelectedRow = member;
 
         var values = member.Values;
-        ItemRow[] owners = [.._rows.Where(row => Comparison.IsRead(row.Index) && values.Frequencies[values.GetValueIndex(row.Index)] is var value && (values.HasObjects ? value.HasObjects : value.CanOpen))];
+        ItemRow[] owners = [..ComparedObjects.Rows.Where(row => Comparison.IsRead(row.Index) && values.Frequencies[values.GetValueIndex(row.Index)] is var value && (values.HasObjects ? value.HasObjects : value.CanOpen))];
 
         if (owners.Length > 0)
         {
@@ -594,11 +547,9 @@ internal sealed partial class ComparisonStep : MemberListStep
     }
 
     /// <inheritdoc />
-    public override async Task<IReadOnlyList<InspectedObject>> DescribeSelectionAsync(bool includesUnread, CancellationToken cancellationToken)
+    public override Task<IReadOnlyList<InspectedObject>> DescribeSelectionAsync(bool includesUnread, CancellationToken cancellationToken)
     {
-        var rows = GetSelectedRows<ItemRow>();
-
-        return rows is [{ CanOpen: true } row] ? await _objectReader.DescribeAsync([row.ObjectId], cancellationToken) : await _reader.DescribeAsync(rows, includesUnread, cancellationToken);
+        return ComparedObjects.DescribeAsync(GetSelectedRows<ItemRow>(), includesUnread, cancellationToken);
     }
 
     /// <inheritdoc />
@@ -617,17 +568,17 @@ internal sealed partial class ComparisonStep : MemberListStep
             case CollectionTarget or ValuesTarget:
                 await LoadItemsAsync(cancellationToken);
                 break;
-            case SelectionTarget selection when _rows.Length == 0:
-                ShowRows(selection.SelectedIds, selection.Comparison);
+            case SelectionTarget selection when ComparedObjects.Rows.Length == 0:
+                ComparedObjects.Show(selection.SelectedIds, selection.Comparison, ComparedMembers);
                 break;
         }
 
         var firstValues = new TaskCompletionSource();
         _firstValues = firstValues;
-        ReadQueue(CreateQueue());
+        ComparedObjects.Read();
         ReadVisibleRows();
 
-        if (!_reader.HasUnreadRows)
+        if (!ComparedObjects.HasUnreadRows)
         {
             ShowValues();
         }
@@ -644,7 +595,7 @@ internal sealed partial class ComparisonStep : MemberListStep
         {
             if (Failure is not null)
             {
-                ReadQueue([]);
+                ComparedObjects.ClearQueue();
                 _throttle.Stop();
             }
 
@@ -665,13 +616,13 @@ internal sealed partial class ComparisonStep : MemberListStep
     /// <inheritdoc />
     protected override void ReadVisibleRows()
     {
-        _reader.SetVisibleRows(Layout is ComparisonLayout.Table ? [..VisibleRows.OfType<ItemRow>()] : []);
+        ComparedObjects.SetVisibleRows(Layout is ComparisonLayout.Table ? [..VisibleRows.OfType<ItemRow>()] : []);
     }
 
     /// <inheritdoc />
     protected override void StopReading()
     {
-        _reader.Stop();
+        ComparedObjects.Stop();
     }
 
     /// <inheritdoc />
@@ -679,12 +630,12 @@ internal sealed partial class ComparisonStep : MemberListStep
     {
         _throttle.Start();
         RemoveTargetValues();
-        MarkValuesUnread();
+        ComparedObjects.MarkUnread(ComparedMembers);
     }
 
     private void ReadAdditionalMembers()
     {
-        if (!_reader.Comparison.Contains(ComparedMembers) && _rows.Length > 0 && Failure is null)
+        if (!ComparedObjects.NextComparison.Contains(ComparedMembers) && ComparedObjects.Rows.Length > 0 && Failure is null)
         {
             RemoveTargetValues();
             ReadValuesAgain();
@@ -693,9 +644,7 @@ internal sealed partial class ComparisonStep : MemberListStep
 
     private void ReadValuesAgain()
     {
-        _reader.Stop();
-        ReadQueue([.._queue.Union(_rows.Where(static row => !row.IsUnread))]);
-        MarkValuesUnread();
+        ComparedObjects.ReadAgain(ComparedMembers);
 
         if (State is StepState.Open or StepState.Preparing)
         {
@@ -703,21 +652,6 @@ internal sealed partial class ComparisonStep : MemberListStep
             ReadVisibleRows();
             UpdateStatus();
         }
-    }
-
-    private void MarkValuesUnread()
-    {
-        _reader.Comparison = CreateComparison();
-
-        foreach (var row in _rows)
-        {
-            row.MarkUnread();
-        }
-    }
-
-    private ObjectComparison CreateComparison()
-    {
-        return new ObjectComparison(_rows.Length) { Filter = ComparedMembers };
     }
 
     private void RemoveTargetValues()
@@ -741,37 +675,9 @@ internal sealed partial class ComparisonStep : MemberListStep
             cancellationToken.ThrowIfCancellationRequested();
         }
 
-        ShowRows(itemIds, comparison: null);
+        ComparedObjects.Show(itemIds, comparison: null, ComparedMembers);
         _openObjects.Release(previousIds);
         Target = Target is ValuesTarget values ? values.CreateCounted(itemIds.Count) : Target;
-    }
-
-    private void ShowRows(IReadOnlyList<string> objectIds, ObjectComparison? comparison)
-    {
-        var previousRows = _rows.Length == objectIds.Count ? _rows : [];
-        _rows = objectIds.Select((objectId, index) => new ItemRow(index, objectId, index < previousRows.Length ? previousRows[index].Content : null, Open)).ToArray();
-        _reader.Comparison = comparison ?? CreateComparison();
-
-        foreach (var row in _rows)
-        {
-            if (_reader.Comparison.GetObject(row.Index) is { } inspectedObject)
-            {
-                row.Show(inspectedObject, DecimalDigitCount);
-            }
-        }
-    }
-
-    private void ReadQueue(ItemRow[] rows)
-    {
-        _queue = rows;
-        _reader.SetQueue(rows);
-    }
-
-    private ItemRow[] CreateQueue()
-    {
-        var rows = ComparisonReader.Spread(_rows);
-
-        return (_isReadingAll ? rows : rows.Take(ObjectLimit)).ToArray();
     }
 
     private void Open(ItemRow row, bool isNewWindow)
@@ -784,7 +690,7 @@ internal sealed partial class ComparisonStep : MemberListStep
     {
         var comparedMember = comparison.Find(member.Values.Key)!;
         var valueIndexes = values.ValueIndexes.ToHashSet();
-        var rows = _rows.Where(row => comparison.IsRead(row.Index) && valueIndexes.Contains(comparedMember.GetValueIndex(row.Index))).ToArray();
+        var rows = ComparedObjects.Rows.Where(row => comparison.IsRead(row.Index) && valueIndexes.Contains(comparedMember.GetValueIndex(row.Index))).ToArray();
 
         OpenPart(rows, string.Create(CultureInfo.InvariantCulture, $"{member.Name}: {values.Text} ({rows.Length:N0})"), comparison, isNewWindow);
     }
@@ -807,7 +713,7 @@ internal sealed partial class ComparisonStep : MemberListStep
         return RunCommandAsync(async cancellationToken =>
         {
             var parameters = await _navigator.FindParametersAsync(owners[0], member, cancellationToken);
-            OpenTarget(parameters.Count == 0 ? ComparisonNavigator.CreateValues(owners, member) : ComparisonNavigator.CreateParameters([.._rows.Where(row => !Comparison.IsRead(row.Index)).Union(owners).OrderBy(row => row.Index)], member, parameters, FindCurrentComparison(Comparison)), isNewWindow);
+            OpenTarget(parameters.Count == 0 ? ComparisonNavigator.CreateValues(owners, member) : ComparisonNavigator.CreateParameters([..ComparedObjects.Rows.Where(row => !Comparison.IsRead(row.Index)).Union(owners).OrderBy(row => row.Index)], member, parameters, FindCurrentComparison(Comparison)), isNewWindow);
         });
     }
 
@@ -830,12 +736,12 @@ internal sealed partial class ComparisonStep : MemberListStep
 
     private ObjectComparison? FindCurrentComparison(ObjectComparison comparison)
     {
-        return comparison == _reader.Comparison ? comparison : null;
+        return comparison == ComparedObjects.NextComparison ? comparison : null;
     }
 
     private ItemRow[] GetEditedRows()
     {
-        IEnumerable<ItemRow> rows = Layout is ComparisonLayout.Table ? GetSelectedRows<ItemRow>() : _rows;
+        IEnumerable<ItemRow> rows = Layout is ComparisonLayout.Table ? GetSelectedRows<ItemRow>() : ComparedObjects.Rows;
 
         return [..rows.Where(static row => row.Content is not { IsDeleted: true })];
     }
@@ -856,7 +762,7 @@ internal sealed partial class ComparisonStep : MemberListStep
         _openObjects.Release(objects.Select(item => item.Members[0].Value?.ObjectId).OfType<string>());
 
         var membersById = objects.ToDictionary(item => item.ObjectId, item => item.Members[0]);
-        var changedMembers = _rows.Where(row => membersById.ContainsKey(row.ObjectId)).ToDictionary(row => row.Index, row => membersById[row.ObjectId]);
+        var changedMembers = ComparedObjects.Rows.Where(row => membersById.ContainsKey(row.ObjectId)).ToDictionary(row => row.Index, row => membersById[row.ObjectId]);
         ShowChange(member, changedMembers);
     }
 
@@ -865,10 +771,7 @@ internal sealed partial class ComparisonStep : MemberListStep
         var key = member.Values.Key;
         var previousMembers = changedMembers.Keys.ToDictionary(objectIndex => objectIndex, objectIndex => Comparison.Find(objectIndex, key)?.Member);
 
-        foreach (var comparison in new[] { Comparison, _reader.Comparison, _previousComparison }.OfType<ObjectComparison>().Distinct())
-        {
-            comparison.Change(key, changedMembers);
-        }
+        ComparedObjects.Change(key, changedMembers);
 
         if (Comparison.Find(key) is not { } values)
         {
@@ -888,27 +791,27 @@ internal sealed partial class ComparisonStep : MemberListStep
             return;
         }
 
-        if (FindCommonFailure() is { } failure)
+        if (ComparedObjects.FindCommonFailure() is { } failure && (failure != InspectorFailure.ObjectsDeleted || Target is SelectionTarget))
         {
             Fail(failure);
             return;
         }
 
-        if (_reader.Comparison.ReadCount > 0 || !IsLoaded && !_reader.HasUnreadRows || _rows.All(static row => !row.IsUnread))
+        if (ComparedObjects.NextComparison.ReadCount > 0 || !IsLoaded && !ComparedObjects.HasUnreadRows || ComparedObjects.UnreadCount == 0)
         {
             ReplaceComparison();
             ShowMembers();
         }
 
-        if (_reader.Comparison.ReadCount > 0 || !_reader.HasUnreadRows)
+        if (ComparedObjects.NextComparison.ReadCount > 0 || !ComparedObjects.HasUnreadRows)
         {
             CompleteLoading();
             _firstValues?.TrySetResult();
         }
 
-        if (!_reader.HasUnreadRows)
+        if (!ComparedObjects.HasUnreadRows)
         {
-            _previousComparison = null;
+            ComparedObjects.RemovePreviousValues();
             Table.SortAgain();
         }
 
@@ -921,48 +824,27 @@ internal sealed partial class ComparisonStep : MemberListStep
 
     private void FindRequestedVariant()
     {
-        if (IsVisible && Layout is ComparisonLayout.Table && _requestedVariant is { } variant && ItemRow.FindVariant(_rows, variant) is { } row)
+        if (IsVisible && Layout is ComparisonLayout.Table && _requestedVariant is { } variant && ItemRow.FindVariant(ComparedObjects.Rows, variant) is { } row)
         {
             _requestedVariant = null;
             ShowRow(row);
         }
     }
 
-    private InspectorFailure? FindCommonFailure()
-    {
-        if (_queue.Length == 0 || _queue.Any(static row => row.Failure is null))
-        {
-            return null;
-        }
-
-        return _queue.FirstOrDefault(static row => row.Failure != InspectorFailure.ObjectDeleted)?.Failure ?? (Target is SelectionTarget ? InspectorFailure.ObjectsDeleted : null);
-    }
-
     private void ReplaceComparison()
     {
-        if (Comparison == _reader.Comparison)
+        if (Comparison == ComparedObjects.NextComparison)
         {
             return;
         }
 
-        var hasSameRows = Comparison.ObjectCount == _reader.Comparison.ObjectCount;
-
-        if (_hasOutdatedQuantities || !hasSameRows)
-        {
-            _previousComparison = null;
-        }
-        else if (Comparison.ReadCount >= (_previousComparison?.ReadCount ?? 0))
-        {
-            _previousComparison = Comparison;
-        }
-
-        _hasOutdatedQuantities = false;
-        Comparison = _reader.Comparison;
-        Table.Show(_rows);
+        var hasSameRows = Comparison.ObjectCount == ComparedObjects.NextComparison.ObjectCount;
+        ComparedObjects.ShowNextComparison();
+        Table.Show(ComparedObjects.Rows);
 
         if (SelectedRow is ItemRow selectedRow)
         {
-            SelectedRow = hasSameRows ? _rows[selectedRow.Index] : null;
+            SelectedRow = hasSameRows ? ComparedObjects.Rows[selectedRow.Index] : null;
         }
     }
 
@@ -1024,25 +906,25 @@ internal sealed partial class ComparisonStep : MemberListStep
 
     private void UpdateStatus()
     {
-        var unreadCount = Failure is null ? _rows.Count(row => row.IsUnread) : 0;
+        var unreadCount = Failure is null ? ComparedObjects.UnreadCount : 0;
         IsReading = CanCancel;
         CanReadAll = !IsReading && unreadCount > 0;
 
         if (unreadCount > 0)
         {
-            ShowReadCount(_rows.Length - unreadCount - UnreadableCount, _rows.Length);
+            ShowReadCount(ComparedObjects.Rows.Length - unreadCount - ComparedObjects.UnreadableCount, ComparedObjects.Rows.Length);
         }
         else
         {
-            Status = Failure is null && UnreadableCount > 0 ? string.Create(CultureInfo.InvariantCulture, $"{UnreadableCount:N0} of {_rows.Length:N0} objects not read") : string.Empty;
+            Status = Failure is null && ComparedObjects.UnreadableCount > 0 ? string.Create(CultureInfo.InvariantCulture, $"{ComparedObjects.UnreadableCount:N0} of {ComparedObjects.Rows.Length:N0} objects not read") : string.Empty;
         }
     }
 
-    private void OnReaderRowsRead(object? sender, EventArgs eventArgs)
+    private void OnComparedObjectsRowsRead(object? sender, EventArgs eventArgs)
     {
         if (IsVisible)
         {
-            _throttle.Report(isComplete: !_reader.HasUnreadRows);
+            _throttle.Report(isComplete: !ComparedObjects.HasUnreadRows);
         }
         else
         {
