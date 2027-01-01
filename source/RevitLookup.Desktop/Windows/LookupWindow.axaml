@@ -55,17 +55,8 @@
             <Setter Property="Margin" Value="4,4,4,2" />
             <Setter Property="ToolTip.Placement" Value="Right" />
         </Style>
-        <Style Selector="ui|NavigationMenu ui|InfoBadge">
-            <Setter Property="IsVisible" Value="False" />
-        </Style>
-        <Style Selector="ui|NavigationMenu ListBoxItem ContentControl">
-            <Setter Property="ClipToBounds" Value="False" />
-        </Style>
         <Style Selector="ui|NavigationMenu.update ListBox#PART_FooterItemsList ListBoxItem:nth-last-child(1)">
             <Setter Property="ToolTip.Tip" Value="{Binding #Drawer.((windows:LookupWindowViewModel)DataContext)?.UpdateTip}" />
-        </Style>
-        <Style Selector="ui|NavigationMenu.update ListBox#PART_FooterItemsList ListBoxItem:nth-last-child(1) ui|InfoBadge">
-            <Setter Property="IsVisible" Value="True" />
         </Style>
     </Window.Styles>
 
@@ -88,19 +79,8 @@
                     <ui:NavigationMenu.Resources>
                         <x:Double x:Key="NavigationMenuItemMinHeight">44</x:Double>
                         <Thickness x:Key="NavigationMenuItemsPadding">0</Thickness>
+                        <Thickness x:Key="NavigationMenuCompactInfoBadgeMargin">0,8,8,0</Thickness>
                     </ui:NavigationMenu.Resources>
-                    <ui:NavigationMenu.IconTemplate>
-                        <DataTemplate x:DataType="ui:Symbol">
-                            <Panel Width="24" Height="24">
-                                <ui:SymbolIcon Symbol="{Binding}" />
-                                <ui:InfoBadge
-                                    Width="8"
-                                    Height="8"
-                                    HorizontalAlignment="Right"
-                                    VerticalAlignment="Top" />
-                            </Panel>
-                        </DataTemplate>
-                    </ui:NavigationMenu.IconTemplate>
                     <ui:NavigationMenu.ItemsSource>
                         <collections:AvaloniaList x:TypeArguments="ui:NavigationItem">
                             <ui:NavigationItem
@@ -141,7 +121,15 @@
                                 Header="{x:Static sections:SectionNames.About}"
                                 Icon="{x:Static ui:Symbol.Info}"
                                 PageType="about:AboutView"
-                                Parameter="{x:Static sections:Section.About}" />
+                                Parameter="{x:Static sections:Section.About}">
+                                <ui:NavigationItem.InfoBadge>
+                                    <ui:InfoBadge
+                                        Width="8"
+                                        Height="8"
+                                        AutomationProperties.Name="Update available"
+                                        IsVisible="{Binding HasUpdate}" />
+                                </ui:NavigationItem.InfoBadge>
+                            </ui:NavigationItem>
                         </collections:AvaloniaList>
                     </ui:NavigationMenu.FooterItemsSource>
                 </ui:NavigationMenu>
