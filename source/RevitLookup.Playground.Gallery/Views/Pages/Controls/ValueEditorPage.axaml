@@ -14,6 +14,15 @@
     Foreground="{DynamicResource TextFillColorPrimaryBrush}"
     mc:Ignorable="d">
 
+    <UserControl.Styles>
+        <Style Selector="ListBoxItem ContentControl.value">
+            <Setter Property="Margin" Value="11,0,0,0" />
+        </Style>
+        <Style Selector="ListBoxItem.edited ContentControl.value">
+            <Setter Property="Margin" Value="0" />
+        </Style>
+    </UserControl.Styles>
+
     <ScrollViewer Classes="page" HorizontalScrollBarVisibility="Disabled">
         <StackPanel Spacing="16">
             <controls:ControlExample
@@ -30,13 +39,13 @@
                                 <Grid
                                     Margin="12,0"
                                     ColumnDefinitions="160,*"
-                                    ColumnSpacing="16">
+                                    ColumnSpacing="5">
                                     <TextBlock VerticalAlignment="Center" Text="{Binding Name}" />
                                     <editing:PreviousValuePanel Grid.Column="1">
                                         <ContentControl
+                                            Classes="value"
                                             HorizontalContentAlignment="Stretch"
                                             VerticalContentAlignment="Center"
-                                            ClipToBounds="{Binding Editor, Converter={x:Static ObjectConverters.IsNull}}"
                                             Content="{Binding Content}" />
                                         <ui:Badge
                                             Padding="6,2"

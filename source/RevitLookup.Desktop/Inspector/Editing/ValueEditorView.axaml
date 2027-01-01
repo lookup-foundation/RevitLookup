@@ -3,8 +3,7 @@
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:editing="using:RevitLookup.Desktop.Inspector.Editing"
-    x:DataType="editing:ValueEditor"
-    Margin="-11,0,0,0">
+    x:DataType="editing:ValueEditor">
 
     <UserControl.Resources>
         <x:Double x:Key="TextControlThemeMinHeight">28</x:Double>

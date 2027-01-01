@@ -82,8 +82,11 @@
         <Style Selector="ListBox.rows ListBoxItem.edited">
             <Setter Property="Height" Value="NaN" />
         </Style>
-        <Style Selector="ListBox.rows ListBoxItem.edited ContentControl.value">
-            <Setter Property="ClipToBounds" Value="False" />
+        <Style Selector=":is(Control).value">
+            <Setter Property="Margin" Value="11,0,0,0" />
+        </Style>
+        <Style Selector="ListBoxItem.edited :is(Control).value">
+            <Setter Property="Margin" Value="0" />
         </Style>
         <Style Selector="ListBox.rows ListBoxItem.edited ContentControl.actions">
             <Setter Property="MaxHeight" Value="28" />
@@ -168,16 +171,15 @@
                 <TextBlock
                     Grid.Column="1"
                     Width="{Binding $parent[rows:RowListView].NameWidth}"
-                    Margin="0,0,16,0"
+                    Margin="0,0,5,0"
                     VerticalAlignment="Center"
                     Text="{Binding Name}"
                     TextTrimming="CharacterEllipsis"
                     ToolTip.Tip="{Binding Signature}" />
                 <editing:PreviousValuePanel Grid.Column="2">
-                    <Panel>
+                    <Panel Classes="value">
                         <ui:Skeleton Width="{Binding Name, Converter={x:Static values:ContentConverters.PendingWidth}}" IsVisible="{Binding IsPending}" />
                         <ContentControl
-                            Classes="value"
                             HorizontalContentAlignment="Stretch"
                             VerticalContentAlignment="Center"
                             Content="{Binding Content, Converter={x:Static values:ContentConverters.Member}}"
@@ -214,7 +216,7 @@
                 <TextBlock
                     Grid.Column="1"
                     Width="{Binding $parent[rows:RowListView].NameWidth}"
-                    Margin="0,0,16,0"
+                    Margin="0,0,5,0"
                     VerticalAlignment="Center"
                     Text="{Binding Name}"
                     TextTrimming="CharacterEllipsis"
@@ -226,7 +228,10 @@
                     VerticalContentAlignment="Center"
                     Content="{Binding CommonValue, Converter={x:Static values:ContentConverters.Member}}"
                     IsVisible="{Binding HasCommonValue}" />
-                <distributions:ValueSummaryView Grid.Column="2" IsVisible="{Binding !HasCommonValue}" />
+                <distributions:ValueSummaryView
+                    Classes="value"
+                    Grid.Column="2"
+                    IsVisible="{Binding !HasCommonValue}" />
                 <ContentControl
                     Classes="actions"
                     Grid.Column="3"
@@ -247,7 +252,7 @@
                 <Panel
                     Grid.Column="1"
                     Width="{Binding $parent[rows:RowListView].NameWidth}"
-                    Margin="0,0,16,0">
+                    Margin="0,0,5,0">
                     <ui:Skeleton Width="{Binding Index, Converter={x:Static values:ContentConverters.PendingRowWidth}}" IsVisible="{Binding IsPending}" />
                     <TextBlock
                         VerticalAlignment="Center"
@@ -255,10 +260,9 @@
                         TextTrimming="CharacterEllipsis"
                         ToolTip.Tip="{Binding Name}" />
                 </Panel>
-                <Panel Grid.Column="2">
+                <Panel Classes="value" Grid.Column="2">
                     <ui:Skeleton Width="{Binding Index, Converter={x:Static values:ContentConverters.PendingRowWidth}}" IsVisible="{Binding IsPending}" />
                     <ContentControl
-                        Classes="value"
                         HorizontalContentAlignment="Stretch"
                         VerticalContentAlignment="Center"
                         Content="{Binding Value}" />

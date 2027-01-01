@@ -25,7 +25,10 @@
             <Setter Property="VerticalAlignment" Value="Top" />
         </Style>
         <Style Selector="table|ComparedCell">
-            <Setter Property="Margin" Value="12,0,8,0" />
+            <Setter Property="Margin" Value="1,0,8,0" />
+        </Style>
+        <Style Selector="table|ComparedCell > ContentPresenter, table|ComparedCell > ui|Skeleton">
+            <Setter Property="Margin" Value="11,0,0,0" />
         </Style>
         <Style Selector="table|ComparedCell > editing|ValueEditorView">
             <Setter Property="Padding" Value="0,3" />

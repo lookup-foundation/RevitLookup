@@ -33,9 +33,9 @@ internal sealed class PreviousValuePanel : Panel
     private const double MinimumBadgeWidth = 78;
 
     /// <summary>
-    ///     The measured width of the text "2750 mm" in a row.
+    ///     The measured width of the value "2750 mm" in a row with the space before it.
     /// </summary>
-    private const double MinimumValueWidth = 58;
+    private const double MinimumValueWidth = 69;
 
     private const double Spacing = 8;
 
