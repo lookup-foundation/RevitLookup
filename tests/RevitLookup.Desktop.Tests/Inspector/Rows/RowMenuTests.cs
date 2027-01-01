@@ -12,9 +12,12 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using Autodesk.Revit.UI;
+using Avalonia.Controls;
 using Avalonia.Input;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Desktop.Inspector.Comparison;
+using RevitLookup.Desktop.Inspector.Items;
 using RevitLookup.Desktop.Inspector.Members;
 using RevitLookup.Desktop.Objects;
 using RevitLookup.Desktop.Tests.Inspector.Comparison;
@@ -214,6 +217,24 @@ internal sealed class RowMenuTests
             await Assert.That(texts).IsEquivalentTo(["Open Object", "Open Value (Enter)", "Open in New Window (Shift+Enter)", "Keep Only This Value", string.Empty, "Select in Revit (F6)", "Zoom to Selection (F7)", "Delete (Delete)", string.Empty, "Refresh (F5)", string.Empty, "Copy Value (Ctrl+C)", "Copy", string.Empty, "External Documentation (F1)"], CollectionOrdering.Matching);
             await Assert.That(desktop.Addin.Selection.SelectedElements).IsEquivalentTo([walls[1]]);
         }
+    }
+
+    [Test]
+    public async Task Open_ObjectOfTable_ShowsItsOwnCommand(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        RevitCommandId[] commands = [.. Enum.GetValues<PostableCommand>().Take(10).Select(static command => new RevitCommandId(command))];
+        var window = await desktop.RequestWindowAsync(cancellationToken, [.. commands]);
+        window.Inspector.Comparison.Layout = ComparisonLayout.Table;
+        await window.WaitForSetAsync(commands.Length, cancellationToken);
+        var rowWithoutCommand = window.ObjectTable.FindVisible<DataGridRow>().First(static row => row.DataContext is ItemRow { Item.Actions.Count: 0 });
+
+        // Act
+        await window.OpenMenuAsync(rowWithoutCommand, cancellationToken);
+
+        // Assert
+        await Assert.That(window.MenuTexts).Contains("Run in Revit");
     }
 
     [Test]

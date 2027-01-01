@@ -27,6 +27,7 @@ using RevitLookup.Desktop.Objects;
 using RevitLookup.Desktop.Sessions;
 using RevitLookup.Desktop.Tests.Explorer;
 using RevitLookup.Desktop.Windows;
+using RevitLookup.Playground.Revit.Model.Documents;
 using RevitLookup.Playground.Revit.Model.Editing;
 using RevitLookup.Playground.Revit.Model.Elements;
 using RevitLookup.Playground.Revit.Model.Sessions;
@@ -225,6 +226,24 @@ internal sealed class ComparisonFailureTests
         // Assert
         await Assert.That(message).IsEqualTo(("The reading was canceled", "Try Again"));
         await Assert.That(status).IsEmpty();
+    }
+
+    [Test]
+    public async Task Refresh_SetOfClosedDocument_EndsReading(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await OpenSetAsync(desktop, ComparisonLayout.List, cancellationToken);
+        desktop.Addin.Revit.OpenDocument(ModelSize.Empty);
+        desktop.Addin.Revit.CloseDocument(desktop.Addin.Revit.Session.Documents[0]);
+
+        // Act
+        window.Press(PhysicalKey.F5);
+        await WaitForMessageAsync(window, cancellationToken);
+
+        // Assert
+        await Assert.That(window.Comparison.IsReading).IsFalse();
+        await Assert.That(window.Comparison.CanReadAll).IsFalse();
     }
 
     [Test]
