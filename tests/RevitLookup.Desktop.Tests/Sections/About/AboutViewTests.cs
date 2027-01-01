@@ -13,6 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Input.Platform;
@@ -396,7 +397,7 @@ internal sealed class AboutViewTests : IAsyncDisposable
     }
 
     [Test]
-    public async Task SectionMenu_NewVersion_HasDotAndTipInEachWindow(CancellationToken cancellationToken)
+    public async Task SectionMenu_NewVersion_HasDotStatusAndTipInEachWindow(CancellationToken cancellationToken)
     {
         // Arrange
         using var desktop = await StartAsync(cancellationToken);
@@ -413,6 +414,7 @@ internal sealed class AboutViewTests : IAsyncDisposable
         {
             await Assert.That(dotCountBefore).IsEqualTo(0);
             await Assert.That(items).All(static item => item.DataContext is NavigationItem { Parameter: Section.About });
+            await Assert.That(items).All(static item => AutomationProperties.GetItemStatus(item) is "Update available");
             await Assert.That(items).All(static item => ToolTip.GetTip(item) is "About: version 1.1.0 is available");
         }
     }

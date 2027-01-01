@@ -117,44 +117,38 @@
                         SelectedIndex="{Binding ThemeIndex}">
                         <ListBoxItem AutomationProperties.Name="Sync with OS">
                             <StackPanel Spacing="8">
-                                <Border Classes="tile">
-                                    <Panel>
-                                        <ThemeVariantScope RequestedThemeVariant="Light">
-                                            <TemplatedControl Template="{StaticResource ThemePictureTemplate}" />
-                                        </ThemeVariantScope>
-                                        <ThemeVariantScope RequestedThemeVariant="Dark">
-                                            <TemplatedControl Template="{StaticResource ThemePictureTemplate}">
-                                                <TemplatedControl.OpacityMask>
-                                                    <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,0%">
-                                                        <GradientStop Offset="0.5" Color="Transparent" />
-                                                        <GradientStop Offset="0.5" Color="Black" />
-                                                    </LinearGradientBrush>
-                                                </TemplatedControl.OpacityMask>
-                                            </TemplatedControl>
-                                        </ThemeVariantScope>
-                                    </Panel>
-                                </Border>
-                                <TextBlock HorizontalAlignment="Center" Text="Sync with OS" />
+                                <Panel>
+                                    <ThemeVariantScope RequestedThemeVariant="Light">
+                                        <TemplatedControl Template="{StaticResource ThemePictureTemplate}" />
+                                    </ThemeVariantScope>
+                                    <ThemeVariantScope RequestedThemeVariant="Dark">
+                                        <TemplatedControl Template="{StaticResource ThemePictureTemplate}">
+                                            <TemplatedControl.OpacityMask>
+                                                <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,0%">
+                                                    <GradientStop Offset="0.5" Color="Transparent" />
+                                                    <GradientStop Offset="0.5" Color="Black" />
+                                                </LinearGradientBrush>
+                                            </TemplatedControl.OpacityMask>
+                                        </TemplatedControl>
+                                    </ThemeVariantScope>
+                                </Panel>
+                                <TextBlock Margin="0,0,0,4" HorizontalAlignment="Center" Text="Sync with OS" />
                             </StackPanel>
                         </ListBoxItem>
                         <ListBoxItem AutomationProperties.Name="Light">
                             <StackPanel Spacing="8">
-                                <Border Classes="tile">
-                                    <ThemeVariantScope RequestedThemeVariant="Light">
-                                        <TemplatedControl Template="{StaticResource ThemePictureTemplate}" />
-                                    </ThemeVariantScope>
-                                </Border>
-                                <TextBlock HorizontalAlignment="Center" Text="Light" />
+                                <ThemeVariantScope RequestedThemeVariant="Light">
+                                    <TemplatedControl Template="{StaticResource ThemePictureTemplate}" />
+                                </ThemeVariantScope>
+                                <TextBlock Margin="0,0,0,4" HorizontalAlignment="Center" Text="Light" />
                             </StackPanel>
                         </ListBoxItem>
                         <ListBoxItem AutomationProperties.Name="Dark">
                             <StackPanel Spacing="8">
-                                <Border Classes="tile">
-                                    <ThemeVariantScope RequestedThemeVariant="Dark">
-                                        <TemplatedControl Template="{StaticResource ThemePictureTemplate}" />
-                                    </ThemeVariantScope>
-                                </Border>
-                                <TextBlock HorizontalAlignment="Center" Text="Dark" />
+                                <ThemeVariantScope RequestedThemeVariant="Dark">
+                                    <TemplatedControl Template="{StaticResource ThemePictureTemplate}" />
+                                </ThemeVariantScope>
+                                <TextBlock Margin="0,0,0,4" HorizontalAlignment="Center" Text="Dark" />
                             </StackPanel>
                         </ListBoxItem>
                     </ListBox>

@@ -98,20 +98,8 @@
             <Setter Property="Margin" Value="8,0,0,0" />
         </Style>
 
-        <Style Selector="Thumb.splitter">
-            <Setter Property="Template">
-                <ControlTemplate>
-                    <Border Background="Transparent">
-                        <Border
-                            Name="Line"
-                            Width="1"
-                            HorizontalAlignment="Center" />
-                    </Border>
-                </ControlTemplate>
-            </Setter>
-        </Style>
-        <Style Selector="Thumb.splitter:pointerover /template/ Border#Line, Thumb.splitter:pressed /template/ Border#Line">
-            <Setter Property="Background" Value="{DynamicResource ControlStrongStrokeColorDefaultBrush}" />
+        <Style Selector="ui|PropertySizer:pointerover, ui|PropertySizer:pressed">
+            <Setter Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}" />
         </Style>
     </UserControl.Styles>
 
@@ -304,15 +292,15 @@
                 </DataTemplate>
             </ItemsControl.ItemTemplate>
         </ItemsControl>
-        <Thumb
+        <ui:PropertySizer
             x:Name="NameSplitter"
-            Classes="splitter"
             Width="8"
             HorizontalAlignment="Left"
-            Cursor="SizeWestEast"
+            AutomationProperties.Name="Name column width"
+            Binding="{Binding $parent[rows:RowListView].NameWidth}"
+            Minimum="{x:Static rows:RowListView.MinChosenNameWidth}"
             IsVisible="{Binding Rows.Count}"
-            DoubleTapped="OnNameSplitterDoubleTapped"
-            DragDelta="OnNameSplitterDragDelta" />
+            DoubleTapped="OnNameSplitterDoubleTapped" />
     </Panel>
 
 </UserControl>
