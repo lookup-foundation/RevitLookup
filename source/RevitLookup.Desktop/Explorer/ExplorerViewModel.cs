@@ -98,21 +98,6 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     private bool _canRemoveError;
 
     /// <summary>
-    ///     The documents whose rows are in the tree.
-    /// </summary>
-    private IReadOnlyList<string> _loadedDocumentIds = [];
-
-    /// <summary>
-    ///     The grouping whose rows are in the tree.
-    /// </summary>
-    private TreeGrouping _loadedGrouping;
-
-    /// <summary>
-    ///     The text of the search whose rows are in the tree.
-    /// </summary>
-    private string _loadedText = string.Empty;
-
-    /// <summary>
     ///     The objects of the selected rows.
     /// </summary>
     private IReadOnlyList<string> _markedIds = [];
@@ -166,11 +151,12 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     /// <param name="session">The session with the documents and the selection of Revit.</param>
     /// <param name="requests">The requests of the tree.</param>
     /// <param name="reader">The reader of the rows.</param>
+    /// <param name="tree">The rows of the tree.</param>
     /// <param name="objectReader">The reader of the objects.</param>
     /// <param name="commands">The commands on the selected objects.</param>
     /// <param name="openObjects">The objects that the windows opened.</param>
     /// <param name="timeProvider">The clock of the search delay and the updates.</param>
-    public ExplorerViewModel([FromKeyedServices] ExplorerSection section, ISelection selection, WindowDocument document, RevitSession session, [FromKeyedServices] RevitRequests requests, [FromKeyedServices] ExplorerReader reader, [FromKeyedServices] ObjectReader objectReader, [FromKeyedServices] ObjectCommands commands, OpenObjects openObjects, TimeProvider timeProvider)
+    public ExplorerViewModel([FromKeyedServices] ExplorerSection section, ISelection selection, WindowDocument document, RevitSession session, [FromKeyedServices] RevitRequests requests, [FromKeyedServices] ExplorerReader reader, [FromKeyedServices] ExplorerTree tree, [FromKeyedServices] ObjectReader objectReader, [FromKeyedServices] ObjectCommands commands, OpenObjects openObjects, TimeProvider timeProvider)
     {
         _section = section;
         _selection = selection;
@@ -186,9 +172,10 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
         _refreshSchedule = new TreeRefreshSchedule(timeProvider, UpdateAsync);
         _documentIds = GetDocumentIds();
 
-        Tree = new ExplorerTree(openObjects) { ExpandedDocumentId = document.Id };
-        _rowFinder = new RowFinder(Tree, _reader, session);
-        Tree.SelectionChanged += OnTreeSelectionChanged;
+        Tree = tree;
+        _rowFinder = new RowFinder(tree, reader, session);
+        tree.ExpandedDocumentId = document.Id;
+        tree.SelectionChanged += OnTreeSelectionChanged;
         document.PropertyChanged += OnDocumentPropertyChanged;
         requests.IsWaitingChanged += OnRequestsIsWaitingChanged;
         session.StateChanged += OnSessionStateChanged;
@@ -402,14 +389,9 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     private IReadOnlyList<InspectedObject> RowObjects => Tree.SelectedRows is { Count: > 0 } rows ? [..rows.Select(row => row.Object).OfType<InspectedObject>()] : SelectedObjects;
 
     /// <summary>
-    ///     Gets the grouping of the rows in the tree, or <see langword="null" /> for the result of a search.
-    /// </summary>
-    private TreeGrouping? RowGrouping => _loadedText.Length > 0 ? null : _loadedGrouping;
-
-    /// <summary>
     ///     Gets a value indicating whether the tree has the grouping and the search of the place whose row it selects after a deletion.
     /// </summary>
-    private bool HasNextPlace => _nextPlace is { } place && place.Grouping == _loadedGrouping && place.SearchText == _loadedText;
+    private bool HasNextPlace => _nextPlace is { } place && place.Grouping == Tree.Content.Grouping && place.SearchText == Tree.Content.SearchText;
 
     /// <summary>
     ///     Loads the page of a row that the control draws.
@@ -595,7 +577,6 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
         _objectCancellation.Dispose();
         DiscardFoundRows();
         _openObjects.Release(_retainedIds);
-        Tree.Dispose();
     }
 
     [RelayCommand(AllowConcurrentExecutions = true)]
@@ -617,7 +598,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
 
         if (HasDocument)
         {
-            await Runner.ReadAsync(async token => isReplaced = await LoadFirstLevelAsync(SearchText.Trim(), Grouping, token), cancellationToken);
+            await Runner.ReadAsync(async token => isReplaced = await LoadFirstLevelAsync(new TreeContent { SearchText = SearchText.Trim(), Grouping = Grouping, DocumentIds = _documentIds }, token), cancellationToken);
         }
 
         if (!cancellationToken.IsCancellationRequested)
@@ -636,18 +617,15 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     ///     The task result is <see langword="true" /> if the control scrolls to the open objects in the new rows; otherwise, <see langword="false" />.
     /// </returns>
     /// <remarks>The previous rows are visible at most during <see cref="ContentDelays.Replacement" />. After this time, the tree shows each page as soon as Revit returns it.</remarks>
-    private async Task<bool> LoadFirstLevelAsync(string searchText, TreeGrouping grouping, CancellationToken cancellationToken)
+    private async Task<bool> LoadFirstLevelAsync(TreeContent content, CancellationToken cancellationToken)
     {
-        var documentIds = _documentIds;
-        var isSearch = searchText.Length > 0;
-        var hasOtherDocuments = !documentIds.SequenceEqual(_loadedDocumentIds);
-        var hasOtherRoots = searchText != _loadedText || grouping != _loadedGrouping || !Tree.HasFirstLevel;
-        var isReplaced = isSearch || hasOtherRoots;
-        var documentExpansions = isSearch || _loadedText.Length > 0 ? ReadOnlyDictionary<string, bool>.Empty : Tree.DocumentExpansions;
+        var hasOtherDocuments = !content.DocumentIds.SequenceEqual(Tree.Content.DocumentIds);
+        var hasOtherRoots = content.SearchText != Tree.Content.SearchText || content.Grouping != Tree.Content.Grouping || !Tree.HasFirstLevel;
+        var isReplaced = content.IsSearch || hasOtherRoots;
         FoundRows? foundRows = null;
 
         using var pages = new PendingPages(_reader, _openObjects);
-        var reading = ReadFirstLevelAsync(searchText, grouping, documentExpansions, pages, cancellationToken);
+        var reading = ReadFirstLevelAsync(content, pages, cancellationToken);
 
         if (Tree.HasFirstLevel)
         {
@@ -663,11 +641,11 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
                     await ReadVisiblePagesAsync(pages, waiting.Token);
                 }
 
-                foundRows = await ReadVisibleBranchesAsync(isReplaced && !isSearch ? grouping : null, pages, waiting.Token);
+                foundRows = await ReadVisibleBranchesAsync(isReplaced && !content.IsSearch ? content.Grouping : null, pages, waiting.Token);
             }
             catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
             {
-                if (!isSearch && (isReplaced || _loadedDocumentIds.Except(documentIds).Any()))
+                if (!content.IsSearch && (isReplaced || Tree.Content.DocumentIds.Except(content.DocumentIds).Any()))
                 {
                     Tree.Clear();
                 }
@@ -675,28 +653,26 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
         }
 
         var path = await reading;
-        var isOtherSearch = searchText != _loadedText;
+        var isOtherSearch = content.SearchText != Tree.Content.SearchText;
         var hasPreviousObjects = false;
 
-        if (grouping != _loadedGrouping)
+        if (content.Grouping != Tree.Content.Grouping)
         {
             Tree.DiscardSuspendedRows();
         }
-        else if (!isSearch)
+        else if (!content.IsSearch)
         {
             hasPreviousObjects = Tree.Resume() && ReferenceEquals(_openPath, _suspendedPath);
         }
-        else if (_loadedText.Length == 0)
+        else if (!Tree.Content.IsSearch)
         {
             Tree.Suspend();
             _suspendedPath = _openPath;
         }
 
-        _loadedText = searchText;
-        _loadedGrouping = grouping;
-        _loadedDocumentIds = documentIds;
+        Tree.Content = content;
         Path = path;
-        HasNoMatches = isSearch && pages.Roots is [] && path is null;
+        HasNoMatches = content.IsSearch && pages.Roots is [] && path is null;
 
         if (_canRemoveError)
         {
@@ -708,7 +684,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
 
         if (isOtherSearch)
         {
-            SearchShown?.Invoke(this, new SearchShownEventArgs(isSearch));
+            SearchShown?.Invoke(this, new SearchShownEventArgs(content.IsSearch));
         }
 
         if (foundRows is not null)
@@ -723,7 +699,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
 
         SelectNextRow();
 
-        return isReplaced && !isSearch && !hasPreviousObjects;
+        return isReplaced && !content.IsSearch && !hasPreviousObjects;
     }
 
     /// <summary>
@@ -733,12 +709,13 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     ///     A task that represents the asynchronous read operation.
     ///     The task result contains the path in the text of the search, or <see langword="null" />.
     /// </returns>
-    private async Task<ValuePath?> ReadFirstLevelAsync(string searchText, TreeGrouping grouping, IReadOnlyDictionary<string, bool> documentExpansions, PendingPages pages, CancellationToken cancellationToken)
+    private async Task<ValuePath?> ReadFirstLevelAsync(TreeContent content, PendingPages pages, CancellationToken cancellationToken)
     {
-        var rows = searchText.Length > 0 ? await _reader.FindAsync(searchText, skip: 0, cancellationToken) : await _reader.ReadRootsAsync(grouping, cancellationToken);
+        var documentExpansions = content.IsSearch || Tree.Content.IsSearch ? ReadOnlyDictionary<string, bool>.Empty : Tree.DocumentExpansions;
+        var rows = content.IsSearch ? await _reader.FindAsync(content.SearchText, skip: 0, cancellationToken) : await _reader.ReadRootsAsync(content.Grouping, cancellationToken);
         pages.Add(new LevelPage(ParentId: null, rows));
 
-        if (searchText.Length == 0)
+        if (!content.IsSearch)
         {
             Tree.SetExpansions(rows.Rows, documentExpansions);
 
@@ -747,7 +724,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
 
         Tree.Expand(rows.Rows.Where(row => row is { ObjectId: not null, HasChildren: true }));
 
-        return rows.TotalCount <= 1 ? await FindPathAsync(searchText, rows, cancellationToken) : null;
+        return rows.TotalCount <= 1 ? await FindPathAsync(content.SearchText, rows, cancellationToken) : null;
     }
 
     /// <summary>
@@ -836,7 +813,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
         var parent = row.Parent!;
         var skip = ExplorerReader.GetPageStart(row.Index);
 
-        var page = parent == Tree.Root ? await _reader.FindAsync(_loadedText, skip, cancellationToken) : await _reader.ReadChildrenAsync(parent.Content!.RowId, skip, cancellationToken);
+        var page = parent == Tree.Root ? await _reader.FindAsync(Tree.Content.SearchText, skip, cancellationToken) : await _reader.ReadChildrenAsync(parent.Content!.RowId, skip, cancellationToken);
 
         Tree.Apply(parent, page);
         _rowFinder.Describe(SelectedObjects);
@@ -1240,7 +1217,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     /// </returns>
     private async Task<DeletedPlace?> CheckDeletionAsync(Task deletion)
     {
-        var place = new DeletedPlace(Tree.GetSelectedPath(), _loadedGrouping, _loadedText);
+        var place = new DeletedPlace(Tree.GetSelectedPath(), Tree.Content.Grouping, Tree.Content.SearchText);
         var objectToken = _objectCancellation.Token;
         var hasObjects = true;
 
@@ -1277,7 +1254,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     /// </summary>
     private async Task LoadNextRowAsync(CancellationToken cancellationToken)
     {
-        while (HasNextPlace && FindOutdatedRow() is { } row && (row.Parent != Tree.Root || _loadedText.Length > 0))
+        while (HasNextPlace && FindOutdatedRow() is { } row && (row.Parent != Tree.Root || Tree.Content.IsSearch))
         {
             await LoadPageAsync(row, cancellationToken);
         }
@@ -1354,7 +1331,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     {
         await LoadCommand.ExecuteAsync(TimeSpan.Zero);
 
-        if (_loadedText != SearchText.Trim())
+        if (Tree.Content.SearchText != SearchText.Trim())
         {
             return;
         }
@@ -1363,7 +1340,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
         {
             await OpenPathCommand.ExecuteAsync(path);
         }
-        else if (_loadedText.Length > 0 && Tree.Root.Children is [{ Content.ObjectId: not null } match])
+        else if (Tree.Content.IsSearch && Tree.Root.Children is [{ Content.ObjectId: not null } match])
         {
             Tree.Select([match]);
             OpenSelectedRowsCommand.Execute(null);
@@ -1592,7 +1569,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
 
         try
         {
-            var finding = _rowFinder.FindAsync(_openPath, describe, RowGrouping, pages, cancellationToken);
+            var finding = _rowFinder.FindAsync(_openPath, describe, Tree.RowGrouping, pages, cancellationToken);
 
             if (!finding.IsCompleted && !IsReplacingObjects)
             {
@@ -1667,7 +1644,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
 
         var rows = Tree.FindRows([..foundRows.Rows.Select(foundRow => foundRow.RowId)]);
 
-        if (rows.Count < foundRows.Rows.Count || foundRows.Grouping != RowGrouping)
+        if (rows.Count < foundRows.Rows.Count || foundRows.Grouping != Tree.RowGrouping)
         {
             ClearClosedRows();
             return;

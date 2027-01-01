@@ -87,6 +87,16 @@ internal sealed class ExplorerTree : IDisposable
     public ExplorerRow Root { get; } = new(parent: null, index: 0);
 
     /// <summary>
+    ///     Gets or sets the search, the grouping, and the documents of the loaded rows.
+    /// </summary>
+    public TreeContent Content { get; set; } = new();
+
+    /// <summary>
+    ///     Gets the grouping of the loaded rows, or <see langword="null" /> for the result of a search.
+    /// </summary>
+    public TreeGrouping? RowGrouping => Content.IsSearch ? null : Content.Grouping;
+
+    /// <summary>
     ///     Gets the selected rows in their order.
     /// </summary>
     public IReadOnlyList<ExplorerRow> SelectedRows => [..Selection.SelectedItems.OfType<ExplorerRow>()];
