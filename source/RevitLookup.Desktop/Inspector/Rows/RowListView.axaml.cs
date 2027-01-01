@@ -321,7 +321,7 @@ internal sealed partial class RowListView : UserControl
             switch (button.DataContext)
             {
                 case LinkValue or ItemRow:
-                    eventArgs.Handled = OpenInNewWindow(FindRow(button));
+                    eventArgs.Handled = TryOpenInNewWindow(FindRow(button));
                     break;
                 case ShareSegment share when FindRow(button) is ComparedRow member:
                     member.FilterInNewWindow(share.Values);
@@ -338,7 +338,7 @@ internal sealed partial class RowListView : UserControl
         if (eventArgs.Source is Visual source && !ValueEditorView.Contains(source) && source.FindAncestorOfType<Button>(includeSelf: true) is null)
         {
             var row = FindRow(source);
-            eventArgs.Handled = row is not (MemberRow { CanOpen: true } or ComparedRow { CanOpen: true }) && Edit(row) || Open(row);
+            eventArgs.Handled = row is not (MemberRow { CanOpen: true } or ComparedRow { CanOpen: true }) && TryEdit(row) || TryOpen(row);
         }
     }
 
@@ -377,22 +377,22 @@ internal sealed partial class RowListView : UserControl
 
         eventArgs.Handled = (eventArgs.KeyModifiers, eventArgs.Key) switch
         {
-            (KeyModifiers.None, Key.Enter) => Open(_step?.SelectedRow) || Evaluate(_step?.SelectedRow),
-            (KeyModifiers.Shift, Key.Enter) => OpenInNewWindow(_step?.SelectedRow),
-            (KeyModifiers.None, Key.F2) => Edit(_step?.SelectedRow),
-            (KeyModifiers.None, Key.F8) => Repeat(_step?.SelectedRow),
-            (KeyModifiers.Alt, Key.F8) => EvaluateInTransaction(_step?.SelectedRow),
-            (KeyModifiers.Control, Key.C) => CopySelection(),
-            (KeyModifiers.None, Key.F6) => Execute(Inspector?.SelectInRevitCommand),
-            (KeyModifiers.None, Key.F7) => Execute(Inspector?.ShowInRevitCommand),
-            (KeyModifiers.None, Key.Delete) => Execute(Inspector?.DeleteCommand),
-            (KeyModifiers.None, Key.PageUp) => ScrollPage(direction: -1),
-            (KeyModifiers.None, Key.PageDown) => ScrollPage(direction: 1),
+            (KeyModifiers.None, Key.Enter) => TryOpen(_step?.SelectedRow) || TryEvaluate(_step?.SelectedRow),
+            (KeyModifiers.Shift, Key.Enter) => TryOpenInNewWindow(_step?.SelectedRow),
+            (KeyModifiers.None, Key.F2) => TryEdit(_step?.SelectedRow),
+            (KeyModifiers.None, Key.F8) => TryRepeat(_step?.SelectedRow),
+            (KeyModifiers.Alt, Key.F8) => TryEvaluateInTransaction(_step?.SelectedRow),
+            (KeyModifiers.Control, Key.C) => TryCopySelection(),
+            (KeyModifiers.None, Key.F6) => TryExecute(Inspector?.SelectInRevitCommand),
+            (KeyModifiers.None, Key.F7) => TryExecute(Inspector?.ShowInRevitCommand),
+            (KeyModifiers.None, Key.Delete) => TryExecute(Inspector?.DeleteCommand),
+            (KeyModifiers.None, Key.PageUp) => TryScrollPage(direction: -1),
+            (KeyModifiers.None, Key.PageDown) => TryScrollPage(direction: 1),
             _ => false
         };
     }
 
-    private bool ScrollPage(int direction)
+    private bool TryScrollPage(int direction)
     {
         if (List is not { Scroll: ScrollViewer scrollViewer, ItemsPanelRoot: StickyGroupPanel { HasStickyHeader: true } })
         {
@@ -405,7 +405,7 @@ internal sealed partial class RowListView : UserControl
         return true;
     }
 
-    private bool CopySelection()
+    private bool TryCopySelection()
     {
         if (_step?.SelectedRow is null or GroupRow)
         {
@@ -417,7 +417,7 @@ internal sealed partial class RowListView : UserControl
         return true;
     }
 
-    private bool Execute(ICommand? command)
+    private bool TryExecute(ICommand? command)
     {
         if (command is null || _step?.SelectedRow is null)
         {
@@ -429,7 +429,7 @@ internal sealed partial class RowListView : UserControl
         return true;
     }
 
-    private bool Edit(InspectorRow? row)
+    private bool TryEdit(InspectorRow? row)
     {
         if (row is not DeclaredRow { CanEdit: true })
         {
@@ -456,7 +456,7 @@ internal sealed partial class RowListView : UserControl
         return source.FindAncestorOfType<ListBoxItem>(includeSelf: true)?.Content as InspectorRow;
     }
 
-    private static bool Open(InspectorRow? row)
+    private static bool TryOpen(InspectorRow? row)
     {
         switch (row)
         {
@@ -480,7 +480,7 @@ internal sealed partial class RowListView : UserControl
         }
     }
 
-    private static bool OpenInNewWindow(InspectorRow? row)
+    private static bool TryOpenInNewWindow(InspectorRow? row)
     {
         switch (row)
         {
@@ -501,12 +501,12 @@ internal sealed partial class RowListView : UserControl
         }
     }
 
-    private static bool Evaluate(InspectorRow? row)
+    private static bool TryEvaluate(InspectorRow? row)
     {
-        return row is MemberRow { CanEvaluate: true } or MemberRow { IsWaitingForArguments: true } && Repeat(row);
+        return row is MemberRow { CanEvaluate: true } or MemberRow { IsWaitingForArguments: true } && TryRepeat(row);
     }
 
-    private static bool Repeat(InspectorRow? row)
+    private static bool TryRepeat(InspectorRow? row)
     {
         if (row is not MemberRow { CanRepeat: true } member)
         {
@@ -518,7 +518,7 @@ internal sealed partial class RowListView : UserControl
         return true;
     }
 
-    private static bool EvaluateInTransaction(InspectorRow? row)
+    private static bool TryEvaluateInTransaction(InspectorRow? row)
     {
         if (row is not MemberRow { CanRepeat: true } member)
         {

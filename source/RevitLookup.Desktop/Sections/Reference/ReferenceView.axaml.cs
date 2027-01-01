@@ -109,7 +109,7 @@ internal sealed partial class ReferenceView : UserControl
         content?.Focus();
     }
 
-    private bool OpenSelectedRow()
+    private bool TryOpenSelectedRow()
     {
         if (ViewModel.SelectedRow is not { } row)
         {
@@ -150,7 +150,7 @@ internal sealed partial class ReferenceView : UserControl
         switch (eventArgs.KeyModifiers, eventArgs.Key)
         {
             case (KeyModifiers.None, Key.Enter):
-                eventArgs.Handled = OpenSelectedRow();
+                eventArgs.Handled = TryOpenSelectedRow();
                 break;
             case (KeyModifiers.Control, Key.C):
                 eventArgs.Handled = true;
@@ -174,7 +174,7 @@ internal sealed partial class ReferenceView : UserControl
     {
         return
         [
-            rows.Count == 1 ? [CommandMenu.CreateItem("Open Members", new KeyGesture(Key.Enter), () => OpenSelectedRow())] : [],
+            rows.Count == 1 ? [CommandMenu.CreateItem("Open Members", new KeyGesture(Key.Enter), () => TryOpenSelectedRow())] : [],
             IdentifierMenu.CreateCopyItems(rows, Copy),
             CommandMenu.CreateDocumentationItems(rows.Count == 1 ? ViewModel.FindDocumentation(SectionPart.Content) : null, this.OpenPage)
         ];
@@ -189,7 +189,7 @@ internal sealed partial class ReferenceView : UserControl
     {
         if (eventArgs.Source is Visual source && source.FindAncestorOfType<DataGridRow>(includeSelf: true) is not null)
         {
-            eventArgs.Handled = OpenSelectedRow();
+            eventArgs.Handled = TryOpenSelectedRow();
         }
     }
 }

@@ -327,7 +327,7 @@ internal sealed partial class ObjectTableView : UserControl
         }
 
         var cell = FindCell(source);
-        if (cell?.Value is { CanOpen: true } || !Edit(cell))
+        if (cell?.Value is { CanOpen: true } || !TryEdit(cell))
         {
             Open(row, cell, isNewWindow: false);
         }
@@ -335,7 +335,7 @@ internal sealed partial class ObjectTableView : UserControl
         eventArgs.Handled = true;
     }
 
-    private bool Edit(ComparedCell? cell)
+    private bool TryEdit(ComparedCell? cell)
     {
         if (cell?.Value is not { Member.HasEditedText: true })
         {
@@ -401,7 +401,7 @@ internal sealed partial class ObjectTableView : UserControl
                 Copy(format: null);
                 break;
             case (KeyModifiers.None, Key.F2):
-                Edit(FindCurrentCell());
+                TryEdit(FindCurrentCell());
                 break;
             case (KeyModifiers.None, Key.F6):
                 Inspector?.SelectInRevitCommand.Execute(null);
