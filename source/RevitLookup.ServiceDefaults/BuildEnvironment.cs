@@ -21,11 +21,16 @@ namespace RevitLookup.ServiceDefaults;
 public static class BuildEnvironment
 {
     /// <summary>
+    ///     The name of the environment of a release.
+    /// </summary>
+    internal const string Production = "Production";
+
+    /// <summary>
     ///     Gets the name of the environment.
     /// </summary>
     /// <value><c>Production</c> for a release and <c>Development</c> for every other build.</value>
 #if ENVIRONMENT_PRODUCTION
-    public static string Name => "Production";
+    public static string Name => Production;
 #else
     public static string Name => "Development";
 #endif
@@ -34,5 +39,5 @@ public static class BuildEnvironment
     ///     Gets a value indicating whether the build is a release.
     /// </summary>
     /// <remarks>The configuration of a release contains no environment variables.</remarks>
-    public static bool IsProduction => Name == "Production";
+    public static bool IsProduction => Name == Production;
 }
