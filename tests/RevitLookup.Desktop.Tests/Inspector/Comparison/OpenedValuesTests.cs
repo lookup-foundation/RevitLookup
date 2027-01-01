@@ -17,6 +17,7 @@ using RevitLookup.Desktop.Inspector.Comparison;
 using RevitLookup.Desktop.Inspector.Items;
 using RevitLookup.Desktop.Inspector.Members;
 using RevitLookup.Desktop.Windows;
+using RevitLookup.Playground.Revit.Model.Documents;
 using RevitLookup.Playground.Revit.Model.Elements;
 using RevitLookup.Playground.Revit.Model.Parameters;
 using TUnit.Assertions.Enums;
@@ -173,6 +174,24 @@ internal sealed class OpenedValuesTests
             await Assert.That(row.Values.HasOneValue).IsTrue();
             await Assert.That(window.Members.Select(static found => found.Name)).Contains(expectedMember);
         }
+    }
+
+    [Test]
+    public async Task Open_ObjectOfInactiveDocument_PreservesDocument(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var doors = GetDoors(desktop);
+        desktop.Addin.Revit.OpenDocument(ModelSize.Medium);
+        var window = await desktop.RequestWindowAsync(cancellationToken, doors);
+        await window.WaitForSetAsync(DoorCount, cancellationToken);
+
+        // Act
+        window.GetComparedMemberRow("Category").OpenCommand.Execute(null);
+        await window.WaitAsync(() => window is { IsReplacing: false, Inspector.CurrentStep: MembersStep { HasContent: true } }, cancellationToken);
+
+        // Assert
+        await Assert.That(window.Inspector.CurrentStep!.DocumentId).IsEqualTo(doors[0].Document.Id).Because("the window opens the values of the category from this document");
     }
 
     [Test]
