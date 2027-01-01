@@ -88,7 +88,8 @@
 
         <ItemGroup>
             <_ExecutableFolder Include="@(_ExecutableAssembly->'%(RootDir)%(Directory)')"/>
-            <Content Include="%(_ExecutableFolder.Identity)*;%(_ExecutableFolder.Identity)runtimes\**" Exclude="%(_ExecutableFolder.Identity)*.pdb" PublishDirectory="%(_ExecutableFolder.Folder)" CopyToPublishDirectory="PreserveNewest" Visible="false"/>
+            <Content Include="%(_ExecutableFolder.Identity)*" Exclude="%(_ExecutableFolder.Identity)*.pdb" PublishDirectory="%(_ExecutableFolder.Folder)" CopyToPublishDirectory="PreserveNewest" Visible="false"/>
+            <Content Include="%(_ExecutableFolder.Identity)runtimes\**" PublishDirectory="%(_ExecutableFolder.Folder)\runtimes" CopyToPublishDirectory="PreserveNewest" Visible="false"/>
         </ItemGroup>
     </Target>
 
