@@ -188,21 +188,29 @@ internal class ElementDescriptor : Descriptor, IDescriptorConfigurator, IDescrip
     }
 
     /// <summary>
-    ///     Checks a condition of an element that Revit rejects for some kinds of elements.
+    ///     Registers an extension with a condition that Revit rejects for some kinds of elements.
     /// </summary>
+    /// <param name="configuration">The configuration of the members.</param>
+    /// <param name="name">The name of the extension.</param>
     /// <param name="condition">The condition to check.</param>
     /// <returns><see langword="true" /> if the element meets the condition; otherwise, <see langword="false" />.</returns>
     /// <remarks>An exception of <paramref name="condition" /> has the meaning of <see langword="false" />.</remarks>
-    protected static bool SafeEvaluate(Func<bool> condition)
+    protected static bool RegisterCondition(IMemberConfigurator configuration, string name, Func<bool> condition)
     {
+        bool isMet;
+
         try
         {
-            return condition.Invoke();
+            isMet = condition.Invoke();
         }
         catch (Exception)
         {
-            return false;
+            isMet = false;
         }
+
+        configuration.Extension(name).Register(() => isMet);
+
+        return isMet;
     }
 
     private void ConfigureExtensions(IMemberConfigurator configuration)
@@ -249,8 +257,7 @@ internal class ElementDescriptor : Descriptor, IDescriptorConfigurator, IDescrip
         configuration.Extension("Move").Map(nameof(ElementTransformUtils.MoveElement)).NotSupported();
         configuration.Extension("Rotate").Map(nameof(ElementTransformUtils.RotateElement)).NotSupported();
 
-        var isDetailElement = SafeEvaluate(() => DetailElementOrderUtils.IsDetailElement(_element.Document, _element.Document.ActiveView, _element.Id));
-        configuration.Extension(nameof(DetailElementOrderUtils.IsDetailElement)).Register(() => isDetailElement);
+        var isDetailElement = RegisterCondition(configuration, nameof(DetailElementOrderUtils.IsDetailElement), () => DetailElementOrderUtils.IsDetailElement(_element.Document, _element.Document.ActiveView, _element.Id));
         if (isDetailElement)
         {
             configuration.Extension(nameof(DetailElementOrderUtils.BringForward)).NotSupported();
@@ -260,8 +267,7 @@ internal class ElementDescriptor : Descriptor, IDescriptorConfigurator, IDescrip
         }
 
 #if REVIT2024_OR_GREATER
-        var isBendingDetail = SafeEvaluate(() => RebarBendingDetail.IsBendingDetail(_element));
-        configuration.Extension(nameof(RebarBendingDetail.IsBendingDetail)).Register(() => isBendingDetail);
+        var isBendingDetail = RegisterCondition(configuration, nameof(RebarBendingDetail.IsBendingDetail), () => RebarBendingDetail.IsBendingDetail(_element));
         if (isBendingDetail)
         {
             configuration.Extension("GetBendingDetailHost").Register(() => RebarBendingDetail.GetHost(_element));
@@ -278,8 +284,7 @@ internal class ElementDescriptor : Descriptor, IDescriptorConfigurator, IDescrip
 #endif
 #if REVIT2025_OR_GREATER
 
-        var isMultiAlignSupported = SafeEvaluate(() => AnnotationMultipleAlignmentUtils.ElementSupportsMultiAlign(_element));
-        configuration.Extension("IsMultiAlignSupported").Register(() => isMultiAlignSupported);
+        var isMultiAlignSupported = RegisterCondition(configuration, "IsMultiAlignSupported", () => AnnotationMultipleAlignmentUtils.ElementSupportsMultiAlign(_element));
         if (isMultiAlignSupported)
         {
             configuration.Extension(nameof(AnnotationMultipleAlignmentUtils.GetAnnotationOutlineWithoutLeaders)).Register(() => AnnotationMultipleAlignmentUtils.GetAnnotationOutlineWithoutLeaders(_element));
@@ -298,8 +303,7 @@ internal class ElementDescriptor : Descriptor, IDescriptorConfigurator, IDescrip
 
     private void ConfigureCoordinationModelExtensions(IMemberConfigurator configuration)
     {
-        var isCoordinationModelInstance = SafeEvaluate(() => CoordinationModelLinkUtils.IsCoordinationModelInstance(_element.Document, _element));
-        configuration.Extension(nameof(CoordinationModelLinkUtils.IsCoordinationModelInstance)).Register(() => isCoordinationModelInstance);
+        var isCoordinationModelInstance = RegisterCondition(configuration, nameof(CoordinationModelLinkUtils.IsCoordinationModelInstance), () => CoordinationModelLinkUtils.IsCoordinationModelInstance(_element.Document, _element));
         if (isCoordinationModelInstance)
         {
             configuration.Extension(nameof(CoordinationModelLinkUtils.GetAllPropertiesForReferenceInsideCoordinationModel)).NotSupported();

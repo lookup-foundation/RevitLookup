@@ -26,8 +26,7 @@ internal sealed class ReferencePointDescriptor(ReferencePoint referencePoint) : 
         configuration.Extension(nameof(AdaptiveComponentFamilyUtils.IsAdaptivePoint)).Register(() => AdaptiveComponentFamilyUtils.IsAdaptivePoint(referencePoint.Document, referencePoint.Id));
         configuration.Extension(nameof(AdaptiveComponentFamilyUtils.MakeAdaptivePoint)).NotSupported();
 
-        var isAdaptivePlacementPoint = SafeEvaluate(() => AdaptiveComponentFamilyUtils.IsAdaptivePlacementPoint(referencePoint.Document, referencePoint.Id));
-        configuration.Extension(nameof(AdaptiveComponentFamilyUtils.IsAdaptivePlacementPoint)).Register(() => isAdaptivePlacementPoint);
+        var isAdaptivePlacementPoint = RegisterCondition(configuration, nameof(AdaptiveComponentFamilyUtils.IsAdaptivePlacementPoint), () => AdaptiveComponentFamilyUtils.IsAdaptivePlacementPoint(referencePoint.Document, referencePoint.Id));
         if (isAdaptivePlacementPoint)
         {
             configuration.Extension("GetAdaptivePlacementNumber").Map(nameof(AdaptiveComponentFamilyUtils.GetPlacementNumber)).Register(() => AdaptiveComponentFamilyUtils.GetPlacementNumber(referencePoint.Document, referencePoint.Id));
@@ -36,8 +35,7 @@ internal sealed class ReferencePointDescriptor(ReferencePoint referencePoint) : 
             configuration.Extension("SetAdaptivePointOrientationType").Map(nameof(AdaptiveComponentFamilyUtils.SetPointOrientationType)).NotSupported();
         }
 
-        var isAdaptiveShapeHandlePoint = SafeEvaluate(() => AdaptiveComponentFamilyUtils.IsAdaptiveShapeHandlePoint(referencePoint.Document, referencePoint.Id));
-        configuration.Extension(nameof(AdaptiveComponentFamilyUtils.IsAdaptiveShapeHandlePoint)).Register(() => isAdaptiveShapeHandlePoint);
+        var isAdaptiveShapeHandlePoint = RegisterCondition(configuration, nameof(AdaptiveComponentFamilyUtils.IsAdaptiveShapeHandlePoint), () => AdaptiveComponentFamilyUtils.IsAdaptiveShapeHandlePoint(referencePoint.Document, referencePoint.Id));
         if (isAdaptiveShapeHandlePoint)
         {
             configuration.Extension("GetAdaptivePointConstraintType").Map(nameof(AdaptiveComponentFamilyUtils.GetPointConstraintType)).Register(() => AdaptiveComponentFamilyUtils.GetPointConstraintType(referencePoint.Document, referencePoint.Id));

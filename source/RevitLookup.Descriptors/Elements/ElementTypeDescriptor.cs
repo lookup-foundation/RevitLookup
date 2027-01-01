@@ -61,8 +61,7 @@ internal sealed class ElementTypeDescriptor(ElementType elementType) : ElementDe
 
     private void ConfigureCoordinationModelExtensions(IMemberConfigurator configuration)
     {
-        var isCoordinationModelType = SafeEvaluate(() => CoordinationModelLinkUtils.IsCoordinationModelType(elementType.Document, elementType));
-        configuration.Extension(nameof(CoordinationModelLinkUtils.IsCoordinationModelType)).Register(() => isCoordinationModelType);
+        var isCoordinationModelType = RegisterCondition(configuration, nameof(CoordinationModelLinkUtils.IsCoordinationModelType), () => CoordinationModelLinkUtils.IsCoordinationModelType(elementType.Document, elementType));
         if (isCoordinationModelType)
         {
             configuration.Extension("GetCoordinationModelTransparencyOverride").Register(() => Variants.ForActiveView(elementType.Document, view => CoordinationModelLinkUtils.GetTransparencyOverride(elementType.Document, view, elementType)));

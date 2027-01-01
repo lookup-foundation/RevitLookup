@@ -25,8 +25,7 @@ internal sealed class FamilySymbolDescriptor(FamilySymbol familySymbol) : Elemen
         configuration.Member(nameof(FamilySymbol.Dispose)).Disable();
         configuration.Extension(nameof(StructuralSectionUtils.SetStructuralSection)).NotSupported();
 
-        var isAdaptiveFamilySymbol = SafeEvaluate(() => AdaptiveComponentInstanceUtils.IsAdaptiveFamilySymbol(familySymbol));
-        configuration.Extension(nameof(AdaptiveComponentInstanceUtils.IsAdaptiveFamilySymbol)).Register(() => isAdaptiveFamilySymbol);
+        var isAdaptiveFamilySymbol = RegisterCondition(configuration, nameof(AdaptiveComponentInstanceUtils.IsAdaptiveFamilySymbol), () => AdaptiveComponentInstanceUtils.IsAdaptiveFamilySymbol(familySymbol));
         if (isAdaptiveFamilySymbol)
         {
             configuration.Extension(nameof(AdaptiveComponentInstanceUtils.CreateAdaptiveComponentInstance)).NotSupported();
