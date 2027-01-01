@@ -52,6 +52,15 @@ internal sealed class MemberCatalog(Func<Type, ArgumentKind> getArgumentKind)
     };
 
     /// <summary>
+    ///     Creates a catalog without types.
+    /// </summary>
+    /// <returns>The catalog, which finds the kinds of the arguments with the same function.</returns>
+    public MemberCatalog CreateEmpty()
+    {
+        return new MemberCatalog(getArgumentKind);
+    }
+
+    /// <summary>
     ///     Checks whether the catalog contains the members that the descriptors of a type define.
     /// </summary>
     /// <param name="type">The type.</param>

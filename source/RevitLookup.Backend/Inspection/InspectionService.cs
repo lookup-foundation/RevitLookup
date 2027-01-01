@@ -35,11 +35,12 @@ namespace RevitLookup.Backend.Inspection;
 /// <param name="finder">The finder of the objects.</param>
 /// <param name="describer">The describer of the objects.</param>
 /// <param name="memberReader">The reader of the members.</param>
+/// <param name="memberInvoker">The invoker of the members.</param>
 /// <param name="revitObjects">The objects of Revit.</param>
 /// <param name="parameters">The parameters of the objects.</param>
 /// <param name="previewReader">The reader of the drawings.</param>
 /// <param name="actions">The commands of the objects.</param>
-internal sealed class InspectionService<TDocument>(OpenObjects<TDocument> objects, ObjectFinder<TDocument> finder, ObjectDescriber<TDocument> describer, MemberReader<TDocument> memberReader, IRevitObjects<TDocument> revitObjects, ElementParameters<TDocument> parameters, PreviewReader<TDocument> previewReader, ObjectActions<TDocument> actions) : IInspection where TDocument : class
+internal sealed class InspectionService<TDocument>(OpenObjects<TDocument> objects, ObjectFinder<TDocument> finder, ObjectDescriber<TDocument> describer, MemberReader<TDocument> memberReader, MemberInvoker<TDocument> memberInvoker, IRevitObjects<TDocument> revitObjects, ElementParameters<TDocument> parameters, PreviewReader<TDocument> previewReader, ObjectActions<TDocument> actions) : IInspection where TDocument : class
 {
     /// <inheritdoc />
     public Task<InspectedObject> OpenAsync(OpenObjectRequest request, CancellationToken cancellationToken)
@@ -171,7 +172,7 @@ internal sealed class InspectionService<TDocument>(OpenObjects<TDocument> object
 
     private IEnumerable<InspectedMember?> Evaluate(EvaluateMemberRequest request, ObjectBatch<TDocument> batch)
     {
-        yield return memberReader.Evaluate(request, batch);
+        yield return memberInvoker.Invoke(request, batch);
     }
 
     private IEnumerable<ObjectPreview?> GetPreview(GetPreviewRequest request, ObjectBatch<TDocument> batch)

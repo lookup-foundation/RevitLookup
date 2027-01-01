@@ -18,12 +18,15 @@ using System.Reflection;
 using LookupEngine.Abstractions;
 using LookupEngine.Abstractions.Configuration;
 using LookupEngine.Abstractions.Decomposition;
+using RevitLookup.Backend.Editing;
 using RevitLookup.Backend.Inspection.Members;
 using RevitLookup.Backend.Inspection.Objects;
 using RevitLookup.Backend.Inspection.Paths;
 using RevitLookup.Backend.Inspection.Previews;
 using RevitLookup.Contracts.Inspection;
+using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Contracts.Inspection.Values;
+using EngineState = LookupEngine.Abstractions.Enums.MemberState;
 
 namespace RevitLookup.Backend.Inspection.Values;
 
@@ -36,8 +39,9 @@ namespace RevitLookup.Backend.Inspection.Values;
 /// <param name="revitUnits">The units of Revit.</param>
 /// <param name="previews">The drawings of the objects.</param>
 /// <param name="composer">The reader of the objects.</param>
+/// <param name="transactions">The transactions of the documents.</param>
 /// <remarks>Only the Revit thread calls the methods.</remarks>
-internal sealed class ValueConverter<TDocument>(ObjectPaths<TDocument> paths, IRevitValues values, IRevitUnits<TDocument> revitUnits, IRevitPreviews<TDocument> previews, ObjectComposer<TDocument> composer) where TDocument : class
+internal sealed class ValueConverter<TDocument>(ObjectPaths<TDocument> paths, IRevitValues values, IRevitUnits<TDocument> revitUnits, IRevitPreviews<TDocument> previews, ObjectComposer<TDocument> composer, IRevitTransactions<TDocument> transactions) where TDocument : class
 {
     /// <summary>
     ///     The number of the first items that a description of a collection contains.
@@ -46,6 +50,54 @@ internal sealed class ValueConverter<TDocument>(ObjectPaths<TDocument> paths, IR
     private const int DescribedItemCount = 3;
 
     private const string VoidText = "No return value";
+
+    /// <summary>
+    ///     Converts a member and its value.
+    /// </summary>
+    /// <param name="member">The member.</param>
+    /// <param name="declaration">The member without its value.</param>
+    /// <param name="step">The step of the path from <paramref name="owner" /> to the value.</param>
+    /// <param name="owner">The object that returned the value.</param>
+    /// <param name="format">The limits and the units of the value.</param>
+    /// <param name="batch">The batch that opens an object.</param>
+    /// <returns>The declaration with the state, and with the value or the exception if the member was evaluated.</returns>
+    public InspectedMember ConvertMember(DecomposedMember member, InspectedMember declaration, string step, InspectedSource<TDocument> owner, ValueFormat format, ObjectBatch<TDocument> batch)
+    {
+        if (member is { State: EngineState.Failed or EngineState.Disabled, Value.RawValue: Exception exception })
+        {
+            return transactions.IsTransactionRequired(exception)
+                ? declaration with { State = MemberState.Deferred }
+                : declaration with { State = MemberState.Failed, Exception = exception.ToMemberException() };
+        }
+
+        if (member.Value.RawValue is IEnumerable<IVariant> variants && variants.Any(variant => variant.Exception is { } variantException && transactions.IsTransactionRequired(variantException)))
+        {
+            return declaration with { State = MemberState.Deferred };
+        }
+
+        if (member.State is not EngineState.Evaluated)
+        {
+            return declaration with { State = MemberCatalog.GetDeclaredState(member) };
+        }
+
+        var isCalled = declaration.Kind is not MemberKind.Event;
+
+        try
+        {
+            return declaration with
+            {
+                State = MemberState.Evaluated,
+                Value = Convert(member.Value, member.MemberInfo, step, owner, format, batch),
+                ComputationMilliseconds = isCalled ? member.ComputationTime : null,
+                AllocatedBytes = isCalled ? member.AllocatedBytes : null
+            };
+        }
+        catch (Exception conversionException)
+        {
+            // Revit calculates the items of some collections during their enumeration
+            return declaration with { State = MemberState.Failed, Exception = conversionException.ToMemberException() };
+        }
+    }
 
     /// <summary>
     ///     Converts the value of a member.

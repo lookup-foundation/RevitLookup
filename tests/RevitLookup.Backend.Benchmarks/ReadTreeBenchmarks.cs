@@ -23,7 +23,7 @@ using RevitLookup.Contracts.Tree;
 namespace RevitLookup.Backend.Benchmarks;
 
 // BenchmarkDotNet v0.15.8, Linux CachyOS
-// AMD Ryzen 9 9950X3D 5.29GHz, 1 CPU, 32 logical and 16 physical cores
+// AMD Ryzen 9 9950X3D 0.62GHz, 1 CPU, 32 logical and 16 physical cores
 // .NET SDK 11.0.101
 //   [Host] : .NET 10.0.15 (10.0.15, 10.0.1526.53008), X64 RyuJIT x86-64-v4
 //
@@ -31,14 +31,14 @@ namespace RevitLookup.Backend.Benchmarks;
 //
 // | Method       | Mean           | Error         | StdDev        | Gen0      | Gen1      | Gen2     | Allocated    |
 // |------------- |---------------:|--------------:|--------------:|----------:|----------:|---------:|-------------:|
-// | OpenTree     |  47,675.006 us |   740.5908 us |   692.7491 us |  700.0000 |  600.0000 | 400.0000 |  45299.41 KB |
-// | OpenBranch   |  49,797.047 us |   666.8971 us |   623.8159 us |  700.0000 |  600.0000 | 400.0000 |  45293.98 KB |
-// | FindBranch   |       1.699 us |     0.0078 us |     0.0073 us |    0.0782 |         - |        - |      3.85 KB |
-// | FindBranches |     645.409 us |     4.7826 us |     4.4737 us |   29.2969 |   10.7422 |        - |   1476.74 KB |
-// | GroupByLevel |  26,635.712 us |    93.7311 us |    87.6761 us |  156.2500 |   62.5000 |        - |   8884.17 KB |
-// | FindName     |  41,661.918 us |   137.3985 us |   121.8002 us |  166.6667 |   83.3333 |        - |   8701.91 KB |
-// | ReadPart     |      20.051 us |     0.1105 us |     0.0980 us |    1.4038 |    0.1526 |        - |     69.17 KB |
-// | ReadSequence | 127,882.613 us | 1,461.3448 us | 1,220.2891 us | 3250.0000 | 2750.0000 | 500.0000 | 162458.58 KB |
+// | OpenTree     |  51,775.905 us |   769.2383 us |   719.5460 us |  700.0000 |  600.0000 | 400.0000 |  45303.53 KB |
+// | OpenBranch   |  51,700.546 us |   759.7644 us |   710.6841 us |  700.0000 |  600.0000 | 400.0000 |  45294.51 KB |
+// | FindBranch   |       2.275 us |     0.0103 us |     0.0092 us |    0.0839 |         - |        - |      4.12 KB |
+// | FindBranches |     797.583 us |     5.3366 us |     4.9918 us |   28.3203 |    9.7656 |        - |   1435.03 KB |
+// | GroupByLevel |  29,218.540 us |   136.1494 us |   127.3542 us |  156.2500 |   62.5000 |        - |   8886.69 KB |
+// | FindName     |  45,395.204 us |   152.7774 us |   142.9080 us |   90.9091 |         - |        - |    8717.6 KB |
+// | ReadPart     |      22.415 us |     0.1167 us |     0.1034 us |    1.6174 |    0.1831 |        - |     80.37 KB |
+// | ReadSequence | 168,110.144 us | 1,431.0467 us | 1,338.6020 us | 4000.0000 | 3750.0000 | 500.0000 | 195264.64 KB |
 
 /// <summary>
 ///     Measures the grouping, the search, and the list of 300,000 elements without the calls of the Revit API.

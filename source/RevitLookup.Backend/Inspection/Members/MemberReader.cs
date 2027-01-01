@@ -13,15 +13,10 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using System.Collections;
-using System.Reflection;
-using LookupEngine.Abstractions;
-using LookupEngine.Abstractions.Decomposition;
-using RevitLookup.Backend.Editing;
 using RevitLookup.Backend.Inspection.Elements;
 using RevitLookup.Backend.Inspection.Objects;
 using RevitLookup.Backend.Inspection.Paths;
 using RevitLookup.Backend.Inspection.Values;
-using RevitLookup.Contracts.Errors;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Contracts.Inspection.Values;
@@ -31,25 +26,21 @@ using MemberFilter = RevitLookup.Contracts.Inspection.Members.MemberFilter;
 namespace RevitLookup.Backend.Inspection.Members;
 
 /// <summary>
-///     Reads the values of members and calls members with arguments.
+///     Reads the values of the members of objects.
 /// </summary>
 /// <typeparam name="TDocument">The type of a document.</typeparam>
 /// <param name="revitObjects">The objects of Revit.</param>
 /// <param name="elements">The elements of the documents.</param>
 /// <param name="objectPaths">The paths of the objects.</param>
 /// <param name="elementParameters">The parameters of the objects.</param>
-/// <param name="transactions">The transactions of the documents.</param>
 /// <param name="composer">The reader of the objects.</param>
 /// <param name="converter">The converter of the values.</param>
-/// <param name="argumentParser">The parser of the arguments.</param>
 /// <param name="registry">The open objects.</param>
 /// <param name="catalog">The declared members of the types.</param>
 /// <param name="timeProvider">The clock of the time limit.</param>
 /// <remarks>Only the Revit thread runs the steps.</remarks>
-internal sealed class MemberReader<TDocument>(IRevitObjects<TDocument> revitObjects, IRevitElements<TDocument> elements, ObjectPaths<TDocument> objectPaths, ElementParameters<TDocument> elementParameters, IRevitTransactions<TDocument> transactions, ObjectComposer<TDocument> composer, ValueConverter<TDocument> converter, ArgumentParser<TDocument> argumentParser, ObjectRegistry<TDocument> registry, MemberCatalog catalog, TimeProvider timeProvider) where TDocument : class
+internal sealed class MemberReader<TDocument>(IRevitObjects<TDocument> revitObjects, IRevitElements<TDocument> elements, ObjectPaths<TDocument> objectPaths, ElementParameters<TDocument> elementParameters, ObjectComposer<TDocument> composer, ValueConverter<TDocument> converter, ObjectRegistry<TDocument> registry, MemberCatalog catalog, TimeProvider timeProvider) where TDocument : class
 {
-    private const string TransactionName = "Evaluate member";
-
     /// <summary>
     ///     Creates a reader with an empty catalog.
     /// </summary>
@@ -57,7 +48,7 @@ internal sealed class MemberReader<TDocument>(IRevitObjects<TDocument> revitObje
     /// <remarks>A catalog prevents the unload of its types, for example of the types that a script declares.</remarks>
     public MemberReader<TDocument> WithEmptyCatalog()
     {
-        return new MemberReader<TDocument>(revitObjects, elements, objectPaths, elementParameters, transactions, composer, converter, argumentParser, registry, new MemberCatalog(argumentParser.GetKind), timeProvider);
+        return new MemberReader<TDocument>(revitObjects, elements, objectPaths, elementParameters, composer, converter, registry, catalog.CreateEmpty(), timeProvider);
     }
 
     /// <summary>
@@ -69,36 +60,33 @@ internal sealed class MemberReader<TDocument>(IRevitObjects<TDocument> revitObje
     /// <remarks>The steps read at least one member, regardless of the time limit.</remarks>
     public IEnumerable<ReadMembersResult?> Read(ReadMembersRequest request, ObjectBatch<TDocument> batch)
     {
-        var start = timeProvider.GetTimestamp();
-        var timeLimit = TimeSpan.FromMilliseconds(request.TimeLimitMilliseconds);
+        var timeLimit = new TimeLimit(timeProvider, TimeSpan.FromMilliseconds(request.TimeLimitMilliseconds));
         var format = new ValueFormat(request.MaxItemCount, request.MaxTextLength, request.Units);
         var paths = request.MemberPaths?.Select(PathStep.Parse).ToList();
         var objects = new List<InspectedMembers>(request.ObjectIds.Count);
-        var isMemberRead = false;
 
         foreach (var objectId in request.ObjectIds)
         {
             var members = new List<InspectedMember>();
             objects.Add(new InspectedMembers { ObjectId = objectId, Members = members });
 
-            if (IsTimeOver())
+            if (timeLimit.IsReached)
             {
-                var type = registry.GetObjectType(objectId);
-                var parameters = registry.GetParameters(objectId);
-                members.AddRange(paths?.Select(path => CreatePendingMember(type, parameters, path)) ?? catalog.GetMembers(type, new MemberFilter()).Concat(parameters));
+                members.AddRange(CreatePendingMembers(objectId, paths));
                 yield return null;
                 continue;
             }
 
             var source = batch.Resolve(objectId);
+
             if (source.Exception is { } exception)
             {
-                members.AddRange(paths?.Select(path => CreateUnknownMember(typeof(object), path[^1].ToString()) with { State = MemberState.Failed, Exception = exception.ToMemberException() }) ?? []);
+                members.AddRange(CreateFailedMembers(exception, paths));
                 yield return null;
                 continue;
             }
 
-            var steps = paths is null ? ReadMembers(source) : ReadPaths(objectId, source, paths);
+            var steps = paths is null ? ReadMembers(source, format, timeLimit, batch) : ReadPaths(objectId, source, paths, format, timeLimit, batch);
 
             foreach (var member in steps)
             {
@@ -112,176 +100,92 @@ internal sealed class MemberReader<TDocument>(IRevitObjects<TDocument> revitObje
         }
 
         yield return new ReadMembersResult { Objects = objects };
-        yield break;
-
-        IEnumerable<InspectedMember?> ReadMembers(InspectedSource<TDocument> source)
-        {
-            var type = source.Type;
-
-            foreach (var member in new MemberList<TDocument>(composer, source).Members)
-            {
-                if (member.State is EngineState.Pending && !IsTimeOver())
-                {
-                    composer.Evaluate(member);
-                    isMemberRead = true;
-                }
-
-                yield return Convert(member, member.PathStep, type, source, format, batch);
-            }
-
-            foreach (var parameter in elementParameters.GetParameters(source.Value))
-            {
-                if (IsTimeOver())
-                {
-                    yield return elementParameters.Describe(parameter, source.Value);
-                    continue;
-                }
-
-                isMemberRead = true;
-                yield return ReadParameter(parameter, source, format, batch);
-            }
-        }
-
-        IEnumerable<InspectedMember?> ReadPaths(string objectId, InspectedSource<TDocument> source, List<IReadOnlyList<PathStep>> selectedPaths)
-        {
-            var type = source.Type;
-            var members = new MemberList<TDocument>(composer, source);
-
-            foreach (var path in selectedPaths)
-            {
-                if (IsTimeOver())
-                {
-                    yield return CreatePendingMember(type, registry.GetParameters(objectId), path);
-                    continue;
-                }
-
-                var parameterKey = PathStep.FindParameterKey(path);
-                var reader = new PathReader<TDocument>(revitObjects, elements, objectPaths, composer, members, parameterKey is null ? path : [..path.Take(path.Count - 2)]);
-
-                reader.ReadNext();
-
-                while (reader.HasNextStep)
-                {
-                    yield return null;
-                    reader.ReadNext();
-                }
-
-                isMemberRead = true;
-
-                if (parameterKey is not null && reader.MissingStep is null)
-                {
-                    if (elementParameters.FindParameter(reader.Source.Value, parameterKey) is { } parameter)
-                    {
-                        yield return ReadParameter(parameter, reader.Source, format, batch);
-                        continue;
-                    }
-
-                    reader = new PathReader<TDocument>(revitObjects, elements, objectPaths, composer, members, path);
-
-                    reader.ReadNext();
-
-                    while (reader.HasNextStep)
-                    {
-                        yield return null;
-                        reader.ReadNext();
-                    }
-                }
-
-                yield return reader.Member is { } member
-                    ? Convert(member, reader.StepText, reader.Owner.Type, reader.Owner, format, batch)
-                    : CreateMissingMember(reader.Owner.Type, reader.MissingStep!);
-            }
-        }
-
-        bool IsTimeOver()
-        {
-            return isMemberRead && timeProvider.GetElapsedTime(start) >= timeLimit;
-        }
     }
 
-    /// <summary>
-    ///     Calls one member.
-    /// </summary>
-    /// <param name="request">The member and its arguments.</param>
-    /// <param name="batch">The batch that opens the value.</param>
-    /// <returns>The member with its new value.</returns>
-    /// <exception cref="ContractException">The object has no such member, the text of an argument is wrong, or Revit rolled back the transaction.</exception>
-    public InspectedMember Evaluate(EvaluateMemberRequest request, ObjectBatch<TDocument> batch)
+    private IEnumerable<InspectedMember?> ReadMembers(InspectedSource<TDocument> source, ValueFormat format, TimeLimit timeLimit, ObjectBatch<TDocument> batch)
     {
-        var source = batch.Resolve(request.ObjectId);
-        var format = new ValueFormat(request.MaxItemCount, request.MaxTextLength, request.Units);
-        var members = new MemberList<TDocument>(composer, source);
-        var member = members.Find(request.MemberName, request.ParameterTypes) ?? throw new ContractException(new NotFoundError { MissingPart = request.MemberName });
         var type = source.Type;
-        ArgumentException? rejection = null;
-        var overloads = request.ParameterTypes is null ? members.AllMembers.Where(overload => overload.PlainName == request.MemberName) : [member];
-        var call = request.Arguments.Count == 0 ? CreateCall(member) : CreateCall(source, request.MemberName, overloads, request.Arguments, out rejection);
 
-        if (call is null)
+        foreach (var member in new MemberList<TDocument>(composer, source).Members)
         {
-            return rejection is null ? ConvertMember() : ConvertMember() with { State = MemberState.Failed, Exception = rejection.ToMemberException() };
-        }
-
-        if (request.IsInTransaction)
-        {
-            transactions.RunInTransaction(source.Document ?? throw new ContractException(new DocumentClosedError()), TransactionName, () =>
+            if (member.State is EngineState.Pending && !timeLimit.IsReached)
             {
-                member = call.Invoke();
+                composer.Evaluate(member);
+                timeLimit.IsMemberRead = true;
+            }
 
-                return member.State is EngineState.Evaluated;
-            });
-        }
-        else
-        {
-            member = call.Invoke();
+            yield return converter.ConvertMember(member, catalog.Describe(member, type), member.PathStep, source, format, batch);
         }
 
-        return ConvertMember();
-
-        InspectedMember ConvertMember()
+        foreach (var parameter in elementParameters.GetParameters(source.Value))
         {
-            return Convert(member, member.PathStep, type, source, format, batch);
+            if (timeLimit.IsReached)
+            {
+                yield return elementParameters.Describe(parameter, source.Value);
+                continue;
+            }
+
+            timeLimit.IsMemberRead = true;
+            yield return ReadParameter(parameter, source, format, batch);
         }
     }
 
-    private InspectedMember Convert(DecomposedMember member, string pathStep, ObjectType type, InspectedSource<TDocument> owner, ValueFormat format, ObjectBatch<TDocument> batch)
+    private IEnumerable<InspectedMember?> ReadPaths(string objectId, InspectedSource<TDocument> source, List<IReadOnlyList<PathStep>> paths, ValueFormat format, TimeLimit timeLimit, ObjectBatch<TDocument> batch)
     {
-        var declaration = catalog.Describe(member, type);
+        var type = source.Type;
+        var members = new MemberList<TDocument>(composer, source);
 
-        if (member is { State: EngineState.Failed or EngineState.Disabled, Value.RawValue: Exception exception })
+        foreach (var path in paths)
         {
-            return transactions.IsTransactionRequired(exception)
-                ? declaration with { State = MemberState.Deferred }
-                : declaration with { State = MemberState.Failed, Exception = exception.ToMemberException() };
-        }
-
-        if (member.Value.RawValue is IEnumerable<IVariant> variants && variants.Any(variant => variant.Exception is { } variantException && transactions.IsTransactionRequired(variantException)))
-        {
-            return declaration with { State = MemberState.Deferred };
-        }
-
-        if (member.State is not EngineState.Evaluated)
-        {
-            return declaration with { State = MemberCatalog.GetDeclaredState(member) };
-        }
-
-        var isCalled = declaration.Kind is not MemberKind.Event;
-
-        try
-        {
-            return declaration with
+            if (timeLimit.IsReached)
             {
-                State = MemberState.Evaluated,
-                Value = converter.Convert(member.Value, member.MemberInfo, pathStep, owner, format, batch),
-                ComputationMilliseconds = isCalled ? member.ComputationTime : null,
-                AllocatedBytes = isCalled ? member.AllocatedBytes : null
-            };
+                yield return CreatePendingMember(type, registry.GetParameters(objectId), path);
+                continue;
+            }
+
+            foreach (var member in ReadPath(path, members, format, batch))
+            {
+                yield return member;
+            }
+
+            timeLimit.IsMemberRead = true;
         }
-        catch (Exception conversionException)
+    }
+
+    private IEnumerable<InspectedMember?> ReadPath(IReadOnlyList<PathStep> path, MemberList<TDocument> members, ValueFormat format, ObjectBatch<TDocument> batch)
+    {
+        var parameterKey = PathStep.FindParameterKey(path);
+        var reader = CreatePathReader(members, parameterKey is null ? path : [..path.Take(path.Count - 2)]);
+
+        foreach (var _ in reader.ReadToEnd())
         {
-            // Revit calculates the items of some collections during their enumeration
-            return declaration with { State = MemberState.Failed, Exception = conversionException.ToMemberException() };
+            yield return null;
         }
+
+        if (parameterKey is not null && reader.MissingStep is null)
+        {
+            if (elementParameters.FindParameter(reader.Source.Value, parameterKey) is { } parameter)
+            {
+                yield return ReadParameter(parameter, reader.Source, format, batch);
+                yield break;
+            }
+
+            reader = CreatePathReader(members, path);
+
+            foreach (var _ in reader.ReadToEnd())
+            {
+                yield return null;
+            }
+        }
+
+        yield return reader.Member is { } member
+            ? converter.ConvertMember(member, catalog.Describe(member, reader.Owner.Type), reader.StepText, reader.Owner, format, batch)
+            : CreateMissingMember(reader.Owner.Type, reader.MissingStep!);
+    }
+
+    private PathReader<TDocument> CreatePathReader(MemberList<TDocument> members, IReadOnlyList<PathStep> steps)
+    {
+        return new PathReader<TDocument>(revitObjects, elements, objectPaths, composer, members, steps);
     }
 
     private InspectedMember ReadParameter(object parameter, InspectedSource<TDocument> owner, ValueFormat format, ObjectBatch<TDocument> batch)
@@ -324,6 +228,14 @@ internal sealed class MemberReader<TDocument>(IRevitObjects<TDocument> revitObje
         return $"{step}.AsElementId()";
     }
 
+    private IEnumerable<InspectedMember> CreatePendingMembers(string objectId, List<IReadOnlyList<PathStep>>? paths)
+    {
+        var type = registry.GetObjectType(objectId);
+        var parameters = registry.GetParameters(objectId);
+
+        return paths?.Select(path => CreatePendingMember(type, parameters, path)) ?? catalog.GetMembers(type, new MemberFilter()).Concat(parameters);
+    }
+
     private InspectedMember CreatePendingMember(ObjectType type, IReadOnlyList<InspectedMember> parameters, IReadOnlyList<PathStep> path)
     {
         if (PathStep.FindParameterKey(path) is { } key)
@@ -339,6 +251,11 @@ internal sealed class MemberReader<TDocument>(IRevitObjects<TDocument> revitObje
         var name = path[^1].ToString();
 
         return (path.Count == 1 ? catalog.FindMember(type, name) : null) ?? CreateUnknownMember(typeof(object), name);
+    }
+
+    private static IEnumerable<InspectedMember> CreateFailedMembers(Exception exception, List<IReadOnlyList<PathStep>>? paths)
+    {
+        return paths?.Select(path => CreateUnknownMember(typeof(object), path[^1].ToString()) with { State = MemberState.Failed, Exception = exception.ToMemberException() }) ?? [];
     }
 
     private static InspectedMember CreateMissingMember(ObjectType type, PathStep step)
@@ -360,101 +277,6 @@ internal sealed class MemberReader<TDocument>(IRevitObjects<TDocument> revitObje
             ReturnType = typeof(object).ToString(),
             CanWrite = false,
             State = MemberState.Pending
-        };
-    }
-
-    private Func<DecomposedMember>? CreateCall(DecomposedMember member)
-    {
-        if (!member.CanEvaluate || member.IsUnsupported)
-        {
-            return null;
-        }
-
-        return () =>
-        {
-            composer.Evaluate(member);
-
-            return member;
-        };
-    }
-
-    private Func<DecomposedMember>? CreateCall(InspectedSource<TDocument> source, string name, IEnumerable<DecomposedMember> members, IReadOnlyList<string> texts, out ArgumentException? rejection)
-    {
-        var overloads = members
-            .Where(static member => member.State is not EngineState.Disabled)
-            .Select(static member => (Member: member, Parameters: member.MemberInfo?.GetMemberParameters() ?? []))
-            .Where(overload => overload.Parameters.Length == texts.Count)
-            .OrderBy(static overload => overload.Parameters.Count(static parameter => parameter.ParameterType == typeof(string)))
-            .ThenBy(static overload => overload.Member.Depth)
-            .ToArray();
-
-        rejection = null;
-
-        foreach (var (member, parameters) in overloads)
-        {
-            if (member.IsGeneric)
-            {
-                rejection = new ArgumentException("Only a C# script can call a generic method.");
-                continue;
-            }
-
-            var arguments = new object?[parameters.Length];
-            var wrongParameter = Array.Find(parameters, parameter => !argumentParser.TryParse(texts[parameter.Position], parameter, source.Document, out arguments[parameter.Position]));
-
-            if (wrongParameter is null)
-            {
-                return () => Invoke(member, source, arguments);
-            }
-
-            if (overloads.Length == 1)
-            {
-                throw new ContractException(new InvalidArgumentError
-                {
-                    ParameterName = wrongParameter.Name ?? string.Empty,
-                    Message = argumentParser.DescribeError(texts[wrongParameter.Position], wrongParameter.ParameterType, source.Document)
-                });
-            }
-        }
-
-        rejection ??= new ArgumentException($"The arguments ({string.Join(", ", texts)}) do not match the parameters of '{name}'.");
-
-        return null;
-    }
-
-    private DecomposedMember Invoke(DecomposedMember member, InspectedSource<TDocument> source, object?[] arguments)
-    {
-        var state = EngineState.Evaluated;
-        var allocatedBytes = GC.GetAllocatedBytesForCurrentThread();
-        var start = timeProvider.GetTimestamp();
-        object? result;
-
-        try
-        {
-            composer.Wait(member.PlainName);
-            var method = member.MemberInfo as MethodInfo ?? ((PropertyInfo)member.MemberInfo!).GetMethod!;
-            result = method.Invoke(method.IsStatic ? null : source.Value, arguments);
-        }
-        catch (TargetInvocationException exception)
-        {
-            result = exception.InnerException;
-            state = EngineState.Failed;
-        }
-
-        var computationTime = timeProvider.GetElapsedTime(start).TotalMilliseconds;
-        allocatedBytes = GC.GetAllocatedBytesForCurrentThread() - allocatedBytes;
-
-        return new DecomposedMember
-        {
-            Depth = member.Depth,
-            Name = member.Name,
-            DeclaringTypeName = member.DeclaringTypeName,
-            DeclaringTypeFullName = member.DeclaringTypeFullName,
-            MemberAttributes = member.MemberAttributes,
-            MemberInfo = member.MemberInfo,
-            ComputationTime = computationTime,
-            AllocatedBytes = allocatedBytes,
-            State = state,
-            Value = composer.ReadValue(result, source.Document)
         };
     }
 }

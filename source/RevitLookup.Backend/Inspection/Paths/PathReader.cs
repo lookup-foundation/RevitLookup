@@ -118,6 +118,21 @@ internal sealed class PathReader<TDocument>(IRevitObjects<TDocument> revitObject
         _position++;
     }
 
+    /// <summary>
+    ///     Reads the values of all remaining steps.
+    /// </summary>
+    /// <returns>The steps of the request, one between two values.</returns>
+    public IEnumerable<object?> ReadToEnd()
+    {
+        ReadNext();
+
+        while (HasNextStep)
+        {
+            yield return null;
+            ReadNext();
+        }
+    }
+
     private DecomposedMember? ReadMember(PathStep step)
     {
         if (step is ItemStep)
