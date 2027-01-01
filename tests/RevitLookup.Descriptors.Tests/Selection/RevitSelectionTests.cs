@@ -21,7 +21,7 @@ using RevitLookup.Testing.Contracts;
 namespace RevitLookup.Descriptors.Tests.Selection;
 
 [InheritsTests]
-internal sealed class WindowSelectionTests : RevitSelectionContract<Document>
+internal sealed class RevitSelectionTests : RevitSelectionContract<Document>
 {
     protected override IRevitSelection<Document> Selection => Project.Services.GetRequiredService<IRevitSelection<Document>>();
     protected override (InspectedSource<Document> Element, InspectedSource<Document> Type) Sources => (CreateSource(Project.Wall), CreateSource(Project.Wall.WallType));

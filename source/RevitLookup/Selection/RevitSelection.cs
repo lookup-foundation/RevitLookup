@@ -41,7 +41,7 @@ namespace RevitLookup.Selection;
 ///     </para>
 ///     <para>Before Revit 2023, the API has no event for the selection. The class compares the selection when Revit is idle.</para>
 /// </remarks>
-internal sealed class WindowSelection(UIControlledApplication application, IRevitDocuments<Document> documents, IRevitElements<Document> elements, ObjectPaths<Document> paths) : IRevitSelection<Document>, IHostedService
+internal sealed class RevitSelection(UIControlledApplication application, IRevitDocuments<Document> documents, IRevitElements<Document> elements, ObjectPaths<Document> paths) : IRevitSelection<Document>, IHostedService
 {
     /// <summary>
     ///     The last selection of each open document.

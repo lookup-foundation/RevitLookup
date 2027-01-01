@@ -97,9 +97,9 @@ internal static class RevitRegistration
             services.AddSingleton<IRevitTransactions<Document>, RevitTransactions>();
             services.AddSingleton(AddinDescriptors.Default);
 
-            services.AddSingleton<WindowSelection>();
-            services.AddSingleton<IRevitSelection<Document>>(static provider => provider.GetRequiredService<WindowSelection>());
-            services.AddHostedService(static provider => provider.GetRequiredService<WindowSelection>());
+            services.AddSingleton<RevitSelection>();
+            services.AddSingleton<IRevitSelection<Document>>(static provider => provider.GetRequiredService<RevitSelection>());
+            services.AddHostedService(static provider => provider.GetRequiredService<RevitSelection>());
             services.AddSingleton<IRevitViews<Document>, RevitViews>();
 
             services.AddSingleton<IRevitEventSenders, RevitEventSenders>();
