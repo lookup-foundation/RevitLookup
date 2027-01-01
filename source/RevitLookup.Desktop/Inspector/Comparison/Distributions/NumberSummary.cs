@@ -132,16 +132,16 @@ internal sealed record NumberSummary
     ///     Creates the text of a calculated number with the unit.
     /// </summary>
     /// <param name="number">The sum, the average, or the boundary of a range.</param>
-    /// <param name="digitCount">The number of digits after the point, or <see langword="null" /> for the digits that are visible in a chart.</param>
+    /// <param name="numberFormat">The format of the number. Without a number of digits, the text has the digits that are visible in a chart.</param>
     /// <returns>The text with separators of the thousands.</returns>
-    public string FormatResult(double number, int? digitCount)
+    public string FormatResult(double number, NumberFormat numberFormat)
     {
         if (InchDenominator is { } inchDenominator)
         {
             return FeetInchText.Format(number, inchDenominator);
         }
 
-        var text = NumberText.Format(number, digitCount ?? ResultDigitCount);
+        var text = new NumberFormat(numberFormat.DecimalDigitCount ?? ResultDigitCount).Format(number);
 
         return decimal.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var roundedNumber) ? $"{roundedNumber.ToString("#,0.###############", CultureInfo.InvariantCulture)}{Suffix}" : $"{text}{Suffix}";
     }
@@ -150,16 +150,16 @@ internal sealed record NumberSummary
     ///     Creates the text of a number with the unit.
     /// </summary>
     /// <param name="number">The number.</param>
-    /// <param name="digitCount">The number of digits after the point, or <see langword="null" /> for all digits.</param>
+    /// <param name="numberFormat">The format of the number.</param>
     /// <returns>The text.</returns>
-    public string Format(double number, int? digitCount)
+    public string Format(double number, NumberFormat numberFormat)
     {
-        return InchDenominator is { } inchDenominator ? FeetInchText.Format(number, inchDenominator) : $"{NumberText.Format(number, digitCount)}{Suffix}";
+        return InchDenominator is { } inchDenominator ? FeetInchText.Format(number, inchDenominator) : $"{numberFormat.Format(number)}{Suffix}";
     }
 
     private static int GetDigitCount(double number)
     {
         // A direct conversion to a decimal number also returns the digits after the precision of a double
-        return decimal.TryParse(NumberText.Format(number, digitCount: null), NumberStyles.Float, CultureInfo.InvariantCulture, out var value) ? value.Scale : 0;
+        return decimal.TryParse(NumberFormat.AllDigits.Format(number), NumberStyles.Float, CultureInfo.InvariantCulture, out var value) ? value.Scale : 0;
     }
 }

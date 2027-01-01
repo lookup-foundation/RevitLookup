@@ -103,81 +103,81 @@ internal sealed record DetailsContent
     /// </summary>
     /// <param name="subject">The subject.</param>
     /// <param name="supplement">The data that the list doesn't contain, or <see langword="null" /> if Revit hasn't returned it.</param>
-    /// <param name="decimalDigitCount">The number of digits after the point, or <see langword="null" /> for all digits.</param>
+    /// <param name="numberFormat">The format of the numbers.</param>
     /// <returns>The <see cref="DetailsContent" />.</returns>
-    public static DetailsContent Create(DetailsSubject subject, DetailsSupplement? supplement, int? decimalDigitCount)
+    public static DetailsContent Create(DetailsSubject subject, DetailsSupplement? supplement, NumberFormat numberFormat)
     {
         return subject switch
         {
-            MemberSubject member => Create(member, supplement, decimalDigitCount),
-            ObjectSubject { ItemName: { } name } item => Create(name, supplement?.Object ?? item.Object, item.ConvertibleNumber, supplement, decimalDigitCount),
-            ObjectSubject item => Create(supplement?.Object ?? item.Object, supplement, decimalDigitCount),
-            CollectionSubject collection => Create(collection.Target, supplement, decimalDigitCount),
+            MemberSubject member => Create(member, supplement, numberFormat),
+            ObjectSubject { ItemName: { } name } item => Create(name, supplement?.Object ?? item.Object, item.ConvertibleNumber, supplement, numberFormat),
+            ObjectSubject item => Create(supplement?.Object ?? item.Object, supplement, numberFormat),
+            CollectionSubject collection => Create(collection.Target, supplement, numberFormat),
             SetSubject set => Create(set.Overview),
-            ComparedMemberSubject member => Create(member, decimalDigitCount)
+            ComparedMemberSubject member => Create(member, numberFormat)
         };
     }
 
-    private static DetailsContent Create(MemberSubject subject, DetailsSupplement? supplement, int? decimalDigitCount)
+    private static DetailsContent Create(MemberSubject subject, DetailsSupplement? supplement, NumberFormat numberFormat)
     {
         return new DetailsContent
         {
             Title = subject.Declaration.DisplayName,
             Subtitle = subject.Member.Signature,
             Explanation = ValueFormatter.Explain(subject.Member, subject.IsTransactionRequired),
-            Picture = CreatePicture(subject.Member, supplement, decimalDigitCount),
-            Values = MemberValues.Create(subject, supplement, decimalDigitCount).ToArray(),
-            Conversions = MemberValues.CreateConversions(subject.Member.Value, subject.ConvertibleNumber, supplement, decimalDigitCount).ToArray(),
+            Picture = CreatePicture(subject.Member, supplement, numberFormat),
+            Values = MemberValues.Create(subject, supplement, numberFormat).ToArray(),
+            Conversions = MemberValues.CreateConversions(subject.Member.Value, subject.ConvertibleNumber, supplement, numberFormat).ToArray(),
             Performance = MemberValues.CreatePerformance(subject.Member).ToArray()
         };
     }
 
-    private static DetailsContent Create(string itemName, InspectedObject item, double? convertibleNumber, DetailsSupplement? supplement, int? decimalDigitCount)
+    private static DetailsContent Create(string itemName, InspectedObject item, double? convertibleNumber, DetailsSupplement? supplement, NumberFormat numberFormat)
     {
         if (item.Exception is { } exception)
         {
             return new DetailsContent { Title = itemName, Values = MemberValues.CreateException(exception).ToArray() };
         }
 
-        return Create(item, supplement, decimalDigitCount) with
+        return Create(item, supplement, numberFormat) with
         {
             Title = itemName,
-            Picture = CreatePicture(item, supplement, decimalDigitCount) ?? Picture.Create(item.Value, fullText: null, decimalDigitCount),
+            Picture = CreatePicture(item, supplement, numberFormat) ?? Picture.Create(item.Value, fullText: null, numberFormat),
             Values =
             [
-                .. item.Value is { } value ? MemberValues.CreateValue(value, DetailsSupplement.Empty, decimalDigitCount) : [],
+                .. item.Value is { } value ? MemberValues.CreateValue(value, DetailsSupplement.Empty, numberFormat) : [],
                 .. item.Value is CollectionValue ? [] : CreateCount(item),
                 .. CreateBaseTypes(item),
-                .. ShapeValues.Create(item, supplement, decimalDigitCount)
+                .. ShapeValues.Create(item, supplement, numberFormat)
             ],
-            Conversions = MemberValues.CreateConversions(item.Value, convertibleNumber, supplement, decimalDigitCount).ToArray()
+            Conversions = MemberValues.CreateConversions(item.Value, convertibleNumber, supplement, numberFormat).ToArray()
         };
     }
 
-    private static DetailsContent Create(InspectedObject inspectedObject, DetailsSupplement? supplement, int? decimalDigitCount)
+    private static DetailsContent Create(InspectedObject inspectedObject, DetailsSupplement? supplement, NumberFormat numberFormat)
     {
         return new DetailsContent
         {
             Title = inspectedObject.Name,
             Subtitle = CSharpTypeName.Format(inspectedObject.Type),
             Summary = string.IsNullOrWhiteSpace(inspectedObject.Summary) ? null : inspectedObject.Summary,
-            Picture = CreatePicture(inspectedObject, supplement, decimalDigitCount),
+            Picture = CreatePicture(inspectedObject, supplement, numberFormat),
             ObjectId = inspectedObject.ObjectId,
             Actions = inspectedObject.Actions.Where(action => action.Shortcut is null).ToArray(),
             Values =
             [
-                .. CreateDescription(inspectedObject, decimalDigitCount),
+                .. CreateDescription(inspectedObject, numberFormat),
                 .. CreateCount(inspectedObject),
                 .. CreateBaseTypes(inspectedObject),
-                .. ShapeValues.Create(inspectedObject, supplement, decimalDigitCount)
+                .. ShapeValues.Create(inspectedObject, supplement, numberFormat)
             ]
         };
     }
 
-    private static DetailsContent Create(InspectorTarget target, DetailsSupplement? supplement, int? decimalDigitCount)
+    private static DetailsContent Create(InspectorTarget target, DetailsSupplement? supplement, NumberFormat numberFormat)
     {
         return supplement?.Object is { } collection
-            ? Create(collection, supplement, decimalDigitCount) with { Title = target.Name }
+            ? Create(collection, supplement, numberFormat) with { Title = target.Name }
             : new DetailsContent { Title = target.Name, Subtitle = (target as ItemsTarget)?.Signature ?? string.Empty };
     }
 
@@ -194,7 +194,7 @@ internal sealed record DetailsContent
         };
     }
 
-    private static DetailsContent Create(ComparedMemberSubject subject, int? decimalDigitCount)
+    private static DetailsContent Create(ComparedMemberSubject subject, NumberFormat numberFormat)
     {
         var values = subject.Row.Values;
 
@@ -202,38 +202,38 @@ internal sealed record DetailsContent
         {
             Title = subject.Row.Name,
             Subtitle = subject.Row.Signature,
-            Picture = values.IsDifferent ? subject.Row.Chart is { } chart ? new DistributionPicture(chart) : null : Picture.Create(values.Frequencies[0].Member, fullText: null, decimalDigitCount),
-            Values = MemberValues.Create(subject, decimalDigitCount).ToArray()
+            Picture = values.IsDifferent ? subject.Row.Chart is { } chart ? new DistributionPicture(chart) : null : Picture.Create(values.Frequencies[0].Member, fullText: null, numberFormat),
+            Values = MemberValues.Create(subject, numberFormat).ToArray()
         };
     }
 
-    private static Picture? CreatePicture(InspectedMember member, DetailsSupplement? supplement, int? decimalDigitCount)
+    private static Picture? CreatePicture(InspectedMember member, DetailsSupplement? supplement, NumberFormat numberFormat)
     {
         return supplement switch
         {
-            { Preview: { } preview, Object: { } value } => Picture.Create(preview, value, decimalDigitCount),
+            { Preview: { } preview, Object: { } value } => Picture.Create(preview, value, numberFormat),
             null when member.Value is ImageValue => new PendingPicture(PreviewKind.Image),
-            _ => Picture.Create(member, supplement?.Text, decimalDigitCount)
+            _ => Picture.Create(member, supplement?.Text, numberFormat)
         };
     }
 
-    private static Picture? CreatePicture(InspectedObject inspectedObject, DetailsSupplement? supplement, int? decimalDigitCount)
+    private static Picture? CreatePicture(InspectedObject inspectedObject, DetailsSupplement? supplement, NumberFormat numberFormat)
     {
         return supplement switch
         {
-            { Preview: { } preview } => Picture.Create(preview, inspectedObject, decimalDigitCount),
+            { Preview: { } preview } => Picture.Create(preview, inspectedObject, numberFormat),
             null when inspectedObject.PreviewKind is { } kind and not PreviewKind.UnknownFutureValue => new PendingPicture(kind),
             _ => null
         };
     }
 
-    private static IEnumerable<NamedValue> CreateDescription(InspectedObject inspectedObject, int? decimalDigitCount)
+    private static IEnumerable<NamedValue> CreateDescription(InspectedObject inspectedObject, NumberFormat numberFormat)
     {
         return inspectedObject switch
         {
             { Element: not null } => [],
-            { Key: not null, Value: { } value } => value is CollectionValue ? [] : MemberValues.CreateValue(value, DetailsSupplement.Empty, decimalDigitCount),
-            { Description: { Length: > 0 } description } => [MemberValues.CreateRounded("Value", description, NumberText.RoundEnd(inspectedObject.Quantity, description, decimalDigitCount))],
+            { Key: not null, Value: { } value } => value is CollectionValue ? [] : MemberValues.CreateValue(value, DetailsSupplement.Empty, numberFormat),
+            { Description: { Length: > 0 } description } => [MemberValues.CreateRounded("Value", description, numberFormat.RoundEnd(inspectedObject.Quantity, description))],
             _ => []
         };
     }

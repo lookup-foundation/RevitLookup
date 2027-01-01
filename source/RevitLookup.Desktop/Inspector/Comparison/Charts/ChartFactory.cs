@@ -69,7 +69,7 @@ internal static class ChartFactory
         {
             var numbers = member.Distribution.Numbers!;
 
-            return CreateColumns(step, member, member.Distribution.GetRanges(), measure) with { StartText = numbers.FormatResult(numbers.Minimum, step.DecimalDigitCount), EndText = numbers.FormatResult(numbers.Maximum, step.DecimalDigitCount) };
+            return CreateColumns(step, member, member.Distribution.GetRanges(), measure) with { StartText = numbers.FormatResult(numbers.Minimum, step.NumberFormat), EndText = numbers.FormatResult(numbers.Maximum, step.NumberFormat) };
         }
 
         return IsDirection(member.Values) ? CreateColumns(step, member, GetDirections(member.Values), measure) with { HasColumnNames = true } : CreateBars(step, member, measure, barCount);
@@ -106,7 +106,7 @@ internal static class ChartFactory
         {
             Bars = [..groups.Select(group => CreateBar(step, member, group, sums))],
             HasColumns = true,
-            Format = measure.CreateFormat(step.DecimalDigitCount)
+            Format = measure.CreateFormat(step.NumberFormat)
         };
     }
 
@@ -119,7 +119,7 @@ internal static class ChartFactory
         {
             Bars = [..values.All.Select(group => CreateBar(step, member, group, sums))],
             Maximum = sums.Sum(),
-            Format = measure.CreateFormat(step.DecimalDigitCount)
+            Format = measure.CreateFormat(step.NumberFormat)
         };
     }
 

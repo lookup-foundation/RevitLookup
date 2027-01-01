@@ -23,6 +23,7 @@ using RevitLookup.Desktop.Geometry;
 using RevitLookup.Desktop.Geometry.Styles;
 using RevitLookup.Desktop.Geometry.Styles.Definitions;
 using RevitLookup.Desktop.Inspector.Details.Pictures;
+using RevitLookup.Desktop.Inspector.Values;
 using RevitLookup.Playground.Gallery.Emulators;
 
 namespace RevitLookup.Playground.Gallery.ViewModels.Pages.Controls;
@@ -112,7 +113,7 @@ internal sealed partial class GeometryPreviewPageViewModel(PageDesktop desktop, 
 
         var sample = ShapeDefinition.All.Single(definition => definition.Kind == preview.ShapeKind).Sample with { DocumentId = preview.DocumentId, Path = preview.Path };
 
-        if (cancellationToken.IsCancellationRequested || ShapePicture.Create(sample, item, decimalDigitCount: null) is not { } picture)
+        if (cancellationToken.IsCancellationRequested || ShapePicture.Create(sample, item, NumberFormat.AllDigits) is not { } picture)
         {
             return;
         }

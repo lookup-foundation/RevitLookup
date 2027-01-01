@@ -17,6 +17,7 @@ using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Desktop.Inspector.Members;
 using RevitLookup.Desktop.Inspector.Steps;
+using RevitLookup.Desktop.Inspector.Values;
 
 namespace RevitLookup.Desktop.BottomPanel.Events.Arguments;
 
@@ -37,15 +38,15 @@ internal sealed class EventMember
     /// </summary>
     /// <param name="member">The member.</param>
     /// <param name="items">The items at the paths of <see cref="GetItemPaths" />, or <see langword="null" /> while Revit reads them.</param>
-    /// <param name="decimalDigitCount">The number of digits after the point, or <see langword="null" /> for all digits.</param>
+    /// <param name="numberFormat">The format of the numbers.</param>
     /// <param name="open">The function that opens an object or a collection.</param>
     /// <remarks>While Revit reads the items, each one occupies its place in the list.</remarks>
-    public EventMember(InspectedMember member, IReadOnlyList<InspectedMember>? items, int? decimalDigitCount, Action<InspectorTarget> open)
+    public EventMember(InspectedMember member, IReadOnlyList<InspectedMember>? items, NumberFormat numberFormat, Action<InspectorTarget> open)
     {
         _member = member;
         Name = member.DisplayName;
-        Value = new EventValue(member, Name, decimalDigitCount, open);
-        Items = (items ?? GetItemPaths(member).Select(path => member with { Name = path, State = MemberState.Pending, Value = null })).Select(item => new EventValue(item, item.Value?.Text ?? Name, decimalDigitCount, open)).ToArray();
+        Value = new EventValue(member, Name, numberFormat, open);
+        Items = (items ?? GetItemPaths(member).Select(path => member with { Name = path, State = MemberState.Pending, Value = null })).Select(item => new EventValue(item, item.Value?.Text ?? Name, numberFormat, open)).ToArray();
     }
 
     /// <summary>

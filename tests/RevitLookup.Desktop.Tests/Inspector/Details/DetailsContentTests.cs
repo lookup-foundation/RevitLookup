@@ -24,6 +24,7 @@ using RevitLookup.Contracts.Serialization;
 using RevitLookup.Desktop.Inspector.Details;
 using RevitLookup.Desktop.Inspector.Details.NamedValues;
 using RevitLookup.Desktop.Inspector.Details.Pictures;
+using RevitLookup.Desktop.Inspector.Values;
 using RevitLookup.Playground.Revit.Model.Units;
 using TUnit.Assertions.Enums;
 using XYZ = Autodesk.Revit.DB.XYZ;
@@ -114,7 +115,7 @@ internal sealed class DetailsContentTests
         };
 
         // Act
-        var content = DetailsContent.Create(CreateNumber(1, DoubleType), supplement, decimalDigitCount);
+        var content = DetailsContent.Create(CreateNumber(1, DoubleType), supplement, new NumberFormat(decimalDigitCount));
 
         // Assert
         await Assert.That(content.Conversions.Select(FormatRounded)).IsEquivalentTo(conversions, CollectionOrdering.Matching);
@@ -130,7 +131,7 @@ internal sealed class DetailsContentTests
         var subject = CreateSubject(CreateVector(x: 100, y: -9.6875, z: 0, ProjectUnits.Get(unitSystem)));
 
         // Act
-        var content = DetailsContent.Create(subject, supplement: null, decimalDigitCount);
+        var content = DetailsContent.Create(subject, supplement: null, new NumberFormat(decimalDigitCount));
 
         // Assert
         using (Assert.Multiple())
@@ -157,8 +158,8 @@ internal sealed class DetailsContentTests
     public async Task Create_NumberBeforeResponse_HasPlacesForItsMeanings()
     {
         // Act
-        var pendingContent = DetailsContent.Create(CreateNumber(1, DoubleType), supplement: null, decimalDigitCount: null);
-        var failedContent = DetailsContent.Create(CreateNumber(1, DoubleType), DetailsSupplement.Empty, decimalDigitCount: null);
+        var pendingContent = DetailsContent.Create(CreateNumber(1, DoubleType), supplement: null, NumberFormat.AllDigits);
+        var failedContent = DetailsContent.Create(CreateNumber(1, DoubleType), DetailsSupplement.Empty, NumberFormat.AllDigits);
 
         // Assert
         await Assert.That(pendingContent.Conversions.Select(static namedValue => (namedValue.Name, namedValue.Text))).IsEquivalentTo([("Length", null), ("Area", null), ("Volume", null), ("Angle", (string?)null)], CollectionOrdering.Matching);
@@ -176,7 +177,7 @@ internal sealed class DetailsContentTests
         var subject = CreateNumber(number, type);
 
         // Act
-        var content = DetailsContent.Create(subject, supplement: null, decimalDigitCount: null);
+        var content = DetailsContent.Create(subject, supplement: null, NumberFormat.AllDigits);
 
         // Assert
         await Assert.That(subject.HasUnreadData).IsFalse();
@@ -216,7 +217,7 @@ internal sealed class DetailsContentTests
         var member = CreateMember(new NumberValue { Value = 2, Text = "2" });
 
         // Act
-        var content = DetailsContent.Create(new MemberSubject { ObjectId = "1", Member = member, Declaration = member, PreviousText = "1" }, DetailsSupplement.Empty, decimalDigitCount: null);
+        var content = DetailsContent.Create(new MemberSubject { ObjectId = "1", Member = member, Declaration = member, PreviousText = "1" }, DetailsSupplement.Empty, NumberFormat.AllDigits);
 
         // Assert
         await Assert.That(FormatValues(content)).Contains("Previous value: 1");
@@ -252,7 +253,7 @@ internal sealed class DetailsContentTests
     public async Task Create_Point_HasRoundedCoordinatesInUnitsOfValue(VectorValue point, int? decimalDigitCount, string[] expectedCoordinates)
     {
         // Act
-        var content = DetailsContent.Create(CreateSubject(point), DetailsSupplement.Empty, decimalDigitCount);
+        var content = DetailsContent.Create(CreateSubject(point), DetailsSupplement.Empty, new NumberFormat(decimalDigitCount));
 
         // Assert
         var picture = (PointPicture)content.Picture!;
@@ -325,8 +326,8 @@ internal sealed class DetailsContentTests
         // Act
         LayersPicture[] pictures =
         [
-            (LayersPicture)DetailsContent.Create(new ObjectSubject { Object = inspectedObject }, supplement, decimalDigitCount).Picture!,
-            (LayersPicture)DetailsContent.Create(new MemberSubject { ObjectId = "1", Member = member, Declaration = member }, supplement, decimalDigitCount).Picture!
+            (LayersPicture)DetailsContent.Create(new ObjectSubject { Object = inspectedObject }, supplement, new NumberFormat(decimalDigitCount)).Picture!,
+            (LayersPicture)DetailsContent.Create(new MemberSubject { ObjectId = "1", Member = member, Declaration = member }, supplement, new NumberFormat(decimalDigitCount)).Picture!
         ];
 
         // Assert
@@ -342,7 +343,7 @@ internal sealed class DetailsContentTests
     public async Task Create_StructureWithoutLayers_HasNoPicture()
     {
         // Act
-        var picture = Picture.Create(new CompoundStructurePreview { Layers = [], Width = ProjectUnits.Metric.Convert(SampleQuantity.FromMillimeters(0)) }, InspectedObject, decimalDigitCount: null);
+        var picture = Picture.Create(new CompoundStructurePreview { Layers = [], Width = ProjectUnits.Metric.Convert(SampleQuantity.FromMillimeters(0)) }, InspectedObject, NumberFormat.AllDigits);
 
         // Assert
         await Assert.That(picture).IsNull();
@@ -363,7 +364,7 @@ internal sealed class DetailsContentTests
     public async Task Create_ObjectWithoutElement_ShowsDescriptionAsValue()
     {
         // Act
-        var content = DetailsContent.Create(new ObjectSubject { Object = InspectedObject }, DetailsSupplement.Empty, decimalDigitCount: null);
+        var content = DetailsContent.Create(new ObjectSubject { Object = InspectedObject }, DetailsSupplement.Empty, NumberFormat.AllDigits);
 
         // Assert
         using (Assert.Multiple())
@@ -377,7 +378,7 @@ internal sealed class DetailsContentTests
     public async Task Create_ElementBeforeResponse_HasPlaceForSizeOfBox()
     {
         // Act
-        var content = DetailsContent.Create(new ObjectSubject { Object = CreateElement() }, supplement: null, decimalDigitCount: null);
+        var content = DetailsContent.Create(new ObjectSubject { Object = CreateElement() }, supplement: null, NumberFormat.AllDigits);
 
         // Assert
         await Assert.That(content.Values).Contains(new NamedValue { Name = "Bounding box", Text = null });
@@ -387,7 +388,7 @@ internal sealed class DetailsContentTests
     public async Task Create_ElementWithoutBox_HasNoSizeOfBox()
     {
         // Act
-        var content = DetailsContent.Create(new ObjectSubject { Object = CreateElement() }, DetailsSupplement.Empty, decimalDigitCount: null);
+        var content = DetailsContent.Create(new ObjectSubject { Object = CreateElement() }, DetailsSupplement.Empty, NumberFormat.AllDigits);
 
         // Assert
         await Assert.That(content.Values.Select(static namedValue => namedValue.Name)).DoesNotContain("Bounding box");
@@ -411,7 +412,7 @@ internal sealed class DetailsContentTests
     public async Task Create_ObjectWithSize_RoundsNumbers(ObjectPreview preview, PreviewKind previewKind, int? decimalDigitCount, string[] namedValues)
     {
         // Act
-        var content = DetailsContent.Create(new ObjectSubject { Object = CreateObject(previewKind) }, new DetailsSupplement { Preview = preview }, decimalDigitCount);
+        var content = DetailsContent.Create(new ObjectSubject { Object = CreateObject(previewKind) }, new DetailsSupplement { Preview = preview }, new NumberFormat(decimalDigitCount));
 
         // Assert
         await Assert.That(content.Values.Select(FormatRounded)).IsEquivalentTo(namedValues, CollectionOrdering.Matching);
@@ -425,10 +426,10 @@ internal sealed class DetailsContentTests
         var preview = JsonSerializer.Deserialize("""{"kind":"hologram","projector":3}""", ContractJsonContext.Default.ObjectPreview);
 
         // Act
-        var content = DetailsContent.Create(subject, new DetailsSupplement { Preview = preview }, decimalDigitCount: null);
+        var content = DetailsContent.Create(subject, new DetailsSupplement { Preview = preview }, NumberFormat.AllDigits);
 
         // Assert
-        var contentWithoutPreview = DetailsContent.Create(subject, DetailsSupplement.Empty, decimalDigitCount: null);
+        var contentWithoutPreview = DetailsContent.Create(subject, DetailsSupplement.Empty, NumberFormat.AllDigits);
 
         using (Assert.Multiple())
         {
@@ -446,8 +447,8 @@ internal sealed class DetailsContentTests
         var subject = new ObjectSubject { Object = CreateObject(previewKind) };
 
         // Act
-        var pendingContent = DetailsContent.Create(subject, supplement: null, decimalDigitCount: null);
-        var failedContent = DetailsContent.Create(subject, DetailsSupplement.Empty, decimalDigitCount: null);
+        var pendingContent = DetailsContent.Create(subject, supplement: null, NumberFormat.AllDigits);
+        var failedContent = DetailsContent.Create(subject, DetailsSupplement.Empty, NumberFormat.AllDigits);
 
         // Assert
         using (Assert.Multiple())
@@ -471,9 +472,9 @@ internal sealed class DetailsContentTests
         };
     }
 
-    private static DetailsContent Create(InspectedMember member, int? decimalDigitCount = null)
+    private static DetailsContent Create(InspectedMember member)
     {
-        return DetailsContent.Create(new MemberSubject { ObjectId = "1", Member = member, Declaration = member with { State = MemberState.Pending, Value = null } }, DetailsSupplement.Empty, decimalDigitCount);
+        return DetailsContent.Create(new MemberSubject { ObjectId = "1", Member = member, Declaration = member with { State = MemberState.Pending, Value = null } }, DetailsSupplement.Empty, NumberFormat.AllDigits);
     }
 
     private static InspectedMember CreateMember(InspectedValue? value)

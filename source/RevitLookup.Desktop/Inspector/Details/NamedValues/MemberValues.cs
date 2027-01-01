@@ -41,16 +41,16 @@ internal static class MemberValues
     /// </summary>
     /// <param name="subject">The member.</param>
     /// <param name="supplement">The data that the list doesn't contain, or <see langword="null" /> if Revit hasn't returned it.</param>
-    /// <param name="decimalDigitCount">The number of digits after the point, or <see langword="null" /> for all digits.</param>
+    /// <param name="numberFormat">The format of the numbers.</param>
     /// <returns>The named values.</returns>
-    public static IEnumerable<NamedValue> Create(MemberSubject subject, DetailsSupplement? supplement, int? decimalDigitCount)
+    public static IEnumerable<NamedValue> Create(MemberSubject subject, DetailsSupplement? supplement, NumberFormat numberFormat)
     {
         var member = subject.Member;
 
         return
         [
-            .. CreateResult(member, supplement, decimalDigitCount),
-            .. CreatePreviousValue(member, subject.PreviousText, decimalDigitCount),
+            .. CreateResult(member, supplement, numberFormat),
+            .. CreatePreviousValue(member, subject.PreviousText, numberFormat),
             .. CreateDeclaration(member)
         ];
     }
@@ -73,15 +73,15 @@ internal static class MemberValues
     ///     Creates the named values that describe the values of a member of a set.
     /// </summary>
     /// <param name="subject">The member.</param>
-    /// <param name="decimalDigitCount">The number of digits after the point, or <see langword="null" /> for all digits.</param>
+    /// <param name="numberFormat">The format of the numbers.</param>
     /// <returns>The common value or the summary of the different ones, and the declaration of the member.</returns>
-    public static IEnumerable<NamedValue> Create(ComparedMemberSubject subject, int? decimalDigitCount)
+    public static IEnumerable<NamedValue> Create(ComparedMemberSubject subject, NumberFormat numberFormat)
     {
         var values = subject.Row.Values;
 
         return
         [
-            .. values.IsDifferent ? CreateSummary(subject.Distribution, decimalDigitCount) : CreateResult(values.Frequencies[0].Member, DetailsSupplement.Empty, decimalDigitCount),
+            .. values.IsDifferent ? CreateSummary(subject.Distribution, numberFormat) : CreateResult(values.Frequencies[0].Member, DetailsSupplement.Empty, numberFormat),
             .. CreateDeclaration(values.Declaration)
         ];
     }
@@ -92,20 +92,20 @@ internal static class MemberValues
     /// <param name="value">The value of the member or the item, or <see langword="null" />.</param>
     /// <param name="convertibleNumber">The number whose unit the Revit API doesn't return, or <see langword="null" />.</param>
     /// <param name="supplement">The data that the list doesn't contain, or <see langword="null" /> if Revit hasn't returned it.</param>
-    /// <param name="decimalDigitCount">The number of digits after the point, or <see langword="null" /> for all digits.</param>
+    /// <param name="numberFormat">The format of the numbers.</param>
     /// <returns>The number as a length, an area, a volume, and an angle, the coordinates as lengths, or an empty list for another value.</returns>
     /// <remarks>
     ///     The Revit API returns a length and an angle as the same <see cref="double" />, and only a person knows which of them it is.
     ///     While Revit converts the number, the named values have no text. The value of a point contains its lengths.
     /// </remarks>
-    public static IEnumerable<NamedValue> CreateConversions(InspectedValue? value, double? convertibleNumber, DetailsSupplement? supplement, int? decimalDigitCount)
+    public static IEnumerable<NamedValue> CreateConversions(InspectedValue? value, double? convertibleNumber, DetailsSupplement? supplement, NumberFormat numberFormat)
     {
         return (value, convertibleNumber, supplement) switch
         {
-            (VectorValue { Quantities: { } coordinates }, _, _) => [CreateQuantities(Length, coordinates, NumberText.Separator, decimalDigitCount)],
+            (VectorValue { Quantities: { } coordinates }, _, _) => [CreateQuantities(Length, coordinates, NumberFormat.Separator, numberFormat)],
             (_, null, _) => [],
             (_, _, null) => ConversionNames.Select(static name => new NamedValue { Name = name, Text = null }),
-            (_, _, { Conversions: { } conversions }) => ConversionNames.Zip([conversions.Length, conversions.Area, conversions.Volume, conversions.Angle], (name, quantity) => CreateQuantity(name, quantity, decimalDigitCount)),
+            (_, _, { Conversions: { } conversions }) => ConversionNames.Zip([conversions.Length, conversions.Area, conversions.Volume, conversions.Angle], (name, quantity) => CreateQuantity(name, quantity, numberFormat)),
             _ => []
         };
     }
@@ -125,22 +125,22 @@ internal static class MemberValues
     /// </summary>
     /// <param name="value">The value.</param>
     /// <param name="supplement">The data that the list doesn't contain, or <see langword="null" /> if Revit hasn't returned it.</param>
-    /// <param name="decimalDigitCount">The number of digits after the point, or <see langword="null" /> for all digits.</param>
+    /// <param name="numberFormat">The format of the numbers.</param>
     /// <returns>The named values.</returns>
-    public static IEnumerable<NamedValue> CreateValue(InspectedValue value, DetailsSupplement? supplement, int? decimalDigitCount)
+    public static IEnumerable<NamedValue> CreateValue(InspectedValue value, DetailsSupplement? supplement, NumberFormat numberFormat)
     {
         return value switch
         {
             VoidValue => [],
-            NumberValue or VectorValue => [CreateRounded("Value", value.Text, NumberText.Round(value, value.Text, decimalDigitCount))],
-            QuantityValue quantity => [CreateQuantity("Value", quantity, decimalDigitCount), CreateInternalValue(quantity, decimalDigitCount)],
+            NumberValue or VectorValue => [CreateRounded("Value", value.Text, numberFormat.Format(value))],
+            QuantityValue quantity => [CreateQuantity("Value", quantity, numberFormat), CreateInternalValue(quantity, numberFormat)],
             ColorValue color when Color.TryParse(color.Hex, out var parsedColor) => CreateColor(color.Hex, parsedColor),
             FileValue file => CreatePath(new PathValue(file.Path)),
             ForgeTypeIdValue typeId => [.. CreateText("Label", typeId.Label), .. CreateText("TypeId", typeId.Id)],
-            ImageValue image => [CreateNumber("Size", $"{image.WidthPixels} × {image.HeightPixels} px"), .. CreateClass(supplement, decimalDigitCount)],
+            ImageValue image => [CreateNumber("Size", $"{image.WidthPixels} × {image.HeightPixels} px"), .. CreateClass(supplement, numberFormat)],
             TextValue { IsLong: true } text => [CreateNumber("Length", $"{text.FullLength:N0} characters")],
-            ObjectValue => [CreateRounded("Value", value.Text, NumberText.Round(value, value.Text, decimalDigitCount)), .. CreateClass(supplement, decimalDigitCount)],
-            CollectionValue collection => [.. CreateText("Value", collection.Text), .. CreateItems(collection, decimalDigitCount)],
+            ObjectValue => [CreateRounded("Value", value.Text, numberFormat.Format(value)), .. CreateClass(supplement, numberFormat)],
+            CollectionValue collection => [.. CreateText("Value", collection.Text), .. CreateItems(collection, numberFormat)],
             _ => [new NamedValue { Name = "Value", Text = value.Text }]
         };
     }
@@ -176,11 +176,11 @@ internal static class MemberValues
     /// </summary>
     /// <param name="name">The name.</param>
     /// <param name="quantity">The quantity.</param>
-    /// <param name="decimalDigitCount">The number of digits after the point, or <see langword="null" /> for all digits.</param>
+    /// <param name="numberFormat">The format of the numbers.</param>
     /// <returns>The named value.</returns>
-    public static NamedValue CreateQuantity(string name, QuantityValue quantity, int? decimalDigitCount)
+    public static NamedValue CreateQuantity(string name, QuantityValue quantity, NumberFormat numberFormat)
     {
-        return CreateRounded(name, quantity.Text, NumberText.Round(quantity, quantity.Text, decimalDigitCount));
+        return CreateRounded(name, quantity.Text, numberFormat.Format(quantity));
     }
 
     /// <summary>
@@ -189,11 +189,11 @@ internal static class MemberValues
     /// <param name="name">The name.</param>
     /// <param name="quantities">The quantities.</param>
     /// <param name="separator">The text between two quantities.</param>
-    /// <param name="decimalDigitCount">The number of digits after the point, or <see langword="null" /> for all digits.</param>
+    /// <param name="numberFormat">The format of the numbers.</param>
     /// <returns>The named value. The unit follows the last number if all quantities have the same one.</returns>
-    public static NamedValue CreateQuantities(string name, IReadOnlyList<QuantityValue> quantities, string separator, int? decimalDigitCount)
+    public static NamedValue CreateQuantities(string name, IReadOnlyList<QuantityValue> quantities, string separator, NumberFormat numberFormat)
     {
-        return CreateRounded(name, NumberText.JoinQuantities(quantities, separator, digitCount: null), NumberText.JoinQuantities(quantities, separator, decimalDigitCount));
+        return CreateRounded(name, NumberFormat.AllDigits.JoinQuantities(quantities, separator), numberFormat.JoinQuantities(quantities, separator));
     }
 
     /// <summary>
@@ -208,7 +208,7 @@ internal static class MemberValues
         return new NamedValue { Name = name, Text = text, CompleteText = text == completeText ? null : completeText };
     }
 
-    private static IEnumerable<NamedValue> CreateSummary(Distribution distribution, int? decimalDigitCount)
+    private static IEnumerable<NamedValue> CreateSummary(Distribution distribution, NumberFormat numberFormat)
     {
         yield return CreateNumber("Values", $"{distribution.ValueCount:N0}");
 
@@ -217,29 +217,29 @@ internal static class MemberValues
             yield break;
         }
 
-        yield return CreateRounded("Minimum", numbers.Format(numbers.Minimum, digitCount: null), numbers.Format(numbers.Minimum, decimalDigitCount));
-        yield return CreateRounded("Maximum", numbers.Format(numbers.Maximum, digitCount: null), numbers.Format(numbers.Maximum, decimalDigitCount));
-        yield return CreateRounded("Average", numbers.Format(numbers.Average, digitCount: null), numbers.FormatResult(numbers.Average, decimalDigitCount));
-        yield return CreateRounded("Sum", numbers.Format(numbers.Sum, digitCount: null), numbers.FormatResult(numbers.Sum, decimalDigitCount));
+        yield return CreateRounded("Minimum", numbers.Format(numbers.Minimum, NumberFormat.AllDigits), numbers.Format(numbers.Minimum, numberFormat));
+        yield return CreateRounded("Maximum", numbers.Format(numbers.Maximum, NumberFormat.AllDigits), numbers.Format(numbers.Maximum, numberFormat));
+        yield return CreateRounded("Average", numbers.Format(numbers.Average, NumberFormat.AllDigits), numbers.FormatResult(numbers.Average, numberFormat));
+        yield return CreateRounded("Sum", numbers.Format(numbers.Sum, NumberFormat.AllDigits), numbers.FormatResult(numbers.Sum, numberFormat));
     }
 
-    private static IEnumerable<NamedValue> CreateResult(InspectedMember member, DetailsSupplement? supplement, int? decimalDigitCount)
+    private static IEnumerable<NamedValue> CreateResult(InspectedMember member, DetailsSupplement? supplement, NumberFormat numberFormat)
     {
         return member switch
         {
             { State: MemberState.Pending } => [new NamedValue { Name = "Value", Text = null }],
             { State: MemberState.Failed, Exception: { } exception } => CreateException(exception),
-            { State: MemberState.Evaluated, Value: { } value } => CreateValue(value, supplement, decimalDigitCount),
+            { State: MemberState.Evaluated, Value: { } value } => CreateValue(value, supplement, numberFormat),
             _ => []
         };
     }
 
-    private static IEnumerable<NamedValue> CreateClass(DetailsSupplement? supplement, int? decimalDigitCount)
+    private static IEnumerable<NamedValue> CreateClass(DetailsSupplement? supplement, NumberFormat numberFormat)
     {
         return supplement switch
         {
             null => [new NamedValue { Name = "Class", Text = null }],
-            { Object: { } inspectedObject } => [.. CreateText("Class", CSharpTypeName.Format(inspectedObject.Type)), .. ShapeValues.Create(inspectedObject, supplement, decimalDigitCount)],
+            { Object: { } inspectedObject } => [.. CreateText("Class", CSharpTypeName.Format(inspectedObject.Type)), .. ShapeValues.Create(inspectedObject, supplement, numberFormat)],
             _ => []
         };
     }
@@ -261,14 +261,14 @@ internal static class MemberValues
         return [.. CreateText("Name", path.Name), .. CreateText("Folder", path.Folder)];
     }
 
-    private static IEnumerable<NamedValue> CreateItems(CollectionValue collection, int? decimalDigitCount)
+    private static IEnumerable<NamedValue> CreateItems(CollectionValue collection, NumberFormat numberFormat)
     {
-        return collection.FirstItems.Any(static item => item.Length > 0) ? [CreateRounded("Contains", FormatItems(collection, digitCount: null), FormatItems(collection, decimalDigitCount))] : [];
+        return collection.FirstItems.Any(static item => item.Length > 0) ? [CreateRounded("Contains", FormatItems(collection, NumberFormat.AllDigits), FormatItems(collection, numberFormat))] : [];
     }
 
-    private static string FormatItems(CollectionValue collection, int? digitCount)
+    private static string FormatItems(CollectionValue collection, NumberFormat numberFormat)
     {
-        var items = NumberText.JoinItems(collection, digitCount);
+        var items = numberFormat.JoinItems(collection);
 
         return collection.ItemCount > collection.FirstItems.Count ? $"{items}, …" : items;
     }
@@ -280,16 +280,16 @@ internal static class MemberValues
             : CreateText("Declared in", CSharpTypeName.Format(member.DeclaringType));
     }
 
-    private static IEnumerable<NamedValue> CreatePreviousValue(InspectedMember member, string? text, int? decimalDigitCount)
+    private static IEnumerable<NamedValue> CreatePreviousValue(InspectedMember member, string? text, NumberFormat numberFormat)
     {
-        return member.Value is { } value && text is not null ? [CreateRounded("Previous value", text, NumberText.RoundPrevious(value, text, decimalDigitCount))] : CreateText("Previous value", text);
+        return member.Value is { } value && text is not null ? [CreateRounded("Previous value", text, numberFormat.RoundPrevious(value, text))] : CreateText("Previous value", text);
     }
 
-    private static NamedValue CreateInternalValue(QuantityValue quantity, int? decimalDigitCount)
+    private static NamedValue CreateInternalValue(QuantityValue quantity, NumberFormat numberFormat)
     {
         var text = quantity.InternalValue.ToString(CultureInfo.InvariantCulture);
 
-        return CreateRounded("Internal units", text, NumberText.Round(text, decimalDigitCount));
+        return CreateRounded("Internal units", text, numberFormat.Round(text));
     }
 
     private static IEnumerable<NamedValue> CreateText(string name, string? text)

@@ -33,7 +33,7 @@ namespace RevitLookup.Desktop.Inspector.Comparison;
 /// <param name="objectReader">The requests to Revit.</param>
 /// <param name="memberWriter">The writer of the new values.</param>
 /// <param name="openObjects">The objects that the windows opened.</param>
-/// <param name="generalSettings">The settings with the units and the number of digits.</param>
+/// <param name="generalSettings">The settings with the units and the format of the numbers.</param>
 internal sealed class ComparisonEditor(ComparedObjects comparedObjects, ObjectReader objectReader, MemberWriter memberWriter, OpenObjects openObjects, SettingsFile<GeneralSettings> generalSettings)
 {
     /// <summary>
@@ -59,7 +59,7 @@ internal sealed class ComparisonEditor(ComparedObjects comparedObjects, ObjectRe
         var firstMember = values.Frequencies[0].Member;
         var text = values.HasOneValue ? await ReadTextAsync(readRows[0], firstMember, cancellationToken) : null;
 
-        return (firstMember, text, values.IsDifferent ? new Distribution(values, generalSettings.Current.DecimalDigitCount).CountText : firstMember.Value?.Text);
+        return (firstMember, text, values.IsDifferent ? new Distribution(values, new NumberFormat(generalSettings.Current.DecimalDigitCount)).CountText : firstMember.Value?.Text);
     }
 
     /// <summary>

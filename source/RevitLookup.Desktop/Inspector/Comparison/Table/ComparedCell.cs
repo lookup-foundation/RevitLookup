@@ -123,6 +123,6 @@ internal sealed class ComparedCell : Decorator
 
         var member = Member;
         var step = _column.Step;
-        presenter.Content = ValueFormatter.Format(new MemberContent(value.Member, new RelayCommand(() => step.OpenValue(row, member, isNewWindow: false)), step.DecimalDigitCount));
+        presenter.Content = ValueFormatter.Format(new MemberContent(value.Member, new RelayCommand(() => step.OpenValue(row, member, isNewWindow: false)), step.NumberFormat));
     }
 }

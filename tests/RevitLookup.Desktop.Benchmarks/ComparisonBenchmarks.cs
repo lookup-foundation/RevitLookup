@@ -17,6 +17,7 @@ using RevitLookup.Desktop.Inspector.Comparison;
 using RevitLookup.Desktop.Inspector.Comparison.Distributions;
 using RevitLookup.Desktop.Inspector.Comparison.Table;
 using RevitLookup.Desktop.Inspector.Items;
+using RevitLookup.Desktop.Inspector.Values;
 
 namespace RevitLookup.Desktop.Benchmarks;
 
@@ -87,7 +88,7 @@ public class ComparisonBenchmarks
     [Benchmark]
     public int CreateGroups()
     {
-        return _comparison.Members.Select(member => new Distribution(member, decimalDigitCount: null)).Sum(distribution => distribution.HasRanges ? distribution.GetRanges().Count : distribution.GetFrequentValues(ComparedMemberRow.VisibleValueCount).All.Count);
+        return _comparison.Members.Select(member => new Distribution(member, NumberFormat.AllDigits)).Sum(distribution => distribution.HasRanges ? distribution.GetRanges().Count : distribution.GetFrequentValues(ComparedMemberRow.VisibleValueCount).All.Count);
     }
 
     /// <summary>

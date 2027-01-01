@@ -140,7 +140,7 @@ internal sealed class ComparedObjects
         {
             if (_reader.Comparison.GetObject(row.Index) is { } inspectedObject)
             {
-                row.Show(inspectedObject, _objectReader.DecimalDigitCount);
+                row.Show(inspectedObject, _objectReader.NumberFormat);
             }
         }
     }
@@ -346,7 +346,7 @@ internal sealed class ComparedObjects
     {
         foreach (var row in Rows)
         {
-            row.UpdateNumbers(_objectReader.DecimalDigitCount);
+            row.UpdateNumbers(_objectReader.NumberFormat);
         }
     }
 

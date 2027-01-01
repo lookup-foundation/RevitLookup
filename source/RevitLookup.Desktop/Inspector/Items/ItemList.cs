@@ -273,7 +273,7 @@ internal sealed class ItemList : IDisposable
     {
         foreach (var row in Rows)
         {
-            row.UpdateNumbers(_objectReader.DecimalDigitCount);
+            row.UpdateNumbers(_objectReader.NumberFormat);
         }
     }
 

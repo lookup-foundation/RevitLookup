@@ -29,6 +29,7 @@ using RevitLookup.Desktop.Inspector.Items;
 using RevitLookup.Desktop.Inspector.Members;
 using RevitLookup.Desktop.Inspector.Rows;
 using RevitLookup.Desktop.Inspector.Steps;
+using RevitLookup.Desktop.Inspector.Values;
 using RevitLookup.Desktop.Objects;
 using RevitLookup.Desktop.Sessions;
 using RevitLookup.Desktop.Settings;
@@ -421,7 +422,7 @@ internal sealed partial class DetailsViewModel : ObservableObject, IDisposable
 
     private void ShowContent()
     {
-        Content = _visibleDescription is { Subject: { } subject, Supplement: var supplement } ? DetailsContent.Create(subject, supplement, _generalSettings.Current.DecimalDigitCount) : null;
+        Content = _visibleDescription is { Subject: { } subject, Supplement: var supplement } ? DetailsContent.Create(subject, supplement, new NumberFormat(_generalSettings.Current.DecimalDigitCount)) : null;
     }
 
     private static IReadOnlyList<MemberRow> GetFailures(object? source)

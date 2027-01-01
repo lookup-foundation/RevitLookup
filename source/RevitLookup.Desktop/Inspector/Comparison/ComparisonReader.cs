@@ -126,7 +126,7 @@ internal sealed class ComparisonReader(ObjectReader objectReader, TimeProvider t
 
         foreach (var (row, variant) in descriptions.Where(item => item.Second.Exception is not null && comparison == Comparison))
         {
-            row.Show(variant, objectReader.DecimalDigitCount);
+            row.Show(variant, objectReader.NumberFormat);
         }
 
         (ItemRow Row, InspectedObject Object)[] objects = [..descriptions.Where(static item => item.Second.Exception is null)];
@@ -228,7 +228,7 @@ internal sealed class ComparisonReader(ObjectReader objectReader, TimeProvider t
     private void Show(ItemRow row, InspectedObject inspectedObject, IReadOnlyList<InspectedMember> members)
     {
         Comparison.Add(row.Index, inspectedObject, members);
-        row.Show(inspectedObject, objectReader.DecimalDigitCount);
+        row.Show(inspectedObject, objectReader.NumberFormat);
     }
 
     private static int GetGreatestCommonDivisor(int first, int second)

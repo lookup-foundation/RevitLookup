@@ -14,6 +14,7 @@
 
 using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Desktop.Inspector.Comparison.Distributions;
+using RevitLookup.Desktop.Inspector.Values;
 using TUnit.Assertions.Enums;
 
 namespace RevitLookup.Desktop.Tests.Inspector.Comparison.Distributions;
@@ -27,7 +28,7 @@ internal sealed class DistributionTests
         var member = SampleSet.CreateValues([.. new[] { 1, 2, 2, 3, 3, 3, 4, 4, 4, 4 }.Select(number => SampleSet.CreateNumber(number))]);
 
         // Act
-        var values = new Distribution(member, decimalDigitCount: null).GetFrequentValues(maxCount: 2);
+        var values = new Distribution(member, NumberFormat.AllDigits).GetFrequentValues(maxCount: 2);
 
         // Assert
         await Assert.That(values.All.Select(value => (value.Text, value.ObjectCount))).IsEquivalentTo([("4", 4), ("3", 3), ("2 other values", 3)], CollectionOrdering.Matching);
@@ -41,7 +42,7 @@ internal sealed class DistributionTests
         var member = SampleSet.CreateValues([.. new[] { 1, 2, 2, 3, 3, 3 }.Select(number => SampleSet.CreateNumber(number))]);
 
         // Act
-        var values = new Distribution(member, decimalDigitCount: null).GetFrequentValues(maxCount: 2);
+        var values = new Distribution(member, NumberFormat.AllDigits).GetFrequentValues(maxCount: 2);
 
         // Assert
         await Assert.That(values.Values.Select(value => value.Text)).IsEquivalentTo(["3", "2", "1"], CollectionOrdering.Matching);
@@ -55,7 +56,7 @@ internal sealed class DistributionTests
         var member = SampleSet.CreateValues([.. new[] { 7, 7, 7, 7, 7, 7, 1, 2, 3, 4, 5 }.Select(number => SampleSet.CreateNumber(number))]);
 
         // Act
-        var values = new Distribution(member, decimalDigitCount: null).GetFrequentValues(maxCount: 4);
+        var values = new Distribution(member, NumberFormat.AllDigits).GetFrequentValues(maxCount: 4);
 
         // Assert
         using (Assert.Multiple())
@@ -72,7 +73,7 @@ internal sealed class DistributionTests
         var member = SampleSet.CreateValues([.. Enumerable.Range(0, 200).Select(index => SampleSet.CreateNumber(index % 100))]);
 
         // Act
-        var values = new Distribution(member, decimalDigitCount: null).GetFrequentValues(maxCount: 4);
+        var values = new Distribution(member, NumberFormat.AllDigits).GetFrequentValues(maxCount: 4);
 
         // Assert
         await Assert.That(values.HasMostObjects).IsFalse();
@@ -87,7 +88,7 @@ internal sealed class DistributionTests
         var member = SampleSet.CreateValues([.. Enumerable.Range(0, weights.Length).Select(index => SampleSet.CreateNumber(index))]);
 
         // Act
-        var values = new Distribution(member, decimalDigitCount: null).GetFrequentValues(maxCount: 1, index => weights[index]);
+        var values = new Distribution(member, NumberFormat.AllDigits).GetFrequentValues(maxCount: 1, index => weights[index]);
 
         // Assert
         await Assert.That(values.All.Select(value => value.Text)).IsEquivalentTo(["1", "3 unique values"], CollectionOrdering.Matching);
@@ -100,7 +101,7 @@ internal sealed class DistributionTests
         var member = SampleSet.CreateValues(SampleSet.CreateLength(200.01), SampleSet.CreateLength(300), SampleSet.CreateLength(199.99));
 
         // Act
-        var values = new Distribution(member, decimalDigitCount: 1).GetFrequentValues(maxCount: 4).Values;
+        var values = new Distribution(member, new NumberFormat(1)).GetFrequentValues(maxCount: 4).Values;
 
         // Assert
         await Assert.That(values.Select(value => (value.Text, value.ObjectCount))).IsEquivalentTo([("200 mm", 2), ("300 mm", 1)], CollectionOrdering.Matching);
@@ -114,7 +115,7 @@ internal sealed class DistributionTests
         var member = SampleSet.CreateValues(new TextValue { Text = string.Empty });
 
         // Act
-        var values = new Distribution(member, decimalDigitCount: null).GetFrequentValues(maxCount: 1).Values;
+        var values = new Distribution(member, NumberFormat.AllDigits).GetFrequentValues(maxCount: 1).Values;
 
         // Assert
         await Assert.That(values[0].Text).IsEqualTo("\"\"");
@@ -129,7 +130,7 @@ internal sealed class DistributionTests
         var member = SampleSet.CreateValues([.. Enumerable.Range(1, numberCount).Select(number => SampleSet.CreateLength(number))]);
 
         // Act
-        var distribution = new Distribution(member, decimalDigitCount: null);
+        var distribution = new Distribution(member, NumberFormat.AllDigits);
 
         // Assert
         await Assert.That(distribution.HasRanges).IsEqualTo(hasRanges);
@@ -142,7 +143,7 @@ internal sealed class DistributionTests
         var member = SampleSet.CreateValues([.. Enumerable.Range(0, 17).Select(index => SampleSet.CreateLength(2400 + 100 * index))]);
 
         // Act
-        var ranges = new Distribution(member, decimalDigitCount: null).GetRanges();
+        var ranges = new Distribution(member, NumberFormat.AllDigits).GetRanges();
 
         // Assert
         await Assert.That(ranges.Select(range => range.ObjectCount)).IsEquivalentTo([2, 2, 2, 2, 2, 2, 2, 2, 1], CollectionOrdering.Matching);
@@ -160,7 +161,7 @@ internal sealed class DistributionTests
         var member = SampleSet.CreateValues([.. Enumerable.Range(0, numberCount).Select(index => SampleSet.CreateNumber(3 + index * step))]);
 
         // Act
-        var ranges = new Distribution(member, decimalDigitCount: null).GetRanges();
+        var ranges = new Distribution(member, NumberFormat.AllDigits).GetRanges();
 
         // Assert
         using (Assert.Multiple())
@@ -179,7 +180,7 @@ internal sealed class DistributionTests
         var member = SampleSet.CreateValues([.. Enumerable.Range(0, 1000).Select(_ => SampleSet.CreateNumber(random.NextDouble() * 1e6 - 5e5))]);
 
         // Act
-        var ranges = new Distribution(member, decimalDigitCount: null).GetRanges();
+        var ranges = new Distribution(member, NumberFormat.AllDigits).GetRanges();
 
         // Assert
         using (Assert.Multiple())

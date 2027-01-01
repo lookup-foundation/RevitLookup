@@ -16,6 +16,7 @@ using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Desktop.Inspector.Comparison;
 using RevitLookup.Desktop.Inspector.Comparison.Table;
 using RevitLookup.Desktop.Inspector.Items;
+using RevitLookup.Desktop.Inspector.Values;
 using TUnit.Assertions.Enums;
 
 namespace RevitLookup.Desktop.Tests.Inspector.Comparison.Table;
@@ -62,7 +63,7 @@ internal sealed class RowOrderTests
         var rows = lengths.Select((length, index) =>
         {
             var row = new ItemRow(index, $"o:{index}", content: null, static (_, _) => { });
-            row.Show(SampleSet.CreateObject(index) with { Name = "Line", Value = new ObjectValue { ObjectId = $"o:{index}", Text = "Line", Quantity = SampleSet.CreateLength(length) } }, decimalDigitCount: null);
+            row.Show(SampleSet.CreateObject(index) with { Name = "Line", Value = new ObjectValue { ObjectId = $"o:{index}", Text = "Line", Quantity = SampleSet.CreateLength(length) } }, NumberFormat.AllDigits);
 
             return row;
         }).ToArray();
@@ -120,7 +121,7 @@ internal sealed class RowOrderTests
     private static ItemRow CreateRow(int index, string name)
     {
         var row = new ItemRow(index, $"o:{index}", content: null, (_, _) => { });
-        row.Show(SampleSet.CreateObject(index) with { Name = name }, decimalDigitCount: null);
+        row.Show(SampleSet.CreateObject(index) with { Name = name }, NumberFormat.AllDigits);
 
         return row;
     }

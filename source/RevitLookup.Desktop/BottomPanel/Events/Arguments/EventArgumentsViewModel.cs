@@ -17,6 +17,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using Microsoft.Extensions.Logging;
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Desktop.Inspector.Steps;
+using RevitLookup.Desktop.Inspector.Values;
 using RevitLookup.Desktop.Sessions;
 using RevitLookup.Desktop.Settings;
 using StreamJsonRpc;
@@ -33,7 +34,7 @@ internal sealed partial class EventArgumentsViewModel : ObservableObject, IDispo
     private readonly ILogger<EventArgumentsViewModel> _logger;
     private readonly SettingsFile<GeneralSettings> _settings;
     private readonly ContentThrottle _throttle;
-    private int? _decimalDigitCount;
+    private NumberFormat _numberFormat;
     private IReadOnlyList<InspectedMember>? _items;
     private string? _itemsFailure;
     private CancellationTokenSource? _loading;
@@ -51,7 +52,7 @@ internal sealed partial class EventArgumentsViewModel : ObservableObject, IDispo
         _settings = settings;
         _logger = logger;
         _throttle = new ContentThrottle(timeProvider, ShowContent);
-        _decimalDigitCount = settings.Current.DecimalDigitCount;
+        _numberFormat = new NumberFormat(settings.Current.DecimalDigitCount);
         settings.Changed += OnSettingsChanged;
     }
 
@@ -195,7 +196,7 @@ internal sealed partial class EventArgumentsViewModel : ObservableObject, IDispo
         foreach (var member in row.Members)
         {
             var itemCount = EventMember.GetItemPaths(member).Count;
-            members.Add(new EventMember(member, items?.Skip(position).Take(itemCount).ToArray(), _decimalDigitCount, Open));
+            members.Add(new EventMember(member, items?.Skip(position).Take(itemCount).ToArray(), _numberFormat, Open));
             position += itemCount;
         }
 
@@ -209,9 +210,11 @@ internal sealed partial class EventArgumentsViewModel : ObservableObject, IDispo
 
     private void OnSettingsChanged(object? sender, EventArgs eventArgs)
     {
-        if (_settings.Current.DecimalDigitCount != _decimalDigitCount)
+        var numberFormat = new NumberFormat(_settings.Current.DecimalDigitCount);
+
+        if (numberFormat != _numberFormat)
         {
-            _decimalDigitCount = _settings.Current.DecimalDigitCount;
+            _numberFormat = numberFormat;
             Content = Content is { } content ? content with { Members = CreateMembers(content.Row, content.Items) } : null;
         }
     }

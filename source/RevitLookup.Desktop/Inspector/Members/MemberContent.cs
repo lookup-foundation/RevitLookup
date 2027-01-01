@@ -15,6 +15,7 @@
 using System.Windows.Input;
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Desktop.Inspector.Editing;
+using RevitLookup.Desktop.Inspector.Values;
 
 namespace RevitLookup.Desktop.Inspector.Members;
 
@@ -23,8 +24,8 @@ namespace RevitLookup.Desktop.Inspector.Members;
 /// </summary>
 /// <param name="Member">The member with its value, its exception, or its state.</param>
 /// <param name="OpenCommand">The command that opens the value.</param>
-/// <param name="DecimalDigitCount">The number of digits after the point, or <see langword="null" /> for all digits.</param>
-internal sealed record MemberContent(InspectedMember Member, ICommand OpenCommand, int? DecimalDigitCount)
+/// <param name="NumberFormat">The format of the numbers.</param>
+internal sealed record MemberContent(InspectedMember Member, ICommand OpenCommand, NumberFormat NumberFormat)
 {
     /// <summary>
     ///     Gets the field that replaces the value during a change, or <see langword="null" />.
