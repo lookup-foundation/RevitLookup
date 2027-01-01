@@ -2,42 +2,52 @@
 
     <PropertyGroup>
         <UseWPF>true</UseWPF>
+        <VersionPrefix>$(RevitVersion).0.0</VersionPrefix>
         <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+        <AllowedReferenceRelatedFileExtensions>.pdb</AllowedReferenceRelatedFileExtensions>
+        <EnableDynamicLoading>true</EnableDynamicLoading>
         <DeployAddin>true</DeployAddin>
         <LaunchRevit>true</LaunchRevit>
-        <EnableDynamicLoading>true</EnableDynamicLoading>
+        <IsRepackable Condition="'$(RevitVersion)' &lt; '2027'">true</IsRepackable>
         <Configurations>Debug.R21;Debug.R22;Debug.R23;Debug.R24;Debug.R25;Debug.R26;Debug.R27</Configurations>
         <Configurations>$(Configurations);Release.R21;Release.R22;Release.R23;Release.R24;Release.R25;Release.R26;Release.R27</Configurations>
     </PropertyGroup>
 
     <PropertyGroup>
-        <VersionPrefix>$(RevitVersion).0.0</VersionPrefix>
+        <ExecutableConfiguration>Debug</ExecutableConfiguration>
+        <ExecutableConfiguration Condition="$(Configuration.StartsWith('Release'))">Release</ExecutableConfiguration>
     </PropertyGroup>
-
-    <PropertyGroup>
-        <IsRepackable Condition="'$(RevitVersion)' &lt; '2027'">true</IsRepackable>
-    </PropertyGroup>
-
-    <PropertyGroup>
-        <AllowedReferenceRelatedFileExtensions>.pdb</AllowedReferenceRelatedFileExtensions>
-    </PropertyGroup>
-
-    <ItemGroup>
-        <PackageReference Include="Microsoft.Extensions.Hosting"/>
-        <PackageReference Include="Microsoft.Windows.CsWin32" PrivateAssets="all"/>
-        <PackageReference Include="Nice3point.Revit.Extensions"/>
-        <PackageReference Include="Nice3point.Revit.Logging"/>
-        <PackageReference Include="Nice3point.Revit.Toolkit"/>
-        <PackageReference Include="Nice3point.Revit.Api.RevitAPI"/>
-        <PackageReference Include="Nice3point.Revit.Api.RevitAPIUI"/>
-        <PackageReference Include="Nice3point.Revit.Api.AdWindows"/>
-        <PackageReference Include="Nice3point.Revit.Api.UIFrameworkServices"/>
-        <PackageReference Include="LookupEngine"/>
-        <PackageReference Include="ILRepack" PrivateAssets="all" IncludeAssets="build"/>
-    </ItemGroup>
 
     <ItemGroup Condition="'$(RevitVersion)' == '2025' Or '$(RevitVersion)' == '2026'">
         <FrameworkReference Include="Microsoft.WindowsDesktop.App.WindowsForms"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <PackageReference Include="ILRepack" PrivateAssets="all" IncludeAssets="build"/>
+        <PackageReference Include="LookupEngine"/>
+        <PackageReference Include="Microsoft.Extensions.Hosting"/>
+        <PackageReference Include="Microsoft.Windows.CsWin32" PrivateAssets="all"/>
+        <PackageReference Include="Nice3point.Revit.Api.AdWindows"/>
+        <PackageReference Include="Nice3point.Revit.Api.RevitAPI"/>
+        <PackageReference Include="Nice3point.Revit.Api.RevitAPIUI"/>
+        <PackageReference Include="Nice3point.Revit.Api.UIFrameworkServices"/>
+        <PackageReference Include="Nice3point.Revit.Extensions"/>
+        <PackageReference Include="Nice3point.Revit.Logging"/>
+        <PackageReference Include="Nice3point.Revit.Toolkit"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\RevitLookup.Backend\RevitLookup.Backend.csproj"/>
+        <ProjectReference Include="..\RevitLookup.Contracts\RevitLookup.Contracts.csproj"/>
+        <ProjectReference Include="..\RevitLookup.Descriptors\RevitLookup.Descriptors.csproj"/>
+        <ProjectReference Include="..\RevitLookup.Ipc\RevitLookup.Ipc.csproj"/>
+        <ProjectReference Include="..\RevitLookup.ServiceDefaults\RevitLookup.ServiceDefaults.csproj"/>
+    </ItemGroup>
+
+    <ItemGroup Condition="'$(IncludeExecutables)' != 'false'">
+        <ProjectReference Include="..\..\installer\Installer.Updater\Installer.Updater.csproj" OutputItemType="ExecutableAssembly" Folder="Updater" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true" SetConfiguration="Configuration=$(ExecutableConfiguration)" Private="false"/>
+        <ProjectReference Include="..\RevitLookup.Cli\RevitLookup.Cli.csproj" OutputItemType="ExecutableAssembly" Folder="Cli" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true" SetConfiguration="Configuration=$(ExecutableConfiguration)" Private="false"/>
+        <ProjectReference Include="..\RevitLookup.Desktop\RevitLookup.Desktop.csproj" OutputItemType="ExecutableAssembly" Folder="Desktop" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true" SetConfiguration="Configuration=$(ExecutableConfiguration)" Private="false"/>
     </ItemGroup>
 
     <ItemGroup>
@@ -49,40 +59,14 @@
     </ItemGroup>
 
     <ItemGroup>
-        <ProjectReference Include="..\RevitLookup.Backend\RevitLookup.Backend.csproj"/>
-        <ProjectReference Include="..\RevitLookup.Contracts\RevitLookup.Contracts.csproj"/>
-        <ProjectReference Include="..\RevitLookup.Descriptors\RevitLookup.Descriptors.csproj"/>
-        <ProjectReference Include="..\RevitLookup.Ipc\RevitLookup.Ipc.csproj"/>
-        <ProjectReference Include="..\RevitLookup.ServiceDefaults\RevitLookup.ServiceDefaults.csproj"/>
-    </ItemGroup>
-
-    <ItemGroup>
         <InternalsVisibleTo Include="RevitLookup.Descriptors.Tests"/>
         <InternalsVisibleTo Include="RevitLookup.Tests"/>
     </ItemGroup>
 
-    <PropertyGroup>
-        <ExecutableConfiguration>Debug</ExecutableConfiguration>
-        <ExecutableConfiguration Condition="$(Configuration.StartsWith('Release'))">Release</ExecutableConfiguration>
-    </PropertyGroup>
-
-    <ItemGroup>
-        <ExecutableProject Include="..\RevitLookup.Desktop\RevitLookup.Desktop.csproj" Folder="Desktop"/>
-        <ExecutableProject Include="..\RevitLookup.Cli\RevitLookup.Cli.csproj" Folder="Cli"/>
-        <ExecutableProject Include="..\..\installer\Installer.Updater\Installer.Updater.csproj" Folder="Updater"/>
-    </ItemGroup>
-
-    <ItemGroup>
-        <ProjectReference Include="@(ExecutableProject)" Condition="'$(BuildExecutables)' != 'false'" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true" SetConfiguration="Configuration=$(ExecutableConfiguration)" Private="false"/>
-    </ItemGroup>
-
-    <Target Name="IncludeExecutables" BeforeTargets="PublishAddin" Condition="'$(IncludeExecutables)' != 'false'">
-        <MSBuild Projects="@(ExecutableProject)" Targets="GetTargetPath" Properties="Configuration=$(ExecutableConfiguration)" RemoveProperties="TargetFramework;RuntimeIdentifier">
-            <Output TaskParameter="TargetOutputs" ItemName="_ExecutableAssembly"/>
-        </MSBuild>
-
+    <!-- MSBuild reads the items outside of a target before it builds the executables -->
+    <Target Name="IncludeExecutables" BeforeTargets="PublishAddin">
         <ItemGroup>
-            <_ExecutableFolder Include="@(_ExecutableAssembly->'%(RootDir)%(Directory)')"/>
+            <_ExecutableFolder Include="@(ExecutableAssembly->'%(RootDir)%(Directory)')"/>
         </ItemGroup>
 
         <ItemGroup>

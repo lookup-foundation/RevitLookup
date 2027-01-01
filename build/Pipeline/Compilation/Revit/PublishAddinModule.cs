@@ -69,7 +69,6 @@ public sealed class PublishAddinModule : Module<PublishedAddin[]>
                 ("Environment", "Production"),
                 ("PublishAddin", "true"),
                 ("DeployAddin", "false"),
-                ("BuildExecutables", "false"),
                 ("IncludeExecutables", "false"),
                 ("ContinuousIntegrationBuild", "true"),
                 ("Version", addin.Version)

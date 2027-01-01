@@ -20,8 +20,11 @@
         <ProjectReference Include="..\RevitLookup.Playground.Revit.Model\RevitLookup.Playground.Revit.Model.csproj"/>
         <ProjectReference Include="..\RevitLookup.ServiceDefaults\RevitLookup.ServiceDefaults.csproj"/>
         <ProjectReference Include="..\RevitLookup.Updates\RevitLookup.Updates.csproj"/>
-        <ProjectReference Include="..\RevitLookup.Cli\RevitLookup.Cli.csproj" OutputItemType="CliAssembly" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true" UndefineProperties="TargetFramework"/>
-        <ProjectReference Include="..\RevitLookup.Desktop\RevitLookup.Desktop.csproj" OutputItemType="DesktopAssembly" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true" UndefineProperties="TargetFramework"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\RevitLookup.Cli\RevitLookup.Cli.csproj" OutputItemType="ExecutableAssembly" Folder="Cli" ReferenceOutputAssembly="false" Private="false"/>
+        <ProjectReference Include="..\RevitLookup.Desktop\RevitLookup.Desktop.csproj" OutputItemType="ExecutableAssembly" Folder="Desktop" ReferenceOutputAssembly="false" Private="false"/>
     </ItemGroup>
 
     <ItemGroup>
@@ -32,16 +35,15 @@
         <InternalsVisibleTo Include="RevitLookup.Playground.Tests"/>
     </ItemGroup>
 
+    <!-- MSBuild reads the items outside of a target before it builds the executables -->
     <Target Name="IncludeExecutables" BeforeTargets="AssignTargetPaths" DependsOnTargets="ResolveProjectReferences">
-        <PropertyGroup>
-            <DesktopOutputPath>@(DesktopAssembly->'%(RootDir)%(Directory)')</DesktopOutputPath>
-            <CliOutputPath>@(CliAssembly->'%(RootDir)%(Directory)')</CliOutputPath>
-        </PropertyGroup>
+        <ItemGroup>
+            <_ExecutableFolder Include="@(ExecutableAssembly->'%(RootDir)%(Directory)')"/>
+        </ItemGroup>
 
         <ItemGroup>
-            <_ExecutableFile Include="$(DesktopOutputPath)*" TargetDirectory="Desktop\"/>
-            <_ExecutableFile Include="$(DesktopOutputPath)runtimes\**" TargetDirectory="Desktop\runtimes\"/>
-            <_ExecutableFile Include="$(CliOutputPath)*" TargetDirectory="Cli\"/>
+            <_ExecutableFile Include="%(_ExecutableFolder.Identity)*" TargetDirectory="%(_ExecutableFolder.Folder)\"/>
+            <_ExecutableFile Include="%(_ExecutableFolder.Identity)runtimes\**" TargetDirectory="%(_ExecutableFolder.Folder)\runtimes\"/>
         </ItemGroup>
 
         <ItemGroup>
