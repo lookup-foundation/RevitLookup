@@ -108,7 +108,7 @@ internal sealed partial class EventFilterViewModel : ObservableObject, IDisposab
 
             _items = names.Select(name => new EventFilterItem(name, Select)).ToArray();
             ShowSelection();
-            Arrange();
+            UpdateGroups();
             ErrorMessage = null;
         }
         catch (Exception exception) when (exception.IsConnectionClosed || exception is OperationCanceledException)
@@ -141,7 +141,7 @@ internal sealed partial class EventFilterViewModel : ObservableObject, IDisposab
 
     partial void OnSearchTextChanged(string value)
     {
-        Arrange();
+        UpdateGroups();
     }
 
     private IEnumerable<string> GetFoundNames()
@@ -162,7 +162,7 @@ internal sealed partial class EventFilterViewModel : ObservableObject, IDisposab
         _settings.Update(settings => settings.Select(fullNames, isSelected));
     }
 
-    private void Arrange()
+    private void UpdateGroups()
     {
         Groups = _items.Where(item => item.Event.Name.Contains(SearchText, StringComparison.OrdinalIgnoreCase))
             .GroupBy(item => item.Event.Sender)

@@ -370,7 +370,7 @@ internal sealed class ComparisonFailureTests
         timeProvider.Advance(TimeSpan.FromSeconds(5));
         await window.WaitAsync(() => window.FindVisible<InfoBar>().Single().Message!.EndsWith("Waiting time: 5 seconds.", StringComparison.Ordinal), cancellationToken);
         var textsDuringDialog = GetVisibleTexts();
-        window.MouseWheel(window.GetPlace(window.ObjectTable).Center, new Vector(0, -20));
+        window.MouseWheel(window.GetBounds(window.ObjectTable).Center, new Vector(0, -20));
         ConnectedDesktop.RunJobs();
 
         // Assert

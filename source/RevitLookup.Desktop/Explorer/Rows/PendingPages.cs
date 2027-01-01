@@ -57,7 +57,7 @@ internal sealed class PendingPages(ExplorerReader reader, OpenObjects openObject
     ///     Reads the page that contains a row. The same page is read once.
     /// </summary>
     /// <param name="parentId">The identifier of the row above the level.</param>
-    /// <param name="index">The place of the row among all rows of its level.</param>
+    /// <param name="index">The index of the row among all rows of its level.</param>
     /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
     /// <returns>A task that represents the asynchronous read operation.</returns>
     public Task ReadAsync(string parentId, int index, CancellationToken cancellationToken)

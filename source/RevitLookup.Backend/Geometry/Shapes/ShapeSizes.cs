@@ -35,10 +35,10 @@ public readonly record struct ShapeSizes(double Extrusion, double Diameter, doub
     private const int DefaultScalePercent = 100;
 
     /// <summary>
-    ///     Reads the sizes from the look of a shape.
+    ///     Reads the sizes from the style of a shape.
     /// </summary>
-    /// <param name="style">The look.</param>
-    /// <returns>The sizes. A size that the look doesn't contain has its default.</returns>
+    /// <param name="style">The style.</param>
+    /// <returns>The sizes. A size that the style doesn't contain has its default.</returns>
     public static ShapeSizes FromStyle(ShapeStyle style)
     {
         return new ShapeSizes(

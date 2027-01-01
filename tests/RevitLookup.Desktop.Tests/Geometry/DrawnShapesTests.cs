@@ -42,8 +42,8 @@ internal sealed class DrawnShapesTests
         // Assert
         var layers = desktop.VisibleShapes.Single();
 
-        await Assert.That(layers.Where(static layer => layer.Part is ShapePart.Surface).Select(static layer => (layer.Look.Red, layer.Look.Green, layer.Look.Blue)).Distinct()).IsEquivalentTo([((byte)0x11, (byte)0x22, (byte)0x33)]);
-        await Assert.That(layers.Where(static layer => layer.Part is ShapePart.Axes).Select(static layer => layer.Look.IsVisible).Distinct()).IsEquivalentTo([false]);
+        await Assert.That(layers.Where(static layer => layer.Part is ShapePart.Surface).Select(static layer => (layer.Style.Red, layer.Style.Green, layer.Style.Blue)).Distinct()).IsEquivalentTo([((byte)0x11, (byte)0x22, (byte)0x33)]);
+        await Assert.That(layers.Where(static layer => layer.Part is ShapePart.Axes).Select(static layer => layer.Style.IsVisible).Distinct()).IsEquivalentTo([false]);
     }
 
     [Test]
@@ -72,7 +72,7 @@ internal sealed class DrawnShapesTests
         {
             await Assert.That(countDuringMove).IsEqualTo(1);
             await Assert.That(desktop.Requests.Count("geometry/draw") - countBefore).IsEqualTo(2);
-            await Assert.That(desktop.VisibleShapes.Single().First(static layer => layer.Part is ShapePart.Surface).Look.Transparency).IsEqualTo(1);
+            await Assert.That(desktop.VisibleShapes.Single().First(static layer => layer.Part is ShapePart.Surface).Style.Transparency).IsEqualTo(1);
         }
     }
 
@@ -173,9 +173,9 @@ internal sealed class DrawnShapesTests
 
         Color GetColor(ShapePart part)
         {
-            var look = layers.First(layer => layer.Part == part).Look;
+            var style = layers.First(layer => layer.Part == part).Style;
 
-            return Color.FromRgb(look.Red, look.Green, look.Blue);
+            return Color.FromRgb(style.Red, style.Green, style.Blue);
         }
     }
 

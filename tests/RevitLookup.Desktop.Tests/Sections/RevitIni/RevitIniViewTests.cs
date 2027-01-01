@@ -448,7 +448,7 @@ internal sealed class RevitIniViewTests
         var selectedRow = GetViewModel(window).SelectedRow;
 
         // Act
-        var point = window.GetPlace(window.FindVisible<DataGridColumnHeader>().First()).Center;
+        var point = window.GetBounds(window.FindVisible<DataGridColumnHeader>().First()).Center;
         window.MouseDown(point, MouseButton.Right);
         window.MouseUp(point, MouseButton.Right);
         ConnectedDesktop.RunJobs();
@@ -622,7 +622,7 @@ internal sealed class RevitIniViewTests
 
     private static void Click(LookupWindow window, Control control)
     {
-        var point = window.GetPlace(control).Center;
+        var point = window.GetBounds(control).Center;
         window.MouseDown(point, MouseButton.Left);
         window.MouseUp(point, MouseButton.Left);
         ConnectedDesktop.RunJobs();

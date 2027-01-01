@@ -15,7 +15,7 @@
 namespace RevitLookup.Desktop.Inspector.Rows;
 
 /// <summary>
-///     Reads the content of the rows: first of the visible rows, then of the others in portions.
+///     Reads the content of the rows: first of the visible rows, then of the others in chunks.
 /// </summary>
 /// <typeparam name="TRow">The type of the rows.</typeparam>
 /// <remarks>
@@ -157,10 +157,10 @@ internal abstract class RowReader<TRow> where TRow : InspectorRow
     protected abstract IEnumerable<TRow[]> SplitVisibleRows(TRow[] rows, IEnumerable<TRow> queue);
 
     /// <summary>
-    ///     Selects the next portion of the other rows.
+    ///     Selects the next chunk of the other rows.
     /// </summary>
     /// <param name="rows">The rows without content in the order of the queue.</param>
-    /// <returns>The portion, which is empty if <paramref name="rows" /> is empty.</returns>
+    /// <returns>The chunk, which is empty if <paramref name="rows" /> is empty.</returns>
     protected abstract TRow[] SelectNextRows(IEnumerable<TRow> rows);
 
     /// <summary>

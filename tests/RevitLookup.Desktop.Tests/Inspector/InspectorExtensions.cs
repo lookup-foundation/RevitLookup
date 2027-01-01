@@ -113,12 +113,12 @@ internal static class InspectorExtensions
         /// <returns>The rows from the top to the bottom. The list excludes the rows under the header at the top.</returns>
         public IReadOnlyList<InspectorRow> FindReadableRows()
         {
-            var list = window.GetPlace(window.RowList);
-            var top = window.FindStickyHeader() is { } header ? window.GetPlace(header).Bottom : list.Top;
+            var list = window.GetBounds(window.RowList);
+            var top = window.FindStickyHeader() is { } header ? window.GetBounds(header).Bottom : list.Top;
 
             return window.RowList.FindVisible<ListBoxItem>()
                 .Where(window.IsInOwnPlace)
-                .Select(row => (Row: (InspectorRow)row.Content!, window.GetPlace(row).Center.Y))
+                .Select(row => (Row: (InspectorRow)row.Content!, window.GetBounds(row).Center.Y))
                 .Where(row => row.Y >= top && row.Y < list.Bottom)
                 .OrderBy(static row => row.Y)
                 .Select(static row => row.Row)
@@ -137,7 +137,7 @@ internal static class InspectorExtensions
         /// <param name="modifiers">The modifiers.</param>
         public void Click(Control control, RawInputModifiers modifiers = RawInputModifiers.None)
         {
-            var point = window.GetPlace(control).Center;
+            var point = window.GetBounds(control).Center;
             window.MouseDown(point, MouseButton.Left, modifiers);
             window.MouseUp(point, MouseButton.Left, modifiers);
             ConnectedDesktop.RunJobs();

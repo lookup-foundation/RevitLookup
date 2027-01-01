@@ -110,7 +110,7 @@ internal sealed class ElementBranch(string key, ElementBranch? parent)
     }
 
     /// <summary>
-    ///     Returns the place of a nested branch in the order of the rows.
+    ///     Returns the index of a nested branch in the order of the rows.
     /// </summary>
     /// <param name="branch">The branch.</param>
     /// <returns>The number of rows before the branch.</returns>
@@ -120,7 +120,7 @@ internal sealed class ElementBranch(string key, ElementBranch? parent)
     }
 
     /// <summary>
-    ///     Returns the place of an element in the order of the rows.
+    ///     Returns the index of an element in the order of the rows.
     /// </summary>
     /// <param name="element">The element of the sorted branch.</param>
     /// <returns>The number of rows before the element. The nested branches are before the elements.</returns>

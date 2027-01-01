@@ -208,7 +208,7 @@ internal sealed partial class ComparisonStep : MemberListStep
     protected override bool HasUnreadVisibleRows => ComparedObjects.HasUnreadRows || ComparedObjects.HasUnreadVisibleRows;
 
     /// <inheritdoc />
-    public override void Arrange()
+    public override void UpdateRows()
     {
         ReadAdditionalMembers();
         UpdatePins();
@@ -217,22 +217,22 @@ internal sealed partial class ComparisonStep : MemberListStep
         UpdateCounts(members);
 
         var groups = CreateGroups(members.Where(SelectedKind.Contains).ToArray()).ToArray();
-        ComparedMemberRow[] arrangedMembers = [..groups.SelectMany(group => group.Members)];
+        ComparedMemberRow[] groupedMembers = [..groups.SelectMany(group => group.Members)];
 
         switch (Layout)
         {
             case ComparisonLayout.Table:
-                Table.ShowColumns(arrangedMembers);
+                Table.ShowColumns(groupedMembers);
                 Show(Table.Find(SearchText));
                 break;
             case ComparisonLayout.Charts:
-                Charts.ShowMeasures(arrangedMembers);
-                Charts.Update(arrangedMembers, Groups);
+                Charts.ShowMeasures(groupedMembers);
+                Charts.Update(groupedMembers, Groups);
                 Show([..Charts.Cards.Where(card => SearchText.Length == 0 || card.IsFound(SearchText))]);
                 break;
             default:
                 Show([..CreateRows(groups)]);
-                MeasureNames(arrangedMembers.Select(member => member.Name));
+                MeasureNames(groupedMembers.Select(member => member.Name));
                 break;
         }
 
@@ -273,7 +273,7 @@ internal sealed partial class ComparisonStep : MemberListStep
         }
         else
         {
-            Arrange();
+            UpdateRows();
         }
 
         if (State is StepState.Open)
@@ -382,7 +382,7 @@ internal sealed partial class ComparisonStep : MemberListStep
 
         if (Layout is ComparisonLayout.Charts)
         {
-            Arrange();
+            UpdateRows();
         }
 
         _overview = null;
@@ -692,7 +692,7 @@ internal sealed partial class ComparisonStep : MemberListStep
         if (isChanged)
         {
             _overview = null;
-            Arrange();
+            UpdateRows();
             OnPropertyChanged(nameof(Comparison));
         }
     }
@@ -728,7 +728,7 @@ internal sealed partial class ComparisonStep : MemberListStep
             Table.SortAgain();
         }
 
-        Arrange();
+        UpdateRows();
         UpdateStatus();
         _overview = null;
         OnPropertyChanged(nameof(Comparison));

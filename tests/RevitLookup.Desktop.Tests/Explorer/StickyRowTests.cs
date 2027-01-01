@@ -282,14 +282,14 @@ internal sealed class StickyRowTests
     {
         await window.ScrollToAsync(row, cancellationToken);
         await window.SelectAsync(row, cancellationToken);
-        var place = window.FindTreeRow(row).Bounds;
-        GetScroll(window).Offset = new Vector(0, place.Y - place.Height);
+        var bounds = window.FindTreeRow(row).Bounds;
+        GetScroll(window).Offset = new Vector(0, bounds.Y - bounds.Height);
         await window.WaitForRowsAsync(cancellationToken);
     }
 
     private static async Task ScrollByWheelAsync(LookupWindow window, int stepCount, CancellationToken cancellationToken)
     {
-        var point = window.GetPlace(window.FindVisible<TreeDataGrid>().Single()).Center;
+        var point = window.GetBounds(window.FindVisible<TreeDataGrid>().Single()).Center;
 
         for (var step = 0; step < stepCount; step++)
         {

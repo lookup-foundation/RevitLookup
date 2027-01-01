@@ -54,7 +54,7 @@ internal static class ExplorerExtensions
         public IReadOnlyList<ExplorerRow> FindRows()
         {
             return window.FindTreeRows()
-                .OrderBy(row => window.GetPlace(row).Y)
+                .OrderBy(row => window.GetBounds(row).Y)
                 .Select(row => (ExplorerRow)row.Model!)
                 .ToArray();
         }
@@ -158,9 +158,9 @@ internal static class ExplorerExtensions
         /// <returns>A task that represents the asynchronous operation.</returns>
         public async Task ScrollToAsync(ExplorerRow row, CancellationToken cancellationToken)
         {
-            var place = window.Explorer.Tree.ExpandParents([row]);
+            var rowIndex = window.Explorer.Tree.ExpandParents([row]);
             ConnectedDesktop.RunJobs();
-            window.FindVisible<TreeDataGrid>().Single().RowsPresenter!.BringIntoView(place);
+            window.FindVisible<TreeDataGrid>().Single().RowsPresenter!.BringIntoView(rowIndex);
             await window.WaitForRowsAsync(cancellationToken);
         }
 
@@ -172,8 +172,8 @@ internal static class ExplorerExtensions
         /// <param name="count">The number of clicks.</param>
         public void Click(ExplorerRow row, RawInputModifiers modifiers = RawInputModifiers.None, int count = 1)
         {
-            var place = window.GetPlace(window.FindTreeRow(row));
-            var point = new Point(place.X + 80, place.Center.Y);
+            var bounds = window.GetBounds(window.FindTreeRow(row));
+            var point = new Point(bounds.X + 80, bounds.Center.Y);
 
             for (var click = 0; click < count; click++)
             {

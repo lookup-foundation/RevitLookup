@@ -122,7 +122,7 @@ internal sealed partial class ObjectTable(ComparisonStep step, ComparisonState c
 
         Order = order;
         SortAgain();
-        step.Arrange();
+        step.UpdateRows();
     }
 
     /// <summary>
@@ -139,7 +139,7 @@ internal sealed partial class ObjectTable(ComparisonStep step, ComparisonState c
     /// <param name="members">The members in the order of the list.</param>
     public void ShowColumns(IReadOnlyList<ComparedMemberRow> members)
     {
-        var columns = comparisonState.Columns.Arrange(members.Where(IsColumn));
+        var columns = comparisonState.Columns.ApplyMoves(members.Where(IsColumn));
 
         if (!members.SequenceEqual(AvailableColumns))
         {

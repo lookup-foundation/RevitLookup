@@ -75,8 +75,8 @@ internal sealed class EventArgumentsReader(ObjectReader objectReader, OpenObject
         {
             while (values.Count < paths.Count)
             {
-                var portion = await objectReader.ReadAsync(objectId, paths.Skip(values.Count).ToArray(), cancellationToken);
-                values.AddRange(portion.TakeWhile(value => value.State is not MemberState.Pending));
+                var chunk = await objectReader.ReadAsync(objectId, paths.Skip(values.Count).ToArray(), cancellationToken);
+                values.AddRange(chunk.TakeWhile(value => value.State is not MemberState.Pending));
             }
         }
         catch

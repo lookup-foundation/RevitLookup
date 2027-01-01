@@ -78,11 +78,11 @@ internal sealed record PartDefinition(ShapePart Part, string Name, Func<ColorSet
     }
 
     /// <summary>
-    ///     Creates the look of the part for Revit.
+    ///     Creates the style of the part for Revit.
     /// </summary>
     /// <param name="settings">The settings of the shape.</param>
     /// <param name="colorSet">The set with the color.</param>
-    /// <returns>The look.</returns>
+    /// <returns>The style.</returns>
     public ShapePartStyle CreateStyle(ShapeSettings settings, ColorSet colorSet)
     {
         return new ShapePartStyle

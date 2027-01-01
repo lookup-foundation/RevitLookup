@@ -224,7 +224,7 @@ internal sealed class ObjectTableViewTests
         window.Inspector.Comparison.HasCommonValues = false;
         ConnectedDesktop.RunJobs();
         var cells = window.GetCells(window.Comparison.Table.Columns[^1].Name);
-        window.MouseMove(window.GetPlace(cells[^2]).Center);
+        window.MouseMove(window.GetBounds(cells[^2]).Center);
         ConnectedDesktop.RunJobs();
 
         // Assert
@@ -247,8 +247,8 @@ internal sealed class ObjectTableViewTests
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var window = await OpenTableAsync(desktop, cancellationToken);
         var names = window.Comparison.Table.Columns.Select(member => member.Name).ToArray();
-        var start = window.GetPlace(window.ShowColumn(names[2])).Position + new Point(20, 8);
-        var end = window.GetPlace(window.ShowColumn(names[0])).Position + new Point(4, 8);
+        var start = window.GetBounds(window.ShowColumn(names[2])).Position + new Point(20, 8);
+        var end = window.GetBounds(window.ShowColumn(names[0])).Position + new Point(4, 8);
 
         // Act
         window.MouseMove(start);
@@ -431,7 +431,7 @@ internal sealed class ObjectTableViewTests
         // Act
         await RefreshAsync();
         await RefreshAsync();
-        window.MouseWheel(window.GetPlace(window.ObjectTable).Center, new Vector(0, -20));
+        window.MouseWheel(window.GetBounds(window.ObjectTable).Center, new Vector(0, -20));
         ConnectedDesktop.RunJobs();
         DirectRequests.Current.Duration = TimeSpan.Zero;
         var cell = window.GetCells("Orientation").First(static cell => cell.DataContext is ItemRow { IsUnread: true });

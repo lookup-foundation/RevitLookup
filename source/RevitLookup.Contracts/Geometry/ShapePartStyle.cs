@@ -15,7 +15,7 @@
 namespace RevitLookup.Contracts.Geometry;
 
 /// <summary>
-///     Represents the look of a part of a shape.
+///     Represents the style of a part of a shape.
 /// </summary>
 public sealed record ShapePartStyle
 {

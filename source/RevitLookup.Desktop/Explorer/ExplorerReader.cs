@@ -52,7 +52,7 @@ internal sealed class ExplorerReader([FromKeyedServices] ExplorerSection section
     /// <summary>
     ///     Returns the start of the page that contains a row.
     /// </summary>
-    /// <param name="index">The place of the row among all rows of its level.</param>
+    /// <param name="index">The index of the row among all rows of its level.</param>
     /// <returns>The number of rows before the page.</returns>
     public static int GetPageStart(int index)
     {
@@ -281,15 +281,15 @@ internal sealed class ExplorerReader([FromKeyedServices] ExplorerSection section
     {
         var objects = new List<InspectedObject>(objectIds.Count);
 
-        foreach (var portion in objectIds.Chunk(PageSize))
+        foreach (var chunk in objectIds.Chunk(PageSize))
         {
-            objects.AddRange(await DescribePortionAsync(portion, cancellationToken));
+            objects.AddRange(await DescribeChunkAsync(chunk, cancellationToken));
         }
 
         return objects;
     }
 
-    private async Task<IReadOnlyList<InspectedObject>> DescribePortionAsync(IReadOnlyList<string> objectIds, CancellationToken cancellationToken)
+    private async Task<IReadOnlyList<InspectedObject>> DescribeChunkAsync(IReadOnlyList<string> objectIds, CancellationToken cancellationToken)
     {
         try
         {
@@ -307,7 +307,7 @@ internal sealed class ExplorerReader([FromKeyedServices] ExplorerSection section
 
         foreach (var objectId in objectIds)
         {
-            objects.AddRange(await DescribePortionAsync([objectId], cancellationToken));
+            objects.AddRange(await DescribeChunkAsync([objectId], cancellationToken));
         }
 
         return objects;

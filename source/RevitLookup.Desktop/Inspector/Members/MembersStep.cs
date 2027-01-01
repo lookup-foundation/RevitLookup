@@ -124,7 +124,7 @@ internal sealed partial class MembersStep : MemberListStep
 
             if (isChanged && State is StepState.Open)
             {
-                Arrange();
+                UpdateRows();
             }
         }
     }
@@ -163,7 +163,7 @@ internal sealed partial class MembersStep : MemberListStep
     public IReadOnlyList<MemberRow> EvaluatedMembers => ListedMembers.Where(member => member.Member.ComputationMilliseconds is not null).ToArray();
 
     /// <inheritdoc />
-    public override void Arrange()
+    public override void UpdateRows()
     {
         var changedMembers = UpdatePins();
 
@@ -197,7 +197,7 @@ internal sealed partial class MembersStep : MemberListStep
     public override Task PrepareHiddenRowsAsync(CancellationToken cancellationToken)
     {
         _isPreparingHiddenRows = true;
-        Arrange();
+        UpdateRows();
 
         return WaitForPreparationAsync(cancellationToken);
     }
@@ -252,7 +252,7 @@ internal sealed partial class MembersStep : MemberListStep
         if (State is StepState.Open or StepState.Preparing)
         {
             _summaryThrottle.Start();
-            Arrange();
+            UpdateRows();
             ReadVisibleRows();
         }
     }
@@ -388,7 +388,7 @@ internal sealed partial class MembersStep : MemberListStep
 
         RowGroups.Expand(CreateGroups([member]).Single().Name);
 
-        Arrange();
+        UpdateRows();
         ShowRow(member);
     }
 
@@ -568,7 +568,7 @@ internal sealed partial class MembersStep : MemberListStep
         _summaryThrottle.Start();
         _openObjects.Release(_members.Select(member => member.MarkUnread()).OfType<string>().ToArray());
         _items.MarkUnread();
-        Arrange();
+        UpdateRows();
     }
 
     private async Task<IReadOnlyList<InspectedMember>> ReadParametersAsync(CancellationToken cancellationToken)
@@ -586,7 +586,7 @@ internal sealed partial class MembersStep : MemberListStep
         if (members.Any(member => member.IsEnumerator))
         {
             await LoadItemsAsync(cancellationToken);
-            Arrange();
+            UpdateRows();
         }
 
         if (SelectedRow is ItemRow)
@@ -662,7 +662,7 @@ internal sealed partial class MembersStep : MemberListStep
         _openObjects.Release(knownMembers.Values.SelectMany(rows => rows).Select(member => member.Member.Value?.ObjectId).OfType<string>().ToArray());
 
         CompleteLoading();
-        Arrange();
+        UpdateRows();
 
         if (SelectedRow is MemberRow selectedRow && !_members.Contains(selectedRow))
         {
@@ -777,7 +777,7 @@ internal sealed partial class MembersStep : MemberListStep
 
         if (SearchText.Length > 0)
         {
-            Arrange();
+            UpdateRows();
         }
 
         CompletePreparation();
@@ -787,7 +787,7 @@ internal sealed partial class MembersStep : MemberListStep
     {
         if (SearchText.Length > 0)
         {
-            Arrange();
+            UpdateRows();
         }
 
         CompletePreparation();

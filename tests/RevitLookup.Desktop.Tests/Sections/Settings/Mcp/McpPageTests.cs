@@ -367,7 +367,7 @@ internal sealed class McpPageTests
 
         void Click(Control control)
         {
-            window.Drag(window.GetPlace(control).Center, default);
+            window.Drag(window.GetBounds(control).Center, default);
         }
     }
 
@@ -445,7 +445,7 @@ internal sealed class McpPageTests
 
     private static void ClickSwitch(LookupWindow window, string toolName)
     {
-        window.Drag(window.GetPlace(FindSwitches(window).Single(toggle => AutomationProperties.GetName(toggle) == toolName)).Center, default);
+        window.Drag(window.GetBounds(FindSwitches(window).Single(toggle => AutomationProperties.GetName(toggle) == toolName)).Center, default);
         ConnectedDesktop.RunJobs();
     }
 

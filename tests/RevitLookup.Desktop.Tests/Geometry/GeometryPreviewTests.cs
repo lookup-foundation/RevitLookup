@@ -67,9 +67,9 @@ internal sealed class GeometryPreviewTests
             await Assert.That(textBefore).IsNull();
             await Assert.That(window.ShapesText).IsEqualTo("1 shape in Revit");
             await Assert.That(window.ShowButton.IsChecked).IsTrue();
-            await Assert.That(desktop.VisibleShapes.Single()).All(static layer => layer.Look.IsVisible);
+            await Assert.That(desktop.VisibleShapes.Single()).All(static layer => layer.Style.IsVisible);
             await Assert.That(desktop.VisibleShapes.Single().Select(static layer => layer.Part).Distinct()).IsEquivalentTo([ShapePart.Surface, ShapePart.Edges, ShapePart.Axes]);
-            await Assert.That(desktop.VisibleShapes.Single().First(static layer => layer.Part is ShapePart.Surface).Look).IsEqualTo(new LayerStyle(0x12, 0x34, 0x56, Transparency: 0.9, IsVisible: true));
+            await Assert.That(desktop.VisibleShapes.Single().First(static layer => layer.Part is ShapePart.Surface).Style).IsEqualTo(new LayerStyle(0x12, 0x34, 0x56, Transparency: 0.9, IsVisible: true));
         }
     }
 
@@ -434,8 +434,8 @@ internal sealed class GeometryPreviewTests
         await desktop.WaitForShapesAsync(1, cancellationToken);
 
         // Assert
-        var look = desktop.VisibleShapes.Single().First(static layer => layer.Part is ShapePart.XAxis).Look;
-        await Assert.That($"#{look.Red:X2}{look.Green:X2}{look.Blue:X2}").IsEqualTo("#123456");
+        var style = desktop.VisibleShapes.Single().First(static layer => layer.Part is ShapePart.XAxis).Style;
+        await Assert.That($"#{style.Red:X2}{style.Green:X2}{style.Blue:X2}").IsEqualTo("#123456");
         await Assert.That(window.ShapesText).IsEqualTo("1 shape in Revit");
     }
 

@@ -17,7 +17,7 @@ using Avalonia.Controls;
 namespace RevitLookup.Desktop.Sections.Settings.Geometry;
 
 /// <summary>
-///     Represents the view of the page with the look of one kind of geometry.
+///     Represents the view of the page with the style of one kind of geometry.
 /// </summary>
 internal sealed partial class ShapePage : UserControl
 {

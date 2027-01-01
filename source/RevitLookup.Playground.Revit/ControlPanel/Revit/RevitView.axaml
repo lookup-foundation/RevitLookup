@@ -43,7 +43,7 @@
 
     <Grid RowDefinitions="Auto,Auto,*">
         <controlPanel:PageHeader
-            Classes.caution="{Binding IsSwitchedOn}"
+            Classes.caution="{Binding HasEnabledSettings}"
             Title="{Binding Title}"
             Description="Version, speed, and errors of the emulated Revit"
             State="{Binding StateText, TargetNullValue=Emulator}">
@@ -53,7 +53,7 @@
             <Button
                 Command="{Binding ResetCommand}"
                 Content="Reset"
-                IsVisible="{Binding IsSwitchedOn}" />
+                IsVisible="{Binding HasEnabledSettings}" />
         </controlPanel:PageHeader>
         <Separator Grid.Row="1" Margin="0" />
         <ScrollViewer Grid.Row="2">

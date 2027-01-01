@@ -83,7 +83,7 @@ internal sealed partial class RevitViewModel : ObservableObject, IDisposable
     /// <summary>
     ///     Gets a value indicating whether a dialog is open, a command is active, or a delay or an error is on.
     /// </summary>
-    public bool IsSwitchedOn => StateText is not null;
+    public bool HasEnabledSettings => StateText is not null;
 
     /// <summary>
     ///     Gets the features of RevitLookup that require a version of Revit.
@@ -174,14 +174,14 @@ internal sealed partial class RevitViewModel : ObservableObject, IDisposable
     ///     Gets or sets a value indicating whether a dialog blocks Revit.
     /// </summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(StateText), nameof(IsSwitchedOn))]
+    [NotifyPropertyChangedFor(nameof(StateText), nameof(HasEnabledSettings))]
     public partial bool IsDialogOpen { get; set; }
 
     /// <summary>
     ///     Gets or sets a value indicating whether a command of Revit is active.
     /// </summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(StateText), nameof(IsSwitchedOn), nameof(HasActiveCommand))]
+    [NotifyPropertyChangedFor(nameof(StateText), nameof(HasEnabledSettings), nameof(HasActiveCommand))]
     public partial bool IsCommandActive { get; set; }
 
     /// <summary>

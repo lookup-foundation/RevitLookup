@@ -15,7 +15,7 @@
 namespace RevitLookup.Contracts.Geometry;
 
 /// <summary>
-///     Represents the look of a shape.
+///     Represents the style of a shape.
 /// </summary>
 /// <remarks>A shape uses only the size of its kind. A size that is <see langword="null" /> has its default.</remarks>
 public sealed record ShapeStyle

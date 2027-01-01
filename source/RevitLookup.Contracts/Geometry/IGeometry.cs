@@ -33,14 +33,14 @@ public partial interface IGeometry
     /// <summary>
     ///     Draws the geometry of an object.
     /// </summary>
-    /// <param name="request">The object and the look of its shape.</param>
+    /// <param name="request">The object and the style of its shape.</param>
     /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
     /// <returns>
     ///     A task that represents the asynchronous draw operation.
     ///     The task result contains the identifier of the shape.
     /// </returns>
     /// <remarks>
-    ///     If a view already contains the shape of the object, the shape receives the new look.
+    ///     If a view already contains the shape of the object, the shape receives the new style.
     ///     Another shape is visible in the views of its document until a request hides it, the document closes, or the connection ends.
     /// </remarks>
     [JsonRpcMethod("geometry/draw")]

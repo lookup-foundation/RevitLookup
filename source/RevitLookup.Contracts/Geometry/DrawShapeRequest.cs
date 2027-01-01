@@ -25,7 +25,7 @@ public sealed record DrawShapeRequest
     public required string ObjectId { get; init; }
 
     /// <summary>
-    ///     Gets or initializes the look of the shape.
+    ///     Gets or initializes the style of the shape.
     /// </summary>
     public required ShapeStyle Style { get; init; }
 }

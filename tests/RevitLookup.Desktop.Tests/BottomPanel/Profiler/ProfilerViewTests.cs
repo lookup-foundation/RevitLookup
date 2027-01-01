@@ -155,7 +155,7 @@ internal sealed class ProfilerViewTests
         }
 
         // Assert
-        var visibleMembers = window.BottomTable.FindVisible<DataGridRow>().OrderBy(row => window.GetPlace(row).Y).Select(row => row.DataContext).OfType<ProfiledMember>().ToArray();
+        var visibleMembers = window.BottomTable.FindVisible<DataGridRow>().OrderBy(row => window.GetBounds(row).Y).Select(row => row.DataContext).OfType<ProfiledMember>().ToArray();
 
         using (Assert.Multiple())
         {

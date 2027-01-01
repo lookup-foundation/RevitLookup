@@ -91,7 +91,7 @@ internal sealed class CopyTests
         using (Assert.Multiple())
         {
             await Assert.That((await copying)!.Split(Environment.NewLine).Length).IsEqualTo(rowCount);
-            await Assert.That(frameCount).IsGreaterThan(1).Because("the window reads the rows in portions");
+            await Assert.That(frameCount).IsGreaterThan(1).Because("the window reads the rows in chunks");
         }
     }
 

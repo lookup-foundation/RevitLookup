@@ -49,8 +49,8 @@ internal static class MenuExtensions
         /// <returns>A task that represents the asynchronous operation.</returns>
         public async Task OpenMenuAsync(Control control, CancellationToken cancellationToken)
         {
-            var place = window.GetPlace(control);
-            var point = new Point(place.X + 80, place.Center.Y);
+            var bounds = window.GetBounds(control);
+            var point = new Point(bounds.X + 80, bounds.Center.Y);
             window.MouseMove(point);
             window.MouseDown(point, MouseButton.Right);
             window.MouseUp(point, MouseButton.Right);

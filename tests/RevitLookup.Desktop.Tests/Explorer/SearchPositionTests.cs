@@ -32,7 +32,7 @@ namespace RevitLookup.Desktop.Tests.Explorer;
 internal sealed class SearchPositionTests
 {
     /// <summary>
-    ///     The place of a row in the category Materials that is far below the visible rows.
+    ///     The index of a row in the category Materials that is far below the visible rows.
     /// </summary>
     private const int DistantIndex = 80;
 

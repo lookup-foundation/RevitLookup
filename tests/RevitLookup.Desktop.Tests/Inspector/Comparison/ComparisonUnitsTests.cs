@@ -218,7 +218,7 @@ internal sealed partial class ComparisonUnitsTests
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider, isDirect: true);
-        desktop.DelayAfterNextObjects(TimeSpan.FromMilliseconds(100));
+        desktop.ChangeDelayOnNextObjectsOpened(TimeSpan.FromMilliseconds(100));
         var window = await desktop.RequestWindowAsync(cancellationToken, [.. desktop.Walls]);
         await window.WaitAsync(() =>
         {
@@ -371,7 +371,7 @@ internal sealed partial class ComparisonUnitsTests
     {
         return window.Inspector.Comparison.Layout switch
         {
-            ComparisonLayout.Table => string.Join("; ", window.FindVisible<ObjectTableView>().SelectMany(table => window.FindVisible<TextBlock>().Where(text => window.GetPlace(table).Contains(window.GetPlace(text).Center))).Select(text => text.VisibleText)),
+            ComparisonLayout.Table => string.Join("; ", window.FindVisible<ObjectTableView>().SelectMany(table => window.FindVisible<TextBlock>().Where(text => window.GetBounds(table).Contains(window.GetBounds(text).Center))).Select(text => text.VisibleText)),
             ComparisonLayout.Charts => string.Join("; ", window.FindVisible<ChartCardView>().Select(view => ((ChartCard)view.DataContext!).Summary).SelectMany(ReadCard)),
             _ => string.Join("; ", window.RowList.FindVisible<TextBlock>().Select(text => text.VisibleText))
         };

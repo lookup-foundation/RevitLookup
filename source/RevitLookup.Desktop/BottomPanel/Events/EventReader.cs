@@ -40,7 +40,7 @@ internal sealed class EventReader(EventArgumentsReader argumentsReader, RevitSes
     }
 
     /// <inheritdoc />
-    /// <remarks>A portion is as large as the visible part of the list.</remarks>
+    /// <remarks>A chunk is as large as the visible part of the list.</remarks>
     protected override EventRow[] SelectNextRows(IEnumerable<EventRow> rows)
     {
         return rows.Take(Math.Max(VisibleRows.Count, 1)).ToArray();

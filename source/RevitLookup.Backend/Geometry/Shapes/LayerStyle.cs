@@ -29,9 +29,9 @@ namespace RevitLookup.Backend.Geometry.Shapes;
 public readonly record struct LayerStyle(byte Red, byte Green, byte Blue, double Transparency, bool IsVisible)
 {
     /// <summary>
-    ///     Reads the color of a layer from the look of its shape.
+    ///     Reads the color of a layer from the style of its shape.
     /// </summary>
-    /// <param name="style">The look of the shape.</param>
+    /// <param name="style">The style of the shape.</param>
     /// <param name="layer">The layer.</param>
     /// <returns>The color. Lines aren't transparent.</returns>
     /// <exception cref="ContractException">The color doesn't have the form <c>#RRGGBB</c>.</exception>

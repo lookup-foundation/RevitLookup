@@ -448,7 +448,7 @@ internal sealed class ObjectReplacementTests
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider, isDirect: true);
         var window = await OpenWallAsync(desktop, cancellationToken);
         var previousStep = window.Inspector.CurrentStep!;
-        desktop.DelayAfterNextObjects(TimeSpan.FromSeconds(1));
+        desktop.ChangeDelayOnNextObjectsOpened(TimeSpan.FromSeconds(1));
 
         // Act
         await desktop.Addin.OpenWindowAsync(new ItemSource(() => desktop.Walls));

@@ -15,7 +15,7 @@
 namespace RevitLookup.Desktop.Geometry.Styles;
 
 /// <summary>
-///     Represents the looks of the shapes in the views of Revit.
+///     Represents the styles of the shapes in the views of Revit.
 /// </summary>
 internal sealed record GeometrySettings
 {
@@ -25,37 +25,37 @@ internal sealed record GeometrySettings
     public const string FileName = "Geometry.json";
 
     /// <summary>
-    ///     Gets or initializes the look of a bounding box.
+    ///     Gets or initializes the style of a bounding box.
     /// </summary>
     public ShapeSettings BoundingBox { get; init; } = new();
 
     /// <summary>
-    ///     Gets or initializes the look of a face.
+    ///     Gets or initializes the style of a face.
     /// </summary>
     public ShapeSettings Face { get; init; } = new();
 
     /// <summary>
-    ///     Gets or initializes the look of a mesh.
+    ///     Gets or initializes the style of a mesh.
     /// </summary>
     public ShapeSettings Mesh { get; init; } = new();
 
     /// <summary>
-    ///     Gets or initializes the look of a solid.
+    ///     Gets or initializes the style of a solid.
     /// </summary>
     public ShapeSettings Solid { get; init; } = new();
 
     /// <summary>
-    ///     Gets or initializes the look of a curve or an edge.
+    ///     Gets or initializes the style of a curve or an edge.
     /// </summary>
     public ShapeSettings Curve { get; init; } = new();
 
     /// <summary>
-    ///     Gets or initializes the look of a chain of curves.
+    ///     Gets or initializes the style of a chain of curves.
     /// </summary>
     public ShapeSettings CurveLoop { get; init; } = new();
 
     /// <summary>
-    ///     Gets or initializes the look of a point.
+    ///     Gets or initializes the style of a point.
     /// </summary>
     public ShapeSettings Point { get; init; } = new();
 }

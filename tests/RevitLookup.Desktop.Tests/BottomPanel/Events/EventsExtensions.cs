@@ -41,9 +41,9 @@ internal static class EventsExtensions
         {
             get
             {
-                var table = window.GetPlace(window.BottomTable);
+                var table = window.GetBounds(window.BottomTable);
 
-                return window.BottomTable.FindVisible<DataGridRow>().Where(row => table.Contains(window.GetPlace(row))).OrderBy(static row => row.Index).Select(static row => row.DataContext!).ToArray();
+                return window.BottomTable.FindVisible<DataGridRow>().Where(row => table.Contains(window.GetBounds(row))).OrderBy(static row => row.Index).Select(static row => row.DataContext!).ToArray();
             }
         }
 
@@ -71,7 +71,7 @@ internal static class EventsExtensions
 
         public void ClickTableRow(object item, int count = 1)
         {
-            var point = window.GetPlace(window.FindTableRow(item)).Center;
+            var point = window.GetBounds(window.FindTableRow(item)).Center;
 
             for (var click = 0; click < count; click++)
             {

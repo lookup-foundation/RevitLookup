@@ -61,7 +61,7 @@ internal sealed partial class IdentifierTreeView : UserControl, ITreeView
     /// <inheritdoc />
     public void FocusTree()
     {
-        Tree.FocusRow(_viewModel?.Tree is { SelectedNode: { } node } tree ? tree.FindPlace(node) : null);
+        Tree.FocusRow(_viewModel?.Tree is { SelectedNode: { } node } tree ? tree.FindRowIndex(node) : null);
     }
 
     /// <inheritdoc />

@@ -51,7 +51,7 @@
             </ui:SegmentedItem>
             <ui:SegmentedItem
                 x:Name="RevitTab"
-                Classes.on="{Binding Revit.IsSwitchedOn}"
+                Classes.on="{Binding Revit.HasEnabledSettings}"
                 Padding="12,0,0,0"
                 AutomationProperties.ItemStatus="{Binding Revit.StateText}"
                 AutomationProperties.Name="Revit">
@@ -65,7 +65,7 @@
             </ui:SegmentedItem>
             <ui:SegmentedItem
                 x:Name="UpdatesTab"
-                Classes.on="{Binding Updates.IsSwitchedOn}"
+                Classes.on="{Binding Updates.HasEnabledSettings}"
                 Padding="12,0,0,0"
                 AutomationProperties.ItemStatus="{Binding Updates.StateText}"
                 AutomationProperties.Name="Updates">

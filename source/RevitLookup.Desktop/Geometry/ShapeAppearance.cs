@@ -20,7 +20,7 @@ using RevitLookup.Contracts.Geometry;
 namespace RevitLookup.Desktop.Geometry;
 
 /// <summary>
-///     Contains the attached property that draws a <see cref="GeometryView" /> with the look of a shape in Revit.
+///     Contains the attached property that draws a <see cref="GeometryView" /> with the style of a shape in Revit.
 /// </summary>
 internal static partial class ShapeAppearance
 {
@@ -30,11 +30,11 @@ internal static partial class ShapeAppearance
     }
 
     /// <summary>
-    ///     Gets the look that specifies the colors, the transparency, and the hidden parts of the specified <see cref="GeometryView" />.
+    ///     Gets the style that specifies the colors, the transparency, and the hidden parts of the specified <see cref="GeometryView" />.
     /// </summary>
     /// <param name="view">The picture.</param>
-    /// <returns>The look, or <see langword="null" /> if the picture has the colors of its theme.</returns>
-    /// <remarks>The geometry of the picture contains the sizes of the look.</remarks>
+    /// <returns>The style, or <see langword="null" /> if the picture has the colors of its theme.</returns>
+    /// <remarks>The geometry of the picture contains the sizes of the style.</remarks>
     [GeneratedAttachedProperty]
     public static partial ShapeStyle? GetStyle(GeometryView view);
 

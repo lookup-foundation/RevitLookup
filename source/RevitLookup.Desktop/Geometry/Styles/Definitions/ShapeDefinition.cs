@@ -222,16 +222,16 @@ internal sealed record ShapeDefinition
     public required Func<GeometrySettings, ShapeSettings> Read { get; init; }
 
     /// <summary>
-    ///     Gets the function that creates the settings with another look of the kind.
+    ///     Gets the function that creates the settings with another style of the kind.
     /// </summary>
     public required Func<GeometrySettings, ShapeSettings, GeometrySettings> Write { get; init; }
 
     /// <summary>
-    ///     Creates the look for Revit.
+    ///     Creates the style for Revit.
     /// </summary>
     /// <param name="settings">The settings of the kind.</param>
     /// <param name="colorSet">The set with the colors.</param>
-    /// <returns>The look.</returns>
+    /// <returns>The style.</returns>
     public ShapeStyle CreateStyle(ShapeSettings settings, ColorSet colorSet)
     {
         return CreateStyle(settings, colorSet, static (size, settings) => size.GetValue(settings));

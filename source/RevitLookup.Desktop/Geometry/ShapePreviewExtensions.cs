@@ -39,7 +39,7 @@ internal static class ShapePreviewExtensions
         /// <summary>
         ///     Creates the geometry of the picture.
         /// </summary>
-        /// <param name="style">The look with the sizes, or <see langword="null" /> for a picture that doesn't depend on them.</param>
+        /// <param name="style">The style with the sizes, or <see langword="null" /> for a picture that doesn't depend on them.</param>
         /// <returns>The geometry in millimeters, or <see langword="null" /> if the data contains nothing to draw.</returns>
         public Geometry3D? CreateGeometry(ShapeStyle? style = null)
         {

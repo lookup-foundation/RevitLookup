@@ -140,8 +140,8 @@ internal sealed class OpenedParametersTests
                 return;
             }
 
-            var place = window.GetPlace(window.FindListRow(name));
-            var point = place.Center.WithX(place.X + 80);
+            var bounds = window.GetBounds(window.FindListRow(name));
+            var point = bounds.Center.WithX(bounds.X + 80);
             window.MouseDown(point, MouseButton.Left);
             window.MouseUp(point, MouseButton.Left);
             window.MouseDown(point, MouseButton.Left);

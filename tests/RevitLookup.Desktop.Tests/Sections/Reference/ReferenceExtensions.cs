@@ -152,8 +152,8 @@ internal static class ReferenceExtensions
 
         private void ClickRow(Control row, RawInputModifiers modifiers, int count)
         {
-            var place = window.GetPlace(row);
-            var point = new Point(place.X + 60, place.Center.Y);
+            var bounds = window.GetBounds(row);
+            var point = new Point(bounds.X + 60, bounds.Center.Y);
 
             for (var click = 0; click < count; click++)
             {

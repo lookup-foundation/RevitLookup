@@ -118,8 +118,8 @@ public class TreeBenchmarks
                 ShowPages();
             }
 
-            _rowHeight = _tree.TryGetRow(_explorer.Tree.FindPlace(_branch.Children[PageCount * ExplorerReader.PageSize])!.Value)!.Bounds.Height;
-            _branchTop = _explorer.Tree.FindPlace(_branch.Children[0])!.Value * _rowHeight;
+            _rowHeight = _tree.TryGetRow(_explorer.Tree.FindRowIndex(_branch.Children[PageCount * ExplorerReader.PageSize])!.Value)!.Bounds.Height;
+            _branchTop = _explorer.Tree.FindRowIndex(_branch.Children[0])!.Value * _rowHeight;
 
             return true;
         }, CancellationToken.None).GetAwaiter().GetResult();
@@ -207,10 +207,10 @@ public class TreeBenchmarks
         _tree.Scroll!.Offset = new Vector(0, _branchTop + _actionCount * distance % (PageCount * ExplorerReader.PageSize * _rowHeight));
     }
 
-    private void ScrollTo(int place)
+    private void ScrollTo(int rowIndex)
     {
         ShowFrame();
-        _tree.RowsPresenter!.BringIntoView(place);
+        _tree.RowsPresenter!.BringIntoView(rowIndex);
     }
 
     /// <summary>

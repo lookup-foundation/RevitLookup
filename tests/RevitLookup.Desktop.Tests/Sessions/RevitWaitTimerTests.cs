@@ -149,7 +149,7 @@ internal sealed class RevitWaitTimerTests
         await desktop.ReportWaitAsync(cancellationToken);
         await window.WaitAsync(() => window.Inspector.IsWaiting, cancellationToken);
         Advance(TimeSpan.FromSeconds(30).TotalSeconds * 2);
-        window.MouseWheel(window.GetPlace(window.RowList).Center, new Vector(0, -20));
+        window.MouseWheel(window.GetBounds(window.RowList).Center, new Vector(0, -20));
         ConnectedDesktop.RunJobs();
         var visibleMembers = window.VisibleRows.OfType<MemberRow>().ToArray();
 

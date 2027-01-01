@@ -29,7 +29,7 @@ namespace RevitLookup.Desktop.Inspector.Comparison;
 internal sealed class ComparisonReader(ObjectReader objectReader, TimeProvider timeProvider) : ItemRowReader
 {
     private AdditionalMembers? _additionalMembers;
-    private int _portionSize = 1;
+    private int _chunkSize = 1;
 
     /// <summary>
     ///     Gets or sets the comparison that receives the values.
@@ -107,16 +107,16 @@ internal sealed class ComparisonReader(ObjectReader objectReader, TimeProvider t
     protected override async Task ReadAsync(IReadOnlyList<ItemRow> rows, CancellationToken cancellationToken)
     {
         var timer = new ResponseTimer(timeProvider);
-        await ReadAvailableAsync(rows, portion => ReadContentAsync(portion, timer, cancellationToken));
+        await ReadAvailableAsync(rows, chunk => ReadContentAsync(chunk, timer, cancellationToken));
 
         var readCount = rows.Count(row => !row.IsUnread);
-        _portionSize = readCount < rows.Count || timer.Elapsed > ObjectReader.TimeSlice ? Math.Max(readCount, 1) : Math.Max(rows.Count * 2, _portionSize);
+        _chunkSize = readCount < rows.Count || timer.Elapsed > ObjectReader.TimeSlice ? Math.Max(readCount, 1) : Math.Max(rows.Count * 2, _chunkSize);
     }
 
     /// <inheritdoc />
     protected override ItemRow[] SelectNextRows(IEnumerable<ItemRow> rows)
     {
-        return rows.Take(_portionSize).ToArray();
+        return rows.Take(_chunkSize).ToArray();
     }
 
     private async Task ReadContentAsync(IReadOnlyList<ItemRow> rows, ResponseTimer timer, CancellationToken cancellationToken)
@@ -217,8 +217,8 @@ internal sealed class ComparisonReader(ObjectReader objectReader, TimeProvider t
                 return completeMembers;
             }
 
-            var portion = await objectReader.CompareAsync(objectId, positions.Select(position => completeMembers[position].Path).ToArray(), cancellationToken, timer);
-            foreach (var (position, member) in positions.Zip(portion))
+            var chunk = await objectReader.CompareAsync(objectId, positions.Select(position => completeMembers[position].Path).ToArray(), cancellationToken, timer);
+            foreach (var (position, member) in positions.Zip(chunk))
             {
                 completeMembers[position] = member;
             }

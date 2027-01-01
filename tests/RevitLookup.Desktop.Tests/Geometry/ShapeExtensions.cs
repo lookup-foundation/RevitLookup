@@ -33,7 +33,7 @@ internal static class ShapeExtensions
     {
         public SampleElement Door => desktop.Addin.Revit.Session.ActiveDocument!.GetElements("Doors")[0];
 
-        public IReadOnlyList<IReadOnlyList<(ShapePart Part, LayerStyle Look)>> VisibleShapes => desktop.Addin.Revit.Run(() => desktop.Addin.Revit.Session.Shapes.Select(static shape => shape.Drawing.Layers.Zip(shape.Styles, static (layer, look) => (layer.Part, look)).ToArray()).ToArray());
+        public IReadOnlyList<IReadOnlyList<(ShapePart Part, LayerStyle Style)>> VisibleShapes => desktop.Addin.Revit.Run(() => desktop.Addin.Revit.Session.Shapes.Select(static shape => shape.Drawing.Layers.Zip(shape.Styles, static (layer, style) => (layer.Part, style)).ToArray()).ToArray());
 
         public ShapeKindStyle GetKindStyle(ShapeKind kind)
         {

@@ -84,7 +84,7 @@ internal sealed partial class ExplorerView : UserControl, ITreeView
     /// <inheritdoc />
     public void FocusTree()
     {
-        Tree.FocusRow(FindSelectedPlace());
+        Tree.FocusRow(FindSelectedRowIndex());
     }
 
     /// <inheritdoc />
@@ -193,13 +193,13 @@ internal sealed partial class ExplorerView : UserControl, ITreeView
 
         if (_viewModel is { } viewModel && (Tree.IsKeyboardFocusWithin || _window?.FocusManager.GetFocusedElement() is null))
         {
-            Tree.FocusRow(viewModel.Tree.FindPlace(focusedRow.Row) ?? FindSelectedPlace() ?? Math.Min(focusedRow.Place, viewModel.Tree.Source.Rows.Count - 1));
+            Tree.FocusRow(viewModel.Tree.FindRowIndex(focusedRow.Row) ?? FindSelectedRowIndex() ?? Math.Min(focusedRow.RowIndex, viewModel.Tree.Source.Rows.Count - 1));
         }
     }
 
-    private int? FindSelectedPlace()
+    private int? FindSelectedRowIndex()
     {
-        return _viewModel?.Tree is { SelectedRows: [var selectedRow, ..] } tree ? tree.FindPlace(selectedRow) : null;
+        return _viewModel?.Tree is { SelectedRows: [var selectedRow, ..] } tree ? tree.FindRowIndex(selectedRow) : null;
     }
 
     private void OnTreeRowPrepared(object? sender, TreeDataGridRowEventArgs eventArgs)
@@ -275,7 +275,7 @@ internal sealed partial class ExplorerView : UserControl, ITreeView
     }
 
     /// <summary>
-    ///     Represents the row with the keyboard focus and its place among the visible rows before a change of the tree.
+    ///     Represents the row with the keyboard focus and its index among the visible rows before a change of the tree.
     /// </summary>
-    private sealed record FocusedRow(ExplorerRow Row, int Place);
+    private sealed record FocusedRow(ExplorerRow Row, int RowIndex);
 }

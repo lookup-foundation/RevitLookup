@@ -53,6 +53,6 @@ internal sealed class RowGroups(InspectorStep step)
             _collapsedGroups.Add(group.Name);
         }
 
-        step.Arrange();
+        step.UpdateRows();
     }
 }

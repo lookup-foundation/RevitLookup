@@ -197,10 +197,10 @@ internal sealed class ObjectReader(IInspection inspection, [FromKeyedServices] R
 
         do
         {
-            var portion = await ReadAsync(objectId, memberPaths, int.MaxValue, cancellationToken);
-            openObjects.Release(portion.Select(member => member.Value?.ObjectId).OfType<string>());
+            var chunk = await ReadAsync(objectId, memberPaths, int.MaxValue, cancellationToken);
+            openObjects.Release(chunk.Select(member => member.Value?.ObjectId).OfType<string>());
 
-            foreach (var member in portion.Where(member => members.GetValueOrDefault(member.Path) is null or { State: MemberState.Pending }))
+            foreach (var member in chunk.Where(member => members.GetValueOrDefault(member.Path) is null or { State: MemberState.Pending }))
             {
                 members[member.Path] = member;
             }
@@ -366,8 +366,8 @@ internal sealed class ObjectReader(IInspection inspection, [FromKeyedServices] R
 
         while (objects.Count < objectIds.Count)
         {
-            var portion = await CompareAsync([..objectIds.Skip(objects.Count)], [memberPath], cancellationToken);
-            objects.AddRange(SelectRead(portion));
+            var chunk = await CompareAsync([..objectIds.Skip(objects.Count)], [memberPath], cancellationToken);
+            objects.AddRange(SelectRead(chunk));
         }
 
         return objects;

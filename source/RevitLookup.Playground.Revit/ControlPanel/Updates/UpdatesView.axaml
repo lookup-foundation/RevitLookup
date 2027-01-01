@@ -33,7 +33,7 @@
 
     <Grid RowDefinitions="Auto,Auto,*,Auto">
         <controlPanel:PageHeader
-            Classes.caution="{Binding IsSwitchedOn}"
+            Classes.caution="{Binding HasEnabledSettings}"
             Title="{Binding Title}"
             Description="Try an update without a real release"
             State="{Binding StateText}">
@@ -44,7 +44,7 @@
                 <Button
                     Command="{Binding ResetCommand}"
                     Content="Reset"
-                    IsVisible="{Binding IsSwitchedOn}" />
+                    IsVisible="{Binding HasEnabledSettings}" />
                 <Button
                     Classes="accent"
                     Command="{Binding RestartCommand}"

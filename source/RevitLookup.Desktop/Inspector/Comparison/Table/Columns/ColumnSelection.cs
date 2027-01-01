@@ -82,7 +82,7 @@ internal sealed record ColumnSelection
     /// </summary>
     /// <param name="members">The members in the order of the list.</param>
     /// <returns>The members in the order of the columns.</returns>
-    public IReadOnlyList<ComparedMemberRow> Arrange(IEnumerable<ComparedMemberRow> members)
+    public IReadOnlyList<ComparedMemberRow> ApplyMoves(IEnumerable<ComparedMemberRow> members)
     {
         var columns = members.ToList();
 

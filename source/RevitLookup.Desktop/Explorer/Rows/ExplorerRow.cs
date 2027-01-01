@@ -22,7 +22,7 @@ namespace RevitLookup.Desktop.Explorer.Rows;
 ///     Represents a row of the tree.
 /// </summary>
 /// <param name="parent">The row above, or <see langword="null" /> for the row that contains the first level.</param>
-/// <param name="index">The place of the row among all rows of its level.</param>
+/// <param name="index">The index of the row among all rows of its level.</param>
 /// <remarks>A row has no content until its page loads.</remarks>
 internal sealed class ExplorerRow(ExplorerRow? parent, int index) : ObservableObject
 {
@@ -34,7 +34,7 @@ internal sealed class ExplorerRow(ExplorerRow? parent, int index) : ObservableOb
     public ExplorerRow? Parent { get; } = parent;
 
     /// <summary>
-    ///     Gets or sets the place of the row among all rows of its level.
+    ///     Gets or sets the index of the row among all rows of its level.
     /// </summary>
     public int Index { get; set; } = index;
 
@@ -104,7 +104,7 @@ internal sealed class ExplorerRow(ExplorerRow? parent, int index) : ObservableOb
     /// <summary>
     ///     Replaces the rows of the next level.
     /// </summary>
-    /// <param name="children">The rows, which are in the order of their places.</param>
+    /// <param name="children">The rows, which are in the order of their indexes.</param>
     /// <param name="totalCount">The number of rows that Revit has in the level.</param>
     public void ReplaceChildren(ExplorerRow[] children, int totalCount)
     {

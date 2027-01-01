@@ -114,7 +114,7 @@ internal static class ComparisonExtensions
         /// <returns>The cells from the top to the bottom.</returns>
         public IReadOnlyList<ComparedCell> GetCells(string name)
         {
-            return [.. window.ObjectTable.FindVisible<ComparedCell>().Where(cell => cell.Member.Name == name).OrderBy(cell => window.GetPlace(cell).Y)];
+            return [.. window.ObjectTable.FindVisible<ComparedCell>().Where(cell => cell.Member.Name == name).OrderBy(cell => window.GetBounds(cell).Y)];
         }
 
         /// <summary>
@@ -123,7 +123,7 @@ internal static class ComparisonExtensions
         /// <param name="cell">The cell.</param>
         public void ClickOutsideLink(ComparedCell cell)
         {
-            var point = window.GetPlace(cell).Position + new Point(4, 4);
+            var point = window.GetBounds(cell).Position + new Point(4, 4);
             window.MouseDown(point, MouseButton.Left);
             window.MouseUp(point, MouseButton.Left);
             ConnectedDesktop.RunJobs();
@@ -138,8 +138,8 @@ internal static class ComparisonExtensions
             var column = (MemberColumn)window.ObjectTable.Columns[^1];
             window.ObjectTable.ScrollIntoView(item: null, column);
             ConnectedDesktop.RunJobs();
-            var cell = window.ObjectTable.FindVisible<ComparedCell>().Where(cell => cell.Member == column.Member).OrderBy(cell => window.GetPlace(cell).Y).ElementAt(1);
-            window.MouseMove(window.GetPlace(cell).Center);
+            var cell = window.ObjectTable.FindVisible<ComparedCell>().Where(cell => cell.Member == column.Member).OrderBy(cell => window.GetBounds(cell).Y).ElementAt(1);
+            window.MouseMove(window.GetBounds(cell).Center);
             ConnectedDesktop.RunJobs();
 
             return cell;
@@ -167,8 +167,8 @@ internal static class ComparisonExtensions
         /// <param name="verticalPart">The part of the height above the point.</param>
         public void Click(DistributionChart chart, double horizontalPart, double verticalPart)
         {
-            var place = window.GetPlace(chart);
-            var point = place.Position + new Point(place.Width * horizontalPart, place.Height * verticalPart);
+            var bounds = window.GetBounds(chart);
+            var point = bounds.Position + new Point(bounds.Width * horizontalPart, bounds.Height * verticalPart);
             window.MouseMove(point);
             window.MouseDown(point, MouseButton.Left);
             window.MouseUp(point, MouseButton.Left);

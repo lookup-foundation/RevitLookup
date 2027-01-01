@@ -19,7 +19,7 @@ using RevitLookup.Desktop.Geometry.Styles.Definitions;
 namespace RevitLookup.Desktop.Geometry.Styles;
 
 /// <summary>
-///     Represents the changes of a person to the look of one kind of geometry.
+///     Represents the changes of a person to the style of one kind of geometry.
 /// </summary>
 /// <remarks>A property that is <see langword="null" /> has the default of <see cref="ShapeDefinition" />.</remarks>
 internal sealed record ShapeSettings
@@ -90,10 +90,10 @@ internal sealed record ShapeSettings
     }
 
     /// <summary>
-    ///     Determines whether another look has the same values and the same parts.
+    ///     Determines whether another style has the same values and the same parts.
     /// </summary>
-    /// <param name="other">The other look.</param>
-    /// <returns><see langword="true" /> if the looks are equal; otherwise, <see langword="false" />.</returns>
+    /// <param name="other">The other style.</param>
+    /// <returns><see langword="true" /> if the styles are equal; otherwise, <see langword="false" />.</returns>
     public bool Equals(ShapeSettings? other)
     {
         return other is not null

@@ -119,25 +119,25 @@ internal sealed class MemberReader(string objectId, ObjectReader objectReader, O
 
         var hiddenRows = MinRequestCount * memberTimes.ResponseTime < ContentDelays.Replacement ? queue.Where(IsFast) : [];
         var fastRows = Sort(rows.Where(IsFast)).Concat(hiddenRows).ToArray();
-        var portions = fastRows.Chunk(GetPortionSize(fastRows.Length)).TakeWhile(portion => portion.Any(rows.Contains));
+        var chunks = fastRows.Chunk(GetChunkSize(fastRows.Length)).TakeWhile(chunk => chunk.Any(rows.Contains));
 
-        return portions.Concat(Sort(rows.Where(row => !IsFast(row) && !IsSlow(row))).Select(row => new[] { row }));
+        return chunks.Concat(Sort(rows.Where(row => !IsFast(row) && !IsSlow(row))).Select(row => new[] { row }));
     }
 
     /// <inheritdoc />
-    /// <remarks>A portion contains at least as many rows as the visible part of the list, or a single slow one.</remarks>
+    /// <remarks>A chunk contains at least as many rows as the visible part of the list, or a single slow one.</remarks>
     protected override MemberRow[] SelectNextRows(IEnumerable<MemberRow> rows)
     {
         var waitingRows = rows.ToArray();
         var fastRows = waitingRows.TakeWhile(IsFast).ToArray();
         if (fastRows.Length > 0)
         {
-            return fastRows.Take(Math.Max(VisibleRows.Count, GetPortionSize(fastRows.Length))).ToArray();
+            return fastRows.Take(Math.Max(VisibleRows.Count, GetChunkSize(fastRows.Length))).ToArray();
         }
 
-        var portion = waitingRows.TakeWhile(row => !IsSlow(row)).Take(Math.Max(VisibleRows.Count, 1)).ToArray();
+        var chunk = waitingRows.TakeWhile(row => !IsSlow(row)).Take(Math.Max(VisibleRows.Count, 1)).ToArray();
 
-        return portion.Length > 0 ? portion : waitingRows.Take(1).ToArray();
+        return chunk.Length > 0 ? chunk : waitingRows.Take(1).ToArray();
     }
 
     /// <inheritdoc />
@@ -153,9 +153,9 @@ internal sealed class MemberReader(string objectId, ObjectReader objectReader, O
     }
 
     /// <summary>
-    ///     Finds the smallest portion with which Revit returns fast rows within <see cref="ContentDelays.Replacement" />.
+    ///     Finds the smallest chunk with which Revit returns fast rows within <see cref="ContentDelays.Replacement" />.
     /// </summary>
-    private int GetPortionSize(int rowCount)
+    private int GetChunkSize(int rowCount)
     {
         if (memberTimes.ResponseTime <= TimeSpan.Zero)
         {

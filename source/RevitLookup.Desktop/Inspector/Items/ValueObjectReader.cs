@@ -67,7 +67,7 @@ internal sealed class ValueObjectReader(ValuesTarget target, ObjectReader object
     /// <inheritdoc />
     protected override Task ReadAsync(IReadOnlyList<ItemRow> rows, CancellationToken cancellationToken)
     {
-        return ReadAvailableAsync(rows, portion => ReadContentAsync(portion, cancellationToken));
+        return ReadAvailableAsync(rows, chunk => ReadContentAsync(chunk, cancellationToken));
     }
 
     /// <inheritdoc />

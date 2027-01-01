@@ -295,7 +295,7 @@ internal sealed class BottomPanelTests
         var previousHeight = window.BottomPanel.Height;
 
         // Act
-        window.Drag(window.GetPlace(window.PanelSplitter).Center, new Vector(0, -60));
+        window.Drag(window.GetBounds(window.PanelSplitter).Center, new Vector(0, -60));
 
         // Assert
         var settings = await File.ReadAllTextAsync(Path.Combine(desktop.Folders.RoamingDataPath, "2027", "Settings", "BottomPanel.json"), cancellationToken);

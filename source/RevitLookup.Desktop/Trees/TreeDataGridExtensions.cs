@@ -32,11 +32,11 @@ internal static class TreeDataGridExtensions
         /// <summary>
         ///     Moves the focus to a row, or to the tree if the row isn't completely visible.
         /// </summary>
-        /// <param name="place">The place of the row among the rows of the expanded branches, or <see langword="null" /> to focus the tree.</param>
+        /// <param name="rowIndex">The index of the row among the rows of the expanded branches, or <see langword="null" /> to focus the tree.</param>
         /// <remarks>The focus of a partly visible row or of a row under the parents at the top of the tree scrolls the tree.</remarks>
-        public void FocusRow(int? place)
+        public void FocusRow(int? rowIndex)
         {
-            if (place is { } row && tree.TryGetCell(columnIndex: 0, row) is { } cell && tree.IsCompletelyVisible(cell))
+            if (rowIndex is { } row && tree.TryGetCell(columnIndex: 0, row) is { } cell && tree.IsCompletelyVisible(cell))
             {
                 cell.Focus(NavigationMethod.Directional);
             }

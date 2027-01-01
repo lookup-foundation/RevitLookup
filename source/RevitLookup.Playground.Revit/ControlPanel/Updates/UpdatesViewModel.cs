@@ -115,7 +115,7 @@ internal sealed partial class UpdatesViewModel : ObservableObject, IDisposable
     /// <summary>
     ///     Gets a value indicating whether a delay or an error is on.
     /// </summary>
-    public bool IsSwitchedOn => StateText is not null;
+    public bool HasEnabledSettings => StateText is not null;
 
     /// <summary>
     ///     Gets or sets the latest version of RevitLookup on GitHub.
@@ -193,7 +193,7 @@ internal sealed partial class UpdatesViewModel : ObservableObject, IDisposable
     ///     Gets or sets the time of an installation.
     /// </summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasInstallationTime), nameof(StateText), nameof(IsSwitchedOn))]
+    [NotifyPropertyChangedFor(nameof(HasInstallationTime), nameof(StateText), nameof(HasEnabledSettings))]
     public partial TimeSpan InstallationTime { get; set; }
 
     /// <summary>
@@ -205,7 +205,7 @@ internal sealed partial class UpdatesViewModel : ObservableObject, IDisposable
     ///     Gets or sets the error of the next installation.
     /// </summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasInstallationError), nameof(StateText), nameof(IsSwitchedOn))]
+    [NotifyPropertyChangedFor(nameof(HasInstallationError), nameof(StateText), nameof(HasEnabledSettings))]
     public partial InstallationError InstallationError { get; set; }
 
     /// <summary>
@@ -214,7 +214,7 @@ internal sealed partial class UpdatesViewModel : ObservableObject, IDisposable
     public bool HasInstallationError => InstallationError is not InstallationError.None;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(LatestVersion), nameof(IsUpdateAvailable), nameof(Title), nameof(Delay), nameof(HasDelay), nameof(Error), nameof(HasError), nameof(StateText), nameof(IsSwitchedOn))]
+    [NotifyPropertyChangedFor(nameof(LatestVersion), nameof(IsUpdateAvailable), nameof(Title), nameof(Delay), nameof(HasDelay), nameof(Error), nameof(HasError), nameof(StateText), nameof(HasEnabledSettings))]
     private partial GitHubSettings Settings { get; set; } = new();
 
     [ObservableProperty]

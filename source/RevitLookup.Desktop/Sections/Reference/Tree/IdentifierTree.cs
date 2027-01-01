@@ -142,20 +142,20 @@ internal sealed class IdentifierTree : IDisposable
     }
 
     /// <summary>
-    ///     Finds the place of a row among the rows of the expanded classes.
+    ///     Finds the index of a row among the rows of the expanded classes.
     /// </summary>
     /// <param name="node">The row.</param>
-    /// <returns>The place, or <see langword="null" /> if the class above the row is collapsed.</returns>
-    public int? FindPlace(IdentifierNode node)
+    /// <returns>The index, or <see langword="null" /> if the class above the row is collapsed.</returns>
+    public int? FindRowIndex(IdentifierNode node)
     {
-        return Source.Rows.ModelIndexToRowIndex(GetPath(node)) is var place and >= 0 ? place : null;
+        return Source.Rows.ModelIndexToRowIndex(GetPath(node)) is var rowIndex and >= 0 ? rowIndex : null;
     }
 
     /// <summary>
     ///     Expands the class above a row.
     /// </summary>
     /// <param name="node">The row.</param>
-    /// <returns>The place of the row among the rows of the expanded classes.</returns>
+    /// <returns>The index of the row among the rows of the expanded classes.</returns>
     public int ExpandParents(IdentifierNode node)
     {
         if (node.Parent is { } parent)

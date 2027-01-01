@@ -189,7 +189,7 @@ internal abstract class MemberListStep : InspectorStep
     }
 
     /// <summary>
-    ///     Arranges members into groups.
+    ///     Divides members into groups.
     /// </summary>
     /// <param name="members">The members.</param>
     /// <typeparam name="TRow">The type of the rows with the members.</typeparam>

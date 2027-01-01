@@ -84,13 +84,13 @@ internal sealed class NameWidthTests
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var window = await OpenWallAsync(desktop, cancellationToken);
-        var list = window.GetPlace(FindRows(window));
+        var list = window.GetBounds(FindRows(window));
 
         // Act
         DragSplitter(window, distance: list.Width);
 
         // Assert
-        await Assert.That(list.Right - window.GetPlace(FindSplitter(window)).Right).IsGreaterThanOrEqualTo(RowListView.MinValueWidth);
+        await Assert.That(list.Right - window.GetBounds(FindSplitter(window)).Right).IsGreaterThanOrEqualTo(RowListView.MinValueWidth);
     }
 
     private static async Task<LookupWindow> OpenWallAsync(ConnectedDesktop desktop, CancellationToken cancellationToken)
@@ -114,6 +114,6 @@ internal sealed class NameWidthTests
 
     private static void DragSplitter(LookupWindow window, double distance)
     {
-        window.Drag(window.GetPlace(FindSplitter(window)).Center, new Vector(distance, y: 0));
+        window.Drag(window.GetBounds(FindSplitter(window)).Center, new Vector(distance, y: 0));
     }
 }

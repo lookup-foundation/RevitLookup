@@ -84,7 +84,7 @@ internal sealed class ItemsStep : InspectorStep
     public void Find(InspectedObject variant)
     {
         _requestedVariant = variant;
-        Arrange();
+        UpdateRows();
         FindRequestedVariant();
     }
 
@@ -96,7 +96,7 @@ internal sealed class ItemsStep : InspectorStep
     }
 
     /// <inheritdoc />
-    public override void Arrange()
+    public override void UpdateRows()
     {
         Show(_items.Find(SearchText));
         UpdateStatus();
@@ -132,7 +132,7 @@ internal sealed class ItemsStep : InspectorStep
 
         if (State is StepState.Open or StepState.Preparing)
         {
-            Arrange();
+            UpdateRows();
             ReadVisibleRows();
         }
     }
@@ -185,7 +185,7 @@ internal sealed class ItemsStep : InspectorStep
         Target = Target.WithCount(items.ObjectIds.Count);
         CompleteLoading();
         OnPropertyChanged(nameof(CountText));
-        Arrange();
+        UpdateRows();
         SelectedRow = _items.FindCurrent(SelectedRow);
     }
 
@@ -212,7 +212,7 @@ internal sealed class ItemsStep : InspectorStep
         if (IsVisible && _requestedVariant is { } variant && ItemRow.FindVariant(_items.Rows, variant) is { } row)
         {
             _requestedVariant = null;
-            Arrange();
+            UpdateRows();
             ShowRow(row);
         }
     }
@@ -244,7 +244,7 @@ internal sealed class ItemsStep : InspectorStep
 
         if (SearchText.Length > 0)
         {
-            Arrange();
+            UpdateRows();
         }
 
         FindRequestedVariant();

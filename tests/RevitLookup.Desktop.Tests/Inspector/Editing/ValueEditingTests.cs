@@ -83,14 +83,14 @@ internal sealed class ValueEditingTests
         await window.WaitAsync(() => member is { Editor: null, IsPending: false }, cancellationToken);
         window.Select("Area");
         var badge = window.FindListRow(Height).FindVisible<Badge>().Single();
-        var place = window.GetPlace(badge);
+        var bounds = window.GetBounds(badge);
 
         // Act
-        window.MouseMove(place.Center);
+        window.MouseMove(bounds.Center);
         ConnectedDesktop.RunJobs();
 
         // Assert
-        var target = (Visual)window.InputHitTest(place.Center)!;
+        var target = (Visual)window.InputHitTest(bounds.Center)!;
 
         using (Assert.Multiple())
         {

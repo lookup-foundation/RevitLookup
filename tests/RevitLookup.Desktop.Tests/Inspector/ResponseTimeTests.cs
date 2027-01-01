@@ -28,14 +28,14 @@ namespace RevitLookup.Desktop.Tests.Inspector;
 [TestExecutor<HeadlessTestExecutor>]
 internal sealed class ResponseTimeTests
 {
-    private static readonly int[] DoubledPortions = [1, 2, 4, 8, 16, 32];
+    private static readonly int[] DoubledChunkSizes = [1, 2, 4, 8, 16, 32];
 
     private readonly FakeTimeProvider _timeProvider = new();
 
     [Test]
     [Arguments(false)]
     [Arguments(true)]
-    public async Task ReadUnread_BlockedWindowAfterFirstResponse_DoublesPortion(bool isSet, CancellationToken cancellationToken)
+    public async Task ReadUnread_BlockedWindowAfterFirstResponse_DoublesChunkSize(bool isSet, CancellationToken cancellationToken)
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider, isDirect: true);
@@ -50,7 +50,7 @@ internal sealed class ResponseTimeTests
             : new ItemReader(objectReader, _timeProvider).ReadMissingAsync(rows, cancellationToken));
 
         // Assert
-        await Assert.That(GetPortions(inspection, rows)).IsEquivalentTo(DoubledPortions, CollectionOrdering.Matching);
+        await Assert.That(GetChunkSizes(inspection, rows)).IsEquivalentTo(DoubledChunkSizes, CollectionOrdering.Matching);
     }
 
     [Test]
@@ -70,7 +70,7 @@ internal sealed class ResponseTimeTests
         await Assert.That(desktop.GetService<MemberTimes>().ResponseTime).IsEqualTo(TimeSpan.Zero);
     }
 
-    private static IEnumerable<int> GetPortions(DirectInspection inspection, ItemRow[] rows)
+    private static IEnumerable<int> GetChunkSizes(DirectInspection inspection, ItemRow[] rows)
     {
         return inspection.DescribedObjects.Where(objectIds => rows.Any(row => row.ObjectId == objectIds[0])).Select(static objectIds => objectIds.Count);
     }
@@ -78,7 +78,7 @@ internal sealed class ResponseTimeTests
     private static async Task<ItemRow[]> CreateRowsAsync(ConnectedDesktop desktop, CancellationToken cancellationToken)
     {
         var objectReader = desktop.GetService<ObjectReader>();
-        var rows = new ItemRow[DoubledPortions.Sum()];
+        var rows = new ItemRow[DoubledChunkSizes.Sum()];
 
         for (var index = 0; index < rows.Length; index++)
         {

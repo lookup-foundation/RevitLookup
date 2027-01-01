@@ -887,7 +887,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, ISelectionC
         switch (eventArgs.PropertyName)
         {
             case nameof(MemberListState.SelectedKind) or nameof(MemberListState.Settings):
-                CurrentStep?.Arrange();
+                CurrentStep?.UpdateRows();
                 break;
             case nameof(MemberListState.IsChanged):
                 OnPropertyChanged(nameof(IsFilterChanged));
@@ -897,7 +897,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, ISelectionC
 
     private void OnPinnedMembersChanged(object? sender, EventArgs eventArgs)
     {
-        CurrentStep?.Arrange();
+        CurrentStep?.UpdateRows();
     }
 
     private void OnGeneralSettingsChanged(object? sender, EventArgs eventArgs)
@@ -926,7 +926,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, ISelectionC
                 ChangeLayout();
                 break;
             case nameof(ComparisonState.HasCommonValues) or nameof(ComparisonState.Columns):
-                CurrentStep?.Arrange();
+                CurrentStep?.UpdateRows();
                 break;
             case nameof(ComparisonState.CanHideCommonValues):
                 OnPropertyChanged(nameof(CanHideCommonValues));

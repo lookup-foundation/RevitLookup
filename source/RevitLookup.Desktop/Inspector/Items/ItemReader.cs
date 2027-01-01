@@ -24,7 +24,7 @@ namespace RevitLookup.Desktop.Inspector.Items;
 /// <param name="timeProvider">The clock that measures the responses.</param>
 internal sealed class ItemReader(ObjectReader objectReader, TimeProvider timeProvider) : ItemRowReader
 {
-    private int _portionSize;
+    private int _chunkSize;
 
     /// <summary>
     ///     Reads rows without content, also the ones that the list doesn't show.
@@ -38,9 +38,9 @@ internal sealed class ItemReader(ObjectReader objectReader, TimeProvider timePro
 
         for (var position = 0; position < unreadRows.Length;)
         {
-            var portion = SelectNextRows(unreadRows.Skip(position));
-            await ReadAsync(portion, cancellationToken);
-            position += portion.Length;
+            var chunk = SelectNextRows(unreadRows.Skip(position));
+            await ReadAsync(chunk, cancellationToken);
+            position += chunk.Length;
         }
     }
 
@@ -48,15 +48,15 @@ internal sealed class ItemReader(ObjectReader objectReader, TimeProvider timePro
     protected override async Task ReadAsync(IReadOnlyList<ItemRow> rows, CancellationToken cancellationToken)
     {
         var timer = new ResponseTimer(timeProvider);
-        await ReadAvailableAsync(rows, portion => ReadContentAsync(portion, timer, cancellationToken));
+        await ReadAvailableAsync(rows, chunk => ReadContentAsync(chunk, timer, cancellationToken));
 
-        _portionSize = timer.Elapsed > ObjectReader.TimeSlice ? Math.Max(rows.Count / 2, 1) : Math.Max(rows.Count * 2, _portionSize);
+        _chunkSize = timer.Elapsed > ObjectReader.TimeSlice ? Math.Max(rows.Count / 2, 1) : Math.Max(rows.Count * 2, _chunkSize);
     }
 
     /// <inheritdoc />
     protected override ItemRow[] SelectNextRows(IEnumerable<ItemRow> rows)
     {
-        return rows.Take(Math.Max(_portionSize, 1)).ToArray();
+        return rows.Take(Math.Max(_chunkSize, 1)).ToArray();
     }
 
     private async Task ReadContentAsync(IReadOnlyList<ItemRow> rows, ResponseTimer timer, CancellationToken cancellationToken)

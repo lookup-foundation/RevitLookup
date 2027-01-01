@@ -145,7 +145,7 @@ internal sealed partial class ComparisonCharts(ComparisonStep step, int barCount
     {
         if (value is not null && step.Layout is ComparisonLayout.Charts)
         {
-            step.Arrange();
+            step.UpdateRows();
         }
     }
 

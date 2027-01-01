@@ -60,7 +60,7 @@ internal static class WindowExtensions
             }, cancellationToken);
         }
 
-        public Rect GetPlace(Control control)
+        public Rect GetBounds(Control control)
         {
             return new Rect(control.TranslatePoint(new Point(0, 0), window)!.Value, control.Bounds.Size);
         }
@@ -72,7 +72,7 @@ internal static class WindowExtensions
 
         public IEnumerable<TreeDataGridRow> FindStickyTreeRows()
         {
-            return window.FindVisible<TreeDataGridRow>().Where(static row => row.GetVisualParent() is not TreeDataGridRowsPresenter).OrderBy(row => window.GetPlace(row).Y);
+            return window.FindVisible<TreeDataGridRow>().Where(static row => row.GetVisualParent() is not TreeDataGridRowsPresenter).OrderBy(row => window.GetBounds(row).Y);
         }
 
         public void Open(Section section)
@@ -113,13 +113,13 @@ internal static class WindowExtensions
         {
             for (var click = 0; click < count; click++)
             {
-                window.Drag(window.GetPlace(window.FindHeader(text)).Center, default);
+                window.Drag(window.GetBounds(window.FindHeader(text)).Center, default);
             }
         }
 
         public WindowDecorationsElementRole GetRole(Control control)
         {
-            var target = (Visual)window.InputHitTest(window.GetPlace(control).Center)!;
+            var target = (Visual)window.InputHitTest(window.GetBounds(control).Center)!;
 
             return target.GetSelfAndVisualAncestors().OfType<Control>().Select(WindowDecorationProperties.GetElementRole).FirstOrDefault(role => role is not WindowDecorationsElementRole.None);
         }

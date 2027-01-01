@@ -43,7 +43,7 @@ internal static class IdentityValues
     /// <summary>
     ///     The categories with marks that a person assigns, and the letters before the numbers.
     /// </summary>
-    private static readonly Dictionary<string, (string Prefix, float Share)> Marks = new()
+    private static readonly Dictionary<string, (string Prefix, float Probability)> Marks = new()
     {
         ["Walls"] = ("W", 0.2f),
         ["Structural Columns"] = ("C", 0.85f),
@@ -70,7 +70,7 @@ internal static class IdentityValues
 
         var random = element.CreateRandom("Mark");
 
-        return string.Create(CultureInfo.InvariantCulture, $"{mark.Prefix}-{element.Index + 1:000}").OrNull(random.Faker, 1 - mark.Share);
+        return string.Create(CultureInfo.InvariantCulture, $"{mark.Prefix}-{element.Index + 1:000}").OrNull(random.Faker, 1 - mark.Probability);
     }
 
     /// <summary>

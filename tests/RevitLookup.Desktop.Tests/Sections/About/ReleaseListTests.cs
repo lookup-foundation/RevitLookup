@@ -140,8 +140,8 @@ internal sealed class ReleaseListTests
         using var list = await OpenList.CreateAsync(CreateReleases(ReleaseCount, paragraphCount: 200), cancellationToken);
         list.View.Offset = new Vector(0, 1000);
         ConnectedDesktop.RunJobs();
-        var place = list.GetPlace(list.Entries[0]);
-        var point = new Point(place.Left + 20, list.GetPlace(list.View).Center.Y);
+        var bounds = list.GetBounds(list.Entries[0]);
+        var point = new Point(bounds.Left + 20, list.GetBounds(list.View).Center.Y);
 
         // Act
         list.Window.MouseDown(point, MouseButton.Left);
@@ -210,7 +210,7 @@ internal sealed class ReleaseListTests
             return [.. Window.GetVisualDescendants().OfType<MarkdownView>()];
         }
 
-        public Rect GetPlace(Visual visual)
+        public Rect GetBounds(Visual visual)
         {
             return new Rect(visual.Bounds.Size).TransformToAABB(visual.TransformToVisual(Window)!.Value);
         }

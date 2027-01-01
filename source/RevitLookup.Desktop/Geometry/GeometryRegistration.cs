@@ -30,10 +30,10 @@ internal static class GeometryRegistration
     extension(IServiceCollection services)
     {
         /// <summary>
-        ///     Adds the shapes and their looks to the specified <see cref="IServiceCollection" />.
+        ///     Adds the shapes and their styles to the specified <see cref="IServiceCollection" />.
         /// </summary>
         /// <returns>The <see cref="IServiceCollection" /> for chaining.</returns>
-        /// <remarks>All windows show the same shapes and the same looks.</remarks>
+        /// <remarks>All windows show the same shapes and the same styles.</remarks>
         public IServiceCollection AddGeometry()
         {
             services.AddSettingsFile(GeometrySettings.FileName, SettingsJsonContext.Default.GeometrySettings);

@@ -326,7 +326,7 @@ internal sealed class ConnectedDesktop : IDisposable
     ///     Changes the time before Revit processes a request after Revit opens the objects of the next command or selection and before the window receives their identifiers.
     /// </summary>
     /// <param name="delay">The time.</param>
-    public void DelayAfterNextObjects(TimeSpan delay)
+    public void ChangeDelayOnNextObjectsOpened(TimeSpan delay)
     {
         OnNextObjectsOpened(() => ChangeDelayAsync(delay, CancellationToken.None).GetAwaiter().GetResult());
     }
@@ -409,7 +409,7 @@ internal sealed class ConnectedDesktop : IDisposable
         if (Addin.Revit.Settings.Delay is { Ticks: > 0 } delay)
         {
             Addin.Revit.Settings = Addin.Revit.Settings with { Delay = TimeSpan.Zero };
-            DelayAfterNextObjects(delay);
+            ChangeDelayOnNextObjectsOpened(delay);
         }
 
         Addin.Revit.Run(() => Addin.Revit.Session.Select(elements.FirstOrDefault()?.Document ?? Addin.Revit.Session.ActiveDocument!, [..elements.Select(static element => new Reference(element.Object))]));

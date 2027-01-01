@@ -134,7 +134,7 @@ internal sealed class ValueSummaryViewTests
     }
 
     [Test]
-    public async Task Arrange_SearchAndKind_FilterMembersOfSet(CancellationToken cancellationToken)
+    public async Task UpdateRows_SearchAndKind_FilterMembersOfSet(CancellationToken cancellationToken)
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);

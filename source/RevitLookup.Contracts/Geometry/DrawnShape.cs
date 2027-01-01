@@ -27,7 +27,7 @@ public sealed record DrawnShape
     /// <summary>
     ///     Gets or initializes the identifier of the object that has this geometry.
     /// </summary>
-    /// <remarks>A request that draws the shape with another look accepts the identifier also after the release of the object.</remarks>
+    /// <remarks>A request that draws the shape with another style accepts the identifier also after the release of the object.</remarks>
     public required string ObjectId { get; init; }
 
     /// <summary>

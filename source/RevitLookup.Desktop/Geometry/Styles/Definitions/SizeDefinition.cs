@@ -17,7 +17,7 @@ using LookupFoundation.UI.Avalonia.Icons;
 namespace RevitLookup.Desktop.Geometry.Styles.Definitions;
 
 /// <summary>
-///     Represents a number of a look with its limits.
+///     Represents a number of a style with its limits.
 /// </summary>
 internal sealed record SizeDefinition
 {

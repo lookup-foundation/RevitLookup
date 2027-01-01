@@ -370,7 +370,7 @@ internal abstract partial class InspectorStep : ObservableObject, IDisposable
     /// <summary>
     ///     Applies the filters to the rows.
     /// </summary>
-    public abstract void Arrange();
+    public abstract void UpdateRows();
 
     /// <summary>
     ///     Opens a value.
@@ -697,12 +697,12 @@ internal abstract partial class InspectorStep : ObservableObject, IDisposable
 
     partial void OnSearchTextChanged(string value)
     {
-        Arrange();
+        UpdateRows();
     }
 
     private void Read()
     {
-        Arrange();
+        UpdateRows();
 
         if (!_isComplete && (Failure is null || _isFailureOutdated) && !IsLoading)
         {

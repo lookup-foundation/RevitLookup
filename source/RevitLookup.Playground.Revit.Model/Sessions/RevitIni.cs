@@ -47,7 +47,7 @@ internal static class RevitIni
             CreateSetting("Directories", "ProjectPath", @"D:\Projects", @"%USERPROFILE%\Documents"),
             CreateSetting("Directories", "DWGExportPath", @"D:\Projects\Export", string.Empty),
             CreateSetting("Directories", "FamilyTemplatePath", $@"{sharedFolder}\Family Templates\English", $@"{sharedFolder}\Family Templates\English"),
-            Disabled("Directories", "PointCloudsRootPath", @"\\office\clouds", string.Empty),
+            CreateDisabledSetting("Directories", "PointCloudsRootPath", @"\\office\clouds", string.Empty),
             CreateSetting("DirectoriesENU", "DefaultTemplate", defaultTemplates, defaultTemplates),
             CreateSetting("DirectoriesENU", "DataLibraryLocations", $@"Imperial Library={sharedFolder}\Libraries\English-Imperial", $@"Imperial Library={sharedFolder}\Libraries\English-Imperial"),
             CreateSetting("Documentation", "NewsOnStartup", "0", "1"),
@@ -58,7 +58,7 @@ internal static class RevitIni
             CreateSetting("Graphics", "UseGraphicsHardware", "1", "1"),
             CreateSetting("Graphics", "AntiAliasing", "1", "0"),
             CreateSetting("Graphics", "TemporaryDimTextSize", "10", "8"),
-            Disabled("Graphics", "EnableWindowDpiScaling", "0", "1"),
+            CreateDisabledSetting("Graphics", "EnableWindowDpiScaling", "0", "1"),
             CreateUnusedSetting("Graphics", "AllowNavigationDuringRedraw", "1"),
             CreateUnusedSetting("Graphics", "SimplifyDisplayDuringNavigation", "1"),
             CreateUnusedSetting("Graphics", "AutoHideInCanvasToolbar", "0"),
@@ -138,7 +138,7 @@ internal static class RevitIni
         return new SampleSetting(section, name) { Value = value, DefaultValue = defaultValue };
     }
 
-    private static SampleSetting Disabled(string section, string name, string value, string defaultValue)
+    private static SampleSetting CreateDisabledSetting(string section, string name, string value, string defaultValue)
     {
         return new SampleSetting(section, name) { Value = value, DefaultValue = defaultValue, IsDisabled = true };
     }

@@ -32,7 +32,7 @@ internal sealed class MemberGroupFactory(MemberListState memberListState, Member
     private const string RootGroupName = "Object";
 
     /// <summary>
-    ///     Arranges members into groups.
+    ///     Divides members into groups.
     /// </summary>
     /// <param name="members">The members in the order of the classes, first of the base classes and then of the class of the object.</param>
     /// <typeparam name="TRow">The type of the rows with the members.</typeparam>
