@@ -389,6 +389,7 @@ internal sealed class UpdateServiceTests
         await Assert.That(state.Failure).IsEqualTo(new UpdateFailure { Step = UpdateStep.Download, Cause = UpdateFailureCause.DamagedFile, CanRetry = true });
         await Assert.That(update.StartedInstallations).IsEmpty();
         await Assert.That(update.FileNames).DoesNotContain(TestUpdate.PackageName);
+        await Assert.That(update.Store.ReadRecord().IsInstallationRequested).IsFalse().Because("a person downloads the installer again first");
     }
 
     [Test]
@@ -485,6 +486,7 @@ internal sealed class UpdateServiceTests
 
         // Act
         await update.RestartAsync();
+        await update.RestartAsync();
         var state = await update.Service.GetStateAsync(cancellationToken);
 
         // Assert
@@ -553,7 +555,7 @@ internal sealed class UpdateServiceTests
     }
 
     [Test]
-    public async Task Start_UpdaterWithoutResult_CountsFailure(CancellationToken cancellationToken)
+    public async Task Start_UpdaterWithoutResult_CountsFailureOnce(CancellationToken cancellationToken)
     {
         // Arrange
         await using var update = new TestUpdate();
@@ -561,10 +563,12 @@ internal sealed class UpdateServiceTests
 
         // Act
         await update.RestartAsync();
+        await update.RestartAsync();
         var state = await update.RunAsync(service => service.CheckAsync(cancellationToken), UpdateStage.Failed, cancellationToken);
 
         // Assert
         await Assert.That(state.Failure).IsEqualTo(new UpdateFailure { Step = UpdateStep.Installation, Cause = UpdateFailureCause.Installer, CanRetry = true });
+        await Assert.That(update.Store.ReadRecord().FailureCount).IsEqualTo(1);
     }
 
     [Test]

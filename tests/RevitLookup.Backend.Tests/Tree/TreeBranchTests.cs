@@ -186,6 +186,24 @@ internal sealed class TreeBranchTests : IDisposable
     }
 
     [Test]
+    [Arguments("101")]
+    [Arguments("103")]
+    public async Task GetBranches_TypesWithSameName_ReturnsTheirCommonGroup(string path, CancellationToken cancellationToken)
+    {
+        // Arrange
+        _client.Document.Add(new SampleWallType { Id = 103, Name = SampleBuilding.BrickTypeName, Category = "Walls" });
+        _client.Document.Add(new SampleWall { Id = 208, Name = SampleBuilding.BrickTypeName, Category = "Walls", TypeId = 103 });
+        var wallType = await _client.Connection.OpenAsync(path, cancellationToken);
+
+        // Act
+        var branch = await _client.GetBranchAsync(wallType.ObjectId, TreeGrouping.Category, cancellationToken);
+        var rows = await _client.ReadBranchAsync(branch, TreeGrouping.Category, cancellationToken);
+
+        // Assert
+        await Assert.That(rows.GetTexts().LastOrDefault()).IsEqualTo($"{SampleBuilding.BrickTypeName} | 4");
+    }
+
+    [Test]
     public async Task GetBranches_ElementTypeWithoutElements_IsEmpty(CancellationToken cancellationToken)
     {
         // Arrange

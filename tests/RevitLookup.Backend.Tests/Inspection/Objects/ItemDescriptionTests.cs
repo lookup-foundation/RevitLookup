@@ -13,6 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using System.Collections;
+using LookupEngine.Abstractions.Configuration;
 using LookupEngine.Abstractions.Decomposition;
 using RevitLookup.Backend.Tests.Inspection.Model;
 using RevitLookup.Contracts.Inspection;
@@ -176,6 +177,29 @@ internal sealed class ItemDescriptionTests
     }
 
     [Test]
+    public async Task Describe_ItemWithElementId_ReturnsItsElement(CancellationToken cancellationToken)
+    {
+        // Arrange
+        var wallType = new SampleWallType { Id = 8, Name = "Brick 300" };
+        using var client = new InspectionClient(new DescriptorMapBuilder()
+            .Add<SampleElementId>(_ => new RedirectedDescriptor(wallType))
+            .Build());
+
+        client.Document.Add(wallType);
+        client.Identifiers.Objects[CollectionName] = new List<SampleElementId> { new(wallType.Id) };
+
+        // Act
+        var result = await DescribeItemsAsync(client, cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(result.Items[0].Name).IsEqualTo("Brick 300");
+            await Assert.That(result.Items[0].Element).IsEqualTo(new ElementReference { DocumentId = "d:1", ElementId = 8 });
+        }
+    }
+
+    [Test]
     public async Task Describe_ItemWithFailedEnumeration_OpensAsObject(CancellationToken cancellationToken)
     {
         // Act
@@ -240,6 +264,16 @@ internal sealed class ItemDescriptionTests
         client.Identifiers.Objects[CollectionName] = collection;
 
         return client;
+    }
+
+    private sealed class RedirectedDescriptor(object substitute) : Descriptor, IDescriptorRedirector
+    {
+        public bool TryRedirect(string target, out object result)
+        {
+            result = substitute;
+
+            return true;
+        }
     }
 
     private sealed class FailedCollection : IEnumerable<int>

@@ -18,6 +18,7 @@ using RevitLookup.Backend.Inspection.Paths;
 using RevitLookup.Backend.Scripts;
 using RevitLookup.Backend.Tests.Inspection;
 using RevitLookup.Backend.Tests.Inspection.Model;
+using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Contracts.Inspection.Values;
 using TUnit.Assertions.Enums;
 
@@ -87,6 +88,16 @@ internal sealed class ObjectDumperTests : IDisposable
             await Assert.That(((CollectionValue)output.Value).ItemCount).IsEqualTo(_client.Document.Elements.Count);
             await Assert.That(output.Objects.Select(static target => target.Path!)).IsEquivalentTo(["20", "10"], CollectionOrdering.Matching);
         }
+    }
+
+    [Test]
+    public async Task Read_MemberOfSomeItems_FailsOnlyForOtherItems()
+    {
+        // Act
+        var output = _dumper.Read(new[] { _client.Document.Elements[20], _client.Document.Elements[301] }, ["Elevation"]);
+
+        // Assert
+        await Assert.That(output.Objects.Select(static target => target.Members[0].State)).IsEquivalentTo([MemberState.Evaluated, MemberState.Failed], CollectionOrdering.Matching);
     }
 
     [Test]

@@ -47,7 +47,7 @@ internal sealed class LayerStyleTests
     public async Task FromStyle_HiddenPart_HidesOnlyItsLayer(ShapePart hiddenPart)
     {
         // Arrange
-        var style = new ShapeStyle { Color = "#1E90FF", TransparencyPercent = 0, Parts = [new ShapePartStyle { Part = hiddenPart, IsVisible = false }] };
+        var style = new ShapeStyle { Color = "#1E90FF", TransparencyPercent = 0, Parts = [..Box.Layers.Select(layer => new ShapePartStyle { Part = layer.Part, IsVisible = layer.Part != hiddenPart })] };
 
         // Act
         var hiddenParts = Box.Layers.Where(layer => !LayerStyle.FromStyle(style, layer).IsVisible).Select(layer => layer.Part);

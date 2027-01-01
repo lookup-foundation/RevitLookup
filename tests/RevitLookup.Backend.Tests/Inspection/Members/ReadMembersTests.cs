@@ -142,14 +142,19 @@ internal sealed class ReadMembersTests : IDisposable
     {
         // Arrange
         var objectIds = await OpenLayersAsync(count: 1, cancellationToken);
-        var request = InspectionClient.CreateReadRequest(objectIds, ["Value1", "Value2", "Name.Length"]) with { TimeLimitMilliseconds = 1 };
+        var request = InspectionClient.CreateReadRequest(objectIds, ["Value1", "Value2", "Name", "Name.Length"]) with { TimeLimitMilliseconds = 1 };
 
         // Act
         var result = await _client.SendAsync(inspection => inspection.ReadMembersAsync(request, cancellationToken));
 
         // Assert
         var members = result.Objects[0].Members;
-        await Assert.That(members.Select(static member => (member.Name, member.State))).IsEquivalentTo([("Value1", MemberState.Evaluated), ("Value2", MemberState.Pending), ("Length", MemberState.Pending)]);
+
+        using (Assert.Multiple())
+        {
+            await Assert.That(members.Select(static member => (member.Name, member.State))).IsEquivalentTo([("Value1", MemberState.Evaluated), ("Value2", MemberState.Pending), ("Name", MemberState.Pending), ("Length", MemberState.Pending)]);
+            await Assert.That(members[2].DeclaringType).IsEqualTo(typeof(SampleLayer).FullName);
+        }
     }
 
     [Test]

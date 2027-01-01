@@ -275,6 +275,28 @@ internal sealed class GeometryServiceTests : IDisposable
     }
 
     [Test]
+    public async Task CloseDocument_Link_RemovesItsShapeFromHostViews(CancellationToken cancellationToken)
+    {
+        // Arrange
+        var link = _client.Model.OpenDocument("d:link");
+        link.Add(new SampleElement { Id = 1, Shape = new PointModel(ModelVector.Zero) });
+        _views.ViewDocuments.Add(link, _client.Document);
+        await DrawAsync(await OpenAsync("201", cancellationToken), BlueStyle, cancellationToken);
+        var linkedObject = await _client.OpenAsync("1", cancellationToken, "d:link");
+        await DrawAsync(linkedObject.ObjectId, BlueStyle, cancellationToken);
+
+        // Act
+        _client.Model.CloseDocument(link);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(_views.Shapes).Count().IsEqualTo(1);
+            await Assert.That(_states[^1].Shapes.Select(static shape => shape.Path)).IsEquivalentTo(["201"]);
+        }
+    }
+
+    [Test]
     public async Task Delete_DrawnElement_ShapeIsVisible(CancellationToken cancellationToken)
     {
         // Arrange

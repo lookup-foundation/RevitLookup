@@ -248,9 +248,9 @@ internal sealed class SampleParameter(string name, object? value)
     private static long _lastId;
 
     /// <summary>
-    ///     Gets the ID.
+    ///     Gets or initializes the ID. A built-in parameter has the same one in each element.
     /// </summary>
-    public long Id { get; } = Interlocked.Increment(ref _lastId);
+    public long Id { get; init; } = Interlocked.Increment(ref _lastId);
 
     /// <summary>
     ///     Gets the name in the language of Revit.
@@ -553,6 +553,11 @@ internal sealed class SampleWall : SampleElement
     internal int DemolishCount { get; private set; }
 
     /// <summary>
+    ///     Gets or sets the action that runs during a call of <see cref="DescribeRepair" />.
+    /// </summary>
+    internal Action? Repairing { get; set; }
+
+    /// <summary>
     ///     Demolishes the wall.
     /// </summary>
     public void Demolish()
@@ -589,6 +594,19 @@ internal sealed class SampleWall : SampleElement
     public string DescribeSchedule(SampleDocument document, DayOfWeek day)
     {
         return $"{document.Id} {day}";
+    }
+
+    /// <summary>
+    ///     Returns the arguments that the call receives.
+    /// </summary>
+    /// <param name="isUrgent"><see langword="true" /> if the repair is urgent; otherwise, <see langword="false" />.</param>
+    /// <param name="day">The day, or <see langword="null" />.</param>
+    /// <returns>The arguments.</returns>
+    public string DescribeRepair(bool isUrgent, DayOfWeek? day)
+    {
+        Repairing?.Invoke();
+
+        return $"{(isUrgent ? "Urgent" : "Planned")}, {day?.ToString() ?? "any day"}";
     }
 
     /// <summary>

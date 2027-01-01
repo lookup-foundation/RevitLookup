@@ -73,6 +73,7 @@ internal sealed class EditingServiceTests : IDisposable
             await Assert.That(result.Objects.Single().Members.Select(static member => member.Value!.Text)).IsEquivalentTo(["Checked", "Friday", "Concrete"]);
             await Assert.That(_walls[0].ConstructionDay).IsEqualTo(DayOfWeek.Friday);
             await Assert.That(_walls[0].WallType!.Name).IsEqualTo("Concrete");
+            await Assert.That(_client.Model.TransactionNames).IsEquivalentTo(["Edit Comments, ConstructionDay, Name"]).Because("the undo list of Revit shows the name");
         }
     }
 

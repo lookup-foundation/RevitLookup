@@ -33,10 +33,12 @@ internal sealed class OpenObjectTests : IDisposable
     }
 
     [Test]
-    public async Task Open_Element_DescribesIt(CancellationToken cancellationToken)
+    [Arguments("Partition", "Partition")]
+    [Arguments("", "SampleWall")]
+    public async Task Open_Element_DescribesIt(string name, string expectedName, CancellationToken cancellationToken)
     {
         // Arrange
-        _client.Document.Add(new SampleWall { Id = 42, Name = "Partition" });
+        _client.Document.Add(new SampleWall { Id = 42, Name = name });
 
         // Act
         var description = await _client.OpenAsync("42", cancellationToken);
@@ -45,7 +47,7 @@ internal sealed class OpenObjectTests : IDisposable
         using (Assert.Multiple())
         {
             await Assert.That(description.Path).IsEqualTo("42");
-            await Assert.That(description.Name).IsEqualTo("Partition");
+            await Assert.That(description.Name).IsEqualTo(expectedName);
             await Assert.That(description.Description).IsEqualTo("42");
             await Assert.That(description.Type).IsEqualTo(typeof(SampleWall).FullName);
             await Assert.That(description.BaseTypes).IsEquivalentTo([typeof(SampleElement).FullName!]);
@@ -411,6 +413,48 @@ internal sealed class OpenObjectTests : IDisposable
     }
 
     [Test]
+    public async Task GetMembers_ArgumentWithFixedValues_ContainsItsOptions(CancellationToken cancellationToken)
+    {
+        // Arrange
+        _client.Document.Add(new SampleWall { Id = 42 });
+        var wall = await _client.OpenAsync("42", cancellationToken);
+
+        // Act
+        var result = await _client.Inspection.GetMembersAsync(new GetMembersRequest { ObjectId = wall.ObjectId, Filter = new MemberFilter { IncludeUnsupported = true } }, cancellationToken);
+
+        // Assert
+        var parameters = result.Members.Single(static member => member.Name == "DescribeRepair").Parameters!;
+
+        using (Assert.Multiple())
+        {
+            await Assert.That(parameters[0].Options!).IsEquivalentTo(["true", "false"], CollectionOrdering.Matching);
+            await Assert.That(parameters[1].Options!).IsEquivalentTo([..Enum.GetNames<DayOfWeek>(), "null"], CollectionOrdering.Matching).Because("the argument can be empty");
+            await Assert.That(parameters.Select(static parameter => parameter.DefaultValue)).IsEquivalentTo(new string?[] { null, null }).Because("the method requires both arguments");
+        }
+    }
+
+    [Test]
+    [Arguments("ConstructionDay", true)]
+    [Arguments("Material", false)]
+    [Arguments("Supplier", false)]
+    public async Task GetMembers_Member_IsWritableOnlyWithSetter(string memberName, bool isExpected, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var client = new InspectionClient(new DescriptorMapBuilder()
+            .Add<SampleWall>(static _ => new ConfiguredDescriptor(static configuration => configuration.Extension("Supplier").Register(static () => "Brickworks")))
+            .Build());
+
+        client.Document.Add(new SampleWall { Id = 42 });
+        var wall = await client.OpenAsync("42", cancellationToken);
+
+        // Act
+        var result = await client.Inspection.GetMembersAsync(new GetMembersRequest { ObjectId = wall.ObjectId, Filter = new MemberFilter() }, cancellationToken);
+
+        // Assert
+        await Assert.That(result.Members.Single(member => member.Name == memberName).CanWrite).IsEqualTo(isExpected);
+    }
+
+    [Test]
     public async Task GetMembers_DerivedClass_StartsWithTheBaseClasses(CancellationToken cancellationToken)
     {
         // Arrange
@@ -434,6 +478,8 @@ internal sealed class OpenObjectTests : IDisposable
         // Act
         var publicMembers = await GetNamesAsync(new MemberFilter());
         var rootMembers = await GetNamesAsync(new MemberFilter { IncludeRootMembers = true });
+        var publicMembersWithFields = await GetNamesAsync(new MemberFilter { IncludeFields = true });
+        var privateMembers = await GetNamesAsync(new MemberFilter { IncludeFields = true, IncludePrivateMembers = true });
         var allMembers = await GetNamesAsync(new MemberFilter { IncludeFields = true, IncludePrivateMembers = true, IncludeRootMembers = true, IncludeStaticMembers = true, IncludeUnsupported = true });
 
         // Assert
@@ -443,6 +489,8 @@ internal sealed class OpenObjectTests : IDisposable
             await Assert.That(publicMembers).DoesNotContain("_flipCount").And.DoesNotContain("IsInTransaction").And.DoesNotContain("FindNeighbor").And.DoesNotContain("ListFields");
             await Assert.That(publicMembers).DoesNotContain("GetHashCode");
             await Assert.That(rootMembers.Except(publicMembers)).IsEquivalentTo(["ToString", "GetHashCode", "GetType"]);
+            await Assert.That(publicMembersWithFields).IsEquivalentTo(publicMembers).Because("a wall has only private fields");
+            await Assert.That(privateMembers).Contains("_flipCount").And.Contains("IsInTransaction");
             await Assert.That(allMembers).Contains("_flipCount").And.Contains("IsInTransaction").And.Contains("FindNeighbor").And.Contains("ListFields").And.Contains("ReferenceEquals");
         }
 
@@ -489,7 +537,7 @@ internal sealed class OpenObjectTests : IDisposable
         _client.Document.Add(new SampleWall { Id = 42, WallType = wallType });
         var wall = await _client.OpenAsync("42", cancellationToken);
         var values = await _client.ReadAsync(wall.ObjectId, ["WallType"], cancellationToken);
-        var request = new GetMembersRequest { ObjectId = ((ObjectValue)values[0].Value!).ObjectId, Filter = new MemberFilter { IncludeRootMembers = true, IncludeUnsupported = true } };
+        var request = new GetMembersRequest { ObjectId = ((ObjectValue)values[0].Value!).ObjectId, Filter = new MemberFilter { IncludeFields = true, IncludePrivateMembers = true, IncludeRootMembers = true, IncludeUnsupported = true } };
 
         // Act
         var declaredMembers = await _client.Inspection.GetMembersAsync(request, cancellationToken);
