@@ -14,9 +14,10 @@
 
 using Microsoft.Extensions.Time.Testing;
 using RevitLookup.Desktop.Inspector;
+using RevitLookup.Desktop.Sessions;
 using TUnit.Core.Executors;
 
-namespace RevitLookup.Desktop.Tests.Inspector;
+namespace RevitLookup.Desktop.Tests.Sessions;
 
 [NotInParallel("headless")]
 [TestExecutor<HeadlessTestExecutor>]

@@ -21,6 +21,7 @@ using RevitLookup.Contracts.Inspection;
 using RevitLookup.Desktop.Inspector;
 using RevitLookup.Desktop.Inspector.Members;
 using RevitLookup.Desktop.Inspector.Rows;
+using RevitLookup.Desktop.Objects;
 using RevitLookup.Desktop.Windows;
 using RevitLookup.Playground.Revit.Model.Elements;
 

@@ -12,7 +12,9 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-namespace RevitLookup.Desktop.Inspector;
+using RevitLookup.Desktop.Inspector;
+
+namespace RevitLookup.Desktop.Sessions;
 
 /// <summary>
 ///     Determines the moments in which the window replaces a content while Revit reads the next one.
