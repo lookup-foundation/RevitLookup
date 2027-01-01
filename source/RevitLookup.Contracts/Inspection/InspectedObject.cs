@@ -74,7 +74,7 @@ public sealed record InspectedObject
     ///     Gets or initializes the exception of the call that returns the object, or <see langword="null" /> if the call succeeded.
     /// </summary>
     /// <remarks>A member that RevitLookup calls with several arguments has one variant for each of them. If Revit rejects one argument, only its variant has an exception.</remarks>
-    public MemberException? Exception { get; init; }
+    public MemberExceptionInfo? Exception { get; init; }
 
     /// <summary>
     ///     Gets or initializes the explanation of a rule, an updater, a service, or a schema, or <see langword="null" /> if the object has none.

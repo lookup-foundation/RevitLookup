@@ -146,7 +146,7 @@ internal sealed class ScriptProgramTests
                                                   {statement}
                                                   """);
 
-        var expectedException = new ScriptException { Type = "System.InvalidOperationException", Message = "No walls", FilePath = script.SourcePath, LineNumber = 2 };
+        var expectedException = new ScriptExceptionInfo { Type = "System.InvalidOperationException", Message = "No walls", FilePath = script.SourcePath, LineNumber = 2 };
 
         // Act
         var outputs = await RunAsync(script, [], cancellationToken).ToListAsync(cancellationToken);

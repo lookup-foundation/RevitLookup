@@ -164,7 +164,7 @@ internal sealed class EventService<TDocument> : IEvents, IDisposable where TDocu
             Name = revitEvent.Name,
             RaisedAt = _timeProvider.GetUtcNow(),
             ObjectId = _objects.Registry.Add(new InspectedSource<TDocument>(eventArgs, sender as TDocument, revitEvent.Declaration.Name)),
-            CalledFrom = _callerFinder.FindCaller()
+            Caller = _callerFinder.FindCaller()
         });
     }
 }

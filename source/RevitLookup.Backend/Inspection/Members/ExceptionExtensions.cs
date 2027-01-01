@@ -31,9 +31,9 @@ internal static class ExceptionExtensions
         ///     Converts the exception to the one of the contract.
         /// </summary>
         /// <returns>The full name of the class with the message.</returns>
-        public MemberException ToMemberException()
+        public MemberExceptionInfo ToMemberExceptionInfo()
         {
-            return new MemberException
+            return new MemberExceptionInfo
             {
                 Type = exception.GetType().ToString(),
                 Message = exception.Message

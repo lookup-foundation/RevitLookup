@@ -96,9 +96,9 @@ public sealed class MemberCatalog(Func<Type, ArgumentKind> getArgumentKind)
         bool IsSelected(InspectedMember member)
         {
             return (filter.IncludeFields || member.Kind is not MemberKind.Field)
-                   && (filter.IncludePrivateMembers || member.Attributes?.Contains(MemberAttribute.Private) is not true)
+                   && (filter.IncludePrivateMembers || member.Attributes?.Contains(MemberModifier.Private) is not true)
                    && (filter.IncludeRootMembers || member.DeclaringType != RootTypeName)
-                   && (filter.IncludeStaticMembers || type.IsStatic || member.Attributes?.Contains(MemberAttribute.Static) is not true)
+                   && (filter.IncludeStaticMembers || type.IsStatic || member.Attributes?.Contains(MemberModifier.Static) is not true)
                    && (filter.IncludeUnsupported || member.State is not (MemberState.Disabled or MemberState.ArgumentsRequired));
         }
     }
@@ -263,13 +263,13 @@ public sealed class MemberCatalog(Func<Type, ArgumentKind> getArgumentKind)
         };
     }
 
-    private static IReadOnlyList<MemberAttribute>? GetAttributes(bool isStatic, bool isPrivate)
+    private static IReadOnlyList<MemberModifier>? GetAttributes(bool isStatic, bool isPrivate)
     {
         return (isStatic, isPrivate) switch
         {
-            (true, true) => [MemberAttribute.Static, MemberAttribute.Private],
-            (true, false) => [MemberAttribute.Static],
-            (false, true) => [MemberAttribute.Private],
+            (true, true) => [MemberModifier.Static, MemberModifier.Private],
+            (true, false) => [MemberModifier.Static],
+            (false, true) => [MemberModifier.Private],
             _ => null
         };
     }

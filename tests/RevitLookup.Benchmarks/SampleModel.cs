@@ -305,7 +305,7 @@ internal sealed class SampleModel(SampleDocument activeDocument) : IRevitDocumen
     }
 
     /// <inheritdoc />
-    public QuantityFormat GetFormat(object specification, SampleDocument? document, QuantityUnits quantityUnits)
+    public QuantityFormat GetFormat(object specification, SampleDocument? document, QuantityUnitSystem quantityUnitSystem)
     {
         return new QuantityFormat("mm", Accuracy: 1, HasUnit: true, static value => value * 304.8, Format: null);
     }

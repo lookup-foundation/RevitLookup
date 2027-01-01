@@ -139,7 +139,7 @@ internal sealed partial class EventRow : InspectorRow
     /// <summary>
     ///     Gets the method of the add-in that caused the event, or the name of Revit.
     /// </summary>
-    public string Caller => Event.CalledFrom ?? "Revit";
+    public string Caller => Event.Caller ?? "Revit";
 
     /// <summary>
     ///     Gets the name, the class of the arguments if it is known, the class that raised the event, and the result of the operation.
@@ -163,7 +163,7 @@ internal sealed partial class EventRow : InspectorRow
     /// <returns><see langword="true" /> if the row contains the event; <see langword="false" /> if the event is different.</returns>
     public bool TryRepeat(RecordedEvent revitEvent)
     {
-        if (HasMembers || Failure is not null || revitEvent.Name != Event.Name || revitEvent.CalledFrom != Event.CalledFrom)
+        if (HasMembers || Failure is not null || revitEvent.Name != Event.Name || revitEvent.Caller != Event.Caller)
         {
             return false;
         }

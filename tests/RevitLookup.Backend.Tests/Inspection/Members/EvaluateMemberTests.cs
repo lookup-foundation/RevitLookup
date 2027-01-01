@@ -217,7 +217,7 @@ internal sealed class EvaluateMemberTests : IDisposable
         using (Assert.Multiple())
         {
             await Assert.That(member.State).IsEqualTo(MemberState.Failed);
-            await Assert.That(member.Exception).IsEqualTo(new MemberException { Type = "System.ArgumentException", Message = expectedMessage });
+            await Assert.That(member.Exception).IsEqualTo(new MemberExceptionInfo { Type = "System.ArgumentException", Message = expectedMessage });
             await Assert.That(member.Value).IsNull();
         }
     }

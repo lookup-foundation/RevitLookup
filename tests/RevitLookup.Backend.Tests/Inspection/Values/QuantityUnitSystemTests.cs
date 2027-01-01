@@ -22,14 +22,14 @@ using TUnit.Assertions.Enums;
 
 namespace RevitLookup.Backend.Tests.Inspection.Values;
 
-internal sealed class QuantityUnitsTests : IDisposable
+internal sealed class QuantityUnitSystemTests : IDisposable
 {
     private readonly InspectionClient _client = new(new DescriptorMapBuilder()
         .Add<SampleWallType>(static wallType => new SampleWallTypeDescriptor(wallType))
         .Add<SampleEdge>(static edge => new SampleEdgeDescriptor(edge))
         .Build());
 
-    public QuantityUnitsTests()
+    public QuantityUnitSystemTests()
     {
         var wall = _client.Document.Add(new SampleWall { Id = 42 });
         wall.Parameters.Add(new SampleParameter("Length", new SampleLength(10)));
@@ -44,10 +44,10 @@ internal sealed class QuantityUnitsTests : IDisposable
     }
 
     [Test]
-    [Arguments(QuantityUnits.Project, "3048 mm")]
-    [Arguments(QuantityUnits.Metric, "3048 mm")]
-    [Arguments(QuantityUnits.Imperial, "10 ft")]
-    public async Task Read_ParameterAndMemberWithUnit_HaveTheUnitsOfTheRequest(QuantityUnits units, string expectedText, CancellationToken cancellationToken)
+    [Arguments(QuantityUnitSystem.Project, "3048 mm")]
+    [Arguments(QuantityUnitSystem.Metric, "3048 mm")]
+    [Arguments(QuantityUnitSystem.Imperial, "10 ft")]
+    public async Task Read_ParameterAndMemberWithUnit_HaveTheUnitsOfTheRequest(QuantityUnitSystem units, string expectedText, CancellationToken cancellationToken)
     {
         // Arrange
         var wall = await _client.OpenAsync("42", cancellationToken);
@@ -70,7 +70,7 @@ internal sealed class QuantityUnitsTests : IDisposable
     {
         // Arrange
         var collection = await _client.OpenAsync("42.ParameterSet", cancellationToken);
-        var request = InspectionClient.CreateReadRequest([collection.ObjectId], ["Parameters[\"Length\"]"]) with { Units = QuantityUnits.Imperial };
+        var request = InspectionClient.CreateReadRequest([collection.ObjectId], ["Parameters[\"Length\"]"]) with { Units = QuantityUnitSystem.Imperial };
 
         // Act
         var result = await _client.SendAsync(inspection => inspection.ReadMembersAsync(request, cancellationToken));
@@ -84,7 +84,7 @@ internal sealed class QuantityUnitsTests : IDisposable
     {
         // Arrange
         var height = await _client.OpenAsync("Height", cancellationToken);
-        var request = new EvaluateMemberRequest { ObjectId = height.ObjectId, MemberName = "Feet", Arguments = [], IsInTransaction = false, MaxItemCount = 3, MaxTextLength = 20, Units = QuantityUnits.Imperial };
+        var request = new EvaluateMemberRequest { ObjectId = height.ObjectId, MemberName = "Feet", Arguments = [], IsInTransaction = false, MaxItemCount = 3, MaxTextLength = 20, Units = QuantityUnitSystem.Imperial };
 
         // Act
         var member = await _client.SendAsync(inspection => inspection.EvaluateAsync(request, cancellationToken));
@@ -100,7 +100,7 @@ internal sealed class QuantityUnitsTests : IDisposable
         var wallType = await _client.OpenAsync("7", cancellationToken);
 
         // Act
-        var preview = await _client.SendAsync(inspection => inspection.GetPreviewAsync(new GetPreviewRequest { ObjectId = wallType.ObjectId, Units = QuantityUnits.Imperial }, cancellationToken));
+        var preview = await _client.SendAsync(inspection => inspection.GetPreviewAsync(new GetPreviewRequest { ObjectId = wallType.ObjectId, Units = QuantityUnitSystem.Imperial }, cancellationToken));
 
         // Assert
         var structure = (CompoundStructurePreview)preview;
@@ -113,10 +113,10 @@ internal sealed class QuantityUnitsTests : IDisposable
     }
 
     [Test]
-    [Arguments(QuantityUnits.Project, "SampleEdge, 304.8 mm", new[] { "SampleEdge, 304.8 mm", "SampleEdge, 609.6 mm", "SampleEdge, 3048 mm" })]
-    [Arguments(QuantityUnits.Metric, "SampleEdge, 304.8 mm", new[] { "SampleEdge, 304.8 mm", "SampleEdge, 609.6 mm", "SampleEdge, 3048 mm" })]
-    [Arguments(QuantityUnits.Imperial, "SampleEdge, 1 ft", new[] { "SampleEdge, 1 ft", "SampleEdge, 2 ft", "SampleEdge, 10 ft" })]
-    public async Task Read_ObjectsWithQuantity_HaveTheUnitsOfTheRequest(QuantityUnits units, string expectedText, string[] expectedItems, CancellationToken cancellationToken)
+    [Arguments(QuantityUnitSystem.Project, "SampleEdge, 304.8 mm", new[] { "SampleEdge, 304.8 mm", "SampleEdge, 609.6 mm", "SampleEdge, 3048 mm" })]
+    [Arguments(QuantityUnitSystem.Metric, "SampleEdge, 304.8 mm", new[] { "SampleEdge, 304.8 mm", "SampleEdge, 609.6 mm", "SampleEdge, 3048 mm" })]
+    [Arguments(QuantityUnitSystem.Imperial, "SampleEdge, 1 ft", new[] { "SampleEdge, 1 ft", "SampleEdge, 2 ft", "SampleEdge, 10 ft" })]
+    public async Task Read_ObjectsWithQuantity_HaveTheUnitsOfTheRequest(QuantityUnitSystem units, string expectedText, string[] expectedItems, CancellationToken cancellationToken)
     {
         // Arrange
         var box = await _client.OpenAsync("Box", cancellationToken);
@@ -138,10 +138,10 @@ internal sealed class QuantityUnitsTests : IDisposable
     }
 
     [Test]
-    [Arguments(QuantityUnits.Project, new[] { "3048 mm", "-609.6 mm", "0 mm" })]
-    [Arguments(QuantityUnits.Metric, new[] { "3048 mm", "-609.6 mm", "0 mm" })]
-    [Arguments(QuantityUnits.Imperial, new[] { "10 ft", "-2 ft", "0 ft" })]
-    public async Task Read_Point_HasCoordinatesInUnitsOfTheRequest(QuantityUnits units, string[] expectedCoordinates, CancellationToken cancellationToken)
+    [Arguments(QuantityUnitSystem.Project, new[] { "3048 mm", "-609.6 mm", "0 mm" })]
+    [Arguments(QuantityUnitSystem.Metric, new[] { "3048 mm", "-609.6 mm", "0 mm" })]
+    [Arguments(QuantityUnitSystem.Imperial, new[] { "10 ft", "-2 ft", "0 ft" })]
+    public async Task Read_Point_HasCoordinatesInUnitsOfTheRequest(QuantityUnitSystem units, string[] expectedCoordinates, CancellationToken cancellationToken)
     {
         // Arrange
         var box = await _client.OpenAsync("Box", cancellationToken);
@@ -177,10 +177,10 @@ internal sealed class QuantityUnitsTests : IDisposable
     }
 
     [Test]
-    [Arguments(QuantityUnits.Project, "3048 mm")]
-    [Arguments(QuantityUnits.Metric, "3048 mm")]
-    [Arguments(QuantityUnits.Imperial, "10 ft")]
-    public async Task Describe_ObjectWithQuantity_HasTheUnitsOfTheRequest(QuantityUnits units, string expectedDescription, CancellationToken cancellationToken)
+    [Arguments(QuantityUnitSystem.Project, "3048 mm")]
+    [Arguments(QuantityUnitSystem.Metric, "3048 mm")]
+    [Arguments(QuantityUnitSystem.Imperial, "10 ft")]
+    public async Task Describe_ObjectWithQuantity_HasTheUnitsOfTheRequest(QuantityUnitSystem units, string expectedDescription, CancellationToken cancellationToken)
     {
         // Act
         var edge = await _client.SendAsync(inspection => inspection.OpenAsync(new OpenObjectRequest { Path = "Box.Edges[2]", Units = units }, cancellationToken));
@@ -240,6 +240,6 @@ internal sealed class QuantityUnitsTests : IDisposable
     {
         var inspectedObject = await _client.OpenAsync(path, cancellationToken);
 
-        return await _client.SendAsync(inspection => inspection.ConvertAsync(new ConvertNumberRequest { ObjectId = inspectedObject.ObjectId, Value = 2, Units = QuantityUnits.Imperial }, cancellationToken));
+        return await _client.SendAsync(inspection => inspection.ConvertAsync(new ConvertNumberRequest { ObjectId = inspectedObject.ObjectId, Value = 2, Units = QuantityUnitSystem.Imperial }, cancellationToken));
     }
 }

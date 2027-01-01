@@ -196,7 +196,7 @@ internal sealed class InspectionService<TDocument>(OpenObjects<TDocument> object
         yield return new RunActionResult { ObjectIds = [..results.Select(result => batch.Add(new InspectedSource<TDocument>(result, source.Document, source.Path)))] };
     }
 
-    private InspectedObject DescribeSelectedObject(string objectId, InspectedSource<TDocument> source, QuantityUnits units)
+    private InspectedObject DescribeSelectedObject(string objectId, InspectedSource<TDocument> source, QuantityUnitSystem units)
     {
         FindParameters(objectId, source);
 

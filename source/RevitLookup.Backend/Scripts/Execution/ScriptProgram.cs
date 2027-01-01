@@ -118,7 +118,7 @@ internal sealed class ScriptProgram(ScriptOutputBuffer output, Func<object?, IRe
             return new ExitOutput
             {
                 ExitCode = FailureExitCode,
-                Exception = new ScriptException
+                Exception = new ScriptExceptionInfo
                 {
                     Type = exception.GetType().ToString(),
                     Message = exception.Message,

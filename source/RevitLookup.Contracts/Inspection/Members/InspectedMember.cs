@@ -65,7 +65,7 @@ public sealed record InspectedMember
     /// <summary>
     ///     Gets or initializes the modifiers of the member, or <see langword="null" /> for a public instance member.
     /// </summary>
-    public IReadOnlyList<MemberAttribute>? Attributes { get; init; }
+    public IReadOnlyList<MemberModifier>? Attributes { get; init; }
 
     /// <summary>
     ///     Gets a value indicating whether the member accepts a new value.
@@ -101,7 +101,7 @@ public sealed record InspectedMember
     /// <summary>
     ///     Gets or initializes the exception of the member, or <see langword="null" /> if the state isn't <see cref="MemberState.Failed" />.
     /// </summary>
-    public MemberException? Exception { get; init; }
+    public MemberExceptionInfo? Exception { get; init; }
 
     /// <summary>
     ///     Gets or initializes the time of the call, or <see langword="null" /> if the member wasn't called.

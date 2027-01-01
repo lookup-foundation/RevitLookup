@@ -40,15 +40,15 @@ internal static class MemberIcons
 
     private static (Symbol Symbol, string Name) FindIcon(InspectedMember member)
     {
-        var isStatic = member.Has(MemberAttribute.Static);
+        var isStatic = member.Has(MemberModifier.Static);
 
         return member.Kind switch
         {
             MemberKind.Field => (Symbol.TagLock, "Field"),
-            MemberKind.Property when member.Has(MemberAttribute.Private) => (Symbol.DocumentLock, "Non-public property"),
+            MemberKind.Property when member.Has(MemberModifier.Private) => (Symbol.DocumentLock, "Non-public property"),
             MemberKind.Property when isStatic => (Symbol.ClipboardNote, "Static property"),
             MemberKind.Property => (FindSymbol(member.Kind), "Property"),
-            MemberKind.Method when member.Has(MemberAttribute.Private) => (Symbol.TableLock, "Non-public method"),
+            MemberKind.Method when member.Has(MemberModifier.Private) => (Symbol.TableLock, "Non-public method"),
             MemberKind.Method when isStatic => (Symbol.Box, "Static method"),
             MemberKind.Method => (FindSymbol(member.Kind), "Method"),
             MemberKind.Event => (FindSymbol(member.Kind), "Event"),

@@ -46,7 +46,7 @@ internal sealed class EventGeneratorTests
         [
             .. Enumerable.Range(0, 200)
                 .Select(_ => generator.Create(names)!)
-                .Select(static randomEvent => $"{randomEvent.Name}, {randomEvent.Values("Path")}, {randomEvent.Values("Position")}, {randomEvent.CalledFrom}")
+                .Select(static randomEvent => $"{randomEvent.Name}, {randomEvent.Values("Path")}, {randomEvent.Values("Position")}, {randomEvent.Caller}")
         ];
     }
 }

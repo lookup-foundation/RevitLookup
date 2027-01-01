@@ -46,8 +46,8 @@ internal sealed class AdditionalMembers
         var rootPaths = filter.IncludeRootMembers ? RootPaths : [];
         var paths = declarations
             .Where(static member => member.DeclaringType is not CSharpTypeName.Root && member.State is not (MemberState.ArgumentsRequired or MemberState.Disabled))
-            .Where(member => member.Kind is MemberKind.Field ? filter.IncludeFields : member.Has(MemberAttribute.Private) ? filter.IncludePrivateMembers : member.Has(MemberAttribute.Static))
-            .ToLookup(static member => member.Has(MemberAttribute.Static), static member => member.Path);
+            .Where(member => member.Kind is MemberKind.Field ? filter.IncludeFields : member.Has(MemberModifier.Private) ? filter.IncludePrivateMembers : member.Has(MemberModifier.Static))
+            .ToLookup(static member => member.Has(MemberModifier.Static), static member => member.Path);
 
         _rootPathCount = rootPaths.Length;
         _classPositions = declarations.Where(static member => member.Kind is not MemberKind.Parameter).Select(static member => member.DeclaringType).Prepend(CSharpTypeName.Root).Distinct().Select(static (name, position) => (name, position)).ToDictionary();
@@ -94,9 +94,9 @@ internal sealed class AdditionalMembers
     /// </remarks>
     public IReadOnlyList<InspectedMember> Combine(IReadOnlyList<InspectedMember> publicMembers, IReadOnlyList<InspectedMember> instanceMembers, IReadOnlyList<InspectedMember> staticMembers)
     {
-        var publicStaticKeys = publicMembers.Where(static member => member.Has(MemberAttribute.Static)).Select(static member => member.Key).ToHashSet();
+        var publicStaticKeys = publicMembers.Where(static member => member.Has(MemberModifier.Static)).Select(static member => member.Key).ToHashSet();
         var members = instanceMembers.Take(_rootPathCount).Select(static member => member with { DeclaringType = CSharpTypeName.Root })
-            .Concat(instanceMembers.Skip(_rootPathCount).Where(static member => member.Kind is MemberKind.Field || member.Has(MemberAttribute.Private)))
+            .Concat(instanceMembers.Skip(_rootPathCount).Where(static member => member.Kind is MemberKind.Field || member.Has(MemberModifier.Private)))
             .Concat(staticMembers.Where(member => !publicStaticKeys.Contains(member.Key)))
             .Where(static member => member.Exception?.Type != MissingMemberType)
             .Concat(publicMembers);

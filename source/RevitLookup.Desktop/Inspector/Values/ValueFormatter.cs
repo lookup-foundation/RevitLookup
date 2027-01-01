@@ -103,7 +103,7 @@ internal static class ValueFormatter
     /// </summary>
     /// <param name="exception">The exception.</param>
     /// <returns>The value with the name of the class without its namespace.</returns>
-    public static ErrorValue Format(MemberException exception)
+    public static ErrorValue Format(MemberExceptionInfo exception)
     {
         return new ErrorValue(TypeName.Shorten(exception.Type), exception.Message);
     }

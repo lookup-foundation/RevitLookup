@@ -24,7 +24,7 @@ namespace RevitLookup.Backend.Tests.Inspection.Members;
 
 internal sealed class FailedVariantTests : IDisposable
 {
-    private static readonly MemberException MissingMaterial = new() { Type = "System.InvalidOperationException", Message = "The wall has no material." };
+    private static readonly MemberExceptionInfo MissingMaterial = new() { Type = "System.InvalidOperationException", Message = "The wall has no material." };
 
     private readonly InspectionClient _client;
 

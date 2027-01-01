@@ -169,9 +169,9 @@
                     AutomationProperties.Name="Unit system"
                     SelectedValue="{Binding UnitSystem}"
                     SelectedValueBinding="{Binding (Control.Tag)}">
-                    <ui:SegmentedItem Content="Project units" Tag="{x:Static inspection:QuantityUnits.Project}" />
-                    <ui:SegmentedItem Content="Metric" Tag="{x:Static inspection:QuantityUnits.Metric}" />
-                    <ui:SegmentedItem Content="Imperial" Tag="{x:Static inspection:QuantityUnits.Imperial}" />
+                    <ui:SegmentedItem Content="Project units" Tag="{x:Static inspection:QuantityUnitSystem.Project}" />
+                    <ui:SegmentedItem Content="Metric" Tag="{x:Static inspection:QuantityUnitSystem.Metric}" />
+                    <ui:SegmentedItem Content="Imperial" Tag="{x:Static inspection:QuantityUnitSystem.Imperial}" />
                 </ui:Segmented>
             </ui:SettingsCard>
             <ui:SettingsCard Header="Rounding" Description="{Binding RoundingDescription}">

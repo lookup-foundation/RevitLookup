@@ -61,7 +61,7 @@ internal sealed record EventArgumentsMembers
     {
         var revitMembers = declarations.Where(member => !member.DeclaringType.StartsWith("System.", StringComparison.Ordinal)).ToArray();
         var baseClass = revitMembers.FirstOrDefault()?.DeclaringType;
-        var members = revitMembers.Where(member => member.State is MemberState.Pending && !member.Has(MemberAttribute.Private) && !member.Has(MemberAttribute.Static) && member.DeclaringType != baseClass).ToArray();
+        var members = revitMembers.Where(member => member.State is MemberState.Pending && !member.Has(MemberModifier.Private) && !member.Has(MemberModifier.Static) && member.DeclaringType != baseClass).ToArray();
 
         return new EventArgumentsMembers
         {

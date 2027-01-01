@@ -37,5 +37,5 @@ public sealed record RecordedEvent
     /// <summary>
     ///     Gets or initializes the method of an add-in that caused the event, or <see langword="null" /> if the call stack contains none.
     /// </summary>
-    public string? CalledFrom { get; init; }
+    public string? Caller { get; init; }
 }

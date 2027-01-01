@@ -28,7 +28,7 @@ internal sealed class PreviewSourceExtensionsTests : DocumentTest
     /// </summary>
     private const double Tolerance = 1e-6;
 
-    private readonly QuantityConverter<Document> _converter = new(new RevitUnits(), document: null, QuantityUnits.Metric);
+    private readonly QuantityConverter<Document> _converter = new(new RevitUnits(), document: null, QuantityUnitSystem.Metric);
 
     [Test]
     public async Task ToContract_Wall_ReturnsLayersInMillimeters()

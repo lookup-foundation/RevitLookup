@@ -46,7 +46,7 @@ internal sealed class ObjectDescriber<TDocument>(OpenObjects<TDocument> objects,
     /// <returns>The description without the commands of the object.</returns>
     public InspectedObject Describe(string objectId, InspectedSource<TDocument> source)
     {
-        return Describe(objectId, source, QuantityUnits.Project, hasValue: false);
+        return Describe(objectId, source, QuantityUnitSystem.Project, hasValue: false);
     }
 
     /// <summary>
@@ -56,16 +56,16 @@ internal sealed class ObjectDescriber<TDocument>(OpenObjects<TDocument> objects,
     /// <param name="source">The object.</param>
     /// <param name="units">The units of the quantities.</param>
     /// <returns>The description without the commands of the object.</returns>
-    public InspectedObject DescribeValue(string objectId, InspectedSource<TDocument> source, QuantityUnits units)
+    public InspectedObject DescribeValue(string objectId, InspectedSource<TDocument> source, QuantityUnitSystem units)
     {
         return Describe(objectId, source, units, hasValue: true);
     }
 
-    private InspectedObject Describe(string objectId, InspectedSource<TDocument> source, QuantityUnits units, bool hasValue)
+    private InspectedObject Describe(string objectId, InspectedSource<TDocument> source, QuantityUnitSystem units, bool hasValue)
     {
         var type = source.Type;
         var decomposedObject = objects.Composer.ReadObject(source.Value, source.Document);
-        var exception = source.Exception?.ToMemberException();
+        var exception = source.Exception?.ToMemberExceptionInfo();
 
         if (!objects.Catalog.Contains(type))
         {
@@ -107,7 +107,7 @@ internal sealed class ObjectDescriber<TDocument>(OpenObjects<TDocument> objects,
         };
     }
 
-    private InspectedValue ConvertValue(string objectId, InspectedSource<TDocument> source, DecomposedObject decomposedObject, DictionaryItem? dictionaryItem, QuantityUnits units)
+    private InspectedValue ConvertValue(string objectId, InspectedSource<TDocument> source, DecomposedObject decomposedObject, DictionaryItem? dictionaryItem, QuantityUnitSystem units)
     {
         if (source.Value == objects.NullItem || dictionaryItem is { Value: null })
         {

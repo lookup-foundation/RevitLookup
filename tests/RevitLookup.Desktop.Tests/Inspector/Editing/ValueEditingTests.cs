@@ -302,7 +302,7 @@ internal sealed class ValueEditingTests
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-        desktop.GetService<SettingsFile<GeneralSettings>>().Update(static settings => settings with { UnitSystem = QuantityUnits.Imperial });
+        desktop.GetService<SettingsFile<GeneralSettings>>().Update(static settings => settings with { UnitSystem = QuantityUnitSystem.Imperial });
         var window = await OpenParametersAsync(desktop, cancellationToken);
         var member = window.GetMember(Height);
 

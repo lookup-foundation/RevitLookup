@@ -12,20 +12,29 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using System.Text.Json.Serialization;
+using RevitLookup.Contracts.Serialization;
+
 namespace RevitLookup.Contracts.Inspection.Members;
 
 /// <summary>
-///     Represents the exception that a member threw.
+///     Determines a modifier of a member.
 /// </summary>
-public sealed record MemberException
+[JsonConverter(typeof(UnknownFutureValueEnumConverter<MemberModifier>))]
+public enum MemberModifier
 {
     /// <summary>
-    ///     Gets or initializes the full name of the exception class.
+    ///     A modifier of a later minor version of the protocol.
     /// </summary>
-    public required string Type { get; init; }
+    UnknownFutureValue = -1,
 
     /// <summary>
-    ///     Gets or initializes the message of the exception.
+    ///     The member belongs to the class.
     /// </summary>
-    public required string Message { get; init; }
+    Static,
+
+    /// <summary>
+    ///     The class hides the member from other classes.
+    /// </summary>
+    Private
 }

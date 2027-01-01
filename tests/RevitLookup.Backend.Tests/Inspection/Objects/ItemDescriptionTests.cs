@@ -190,9 +190,9 @@ internal sealed class ItemDescriptionTests
     }
 
     [Test]
-    [Arguments(QuantityUnits.Metric, "SampleEdge, 3048 mm")]
-    [Arguments(QuantityUnits.Imperial, "SampleEdge, 10 ft")]
-    public async Task Describe_ItemWithQuantity_HasUnitsOfRequest(QuantityUnits units, string expectedText, CancellationToken cancellationToken)
+    [Arguments(QuantityUnitSystem.Metric, "SampleEdge, 3048 mm")]
+    [Arguments(QuantityUnitSystem.Imperial, "SampleEdge, 10 ft")]
+    public async Task Describe_ItemWithQuantity_HasUnitsOfRequest(QuantityUnitSystem units, string expectedText, CancellationToken cancellationToken)
     {
         // Arrange
         using var client = CreateClient(new List<SampleEdge> { new(10) });
@@ -211,7 +211,7 @@ internal sealed class ItemDescriptionTests
         return await DescribeItemsAsync(client, cancellationToken);
     }
 
-    private static async Task<(bool AreVariants, IReadOnlyList<InspectedObject> Items)> DescribeItemsAsync(InspectionClient client, CancellationToken cancellationToken, QuantityUnits units = QuantityUnits.Project)
+    private static async Task<(bool AreVariants, IReadOnlyList<InspectedObject> Items)> DescribeItemsAsync(InspectionClient client, CancellationToken cancellationToken, QuantityUnitSystem units = QuantityUnitSystem.Project)
     {
         var collection = await client.OpenAsync(CollectionName, cancellationToken);
         var items = await client.SendAsync(inspection => inspection.GetItemsAsync(new GetItemsRequest { ObjectId = collection.ObjectId }, cancellationToken));

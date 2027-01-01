@@ -59,7 +59,7 @@ internal sealed class ValueFormatterTests
     public async Task Format_FailedMember_ReturnsTypeAndMessageOfException()
     {
         // Arrange
-        var exception = new MemberException { Type = "Autodesk.Revit.Exceptions.InvalidOperationException", Message = "The wall is not stacked." };
+        var exception = new MemberExceptionInfo { Type = "Autodesk.Revit.Exceptions.InvalidOperationException", Message = "The wall is not stacked." };
 
         // Act
         var formattedValue = ValueFormatter.Format(new MemberContent(CreateMember(MemberState.Failed) with { Exception = exception }, OpenCommand, NumberFormat.AllDigits));

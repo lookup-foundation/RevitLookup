@@ -105,7 +105,7 @@ public sealed record ExitOutput : ScriptOutput
     /// <summary>
     ///     Gets or initializes the exception that ended the script, or <see langword="null" /> if the script returned.
     /// </summary>
-    public ScriptException? Exception { get; init; }
+    public ScriptExceptionInfo? Exception { get; init; }
 
     /// <summary>
     ///     Gets or initializes a value indicating whether Revit undid the changes of the script.

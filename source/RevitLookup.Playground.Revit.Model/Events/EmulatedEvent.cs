@@ -49,7 +49,7 @@ public sealed class EmulatedEvent(string name)
     /// <summary>
     ///     Gets or initializes the method of the add-in that caused the event, or <see langword="null" /> for Revit.
     /// </summary>
-    public string? CalledFrom { get; init; }
+    public string? Caller { get; init; }
 
     /// <summary>
     ///     Determines whether a handler can cancel the action of an event.
@@ -70,7 +70,7 @@ public sealed class EmulatedEvent(string name)
     {
         return new EmulatedEvent(DocumentChanged)
         {
-            CalledFrom = transaction.CalledFrom,
+            Caller = transaction.Caller,
             Values = memberName => memberName switch
             {
                 "GetTransactionNames" => new[] { transaction.Name },

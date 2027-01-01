@@ -99,7 +99,7 @@ internal sealed class EventServiceTests : IDisposable
         {
             await Assert.That(recordedEvent.Name).IsEqualTo(DocumentChanged);
             await Assert.That(recordedEvent.RaisedAt).IsEqualTo(_client.TimeProvider.GetUtcNow());
-            await Assert.That(recordedEvent.CalledFrom).IsNull();
+            await Assert.That(recordedEvent.Caller).IsNull();
             await Assert.That(readCount).IsEqualTo(0).Because("the handler reads no member of the arguments");
             await Assert.That(members.Single().Value).IsNotNull();
         }
@@ -117,7 +117,7 @@ internal sealed class EventServiceTests : IDisposable
 
         // Assert
         var recordedEvent = await _recordedEvents.Reader.ReadAsync(cancellationToken);
-        await Assert.That(recordedEvent.CalledFrom).IsEqualTo("DoorTools.RenumberCommand.Execute");
+        await Assert.That(recordedEvent.Caller).IsEqualTo("DoorTools.RenumberCommand.Execute");
     }
 
 #endif

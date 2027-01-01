@@ -96,13 +96,13 @@ internal static class InspectedMemberExtensions
         };
 
         /// <summary>
-        ///     Determines whether the member has an attribute.
+        ///     Determines whether the member has a modifier.
         /// </summary>
-        /// <param name="attribute">The attribute.</param>
-        /// <returns><see langword="true" /> if the member has the attribute; otherwise, <see langword="false" />.</returns>
-        public bool Has(MemberAttribute attribute)
+        /// <param name="modifier">The modifier.</param>
+        /// <returns><see langword="true" /> if the member has the modifier; otherwise, <see langword="false" />.</returns>
+        public bool Has(MemberModifier modifier)
         {
-            return member.Attributes is { } attributes && attributes.Contains(attribute);
+            return member.Attributes is { } attributes && attributes.Contains(modifier);
         }
 
         private string ParameterTypes => string.Join(", ", (member.Parameters ?? []).Select(parameter => CSharpTypeName.FormatShort(parameter.Type)));

@@ -99,13 +99,13 @@ internal sealed record CodeExpression
             return owner?.Convert(ownerObject, ElementType) is { } element ? new CodeExpression($"{element.Text}.{FormatParameter(member)}", "Autodesk.Revit.DB.Parameter") : null;
         }
 
-        if (member is not { Kind: MemberKind.Property or MemberKind.Method or MemberKind.Field, HasParameters: false, TypeParameters: null } || member.Has(MemberAttribute.Private) || member.ReturnType.EndsWith('*'))
+        if (member is not { Kind: MemberKind.Property or MemberKind.Method or MemberKind.Field, HasParameters: false, TypeParameters: null } || member.Has(MemberModifier.Private) || member.ReturnType.EndsWith('*'))
         {
             return null;
         }
 
         var call = member.Kind is MemberKind.Method ? $"{member.Name}()" : member.Name;
-        if (member.Has(MemberAttribute.Static))
+        if (member.Has(MemberModifier.Static))
         {
             return new CodeExpression($"{CSharpTypeName.FormatCode(member.DeclaringType)}.{call}", member.ReturnType);
         }

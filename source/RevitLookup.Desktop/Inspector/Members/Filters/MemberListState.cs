@@ -157,9 +157,9 @@ internal sealed partial class MemberListState : ObservableObject
     {
         var member = row.Declaration;
 
-        return (HasStaticMembers || !member.Has(MemberAttribute.Static))
+        return (HasStaticMembers || !member.Has(MemberModifier.Static))
                && (HasMethodsWithParameters || member.State is not MemberState.ArgumentsRequired)
-               && (HasPrivateMembers || member.Kind is MemberKind.Field || !member.Has(MemberAttribute.Private))
+               && (HasPrivateMembers || member.Kind is MemberKind.Field || !member.Has(MemberModifier.Private))
                && (HasFields || member.Kind is not MemberKind.Field)
                && (HasRootMembers || member.DeclaringType is not CSharpTypeName.Root);
     }
@@ -187,9 +187,9 @@ internal sealed partial class MemberListState : ObservableObject
 
         Settings = Settings with
         {
-            HasStaticMembers = HasStaticMembers || member.Has(MemberAttribute.Static),
+            HasStaticMembers = HasStaticMembers || member.Has(MemberModifier.Static),
             HasMethodsWithParameters = HasMethodsWithParameters || member.State is MemberState.ArgumentsRequired,
-            HasPrivateMembers = HasPrivateMembers || member.Kind is not MemberKind.Field && member.Has(MemberAttribute.Private),
+            HasPrivateMembers = HasPrivateMembers || member.Kind is not MemberKind.Field && member.Has(MemberModifier.Private),
             HasFields = HasFields || member.Kind is MemberKind.Field,
             HasRootMembers = HasRootMembers || member.DeclaringType is CSharpTypeName.Root
         };

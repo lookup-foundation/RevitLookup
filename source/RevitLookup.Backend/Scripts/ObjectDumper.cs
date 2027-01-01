@@ -68,7 +68,7 @@ internal sealed class ObjectDumper<TDocument>(OpenObjects<TDocument> objects, Me
 
     private ObjectOutput Read(object? value, IReadOnlyList<string> memberPaths, ObjectBatch<TDocument> batch)
     {
-        var format = new ValueFormat(maxItemCount, memberPaths.Count > 0 ? int.MaxValue : maxTextLength, QuantityUnits.Project);
+        var format = new ValueFormat(maxItemCount, memberPaths.Count > 0 ? int.MaxValue : maxTextLength, QuantityUnitSystem.Project);
         var source = CreateSource(value ?? objects.NullItem);
         var convertedValue = objects.Converter.Convert(objects.Composer.ReadValue(value, source.Document), member: null, step: string.Empty, source, format, batch);
 

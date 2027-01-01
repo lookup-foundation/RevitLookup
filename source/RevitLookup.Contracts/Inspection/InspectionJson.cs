@@ -52,7 +52,7 @@ public static class InspectionJson
     /// <param name="members">The names of the fields and the members with their values. The method ignores them if the object has an exception.</param>
     /// <returns>The object in one line. The fields <c>$path</c> and <c>$itemCount</c> precede the members, and the field <c>$exception</c> replaces them.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="members" /> is <see langword="null" />.</exception>
-    public static string FormatObject(string? path, int? itemCount, MemberException? exception, IEnumerable<(string Name, InspectedMember Member)> members)
+    public static string FormatObject(string? path, int? itemCount, MemberExceptionInfo? exception, IEnumerable<(string Name, InspectedMember Member)> members)
     {
         ArgumentNullException.ThrowIfNull(members);
 
@@ -132,7 +132,7 @@ public static class InspectionJson
         };
     }
 
-    private static string FormatException(MemberException exception)
+    private static string FormatException(MemberExceptionInfo exception)
     {
         return FormatObject(("type", FormatText(exception.Type)), ("message", FormatText(exception.Message)));
     }

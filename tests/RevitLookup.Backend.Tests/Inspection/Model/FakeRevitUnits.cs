@@ -42,11 +42,11 @@ internal sealed class FakeRevitUnits : IRevitUnits<SampleDocument>
 
     /// <inheritdoc />
     /// <remarks>An area has a unit without a symbol. The unit of an angle is the name of the document.</remarks>
-    public QuantityFormat GetFormat(object specification, SampleDocument? document, QuantityUnits quantityUnits)
+    public QuantityFormat GetFormat(object specification, SampleDocument? document, QuantityUnitSystem quantityUnitSystem)
     {
         return specification switch
         {
-            QuantityKind.Length when quantityUnits is QuantityUnits.Imperial => new QuantityFormat("ft", Accuracy: 0.01, HasUnit: true, static value => value, Format: null),
+            QuantityKind.Length when quantityUnitSystem is QuantityUnitSystem.Imperial => new QuantityFormat("ft", Accuracy: 0.01, HasUnit: true, static value => value, Format: null),
             QuantityKind.Length => new QuantityFormat("mm", Accuracy: 1, HasUnit: true, static value => value * MillimetersInFoot, Format: null),
             QuantityKind.Area => new QuantityFormat("Square feet", Accuracy: 1, HasUnit: true, static value => value, static value => string.Format(CultureInfo.InvariantCulture, "about {0} square feet", value)),
             QuantityKind.Angle => new QuantityFormat(document?.Id ?? "No document", Accuracy: 1, HasUnit: true, static value => value, Format: null),

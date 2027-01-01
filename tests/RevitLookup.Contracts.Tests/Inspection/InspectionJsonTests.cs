@@ -37,7 +37,7 @@ internal sealed class InspectionJsonTests
     public async Task FormatObject_Exception_ReturnsTypeAndMessage()
     {
         // Act
-        var json = Format(CreateMember() with { State = MemberState.Failed, Exception = new MemberException { Type = "System.ArgumentException", Message = "The \"index\" is\nwrong" } });
+        var json = Format(CreateMember() with { State = MemberState.Failed, Exception = new MemberExceptionInfo { Type = "System.ArgumentException", Message = "The \"index\" is\nwrong" } });
 
         // Assert
         await Assert.That(json).IsEqualTo("""{ "Value": { "exception": { "type": "System.ArgumentException", "message": "The \"index\" is\nwrong" } } }""");
@@ -62,7 +62,7 @@ internal sealed class InspectionJsonTests
     public async Task FormatObject_Exception_ReplacesMembers()
     {
         // Arrange
-        var exception = new MemberException { Type = "Autodesk.Revit.Exceptions.ArgumentException", Message = "The \"Tee\" isn't a segment." };
+        var exception = new MemberExceptionInfo { Type = "Autodesk.Revit.Exceptions.ArgumentException", Message = "The \"Tee\" isn't a segment." };
 
         // Act
         var json = InspectionJson.FormatObject("42.GetSegmentLength()[1]", itemCount: null, exception, [("Value", CreateMember())]);

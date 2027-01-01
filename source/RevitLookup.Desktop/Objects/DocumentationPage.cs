@@ -52,7 +52,7 @@ internal static class DocumentationPage
     /// <remarks>The references contain neither the extensions of RevitLookup, nor the parameters of an element, nor private members. A generic method also has no address.</remarks>
     public static Uri? Find(InspectedMember member, string revitVersion)
     {
-        if (GetPrefix(member.Kind) is not { } prefix || member.Has(MemberAttribute.Private) || member.TypeParameters is not null)
+        if (GetPrefix(member.Kind) is not { } prefix || member.Has(MemberModifier.Private) || member.TypeParameters is not null)
         {
             return null;
         }

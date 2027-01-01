@@ -107,7 +107,7 @@ internal sealed class ObjectComparisonTests
     {
         // Arrange
         var comparison = new ObjectComparison(objectCount: 3);
-        var failedMember = SampleSet.CreateMember("HostParameter", SampleSet.CreateNumber(1)) with { State = MemberState.Failed, Value = null, Exception = new MemberException { Type = "System.InvalidOperationException", Message = "No host" } };
+        var failedMember = SampleSet.CreateMember("HostParameter", SampleSet.CreateNumber(1)) with { State = MemberState.Failed, Value = null, Exception = new MemberExceptionInfo { Type = "System.InvalidOperationException", Message = "No host" } };
 
         // Act
         comparison.Add(0, SampleSet.CreateObject(0), [failedMember]);

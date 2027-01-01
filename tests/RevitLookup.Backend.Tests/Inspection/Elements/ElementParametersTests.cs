@@ -341,7 +341,7 @@ internal sealed class ElementParametersTests : IDisposable
         using (Assert.Multiple())
         {
             await Assert.That(members.Select(static member => member.State)).IsEquivalentTo([MemberState.Failed, MemberState.Evaluated], CollectionOrdering.Matching);
-            await Assert.That(members[0].Exception).IsEqualTo(new MemberException { Type = "System.InvalidOperationException", Message = "The wall has no volume." });
+            await Assert.That(members[0].Exception).IsEqualTo(new MemberExceptionInfo { Type = "System.InvalidOperationException", Message = "The wall has no volume." });
         }
     }
 

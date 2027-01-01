@@ -127,7 +127,7 @@ public sealed class EmulatedEvents : IRevitEventSenders, IEventCallerFinder, IHo
                 var arguments = (RevitAPIEventArgs)Activator.CreateInstance(handlers.GetType().GenericTypeArguments[0])!;
                 var document = _revit.Session.ActiveDocument?.Object;
                 arguments.m_proxy = new EventValues(memberName => emulatedEvent.Values(memberName) ?? GetStateValue(emulatedEvent, document, memberName));
-                _caller = emulatedEvent.CalledFrom;
+                _caller = emulatedEvent.Caller;
                 handlers.DynamicInvoke(sender, arguments);
             }
         });
@@ -191,7 +191,7 @@ public sealed class EmulatedEvents : IRevitEventSenders, IEventCallerFinder, IHo
         var transaction = eventArgs.Transaction;
         Raise(new EmulatedEvent(FailuresProcessing)
         {
-            CalledFrom = transaction.CalledFrom,
+            Caller = transaction.Caller,
             Values = memberName => memberName is "GetFailuresAccessor" ? new FailuresAccessor(transaction) : null
         });
     }

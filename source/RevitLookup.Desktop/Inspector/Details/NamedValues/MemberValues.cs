@@ -113,7 +113,7 @@ internal sealed class MemberValues(NumberFormat numberFormat)
     /// </summary>
     /// <param name="exception">The exception of a member or a variant.</param>
     /// <returns>The class and the message.</returns>
-    public static IEnumerable<NamedValue> CreateException(MemberException exception)
+    public static IEnumerable<NamedValue> CreateException(MemberExceptionInfo exception)
     {
         return [.. CreateText("Exception", CSharpTypeName.Format(exception.Type)), .. CreateText("Message", exception.Message)];
     }

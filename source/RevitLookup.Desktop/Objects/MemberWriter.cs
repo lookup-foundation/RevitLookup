@@ -70,7 +70,7 @@ internal sealed class MemberWriter(IEditing editing, ObjectReader objectReader, 
         var result = await requests.SendAsync(token => editing.WriteAsync(request, token), cancellationToken);
         openObjects.Add(result.Objects.SelectMany(item => item.Members).Select(member => member.Value?.ObjectId).OfType<string>().ToArray());
 
-        return generalSettings.Current.UnitSystem is not QuantityUnits.Project && result.Objects.Any(item => item.Members.Any(member => member.Value is QuantityValue))
+        return generalSettings.Current.UnitSystem is not QuantityUnitSystem.Project && result.Objects.Any(item => item.Members.Any(member => member.Value is QuantityValue))
             ? await objectReader.ReadQuantitiesAsync([..changes.Select(change => change.ObjectId)], changes[0].MemberPath, CancellationToken.None)
             : result.Objects;
     }

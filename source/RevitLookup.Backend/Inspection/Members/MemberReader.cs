@@ -211,7 +211,7 @@ internal sealed class MemberReader<TDocument>(IRevitObjects<TDocument> revitObje
         }
         catch (Exception exception)
         {
-            return declaration with { State = MemberState.Failed, Exception = exception.ToMemberException() };
+            return declaration with { State = MemberState.Failed, Exception = exception.ToMemberExceptionInfo() };
         }
     }
 
@@ -255,7 +255,7 @@ internal sealed class MemberReader<TDocument>(IRevitObjects<TDocument> revitObje
 
     private static IEnumerable<InspectedMember> CreateFailedMembers(Exception exception, List<IReadOnlyList<PathStep>>? paths)
     {
-        return paths?.Select(path => CreateUnknownMember(typeof(object), path[^1].ToString()) with { State = MemberState.Failed, Exception = exception.ToMemberException() }) ?? [];
+        return paths?.Select(path => CreateUnknownMember(typeof(object), path[^1].ToString()) with { State = MemberState.Failed, Exception = exception.ToMemberExceptionInfo() }) ?? [];
     }
 
     private static InspectedMember CreateMissingMember(ObjectType type, PathStep step)
@@ -263,7 +263,7 @@ internal sealed class MemberReader<TDocument>(IRevitObjects<TDocument> revitObje
         return CreateUnknownMember(type.VisibleType, step.ToString()) with
         {
             State = MemberState.Failed,
-            Exception = new MissingMemberException($"The type '{type.Name}' does not contain the member '{step}'.").ToMemberException()
+            Exception = new MissingMemberException($"The type '{type.Name}' does not contain the member '{step}'.").ToMemberExceptionInfo()
         };
     }
 

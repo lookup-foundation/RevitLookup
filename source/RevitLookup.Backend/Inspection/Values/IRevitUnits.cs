@@ -35,8 +35,8 @@ public interface IRevitUnits<in TDocument> where TDocument : class
     /// </summary>
     /// <param name="specification">The specification.</param>
     /// <param name="document">The document of the object, or <see langword="null" /> if the object has none.</param>
-    /// <param name="quantityUnits">The units that the client requests.</param>
+    /// <param name="quantityUnitSystem">The unit system that the client requests.</param>
     /// <returns>The unit of the document, or the default metric or imperial unit of Revit.</returns>
     /// <remarks>For an object without a document, the active document determines the units. If no document is open, the units are metric.</remarks>
-    QuantityFormat GetFormat(object specification, TDocument? document, QuantityUnits quantityUnits);
+    QuantityFormat GetFormat(object specification, TDocument? document, QuantityUnitSystem quantityUnitSystem);
 }

@@ -101,7 +101,7 @@ internal sealed class ScriptServiceTests : IDisposable
         var outputs = await RunAsync(CreateRequest(script, shouldCommit: true), cancellationToken);
 
         // Assert
-        var expectedException = new ScriptException { Type = "System.InvalidOperationException", Message = "No walls", FilePath = script.SourcePath, LineNumber = 1 };
+        var expectedException = new ScriptExceptionInfo { Type = "System.InvalidOperationException", Message = "No walls", FilePath = script.SourcePath, LineNumber = 1 };
 
         using (Assert.Multiple())
         {
@@ -123,7 +123,7 @@ internal sealed class ScriptServiceTests : IDisposable
         var outputs = await RunAsync(CreateRequest(script, shouldCommit), cancellationToken);
 
         // Assert
-        var expectedException = new ScriptException { Type = "System.InvalidOperationException", Message = "The script ended before its transaction. Commit the transaction and declare it with 'using'." };
+        var expectedException = new ScriptExceptionInfo { Type = "System.InvalidOperationException", Message = "The script ended before its transaction. Commit the transaction and declare it with 'using'." };
 
         using (Assert.Multiple())
         {

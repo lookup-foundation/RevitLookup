@@ -74,7 +74,7 @@ internal sealed class PointPictureTests
         var coordinatesBefore = ReadCoordinates(window);
 
         // Act
-        SelectSettings(desktop, static settings => settings with { UnitSystem = QuantityUnits.Imperial });
+        SelectSettings(desktop, static settings => settings with { UnitSystem = QuantityUnitSystem.Imperial });
         await window.WaitForMembersAsync(cancellationToken);
         await window.WaitForDetailsAsync(cancellationToken);
 
@@ -185,7 +185,7 @@ internal sealed class PointPictureTests
         var coordinatesBefore = ReadCoordinates(window);
 
         // Act
-        SelectSettings(desktop, static settings => settings with { UnitSystem = QuantityUnits.Imperial });
+        SelectSettings(desktop, static settings => settings with { UnitSystem = QuantityUnitSystem.Imperial });
         await window.WaitForSetAsync(views.Length, cancellationToken);
 
         // Assert

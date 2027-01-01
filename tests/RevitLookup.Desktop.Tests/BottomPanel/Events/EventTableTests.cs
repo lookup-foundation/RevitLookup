@@ -185,7 +185,7 @@ internal sealed class EventTableTests
     {
         for (var index = 0; index < count; index++)
         {
-            desktop.Addin.Events.Raise(new EmulatedEvent($"Autodesk.Revit.ApplicationServices.Application.{Names[index % Names.Length]}") { CalledFrom = Callers[index % Callers.Length] });
+            desktop.Addin.Events.Raise(new EmulatedEvent($"Autodesk.Revit.ApplicationServices.Application.{Names[index % Names.Length]}") { Caller = Callers[index % Callers.Length] });
         }
     }
 

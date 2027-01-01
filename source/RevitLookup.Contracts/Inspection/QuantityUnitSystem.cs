@@ -18,13 +18,13 @@ using RevitLookup.Contracts.Serialization;
 namespace RevitLookup.Contracts.Inspection;
 
 /// <summary>
-///     Determines the units of the quantities in a response.
+///     Determines the unit system of the quantities in a response.
 /// </summary>
-[JsonConverter(typeof(UnknownFutureValueEnumConverter<QuantityUnits>))]
-public enum QuantityUnits
+[JsonConverter(typeof(UnknownFutureValueEnumConverter<QuantityUnitSystem>))]
+public enum QuantityUnitSystem
 {
     /// <summary>
-    ///     The units of a later minor version of the protocol. The response contains the units of the project.
+    ///     A unit system of a later minor version of the protocol. The response contains the units of the project.
     /// </summary>
     UnknownFutureValue = -1,
 

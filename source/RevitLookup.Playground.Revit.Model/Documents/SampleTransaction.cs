@@ -64,7 +64,7 @@ public sealed class SampleTransaction : IDisposable
     /// <summary>
     ///     Gets or sets the method of an add-in that changes the model, or <see langword="null" /> for a person.
     /// </summary>
-    public string? CalledFrom { get; set; }
+    public string? Caller { get; set; }
 
     /// <summary>
     ///     Starts the transaction.
@@ -127,7 +127,7 @@ public sealed class SampleTransaction : IDisposable
             Document = _document,
             ModifiedElements = [.. _modifiedMembers.Select(static member => member.Element).Distinct()],
             DeletedElements = _deletedElements,
-            CalledFrom = CalledFrom,
+            Caller = Caller,
             Undo = Restore
         });
 

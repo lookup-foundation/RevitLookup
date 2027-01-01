@@ -62,7 +62,7 @@ internal sealed partial class ComparisonUnitsTests
         var recorder = new FrameRecorder<string>(_timeProvider, () => ReadContent(window));
 
         // Act
-        recorder.Record(TimeSpan.FromSeconds(1), () => SelectUnits(desktop, QuantityUnits.Imperial));
+        recorder.Record(TimeSpan.FromSeconds(1), () => SelectUnits(desktop, QuantityUnitSystem.Imperial));
 
         // Assert
         using (Assert.Multiple())
@@ -85,7 +85,7 @@ internal sealed partial class ComparisonUnitsTests
         var metricSum = window.Comparison.Comparison.Members.Single(static member => member.Declaration.Name == "Length").Frequencies.Sum(static frequency => frequency.Number!.Value * frequency.ObjectCount);
 
         // Act
-        SelectUnits(desktop, QuantityUnits.Imperial);
+        SelectUnits(desktop, QuantityUnitSystem.Imperial);
         await window.WaitForSetAsync(HistogramObjectCount, cancellationToken);
 
         // Assert
@@ -115,7 +115,7 @@ internal sealed partial class ComparisonUnitsTests
         var recorder = new FrameRecorder<string>(_timeProvider, () => ReadDetails(window));
 
         // Act
-        recorder.Record(TimeSpan.FromSeconds(1), () => SelectUnits(desktop, QuantityUnits.Imperial));
+        recorder.Record(TimeSpan.FromSeconds(1), () => SelectUnits(desktop, QuantityUnitSystem.Imperial));
 
         // Assert
         using (Assert.Multiple())
@@ -171,7 +171,7 @@ internal sealed partial class ComparisonUnitsTests
         var segment = window.Comparison.Rows.OfType<ComparedMemberRow>().First(static member => member.Segments is [{ Values.ObjectCount: > 1 }, ..]).Segments[0];
         segment.FilterCommand.Execute(segment.Values);
         await WaitForSetAsync(window, segment.Values.ObjectCount, cancellationToken);
-        SelectUnits(desktop, QuantityUnits.Imperial);
+        SelectUnits(desktop, QuantityUnitSystem.Imperial);
         await WaitForSetAsync(window, segment.Values.ObjectCount, cancellationToken);
         await desktop.ChangeDelayAsync(TimeSpan.FromMilliseconds(responseMilliseconds), cancellationToken);
         var recorder = new FrameRecorder<(int StepCount, string List)>(_timeProvider, () => (window.Inspector.Path.Count, ReadContent(window)));
@@ -198,7 +198,7 @@ internal sealed partial class ComparisonUnitsTests
         var segment = window.Comparison.Rows.OfType<ComparedMemberRow>().First(static member => member.Segments is [{ Values.ObjectCount: > 1 }, ..]).Segments[0];
         segment.FilterCommand.Execute(segment.Values);
         await window.WaitForSetAsync(segment.Values.ObjectCount, cancellationToken);
-        SelectUnits(desktop, QuantityUnits.Imperial);
+        SelectUnits(desktop, QuantityUnitSystem.Imperial);
         await window.WaitForSetAsync(segment.Values.ObjectCount, cancellationToken);
 
         // Act
@@ -233,9 +233,9 @@ internal sealed partial class ComparisonUnitsTests
         var previousComparison = window.Comparison.Comparison;
 
         // Act
-        SelectUnits(desktop, QuantityUnits.Imperial);
+        SelectUnits(desktop, QuantityUnitSystem.Imperial);
         Advance();
-        SelectUnits(desktop, QuantityUnits.Metric);
+        SelectUnits(desktop, QuantityUnitSystem.Metric);
         await window.WaitAsync(() =>
         {
             Advance();
@@ -263,7 +263,7 @@ internal sealed partial class ComparisonUnitsTests
         var length = window.Comparison.Table.Columns.Single(static member => member.Name == "Length");
 
         // Act
-        var textsAfterChange = await ReadUnreadTextsAsync(() => SelectUnits(desktop, QuantityUnits.Imperial));
+        var textsAfterChange = await ReadUnreadTextsAsync(() => SelectUnits(desktop, QuantityUnitSystem.Imperial));
         await WaitForSetAsync(window, objectCount, cancellationToken);
         var textsDuringRefresh = await ReadUnreadTextsAsync(() => window.Inspector.RefreshCommand.Execute(null));
 
@@ -304,7 +304,7 @@ internal sealed partial class ComparisonUnitsTests
         var requestCount = desktop.Requests!.Count("inspection/readMembers");
 
         // Act
-        SelectUnits(desktop, QuantityUnits.Imperial);
+        SelectUnits(desktop, QuantityUnitSystem.Imperial);
         ConnectedDesktop.Settle();
 
         // Assert
@@ -357,7 +357,7 @@ internal sealed partial class ComparisonUnitsTests
         }
     }
 
-    private static void SelectUnits(ConnectedDesktop desktop, QuantityUnits unitSystem)
+    private static void SelectUnits(ConnectedDesktop desktop, QuantityUnitSystem unitSystem)
     {
         desktop.GetService<SettingsFile<GeneralSettings>>().Update(settings => settings with { UnitSystem = unitSystem });
     }

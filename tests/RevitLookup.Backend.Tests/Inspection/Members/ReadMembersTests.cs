@@ -171,7 +171,7 @@ internal sealed class ReadMembersTests : IDisposable
             await Assert.That(states["Demolish"].Single().State).IsEqualTo(MemberState.Deferred);
             await Assert.That(wall.DemolishCount).IsEqualTo(0);
             await Assert.That(states["Material"].Single().State).IsEqualTo(MemberState.Failed);
-            await Assert.That(states["Material"].Single().Exception).IsEqualTo(new MemberException { Type = "System.InvalidOperationException", Message = "The wall has no material." });
+            await Assert.That(states["Material"].Single().Exception).IsEqualTo(new MemberExceptionInfo { Type = "System.InvalidOperationException", Message = "The wall has no material." });
             await Assert.That(states["FindNeighbor"]).IsEmpty();
             await Assert.That(states["ListFields"]).IsEmpty();
         }
@@ -359,7 +359,7 @@ internal sealed class ReadMembersTests : IDisposable
         using (Assert.Multiple())
         {
             await Assert.That(members.Select(static member => member.State)).IsEquivalentTo([MemberState.Evaluated, MemberState.Failed, MemberState.Evaluated], CollectionOrdering.Matching);
-            await Assert.That(members[1].Exception).IsEqualTo(new MemberException { Type = "System.InvalidOperationException", Message = "The iterator is invalid." });
+            await Assert.That(members[1].Exception).IsEqualTo(new MemberExceptionInfo { Type = "System.InvalidOperationException", Message = "The iterator is invalid." });
         }
 
         return;

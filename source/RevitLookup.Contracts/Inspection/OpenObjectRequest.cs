@@ -35,7 +35,7 @@ public sealed record OpenObjectRequest
     ///     Gets or initializes the units of the quantities.
     /// </summary>
     /// <value>
-    ///     Defaults to <see cref="QuantityUnits.Project" />.
+    ///     Defaults to <see cref="QuantityUnitSystem.Project" />.
     /// </value>
-    public QuantityUnits Units { get; init; }
+    public QuantityUnitSystem Units { get; init; }
 }

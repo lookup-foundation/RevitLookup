@@ -296,7 +296,7 @@ internal abstract class RevitModelTestBase<TDocument> : RevitTestBase where TDoc
 
     private string ReadMark()
     {
-        return Parameters.Read(Parameters.FindParameter(Element, "Mark")!, QuantityUnits.Metric) switch
+        return Parameters.Read(Parameters.FindParameter(Element, "Mark")!, QuantityUnitSystem.Metric) switch
         {
             InspectedValue value => value.Text,
             var text => $"{text}"

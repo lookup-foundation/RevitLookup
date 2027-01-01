@@ -403,7 +403,7 @@ internal sealed class GeometryPreviewTests
         var metricTexts = ReadCoordinates();
 
         // Act
-        desktop.GetService<SettingsFile<GeneralSettings>>().Update(static settings => settings with { UnitSystem = QuantityUnits.Imperial });
+        desktop.GetService<SettingsFile<GeneralSettings>>().Update(static settings => settings with { UnitSystem = QuantityUnitSystem.Imperial });
         await window.WaitAsync(() => ReadCoordinates().All(static text => !text.EndsWith("mm", StringComparison.Ordinal)), cancellationToken);
         var imperialTexts = ReadCoordinates();
 

@@ -102,7 +102,7 @@ internal sealed class ScriptService<TDocument>(OpenObjects<TDocument> objects, M
             return new ExitOutput
             {
                 ExitCode = ScriptProgram.FailureExitCode,
-                Exception = exit.Exception ?? new ScriptException { Type = exception.GetType().ToString(), Message = exception.Message },
+                Exception = exit.Exception ?? new ScriptExceptionInfo { Type = exception.GetType().ToString(), Message = exception.Message },
                 HasUndoneChanges = true
             };
         }

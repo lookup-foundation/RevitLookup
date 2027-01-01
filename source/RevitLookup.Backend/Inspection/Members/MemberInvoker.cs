@@ -58,7 +58,7 @@ internal sealed class MemberInvoker<TDocument>(ObjectComposer<TDocument> compose
 
         if (call is null)
         {
-            return rejection is null ? ConvertMember() : ConvertMember() with { State = MemberState.Failed, Exception = rejection.ToMemberException() };
+            return rejection is null ? ConvertMember() : ConvertMember() with { State = MemberState.Failed, Exception = rejection.ToMemberExceptionInfo() };
         }
 
         if (request.IsInTransaction)

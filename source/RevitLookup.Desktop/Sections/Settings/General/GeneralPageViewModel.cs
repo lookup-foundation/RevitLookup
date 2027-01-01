@@ -148,7 +148,7 @@ internal sealed partial class GeneralPageViewModel : SettingsPageViewModel, IDis
     /// <summary>
     ///     Gets or sets the unit system of the values.
     /// </summary>
-    public QuantityUnits UnitSystem
+    public QuantityUnitSystem UnitSystem
     {
         get => _settings.Current.UnitSystem;
         set => _settings.Update(settings => settings with { UnitSystem = value });

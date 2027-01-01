@@ -23,9 +23,9 @@ namespace RevitLookup.Backend.Inspection.Values;
 /// <typeparam name="TDocument">The type of a document.</typeparam>
 /// <param name="units">The units of Revit.</param>
 /// <param name="document">The document of the object, or <see langword="null" /> if the object has none.</param>
-/// <param name="quantityUnits">The units that the client requests.</param>
+/// <param name="quantityUnitSystem">The unit system that the client requests.</param>
 /// <remarks>Only the Revit thread calls the methods.</remarks>
-public sealed class QuantityConverter<TDocument>(IRevitUnits<TDocument> units, TDocument? document, QuantityUnits quantityUnits) where TDocument : class
+public sealed class QuantityConverter<TDocument>(IRevitUnits<TDocument> units, TDocument? document, QuantityUnitSystem quantityUnitSystem) where TDocument : class
 {
     /// <summary>
     ///     Converts a number with a specification.
@@ -40,7 +40,7 @@ public sealed class QuantityConverter<TDocument>(IRevitUnits<TDocument> units, T
             return null;
         }
 
-        var format = units.GetFormat(specification, document, quantityUnits);
+        var format = units.GetFormat(specification, document, quantityUnitSystem);
 
         return format.HasUnit ? Convert(value, format) : null;
     }
@@ -99,7 +99,7 @@ public sealed class QuantityConverter<TDocument>(IRevitUnits<TDocument> units, T
 
     private QuantityFormat GetFormat(QuantityKind kind)
     {
-        return units.GetFormat(units.GetSpecification(kind), document, quantityUnits);
+        return units.GetFormat(units.GetSpecification(kind), document, quantityUnitSystem);
     }
 
     private static bool IsFinite(double value)

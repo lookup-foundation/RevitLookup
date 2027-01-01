@@ -89,7 +89,7 @@ internal sealed record InspectorFailure
     /// </summary>
     /// <param name="exception">The exception.</param>
     /// <returns>The <see cref="InspectorFailure" />.</returns>
-    public static InspectorFailure Create(MemberException exception)
+    public static InspectorFailure Create(MemberExceptionInfo exception)
     {
         return Create(ValueFormatter.Format(exception));
     }

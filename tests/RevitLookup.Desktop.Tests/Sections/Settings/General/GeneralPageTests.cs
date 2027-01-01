@@ -62,7 +62,7 @@ internal sealed class GeneralPageTests
             HasStickyLines = false,
             MaxStickyLineCount = 3,
             HasModifyTabButton = true,
-            UnitSystem = QuantityUnits.Imperial,
+            UnitSystem = QuantityUnitSystem.Imperial,
             DecimalDigitCount = 3
         });
     }

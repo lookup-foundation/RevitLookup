@@ -67,7 +67,7 @@ public sealed class ValueConverter<TDocument>(ObjectPaths<TDocument> paths, IRev
         {
             return transactions.IsTransactionRequired(exception)
                 ? declaration with { State = MemberState.Deferred }
-                : declaration with { State = MemberState.Failed, Exception = exception.ToMemberException() };
+                : declaration with { State = MemberState.Failed, Exception = exception.ToMemberExceptionInfo() };
         }
 
         if (member.Value.RawValue is IEnumerable<IVariant> variants && variants.Any(variant => variant.Exception is { } variantException && transactions.IsTransactionRequired(variantException)))
@@ -95,7 +95,7 @@ public sealed class ValueConverter<TDocument>(ObjectPaths<TDocument> paths, IRev
         catch (Exception conversionException)
         {
             // Revit calculates the items of some collections during their enumeration
-            return declaration with { State = MemberState.Failed, Exception = conversionException.ToMemberException() };
+            return declaration with { State = MemberState.Failed, Exception = conversionException.ToMemberExceptionInfo() };
         }
     }
 
@@ -152,7 +152,7 @@ public sealed class ValueConverter<TDocument>(ObjectPaths<TDocument> paths, IRev
     ///     A collection with a quantity, for example a curve loop with its length, has the value of another object.
     ///     A collection whose enumeration fails has this value too, because the request of its items returns the exception.
     /// </remarks>
-    public InspectedValue Convert(string objectId, DecomposedValue value, InspectedSource<TDocument> source, QuantityUnits units)
+    public InspectedValue Convert(string objectId, DecomposedValue value, InspectedSource<TDocument> source, QuantityUnitSystem units)
     {
         var format = new ValueFormat(DescribedItemCount, int.MaxValue, units);
 
@@ -185,7 +185,7 @@ public sealed class ValueConverter<TDocument>(ObjectPaths<TDocument> paths, IRev
     /// <param name="document">The document of the object, or <see langword="null" /> if the object has none.</param>
     /// <param name="units">The units of the quantity.</param>
     /// <returns>The quantity, or <see langword="null" /> if the descriptor defines none.</returns>
-    public QuantityValue? ReadQuantity(Descriptor? descriptor, TDocument? document, QuantityUnits units)
+    public QuantityValue? ReadQuantity(Descriptor? descriptor, TDocument? document, QuantityUnitSystem units)
     {
         return values.GetQuantity(descriptor) is var (value, specification) ? CreateQuantityConverter(document, units).Convert(value, specification) : null;
     }
@@ -197,7 +197,7 @@ public sealed class ValueConverter<TDocument>(ObjectPaths<TDocument> paths, IRev
     /// <param name="document">The document of the object that returned the number, or <see langword="null" /> if the object has none.</param>
     /// <param name="units">The units of the quantities.</param>
     /// <returns>The number as a length, an area, a volume, and an angle.</returns>
-    public ConvertNumberResult ConvertNumber(double value, TDocument? document, QuantityUnits units)
+    public ConvertNumberResult ConvertNumber(double value, TDocument? document, QuantityUnitSystem units)
     {
         var converter = CreateQuantityConverter(document, units);
 
@@ -217,7 +217,7 @@ public sealed class ValueConverter<TDocument>(ObjectPaths<TDocument> paths, IRev
     /// <param name="document">The document that the descriptors receive.</param>
     /// <param name="units">The units of the quantities.</param>
     /// <returns>A text in quotation marks, another value without them, or the name of an object.</returns>
-    public string FormatKey(object? key, TDocument? document, QuantityUnits units)
+    public string FormatKey(object? key, TDocument? document, QuantityUnitSystem units)
     {
         return key is string text ? InspectionPath.FormatKey(text)[1..^1] : ReadItem(key, document, new ValueFormat(DescribedItemCount, int.MaxValue, units)).Text;
     }
@@ -272,7 +272,7 @@ public sealed class ValueConverter<TDocument>(ObjectPaths<TDocument> paths, IRev
         return descriptor is IDescriptorEnumerator enumerator ? EnumerateItems(enumerator) : [];
     }
 
-    private QuantityConverter<TDocument> CreateQuantityConverter(TDocument? document, QuantityUnits units)
+    private QuantityConverter<TDocument> CreateQuantityConverter(TDocument? document, QuantityUnitSystem units)
     {
         return new QuantityConverter<TDocument>(revitUnits, document, units);
     }

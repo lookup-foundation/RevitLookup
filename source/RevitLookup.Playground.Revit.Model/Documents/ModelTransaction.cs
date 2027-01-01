@@ -49,7 +49,7 @@ public sealed record ModelTransaction
     /// <summary>
     ///     Gets or initializes the method of the add-in that changed the document, or <see langword="null" /> for a command of Revit.
     /// </summary>
-    public string? CalledFrom { get; init; }
+    public string? Caller { get; init; }
 
     /// <summary>
     ///     Gets or initializes the function that restores the document, or <see langword="null" /> if a person can't undo the change.

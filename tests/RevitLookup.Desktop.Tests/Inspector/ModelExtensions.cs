@@ -81,9 +81,9 @@ internal static class ModelExtensions
         /// </summary>
         /// <param name="unitSystem">The system of the units.</param>
         /// <returns>The units.</returns>
-        public static ProjectUnits Get(QuantityUnits unitSystem)
+        public static ProjectUnits Get(QuantityUnitSystem unitSystem)
         {
-            return unitSystem is QuantityUnits.Imperial ? ProjectUnits.Imperial : ProjectUnits.Metric;
+            return unitSystem is QuantityUnitSystem.Imperial ? ProjectUnits.Imperial : ProjectUnits.Metric;
         }
 
         /// <summary>
@@ -108,7 +108,7 @@ internal static class ModelExtensions
 
         private QuantityConverter<Document> CreateConverter()
         {
-            return new QuantityConverter<Document>(Units, document: null, units == ProjectUnits.Imperial ? QuantityUnits.Imperial : QuantityUnits.Metric);
+            return new QuantityConverter<Document>(Units, document: null, units == ProjectUnits.Imperial ? QuantityUnitSystem.Imperial : QuantityUnitSystem.Metric);
         }
     }
 }

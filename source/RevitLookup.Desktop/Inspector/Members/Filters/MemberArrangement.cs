@@ -72,8 +72,8 @@ internal sealed class MemberArrangement(MemberListState memberListState, MemberK
     {
         return members
             .OrderBy(member => GetRank(member.Key.Kind))
-            .ThenBy(member => member.Declaration.Has(MemberAttribute.Static))
-            .ThenBy(member => member.Declaration.Has(MemberAttribute.Private))
+            .ThenBy(member => member.Declaration.Has(MemberModifier.Static))
+            .ThenBy(member => member.Declaration.Has(MemberModifier.Private))
             .ThenBy(member => member.Name, StringComparer.OrdinalIgnoreCase)
             .ToArray();
     }

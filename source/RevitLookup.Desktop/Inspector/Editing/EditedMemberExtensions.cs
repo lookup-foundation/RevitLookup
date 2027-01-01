@@ -79,9 +79,9 @@ internal static partial class EditedMemberExtensions
         /// <param name="unitSystem">The units of the window.</param>
         /// <returns>The text with a unit. Other texts are unchanged.</returns>
         /// <remarks>Revit converts a number without a unit from the units of the project.</remarks>
-        public string AddUnit(string text, QuantityUnits unitSystem)
+        public string AddUnit(string text, QuantityUnitSystem unitSystem)
         {
-            if (unitSystem is QuantityUnits.Project || member.Value is not QuantityValue quantity || !double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out _))
+            if (unitSystem is QuantityUnitSystem.Project || member.Value is not QuantityValue quantity || !double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out _))
             {
                 return text;
             }

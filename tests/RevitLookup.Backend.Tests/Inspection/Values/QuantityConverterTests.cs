@@ -21,7 +21,7 @@ namespace RevitLookup.Backend.Tests.Inspection.Values;
 
 internal sealed class QuantityConverterTests
 {
-    private readonly QuantityConverter<SampleDocument> _converter = new(new FakeRevitUnits(), document: null, QuantityUnits.Metric);
+    private readonly QuantityConverter<SampleDocument> _converter = new(new FakeRevitUnits(), document: null, QuantityUnitSystem.Metric);
 
     [Test]
     public async Task Convert_UnitWithoutSymbol_HasTextOfRevit()

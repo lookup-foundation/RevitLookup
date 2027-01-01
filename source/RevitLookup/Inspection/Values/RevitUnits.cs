@@ -40,13 +40,13 @@ internal sealed class RevitUnits : IRevitUnits<Document>
     }
 
     /// <inheritdoc />
-    public QuantityFormat GetFormat(object specification, Document? document, QuantityUnits quantityUnits)
+    public QuantityFormat GetFormat(object specification, Document? document, QuantityUnitSystem quantityUnitSystem)
     {
         var specTypeId = (ForgeTypeId)specification;
 
-        if (quantityUnits is QuantityUnits.Metric or QuantityUnits.Imperial || (document ?? RevitContext.ActiveDocument) is not { } project)
+        if (quantityUnitSystem is QuantityUnitSystem.Metric or QuantityUnitSystem.Imperial || (document ?? RevitContext.ActiveDocument) is not { } project)
         {
-            return CreateFormat(specTypeId, quantityUnits is QuantityUnits.Imperial ? _imperialUnits ??= new Units(UnitSystem.Imperial) : _metricUnits ??= new Units(UnitSystem.Metric));
+            return CreateFormat(specTypeId, quantityUnitSystem is QuantityUnitSystem.Imperial ? _imperialUnits ??= new Units(UnitSystem.Imperial) : _metricUnits ??= new Units(UnitSystem.Metric));
         }
 
         var units = project.GetUnits();

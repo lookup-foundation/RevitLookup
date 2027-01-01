@@ -17,7 +17,7 @@ namespace RevitLookup.Contracts.Scripts;
 /// <summary>
 ///     Represents an exception of a script.
 /// </summary>
-public sealed record ScriptException
+public sealed record ScriptExceptionInfo
 {
     /// <summary>
     ///     Gets or initializes the full name of the type.
