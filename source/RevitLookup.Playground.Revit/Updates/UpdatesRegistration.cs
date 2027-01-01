@@ -37,7 +37,7 @@ internal static class UpdatesRegistration
         {
             services.Configure<GitHubOptions>(options => options.Address = address);
             services.AddGitHubReleases();
-            services.AddSingleton(_ => new GitHubSettingsClient(address));
+            services.AddHttpClient<GitHubSettingsClient>(client => client.BaseAddress = address).RemoveAllLoggers();
 
             return services;
         }

@@ -20,22 +20,27 @@ namespace RevitLookup.Playground.Revit.Updates;
 /// <summary>
 ///     Reads and replaces the settings of the emulated GitHub.
 /// </summary>
-/// <param name="address">The address of the server.</param>
-internal sealed class GitHubSettingsClient(Uri address) : IDisposable
+internal sealed class GitHubSettingsClient
 {
-    private readonly HttpClient _client = new() { BaseAddress = address, Timeout = TimeSpan.FromSeconds(10) };
-
     /// <summary>
-    ///     Gets or initializes the time after which a request without a response fails.
+    ///     The time after which a request without a response fails.
     /// </summary>
     /// <remarks>
-    ///     The default is the <see href="https://learn.microsoft.com/dotnet/core/resilience/http-resilience#standard-resilience-handler-defaults">attempt timeout</see> of the standard resilience handler.
+    ///     The value is the <see href="https://learn.microsoft.com/dotnet/core/resilience/http-resilience#standard-resilience-handler-defaults">attempt timeout</see> of the standard resilience handler.
     ///     A server that stops can <see href="https://github.com/dotnet/runtime/issues/138140">accept a connection without a response</see>.
     /// </remarks>
-    public TimeSpan Timeout
+    private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(10);
+
+    private readonly HttpClient _client;
+
+    /// <summary>
+    ///     Initializes a new instance of the <see cref="GitHubSettingsClient" /> class.
+    /// </summary>
+    /// <param name="client">The client with the address of the server.</param>
+    public GitHubSettingsClient(HttpClient client)
     {
-        get => _client.Timeout;
-        init => _client.Timeout = value;
+        _client = client;
+        _client.Timeout = Timeout;
     }
 
     /// <summary>
@@ -68,11 +73,5 @@ internal sealed class GitHubSettingsClient(Uri address) : IDisposable
     {
         using var response = await _client.PutAsJsonAsync(GitHubSettingsEndpoints.Path, settings, GitHubSettingsJsonContext.Default.GitHubSettings, cancellationToken);
         response.EnsureSuccessStatusCode();
-    }
-
-    /// <inheritdoc />
-    public void Dispose()
-    {
-        _client.Dispose();
     }
 }
