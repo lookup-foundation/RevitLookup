@@ -33,7 +33,6 @@ namespace RevitLookup.Benchmarks;
 // | Method       | Mean           | Error         | StdDev        | Gen0      | Gen1      | Gen2     | Allocated    |
 // |------------- |---------------:|--------------:|--------------:|----------:|----------:|---------:|-------------:|
 // | OpenTree     |  51,775.905 us |   769.2383 us |   719.5460 us |  700.0000 |  600.0000 | 400.0000 |  45303.53 KB |
-// | OpenBranch   |  51,700.546 us |   759.7644 us |   710.6841 us |  700.0000 |  600.0000 | 400.0000 |  45294.51 KB |
 // | FindBranch   |       2.275 us |     0.0103 us |     0.0092 us |    0.0839 |         - |        - |      4.12 KB |
 // | FindBranches |     797.583 us |     5.3366 us |     4.9918 us |   28.3203 |    9.7656 |        - |   1435.03 KB |
 // | GroupByLevel |  29,218.540 us |   136.1494 us |   127.3542 us |  156.2500 |   62.5000 |        - |   8886.69 KB |
@@ -108,17 +107,6 @@ public class ReadTreeBenchmarks
         using var tree = CreateTree();
 
         return await ReadGroupsAsync(tree, TreeGrouping.Category);
-    }
-
-    /// <summary>
-    ///     Reads and groups all elements for the row of an element before another request of a client.
-    /// </summary>
-    [Benchmark]
-    public async Task<GetBranchesResult> OpenBranch()
-    {
-        using var tree = CreateTree();
-
-        return await tree.GetBranchesAsync(new GetBranchesRequest { ObjectIds = [_elementId], Grouping = TreeGrouping.Category }, CancellationToken.None);
     }
 
     /// <summary>
