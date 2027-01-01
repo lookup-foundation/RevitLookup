@@ -25,6 +25,7 @@ using RevitLookup.Desktop.Inspector.Editing;
 using RevitLookup.Desktop.Inspector.Members;
 using RevitLookup.Desktop.Settings;
 using RevitLookup.Desktop.Tests.Inspector.Comparison;
+using RevitLookup.Desktop.Tests.Objects.Menus;
 using RevitLookup.Desktop.Windows;
 using RevitLookup.Playground.Revit.Model.Documents;
 using RevitLookup.Playground.Revit.Model.Parameters;
@@ -141,6 +142,55 @@ internal sealed class ValueEditingTests
             await Assert.That(desktop.Requests!.Count("editing/write")).IsEqualTo(0);
             await Assert.That(window.FindListRow(Height).IsFocused).IsTrue();
             await Assert.That(window.Inspector.CurrentStep).IsTypeOf<MembersStep>().Because("the key cancels only the change");
+        }
+    }
+
+    [Test]
+    [Arguments(ComparisonLayout.List)]
+    [Arguments(ComparisonLayout.Table)]
+    public async Task PressKey_TextInField_ActsOnlyOnText(ComparisonLayout layout, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var walls = desktop.Walls.Take(3).ToArray();
+        var window = await desktop.RequestWindowAsync(cancellationToken, walls);
+        window.Resize(width: 1400, height: 1000);
+        await window.WaitForSetAsync(walls.Length, cancellationToken);
+        window.Inspector.Comparison.Layout = layout;
+        ConnectedDesktop.Settle();
+        if (layout is ComparisonLayout.Table)
+        {
+            window.ShowColumn(Height);
+            window.Click(window.GetCells(Height)[0]);
+        }
+        else
+        {
+            window.Inspector.CurrentStep!.SearchText = Height;
+            window.Select(Height);
+        }
+
+        var step = window.Comparison;
+        window.Press(PhysicalKey.F2);
+        window.KeyTextInput("2750");
+        window.Press(PhysicalKey.A, RawInputModifiers.Control);
+        var field = window.FindVisible<ValueEditorView>().Single().FindVisible<TextBox>().Single();
+
+        // Act
+        var copiedText = await window.CopyAsync(() => window.Press(PhysicalKey.C, RawInputModifiers.Control), cancellationToken);
+        window.Press(PhysicalKey.Delete);
+        var textAfterDelete = field.Text;
+        window.KeyTextInput("2800");
+        window.Press(PhysicalKey.Enter);
+        await window.WaitAsync(() => !window.FindVisible<ValueEditorView>().Any(), cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(copiedText).IsEqualTo("2750");
+            await Assert.That(textAfterDelete).IsNullOrEmpty();
+            await Assert.That(window.Inspector.DeleteCommand.ExecutionTask is null).IsTrue();
+            await Assert.That(window.Inspector.CurrentStep).IsSameReferenceAs(step);
+            await Assert.That(desktop.Requests!.Count("editing/write")).IsEqualTo(1);
         }
     }
 

@@ -506,6 +506,23 @@ internal sealed class InspectorViewTests
     }
 
     [Test]
+    public async Task Click_PinButtonWithControl_PinsMemberInsteadOfNewWindow(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken, GetWalls(desktop)[0]);
+        await window.WaitForMembersAsync(cancellationToken);
+        window.Select("WallType");
+
+        // Act
+        window.Click(window.FindListRow("WallType").FindVisible<Button>().Single(static button => ToolTip.GetTip(button) is "Pin to Top"), RawInputModifiers.Control);
+
+        // Assert
+        await Assert.That(window.GetMember("WallType").IsPinned).IsTrue();
+        await Assert.That(desktop.Windows).HasSingleItem();
+    }
+
+    [Test]
     public async Task Press_EnterOnGroup_HidesItsMembersAndSelectsGroup(CancellationToken cancellationToken)
     {
         // Arrange
@@ -624,6 +641,60 @@ internal sealed class InspectorViewTests
         // Assert
         await Assert.That(window.Inspector.CurrentStep!.SearchText).IsEqualTo("wi");
         await Assert.That(window.FindVisible<TextBox>().Single().IsFocused).IsTrue();
+    }
+
+    [Test]
+    public async Task Press_ShiftEnterOnGroup_PreservesItsRows(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken, GetWalls(desktop)[0]);
+        await window.WaitForMembersAsync(cancellationToken);
+        window.Select("Element");
+        var rowCount = window.Inspector.CurrentStep!.Rows.Count;
+
+        // Act
+        window.Press(PhysicalKey.Enter, RawInputModifiers.Shift);
+
+        // Assert
+        await Assert.That(window.Inspector.CurrentStep!.Rows).Count().IsEqualTo(rowCount);
+    }
+
+    [Test]
+    [Arguments("Width", PhysicalKey.Enter)]
+    [Arguments("Dispose()", PhysicalKey.F8)]
+    public async Task Press_KeyWithoutCommandForMember_SendsNoRequest(string name, PhysicalKey key, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken, GetWalls(desktop)[0]);
+        await window.WaitForMembersAsync(cancellationToken);
+        window.Select(name);
+        var evaluationCount = desktop.Requests!.Count("inspection/evaluate");
+
+        // Act
+        window.Press(key);
+
+        // Assert
+        await Assert.That(desktop.Requests.Count("inspection/evaluate")).IsEqualTo(evaluationCount);
+    }
+
+    [Test]
+    public async Task Press_F8OnValue_EvaluatesMemberAgain(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken, GetWalls(desktop)[0]);
+        await window.WaitForMembersAsync(cancellationToken);
+        window.Select("Width");
+        var evaluationCount = desktop.Requests!.Count("inspection/evaluate");
+
+        // Act
+        window.Press(PhysicalKey.F8);
+        await window.WaitAsync(() => desktop.Requests.Count("inspection/evaluate") > evaluationCount && window.GetMember("Width") is { IsPending: false }, cancellationToken);
+
+        // Assert
+        await Assert.That(window.GetMember("Width").Member.State).IsEqualTo(MemberState.Evaluated);
     }
 
     [Test]

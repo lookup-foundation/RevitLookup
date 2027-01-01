@@ -209,6 +209,34 @@ internal sealed class LookupWindowTests
     }
 
     [Test]
+    [Arguments(true)]
+    [Arguments(false)]
+    public async Task OnKeyDown_F6AndF7WithoutSelectedRow_SelectsAndShowsObjectOfTree(bool isMenu, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0]);
+        await window.WaitForMembersAsync(cancellationToken);
+        window.Inspector.CurrentStep!.SelectedRow = null;
+        var control = isMenu ? window.FindVisible<ListBoxItem>().Single(static item => item.DataContext is NavigationItem { Parameter: Section.Model }) : (Control)window.RowList;
+        control.Focus(NavigationMethod.Tab);
+
+        // Act
+        window.Press(PhysicalKey.F6);
+        await window.Explorer.SelectInRevitCommand.ExecutionTask!.WaitAsync(cancellationToken);
+        window.Press(PhysicalKey.F7);
+        await window.Explorer.ShowInRevitCommand.ExecutionTask!.WaitAsync(cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(desktop.Addin.Selection.SelectedElements).IsEquivalentTo([desktop.Walls[0]]);
+            await Assert.That(desktop.Requests!.Count("selection/select")).IsEqualTo(1);
+            await Assert.That(desktop.Requests.Count("selection/show")).IsEqualTo(1);
+        }
+    }
+
+    [Test]
     public async Task OnKeyDown_Tab_VisitsEachControl(CancellationToken cancellationToken)
     {
         // Arrange

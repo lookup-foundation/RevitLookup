@@ -271,6 +271,7 @@ internal sealed class ObjectReplacementTests
         window.GetMember("WallType").OpenCommand.Execute(null);
         window.Members.First(member => member.CanEvaluate).EvaluateCommand.Execute(null);
         var copiedText = await window.Inspector.CreateCopyTextAsync(CopyFormat.Value);
+        window.Press(PhysicalKey.ArrowDown);
 
         // Assert
         using (Assert.Multiple())

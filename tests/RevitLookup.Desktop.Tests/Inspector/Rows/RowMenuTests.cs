@@ -238,6 +238,43 @@ internal sealed class RowMenuTests
     }
 
     [Test]
+    public async Task ClickMenu_ZoomToSelection_ShowsObjectInRevit(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0], desktop.Walls[1]);
+        window.Inspector.Comparison.Layout = ComparisonLayout.Table;
+        await window.WaitForSetAsync(2, cancellationToken);
+        await window.OpenMenuAsync(window.ObjectTable.FindVisible<DataGridRow>().First(), cancellationToken);
+
+        // Act
+        window.ClickMenu("Zoom to Selection");
+        await window.Inspector.ShowInRevitCommand.ExecutionTask!.WaitAsync(cancellationToken);
+
+        // Assert
+        await Assert.That(desktop.Requests!.Count("selection/show")).IsEqualTo(1);
+    }
+
+    [Test]
+    public async Task ClickMenu_CommandOfObject_RunsIt(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        RevitCommandId[] commands = [.. Enum.GetValues<PostableCommand>().Take(3).Select(static command => new RevitCommandId(command))];
+        var window = await desktop.RequestWindowAsync(cancellationToken, [.. commands]);
+        window.Inspector.Comparison.Layout = ComparisonLayout.Table;
+        await window.WaitForSetAsync(commands.Length, cancellationToken);
+        await window.OpenMenuAsync(window.ObjectTable.FindVisible<DataGridRow>().First(), cancellationToken);
+
+        // Act
+        window.ClickMenu("Run in Revit");
+        await window.Inspector.RunActionCommand.ExecutionTask!.WaitAsync(cancellationToken);
+
+        // Assert
+        await Assert.That(desktop.Requests!.Count("inspection/runAction")).IsEqualTo(1);
+    }
+
+    [Test]
     public async Task Open_MenuKey_CopiesValueWithKeyboard(CancellationToken cancellationToken)
     {
         // Arrange

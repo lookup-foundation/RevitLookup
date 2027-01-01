@@ -118,6 +118,18 @@ internal static class ComparisonExtensions
         }
 
         /// <summary>
+        ///     Clicks a cell beside the link to its value.
+        /// </summary>
+        /// <param name="cell">The cell.</param>
+        public void ClickOutsideLink(ComparedCell cell)
+        {
+            var point = window.GetPlace(cell).Position + new Point(4, 4);
+            window.MouseDown(point, MouseButton.Left);
+            window.MouseUp(point, MouseButton.Left);
+            ConnectedDesktop.Settle();
+        }
+
+        /// <summary>
         ///     Moves the pointer over a cell of the column that the table added last.
         /// </summary>
         /// <returns>The cell.</returns>

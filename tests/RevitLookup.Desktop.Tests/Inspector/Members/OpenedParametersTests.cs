@@ -151,6 +151,26 @@ internal sealed class OpenedParametersTests
     }
 
     [Test]
+    public async Task Press_EnterOnParameterWithText_OpensParameter(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0]);
+        await window.OpenParametersAsync(cancellationToken);
+        window.GetMember("Mark").Find();
+        ConnectedDesktop.Settle();
+        window.Select("Mark");
+
+        // Act
+        window.Press(PhysicalKey.Enter);
+        await window.WaitAsync(() => window.Inspector.Path.Count == 3, cancellationToken);
+        await window.WaitForMembersAsync(cancellationToken);
+
+        // Assert
+        await Assert.That(window.OpenedObject!.Type).IsEqualTo("Autodesk.Revit.DB.Parameter");
+    }
+
+    [Test]
     public async Task Paste_PathOfParameter_OpensListAndSelectsIt(CancellationToken cancellationToken)
     {
         // Arrange
