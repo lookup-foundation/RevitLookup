@@ -73,7 +73,7 @@ internal static class BackendRegistration
             services.TryAddSingleton(TimeProvider.System);
             services.AddSingleton<RevitQueue>();
             services.AddSingleton<ObjectPicker<TDocument>>();
-            services.AddSingleton<WindowOpener<TDocument>>();
+            services.AddSingleton<WindowLauncher<TDocument>>();
             services.AddSingleton<AddinContractsFactory<TDocument>>();
 
             services.AddSingleton<ObjectPaths<TDocument>>();

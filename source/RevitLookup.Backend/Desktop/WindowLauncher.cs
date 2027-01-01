@@ -25,7 +25,7 @@ using RevitLookup.Contracts.Selection;
 namespace RevitLookup.Backend.Desktop;
 
 /// <summary>
-///     Opens the window at the objects that the commands of the ribbon select.
+///     Starts the window process and opens the window with the objects of the commands on the ribbon.
 /// </summary>
 /// <typeparam name="TDocument">The type of a document.</typeparam>
 /// <param name="process">The window process.</param>
@@ -40,7 +40,7 @@ namespace RevitLookup.Backend.Desktop;
 ///     <para>Each request contains the document that is active during the call of the method.</para>
 ///     <para>If an object is deleted before the window process is ready, the window opens with its last content.</para>
 /// </remarks>
-internal sealed partial class WindowOpener<TDocument>(IWindowProcess process, IRevitDocuments<TDocument> documents, ObjectPaths<TDocument> paths, IRevitElements<TDocument> elements, IRevitSelection<TDocument> selection, ObjectPicker<TDocument> picker, ILogger<WindowOpener<TDocument>> logger) where TDocument : class
+internal sealed partial class WindowLauncher<TDocument>(IWindowProcess process, IRevitDocuments<TDocument> documents, ObjectPaths<TDocument> paths, IRevitElements<TDocument> elements, IRevitSelection<TDocument> selection, ObjectPicker<TDocument> picker, ILogger<WindowLauncher<TDocument>> logger) where TDocument : class
 {
     private volatile WindowSession<TDocument>? _session;
 

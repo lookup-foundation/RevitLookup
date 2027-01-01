@@ -33,16 +33,16 @@ using TUnit.Assertions.Enums;
 
 namespace RevitLookup.Backend.Tests.Desktop;
 
-internal sealed class WindowOpenerTests : IDisposable
+internal sealed class WindowLauncherTests : IDisposable
 {
+    private readonly WindowLauncher<SampleDocument> _launcher;
     private readonly FakeRevitModel _model = new();
-    private readonly WindowOpener<SampleDocument> _opener;
     private readonly FakeWindowProcess _process;
     private readonly FakeRevitThread _revitThread = new();
     private readonly FakeRevitSelection _selection = new();
     private readonly ServiceProvider _services;
 
-    public WindowOpenerTests()
+    public WindowLauncherTests()
     {
         var timeProvider = new FakeTimeProvider();
 
@@ -58,8 +58,8 @@ internal sealed class WindowOpenerTests : IDisposable
             .AddBackend<SampleDocument>()
             .BuildServiceProvider();
 
+        _launcher = _services.GetRequiredService<WindowLauncher<SampleDocument>>();
         _process = _services.GetRequiredService<FakeWindowProcess>();
-        _opener = _services.GetRequiredService<WindowOpener<SampleDocument>>();
     }
 
     public void Dispose()
@@ -74,7 +74,7 @@ internal sealed class WindowOpenerTests : IDisposable
         OpenDocument();
 
         // Act
-        await _opener.OpenAsync().WaitAsync(cancellationToken);
+        await _launcher.OpenAsync().WaitAsync(cancellationToken);
 
         // Assert
         await AssertRequestAsync("d:1");
@@ -88,7 +88,7 @@ internal sealed class WindowOpenerTests : IDisposable
         _selection.Current = new SelectedReferences<SampleDocument>(document, [301L, 201L]);
 
         // Act
-        await RunAsync(_opener.OpenSelectionAsync(), cancellationToken);
+        await RunAsync(_launcher.OpenSelectionAsync(), cancellationToken);
 
         // Assert
         await AssertRequestAsync("d:1", document.Elements[301], document.Elements[201]);
@@ -102,7 +102,7 @@ internal sealed class WindowOpenerTests : IDisposable
         _selection.Current = new SelectedReferences<SampleDocument>(document, []);
 
         // Act
-        await RunAsync(_opener.OpenSelectionAsync(), cancellationToken);
+        await RunAsync(_launcher.OpenSelectionAsync(), cancellationToken);
 
         // Assert
         await AssertRequestAsync("d:1", document.ActiveView!);
@@ -116,7 +116,7 @@ internal sealed class WindowOpenerTests : IDisposable
         _selection.Current = new SelectedReferences<SampleDocument>(document, [999L]);
 
         // Act
-        await RunAsync(_opener.OpenSelectionAsync(), cancellationToken);
+        await RunAsync(_launcher.OpenSelectionAsync(), cancellationToken);
 
         // Assert
         await AssertRequestAsync("d:1", document.ActiveView!);
@@ -130,7 +130,7 @@ internal sealed class WindowOpenerTests : IDisposable
         _selection.Current = new SelectedReferences<SampleDocument>(document, [201L]);
 
         // Act
-        await RunAsync(_opener.OpenActiveViewAsync(), cancellationToken);
+        await RunAsync(_launcher.OpenActiveViewAsync(), cancellationToken);
 
         // Assert
         await AssertRequestAsync("d:1", document.ActiveView!);
@@ -143,26 +143,26 @@ internal sealed class WindowOpenerTests : IDisposable
         var document = OpenDocument();
 
         // Act
-        await RunAsync(_opener.OpenDocumentAsync(), cancellationToken);
+        await RunAsync(_launcher.OpenDocumentAsync(), cancellationToken);
 
         // Assert
         await AssertRequestAsync("d:1", document);
     }
 
     [Test]
-    [Arguments(nameof(WindowOpener<>.OpenAsync))]
-    [Arguments(nameof(WindowOpener<>.OpenSelectionAsync))]
-    [Arguments(nameof(WindowOpener<>.OpenActiveViewAsync))]
-    [Arguments(nameof(WindowOpener<>.OpenDocumentAsync))]
+    [Arguments(nameof(WindowLauncher<>.OpenAsync))]
+    [Arguments(nameof(WindowLauncher<>.OpenSelectionAsync))]
+    [Arguments(nameof(WindowLauncher<>.OpenActiveViewAsync))]
+    [Arguments(nameof(WindowLauncher<>.OpenDocumentAsync))]
     public async Task Open_NoDocument_RequestsLastContent(string methodName, CancellationToken cancellationToken)
     {
         // Act
         await RunAsync(methodName switch
         {
-            nameof(WindowOpener<>.OpenSelectionAsync) => _opener.OpenSelectionAsync(),
-            nameof(WindowOpener<>.OpenActiveViewAsync) => _opener.OpenActiveViewAsync(),
-            nameof(WindowOpener<>.OpenDocumentAsync) => _opener.OpenDocumentAsync(),
-            _ => _opener.OpenAsync()
+            nameof(WindowLauncher<>.OpenSelectionAsync) => _launcher.OpenSelectionAsync(),
+            nameof(WindowLauncher<>.OpenActiveViewAsync) => _launcher.OpenActiveViewAsync(),
+            nameof(WindowLauncher<>.OpenDocumentAsync) => _launcher.OpenDocumentAsync(),
+            _ => _launcher.OpenAsync()
         }, cancellationToken);
 
         // Assert
@@ -182,7 +182,7 @@ internal sealed class WindowOpenerTests : IDisposable
         _selection.PickObject = () => new InspectedSource<SampleDocument>(document.Elements[201], document, "201");
 
         // Act
-        await RunAsync(_opener.PickAsync(kind), cancellationToken);
+        await RunAsync(_launcher.PickAsync(kind), cancellationToken);
 
         // Assert
         await Assert.That(_selection.PickKind).IsEqualTo(kind);
@@ -196,7 +196,7 @@ internal sealed class WindowOpenerTests : IDisposable
         OpenDocument();
 
         // Act
-        await RunAsync(_opener.PickAsync(PickKind.Face), cancellationToken);
+        await RunAsync(_launcher.PickAsync(PickKind.Face), cancellationToken);
 
         // Assert
         await Assert.That(_process.Requests).IsEmpty();
@@ -209,7 +209,7 @@ internal sealed class WindowOpenerTests : IDisposable
         _selection.PickObject = static () => throw new ContractException(new DocumentClosedError());
 
         // Act
-        await RunAsync(_opener.PickAsync(PickKind.Face), cancellationToken);
+        await RunAsync(_launcher.PickAsync(PickKind.Face), cancellationToken);
 
         // Assert
         await Assert.That(_process.Requests).IsEmpty();
@@ -220,10 +220,10 @@ internal sealed class WindowOpenerTests : IDisposable
     {
         // Arrange
         var document = OpenDocument();
-        await RunAsync(_opener.OpenActiveViewAsync(), cancellationToken);
+        await RunAsync(_launcher.OpenActiveViewAsync(), cancellationToken);
 
         // Act
-        await RunAsync(_opener.OpenActiveViewAsync(), cancellationToken);
+        await RunAsync(_launcher.OpenActiveViewAsync(), cancellationToken);
 
         // Assert
         using (Assert.Multiple())
@@ -239,12 +239,12 @@ internal sealed class WindowOpenerTests : IDisposable
     {
         // Arrange
         var document = OpenDocument();
-        await RunAsync(_opener.OpenDocumentAsync(), cancellationToken);
+        await RunAsync(_launcher.OpenDocumentAsync(), cancellationToken);
         _process.Crash();
         _process.Requests.Clear();
 
         // Act
-        await RunAsync(_opener.OpenActiveViewAsync(), cancellationToken);
+        await RunAsync(_launcher.OpenActiveViewAsync(), cancellationToken);
 
         // Assert
         await Assert.That(_process.StartCount).IsEqualTo(2);
@@ -256,7 +256,7 @@ internal sealed class WindowOpenerTests : IDisposable
     {
         // Arrange
         OpenDocument();
-        var request = _opener.OpenActiveViewAsync();
+        var request = _launcher.OpenActiveViewAsync();
         await _revitThread.WaitForPostAsync(cancellationToken);
 
         // Act
@@ -273,12 +273,12 @@ internal sealed class WindowOpenerTests : IDisposable
         // Arrange
         var document = OpenDocument();
         _process.IsFailing = true;
-        await RunAsync(_opener.OpenActiveViewAsync(), cancellationToken);
+        await RunAsync(_launcher.OpenActiveViewAsync(), cancellationToken);
         await Assert.That(_process.Requests).IsEmpty();
         _process.IsFailing = false;
 
         // Act
-        await RunAsync(_opener.OpenActiveViewAsync(), cancellationToken);
+        await RunAsync(_launcher.OpenActiveViewAsync(), cancellationToken);
 
         // Assert
         await Assert.That(_process.StartCount).IsEqualTo(2);
@@ -286,14 +286,14 @@ internal sealed class WindowOpenerTests : IDisposable
     }
 
     [Test]
-    [Arguments(nameof(WindowOpener<>.OpenSelectionAsync))]
-    [Arguments(nameof(WindowOpener<>.OpenActiveViewAsync))]
+    [Arguments(nameof(WindowLauncher<>.OpenSelectionAsync))]
+    [Arguments(nameof(WindowLauncher<>.OpenActiveViewAsync))]
     public async Task Open_ClosedDocument_RequestsLastContent(string methodName, CancellationToken cancellationToken)
     {
         // Arrange
         var document = OpenDocument();
         _selection.Change(document, 201);
-        var request = methodName is nameof(WindowOpener<>.OpenSelectionAsync) ? _opener.OpenSelectionAsync() : _opener.OpenActiveViewAsync();
+        var request = methodName is nameof(WindowLauncher<>.OpenSelectionAsync) ? _launcher.OpenSelectionAsync() : _launcher.OpenActiveViewAsync();
         await _revitThread.WaitForPostAsync(cancellationToken);
 
         // Act
@@ -313,7 +313,7 @@ internal sealed class WindowOpenerTests : IDisposable
         var document = OpenDocument();
         var otherDocument = _model.OpenDocument("d:2");
         _selection.PickObject = () => new InspectedSource<SampleDocument>(document, document, "Document");
-        var request = isPick ? _opener.PickAsync(PickKind.Face) : _opener.OpenDocumentAsync();
+        var request = isPick ? _launcher.PickAsync(PickKind.Face) : _launcher.OpenDocumentAsync();
 
         // Act
         _model.Activate(otherDocument);

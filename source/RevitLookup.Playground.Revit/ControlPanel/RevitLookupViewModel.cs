@@ -170,7 +170,7 @@ internal sealed partial class RevitLookupViewModel : ObservableObject, IDisposab
         RefreshProcess();
     }
 
-    private async Task RunAsync(Func<WindowOpener<Document>, Task> openAsync, string failureMessage = "RevitLookup failed to start. The console shows the cause.")
+    private async Task RunAsync(Func<WindowLauncher<Document>, Task> openAsync, string failureMessage = "RevitLookup failed to start. The console shows the cause.")
     {
         FailureMessage = null;
         var addin = _session.Addin;

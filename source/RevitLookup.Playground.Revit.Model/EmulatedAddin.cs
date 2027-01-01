@@ -77,7 +77,7 @@ internal sealed class EmulatedAddin : IDisposable
         _queue = _host.Services.GetRequiredService<RevitQueue>();
         Session = _host.Services.GetRequiredService<EmulatedSession>();
         EntryPoints = _host.Services.GetRequiredService<SampleEntryPoints>();
-        Window = _host.Services.GetRequiredService<WindowOpener<Document>>();
+        Window = _host.Services.GetRequiredService<WindowLauncher<Document>>();
 
         if (modelSize is { } size)
         {
@@ -128,7 +128,7 @@ internal sealed class EmulatedAddin : IDisposable
     /// <summary>
     ///     Gets the object that opens the window for the commands on the ribbon.
     /// </summary>
-    public WindowOpener<Document> Window { get; }
+    public WindowLauncher<Document> Window { get; }
 
     /// <summary>
     ///     Opens objects in the window.

@@ -50,7 +50,7 @@ internal sealed class AddinContractsFactory<TDocument>(IServiceScopeFactory scop
     {
         var scope = scopeFactory.CreateScope();
         var session = scope.ServiceProvider.GetRequiredService<WindowSession<TDocument>>();
-        scope.ServiceProvider.GetRequiredService<WindowOpener<TDocument>>().Connect(session);
+        scope.ServiceProvider.GetRequiredService<WindowLauncher<TDocument>>().Connect(session);
 
         return CreateContracts(scope, session) with
         {
