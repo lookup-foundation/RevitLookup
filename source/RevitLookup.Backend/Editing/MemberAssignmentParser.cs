@@ -23,45 +23,33 @@ using RevitLookup.Contracts.Errors;
 namespace RevitLookup.Backend.Editing;
 
 /// <summary>
-///     Finds the parameters and the properties that a person changes and converts the texts of their new values.
+///     Parses the paths and the new values of the parameters and the properties that a person changes.
 /// </summary>
 /// <typeparam name="TDocument">The type of a document.</typeparam>
 /// <param name="objects">The open objects of the client.</param>
-/// <param name="revitObjects">The objects of Revit.</param>
-/// <param name="elements">The elements of the documents.</param>
-/// <param name="paths">The paths of the objects.</param>
+/// <param name="finder">The finder of the objects with the members.</param>
 /// <param name="parameters">The parameters of the elements.</param>
 /// <param name="argumentParser">The parser of the new values.</param>
 /// <remarks>Only the Revit thread calls the methods.</remarks>
-internal sealed class MemberWriter<TDocument>(OpenObjects<TDocument> objects, IRevitObjects<TDocument> revitObjects, IRevitElements<TDocument> elements, ObjectPaths<TDocument> paths, ElementParameters<TDocument> parameters, ArgumentParser<TDocument> argumentParser) where TDocument : class
+internal sealed class MemberAssignmentParser<TDocument>(OpenObjects<TDocument> objects, ObjectFinder<TDocument> finder, ElementParameters<TDocument> parameters, ArgumentParser<TDocument> argumentParser) where TDocument : class
 {
     /// <summary>
-    ///     Finds the member of a change.
+    ///     Parses the path and the new value of a change.
     /// </summary>
     /// <param name="change">The object, the path, and the text of the new value.</param>
     /// <param name="batch">The objects that the request reads.</param>
     /// <returns>The assignment.</returns>
     /// <exception cref="ContractException">The path has no member, the member is read-only, or its type accepts another text.</exception>
-    public MemberAssignment<TDocument> Find(MemberChange change, ObjectBatch<TDocument> batch)
+    public MemberAssignment<TDocument> Parse(MemberChange change, ObjectBatch<TDocument> batch)
     {
         var source = batch.Resolve(change.ObjectId);
         var path = PathStep.Parse(change.MemberPath);
         var parameterKey = PathStep.FindParameterKey(path);
-        var members = new MemberList<TDocument>(objects.Composer, source);
-        var reader = new PathReader<TDocument>(revitObjects, elements, paths, objects.Composer, members, [..path.Take(path.Count - (parameterKey is null ? 1 : 2))]);
-
-        while (reader.ReadNext())
-        {
-        }
-
-        if (reader.MissingStep is { } missingStep)
-        {
-            throw CreateMissingException(missingStep);
-        }
+        var owner = finder.FindRelative(source, [..path.Take(path.Count - (parameterKey is null ? 1 : 2))]);
 
         return parameterKey is null
-            ? CreateMemberAssignment(reader.Source, path[^1], change.Value)
-            : CreateParameterAssignment(reader.Source, path[^1], parameterKey, change.Value);
+            ? CreateMemberAssignment(owner, path[^1], change.Value)
+            : CreateParameterAssignment(owner, path[^1], parameterKey, change.Value);
     }
 
     private MemberAssignment<TDocument> CreateParameterAssignment(InspectedSource<TDocument> owner, PathStep step, string key, string text)

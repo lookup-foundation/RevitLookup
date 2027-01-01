@@ -32,7 +32,7 @@ namespace RevitLookup.Backend.Inspection.Paths;
 /// <param name="elements">The elements of the documents.</param>
 /// <param name="paths">The paths of the objects.</param>
 /// <param name="selection">The selection in the window of Revit.</param>
-/// <remarks>Only the Revit thread runs the steps.</remarks>
+/// <remarks>Only the Revit thread calls the methods and runs the steps.</remarks>
 internal sealed class ObjectFinder<TDocument>(OpenObjects<TDocument> objects, IRevitDocuments<TDocument> documents, IRevitObjects<TDocument> revitObjects, IRevitElements<TDocument> elements, ObjectPaths<TDocument> paths, IRevitSelection<TDocument> selection) where TDocument : class
 {
     private const string SelectionStart = "Selection";
@@ -70,6 +70,24 @@ internal sealed class ObjectFinder<TDocument>(OpenObjects<TDocument> objects, IR
 
         yield return null;
         yield return reader.Source;
+    }
+
+    /// <summary>
+    ///     Finds the object at a path that starts at another object.
+    /// </summary>
+    /// <param name="source">The object at the start of the path.</param>
+    /// <param name="path">The steps from this object.</param>
+    /// <returns>The object, or <paramref name="source" /> if the path has no steps.</returns>
+    /// <exception cref="ContractException">A part of the path has no object.</exception>
+    public InspectedSource<TDocument> FindRelative(InspectedSource<TDocument> source, IReadOnlyList<PathStep> path)
+    {
+        var reader = new PathReader<TDocument>(revitObjects, elements, paths, objects.Composer, new MemberList<TDocument>(objects.Composer, source), path);
+
+        while (reader.ReadNext())
+        {
+        }
+
+        return reader.MissingStep is { } missingStep ? throw new ContractException(new NotFoundError { MissingPart = missingStep.ToString() }) : reader.Source;
     }
 
     private TDocument? FindStartDocument(string path, string? documentId, ObjectBatch<TDocument> batch)

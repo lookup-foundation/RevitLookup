@@ -114,6 +114,23 @@ internal sealed class EditingServiceTests : IDisposable
     }
 
     [Test]
+    [Arguments("WallType.Name", "WallType")]
+    [Arguments("WallType.Parameters[\"Comments\"]", "WallType")]
+    [Arguments("Thickness", "Thickness")]
+    [Arguments("Parameters[\"Thickness\"]", "[\"Thickness\"]")]
+    public async Task Write_PathWithoutObject_NamesMissingPart(string path, string expectedPart, CancellationToken cancellationToken)
+    {
+        // Arrange
+        var objectIds = await OpenAsync(cancellationToken, "1");
+
+        // Act
+        var error = await FailAsync(() => WriteAsync([(objectIds[0], path, "Checked")], cancellationToken));
+
+        // Assert
+        await Assert.That(((NotFoundError)error).MissingPart).IsEqualTo(expectedPart);
+    }
+
+    [Test]
     [Arguments("Parameters[\"Base Offset\"]", "", "The value is missing.")]
     [Arguments("Parameters[\"Base Offset\"]", "high", "\"high\" is not a valid value of \"Base Offset\".")]
     [Arguments("Parameters[\"Length\"]", "10", "\"Length\" is read-only.")]

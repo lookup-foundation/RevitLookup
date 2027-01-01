@@ -28,11 +28,11 @@ namespace RevitLookup.Backend.Editing;
 /// <typeparam name="TDocument">The type of a document.</typeparam>
 /// <param name="objects">The open objects of the client.</param>
 /// <param name="memberReader">The reader of the changed members.</param>
-/// <param name="memberWriter">The finder of the changed members.</param>
+/// <param name="assignmentParser">The parser of the changes.</param>
 /// <param name="elements">The elements of the documents.</param>
 /// <param name="transactions">The transactions of the documents.</param>
 /// <remarks>A change has one step. The person can't change the model between the search and the transaction. A client repeats a request after a timeout, and a dialog of Revit between the transaction and the response would run the transaction twice.</remarks>
-internal sealed class EditingService<TDocument>(OpenObjects<TDocument> objects, MemberReader<TDocument> memberReader, MemberWriter<TDocument> memberWriter, IRevitElements<TDocument> elements, IRevitTransactions<TDocument> transactions) : IEditing where TDocument : class
+internal sealed class EditingService<TDocument>(OpenObjects<TDocument> objects, MemberReader<TDocument> memberReader, MemberAssignmentParser<TDocument> assignmentParser, IRevitElements<TDocument> elements, IRevitTransactions<TDocument> transactions) : IEditing where TDocument : class
 {
     /// <inheritdoc />
     /// <exception cref="ContractException">The objects belong to several documents, or Revit rejected one value.</exception>
@@ -50,7 +50,7 @@ internal sealed class EditingService<TDocument>(OpenObjects<TDocument> objects, 
 
     private IEnumerable<WriteMembersResult?> Write(WriteMembersRequest request, ObjectBatch<TDocument> batch)
     {
-        var assignments = request.Changes.Select(change => memberWriter.Find(change, batch)).ToList();
+        var assignments = request.Changes.Select(change => assignmentParser.Parse(change, batch)).ToList();
         var name = $"Edit {string.Join(", ", assignments.Select(static assignment => assignment.Name).Distinct())}";
         var warnings = Commit(assignments.ConvertAll(static assignment => assignment.Owner), name, _ => assignments.ForEach(static assignment => assignment.Write.Invoke()));
 
