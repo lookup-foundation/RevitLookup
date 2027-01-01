@@ -15,13 +15,10 @@
 using System.Text;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
-using RevitLookup.Contracts.Identifiers;
-using RevitLookup.Contracts.Inspection;
-using RevitLookup.Contracts.Modules;
 using RevitLookup.Contracts.Sessions;
-using RevitLookup.Contracts.Tools;
 using RevitLookup.Desktop.RevitIni;
 using RevitLookup.Desktop.RevitIni.Format;
+using RevitLookup.Testing.Sessions;
 using TUnit.Assertions.Enums;
 
 namespace RevitLookup.Desktop.Tests.RevitIni;
@@ -53,7 +50,7 @@ internal sealed class RevitIniEditorTests : IDisposable
         File.WriteAllText(Path.Combine(_folder.FullName, "Journals", "journal.0001.txt"), "' [Jrn.SessionOptions] Rvt.Attr.Graphics.AntiAliasing: 1 Rvt.Attr.Graphics.Shadows: 1 Rvt.Attr.Graphics.TemporaryDimTextSize: 8 Rvt.Attr.Selection.AllowPressAndDrag: 0\r\n");
 
         var clock = new FakeTimeProvider(new DateTimeOffset(2026, 12, 28, 9, 30, 15, TimeSpan.Zero));
-        _editor = new RevitIniEditor(new FakeTools(_configuration), clock, NullLogger<RevitIniEditor>.Instance);
+        _editor = new RevitIniEditor(new FakeSession { Configuration = _configuration }, clock, NullLogger<RevitIniEditor>.Instance);
     }
 
     [Before(Test)]
@@ -89,7 +86,7 @@ internal sealed class RevitIniEditorTests : IDisposable
     {
         // Arrange
         var configuration = _configuration with { DefaultPath = Path.Combine(_folder.FullName, "Missing", "Revit.ini"), JournalPath = string.Empty };
-        var editor = new RevitIniEditor(new FakeTools(configuration), TimeProvider.System, NullLogger<RevitIniEditor>.Instance);
+        var editor = new RevitIniEditor(new FakeSession { Configuration = configuration }, TimeProvider.System, NullLogger<RevitIniEditor>.Instance);
 
         // Act
         await editor.LoadAsync();
@@ -294,41 +291,5 @@ internal sealed class RevitIniEditorTests : IDisposable
         await Assert.That(changeCount).IsEqualTo(1);
         await Assert.That(note?.Text).IsEqualTo("Previous: Graphics, AntiAliasing");
         await Assert.That(_editor.ChangeCount).IsEqualTo(0);
-    }
-
-    /// <summary>
-    ///     Represents the add-in that returns only the paths of the settings.
-    /// </summary>
-    private sealed class FakeTools(RevitConfiguration configuration) : ITools
-    {
-        /// <inheritdoc />
-        public Task<GetModulesResult> GetModulesAsync(CancellationToken cancellationToken)
-        {
-            throw new NotSupportedException();
-        }
-
-        /// <inheritdoc />
-        public Task<GetIdentifiersResult> GetIdentifiersAsync(CancellationToken cancellationToken)
-        {
-            throw new NotSupportedException();
-        }
-
-        /// <inheritdoc />
-        public Task<IdentifierClass> ReadIdentifiersAsync(ReadIdentifiersRequest request, CancellationToken cancellationToken)
-        {
-            throw new NotSupportedException();
-        }
-
-        /// <inheritdoc />
-        public Task<RevitConfiguration> GetConfigurationAsync(CancellationToken cancellationToken)
-        {
-            return Task.FromResult(configuration);
-        }
-
-        /// <inheritdoc />
-        public Task<RunActionResult> RunActionAsync(RunActionRequest request, CancellationToken cancellationToken)
-        {
-            throw new NotSupportedException();
-        }
     }
 }

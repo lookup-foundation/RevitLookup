@@ -16,7 +16,7 @@ using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
-using RevitLookup.Contracts.Tools;
+using RevitLookup.Contracts.Modules;
 using RevitLookup.Desktop.Inspector.Details;
 using RevitLookup.Desktop.Sections;
 using RevitLookup.Desktop.Sessions;
@@ -31,19 +31,19 @@ internal sealed partial class ModulesViewModel : SectionViewModel
 {
     private const int FirstVersionWithLoadContexts = 2025;
 
+    private readonly IModules _contract;
     private readonly ILogger<ModulesViewModel> _logger;
-    private readonly ITools _tools;
     private IReadOnlyList<ModuleRow> _modules = [];
 
     /// <summary>
     ///     Initializes a new instance of the <see cref="ModulesViewModel" /> class.
     /// </summary>
-    /// <param name="tools">The contract that reads the assemblies.</param>
+    /// <param name="contract">The contract that reads the assemblies.</param>
     /// <param name="session">The session with the version of Revit.</param>
     /// <param name="logger">The logger of the failures.</param>
-    public ModulesViewModel(ITools tools, RevitSession session, ILogger<ModulesViewModel> logger) : base(Section.Modules)
+    public ModulesViewModel(IModules contract, RevitSession session, ILogger<ModulesViewModel> logger) : base(Section.Modules)
     {
-        _tools = tools;
+        _contract = contract;
         _logger = logger;
 
         HasLoadContexts = int.Parse(session.RevitVersion, CultureInfo.InvariantCulture) >= FirstVersionWithLoadContexts;
@@ -158,7 +158,7 @@ internal sealed partial class ModulesViewModel : SectionViewModel
     {
         try
         {
-            var result = await _tools.GetModulesAsync(cancellationToken);
+            var result = await _contract.GetAsync(cancellationToken);
             ShowModules([..result.Modules.Select(static (module, index) => new ModuleRow(module, index + 1))]);
             ErrorMessage = null;
         }

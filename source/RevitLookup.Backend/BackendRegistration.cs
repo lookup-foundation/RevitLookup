@@ -23,24 +23,26 @@ using RevitLookup.Backend.Inspection;
 using RevitLookup.Backend.Inspection.Actions;
 using RevitLookup.Backend.Inspection.Elements;
 using RevitLookup.Backend.Inspection.EntryPoints;
+using RevitLookup.Backend.Inspection.Identifiers;
 using RevitLookup.Backend.Inspection.Members;
 using RevitLookup.Backend.Inspection.Objects;
 using RevitLookup.Backend.Inspection.Paths;
 using RevitLookup.Backend.Inspection.Previews;
 using RevitLookup.Backend.Inspection.Values;
+using RevitLookup.Backend.Modules;
 using RevitLookup.Backend.Search;
 using RevitLookup.Backend.Selection;
 using RevitLookup.Backend.Sessions;
 using RevitLookup.Backend.Threading;
-using RevitLookup.Backend.Tools;
 using RevitLookup.Backend.Tree;
 using RevitLookup.Contracts.Editing;
 using RevitLookup.Contracts.Events;
 using RevitLookup.Contracts.Geometry;
+using RevitLookup.Contracts.Identifiers;
 using RevitLookup.Contracts.Inspection;
+using RevitLookup.Contracts.Modules;
 using RevitLookup.Contracts.Search;
 using RevitLookup.Contracts.Selection;
-using RevitLookup.Contracts.Tools;
 using RevitLookup.Contracts.Tree;
 
 namespace RevitLookup.Backend;
@@ -103,7 +105,8 @@ internal static class BackendRegistration
             services.AddScoped<IGeometry, RevitGeometry<TDocument>>();
             services.AddScoped<IEditing, RevitEditing<TDocument>>();
             services.AddScoped<IEvents, RevitEvents<TDocument>>();
-            services.AddScoped<ITools, RevitTools<TDocument>>();
+            services.AddSingleton<IModules, ModuleService>();
+            services.AddScoped<IIdentifiers, IdentifierService<TDocument>>();
 
             return services;
         }

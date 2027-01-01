@@ -19,7 +19,6 @@ using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Contracts.Inspection.Previews;
 using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Contracts.Selection;
-using RevitLookup.Contracts.Tools;
 using RevitLookup.Desktop.Inspector.Members;
 using RevitLookup.Desktop.Sessions;
 using RevitLookup.Desktop.Settings;
@@ -30,16 +29,15 @@ namespace RevitLookup.Desktop.Inspector;
 /// <summary>
 ///     Reads and changes the objects of Revit, their members, and their items.
 /// </summary>
-/// <param name="inspection">The contract that reads the objects.</param>
+/// <param name="inspection">The contract that reads the objects and runs their commands.</param>
 /// <param name="editing">The contract that changes the model.</param>
-/// <param name="tools">The contract that runs the commands of the objects.</param>
 /// <param name="selection">The contract that changes the selection in Revit.</param>
 /// <param name="requests">The requests that wait for the end of a dialog or a command in Revit.</param>
 /// <param name="openObjects">The objects that the windows opened.</param>
 /// <param name="descriptions">The descriptions of the objects.</param>
 /// <param name="generalSettings">The settings with the units of the values.</param>
 /// <remarks>The caller owns the objects of a response and releases them through <see cref="OpenObjects" />.</remarks>
-internal sealed class ObjectReader(IInspection inspection, IEditing editing, ITools tools, ISelection selection, RevitRequests requests, OpenObjects openObjects, ObjectDescriptions descriptions, SettingsFile<GeneralSettings> generalSettings)
+internal sealed class ObjectReader(IInspection inspection, IEditing editing, ISelection selection, RevitRequests requests, OpenObjects openObjects, ObjectDescriptions descriptions, SettingsFile<GeneralSettings> generalSettings)
 {
     /// <summary>
     ///     The number of the first items that describe a collection in one row.
@@ -334,7 +332,7 @@ internal sealed class ObjectReader(IInspection inspection, IEditing editing, ITo
     public async Task<IReadOnlyList<string>> RunActionAsync(string objectId, string actionId, CancellationToken cancellationToken)
     {
         var request = new RunActionRequest { ObjectId = objectId, ActionId = actionId };
-        var result = await requests.SendAsync(token => tools.RunActionAsync(request, token), cancellationToken);
+        var result = await requests.SendAsync(token => inspection.RunActionAsync(request, token), cancellationToken);
         Receive(result.ObjectIds, cancellationToken);
 
         return result.ObjectIds;

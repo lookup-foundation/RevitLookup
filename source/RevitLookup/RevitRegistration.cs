@@ -72,7 +72,6 @@ internal static class RevitRegistration
         {
             services.AddSingleton(application);
             services.AddSingleton(application.ControlledApplication);
-            services.AddSingleton(application.ControlledApplication.FindConfiguration());
             services.AddSingleton<IRevitThread>(new RevitThread(application.MainWindowHandle));
             services.AddSingleton<RevitSession>();
             services.AddSingleton<ISession>(static provider => provider.GetRequiredService<RevitSession>());

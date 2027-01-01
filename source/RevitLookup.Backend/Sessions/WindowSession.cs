@@ -49,6 +49,12 @@ internal sealed class WindowSession<TDocument>(ISession session, OpenObjects<TDo
         return session.InitializeAsync(request, cancellationToken);
     }
 
+    /// <inheritdoc />
+    public Task<RevitConfiguration> GetConfigurationAsync(CancellationToken cancellationToken)
+    {
+        return session.GetConfigurationAsync(cancellationToken);
+    }
+
     /// <summary>
     ///     Opens objects for the window.
     /// </summary>

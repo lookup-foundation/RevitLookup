@@ -12,69 +12,37 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using RevitLookup.Backend.Inspection.Actions;
-using RevitLookup.Backend.Inspection.Identifiers;
 using RevitLookup.Backend.Inspection.Objects;
-using RevitLookup.Backend.Modules;
 using RevitLookup.Contracts.Errors;
 using RevitLookup.Contracts.Identifiers;
-using RevitLookup.Contracts.Inspection;
-using RevitLookup.Contracts.Modules;
-using RevitLookup.Contracts.Sessions;
-using RevitLookup.Contracts.Tools;
 
-namespace RevitLookup.Backend.Tools;
+namespace RevitLookup.Backend.Inspection.Identifiers;
 
 /// <summary>
-///     Represents the assemblies, the identifiers, and the files with the settings of this Revit, and the commands of its objects.
+///     Represents the identifiers of the API of this Revit.
 /// </summary>
 /// <typeparam name="TDocument">The type of a document.</typeparam>
 /// <param name="objects">The open objects of the client.</param>
-/// <param name="actions">The commands of the objects.</param>
 /// <param name="identifiers">The identifiers of the API.</param>
-/// <param name="configuration">The paths of the files.</param>
-/// <remarks>The thread that receives a request reads the assemblies and the names of the identifiers. An open dialog of Revit delays only the labels and the commands.</remarks>
-internal sealed class RevitTools<TDocument>(OpenObjects<TDocument> objects, ObjectActions<TDocument> actions, IRevitIdentifiers<TDocument> identifiers, RevitConfiguration configuration) : ITools where TDocument : class
+/// <remarks>The thread that receives a request reads the names of the identifiers. An open dialog of Revit delays only the labels.</remarks>
+internal sealed class IdentifierService<TDocument>(OpenObjects<TDocument> objects, IRevitIdentifiers<TDocument> identifiers) : IIdentifiers where TDocument : class
 {
     /// <inheritdoc />
-    public Task<GetModulesResult> GetModulesAsync(CancellationToken cancellationToken)
+    public Task<GetIdentifierClassesResult> GetClassesAsync(CancellationToken cancellationToken)
     {
-        return Task.FromResult(new GetModulesResult
-        {
-            Modules = [..AppDomain.CurrentDomain.GetAssemblies().Select(static assembly => assembly.ToContract())]
-        });
-    }
-
-    /// <inheritdoc />
-    public Task<GetIdentifiersResult> GetIdentifiersAsync(CancellationToken cancellationToken)
-    {
-        return Task.FromResult(new GetIdentifiersResult { Classes = identifiers.Classes });
+        return Task.FromResult(new GetIdentifierClassesResult { Classes = identifiers.Classes });
     }
 
     /// <inheritdoc />
     /// <exception cref="ContractException">The API has no such class of identifiers.</exception>
-    public Task<IdentifierClass> ReadIdentifiersAsync(ReadIdentifiersRequest request, CancellationToken cancellationToken)
+    public Task<IdentifierClass> ReadAsync(ReadIdentifiersRequest request, CancellationToken cancellationToken)
     {
         var identifierClass = identifiers.Classes.FirstOrDefault(identifierClass => identifierClass.Name == request.Class) ?? throw new ContractException(new NotFoundError { MissingPart = request.Class });
 
-        return objects.RunAsync(_ => ReadIdentifiers(identifierClass), cancellationToken);
+        return objects.RunAsync(_ => Read(identifierClass), cancellationToken);
     }
 
-    /// <inheritdoc />
-    public Task<RevitConfiguration> GetConfigurationAsync(CancellationToken cancellationToken)
-    {
-        return Task.FromResult(configuration);
-    }
-
-    /// <inheritdoc />
-    /// <exception cref="ContractException">The object is deleted, the command isn't available, or Revit rejected it.</exception>
-    /// <remarks>The step with the command also creates the response. A client repeats a request after a timeout, and a command of Revit that starts between two steps would run twice.</remarks>
-    public Task<RunActionResult> RunActionAsync(RunActionRequest request, CancellationToken cancellationToken)
-    {
-        return objects.RunAsync([request.ObjectId], batch => RunAction(request, batch), cancellationToken);
-    }
-
-    private IEnumerable<IdentifierClass?> ReadIdentifiers(IdentifierClass identifierClass)
+    private IEnumerable<IdentifierClass?> Read(IdentifierClass identifierClass)
     {
         var readIdentifiers = new List<ApiIdentifier>(identifierClass.Identifiers.Count);
 
@@ -86,13 +54,5 @@ internal sealed class RevitTools<TDocument>(OpenObjects<TDocument> objects, Obje
         }
 
         yield return identifierClass with { Identifiers = readIdentifiers };
-    }
-
-    private IEnumerable<RunActionResult?> RunAction(RunActionRequest request, ObjectBatch<TDocument> batch)
-    {
-        var source = batch.Resolve(request.ObjectId);
-        var results = actions.Run(request.ActionId, source);
-
-        yield return new RunActionResult { ObjectIds = [..results.Select(result => batch.Add(new InspectedSource<TDocument>(result, source.Document, source.Path)))] };
     }
 }

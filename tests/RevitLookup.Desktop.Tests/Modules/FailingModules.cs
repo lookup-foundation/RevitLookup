@@ -12,19 +12,15 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using RevitLookup.Contracts.Identifiers;
-using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Modules;
-using RevitLookup.Contracts.Sessions;
-using RevitLookup.Contracts.Tools;
 
-namespace RevitLookup.Desktop.Tests;
+namespace RevitLookup.Desktop.Tests.Modules;
 
 /// <summary>
-///     Represents the tools of an add-in that can't read anything until <see cref="IsFailing" /> changes.
+///     Represents an add-in that can't read its modules until <see cref="IsFailing" /> changes.
 /// </summary>
-/// <param name="tools">The tools of the emulated add-in.</param>
-internal sealed class FailingTools(ITools tools) : ITools
+/// <param name="modules">The modules of the emulated add-in.</param>
+internal sealed class FailingModules(IModules modules) : IModules
 {
     /// <summary>
     ///     The message of each failed request.
@@ -37,37 +33,8 @@ internal sealed class FailingTools(ITools tools) : ITools
     public bool IsFailing { get; set; } = true;
 
     /// <inheritdoc />
-    public Task<GetModulesResult> GetModulesAsync(CancellationToken cancellationToken)
+    public Task<GetModulesResult> GetAsync(CancellationToken cancellationToken)
     {
-        return SendAsync(() => tools.GetModulesAsync(cancellationToken));
-    }
-
-    /// <inheritdoc />
-    public Task<GetIdentifiersResult> GetIdentifiersAsync(CancellationToken cancellationToken)
-    {
-        return SendAsync(() => tools.GetIdentifiersAsync(cancellationToken));
-    }
-
-    /// <inheritdoc />
-    public Task<IdentifierClass> ReadIdentifiersAsync(ReadIdentifiersRequest request, CancellationToken cancellationToken)
-    {
-        return SendAsync(() => tools.ReadIdentifiersAsync(request, cancellationToken));
-    }
-
-    /// <inheritdoc />
-    public Task<RevitConfiguration> GetConfigurationAsync(CancellationToken cancellationToken)
-    {
-        return SendAsync(() => tools.GetConfigurationAsync(cancellationToken));
-    }
-
-    /// <inheritdoc />
-    public Task<RunActionResult> RunActionAsync(RunActionRequest request, CancellationToken cancellationToken)
-    {
-        return SendAsync(() => tools.RunActionAsync(request, cancellationToken));
-    }
-
-    private Task<TResult> SendAsync<TResult>(Func<Task<TResult>> send)
-    {
-        return IsFailing ? Task.FromException<TResult>(new InvalidOperationException(Message)) : send();
+        return IsFailing ? Task.FromException<GetModulesResult>(new InvalidOperationException(Message)) : modules.GetAsync(cancellationToken);
     }
 }

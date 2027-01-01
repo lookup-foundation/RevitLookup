@@ -16,9 +16,9 @@ using Autodesk.Revit.UI;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Inspection.Objects;
 
-namespace RevitLookup.Descriptors.Tests.Tools;
+namespace RevitLookup.Descriptors.Tests.Inspection;
 
-internal sealed class RevitToolsTests : ContractsTest
+internal sealed class ObjectActionsTests : ContractsTest
 {
     [Test]
     public async Task RunAction_SelectWall_SelectsItInRevit(CancellationToken cancellationToken)
@@ -27,7 +27,7 @@ internal sealed class RevitToolsTests : ContractsTest
         var wall = await OpenAsync($"{Wall.Id.ToInt64()}", cancellationToken);
 
         // Act
-        var result = await Task.Run(() => Tools.RunActionAsync(new RunActionRequest { ObjectId = wall.ObjectId, ActionId = "select" }, cancellationToken), cancellationToken);
+        var result = await Task.Run(() => Inspection.RunActionAsync(new RunActionRequest { ObjectId = wall.ObjectId, ActionId = "select" }, cancellationToken), cancellationToken);
 
         // Assert
         await Assert.That(new UIDocument(Document).Selection.GetElementIds()).IsEquivalentTo([Wall.Id]);
@@ -42,7 +42,7 @@ internal sealed class RevitToolsTests : ContractsTest
         var wall = await OpenAsync($"{wallId.ToInt64()}", cancellationToken);
 
         // Act
-        await Task.Run(() => Tools.RunActionAsync(new RunActionRequest { ObjectId = wall.ObjectId, ActionId = "delete" }, cancellationToken), cancellationToken);
+        await Task.Run(() => Inspection.RunActionAsync(new RunActionRequest { ObjectId = wall.ObjectId, ActionId = "delete" }, cancellationToken), cancellationToken);
 
         // Assert
         await Assert.That(Document.GetElement(wallId)).IsNull();

@@ -78,7 +78,8 @@ public sealed class AddinServer : IDisposable
         AddContract(rpc, contracts.Selection);
         AddContract(rpc, contracts.Geometry);
         AddContract(rpc, contracts.Events);
-        AddContract(rpc, contracts.Tools);
+        AddContract(rpc, contracts.Modules);
+        AddContract(rpc, contracts.Identifiers);
         AddContract(rpc, contracts.Scripts);
         AddContract(rpc, contracts.Updates);
 

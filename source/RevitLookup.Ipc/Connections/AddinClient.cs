@@ -16,12 +16,13 @@ using Microsoft.Extensions.Logging;
 using RevitLookup.Contracts.Editing;
 using RevitLookup.Contracts.Events;
 using RevitLookup.Contracts.Geometry;
+using RevitLookup.Contracts.Identifiers;
 using RevitLookup.Contracts.Inspection;
+using RevitLookup.Contracts.Modules;
 using RevitLookup.Contracts.Scripts;
 using RevitLookup.Contracts.Search;
 using RevitLookup.Contracts.Selection;
 using RevitLookup.Contracts.Sessions;
-using RevitLookup.Contracts.Tools;
 using RevitLookup.Contracts.Tree;
 using RevitLookup.Contracts.Updates;
 using StreamJsonRpc;
@@ -51,14 +52,15 @@ public sealed class AddinClient : IDisposable
         Selection = rpc.Attach<ISelection>();
         Geometry = rpc.Attach<IGeometry>();
         Events = rpc.Attach<IEvents>();
-        Tools = rpc.Attach<ITools>();
+        Modules = rpc.Attach<IModules>();
+        Identifiers = rpc.Attach<IIdentifiers>();
         Scripts = rpc.Attach<IScripts>();
         Updates = rpc.Attach<IUpdates>();
         Completion = completion;
     }
 
     /// <summary>
-    ///     Gets the handshake and the state of Revit.
+    ///     Gets the handshake, the state of Revit, and the files with its settings.
     /// </summary>
     public ISession Session { get; }
 
@@ -68,7 +70,7 @@ public sealed class AddinClient : IDisposable
     public ITree Tree { get; }
 
     /// <summary>
-    ///     Gets the objects and their members.
+    ///     Gets the objects, their members, and their commands.
     /// </summary>
     public IInspection Inspection { get; }
 
@@ -98,9 +100,14 @@ public sealed class AddinClient : IDisposable
     public IEvents Events { get; }
 
     /// <summary>
-    ///     Gets the modules, <c>Revit.ini</c>, and the commands of an object.
+    ///     Gets the modules of the Revit process.
     /// </summary>
-    public ITools Tools { get; }
+    public IModules Modules { get; }
+
+    /// <summary>
+    ///     Gets the identifiers of the Revit API.
+    /// </summary>
+    public IIdentifiers Identifiers { get; }
 
     /// <summary>
     ///     Gets the run of scripts.

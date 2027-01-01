@@ -107,6 +107,14 @@ internal sealed class RevitInspection<TDocument>(OpenObjects<TDocument> objects,
     }
 
     /// <inheritdoc />
+    /// <exception cref="ContractException">The object is deleted, the command isn't available, or Revit rejected it.</exception>
+    /// <remarks>The step with the command also creates the response. A client repeats a request after a timeout, and a command of Revit that starts between two steps would run twice.</remarks>
+    public Task<RunActionResult> RunActionAsync(RunActionRequest request, CancellationToken cancellationToken)
+    {
+        return objects.RunAsync([request.ObjectId], batch => RunAction(request, batch), cancellationToken);
+    }
+
+    /// <inheritdoc />
     public Task ReleaseAsync(ReleaseObjectsRequest request, CancellationToken cancellationToken)
     {
         objects.Registry.Release(request.ObjectIds);
@@ -178,6 +186,14 @@ internal sealed class RevitInspection<TDocument>(OpenObjects<TDocument> objects,
     private IEnumerable<ConvertNumberResult?> Convert(ConvertNumberRequest request, ObjectBatch<TDocument> batch)
     {
         yield return objects.Converter.ConvertNumber(request.Value, batch.Resolve(request.ObjectId).Document, request.Units);
+    }
+
+    private IEnumerable<RunActionResult?> RunAction(RunActionRequest request, ObjectBatch<TDocument> batch)
+    {
+        var source = batch.Resolve(request.ObjectId);
+        var results = actions.Run(request.ActionId, source);
+
+        yield return new RunActionResult { ObjectIds = [..results.Select(result => batch.Add(new InspectedSource<TDocument>(result, source.Document, source.Path)))] };
     }
 
     private InspectedObject DescribeSelectedObject(string objectId, InspectedSource<TDocument> source, UnitSystem units)

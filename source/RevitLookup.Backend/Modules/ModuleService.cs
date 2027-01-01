@@ -12,15 +12,22 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-namespace RevitLookup.Contracts.Identifiers;
+using RevitLookup.Contracts.Modules;
+
+namespace RevitLookup.Backend.Modules;
 
 /// <summary>
-///     Represents the identifiers of the Revit API.
+///     Represents the assemblies of this Revit.
 /// </summary>
-public sealed record GetIdentifiersResult
+/// <remarks>The thread that receives a request reads the assemblies, therefore an open dialog of Revit doesn't delay it.</remarks>
+internal sealed class ModuleService : IModules
 {
-    /// <summary>
-    ///     Gets or initializes the classes: <c>BuiltInParameter</c>, <c>BuiltInCategory</c>, and each class with the properties of the type <c>ForgeTypeId</c>.
-    /// </summary>
-    public required IReadOnlyList<IdentifierClass> Classes { get; init; }
+    /// <inheritdoc />
+    public Task<GetModulesResult> GetAsync(CancellationToken cancellationToken)
+    {
+        return Task.FromResult(new GetModulesResult
+        {
+            Modules = [..AppDomain.CurrentDomain.GetAssemblies().Select(static assembly => assembly.ToContract())]
+        });
+    }
 }
