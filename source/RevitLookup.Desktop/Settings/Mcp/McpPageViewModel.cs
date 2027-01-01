@@ -51,7 +51,7 @@ internal sealed partial class McpPageViewModel(AiClientSettings settings, McpSer
     /// <summary>
     ///     Gets the text for the settings of a client that is not in the list.
     /// </summary>
-    public string Configuration => new JsonFormat().Write("", settings.Entry).TrimEnd();
+    public string Configuration => new JsonFormat().Write(string.Empty, settings.Entry).TrimEnd();
 
     /// <summary>
     ///     Gets the icon that confirms a copy of the <see cref="Configuration" />.

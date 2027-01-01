@@ -150,7 +150,7 @@ internal sealed class IniDocument
     private ImmutableList<IniLine> Insert(IniEntry entry)
     {
         var (section, name) = entry.Key;
-        var line = new EntryLine($"{name}={entry.Value}", End: "", name, entry.Value, IsEnabled: true).WithIsEnabled(entry.IsEnabled);
+        var line = new EntryLine($"{name}={entry.Value}", End: string.Empty, name, entry.Value, IsEnabled: true).WithIsEnabled(entry.IsEnabled);
         if (section is "")
         {
             return InsertAfter(_lines, index: -1, line);
@@ -160,7 +160,7 @@ internal sealed class IniDocument
 
         if (header < 0)
         {
-            var lines = InsertAfter(_lines, _lines.Count - 1, new HeaderLine($"[{section}]", End: "", section));
+            var lines = InsertAfter(_lines, _lines.Count - 1, new HeaderLine($"[{section}]", End: string.Empty, section));
 
             return InsertAfter(lines, lines.Count - 1, line);
         }
@@ -188,7 +188,7 @@ internal sealed class IniDocument
 
     private IEnumerable<(int Index, EntryKey Key, EntryLine Line)> FindLines()
     {
-        var section = "";
+        var section = string.Empty;
         for (var index = 0; index < _lines.Count; index++)
         {
             switch (_lines[index])
@@ -221,7 +221,7 @@ internal sealed class IniDocument
             var length = text.AsSpan(start).IndexOfAny('\r', '\n');
             if (length < 0)
             {
-                yield return IniLine.Parse(text[start..], end: "");
+                yield return IniLine.Parse(text[start..], end: string.Empty);
                 yield break;
             }
 

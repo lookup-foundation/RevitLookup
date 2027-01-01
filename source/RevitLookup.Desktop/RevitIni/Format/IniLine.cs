@@ -93,7 +93,7 @@ internal sealed record EntryLine(string Text, string End, string Name, string Va
             return this;
         }
 
-        return this with { Text = isEnabled ? Text.TrimStart([';', ' ', '\t']) : $";{Text}", IsEnabled = isEnabled };
+        return this with { Text = isEnabled ? Text.TrimStart(';', ' ', '\t') : $";{Text}", IsEnabled = isEnabled };
     }
 }
 

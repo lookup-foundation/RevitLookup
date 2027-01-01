@@ -209,6 +209,7 @@ internal sealed partial class ModulesViewModel : SectionViewModel
                 .OrderBy(static context => context.Key, StringComparer.OrdinalIgnoreCase)
                 .Select(static context => new LoadContextFilter(context.Key, context.Key, context.Value))
         ];
+
         SelectedFilter = LoadContextFilters.FirstOrDefault(filter => filter.LoadContext == loadContext) ?? LoadContextFilters[0];
 
         UpdateRows();

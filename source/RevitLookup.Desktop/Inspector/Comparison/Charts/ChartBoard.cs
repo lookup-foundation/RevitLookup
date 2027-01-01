@@ -118,6 +118,7 @@ internal sealed partial class ChartBoard(ComparisonStep step, int barCount) : Ob
             ..partitions.OrderBy(GetRank).Select(partition => partition.Member is { } member ? ShowMember(partition, member, measure) : ShowContents(partition, groups, measure)),
             ..ShowEmptyParameters(members)
         ];
+
         OnPropertyChanged(nameof(HasMeasures));
     }
 

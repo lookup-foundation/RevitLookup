@@ -13,7 +13,6 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using System.ComponentModel;
-using CommunityToolkit.Mvvm.ComponentModel;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Tree;
 using RevitLookup.Desktop.Explorer;
@@ -28,7 +27,7 @@ namespace RevitLookup.Desktop.Workspace;
 /// <summary>
 ///     Represents a section with a tree at the left and the members of the selected objects in the middle.
 /// </summary>
-internal abstract partial class WorkspaceViewModel : SectionViewModel
+internal abstract class WorkspaceViewModel : SectionViewModel
 {
     private readonly IWindowService _windowService;
     private bool _isRefreshingList;

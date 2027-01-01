@@ -13,16 +13,12 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using System.ComponentModel;
-using System.Globalization;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.DataGridSorting;
-using Avalonia.Controls.Templates;
 using Avalonia.Input;
 using Avalonia.Interactivity;
-using Avalonia.Media;
 using Avalonia.VisualTree;
-using LookupFoundation.UI.Avalonia.Icons;
 using LookupFoundation.UI.Avalonia.Inspection;
 using RevitLookup.Desktop.Copying;
 using RevitLookup.Desktop.Inspector.Editing;

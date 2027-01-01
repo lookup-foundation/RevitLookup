@@ -778,6 +778,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
             ItemsTarget { HasObjectList: true } objects when Comparison.Layout is ComparisonLayout.List => CreateItemsStep(objects),
             ItemsTarget set => CreateComparisonStep(set)
         };
+
         step.ChangeRejected += OnStepChangeRejected;
 
         return step;

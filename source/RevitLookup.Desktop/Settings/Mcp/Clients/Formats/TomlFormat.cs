@@ -35,7 +35,7 @@ internal sealed class TomlFormat : IClientFormat
             return FindServerNodes(document).Any() ? new ServerEntry(Command: null, []) : null;
         }
 
-        var arguments = FindItem(table, ArgumentsKey)?.Value is ArraySyntax array ? array.Items.Select(static item => (item.Value as StringValueSyntax)?.Value ?? "") : [];
+        var arguments = FindItem(table, ArgumentsKey)?.Value is ArraySyntax array ? array.Items.Select(static item => (item.Value as StringValueSyntax)?.Value ?? string.Empty) : [];
 
         return new ServerEntry((FindItem(table, CommandKey)?.Value as StringValueSyntax)?.Value, [..arguments]);
     }
@@ -61,7 +61,7 @@ internal sealed class TomlFormat : IClientFormat
         var newLine = GetNewLine(text);
         var separator = text switch
         {
-            "" => "",
+            "" => string.Empty,
             [.., '\n'] => newLine,
             _ => $"{newLine}{newLine}"
         };

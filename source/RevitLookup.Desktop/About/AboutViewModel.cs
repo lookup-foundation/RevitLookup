@@ -30,7 +30,7 @@ namespace RevitLookup.Desktop.About;
 /// <summary>
 ///     Represents the section with the version of RevitLookup, its update, and the notes of its releases.
 /// </summary>
-internal sealed partial class AboutViewModel : SectionViewModel, IDisposable
+internal sealed class AboutViewModel : SectionViewModel, IDisposable
 {
     private const string AvailableStatus = "Available";
     private const string InstalledStatus = "Installed";

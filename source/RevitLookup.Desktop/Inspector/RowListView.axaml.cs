@@ -22,7 +22,6 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.VisualTree;
-using LookupFoundation.UI.Avalonia.Controls;
 using LookupFoundation.UI.Avalonia.Inspection;
 using RevitLookup.Desktop.Copying;
 using RevitLookup.Desktop.Inspector.Comparison;

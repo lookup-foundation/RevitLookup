@@ -20,7 +20,7 @@ namespace RevitLookup.Desktop.Inspector.Values;
 /// <summary>
 ///     Represents the data templates of all values that <see cref="ValueFormatter" /> creates.
 /// </summary>
-internal sealed partial class ContentTemplates : DataTemplates
+internal sealed class ContentTemplates : DataTemplates
 {
     /// <summary>
     ///     Initializes a new instance of the <see cref="ContentTemplates" /> class.

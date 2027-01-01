@@ -98,7 +98,7 @@ internal sealed class JsonObjectText
         }
 
         var hasTrailingComma = _lastValueEnd is { } valueEnd && FindComma(valueEnd, _end) is not null;
-        var property = $"{NewLine}{Repeat(indent, _depth)}\"{JsonEncodedText.Encode(_propertyName, JavaScriptEncoder.UnsafeRelaxedJsonEscaping)}\": {valueText}{(hasTrailingComma ? "," : "")}";
+        var property = $"{NewLine}{Repeat(indent, _depth)}\"{JsonEncodedText.Encode(_propertyName, JavaScriptEncoder.UnsafeRelaxedJsonEscaping)}\": {valueText}{(hasTrailingComma ? "," : string.Empty)}";
         var text = $"{_text[..contentEnd]}{property}{closing}{_text[_end..]}";
 
         return _lastValueEnd is null || hasTrailingComma ? text : text.Insert(_lastValueEnd.Value, ",");
@@ -139,7 +139,7 @@ internal sealed class JsonObjectText
 
         var content = $"{before}{after}";
 
-        return $"{_text[..(_start + 1)]}{(string.IsNullOrWhiteSpace(content) ? "" : content)}{_text[_end..]}";
+        return $"{_text[..(_start + 1)]}{(string.IsNullOrWhiteSpace(content) ? string.Empty : content)}{_text[_end..]}";
     }
 
     private (int Start, int Length)? Read(byte[] bytes, int start, int length)

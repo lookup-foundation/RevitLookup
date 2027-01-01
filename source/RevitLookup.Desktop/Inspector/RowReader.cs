@@ -120,7 +120,7 @@ internal abstract class RowReader<TRow> where TRow : InspectorRow
             return;
         }
 
-        foreach (var request in Enumerable.Reverse(requests))
+        foreach (var request in requests.Reverse())
         {
             request.Cancel();
             run.End(request);

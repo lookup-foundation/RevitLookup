@@ -172,9 +172,15 @@ internal sealed record PointPicture : Picture
             ZText = GetText(coordinates[2])
         };
 
-        static double GetNumber(QuantityValue coordinate) => Math.Abs(coordinate.InternalValue) <= CoordinateTolerance ? 0 : coordinate.InternalValue;
+        static double GetNumber(QuantityValue coordinate)
+        {
+            return Math.Abs(coordinate.InternalValue) <= CoordinateTolerance ? 0 : coordinate.InternalValue;
+        }
 
-        string GetText(QuantityValue coordinate) => NumberText.Round(coordinate, coordinate.Text, decimalDigitCount);
+        string GetText(QuantityValue coordinate)
+        {
+            return NumberText.Round(coordinate, coordinate.Text, decimalDigitCount);
+        }
     }
 }
 

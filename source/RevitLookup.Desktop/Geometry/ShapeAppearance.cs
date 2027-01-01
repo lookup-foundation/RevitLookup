@@ -58,7 +58,10 @@ internal static partial class ShapeAppearance
         view.ZAxisColor = FindColor(ShapePart.ZAxis);
         view.ArePlanesVisible = FindPart(ShapePart.Planes) is not { IsVisible: false };
 
-        ShapePartStyle? FindPart(ShapePart part) => style.Parts?.FirstOrDefault(partStyle => partStyle.Part == part);
+        ShapePartStyle? FindPart(ShapePart part)
+        {
+            return style.Parts?.FirstOrDefault(partStyle => partStyle.Part == part);
+        }
 
         Color? FindColor(ShapePart part)
         {

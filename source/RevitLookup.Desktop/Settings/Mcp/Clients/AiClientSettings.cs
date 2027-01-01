@@ -159,7 +159,7 @@ internal sealed partial class AiClientSettings(AiClientFolders folders, Launcher
     {
         if (!File.Exists(path))
         {
-            return ("", []);
+            return (string.Empty, []);
         }
 
         var bytes = File.ReadAllBytes(path);
