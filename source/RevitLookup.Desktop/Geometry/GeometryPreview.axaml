@@ -9,10 +9,7 @@
     x:DataType="geometry:GeometryPreviewViewModel">
 
     <StackPanel Spacing="8">
-        <Border
-            Classes="picture"
-            Height="208"
-            Margin="9,0">
+        <Border Classes="picture large" Margin="9,0">
             <Panel>
                 <inspection:GeometryView
                     AutomationProperties.Name="Geometry"

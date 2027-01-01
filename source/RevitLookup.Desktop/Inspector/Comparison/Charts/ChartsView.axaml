@@ -80,13 +80,13 @@
             <ui:Card Height="248">
                 <StackPanel Spacing="12">
                     <ui:Skeleton Width="96" />
-                    <ui:Skeleton Height="160" />
+                    <ui:Skeleton Height="{StaticResource PictureHeight}" />
                 </StackPanel>
             </ui:Card>
             <ui:Card Height="248">
                 <StackPanel Spacing="12">
                     <ui:Skeleton Width="128" />
-                    <ui:Skeleton Height="160" />
+                    <ui:Skeleton Height="{StaticResource PictureHeight}" />
                 </StackPanel>
             </ui:Card>
         </UniformGrid>

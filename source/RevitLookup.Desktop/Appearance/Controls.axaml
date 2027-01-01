@@ -59,12 +59,18 @@
         <Setter Property="ClipToBounds" Value="True" />
         <Setter Property="CornerRadius" Value="{DynamicResource OverlayCornerRadius}" />
     </Style>
+
     <Style Selector="Border.picture">
+        <Setter Property="Height" Value="{StaticResource PictureHeight}" />
         <Setter Property="Background" Value="{DynamicResource ControlAltFillColorSecondaryBrush}" />
         <Setter Property="BorderBrush" Value="{DynamicResource CardStrokeColorDefaultBrush}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CornerRadius" Value="{DynamicResource ControlCornerRadius}" />
         <Setter Property="ClipToBounds" Value="True" />
+    </Style>
+
+    <Style Selector="Border.picture.large">
+        <Setter Property="Height" Value="208" />
     </Style>
 
     <Style Selector="ui|InfoBar:not(:open)">
