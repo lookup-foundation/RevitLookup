@@ -12,8 +12,6 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using JetBrains.Annotations;
-
 // ReSharper disable CheckNamespace
 // ReSharper disable InconsistentNaming
 
@@ -36,7 +34,7 @@ public enum BuiltInCategory
 [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed class ForgeTypeId
 {
-    public static string Empty => "";
+    public static string Empty => string.Empty;
 }
 
 [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]

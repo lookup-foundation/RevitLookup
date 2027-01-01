@@ -201,10 +201,9 @@ internal sealed class CodeExpressionTests
     {
         // Arrange
         var expression = CreateMember(CreateMember("Value", declaredType, ElementType))!;
-        IReadOnlyList<string> baseTypes = objectType is WallType ? Wall.BaseTypes : ["System.Object"];
 
         // Act
-        var result = expression.CreateObject(CreateObject("850211.Value", objectType, [..baseTypes]));
+        var result = expression.CreateObject(CreateObject("850211.Value", objectType, objectType is WallType ? Wall.BaseTypes : ["System.Object"]));
 
         // Assert
         await Assert.That(result?.Text).IsEqualTo(expectedFormat?.Replace("{0}", "doc.GetElement(new ElementId(850211)).Value"));
