@@ -18,7 +18,7 @@ using LookupEngine.Abstractions.Configuration;
 using LookupEngine.Abstractions.Decomposition;
 using RevitLookup.Backend.Editing;
 using RevitLookup.Backend.Geometry.Shapes;
-using RevitLookup.Backend.Inspection;
+using RevitLookup.Backend.Inspection.Documents;
 using RevitLookup.Backend.Inspection.Members;
 using RevitLookup.Backend.Inspection.Objects;
 using RevitLookup.Backend.Inspection.Previews;

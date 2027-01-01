@@ -13,7 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using System.Collections.Concurrent;
-using RevitLookup.Backend.Inspection;
+using RevitLookup.Backend.Inspection.Documents;
 using RevitLookup.Backend.Inspection.Objects;
 using RevitLookup.Contracts.Errors;
 using RevitLookup.Contracts.Selection;

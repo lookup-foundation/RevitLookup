@@ -12,7 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using RevitLookup.Backend.Inspection;
+using RevitLookup.Backend.Inspection.Documents;
 using RevitLookup.Playground.Revit.Model.Sessions;
 
 namespace RevitLookup.Playground.Revit.Model.Inspection;

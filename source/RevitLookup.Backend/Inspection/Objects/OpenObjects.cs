@@ -13,6 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using LookupEngine.Abstractions.Decomposition;
+using RevitLookup.Backend.Inspection.Documents;
 using RevitLookup.Backend.Inspection.Members;
 using RevitLookup.Backend.Inspection.Paths;
 using RevitLookup.Backend.Inspection.Values;

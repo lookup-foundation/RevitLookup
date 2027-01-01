@@ -15,7 +15,7 @@
 using LookupEngine.Abstractions.Decomposition;
 using Microsoft.Extensions.DependencyInjection;
 using RevitLookup.Backend.Editing;
-using RevitLookup.Backend.Inspection;
+using RevitLookup.Backend.Inspection.Documents;
 using RevitLookup.Backend.Inspection.Elements;
 using RevitLookup.Backend.Inspection.EntryPoints;
 using RevitLookup.Backend.Inspection.Identifiers;
