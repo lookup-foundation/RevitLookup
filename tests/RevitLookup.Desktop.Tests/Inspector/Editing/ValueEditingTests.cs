@@ -369,6 +369,28 @@ internal sealed class ValueEditingTests
     }
 
     [Test]
+    public async Task EditValue_RejectedInTable_ShowsReasonInMessage(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken, [.. desktop.Walls.Take(3)]);
+        await window.WaitForSetAsync(objectCount: 3, cancellationToken);
+        window.Inspector.Comparison.Layout = ComparisonLayout.Table;
+        ConnectedDesktop.Settle();
+        window.ShowColumn(Height);
+        window.Click(window.GetCells(Height)[0]);
+
+        // Act
+        window.Press(PhysicalKey.F2);
+        window.KeyTextInput("high");
+        window.Press(PhysicalKey.Enter);
+        await window.WaitAsync(() => window.Inspector.Runner.ErrorMessage is not null, cancellationToken);
+
+        // Assert
+        await Assert.That(window.Inspector.Runner.ErrorMessage).IsEqualTo("The text is not a number with a unit.");
+    }
+
+    [Test]
     public async Task PressF2_SelectedRowsOfTable_WritesOnlyToThem(CancellationToken cancellationToken)
     {
         // Arrange
