@@ -17,7 +17,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
 using RevitLookup.Contracts.Errors;
-using RevitLookup.Desktop.Geometry.Options;
+using RevitLookup.Desktop.Geometry.Styles;
 using RevitLookup.Desktop.Inspector.Details.Pictures;
 using RevitLookup.Desktop.Sessions;
 using StreamJsonRpc;

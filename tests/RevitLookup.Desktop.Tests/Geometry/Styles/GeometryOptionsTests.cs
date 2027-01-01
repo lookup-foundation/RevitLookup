@@ -15,12 +15,13 @@
 using System.Text.Json;
 using Avalonia.Media;
 using RevitLookup.Contracts.Geometry;
-using RevitLookup.Desktop.Geometry.Options;
+using RevitLookup.Desktop.Geometry.Styles;
+using RevitLookup.Desktop.Geometry.Styles.Definitions;
 using RevitLookup.Desktop.Settings;
 using TUnit.Assertions.Enums;
 using TUnit.Core.Executors;
 
-namespace RevitLookup.Desktop.Tests.Geometry.Options;
+namespace RevitLookup.Desktop.Tests.Geometry.Styles;
 
 [NotInParallel("headless")]
 [TestExecutor<HeadlessTestExecutor>]

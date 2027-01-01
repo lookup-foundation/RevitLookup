@@ -14,7 +14,7 @@
 
 using CommunityToolkit.Mvvm.ComponentModel;
 
-namespace RevitLookup.Desktop.Geometry.Options;
+namespace RevitLookup.Desktop.Geometry.Styles;
 
 /// <summary>
 ///     Represents the preview, the parts with their colors, and the sizes of one kind of geometry.

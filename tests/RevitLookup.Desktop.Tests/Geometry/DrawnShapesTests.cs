@@ -15,7 +15,7 @@
 using Avalonia.Media;
 using RevitLookup.Contracts.Geometry;
 using RevitLookup.Desktop.Geometry;
-using RevitLookup.Desktop.Geometry.Options;
+using RevitLookup.Desktop.Geometry.Styles.Definitions;
 using RevitLookup.Playground.Revit.Model.Sessions;
 using RevitLookup.Testing.Timing;
 using TUnit.Core.Executors;

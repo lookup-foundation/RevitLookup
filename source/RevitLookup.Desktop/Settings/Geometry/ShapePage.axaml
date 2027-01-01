@@ -4,7 +4,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:geometry="using:RevitLookup.Desktop.Settings.Geometry"
     xmlns:inspection="using:LookupFoundation.UI.Avalonia.Inspection"
-    xmlns:options="using:RevitLookup.Desktop.Geometry.Options"
+    xmlns:styles="using:RevitLookup.Desktop.Geometry.Styles"
     xmlns:shapes="using:RevitLookup.Desktop.Geometry"
     xmlns:ui="https://github.com/lookup-foundation"
     x:DataType="geometry:ShapePageViewModel">
@@ -50,7 +50,7 @@
 
         <ui:SettingsGroup Header="Colors" ItemsSource="{Binding Shape.Colors.Parts}">
             <ui:SettingsGroup.ItemTemplate>
-                <DataTemplate x:DataType="options:PartOption">
+                <DataTemplate x:DataType="styles:PartOption">
                     <ui:SettingsCard Header="{Binding Name}" Description="{Binding Description}">
                         <ui:SettingsCard.HeaderIcon>
                             <ui:SymbolIcon Symbol="{Binding Icon}" />
@@ -83,7 +83,7 @@
 
         <ui:SettingsGroup Header="Appearance" ItemsSource="{Binding Shape.Options.Sizes}">
             <ui:SettingsGroup.ItemTemplate>
-                <DataTemplate x:DataType="options:SizeOption">
+                <DataTemplate x:DataType="styles:SizeOption">
                     <ui:SettingsCard Header="{Binding Definition.Name}" Description="{Binding Definition.Description}">
                         <ui:SettingsCard.HeaderIcon>
                             <ui:SymbolIcon Symbol="{Binding Definition.Icon}" />

@@ -20,7 +20,8 @@ using Microsoft.Extensions.Logging;
 using RevitLookup.Contracts.Geometry;
 using RevitLookup.Contracts.Inspection.Previews;
 using RevitLookup.Desktop.Geometry;
-using RevitLookup.Desktop.Geometry.Options;
+using RevitLookup.Desktop.Geometry.Styles;
+using RevitLookup.Desktop.Geometry.Styles.Definitions;
 using RevitLookup.Desktop.Inspector.Details.Pictures;
 using RevitLookup.Playground.Gallery.Emulators;
 

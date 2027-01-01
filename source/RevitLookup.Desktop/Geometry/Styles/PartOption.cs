@@ -15,8 +15,9 @@
 using Avalonia.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
 using LookupFoundation.UI.Avalonia.Icons;
+using RevitLookup.Desktop.Geometry.Styles.Definitions;
 
-namespace RevitLookup.Desktop.Geometry.Options;
+namespace RevitLookup.Desktop.Geometry.Styles;
 
 /// <summary>
 ///     Represents the visibility and the color of one part.

@@ -18,7 +18,7 @@ using LookupFoundation.UI.Avalonia.Inspection;
 using RevitLookup.Contracts.Geometry;
 using RevitLookup.Contracts.Inspection.Previews;
 
-namespace RevitLookup.Desktop.Geometry.Options;
+namespace RevitLookup.Desktop.Geometry.Styles.Definitions;
 
 /// <summary>
 ///     Represents a kind of geometry with its parts, its sizes, and their defaults.

@@ -15,7 +15,7 @@
 using System.Text.Json.Serialization;
 using RevitLookup.Desktop.BottomPanel;
 using RevitLookup.Desktop.BottomPanel.Events;
-using RevitLookup.Desktop.Geometry.Options;
+using RevitLookup.Desktop.Geometry.Styles;
 using RevitLookup.Desktop.Inspector.Comparison;
 using RevitLookup.Desktop.Inspector.Details;
 using RevitLookup.Desktop.Inspector.Members;

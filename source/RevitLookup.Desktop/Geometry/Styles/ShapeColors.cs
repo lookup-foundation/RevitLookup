@@ -15,8 +15,9 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using RevitLookup.Contracts.Geometry;
+using RevitLookup.Desktop.Geometry.Styles.Definitions;
 
-namespace RevitLookup.Desktop.Geometry.Options;
+namespace RevitLookup.Desktop.Geometry.Styles;
 
 /// <summary>
 ///     Represents one kind of geometry with the colors for a light or a dark background.

@@ -14,8 +14,9 @@
 
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
+using RevitLookup.Desktop.Geometry.Styles.Definitions;
 
-namespace RevitLookup.Desktop.Geometry.Options;
+namespace RevitLookup.Desktop.Geometry.Styles;
 
 /// <summary>
 ///     Represents the transparency or a size of a kind of geometry.

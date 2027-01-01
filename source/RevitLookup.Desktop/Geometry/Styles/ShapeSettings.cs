@@ -14,8 +14,9 @@
 
 using System.Text.Json.Serialization;
 using RevitLookup.Contracts.Geometry;
+using RevitLookup.Desktop.Geometry.Styles.Definitions;
 
-namespace RevitLookup.Desktop.Geometry.Options;
+namespace RevitLookup.Desktop.Geometry.Styles;
 
 /// <summary>
 ///     Represents the changes of a person to the look of one kind of geometry.

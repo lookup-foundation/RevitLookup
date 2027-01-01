@@ -15,7 +15,7 @@
 using Avalonia.Media;
 using Avalonia.Styling;
 
-namespace RevitLookup.Desktop.Geometry.Options;
+namespace RevitLookup.Desktop.Geometry.Styles.Definitions;
 
 /// <summary>
 ///     Represents the colors of the shapes for a light or a dark background.

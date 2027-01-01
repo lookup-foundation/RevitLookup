@@ -14,7 +14,7 @@
 
 using Avalonia.Controls;
 
-namespace RevitLookup.Desktop.Geometry.Options;
+namespace RevitLookup.Desktop.Geometry.Styles;
 
 /// <summary>
 ///     Represents the view of the preview, the parts with their colors, and the sizes beside a picture.

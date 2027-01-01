@@ -16,9 +16,10 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using LookupFoundation.UI.Avalonia.Icons;
 using LookupFoundation.UI.Avalonia.Inspection;
 using RevitLookup.Contracts.Geometry;
+using RevitLookup.Desktop.Geometry.Styles.Definitions;
 using RevitLookup.Desktop.Settings;
 
-namespace RevitLookup.Desktop.Geometry.Options;
+namespace RevitLookup.Desktop.Geometry.Styles;
 
 /// <summary>
 ///     Represents one kind of geometry with the settings that a person changes on a page of the settings or beside a picture.

@@ -22,7 +22,7 @@ using LookupFoundation.UI.Avalonia.Controls;
 using LookupFoundation.UI.Avalonia.Icons;
 using LookupFoundation.UI.Avalonia.Navigation;
 using RevitLookup.Desktop.Appearance;
-using RevitLookup.Desktop.Geometry.Options;
+using RevitLookup.Desktop.Geometry.Styles;
 using RevitLookup.Desktop.Inspector.Details;
 using RevitLookup.Desktop.Settings;
 using RevitLookup.Desktop.Settings.General;

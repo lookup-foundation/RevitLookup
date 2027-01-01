@@ -1,12 +1,12 @@
 <UserControl
-    x:Class="RevitLookup.Desktop.Geometry.Options.ShapeOptionsView"
+    x:Class="RevitLookup.Desktop.Geometry.Styles.ShapeOptionsView"
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:geometry="using:RevitLookup.Desktop.Geometry"
     xmlns:inspection="using:LookupFoundation.UI.Avalonia.Inspection"
-    xmlns:options="using:RevitLookup.Desktop.Geometry.Options"
+    xmlns:styles="using:RevitLookup.Desktop.Geometry.Styles"
     xmlns:ui="https://github.com/lookup-foundation"
-    x:DataType="options:ShapeOptionsViewModel">
+    x:DataType="styles:ShapeOptionsViewModel">
 
     <StackPanel Spacing="4">
         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
@@ -45,7 +45,7 @@
         </ThemeVariantScope>
         <ItemsControl ItemsSource="{Binding Colors.Parts}">
             <ItemsControl.ItemTemplate>
-                <DataTemplate x:DataType="options:PartOption">
+                <DataTemplate x:DataType="styles:PartOption">
                     <Grid MinHeight="36" ColumnDefinitions="*,184">
                         <CheckBox
                             MinWidth="0"
@@ -76,7 +76,7 @@
         </ItemsControl>
         <ItemsControl ItemsSource="{Binding Options.Sizes}">
             <ItemsControl.ItemTemplate>
-                <DataTemplate x:DataType="options:SizeOption">
+                <DataTemplate x:DataType="styles:SizeOption">
                     <Grid
                         MinHeight="36"
                         ColumnDefinitions="96,*,56"

@@ -19,7 +19,8 @@ using LookupFoundation.UI.Avalonia.Inspection;
 using RevitLookup.Contracts.Geometry;
 using RevitLookup.Desktop.Appearance;
 using RevitLookup.Desktop.Geometry;
-using RevitLookup.Desktop.Geometry.Options;
+using RevitLookup.Desktop.Geometry.Styles;
+using RevitLookup.Desktop.Geometry.Styles.Definitions;
 using RevitLookup.Desktop.Settings;
 using RevitLookup.Desktop.Settings.General;
 using RevitLookup.Desktop.Tests.Inspector;
@@ -28,7 +29,7 @@ using RevitLookup.Playground.Revit.Model.Sessions;
 using RevitLookup.Testing.Timing;
 using TUnit.Core.Executors;
 
-namespace RevitLookup.Desktop.Tests.Geometry.Options;
+namespace RevitLookup.Desktop.Tests.Geometry.Styles;
 
 [NotInParallel("headless")]
 [TestExecutor<HeadlessTestExecutor>]

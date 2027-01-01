@@ -14,9 +14,10 @@
 
 using CommunityToolkit.Mvvm.Input;
 using RevitLookup.Contracts.Geometry;
+using RevitLookup.Desktop.Geometry.Styles.Definitions;
 using RevitLookup.Desktop.Settings;
 
-namespace RevitLookup.Desktop.Geometry.Options;
+namespace RevitLookup.Desktop.Geometry.Styles;
 
 /// <summary>
 ///     Represents the looks of all kinds of geometry, which are the same in all windows.

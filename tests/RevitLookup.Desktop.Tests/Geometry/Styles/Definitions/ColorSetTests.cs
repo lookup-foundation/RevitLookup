@@ -13,9 +13,9 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using Avalonia.Media;
-using RevitLookup.Desktop.Geometry.Options;
+using RevitLookup.Desktop.Geometry.Styles.Definitions;
 
-namespace RevitLookup.Desktop.Tests.Geometry.Options;
+namespace RevitLookup.Desktop.Tests.Geometry.Styles.Definitions;
 
 internal sealed class ColorSetTests
 {

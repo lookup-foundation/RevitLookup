@@ -16,7 +16,7 @@ using Avalonia.Media;
 using LookupFoundation.UI.Avalonia.Icons;
 using RevitLookup.Contracts.Geometry;
 
-namespace RevitLookup.Desktop.Geometry.Options;
+namespace RevitLookup.Desktop.Geometry.Styles.Definitions;
 
 /// <summary>
 ///     Represents a part of a shape that a person can hide.

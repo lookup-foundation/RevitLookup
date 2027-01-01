@@ -15,7 +15,8 @@
 using CommunityToolkit.Mvvm.Input;
 using LookupFoundation.UI.Avalonia.Icons;
 using RevitLookup.Desktop.Appearance;
-using RevitLookup.Desktop.Geometry.Options;
+using RevitLookup.Desktop.Geometry.Styles;
+using RevitLookup.Desktop.Geometry.Styles.Definitions;
 
 namespace RevitLookup.Desktop.Settings.Geometry;
 

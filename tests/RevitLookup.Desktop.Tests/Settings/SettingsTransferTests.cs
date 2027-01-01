@@ -15,7 +15,7 @@
 using System.Text.Json.Nodes;
 using Avalonia.Styling;
 using RevitLookup.Desktop.Appearance;
-using RevitLookup.Desktop.Geometry.Options;
+using RevitLookup.Desktop.Geometry.Styles;
 using RevitLookup.Desktop.Inspector.Members;
 using RevitLookup.Desktop.Settings;
 using RevitLookup.Desktop.Settings.General;

@@ -15,7 +15,7 @@
 using RevitLookup.Contracts.Geometry;
 using RevitLookup.Contracts.Inspection.Previews;
 
-namespace RevitLookup.Desktop.Geometry.Options;
+namespace RevitLookup.Desktop.Geometry.Styles.Definitions;
 
 /// <summary>
 ///     Contains the examples of the geometry for the settings.
