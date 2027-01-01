@@ -30,7 +30,7 @@ namespace RevitLookup.Desktop.Objects;
 ///     Reads and changes the objects of Revit, their members, and their items.
 /// </summary>
 /// <param name="inspection">The contract that reads the objects and runs their commands.</param>
-/// <param name="editing">The contract that changes the model.</param>
+/// <param name="editing">The contract that deletes elements.</param>
 /// <param name="selection">The contract that changes the selection in Revit.</param>
 /// <param name="requests">The requests that wait for the end of a dialog or a command in Revit.</param>
 /// <param name="openObjects">The objects that the windows opened.</param>
@@ -42,12 +42,12 @@ internal sealed class ObjectReader(IInspection inspection, IEditing editing, ISe
     /// <summary>
     ///     The number of the first items that describe a collection in one row.
     /// </summary>
-    private const int MaxItemCount = 3;
+    public const int MaxItemCount = 3;
 
     /// <summary>
     ///     The number of the characters that the view of a text shows in one row.
     /// </summary>
-    private const int MaxTextLength = 1000;
+    public const int MaxTextLength = 1000;
 
     private static readonly MemberFilter AllMembers = new()
     {
@@ -394,27 +394,6 @@ internal sealed class ObjectReader(IInspection inspection, IEditing editing, ISe
     }
 
     /// <summary>
-    ///     Writes new values of one member in one transaction.
-    /// </summary>
-    /// <param name="changes">The values of the objects.</param>
-    /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
-    /// <returns>
-    ///     A task that represents the asynchronous writing.
-    ///     The task result contains the member of each object after the transaction.
-    /// </returns>
-    /// <remarks>If Revit rejects one value, the model has all previous values.</remarks>
-    public async Task<IReadOnlyList<InspectedMembers>> WriteAsync(IReadOnlyList<MemberChange> changes, CancellationToken cancellationToken)
-    {
-        var request = new WriteMembersRequest { Changes = changes, MaxItemCount = MaxItemCount, MaxTextLength = MaxTextLength };
-        var result = await requests.SendAsync(token => editing.WriteAsync(request, token), cancellationToken);
-        openObjects.Add(result.Objects.SelectMany(item => item.Members).Select(member => member.Value?.ObjectId).OfType<string>().ToArray());
-
-        return generalSettings.Current.UnitSystem is not QuantityUnits.Project && result.Objects.Any(item => item.Members.Any(member => member.Value is QuantityValue))
-            ? await ReadQuantitiesAsync([..changes.Select(change => change.ObjectId)], changes[0].MemberPath, CancellationToken.None)
-            : result.Objects;
-    }
-
-    /// <summary>
     ///     Deletes elements and the elements that depend on them in one transaction.
     /// </summary>
     /// <param name="objectIds">The identifiers of the elements.</param>
@@ -426,7 +405,18 @@ internal sealed class ObjectReader(IInspection inspection, IEditing editing, ISe
         return requests.SendAsync(token => editing.DeleteAsync(new DeleteElementsRequest { ObjectIds = objectIds }, token), cancellationToken);
     }
 
-    private async Task<IReadOnlyList<InspectedMembers>> ReadQuantitiesAsync(IReadOnlyList<string> objectIds, string memberPath, CancellationToken cancellationToken)
+    /// <summary>
+    ///     Reads one member of several objects in the units of the settings.
+    /// </summary>
+    /// <param name="objectIds">The identifiers of the objects.</param>
+    /// <param name="memberPath">The path from each object to the member.</param>
+    /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
+    /// <returns>
+    ///     A task that represents the asynchronous reading.
+    ///     The task result contains the member of each object.
+    /// </returns>
+    /// <remarks>Each request takes <see cref="PortionTime" /> at most.</remarks>
+    public async Task<IReadOnlyList<InspectedMembers>> ReadQuantitiesAsync(IReadOnlyList<string> objectIds, string memberPath, CancellationToken cancellationToken)
     {
         var objects = new List<InspectedMembers>(objectIds.Count);
 

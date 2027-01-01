@@ -45,6 +45,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     private readonly ElementDeletion _deletion;
     private readonly SettingsFile<GeneralSettings> _generalSettings;
     private readonly ILogger<InspectorViewModel> _logger;
+    private readonly MemberWriter _memberWriter;
     private readonly ObjectReader _objectReader;
     private readonly OpenObjects _openObjects;
     private readonly SettingsFile<PinnedMembers> _pinnedMembers;
@@ -88,6 +89,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     /// </summary>
     /// <param name="runner">The runner of the commands, which shows their errors.</param>
     /// <param name="objectReader">The requests to Revit.</param>
+    /// <param name="memberWriter">The writer of the new values.</param>
     /// <param name="openObjects">The objects that the windows opened.</param>
     /// <param name="session">The session with the changes of the model.</param>
     /// <param name="pinnedMembers">The members that are first in the list of each object.</param>
@@ -100,9 +102,10 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     /// <param name="deletionDialog">The dialog before the deletion of elements.</param>
     /// <param name="timeProvider">The clock that measures the responses.</param>
     /// <param name="logger">The logger of the failures.</param>
-    public InspectorViewModel(RequestRunner runner, ObjectReader objectReader, OpenObjects openObjects, RevitSession session, SettingsFile<PinnedMembers> pinnedMembers, SettingsFile<MemberListSettings> memberListSettings, SettingsFile<ComparisonSettings> comparisonSettings, SettingsFile<GeneralSettings> generalSettings, MemberTimes memberTimes, DetailsViewModel details, TerminalProgram terminalProgram, IDeletionDialog deletionDialog, TimeProvider timeProvider, ILogger<InspectorViewModel> logger)
+    public InspectorViewModel(RequestRunner runner, ObjectReader objectReader, MemberWriter memberWriter, OpenObjects openObjects, RevitSession session, SettingsFile<PinnedMembers> pinnedMembers, SettingsFile<MemberListSettings> memberListSettings, SettingsFile<ComparisonSettings> comparisonSettings, SettingsFile<GeneralSettings> generalSettings, MemberTimes memberTimes, DetailsViewModel details, TerminalProgram terminalProgram, IDeletionDialog deletionDialog, TimeProvider timeProvider, ILogger<InspectorViewModel> logger)
     {
         _objectReader = objectReader;
+        _memberWriter = memberWriter;
         _deletion = new ElementDeletion(deletionDialog, objectReader);
         _openObjects = openObjects;
         _session = session;
@@ -121,7 +124,8 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
         session.ModelChanged += OnSessionModelChanged;
         session.UnitsChanged += OnSessionUnitsChanged;
         session.StateChanged += OnSessionStateChanged;
-        objectReader.IsWaitingChanged += OnObjectReaderIsWaitingChanged;
+        objectReader.IsWaitingChanged += OnRequestsIsWaitingChanged;
+        memberWriter.IsWaitingChanged += OnRequestsIsWaitingChanged;
         details.Shapes.PropertyChanged += OnShapesPropertyChanged;
         MemberList.PropertyChanged += OnOptionsPropertyChanged;
         pinnedMembers.Changed += OnPinnedMembersChanged;
@@ -313,7 +317,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     /// <summary>
     ///     Gets a value indicating whether a request of the list, the details, or the shapes waits for the end of a dialog or a command in Revit.
     /// </summary>
-    public bool IsWaiting => _objectReader.IsWaiting || Details.Shapes.IsWaiting;
+    public bool IsWaiting => _objectReader.IsWaiting || _memberWriter.IsWaiting || Details.Shapes.IsWaiting;
 
     /// <summary>
     ///     Opens objects in place of the current ones.
@@ -570,7 +574,8 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
         _session.ModelChanged -= OnSessionModelChanged;
         _session.UnitsChanged -= OnSessionUnitsChanged;
         _session.StateChanged -= OnSessionStateChanged;
-        _objectReader.IsWaitingChanged -= OnObjectReaderIsWaitingChanged;
+        _objectReader.IsWaitingChanged -= OnRequestsIsWaitingChanged;
+        _memberWriter.IsWaitingChanged -= OnRequestsIsWaitingChanged;
         Details.Shapes.PropertyChanged -= OnShapesPropertyChanged;
         MemberList.PropertyChanged -= OnOptionsPropertyChanged;
         _pinnedMembers.Changed -= OnPinnedMembersChanged;
@@ -749,7 +754,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     {
         InspectorStep step = target switch
         {
-            MembersTarget item => new MembersStep(item, _objectReader, _openObjects, MemberList, _pinnedMembers, _generalSettings, _memberTimes, _session, _timeProvider, _logger),
+            MembersTarget item => new MembersStep(item, _objectReader, _memberWriter, _openObjects, MemberList, _pinnedMembers, _generalSettings, _memberTimes, _session, _timeProvider, _logger),
             ItemsTarget { HasObjectList: true } objects when Comparison.Layout is ComparisonLayout.List => CreateItemsStep(objects),
             ItemsTarget set => CreateComparisonStep(set)
         };
@@ -769,7 +774,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
 
     private ComparisonStep CreateComparisonStep(ItemsTarget target)
     {
-        var step = new ComparisonStep(target, _objectReader, _openObjects, Comparison, MemberList, _pinnedMembers, _generalSettings, _session, _timeProvider);
+        var step = new ComparisonStep(target, _objectReader, _memberWriter, _openObjects, Comparison, MemberList, _pinnedMembers, _generalSettings, _session, _timeProvider);
         step.ParametersFound += OnItemsStepParametersFound;
         step.BranchOpened += OnComparisonStepBranchOpened;
 
@@ -986,7 +991,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
         Details.UpdateUnits();
     }
 
-    private void OnObjectReaderIsWaitingChanged(object? sender, EventArgs eventArgs)
+    private void OnRequestsIsWaitingChanged(object? sender, EventArgs eventArgs)
     {
         OnPropertyChanged(nameof(IsWaiting));
     }

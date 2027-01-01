@@ -50,6 +50,7 @@ internal sealed partial class MembersStep : InspectorStep
     private readonly MemberListState _memberListState;
     private readonly MemberReader _memberReader;
     private readonly MemberTimes _memberTimes;
+    private readonly MemberWriter _memberWriter;
     private readonly string _objectId;
     private readonly ObjectReader _objectReader;
     private readonly OpenObjects _openObjects;
@@ -68,6 +69,7 @@ internal sealed partial class MembersStep : InspectorStep
     /// </summary>
     /// <param name="target">The object or the parameters.</param>
     /// <param name="objectReader">The requests to Revit.</param>
+    /// <param name="memberWriter">The writer of the new values.</param>
     /// <param name="openObjects">The objects that the windows opened.</param>
     /// <param name="memberListState">The filter and the order of the members.</param>
     /// <param name="pinnedMembers">The members that are first in the list of each object.</param>
@@ -76,11 +78,12 @@ internal sealed partial class MembersStep : InspectorStep
     /// <param name="session">The session with the open documents.</param>
     /// <param name="timeProvider">The clock that measures the responses and the delays.</param>
     /// <param name="logger">The logger of the failures.</param>
-    public MembersStep(MembersTarget target, ObjectReader objectReader, OpenObjects openObjects, MemberListState memberListState, SettingsFile<PinnedMembers> pinnedMembers, SettingsFile<GeneralSettings> generalSettings, MemberTimes memberTimes, RevitSession session, TimeProvider timeProvider, ILogger logger) : base(target, openObjects, timeProvider)
+    public MembersStep(MembersTarget target, ObjectReader objectReader, MemberWriter memberWriter, OpenObjects openObjects, MemberListState memberListState, SettingsFile<PinnedMembers> pinnedMembers, SettingsFile<GeneralSettings> generalSettings, MemberTimes memberTimes, RevitSession session, TimeProvider timeProvider, ILogger logger) : base(target, openObjects, timeProvider)
     {
         _objectId = target.ObjectId;
         _parameters = target as ParametersTarget;
         _objectReader = objectReader;
+        _memberWriter = memberWriter;
         _openObjects = openObjects;
         _memberListState = memberListState;
         _pinnedMembers = pinnedMembers;
@@ -535,7 +538,7 @@ internal sealed partial class MembersStep : InspectorStep
     public async Task WriteAsync(MemberRow member, string text, string? previousText, CancellationToken cancellationToken)
     {
         var change = new MemberChange { ObjectId = _objectId, MemberPath = member.Path, Value = member.Member.AddUnit(text, _generalSettings.Current.UnitSystem) };
-        var changedMember = (await _objectReader.WriteAsync([change], cancellationToken))[0].Members[0];
+        var changedMember = (await _memberWriter.WriteAsync([change], cancellationToken))[0].Members[0];
 
         if (_isDisposed)
         {

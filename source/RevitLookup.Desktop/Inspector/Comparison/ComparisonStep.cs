@@ -65,6 +65,7 @@ internal sealed partial class ComparisonStep : InspectorStep
     private readonly SettingsFile<GeneralSettings> _generalSettings;
     private readonly RowGroups _groups;
     private readonly ComparisonNavigator _navigator;
+    private readonly MemberWriter _memberWriter;
     private readonly ObjectReader _objectReader;
     private readonly OpenObjects _openObjects;
     private readonly ChartBoard _overviewCharts;
@@ -103,6 +104,7 @@ internal sealed partial class ComparisonStep : InspectorStep
     /// </summary>
     /// <param name="target">The set.</param>
     /// <param name="objectReader">The reader of the objects.</param>
+    /// <param name="memberWriter">The writer of the new values.</param>
     /// <param name="openObjects">The objects that the windows opened.</param>
     /// <param name="comparisonState">The layout and the filter of the sets.</param>
     /// <param name="memberListState">The filter and the order of the members.</param>
@@ -110,9 +112,10 @@ internal sealed partial class ComparisonStep : InspectorStep
     /// <param name="generalSettings">The settings with the number of digits.</param>
     /// <param name="session">The connection with Revit.</param>
     /// <param name="timeProvider">The clock of the delays.</param>
-    public ComparisonStep(ItemsTarget target, ObjectReader objectReader, OpenObjects openObjects, ComparisonState comparisonState, MemberListState memberListState, SettingsFile<PinnedMembers> pinnedMembers, SettingsFile<GeneralSettings> generalSettings, RevitSession session, TimeProvider timeProvider) : base(target, openObjects, timeProvider)
+    public ComparisonStep(ItemsTarget target, ObjectReader objectReader, MemberWriter memberWriter, OpenObjects openObjects, ComparisonState comparisonState, MemberListState memberListState, SettingsFile<PinnedMembers> pinnedMembers, SettingsFile<GeneralSettings> generalSettings, RevitSession session, TimeProvider timeProvider) : base(target, openObjects, timeProvider)
     {
         _objectReader = objectReader;
+        _memberWriter = memberWriter;
         _openObjects = openObjects;
         _comparisonState = comparisonState;
         _memberListState = memberListState;
@@ -895,7 +898,7 @@ internal sealed partial class ComparisonStep : InspectorStep
             return;
         }
 
-        var objects = await _objectReader.WriteAsync([..changes.DistinctBy(change => change.Row.ObjectId).Select(change => new MemberChange { ObjectId = change.Row.ObjectId, MemberPath = member.Path, Value = change.Text })], cancellationToken);
+        var objects = await _memberWriter.WriteAsync([..changes.DistinctBy(change => change.Row.ObjectId).Select(change => new MemberChange { ObjectId = change.Row.ObjectId, MemberPath = member.Path, Value = change.Text })], cancellationToken);
         _openObjects.Release(objects.Select(item => item.Members[0].Value?.ObjectId).OfType<string>());
 
         var membersById = objects.ToDictionary(item => item.ObjectId, item => item.Members[0]);
