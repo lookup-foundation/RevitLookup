@@ -130,7 +130,7 @@ Never change the following identifiers:
 * `installer/Installer.Msi.Abstractions` — the manifest that the build pipeline writes and the installer project reads, and the names of the packages and of the custom actions.
 * `installer/Installer.Msi.CustomActions` — the library that Windows Installer calls to check the open Revit and to end the processes of the installed add-in.
 * `installer/Installer.Updater` — the program that installs a downloaded update after the last Revit of its version closes.
-* `tests/RevitLookup.Tests` — the settings of the ribbon.
+* `tests/RevitLookup.Tests` — the settings of the ribbon, and the names and the formats of a color.
 * `tests/RevitLookup.Backend.Tests` — the implementation of the contracts against a fake Revit: the queue of the Revit thread, the open objects, the values, the tree, the search, the selection, the changes, the geometry in the views, the events, the scripts, the commands of an object, and the requests for the window. Also the identifiers that the add-in finds in `RevitAPI.dll`.
 * `tests/RevitLookup.Backend.Benchmarks` — the time that the add-in adds to the calls of the members and to the events, and the time of the tree and of the search without the calls of the Revit API.
 * `tests/RevitLookup.Descriptors.Tests` — the descriptors, the values, the queue, and the contracts in a real Revit.

@@ -15,7 +15,7 @@
 using RevitLookup.Descriptors.Appearance;
 using Color = System.Drawing.Color;
 
-namespace RevitLookup.Descriptors.Tests.Appearance;
+namespace RevitLookup.Tests.Appearance;
 
 internal sealed class ColorFormatterTests
 {
