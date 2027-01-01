@@ -58,7 +58,7 @@ internal static class SampleHost
 
     private static HostApplicationBuilder CreateBuilder(string path, EmulatedAddin addin)
     {
-        var builder = DesktopHost.CreateBuilder(pipeName: string.Empty, Environments.Production);
+        var builder = Host.CreateBuilder(pipeName: string.Empty, Environments.Production);
         builder.Services.Replace(ServiceDescriptor.Singleton<Func<CancellationToken, Task<Stream>>>(_ => Task.FromResult(addin.Connect())));
         builder.Services.RemoveAll<IHostedService>();
         builder.Services.AddSingleton(Options.Create(new ProductFolderOptions { RoamingDataPath = Path.Combine(path, "Roaming"), LocalDataPath = Path.Combine(path, "Local") }));

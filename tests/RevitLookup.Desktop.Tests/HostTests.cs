@@ -29,14 +29,14 @@ namespace RevitLookup.Desktop.Tests;
 
 [NotInParallel("headless")]
 [TestExecutor<HeadlessTestExecutor>]
-internal sealed class DesktopHostTests
+internal sealed class HostTests
 {
     [Test]
     public async Task CreateBuilder_ValidatedServices_ResolveWindowWithEachSection(CancellationToken cancellationToken)
     {
         // Arrange
         using var addin = new EmulatedAddin(revitVersion: 2027, ModelSize.Empty, TimeProvider.System, NullLoggerFactory.Instance);
-        var builder = DesktopHost.CreateBuilder(pipeName: string.Empty, Environments.Production);
+        var builder = Host.CreateBuilder(pipeName: string.Empty, Environments.Production);
         builder.Services.Replace(ServiceDescriptor.Singleton<Func<CancellationToken, Task<Stream>>>(_ => Task.FromResult(addin.Connect())));
         builder.Services.AddSingleton(Options.Create(new ProductFolderOptions { RoamingDataPath = "Roaming", LocalDataPath = "Local" }));
         await using var services = builder.Services.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true });
@@ -60,7 +60,7 @@ internal sealed class DesktopHostTests
     {
         // Arrange
         Environment.SetEnvironmentVariable(ProductFolderOptions.NameVariable, "RevitLookup.Custom");
-        var builder = DesktopHost.CreateBuilder(pipeName: string.Empty, environmentName);
+        var builder = Host.CreateBuilder(pipeName: string.Empty, environmentName);
         Environment.SetEnvironmentVariable(ProductFolderOptions.NameVariable, null);
 
         // Act
@@ -81,7 +81,7 @@ internal sealed class DesktopHostTests
     public async Task CreateBuilder_WithoutConfiguredName_UsesFolderOfEnvironment(string environmentName, string expectedName)
     {
         // Arrange
-        var builder = DesktopHost.CreateBuilder(pipeName: string.Empty, environmentName);
+        var builder = Host.CreateBuilder(pipeName: string.Empty, environmentName);
 
         // Act
         await using var services = builder.Services.BuildServiceProvider();
@@ -97,7 +97,7 @@ internal sealed class DesktopHostTests
     public async Task CreateBuilder_NameWithPath_Throws(string name)
     {
         // Arrange
-        var builder = DesktopHost.CreateBuilder(pipeName: string.Empty, Environments.Production);
+        var builder = Host.CreateBuilder(pipeName: string.Empty, Environments.Production);
         builder.Configuration[$"{ProductFolderOptions.ConfigurationSectionName}:{nameof(ProductFolderOptions.Name)}"] = name;
         await using var services = builder.Services.BuildServiceProvider();
 

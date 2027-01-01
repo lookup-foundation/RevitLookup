@@ -39,7 +39,7 @@ namespace RevitLookup.Desktop;
 /// <summary>
 ///     Contains the composition root of the window process.
 /// </summary>
-internal static class DesktopHost
+internal static class Host
 {
     /// <summary>
     ///     Creates the builder with the services of the window process.

@@ -74,7 +74,7 @@ internal sealed class ConnectedDesktop : IDisposable
         _session = (WindowSession<Document>)Contracts.Session;
         Contracts.Session.WindowRequested += (_, _) => Interlocked.Exchange(ref _objectsAction, null)?.Invoke();
         Contracts.Selection!.Changed += (_, _) => Interlocked.Exchange(ref _objectsAction, null)?.Invoke();
-        var builder = DesktopHost.CreateBuilder(pipeName: string.Empty, Environments.Production);
+        var builder = Host.CreateBuilder(pipeName: string.Empty, Environments.Production);
         builder.Services.Replace(ServiceDescriptor.Singleton<Func<CancellationToken, Task<Stream>>>(_ => Task.FromResult<Stream>(Requests = new RequestRecorder(Addin.Connect(Contracts)))));
         builder.Services.AddSingleton(Microsoft.Extensions.Options.Options.Create(Folders));
         builder.Services.Replace(ServiceDescriptor.Singleton<IRevitWindow>(RevitWindow));

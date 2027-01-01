@@ -53,7 +53,7 @@ internal sealed partial class App : Application
 
         try
         {
-            var host = DesktopHost.CreateBuilder(pipeName, BuildEnvironment.Name).Build();
+            var host = Host.CreateBuilder(pipeName, BuildEnvironment.Name).Build();
             desktop.Exit += (_, _) => host.Dispose();
             LogUnhandledExceptions(host.Services.GetRequiredService<ILogger<App>>());
 
