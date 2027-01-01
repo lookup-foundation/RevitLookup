@@ -25,7 +25,7 @@ namespace RevitLookup.Backend.Inspection.Values;
 /// <param name="document">The document of the object, or <see langword="null" /> if the object has none.</param>
 /// <param name="quantityUnits">The units that the client requests.</param>
 /// <remarks>Only the Revit thread calls the methods.</remarks>
-internal sealed class QuantityConverter<TDocument>(IRevitUnits<TDocument> units, TDocument? document, QuantityUnits quantityUnits) where TDocument : class
+public sealed class QuantityConverter<TDocument>(IRevitUnits<TDocument> units, TDocument? document, QuantityUnits quantityUnits) where TDocument : class
 {
     /// <summary>
     ///     Converts a number with a specification.

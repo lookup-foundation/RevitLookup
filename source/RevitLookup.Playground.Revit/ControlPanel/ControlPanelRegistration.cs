@@ -39,8 +39,10 @@ internal static class ControlPanelRegistration
         {
             services.AddSingleton<RevitLookupViewModel>();
             services.AddSingleton<DocumentsViewModel>();
+            services.AddSingleton<RandomEventsViewModel>();
             services.AddSingleton<RevitViewModel>();
             services.AddSingleton<UpdatesViewModel>();
+            services.AddSingleton<PickViewModel>();
             services.AddSingleton<ControlPanelViewModel>();
             services.AddSingleton<ControlPanelWindow>();
 

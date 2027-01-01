@@ -19,7 +19,7 @@ namespace RevitLookup.Backend.Editing;
 /// <summary>
 ///     Creates the errors of the changes that the model doesn't accept.
 /// </summary>
-internal static class RejectedChange
+public static class RejectedChange
 {
     /// <summary>
     ///     Creates the exception of a rejected change.

@@ -17,7 +17,7 @@ namespace RevitLookup.Backend.Inspection.Actions;
 /// <summary>
 ///     Indicates which command of Revit runs with an object.
 /// </summary>
-internal enum RevitActionKind
+public enum RevitActionKind
 {
     /// <summary>
     ///     Revit runs the command that the object identifies.

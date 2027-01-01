@@ -24,7 +24,7 @@ namespace RevitLookup.Backend.Inspection.Objects;
 /// </summary>
 /// <param name="Type">The type.</param>
 /// <param name="IsStatic"><see langword="true" /> if the object is the type itself, which shows only its static members; otherwise, <see langword="false" />.</param>
-internal readonly record struct ObjectType(Type Type, bool IsStatic)
+public readonly record struct ObjectType(Type Type, bool IsStatic)
 {
     /// <summary>
     ///     Gets the type that a person sees.

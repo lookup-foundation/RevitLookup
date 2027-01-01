@@ -20,12 +20,35 @@ namespace RevitLookup.Playground.Revit.Model.Constructions;
 /// <param name="Function">The name of the function in the Revit API.</param>
 /// <param name="Material">The name of the material.</param>
 /// <param name="WidthMillimeters">The thickness. A membrane has the thickness 0.</param>
-internal sealed record ConstructionLayer(string Function, string Material, double WidthMillimeters)
+public sealed record ConstructionLayer(string Function, string Material, double WidthMillimeters)
 {
+    /// <summary>
+    ///     The function of a layer that supports the other layers.
+    /// </summary>
     public const string Structure = "Structure";
+
+    /// <summary>
+    ///     The function of a layer that is the base of another layer, for example a gypsum board.
+    /// </summary>
     public const string Substrate = "Substrate";
+
+    /// <summary>
+    ///     The function of a layer that insulates the construction.
+    /// </summary>
     public const string Insulation = "Insulation";
+
+    /// <summary>
+    ///     The function of a finish on the exterior side.
+    /// </summary>
     public const string ExteriorFinish = "Finish1";
+
+    /// <summary>
+    ///     The function of a finish on the interior side.
+    /// </summary>
     public const string InteriorFinish = "Finish2";
+
+    /// <summary>
+    ///     The function of a layer that stops moisture.
+    /// </summary>
     public const string Membrane = "Membrane";
 }

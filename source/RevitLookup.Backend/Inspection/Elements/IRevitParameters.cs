@@ -18,7 +18,7 @@ namespace RevitLookup.Backend.Inspection.Elements;
 ///     Defines a contract that returns the parameters of the elements and assigns their values.
 /// </summary>
 /// <remarks>Only the Revit thread calls the members.</remarks>
-internal interface IRevitParameters
+public interface IRevitParameters
 {
     /// <summary>
     ///     Gets the label of the data type with the values Yes and No in the language of Revit, for example <c>Ja/Nein</c>.

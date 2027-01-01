@@ -16,6 +16,7 @@ using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 using RevitLookup.Cli.Model;
 using RevitLookup.Cli.Output;
+using RevitLookup.Cli.Sessions;
 
 namespace RevitLookup.Cli.Mcp;
 

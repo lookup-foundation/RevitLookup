@@ -22,7 +22,7 @@ namespace RevitLookup.Playground.Revit.Model.Sessions;
 ///     Represents a running Revit with the state that a developer changes.
 /// </summary>
 /// <remarks>A developer and the requests of the clients use the instance at the same time.</remarks>
-internal sealed class EmulatedRevit
+public sealed class EmulatedRevit
 {
     private readonly Lock _lock = new();
     private TaskCompletionSource _ready = CreateReadySource(isReady: true);
@@ -58,7 +58,7 @@ internal sealed class EmulatedRevit
     public event EventHandler<SampleDocumentEventArgs>? UnitsChanged;
 
     /// <summary>
-    ///     Gets the session of the emulated Revit that runs the current thread, or <see langword="null" /> for a thread outside <see cref="Run{TResult}" />.
+    ///     Gets the session of the emulated Revit that runs the current thread, or <see langword="null" /> for a thread outside <see cref="Run(Action)" /> and <see cref="Run{TResult}" />.
     /// </summary>
     /// <remarks>The tests start several emulators in one process.</remarks>
     [field: ThreadStatic]
@@ -170,6 +170,20 @@ internal sealed class EmulatedRevit
     }
 
     /// <summary>
+    ///     Changes the document while no other thread uses it.
+    /// </summary>
+    /// <param name="action">The action that uses the document.</param>
+    public void Run(Action action)
+    {
+        Run(() =>
+        {
+            action.Invoke();
+
+            return true;
+        });
+    }
+
+    /// <summary>
     ///     Reads or changes the document while no other thread uses it.
     /// </summary>
     /// <typeparam name="TResult">The type of the result.</typeparam>
@@ -201,7 +215,7 @@ internal sealed class EmulatedRevit
     /// <returns>The result of the action.</returns>
     /// <exception cref="InvalidOperationException">The calling function runs inside another one, therefore other threads can't use the document.</exception>
     /// <remarks>
-    ///     Only a function that <see cref="Run{TResult}" /> or <see cref="TryRun" /> runs can call the method.
+    ///     Only a function that <see cref="Run(Action)" />, <see cref="Run{TResult}" />, or <see cref="TryRun" /> runs can call the method.
     ///     The thread waits, because the Revit API returns the picked object from a synchronous method.
     /// </remarks>
     public TResult WaitForPerson<TResult>(Task<TResult> action)
@@ -258,11 +272,10 @@ internal sealed class EmulatedRevit
     /// <param name="document">The open document.</param>
     public void CloseDocument(SampleDocument document)
     {
-        ChangeDocuments(() =>
+        Run(() =>
         {
             Session.CloseDocument(document);
-
-            return document;
+            StateChanged?.Invoke(this, EventArgs.Empty);
         });
     }
 
@@ -281,8 +294,6 @@ internal sealed class EmulatedRevit
                 Session.Commit(new ModelTransaction { Name = "Project Units", Document = document, Undo = () => document.Units = previousUnits });
                 UnitsChanged?.Invoke(this, new SampleDocumentEventArgs(document));
             }
-
-            return units;
         });
     }
 
@@ -303,8 +314,6 @@ internal sealed class EmulatedRevit
                     UnitsChanged?.Invoke(this, new SampleDocumentEventArgs(document));
                 }
             }
-
-            return Session;
         });
     }
 
@@ -327,8 +336,6 @@ internal sealed class EmulatedRevit
             {
                 Session.DrawShapes(document.Object);
             }
-
-            return Session;
         });
     }
 
@@ -339,8 +346,6 @@ internal sealed class EmulatedRevit
             var hasTheme = EmulatedSession.GetCapabilities(Session.RevitVersion).Contains(RevitCapability.Theme);
             Session.BackgroundColor = hasTheme && Settings.Theme is RevitTheme.Dark ? "#000000" : "#FFFFFF";
             StateChanged?.Invoke(this, EventArgs.Empty);
-
-            return Session;
         });
     }
 
@@ -364,12 +369,7 @@ internal sealed class EmulatedRevit
                 _ready = CreateReadySource(isReady: false);
             }
 
-            Run(() =>
-            {
-                StateChanged?.Invoke(this, EventArgs.Empty);
-
-                return _ready;
-            });
+            Run(() => StateChanged?.Invoke(this, EventArgs.Empty));
         }
     }
 

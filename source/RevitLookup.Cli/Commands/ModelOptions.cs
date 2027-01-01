@@ -13,7 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using System.CommandLine;
-using RevitLookup.Cli.Model;
+using RevitLookup.Cli.Sessions;
 
 namespace RevitLookup.Cli.Commands;
 

@@ -29,10 +29,11 @@ namespace RevitLookup.Playground.Gallery.Emulators;
 /// <summary>
 ///     Starts the emulated Revit with the services of the RevitLookup window for <see cref="PageWindow" />, and ends them together with the gallery.
 /// </summary>
+/// <param name="httpClientFactory">The factory of the client for the emulated GitHub.</param>
 /// <param name="loggerFactory">The factory of the loggers.</param>
 /// <param name="logger">The logger of the services.</param>
 /// <remarks>The scope of the gallery window ends synchronously. The host of the gallery ends asynchronously, therefore it ends the emulated Revit.</remarks>
-internal sealed partial class PageRevit(ILoggerFactory loggerFactory, ILogger<PageRevit> logger) : IHostedService
+internal sealed partial class PageRevit(IHttpClientFactory httpClientFactory, ILoggerFactory loggerFactory, ILogger<PageRevit> logger) : IHostedService
 {
     private PageDesktop? _desktop;
     private GitHubServer? _server;
@@ -70,7 +71,7 @@ internal sealed partial class PageRevit(ILoggerFactory loggerFactory, ILogger<Pa
         await CloseAsync();
 
         _server ??= await GitHubServer.StartAsync(CancellationToken.None);
-        _updates = new EmulatedUpdates(revitVersion, ReleaseCatalog.FirstVersion, GitHubReleases.Create(_server.Address), TimeProvider.System, loggerFactory);
+        _updates = new EmulatedUpdates(revitVersion, ReleaseCatalog.FirstVersion, CreateReleases(_server.Address), TimeProvider.System, loggerFactory);
         _desktop = new PageDesktop(revitVersion, modelSize, loggerFactory, _updates);
         await _desktop.ConnectAsync();
 
@@ -84,6 +85,14 @@ internal sealed partial class PageRevit(ILoggerFactory loggerFactory, ILogger<Pa
     public void StartWindowServices(PageDesktop desktop)
     {
         _windowServices = RunWindowServicesAsync(desktop.Services);
+    }
+
+    private GitHubReleases CreateReleases(Uri address)
+    {
+        var client = httpClientFactory.CreateClient();
+        client.BaseAddress = address;
+
+        return new GitHubReleases(client);
     }
 
     private async Task CloseAsync()

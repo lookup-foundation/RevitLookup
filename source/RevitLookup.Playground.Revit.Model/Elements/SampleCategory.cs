@@ -25,7 +25,7 @@ namespace RevitLookup.Playground.Revit.Model.Elements;
 /// <param name="Name">The name of the category.</param>
 /// <param name="Identifier">The identifier of the category in the Revit API.</param>
 /// <param name="ElementCount">The number of the elements in the medium project, or <see langword="null" /> if the category completes the number of the model elements in each project.</param>
-internal sealed record SampleCategory(string Name, BuiltInCategory Identifier, int? ElementCount)
+public sealed record SampleCategory(string Name, BuiltInCategory Identifier, int? ElementCount)
 {
     /// <summary>
     ///     Gets the categories of the model.

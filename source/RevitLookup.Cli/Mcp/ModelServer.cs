@@ -52,7 +52,7 @@ internal static class ModelServer
     /// <returns>A task that represents the asynchronous run of the server.</returns>
     public static async Task RunAsync(ITransport transport, RevitConnector connector, string settingsFolder, CancellationToken cancellationToken)
     {
-        using var tools = new ExposedTools(CreateTools(new ModelOperations(connector, Syntax)), settingsFolder);
+        using var tools = new ExposedTools(CreateTools(new ModelOperations(new SessionSelector(connector, Syntax), Syntax)), settingsFolder);
 
         await using var server = McpServer.Create(transport, new McpServerOptions
         {

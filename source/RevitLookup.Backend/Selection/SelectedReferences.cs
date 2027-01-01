@@ -20,4 +20,4 @@ namespace RevitLookup.Backend.Selection;
 /// <typeparam name="TDocument">The type of a document.</typeparam>
 /// <param name="Document">The document of the window that contains the selection.</param>
 /// <param name="References">The references to the elements, their subelements, and their geometry.</param>
-internal sealed record SelectedReferences<TDocument>(TDocument Document, IReadOnlyList<object> References) where TDocument : class;
+public sealed record SelectedReferences<TDocument>(TDocument Document, IReadOnlyList<object> References) where TDocument : class;

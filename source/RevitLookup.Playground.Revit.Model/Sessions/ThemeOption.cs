@@ -17,7 +17,7 @@ namespace RevitLookup.Playground.Revit.Model.Sessions;
 /// <summary>
 ///     Determines the theme in the options of the emulated Revit.
 /// </summary>
-internal enum ThemeOption
+public enum ThemeOption
 {
     /// <summary>
     ///     Revit has the theme of the operating system.

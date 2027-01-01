@@ -19,7 +19,7 @@ namespace RevitLookup.Playground.Revit.Model.Constructions;
 /// </summary>
 /// <param name="Name">The name of the type.</param>
 /// <param name="Layers">The layers from the exterior side of a wall or from the top of a floor, or an empty list if the type has none.</param>
-internal sealed record Construction(string Name, IReadOnlyList<ConstructionLayer> Layers)
+public sealed record Construction(string Name, IReadOnlyList<ConstructionLayer> Layers)
 {
     private static readonly string[] LoadBearingMaterials = [BuildingMaterials.CastConcrete, BuildingMaterials.MasonryUnits, BuildingMaterials.CrossLaminatedTimber, "Autoclaved Aerated Concrete"];
 

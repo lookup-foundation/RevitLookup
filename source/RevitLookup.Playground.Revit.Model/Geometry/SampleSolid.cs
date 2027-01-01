@@ -20,7 +20,7 @@ namespace RevitLookup.Playground.Revit.Model.Geometry;
 /// <param name="Section">The section.</param>
 /// <param name="Frame">The place of the section.</param>
 /// <param name="Length">The size in the direction of the frame, in meters.</param>
-internal sealed record SampleSolid(PlanRegion Section, SolidFrame Frame, double Length)
+public sealed record SampleSolid(PlanRegion Section, SolidFrame Frame, double Length)
 {
     /// <summary>
     ///     Gets the volume in cubic meters.

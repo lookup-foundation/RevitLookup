@@ -21,7 +21,7 @@ namespace RevitLookup.Backend.Scripts;
 /// </summary>
 /// <typeparam name="TDocument">The type of a document.</typeparam>
 /// <remarks>Only the Revit thread calls the methods.</remarks>
-internal interface IScriptTransactions<in TDocument> where TDocument : class
+public interface IScriptTransactions<in TDocument> where TDocument : class
 {
     /// <summary>
     ///     Activates an open document.
@@ -63,7 +63,7 @@ internal interface IScriptTransactions<in TDocument> where TDocument : class
 /// <summary>
 ///     Defines a contract that ends the transaction group of one document.
 /// </summary>
-internal interface ITransactionGroup : IDisposable
+public interface ITransactionGroup : IDisposable
 {
     /// <summary>
     ///     Saves the changes in the model as one entry of the undo list.

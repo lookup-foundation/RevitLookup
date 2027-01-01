@@ -40,7 +40,7 @@ namespace RevitLookup.Backend.Connections;
 ///     <para>Each connection has its own scope and therefore its own open objects. The end of the connection disposes the scope.</para>
 ///     <para>Any thread can call the methods.</para>
 /// </remarks>
-internal sealed class AddinContractsFactory<TDocument>(IServiceScopeFactory scopeFactory) where TDocument : class
+public sealed class AddinContractsFactory<TDocument>(IServiceScopeFactory scopeFactory) where TDocument : class
 {
     /// <summary>
     ///     Creates the contracts of a connection to the window process.

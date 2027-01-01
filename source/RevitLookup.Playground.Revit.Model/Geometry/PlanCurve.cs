@@ -17,7 +17,7 @@ namespace RevitLookup.Playground.Revit.Model.Geometry;
 /// <summary>
 ///     Represents a curve of a plan or of a section.
 /// </summary>
-internal closed record PlanCurve
+public closed record PlanCurve
 {
     /// <summary>
     ///     Gets the start of the curve.

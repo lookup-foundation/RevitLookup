@@ -17,7 +17,7 @@ namespace RevitLookup.Backend.Inspection.Elements;
 /// <summary>
 ///     Determines the data that a parameter stores.
 /// </summary>
-internal enum ParameterStorage
+public enum ParameterStorage
 {
     /// <summary>
     ///     The parameter stores no data.

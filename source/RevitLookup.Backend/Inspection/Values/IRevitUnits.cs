@@ -21,7 +21,7 @@ namespace RevitLookup.Backend.Inspection.Values;
 /// </summary>
 /// <typeparam name="TDocument">The type of a document.</typeparam>
 /// <remarks>Only the Revit thread calls the methods.</remarks>
-internal interface IRevitUnits<in TDocument> where TDocument : class
+public interface IRevitUnits<in TDocument> where TDocument : class
 {
     /// <summary>
     ///     Returns the specification of a kind of number.

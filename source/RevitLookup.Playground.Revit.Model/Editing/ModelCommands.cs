@@ -21,7 +21,7 @@ namespace RevitLookup.Playground.Revit.Model.Editing;
 /// <summary>
 ///     Runs the commands that change the document of the emulated Revit.
 /// </summary>
-internal static class ModelCommands
+public static class ModelCommands
 {
     private static readonly EmulatedTransactions Transactions = new();
 
@@ -32,8 +32,14 @@ internal static class ModelCommands
     /// <exception cref="ContractException">Revit rejected the change.</exception>
     public static void RenumberDoors(EmulatedRevit revit)
     {
-        revit.Run(() => revit.Session.ActiveDocument?.GetElements("Doors").GroupBy(static door => door.Level).FirstOrDefault() is { } doors
-            ? Transactions.RunInTransaction(revit.Session.ActiveDocument.Object, "Renumber doors", () =>
+        revit.Run(() =>
+        {
+            if (revit.Session.ActiveDocument?.GetElements("Doors").GroupBy(static door => door.Level).FirstOrDefault() is not { } doors)
+            {
+                return;
+            }
+
+            Transactions.RunInTransaction(revit.Session.ActiveDocument.Object, "Renumber doors", () =>
             {
                 revit.Session.ActiveDocument.OpenTransaction!.CalledFrom = "DoorTools.RenumberCommand.Execute";
 
@@ -43,8 +49,8 @@ internal static class ModelCommands
                 }
 
                 return true;
-            })
-            : []);
+            });
+        });
     }
 
     /// <summary>

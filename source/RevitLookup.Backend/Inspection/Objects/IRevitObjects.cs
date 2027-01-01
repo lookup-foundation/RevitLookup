@@ -21,7 +21,7 @@ namespace RevitLookup.Backend.Inspection.Objects;
 /// </summary>
 /// <typeparam name="TDocument">The type of a document.</typeparam>
 /// <remarks>Only the Revit thread calls the methods.</remarks>
-internal interface IRevitObjects<TDocument> where TDocument : class
+public interface IRevitObjects<TDocument> where TDocument : class
 {
     /// <summary>
     ///     Checks whether an object represents the running Revit without its user interface.

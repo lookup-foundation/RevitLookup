@@ -17,7 +17,7 @@ namespace RevitLookup.Playground.Revit.Model.Geometry;
 /// <summary>
 ///     Represents the geometry of an element. The box, the location, and the sizes of the element follow from it.
 /// </summary>
-internal sealed record ElementGeometry
+public sealed record ElementGeometry
 {
     private ElementGeometry(ElementBox box)
     {

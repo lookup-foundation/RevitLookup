@@ -17,7 +17,7 @@ namespace RevitLookup.Playground.Revit.Model.Geometry;
 /// <summary>
 ///     Represents a flat or a cylindrical face of a solid.
 /// </summary>
-internal sealed record SolidFace
+public sealed record SolidFace
 {
     /// <summary>
     ///     Gets or initializes the side of the solid.

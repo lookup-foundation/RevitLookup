@@ -25,7 +25,7 @@ namespace RevitLookup.Playground.Revit.Model.Parameters;
 /// <param name="identifier">The identifier of the parameter, or <see langword="null" /> for a shared parameter.</param>
 /// <param name="storageType">The type that stores the value.</param>
 /// <param name="value">The value before the first change: a text, the index in <see cref="Options" />, a quantity, an element, a category, or <see langword="null" />.</param>
-internal sealed class SampleParameter(SampleElement? element, string name, BuiltInParameter? identifier, StorageType storageType, object? value)
+public sealed class SampleParameter(SampleElement? element, string name, BuiltInParameter? identifier, StorageType storageType, object? value)
 {
     /// <summary>
     ///     The key of the parameter with the mark of an element.

@@ -12,7 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-namespace RevitLookup.Cli.Model;
+namespace RevitLookup.Cli.Sessions;
 
 /// <summary>
 ///     Represents the Revit and the document of a command.

@@ -22,7 +22,7 @@ namespace RevitLookup.Playground.Revit.Model.Units;
 /// </summary>
 /// <param name="InternalValue">The number in the internal unit of Revit.</param>
 /// <param name="Kind">The kind of the number.</param>
-internal readonly record struct SampleQuantity(double InternalValue, QuantityKind Kind)
+public readonly record struct SampleQuantity(double InternalValue, QuantityKind Kind)
 {
     /// <summary>
     ///     The number of the digits after the point that the sums of the coordinates don't change.

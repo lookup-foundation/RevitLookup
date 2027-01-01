@@ -18,7 +18,7 @@ namespace RevitLookup.Backend.Geometry;
 ///     Represents the data of the <see cref="IViewShape.Failed" /> event.
 /// </summary>
 /// <param name="exception">The exception of the drawing.</param>
-internal sealed class ShapeFailedEventArgs(Exception exception) : EventArgs
+public sealed class ShapeFailedEventArgs(Exception exception) : EventArgs
 {
     /// <summary>
     ///     Gets the exception of the drawing.

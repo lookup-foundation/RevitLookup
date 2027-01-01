@@ -12,8 +12,11 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Nerdbank.Streams;
+using RevitLookup.Backend.Desktop;
+using RevitLookup.Backend.Threading;
 using RevitLookup.Contracts;
 using RevitLookup.Contracts.Geometry;
 using RevitLookup.Contracts.Inspection;
@@ -70,6 +73,23 @@ internal sealed class EmulatedAddinTests
         }
     }
 
+    [Test]
+    public async Task Dispose_WindowProcess_EndsBeforeQueueOfRevit()
+    {
+        // Arrange
+        var addin = new EmulatedAddin(2027, ModelSize.Empty, TimeProvider.System, NullLoggerFactory.Instance, addWindowProcess: static services => services.AddSingleton<IWindowProcess, DisposableWindow>());
+        var queue = addin.Services.GetRequiredService<RevitQueue>();
+        var window = (DisposableWindow)addin.Services.GetRequiredService<IWindowProcess>();
+        var isQueueOpen = false;
+        window.Disposed += (_, _) => isQueueOpen = !queue.RunAsync(["Wall"], CancellationToken.None).IsFaulted;
+
+        // Act
+        addin.Dispose();
+
+        // Assert
+        await Assert.That(isQueueOpen).IsTrue();
+    }
+
     private static (AddinServer Server, AddinClient Client) Connect(EmulatedAddin addin)
     {
         var (addinStream, clientStream) = FullDuplexStream.CreatePair();
@@ -89,5 +109,24 @@ internal sealed class EmulatedAddinTests
     private static IReadOnlyList<string> FindMissingContracts(AddinContracts contracts)
     {
         return [..typeof(AddinContracts).GetProperties().Where(property => property.GetValue(contracts) is null).Select(static property => property.Name)];
+    }
+
+    private sealed class DisposableWindow : IWindowProcess, IDisposable
+    {
+        public event EventHandler? Disposed;
+
+        public Task<bool> StartAsync(CancellationToken cancellationToken)
+        {
+            return Task.FromResult(true);
+        }
+
+        public void AllowForeground()
+        {
+        }
+
+        public void Dispose()
+        {
+            Disposed?.Invoke(this, EventArgs.Empty);
+        }
     }
 }

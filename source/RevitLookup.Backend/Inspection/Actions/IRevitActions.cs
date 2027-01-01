@@ -19,7 +19,7 @@ namespace RevitLookup.Backend.Inspection.Actions;
 /// </summary>
 /// <typeparam name="TDocument">The type of a document.</typeparam>
 /// <remarks>Only the Revit thread calls the methods.</remarks>
-internal interface IRevitActions<in TDocument> where TDocument : class
+public interface IRevitActions<in TDocument> where TDocument : class
 {
     /// <summary>
     ///     Returns the kind of the command that an object has.

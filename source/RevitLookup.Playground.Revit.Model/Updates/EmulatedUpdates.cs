@@ -26,7 +26,7 @@ namespace RevitLookup.Playground.Revit.Model.Updates;
 ///     Represents the installed RevitLookup with its background process and its updater.
 /// </summary>
 /// <remarks>The service of the update is the one of the product. The class replaces the installed files, the verification of the signature, the end of Revit, and Windows Installer.</remarks>
-internal sealed partial class EmulatedUpdates : ISignatureVerifier, IRevitProcesses, IUpdater, IAsyncDisposable
+public sealed partial class EmulatedUpdates : ISignatureVerifier, IRevitProcesses, IUpdater, IAsyncDisposable
 {
     /// <summary>
     ///     The code <c>ERROR_INSTALL_FAILURE</c> of Windows Installer.

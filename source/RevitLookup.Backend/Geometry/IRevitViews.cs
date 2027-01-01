@@ -21,7 +21,7 @@ namespace RevitLookup.Backend.Geometry;
 /// </summary>
 /// <typeparam name="TDocument">The type of a document.</typeparam>
 /// <remarks>Only the Revit thread calls the members.</remarks>
-internal interface IRevitViews<TDocument> where TDocument : class
+public interface IRevitViews<TDocument> where TDocument : class
 {
     /// <summary>
     ///     Finds the document whose views contain the shapes of a document.

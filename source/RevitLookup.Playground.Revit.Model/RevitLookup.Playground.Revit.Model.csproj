@@ -38,12 +38,8 @@
     </ItemGroup>
 
     <ItemGroup>
-        <InternalsVisibleTo Include="RevitLookup.Cli.Tests"/>
-        <InternalsVisibleTo Include="RevitLookup.Desktop.Benchmarks"/>
         <InternalsVisibleTo Include="RevitLookup.Desktop.Testing"/>
         <InternalsVisibleTo Include="RevitLookup.Desktop.Tests"/>
-        <InternalsVisibleTo Include="RevitLookup.Playground.Gallery"/>
-        <InternalsVisibleTo Include="RevitLookup.Playground.Revit"/>
         <InternalsVisibleTo Include="RevitLookup.Playground.Tests"/>
     </ItemGroup>
 

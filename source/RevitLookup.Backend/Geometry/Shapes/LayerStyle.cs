@@ -26,7 +26,7 @@ namespace RevitLookup.Backend.Geometry.Shapes;
 /// <param name="Blue">The blue channel.</param>
 /// <param name="Transparency">The transparency from 0 to 1.</param>
 /// <param name="IsVisible"><see langword="true" /> if the view contains the layer; otherwise, <see langword="false" />.</param>
-internal readonly record struct LayerStyle(byte Red, byte Green, byte Blue, double Transparency, bool IsVisible)
+public readonly record struct LayerStyle(byte Red, byte Green, byte Blue, double Transparency, bool IsVisible)
 {
     /// <summary>
     ///     Reads the color of a layer from the look of its shape.

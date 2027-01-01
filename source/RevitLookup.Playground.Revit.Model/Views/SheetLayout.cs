@@ -177,4 +177,4 @@ internal static class SheetLayout
 /// <param name="Y">The distance from the bottom of the sheet in millimeters.</param>
 /// <param name="Width">The width in millimeters.</param>
 /// <param name="Height">The height in millimeters.</param>
-internal sealed record SheetPlace(SampleElement Sheet, SampleElement View, double X, double Y, double Width, double Height);
+public sealed record SheetPlace(SampleElement Sheet, SampleElement View, double X, double Y, double Width, double Height);

@@ -121,7 +121,7 @@ internal static class CommandLine
     /// <returns>The root command.</returns>
     public static RootCommand CreateRootCommand(RevitConnector connector, TextWriter progress)
     {
-        var model = new ModelOperations(connector, Syntax);
+        var model = new ModelOperations(new SessionSelector(connector, Syntax), Syntax);
         var help = new HelpAction([ModelOptions.CreateSessionOption(), ModelOptions.CreateDocumentOption()]);
         var session = new Command("session", "List the open Revit sessions") { new SessionListCommand(model) };
         session.Action = help;

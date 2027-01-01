@@ -417,12 +417,7 @@ internal sealed class ConnectedDesktop : IDisposable
             DelayAfterNextObjects(delay);
         }
 
-        Addin.Revit.Run(() =>
-        {
-            Addin.Revit.Session.Select(elements.FirstOrDefault()?.Document ?? Addin.Revit.Session.ActiveDocument!, [..elements.Select(static element => new Reference(element.Object))]);
-
-            return elements;
-        });
+        Addin.Revit.Run(() => Addin.Revit.Session.Select(elements.FirstOrDefault()?.Document ?? Addin.Revit.Session.ActiveDocument!, [..elements.Select(static element => new Reference(element.Object))]));
     }
 
     /// <summary>

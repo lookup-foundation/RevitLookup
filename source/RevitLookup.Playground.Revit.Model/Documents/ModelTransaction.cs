@@ -19,7 +19,7 @@ namespace RevitLookup.Playground.Revit.Model.Documents;
 /// <summary>
 ///     Represents a committed or an undone change of the document.
 /// </summary>
-internal sealed record ModelTransaction
+public sealed record ModelTransaction
 {
     /// <summary>
     ///     Gets or initializes the name of the transaction.

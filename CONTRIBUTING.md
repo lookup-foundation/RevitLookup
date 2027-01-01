@@ -603,10 +603,10 @@ In the preceding code:
 A test of the update starts the emulated GitHub on a free port and changes its settings:
 
 ```csharp
-using var server = GitHubServer.Start();
+await using var server = await GitHubServer.StartAsync(cancellationToken);
 server.Settings = new GitHubSettings { Error = ResponseError.Connection };
 
-var releases = GitHubReleases.Create(server.Address);
+var releases = new GitHubReleases(new HttpClient { BaseAddress = server.Address });
 ```
 
 ### Tests in Revit

@@ -19,7 +19,7 @@ namespace RevitLookup.Playground.Revit.Model.Events;
 /// <summary>
 ///     Represents the handlers that programs added to the events of a sample object.
 /// </summary>
-internal sealed class EventHandlers
+public sealed class EventHandlers
 {
     private readonly Dictionary<string, Delegate?> _handlers = [];
 

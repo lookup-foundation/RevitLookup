@@ -33,7 +33,7 @@ namespace RevitLookup.Backend.Inspection.Paths;
 /// <param name="identifiers">The identifiers of the Revit API.</param>
 /// <param name="entryPoints">The objects that the Revit API starts from.</param>
 /// <remarks>Only the Revit thread calls the methods.</remarks>
-internal sealed class ObjectPaths<TDocument>(IRevitObjects<TDocument> revitObjects, IRevitDocuments<TDocument> documents, IRevitElements<TDocument> elements, IRevitIdentifiers<TDocument> identifiers, IRevitEntryPoints entryPoints) where TDocument : class
+public sealed class ObjectPaths<TDocument>(IRevitObjects<TDocument> revitObjects, IRevitDocuments<TDocument> documents, IRevitElements<TDocument> elements, IRevitIdentifiers<TDocument> identifiers, IRevitEntryPoints entryPoints) where TDocument : class
 {
     private const string DocumentStart = "Document";
     private const string LinkStep = "GetLinkDocument()";

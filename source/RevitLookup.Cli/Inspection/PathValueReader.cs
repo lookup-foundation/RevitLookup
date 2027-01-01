@@ -58,7 +58,7 @@ internal sealed class PathValueReader(AddinClient client, int maxItemCount, Comm
 
         return target.Value is CollectionValue collection
             ? new PathValue(path, target.ObjectId, collection) { Items = await GetItemsAsync(target.ObjectId, cancellationToken) }
-            : new PathValue(path, target.ObjectId, Value: null);
+            : new PathValue(path, target.ObjectId, Value: null) { Object = target };
     }
 
     /// <summary>
@@ -84,6 +84,11 @@ internal sealed class PathValueReader(AddinClient client, int maxItemCount, Comm
         if (value.Value is CollectionValue)
         {
             return value.Items ?? await GetItemsAsync(value.ObjectId, cancellationToken);
+        }
+
+        if (value.Object is { } openObject)
+        {
+            return [openObject];
         }
 
         var result = await client.Inspection.DescribeAsync(new DescribeObjectsRequest { ObjectIds = [value.ObjectId] }, cancellationToken);

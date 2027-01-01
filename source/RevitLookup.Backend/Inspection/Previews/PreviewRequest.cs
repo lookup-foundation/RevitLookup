@@ -25,4 +25,4 @@ namespace RevitLookup.Backend.Inspection.Previews;
 /// <param name="DocumentId">The identifier of <paramref name="Document" />.</param>
 /// <param name="Quantities">The converter to the units of the response.</param>
 /// <param name="Limits">The request with the limits of an image.</param>
-internal sealed record PreviewRequest<TDocument>(TDocument? Document, string? DocumentId, QuantityConverter<TDocument> Quantities, GetPreviewRequest Limits) where TDocument : class;
+public sealed record PreviewRequest<TDocument>(TDocument? Document, string? DocumentId, QuantityConverter<TDocument> Quantities, GetPreviewRequest Limits) where TDocument : class;

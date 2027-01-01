@@ -21,7 +21,7 @@ namespace RevitLookup.Playground.Revit.Model.Elements;
 /// <summary>
 ///     Represents an element that the project has without a place in the building, for example the sketch of a wall.
 /// </summary>
-internal sealed class ProjectElement : SampleElement
+public sealed class ProjectElement : SampleElement
 {
     private const long FirstFamilyId = 3_001;
     private const long FirstViewportId = 60_000_000;

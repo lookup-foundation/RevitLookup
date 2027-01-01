@@ -54,7 +54,7 @@ internal sealed class AboutViewTests : IAsyncDisposable
     public async Task StartServerAsync(CancellationToken cancellationToken)
     {
         _server = await GitHubServer.StartAsync(cancellationToken);
-        _updates = new EmulatedUpdates(revitVersion: 2027, ReleaseCatalog.FirstVersion, GitHubReleases.Create(_server.Address), TimeProvider.System, NullLoggerFactory.Instance);
+        _updates = new EmulatedUpdates(revitVersion: 2027, ReleaseCatalog.FirstVersion, new GitHubReleases(new HttpClient { BaseAddress = _server.Address }), TimeProvider.System, NullLoggerFactory.Instance);
     }
 
     [Test]

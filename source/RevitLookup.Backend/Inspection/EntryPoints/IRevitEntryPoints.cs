@@ -18,7 +18,7 @@ namespace RevitLookup.Backend.Inspection.EntryPoints;
 ///     Defines a contract that lists the objects that the Revit API starts from.
 /// </summary>
 /// <remarks>Only the Revit thread calls the members.</remarks>
-internal interface IRevitEntryPoints
+public interface IRevitEntryPoints
 {
     /// <summary>
     ///     Gets the running Revit. Its children are the other entry points.

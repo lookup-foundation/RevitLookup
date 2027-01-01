@@ -17,7 +17,7 @@ namespace RevitLookup.Playground.GitHub.Settings;
 /// <summary>
 ///     Determines how the emulated GitHub fails a request.
 /// </summary>
-internal enum ResponseError
+public enum ResponseError
 {
     /// <summary>
     ///     Every request succeeds.

@@ -20,7 +20,7 @@ namespace RevitLookup.Playground.Revit.Model.Geometry;
 /// <param name="Angle">The counterclockwise angle of the rotation in radians.</param>
 /// <param name="X">The shift along the X axis in meters.</param>
 /// <param name="Y">The shift along the Y axis in meters.</param>
-internal readonly record struct PlanMotion(double Angle, double X, double Y)
+public readonly record struct PlanMotion(double Angle, double X, double Y)
 {
     /// <summary>
     ///     The angle of a turn by 90 degrees in radians.

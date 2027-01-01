@@ -13,6 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using System.Net;
+using Microsoft.Extensions.DependencyInjection;
 using RevitLookup.Updates.Releases;
 
 namespace RevitLookup.Updates.Tests.Releases;
@@ -21,14 +22,12 @@ internal sealed class GitHubReleasesTests
 {
     private const string SecondPageUrl = "https://api.github.com/repositories/1/releases?per_page=100&page=2";
 
-    private static readonly Uri Address = new(GitHubOptions.DefaultAddress);
-
     [Test]
     public async Task ReadPages_TwoPages_RequestsSecondPageAfterFirstOne(CancellationToken cancellationToken)
     {
         // Arrange
         var handler = new RecordingHandler(static request => request.RequestUri!.AbsoluteUri == SecondPageUrl ? CreateResponse("2021.5.4") : CreateResponse("2027.1.0", nextPageUrl: SecondPageUrl));
-        var releases = new GitHubReleases(Address, handler);
+        var releases = CreateReleases(handler);
 
         // Act
         var names = new List<string>();
@@ -53,7 +52,7 @@ internal sealed class GitHubReleasesTests
     public async Task ReadPages_Release_ReturnsFilesWithChecksums(CancellationToken cancellationToken)
     {
         // Arrange
-        var releases = new GitHubReleases(Address, new RecordingHandler(static _ => CreateResponse("2027.1.0")));
+        var releases = CreateReleases(new RecordingHandler(static _ => CreateResponse("2027.1.0")));
 
         // Act
         var pages = new List<IReadOnlyList<PublishedRelease>>();
@@ -83,7 +82,7 @@ internal sealed class GitHubReleasesTests
     public async Task ReadPages_ErrorOfServer_ThrowsWithStatusCode(HttpStatusCode statusCode, CancellationToken cancellationToken)
     {
         // Arrange
-        var releases = new GitHubReleases(Address, new RecordingHandler(_ => new HttpResponseMessage(statusCode)));
+        var releases = CreateReleases(new RecordingHandler(_ => new HttpResponseMessage(statusCode)));
 
         // Act
         var exception = await Assert.That(async () => await releases.ReadPagesAsync(cancellationToken).GetAsyncEnumerator(cancellationToken).MoveNextAsync()).Throws<HttpRequestException>();
@@ -101,7 +100,7 @@ internal sealed class GitHubReleasesTests
         var handler = new RecordingHandler(_ => new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(content) });
 
         // Act
-        await using var stream = await new GitHubReleases(Address, handler).OpenAsync(file, cancellationToken);
+        await using var stream = await CreateReleases(handler).OpenAsync(file, cancellationToken);
         using var destination = new MemoryStream();
         await stream.CopyToAsync(destination, cancellationToken);
 
@@ -111,17 +110,25 @@ internal sealed class GitHubReleasesTests
     }
 
     [Test]
-    public async Task ReadPages_AddressOfOtherServer_SendsRequestThere(CancellationToken cancellationToken)
+    public async Task AddGitHubReleases_AddressOfOtherServer_SendsRequestThere(CancellationToken cancellationToken)
     {
         // Arrange
         var handler = new RecordingHandler(static _ => CreateResponse("2027.1.0"));
-        var releases = new GitHubReleases(new Uri("http://127.0.0.1:5000"), handler);
+        var services = new ServiceCollection();
+        services.Configure<GitHubOptions>(static options => options.Address = new Uri("http://127.0.0.1:5000"));
+        services.AddGitHubReleases().ConfigurePrimaryHttpMessageHandler(() => handler);
+        await using var provider = services.BuildServiceProvider();
 
         // Act
-        await releases.ReadPagesAsync(cancellationToken).GetAsyncEnumerator(cancellationToken).MoveNextAsync();
+        await provider.GetRequiredService<IReleaseSource>().ReadPagesAsync(cancellationToken).GetAsyncEnumerator(cancellationToken).MoveNextAsync();
 
         // Assert
         await Assert.That(handler.Requests.Single().RequestUri!.AbsoluteUri).IsEqualTo("http://127.0.0.1:5000/repos/lookup-foundation/RevitLookup/releases?per_page=100");
+    }
+
+    private static GitHubReleases CreateReleases(HttpMessageHandler handler)
+    {
+        return new GitHubReleases(new HttpClient(handler) { BaseAddress = new Uri(GitHubOptions.DefaultAddress) });
     }
 
     private static HttpResponseMessage CreateResponse(string name, string? nextPageUrl = null)

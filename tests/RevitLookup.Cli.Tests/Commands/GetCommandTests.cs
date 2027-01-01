@@ -13,6 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using System.Text.Json;
+using RevitLookup.Contracts.Inspection;
 using TUnit.Assertions.Enums;
 
 namespace RevitLookup.Cli.Tests.Commands;
@@ -156,6 +157,20 @@ internal sealed class GetCommandTests
             ]
 
             """.ReplaceLineEndings());
+    }
+
+    [Test]
+    public async Task Get_JsonFieldOfTwoWalls_RequestsEachWallOnce(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var registry = new TestRegistry();
+        var revit = await registry.OpenRevitAsync(processId: 100, cancellationToken);
+
+        // Act
+        await registry.RunAsync(["get", "875267", "875344", "--json", "Width"], cancellationToken);
+
+        // Assert
+        await Assert.That(revit.InspectionRequests).IsEquivalentTo([nameof(IInspection.OpenAsync), nameof(IInspection.OpenAsync), nameof(IInspection.ReadMembersAsync)], CollectionOrdering.Matching);
     }
 
     [Test]

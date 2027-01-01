@@ -30,7 +30,7 @@ namespace RevitLookup.Playground.Revit.Model.Documents;
 /// <summary>
 ///     Represents an open document with the elements of an office building.
 /// </summary>
-internal sealed class SampleDocument
+public sealed class SampleDocument
 {
     private const long FirstElementId = 300_211;
     private const long ElementIdStep = 7;

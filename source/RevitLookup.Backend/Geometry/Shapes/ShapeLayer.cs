@@ -22,7 +22,7 @@ namespace RevitLookup.Backend.Geometry.Shapes;
 /// <param name="part">The part of the shape that shows or hides the layer.</param>
 /// <param name="isSurface"><see langword="true" /> if the layer consists of triangles; <see langword="false" /> if it consists of lines.</param>
 /// <param name="createGeometry">The function that calculates the vertices.</param>
-internal sealed class ShapeLayer(ShapePart part, bool isSurface, Func<LayerGeometry> createGeometry)
+public sealed class ShapeLayer(ShapePart part, bool isSurface, Func<LayerGeometry> createGeometry)
 {
     /// <summary>
     ///     Gets the part of the shape that shows or hides the layer.

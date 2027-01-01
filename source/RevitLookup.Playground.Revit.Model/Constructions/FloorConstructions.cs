@@ -21,7 +21,7 @@ namespace RevitLookup.Playground.Revit.Model.Constructions;
 /// <summary>
 ///     Creates the floor types.
 /// </summary>
-internal static class FloorConstructions
+public static class FloorConstructions
 {
     private const int TypeCount = 10;
 

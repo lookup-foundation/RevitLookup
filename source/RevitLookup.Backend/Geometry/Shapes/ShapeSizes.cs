@@ -23,7 +23,7 @@ namespace RevitLookup.Backend.Geometry.Shapes;
 /// <param name="Diameter">The diameter of the tube around a curve.</param>
 /// <param name="AxisLength">The length of an axis from a point to its arrow.</param>
 /// <param name="Scale">The size of the drawing of a solid relative to the solid.</param>
-internal readonly record struct ShapeSizes(double Extrusion, double Diameter, double AxisLength, double Scale)
+public readonly record struct ShapeSizes(double Extrusion, double Diameter, double AxisLength, double Scale)
 {
     /// <summary>
     ///     The number of the millimeters in a foot, the unit of a length in the Revit API.
