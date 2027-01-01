@@ -43,18 +43,24 @@ internal sealed record RevitInstallation
     /// <summary>
     ///     Finds the versions of Revit on this computer.
     /// </summary>
-    /// <returns>The versions in ascending order. The list is empty on a system other than Windows.</returns>
-    public static IReadOnlyList<RevitInstallation> FindAll()
+    /// <returns>
+    ///     A task that represents the asynchronous operation.
+    ///     The task result contains the versions in ascending order. The list is empty on a system other than Windows.
+    /// </returns>
+    public static async Task<IReadOnlyList<RevitInstallation>> FindAllAsync()
     {
-        return OperatingSystem.IsWindows() ? FindAll(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles)) : [];
+        return OperatingSystem.IsWindows() ? await FindAllAsync(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles)) : [];
     }
 
     /// <summary>
     ///     Finds the versions of Revit in a folder of programs.
     /// </summary>
     /// <param name="programsPath">The path of the folder that contains the folder of Autodesk.</param>
-    /// <returns>The versions in ascending order. The list contains only the versions with <c>Revit.exe</c> in their folder and with a configuration in the solution.</returns>
-    public static IReadOnlyList<RevitInstallation> FindAll(string programsPath)
+    /// <returns>
+    ///     A task that represents the asynchronous operation.
+    ///     The task result contains the versions in ascending order. The list contains only the versions with <c>Revit.exe</c> in their folder and with a configuration in the solution.
+    /// </returns>
+    public static async Task<IReadOnlyList<RevitInstallation>> FindAllAsync(string programsPath)
     {
         var vendorPath = Path.Combine(programsPath, VendorFolderName);
         if (!Directory.Exists(vendorPath))
@@ -62,7 +68,7 @@ internal sealed record RevitInstallation
             return [];
         }
 
-        var solution = SolutionSerializers.SlnXml.OpenAsync(Solutions.RevitLookup.FullName, CancellationToken.None).GetAwaiter().GetResult();
+        var solution = await SolutionSerializers.SlnXml.OpenAsync(Solutions.RevitLookup.FullName, CancellationToken.None);
         var configurations = solution.BuildTypes.ToHashSet();
 
         List<RevitInstallation> installations = [];

@@ -19,7 +19,7 @@ var builder = DistributedApplication.CreateBuilder(args);
 
 var gitHub = builder.AddGitHubEmulator();
 builder.AddRevitEmulator().WithGitHubEmulator(gitHub);
-builder.AddRevitAddins(RevitInstallation.FindAll(), gitHub);
+builder.AddRevitAddins(await RevitInstallation.FindAllAsync(), gitHub);
 builder.AddDotnetProject("gallery", Sourcy.DotNet.Projects.RevitLookup_Playground_Gallery.FullName).WithExplicitStart();
 
 await builder.Build().RunAsync();
