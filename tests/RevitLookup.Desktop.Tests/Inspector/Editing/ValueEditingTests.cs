@@ -27,6 +27,7 @@ using RevitLookup.Desktop.Settings;
 using RevitLookup.Desktop.Tests.Inspector.Comparison;
 using RevitLookup.Desktop.Windows;
 using RevitLookup.Playground.Revit.Model.Documents;
+using RevitLookup.Playground.Revit.Model.Parameters;
 using RevitLookup.Playground.Revit.Model.Sessions;
 using TUnit.Core.Executors;
 
@@ -290,6 +291,28 @@ internal sealed class ValueEditingTests
             await Assert.That(transactions).Count().IsEqualTo(2).Because("Undo returns all values in one step");
             await Assert.That(doors).All(static door => door.Mark == door.OriginalMark);
         }
+    }
+
+    [Test]
+    [Arguments(1, "D")]
+    [Arguments(2, "")]
+    public async Task EditValue_Set_ShowsOnlyCommonValueInField(int valueCount, string expectedText, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var walls = desktop.Walls.Take(2).ToArray();
+        desktop.Change(walls[0], SampleParameter.MarkKey, "D");
+        desktop.Change(walls[1], SampleParameter.MarkKey, valueCount == 1 ? "D" : "E");
+        var window = await desktop.RequestWindowAsync(cancellationToken, walls);
+        window.Inspector.Comparison.HasCommonValues = true;
+        await window.WaitForSetAsync(walls.Length, cancellationToken);
+        var row = window.Comparison.Rows.OfType<ComparedMemberRow>().First(static row => row.Name == "Mark");
+
+        // Act
+        await window.Inspector.EditValueCommand.ExecuteAsync(row);
+
+        // Assert
+        await Assert.That(row.Editor!.Text ?? string.Empty).IsEqualTo(expectedText);
     }
 
     [Test]
