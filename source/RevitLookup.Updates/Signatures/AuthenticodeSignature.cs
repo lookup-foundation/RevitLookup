@@ -148,12 +148,12 @@ public sealed partial class AuthenticodeSignature(string installedPath, bool isP
         return X509CertificateLoader.LoadCertificate(new ReadOnlySpan<byte>(certificate->pbCertEncoded, checked((int)certificate->cbCertEncoded)));
     }
 
-    [LoggerMessage(LogLevel.Warning, "The installed build has no signature, and the update skips the comparison of the publishers")]
+    [LoggerMessage(LogLevel.Warning, "Signature of the installed build could not be read; the update skips the comparison of the publishers")]
     private partial void LogSignatureSkipped(Exception exception);
 
-    [LoggerMessage(LogLevel.Warning, "Windows rejected the signature of {FileName}")]
+    [LoggerMessage(LogLevel.Warning, "Signature of {FileName} could not be verified; the installer is rejected")]
     private partial void LogSignatureRejected(string fileName, Exception exception);
 
-    [LoggerMessage(LogLevel.Warning, "{Publisher} signed {FileName}, and {ExpectedPublisher} signed the installed RevitLookup")]
+    [LoggerMessage(LogLevel.Warning, "Publisher {Publisher} of {FileName} differs from the publisher {ExpectedPublisher} of the installed RevitLookup; the installer is rejected")]
     private partial void LogOtherPublisher(string fileName, Publisher publisher, Publisher expectedPublisher);
 }

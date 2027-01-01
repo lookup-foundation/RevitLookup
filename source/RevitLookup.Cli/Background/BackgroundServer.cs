@@ -133,9 +133,9 @@ internal sealed partial class BackgroundServer(IOptions<BackgroundOptions> optio
     [LoggerMessage(LogLevel.Information, "The background process of Revit {RevitVersion} is started")]
     private static partial void LogStarted(ILogger logger, string revitVersion);
 
-    [LoggerMessage(LogLevel.Error, "The pipe rejected a connection")]
+    [LoggerMessage(LogLevel.Error, "Connection of a client could not be accepted; the background process tries again")]
     private static partial void LogAcceptFailed(ILogger logger, Exception exception);
 
-    [LoggerMessage(LogLevel.Error, "Connection to an add-in or a command failed")]
+    [LoggerMessage(LogLevel.Error, "Connection to an add-in or a command failed; the background process closes it")]
     private static partial void LogConnectionFailed(ILogger logger, Exception exception);
 }

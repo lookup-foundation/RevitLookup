@@ -496,7 +496,7 @@ public sealed partial class UpdateService(InstalledProduct product, UpdateStore 
         };
     }
 
-    [LoggerMessage(LogLevel.Warning, "The step {Step} of the update failed")]
+    [LoggerMessage(LogLevel.Warning, "Step {Step} of the update failed; the state of the update contains the cause")]
     private partial void LogStepFailed(UpdateStep step, Exception exception);
 
     [LoggerMessage(LogLevel.Information, "The installer {FileName} is downloaded and verified")]

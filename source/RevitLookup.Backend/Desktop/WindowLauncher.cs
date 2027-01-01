@@ -211,12 +211,12 @@ internal sealed partial class WindowLauncher<TDocument>(IWindowProcess process, 
         return new InspectedSource<TDocument>(value, document, paths.GetStart(value)!);
     }
 
-    [LoggerMessage(LogLevel.Error, "The pick of the kind {Kind} failed")]
+    [LoggerMessage(LogLevel.Error, "Pick of the kind {Kind} failed; the window does not receive an object")]
     private partial void LogPickFailed(Exception exception, PickKind kind);
 
-    [LoggerMessage(LogLevel.Error, "The request for the window failed")]
+    [LoggerMessage(LogLevel.Error, "Request for the window failed; the window does not receive the objects of the command")]
     private partial void LogRequestFailed(Exception exception);
 
-    [LoggerMessage(LogLevel.Warning, "Revit didn't open the objects of the command, and the window shows its last content")]
+    [LoggerMessage(LogLevel.Warning, "Objects of the command could not be opened; the window shows its last content")]
     private partial void LogObjectsMissing(Exception exception);
 }
