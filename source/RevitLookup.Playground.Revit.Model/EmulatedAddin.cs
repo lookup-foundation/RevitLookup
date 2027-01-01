@@ -13,6 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Nerdbank.Streams;
@@ -53,8 +54,8 @@ public sealed class EmulatedAddin : IDisposable
     /// <param name="timeProvider">The clock of the delays, the time limits, and the events.</param>
     /// <param name="loggerFactory">The factory of the loggers.</param>
     /// <param name="updates">The installed RevitLookup, or <see langword="null" /> for the version of the add-in without a background process.</param>
-    /// <param name="process">The window process, or <see langword="null" /> for a window in the same process.</param>
-    public EmulatedAddin(int revitVersion, ModelSize? modelSize, TimeProvider timeProvider, ILoggerFactory loggerFactory, EmulatedUpdates? updates = null, IWindowProcess? process = null)
+    /// <param name="addWindowProcess">The function that adds <see cref="IWindowProcess" /> to the services, or <see langword="null" /> for a window in the same process.</param>
+    public EmulatedAddin(int revitVersion, ModelSize? modelSize, TimeProvider timeProvider, ILoggerFactory loggerFactory, EmulatedUpdates? updates = null, Action<IServiceCollection>? addWindowProcess = null)
     {
         var builder = new HostApplicationBuilder(new HostApplicationBuilderSettings { DisableDefaults = true });
         builder.ConfigureContainer(new DefaultServiceProviderFactory(new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true }));
@@ -64,8 +65,10 @@ public sealed class EmulatedAddin : IDisposable
         builder.Services.AddSingleton(loggerFactory);
         builder.Services.AddBackend<Document>();
         builder.Services.AddEmulatedRevit(revitVersion, updates is null ? ProductVersion.Current : $"{updates.LoadedVersion}");
-        builder.Services.AddSingleton(process ?? new ConnectedWindow());
         builder.Services.AddSingleton(updates?.Contract ?? new UpdateRelay(EmulatedUpdates.ConnectionTimeout, timeProvider));
+
+        addWindowProcess?.Invoke(builder.Services);
+        builder.Services.TryAddSingleton<IWindowProcess, ConnectedWindow>();
 
         _host = builder.Build();
         _host.Start();

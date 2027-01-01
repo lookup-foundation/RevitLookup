@@ -12,7 +12,10 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using Autodesk.Revit.DB;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using RevitLookup.Backend.Connections;
 using RevitLookup.Backend.Desktop;
 using RevitLookup.Contracts;
 using RevitLookup.Ipc.Desktop;
@@ -115,7 +118,6 @@ internal sealed class DesktopSession : IAsyncDisposable
     public async Task RestartAsync(int revitVersion)
     {
         await Updates.RestartAsync(revitVersion);
-        _launcher.Dispose();
 
         var previousRevit = Addin.Revit;
         Addin.Dispose();
@@ -150,7 +152,6 @@ internal sealed class DesktopSession : IAsyncDisposable
     /// <inheritdoc />
     public async ValueTask DisposeAsync()
     {
-        _launcher.Dispose();
         Addin.Dispose();
         await Updates.DisposeAsync();
     }
@@ -170,7 +171,20 @@ internal sealed class DesktopSession : IAsyncDisposable
 
     private (EmulatedAddin Addin, DesktopLauncher Launcher) StartRevit(int revitVersion, ModelSize? modelSize)
     {
-        EmulatedAddin? addin = null;
+        var addin = new EmulatedAddin(revitVersion, modelSize, _timeProvider, _loggerFactory, Updates, AddWindowProcess);
+
+        return (addin, addin.Services.GetRequiredService<DesktopLauncher>());
+    }
+
+    private void AddWindowProcess(IServiceCollection services)
+    {
+        services.AddSingleton(CreateLauncher);
+        services.AddSingleton<IWindowProcess, WindowProcess>();
+    }
+
+    private DesktopLauncher CreateLauncher(IServiceProvider provider)
+    {
+        var contractsFactory = provider.GetRequiredService<AddinContractsFactory<Document>>();
         var launcher = new DesktopLauncher(_executablePath, CreateContracts, _timeProvider, _loggerFactory.CreateLogger<DesktopLauncher>())
         {
             EnvironmentVariables = new Dictionary<string, string> { [ProductFolderOptions.NameVariable] = _productFolderName }
@@ -178,17 +192,14 @@ internal sealed class DesktopSession : IAsyncDisposable
 
         launcher.Failed += (_, eventArgs) => Failed?.Invoke(this, eventArgs);
         launcher.Disconnected += (_, _) => WindowDisconnected?.Invoke(this, EventArgs.Empty);
-        addin = new EmulatedAddin(revitVersion, modelSize, _timeProvider, _loggerFactory, Updates, new WindowProcess(launcher));
 
-        return (addin, launcher);
+        return launcher;
 
         AddinContracts CreateContracts()
         {
             _windowSettings.FollowTheme();
 
-            // The launcher connects only after a command of this add-in
-            // ReSharper disable once AccessToModifiedClosure
-            return addin!.CreateWindowContracts();
+            return contractsFactory.CreateWindowContracts();
         }
     }
 
