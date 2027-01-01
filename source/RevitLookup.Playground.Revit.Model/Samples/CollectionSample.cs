@@ -14,7 +14,7 @@
 
 using Bogus;
 
-namespace Autodesk.RevitSamples;
+namespace Autodesk.Revit.Samples;
 
 /// <summary>The collections with different sizes and items.</summary>
 public class CollectionSample : ObjectSample

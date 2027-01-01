@@ -15,7 +15,7 @@
 using Bogus;
 using RevitLookup.Playground.Revit.Model.Sessions;
 
-namespace Autodesk.RevitSamples;
+namespace Autodesk.Revit.Samples;
 
 /// <summary>The events with and without a handler.</summary>
 public class EventSample : MethodSample

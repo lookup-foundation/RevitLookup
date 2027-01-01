@@ -15,7 +15,7 @@
 using System.Text;
 using Bogus;
 
-namespace Autodesk.RevitSamples;
+namespace Autodesk.Revit.Samples;
 
 /// <summary>The texts with different lengths and characters.</summary>
 /// <remarks>RevitLookup reads the methods without arguments only in the classes of .NET and in the namespaces whose names start with <c>Autodesk.Revit</c>.</remarks>

@@ -14,7 +14,7 @@
 
 using Bogus;
 
-namespace Autodesk.RevitSamples;
+namespace Autodesk.Revit.Samples;
 
 /// <summary>The fields and the properties with each access modifier.</summary>
 public class FieldSample : CollectionSample

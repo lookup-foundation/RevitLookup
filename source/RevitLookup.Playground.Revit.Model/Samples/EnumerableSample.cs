@@ -16,7 +16,7 @@ using System.Collections;
 using Bogus;
 using RevitLookup.Playground.Revit.Model.Sessions;
 
-namespace Autodesk.RevitSamples;
+namespace Autodesk.Revit.Samples;
 
 /// <summary>The object that is a collection with different items.</summary>
 public sealed class EnumerableSample : EventSample, IEnumerable<object?>

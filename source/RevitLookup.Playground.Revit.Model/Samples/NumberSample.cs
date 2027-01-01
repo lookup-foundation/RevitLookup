@@ -15,7 +15,7 @@
 using Bogus;
 using RevitLookup.Playground.Revit.Model.Geometry;
 
-namespace Autodesk.RevitSamples;
+namespace Autodesk.Revit.Samples;
 
 /// <summary>The numbers with special values, and an object with a quantity.</summary>
 public class NumberSample : TextSample

@@ -17,7 +17,7 @@ using Bogus;
 using Color = Autodesk.Revit.DB.Color;
 using MediaColor = System.Windows.Media.Color;
 
-namespace Autodesk.RevitSamples;
+namespace Autodesk.Revit.Samples;
 
 /// <summary>The colors of Revit, and the colors and the brushes of WPF with transparency.</summary>
 public class ColorSample : NumberSample

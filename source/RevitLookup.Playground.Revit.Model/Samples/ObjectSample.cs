@@ -16,7 +16,7 @@ using System.Windows.Media.Imaging;
 using Bogus;
 using RevitLookup.Playground.Revit.Model;
 
-namespace Autodesk.RevitSamples;
+namespace Autodesk.Revit.Samples;
 
 /// <summary>The objects, the identifiers, and the structures of .NET and Revit.</summary>
 public class ObjectSample : ColorSample

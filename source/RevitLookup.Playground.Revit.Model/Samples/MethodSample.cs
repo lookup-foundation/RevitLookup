@@ -16,7 +16,7 @@ using System.Diagnostics.CodeAnalysis;
 using Bogus;
 using RevitLookup.Playground.Revit.Model.Sessions;
 
-namespace Autodesk.RevitSamples;
+namespace Autodesk.Revit.Samples;
 
 /// <summary>The methods that RevitLookup calls automatically, on demand, or never.</summary>
 public class MethodSample : FieldSample

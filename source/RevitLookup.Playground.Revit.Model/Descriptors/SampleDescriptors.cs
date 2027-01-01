@@ -12,7 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using Autodesk.RevitSamples;
+using Autodesk.Revit.Samples;
 using LookupEngine.Descriptors;
 
 namespace RevitLookup.Playground.Revit.Model.Descriptors;

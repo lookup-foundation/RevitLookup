@@ -25,7 +25,7 @@ internal sealed class CodeExpressionTests
     /// <summary>
     ///     The namespace of the samples that only the emulated Revit contains.
     /// </summary>
-    private const string SampleNamespace = "Autodesk.RevitSamples.";
+    private const string SampleNamespace = "Autodesk.Revit.Samples.";
 
     /// <summary>
     ///     The errors of an unknown <see href="https://learn.microsoft.com/dotnet/csharp/language-reference/compiler-messages/cs1061">instance</see> and <see href="https://learn.microsoft.com/dotnet/csharp/misc/cs0117">static</see> member.
