@@ -35,13 +35,13 @@ internal sealed class ResponseTimeTests
     [Test]
     [Arguments(false)]
     [Arguments(true)]
-    public async Task ReadUnread_BusyWindowAfterFirstResponse_DoublesPortion(bool isSet, CancellationToken cancellationToken)
+    public async Task ReadUnread_BlockedWindowAfterFirstResponse_DoublesPortion(bool isSet, CancellationToken cancellationToken)
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider, isDirect: true);
         var rows = await CreateRowsAsync(desktop, cancellationToken);
         var inspection = (DirectInspection)desktop.GetService<IInspection>();
-        inspection.BusyTime = 2 * ObjectReader.TimeSlice;
+        inspection.BlockedTime = 2 * ObjectReader.TimeSlice;
 
         // Act
         var objectReader = desktop.GetService<ObjectReader>();
@@ -54,13 +54,13 @@ internal sealed class ResponseTimeTests
     }
 
     [Test]
-    public async Task OpenObject_BusyWindowAfterResponse_MeasuresTimeUntilResponse(CancellationToken cancellationToken)
+    public async Task OpenObject_BlockedWindowAfterResponse_MeasuresTimeUntilResponse(CancellationToken cancellationToken)
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider, isDirect: true);
         var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0]);
         await window.WaitForMembersAsync(cancellationToken);
-        ((DirectInspection)desktop.GetService<IInspection>()).BusyTime = ContentDelays.Replacement;
+        ((DirectInspection)desktop.GetService<IInspection>()).BlockedTime = ContentDelays.Replacement;
 
         // Act
         window.GetMember("WallType").OpenCommand.Execute(null);

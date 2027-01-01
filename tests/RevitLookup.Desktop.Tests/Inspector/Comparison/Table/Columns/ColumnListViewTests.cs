@@ -40,7 +40,7 @@ internal sealed class ColumnListViewTests
 
         // Act
         columnList.FindVisible<TextBox>().Single().Text = "IsStackedWallMember";
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
         window.Click(columnList.FindVisible<CheckBox>().Single());
 
         // Assert

@@ -169,7 +169,7 @@ internal sealed class RevitIniViewTests
 
         // Act
         viewModel.RevertToDefault([row]);
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
         var rowsAfterChange = viewModel.Rows;
         viewModel.EntryFilter = EntryFilter.Enabled;
         viewModel.EntryFilter = EntryFilter.Modified;
@@ -191,14 +191,14 @@ internal sealed class RevitIniViewTests
 
         // Act
         window.FindVisible<ComboBox>().Single().SelectedItem = filter;
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
         var sectionRows = viewModel.Rows;
         window.Press(PhysicalKey.F, RawInputModifiers.Control);
         window.KeyTextInput("background");
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
         var foundRows = viewModel.Rows;
         window.KeyTextInput(" missing");
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
         var emptyState = window.FindVisible<EmptyState>().Single();
         Click(window, window.FindVisible<Button>().Single(static button => button.Content is "Clear Search"));
 
@@ -221,7 +221,7 @@ internal sealed class RevitIniViewTests
         // Act
         FindBox(form, "Section").Text = "colors";
         FindBox(form, "Name").Text = "backgroundcolor ";
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
 
         // Assert
         await Assert.That(ReadTexts(form)).Contains("This entry already exists. Change its value in the table.");
@@ -263,7 +263,7 @@ internal sealed class RevitIniViewTests
         FindBox(form, "Section").Text = "Windows";
         FindBox(form, "Name").Text = "SampleOption";
         FindBox(form, "Value").Text = "1";
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
 
         // Act
         FindBox(form, "Value").Focus();
@@ -286,12 +286,12 @@ internal sealed class RevitIniViewTests
         var form = OpenForm(window);
         FindBox(form, "Section").Text = "Windows";
         FindBox(form, "Name").Text = "SampleOption";
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
         File.SetAttributes(GetViewModel(window).FilePath, FileAttributes.ReadOnly);
 
         // Act
         FindSaveButton(form).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
 
         // Assert
         await Assert.That(FindNewEntryButton(window).Flyout!.IsOpen).IsTrue();
@@ -314,7 +314,7 @@ internal sealed class RevitIniViewTests
         // Act
         FindBox(form, "Name").Text = "DXFExportPath";
         FindSaveButton(form).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
 
         // Assert
         await Assert.That(texts).Contains("Edit Entry").And.Contains("Save");
@@ -334,7 +334,7 @@ internal sealed class RevitIniViewTests
         viewModel.SetValue(FindRow(window, "BackgroundColor"), "1");
         viewModel.SetIsEnabled([FindRow(window, "SelectionColor")], isEnabled: false);
         viewModel.Delete([FindRow(window, "DWGExportPath")]);
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
         var message = window.FindVisible<InfoBar>().Single().Message;
 
         // Act
@@ -356,7 +356,7 @@ internal sealed class RevitIniViewTests
         var viewModel = GetViewModel(window);
         var row = FindRow(window, "BackgroundColor");
         viewModel.SelectedRow = row;
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
 
         // Act
         Click(window, FindRowButton(window, row, "Revert to Default"));
@@ -451,7 +451,7 @@ internal sealed class RevitIniViewTests
         var point = window.GetPlace(window.FindVisible<DataGridColumnHeader>().First()).Center;
         window.MouseDown(point, MouseButton.Right);
         window.MouseUp(point, MouseButton.Right);
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
 
         // Assert
         var items = window.FindVisible<MenuItem>().Where(static item => item.Header is "Enable" or "Disable").Select(static item => (item.Header, item.IsEffectivelyEnabled));
@@ -487,12 +487,12 @@ internal sealed class RevitIniViewTests
         window.FindVisible<DataGrid>().Single().Focus();
         window.Press(PhysicalKey.Enter, RawInputModifiers.Shift);
         await Polling.WaitUntilAsync(() => desktop.Windows is [_, { IsVisible: true }], cancellationToken);
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
         var secondWindow = desktop.Windows[1];
 
         // Act
         GetViewModel(window).SetValue(FindRow(window, "BackgroundColor"), "1");
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
 
         // Assert
         await Assert.That(GetViewModel(secondWindow).Rows.Select(static row => row.State)).IsEquivalentTo(GetViewModel(window).Rows.Select(static row => row.State), CollectionOrdering.Matching);
@@ -516,7 +516,7 @@ internal sealed class RevitIniViewTests
 
         // Act
         Click(window, header);
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
 
         // Assert
         var rows = window.FindVisible<DataGridRow>().OrderBy(static row => row.Index).Select(static row => (EntryRow)row.DataContext!).ToArray();
@@ -617,7 +617,7 @@ internal sealed class RevitIniViewTests
     private static void ClickMenu(LookupWindow window, string header)
     {
         window.FindVisible<DataGrid>().Single().ContextMenu!.Items.OfType<MenuItem>().Single(item => item.Header as string == header).RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
     }
 
     private static void Click(LookupWindow window, Control control)
@@ -625,12 +625,12 @@ internal sealed class RevitIniViewTests
         var point = window.GetPlace(control).Center;
         window.MouseDown(point, MouseButton.Left);
         window.MouseUp(point, MouseButton.Left);
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
     }
 
     private static void Activate(LookupWindow window)
     {
         window.Activate();
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
     }
 }

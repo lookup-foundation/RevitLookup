@@ -298,7 +298,7 @@ internal sealed class ExplorerViewTests
         window.Explorer.PickCommand.Execute(PickKind.Face);
         await window.WaitAsync(() => desktop.Addin.Selection.ActivePickKind is not null, cancellationToken);
         timeProvider.Advance(RevitQueue.WaitNoticeTime);
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
         var isWaiting = window.Explorer.IsWaiting;
         desktop.Addin.Selection.CompletePick(isCanceled: false);
         await window.WaitAsync(() => window.Explorer.ObjectPath.SelectedObjects.Count > 0, cancellationToken);
@@ -370,7 +370,7 @@ internal sealed class ExplorerViewTests
         timeProvider.Advance(ExplorerViewModel.SearchDelay + desktop.Addin.Revit.Settings.Delay);
         desktop.Addin.Revit.Settings = new EmulatorSettings();
         await explorer.Loader.Loading.WaitAsync(cancellationToken);
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
 
         // Assert
         await Assert.That(rowsAfterCancellation).Contains("Casework");
@@ -393,12 +393,12 @@ internal sealed class ExplorerViewTests
         timeProvider.Advance(ExplorerViewModel.SearchDelay / 2);
         explorer.SearchText = "Doo";
         timeProvider.Advance(ExplorerViewModel.SearchDelay / 2);
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
         var isRunningBeforeDelay = !explorer.Loader.Loading.IsCompleted;
         var rowsBeforeDelay = window.FindRows().Select(row => row.Name).ToArray();
         timeProvider.Advance(ExplorerViewModel.SearchDelay / 2);
         await explorer.Loader.Loading.WaitAsync(cancellationToken);
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
 
         // Assert
         await Assert.That(isRunningBeforeDelay).IsTrue();
@@ -477,7 +477,7 @@ internal sealed class ExplorerViewTests
         await window.WaitAsync(() => window.Explorer.ObjectPath.SelectedObjects.Count == 2, cancellationToken);
         await window.WaitAsync(() => window.Explorer.Tree.SelectedRows.Count == 2, cancellationToken);
         desktop.Addin.Selection.Select([]);
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
 
         // Assert
         await Assert.That(window.SelectedElementIds).IsEquivalentTo(elements.Select(element => (long?)element.Id));
@@ -680,9 +680,9 @@ internal sealed class ExplorerViewTests
 
         // Act
         window.Explorer.Grouping = TreeGrouping.Class;
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
         timeProvider.Advance(ContentDelays.Replacement - TimeSpan.FromMilliseconds(1));
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
         var isLoadedBeforeDelay = window.Explorer.Tree.HasFirstLevel;
         timeProvider.Advance(TimeSpan.FromMilliseconds(1));
         await window.WaitAsync(() => !window.Explorer.Tree.HasFirstLevel, cancellationToken);
@@ -885,7 +885,7 @@ internal sealed class ExplorerViewTests
         await window.WaitForRowsAsync(cancellationToken);
         var expandedRows = window.FindRows();
         window.Explorer.Tree.Toggle(branch);
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
 
         // Assert
         await Assert.That(expandedRows).Contains(branch.Children[0]);

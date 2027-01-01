@@ -102,7 +102,7 @@ internal sealed class InspectorFailureTests
         await window.WaitForMembersAsync(cancellationToken);
         await window.WaitAsync(() => window.Inspector.CurrentStep!.Failure is null && window.Explorer.Loader.Loading.IsCompleted, cancellationToken);
         await window.Explorer.DescribeSelectionAsync();
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
 
         // Assert
         await Assert.That(window.Explorer.Tree.SelectedRows.Select(static row => row.Object?.Element?.ElementId)).IsEquivalentTo(new long?[] { desktop.Walls[0].Id }).Because("the tree marks the element of the list");
@@ -149,10 +149,10 @@ internal sealed class InspectorFailureTests
         // Act
         ClickTryAgain(window);
         timeProvider.Advance(ContentDelays.Replacement - TimeSpan.FromMilliseconds(1));
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
         var hasMessageBeforeDelay = window.FindVisible<EmptyState>().Any();
         timeProvider.Advance(TimeSpan.FromMilliseconds(1));
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
 
         // Assert
         await Assert.That(hasMessageBeforeDelay).IsTrue();
@@ -173,13 +173,13 @@ internal sealed class InspectorFailureTests
         await desktop.ReportWaitAsync(cancellationToken);
         await window.WaitAsync(() => window.Inspector.IsWaiting, cancellationToken);
         timeProvider.Advance(ContentDelays.Replacement);
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
         var countText = window.Inspector.CurrentStep!.CountText;
 
         // Act
         window.Press(PhysicalKey.Escape);
         await window.WaitAsync(() => !window.Inspector.IsWaiting, cancellationToken);
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
         var header = window.FindVisible<EmptyState>().Single().Header;
         var hasSkeleton = window.FindVisible<Skeleton>().Any();
         desktop.Addin.Revit.IsDialogOpen = false;
@@ -230,11 +230,11 @@ internal sealed class InspectorFailureTests
         // Act
         window.Inspector.OpenPath([new CollectionTarget { ObjectId = collection.ObjectId, Name = collection.Name }]);
         await window.WaitAsync(() => window.Inspector.CurrentStep is ItemsStep { IsEmpty: true }, cancellationToken);
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
         var emptyState = window.FindVisible<EmptyState>().Single();
         var (header, buttonCount) = (emptyState.Header, emptyState.FindVisible<Button>().Count());
         window.Inspector.CurrentStep!.SearchText = "Wall";
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
         var emptySearch = window.FindVisible<EmptyState>().Single();
 
         // Assert
@@ -265,7 +265,7 @@ internal sealed class InspectorFailureTests
     private static async Task WaitForFailureAsync(LookupWindow window, CancellationToken cancellationToken)
     {
         await window.WaitAsync(() => window.Inspector.CurrentStep is { Failure: not null }, cancellationToken);
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
     }
 
     private static void ClickTryAgain(LookupWindow window)

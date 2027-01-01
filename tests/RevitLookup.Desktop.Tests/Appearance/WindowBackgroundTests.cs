@@ -38,7 +38,7 @@ internal sealed class WindowBackgroundTests
 
         // Act
         desktop.GetService<SettingsFile<GeneralSettings>>().Update(settings => settings with { Background = background });
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
 
         // Assert
         await Assert.That(window.TransparencyLevelHint).IsEquivalentTo([FindRequestedLevel(background)]);

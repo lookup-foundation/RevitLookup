@@ -43,11 +43,11 @@ internal sealed class CodeExpressionTests
     public async Task Text_ValuesOfEmulatedModel_CompileInAddin(int revitVersion, CancellationToken cancellationToken)
     {
         // Arrange
-        using var walk = await ModelWalk.StartAsync(cancellationToken, revitVersion);
+        using var walker = await ModelWalker.StartAsync(cancellationToken, revitVersion);
         var expressions = new HashSet<string>();
 
         // Act
-        await walk.VisitAsync(async rows => expressions.UnionWith(await walk.CopyAsync(CopyFormat.Code, rows)), cancellationToken);
+        await walker.VisitAsync(async rows => expressions.UnionWith(await walker.CopyAsync(CopyFormat.Code, rows)), cancellationToken);
         expressions.RemoveWhere(static expression => expression.Contains(SampleNamespace)); // Revit has no such classes
 
         // Assert

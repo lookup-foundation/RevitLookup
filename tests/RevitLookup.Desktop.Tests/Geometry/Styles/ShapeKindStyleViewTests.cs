@@ -67,10 +67,10 @@ internal sealed class ShapeKindStyleViewTests
         // Act
         var first = OpenOptions();
         first.Switch.SelectedIndex = 1 - expectedIndex;
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
         var (chosenTheme, chosenStyle) = (first.Preview.ActualThemeVariant, ShapeAppearance.GetStyle(first.Preview));
         button.Flyout!.Hide();
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
         var second = OpenOptions();
 
         // Assert
@@ -129,7 +129,7 @@ internal sealed class ShapeKindStyleViewTests
         {
             desktop.Addin.Revit.Settings = new EmulatorSettings { ThemeOption = theme };
             await Polling.WaitUntilAsync(() => shapes.ColorSet == expectedSet, cancellationToken);
-            ConnectedDesktop.Settle();
+            ConnectedDesktop.RunJobs();
         }
     }
 }

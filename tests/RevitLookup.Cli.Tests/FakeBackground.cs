@@ -27,8 +27,8 @@ namespace RevitLookup.Cli.Tests;
 internal sealed class FakeBackground : IAsyncDisposable
 {
     private readonly Task _connections;
+    private readonly TaskCompletionSource _firstClientDisconnected = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly BackgroundInstance _instance;
-    private readonly TaskCompletionSource _isServed = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly CancellationTokenSource _stop = new();
 
     /// <summary>
@@ -46,7 +46,7 @@ internal sealed class FakeBackground : IAsyncDisposable
     /// <summary>
     ///     Gets the task that completes when the first client closes its connection.
     /// </summary>
-    public Task Served => _isServed.Task;
+    public Task FirstClientDisconnected => _firstClientDisconnected.Task;
 
     /// <inheritdoc />
     public async ValueTask DisposeAsync()
@@ -71,7 +71,7 @@ internal sealed class FakeBackground : IAsyncDisposable
 
                 using var connection = SessionRegistryServer.Open(pipe, _ => registry, updates: null, NullLogger.Instance);
                 await connection.Completion.WaitAsync(_stop.Token);
-                _isServed.TrySetResult();
+                _firstClientDisconnected.TrySetResult();
             }
         }
         catch (OperationCanceledException) when (_stop.IsCancellationRequested)

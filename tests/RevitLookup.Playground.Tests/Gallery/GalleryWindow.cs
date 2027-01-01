@@ -48,7 +48,7 @@ internal sealed class GalleryWindow : IDisposable
 
         var gallery = new GalleryWindow();
         gallery.Window.Show();
-        Settle();
+        RunJobs();
 
         return gallery;
     }
@@ -56,14 +56,14 @@ internal sealed class GalleryWindow : IDisposable
     public async Task<Control> OpenAsync(NavigationItem item)
     {
         await _scope.ServiceProvider.GetRequiredService<INavigationService>().SetRootAsync(item.PageType!, item.Header);
-        Settle();
+        RunJobs();
 
         var page = Window.GetVisualDescendants().OfType<Control>().Last(control => control.GetType() == item.PageType);
 
         if (page.DataContext?.GetType().GetProperty("LoadCommand")?.GetValue(page.DataContext) is IAsyncRelayCommand { ExecutionTask: { } loading })
         {
             await loading;
-            Settle();
+            RunJobs();
         }
 
         return page;
@@ -76,7 +76,7 @@ internal sealed class GalleryWindow : IDisposable
         PlaygroundHost.Stop();
     }
 
-    private static void Settle()
+    private static void RunJobs()
     {
         for (var tick = 0; tick < 15; tick++)
         {

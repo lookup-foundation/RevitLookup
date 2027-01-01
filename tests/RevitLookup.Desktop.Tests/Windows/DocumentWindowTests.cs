@@ -177,7 +177,7 @@ internal sealed class DocumentWindowTests
         pinnedWindow.Activated += (_, _) => activatedWindows.Add(pinnedWindow);
         window.Activate();
         pinnedWindow.Activate();
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
         activatedWindows.Clear();
 
         // Act
@@ -449,7 +449,7 @@ internal sealed class DocumentWindowTests
         // Act
         window.Press(PhysicalKey.F6);
         await window.WaitAsync(() => wall.Document.Selection is [{ m_proxy.Element: var element }] && element != wall && window.Explorer.SelectionTracker.OpenSelectionTask is { IsCompleted: true }, cancellationToken);
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
 
         // Assert
         await Assert.That(window.Inspector.CurrentStep).IsSameReferenceAs(step);

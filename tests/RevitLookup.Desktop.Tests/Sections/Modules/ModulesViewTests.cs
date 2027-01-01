@@ -45,7 +45,7 @@ internal sealed class ModulesViewTests
 
         // Act
         window.KeyTextInput("newtonsoft");
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
 
         // Assert
         await Assert.That(ReadRows(window).Select(static row => (row.Module.Version, row.Module.LoadContext))).IsEquivalentTo(
@@ -70,10 +70,10 @@ internal sealed class ModulesViewTests
 
         // Act
         viewModel.SearchText = "missing assembly";
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
         var emptyState = window.FindVisible<EmptyState>().Single();
         window.FindVisible<Button>().Single(static button => button.Content is "Clear Search").Command!.Execute(null);
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
 
         // Assert
         await Assert.That(emptyState.Header).IsEqualTo("No modules found");
@@ -114,7 +114,7 @@ internal sealed class ModulesViewTests
 
         // Act
         window.FindVisible<ComboBox>().Single().SelectedItem = filter;
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
 
         // Assert
         await Assert.That(viewModel.Rows.Select(static row => row.Module.LoadContext).Distinct()).IsEquivalentTo(["Dynamo"]);
@@ -131,13 +131,13 @@ internal sealed class ModulesViewTests
         var viewModel = GetViewModel(window);
         viewModel.SearchText = "Newtonsoft";
         viewModel.SelectedFilter = viewModel.LoadContextFilters.Single(static filter => filter.LoadContext == "Dynamo");
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
         var texts = window.FindVisible<TextBlock>().Select(static text => DetailsConverters.RemoveLineBreaks(text.VisibleText ?? string.Empty)).ToArray();
         var copy = window.FindVisible<Button>().Single(static button => button.DataContext is ModuleRow { Module.LoadContext: "Batch Print" });
 
         // Act
         copy.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
 
         // Assert
         await Assert.That(texts).Contains("In other load contexts").And.Contains("Newtonsoft.Json, Version=13.0.0.0, Culture=neutral, PublicKeyToken=30ad4fe6b2a6aeed");
@@ -155,7 +155,7 @@ internal sealed class ModulesViewTests
 
         // Act
         table.Columns.Single(static column => column.Header is "Version").Sort(ListSortDirection.Ascending);
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
 
         // Assert
         var versions = ReadRows(window).Select(static row => Version.Parse(row.Module.Version)).ToArray();
@@ -173,7 +173,7 @@ internal sealed class ModulesViewTests
 
         // Act
         window.Click(header);
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
 
         // Assert
         var rows = ReadRows(window).ToArray();
@@ -195,7 +195,7 @@ internal sealed class ModulesViewTests
         // Act
         window.Press(PhysicalKey.Enter, RawInputModifiers.Shift);
         await Polling.WaitUntilAsync(() => desktop.Windows is [_, { IsVisible: true }], cancellationToken);
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
         var secondViewModel = GetViewModel(desktop.Windows[1]);
 
         // Assert
@@ -233,7 +233,7 @@ internal sealed class ModulesViewTests
 
         // Act
         table.ContextMenu!.Items.OfType<MenuItem>().Single(static item => item.Header is "Copy Name").RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
 
         // Assert
         await Assert.That(await window.Clipboard!.TryGetTextAsync()).IsEqualTo($"{rows[1].Module.Name}{Environment.NewLine}{rows[2].Module.Name}");

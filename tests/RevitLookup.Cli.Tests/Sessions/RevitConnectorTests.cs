@@ -163,7 +163,7 @@ internal sealed class RevitConnectorTests
 
         // Act
         var call = agent.CallForTextsAsync("sessions", "{}", cancellationToken);
-        await background.Served.WaitAsync(cancellationToken);
+        await background.FirstClientDisconnected.WaitAsync(cancellationToken);
         await Polling.WaitUntilAsync(() =>
         {
             timeProvider.Advance(TimeSpan.FromSeconds(10));

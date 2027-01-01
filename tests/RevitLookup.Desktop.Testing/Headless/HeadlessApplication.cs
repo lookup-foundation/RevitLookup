@@ -40,7 +40,7 @@ internal static class HeadlessApplication
             .UseSkia()
             .WithInterFont()
             .UseHeadless(options)
-            .AfterSetup(static _ => UnlimitedDoubleClick.Use())
+            .AfterSetup(static _ => HeadlessPlatformSettings.Use())
             .AfterSetup(static builder => builder.Instance!.Styles.Add(new Style(static selector => selector.OfType<MarkdownTextBlock>())
             {
                 Setters = { new Setter(MarkdownTextBlock.ImageOptionsProperty, MarkdownImageOptions.BlockRemote) }

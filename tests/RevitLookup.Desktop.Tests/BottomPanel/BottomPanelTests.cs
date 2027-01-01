@@ -131,7 +131,7 @@ internal sealed class BottomPanelTests
 
         // Act
         window.Press(PhysicalKey.Digit7, RawInputModifiers.Control);
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
         var section = window.ViewModel.Section;
         var hasFocusInAbout = window.PanelIsland.IsKeyboardFocusWithin;
         window.Press(PhysicalKey.Digit1, RawInputModifiers.Control);
@@ -230,7 +230,7 @@ internal sealed class BottomPanelTests
         var profiler = window.OpenProfiler();
         profiler.Sort(ProfilerColumn.Member);
         window.BottomTable.ScrollIntoView(profiler.Members[^1], column: null);
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
         var visibleRows = window.VisibleTableRows;
 
         // Act
@@ -291,7 +291,7 @@ internal sealed class BottomPanelTests
         var window = await desktop.RequestWindowAsync(cancellationToken);
         window.Resize(width: 1200, height: 900);
         window.BottomPanel.OpenTab = BottomPanelTab.Events;
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
         var previousHeight = window.BottomPanel.Height;
 
         // Act

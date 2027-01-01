@@ -172,7 +172,7 @@ internal sealed class DetailsFrameTests
             _timeProvider.Advance(keyInterval);
         }
 
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
 
         // Assert
         await Assert.That(window.Inspector.Details.Source).IsEqualTo(window.Inspector.CurrentStep!.SelectedRow);
@@ -203,7 +203,7 @@ internal sealed class DetailsFrameTests
             return window.Inspector.Details.Picture is not PendingPicture;
         }, cancellationToken);
 
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
         var inspection = (DirectInspection)desktop.GetService<IInspection>();
         var previousRequestCount = inspection.PreviewRequestCount;
 
@@ -244,7 +244,7 @@ internal sealed class DetailsFrameTests
         window.Inspector.CurrentStep!.SelectedRow = window.GetMember(memberName);
         _timeProvider.Advance(ContentDelays.Request);
         await window.WaitForDetailsAsync(cancellationToken);
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
     }
 
     private Task<LookupWindow> OpenWallAsync(ConnectedDesktop desktop, CancellationToken cancellationToken)
@@ -259,7 +259,7 @@ internal sealed class DetailsFrameTests
         await window.WaitForMembersAsync(cancellationToken);
         _timeProvider.Advance(ContentDelays.Request);
         await window.WaitForDetailsAsync(cancellationToken);
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
 
         return window;
     }

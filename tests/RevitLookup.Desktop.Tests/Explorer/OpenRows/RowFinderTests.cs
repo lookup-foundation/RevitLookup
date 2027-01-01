@@ -400,7 +400,7 @@ internal sealed class RowFinderTests
         await Polling.WaitUntilAsync(() =>
         {
             AdvanceToResponse(desktop);
-            ConnectedDesktop.Settle();
+            ConnectedDesktop.RunJobs();
 
             return desktop.Windows is [{ ViewModel.Explorer: { RowSelection.IsFindingRows: true, Tree.HasFirstLevel: true } }];
         }, cancellationToken);
@@ -432,7 +432,7 @@ internal sealed class RowFinderTests
         var window = await desktop.RequestWindowAsync(cancellationToken);
         await window.WaitForRowsAsync(cancellationToken);
         await window.ExpandAsync(window.FindRow("Levels"), cancellationToken);
-        desktop.AfterNextObjects(() => desktop.Addin.Revit.IsDialogOpen = true);
+        desktop.OnNextObjectsOpened(() => desktop.Addin.Revit.IsDialogOpen = true);
         desktop.Addin.Selection.Select([levels[1], levels[2]]);
         await window.WaitAsync(() => window.Explorer.RowSelection.IsFindingRows, cancellationToken);
 
@@ -485,13 +485,13 @@ internal sealed class RowFinderTests
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider);
         var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0]);
         await window.WaitForObjectAsync(cancellationToken);
-        desktop.AfterNextObjects(() => desktop.Addin.Revit.IsDialogOpen = true);
+        desktop.OnNextObjectsOpened(() => desktop.Addin.Revit.IsDialogOpen = true);
 
         // Act
         desktop.Addin.Selection.Select([desktop.Walls[1]]);
         await window.WaitAsync(() => window.IsReplacing, cancellationToken);
         _timeProvider.Advance(ContentDelays.Replacement - TimeSpan.FromMilliseconds(1));
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
         var rowsBeforeDelay = window.Explorer.Tree.SelectedRows;
         _timeProvider.Advance(TimeSpan.FromMilliseconds(1));
         await window.WaitAsync(() => !window.IsReplacing, cancellationToken);

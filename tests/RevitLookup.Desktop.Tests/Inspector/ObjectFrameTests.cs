@@ -284,7 +284,7 @@ internal sealed class ObjectFrameTests
         var profiler = window.OpenProfiler();
         var rows = profiler.Members.ToArray();
         window.BottomTable.ScrollIntoView(rows[^1], column: null);
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
         var firstRow = FindFirstVisibleRow(window);
         profiler.SelectedMember = profiler.Members.Single(member => member.Name is "Width");
         desktop.Addin.Revit.Settings = new EmulatorSettings { MemberDelay = new SlowMembers(TimeSpan.FromMilliseconds(40), "Width") };

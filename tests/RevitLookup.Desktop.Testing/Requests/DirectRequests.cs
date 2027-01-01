@@ -79,11 +79,11 @@ internal sealed class DirectRequests(EmulatedAddin addin, TimeProvider timeProvi
     /// </summary>
     /// <typeparam name="TResult">The type of the response.</typeparam>
     /// <param name="request">The request.</param>
-    /// <param name="busyTime">The time during which the user interface thread is busy, or <see cref="TimeSpan.Zero" />.</param>
+    /// <param name="blockedTime">The time during which the user interface thread is blocked, or <see cref="TimeSpan.Zero" />.</param>
     /// <returns>The task that the thread of the connection completes.</returns>
-    public Task<TResult> ReceiveWhileBusy<TResult>(Task<TResult> request, TimeSpan busyTime)
+    public Task<TResult> ReceiveWhileBlockedAsync<TResult>(Task<TResult> request, TimeSpan blockedTime)
     {
-        if (busyTime == TimeSpan.Zero)
+        if (blockedTime == TimeSpan.Zero)
         {
             return request;
         }
@@ -101,7 +101,7 @@ internal sealed class DirectRequests(EmulatedAddin addin, TimeProvider timeProvi
             var connection = new Thread(() => response.SetFromTask(request));
             connection.Start();
             connection.Join();
-            ((FakeTimeProvider)timeProvider).Advance(busyTime);
+            ((FakeTimeProvider)timeProvider).Advance(blockedTime);
         }
     }
 

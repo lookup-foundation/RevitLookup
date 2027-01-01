@@ -56,28 +56,28 @@ internal sealed class FakeUpdates : IUpdates
     /// <inheritdoc />
     public Task CheckAsync(CancellationToken cancellationToken)
     {
-        return Record("Check");
+        return RecordAsync("Check");
     }
 
     /// <inheritdoc />
     public Task DownloadAsync(CancellationToken cancellationToken)
     {
-        return Record("Download");
+        return RecordAsync("Download");
     }
 
     /// <inheritdoc />
     public Task InstallAsync(CancellationToken cancellationToken)
     {
-        return Record("Install");
+        return RecordAsync("Install");
     }
 
     /// <inheritdoc />
     public Task CancelAsync(CancellationToken cancellationToken)
     {
-        return Record("Cancel");
+        return RecordAsync("Cancel");
     }
 
-    private Task Record(string command)
+    private Task RecordAsync(string command)
     {
         if (IsDisconnected)
         {

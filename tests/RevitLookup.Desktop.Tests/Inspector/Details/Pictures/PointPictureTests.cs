@@ -101,7 +101,7 @@ internal sealed class PointPictureTests
         // Act
         valueText.SelectAll();
         valueText.Copy();
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
         var copiedText = await window.Clipboard!.TryGetTextAsync();
 
         // Assert
@@ -140,7 +140,7 @@ internal sealed class PointPictureTests
             window.Resize(width: 1400, height: 860);
             await window.WaitForSetAsync(views.Length, cancellationToken);
             window.Comparison.SelectedRow = window.GetComparedMemberRow("Origin");
-            ConnectedDesktop.Settle();
+            ConnectedDesktop.RunJobs();
 
             return window.FindVisible<PointView>().Any();
         }
@@ -181,7 +181,7 @@ internal sealed class PointPictureTests
         window.Resize(width: 1400, height: 860);
         await window.WaitForSetAsync(views.Length, cancellationToken);
         window.Comparison.SelectedRow = window.GetComparedMemberRow("Origin");
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
         var coordinatesBefore = ReadCoordinates(window);
 
         // Act
@@ -212,7 +212,7 @@ internal sealed class PointPictureTests
     private static void SelectSettings(ConnectedDesktop desktop, Func<GeneralSettings, GeneralSettings> change)
     {
         desktop.GetService<SettingsFile<GeneralSettings>>().Update(change);
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
     }
 
     private static PointView FindPoint(LookupWindow window)

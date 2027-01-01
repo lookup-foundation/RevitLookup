@@ -51,7 +51,7 @@ internal sealed class AdditionalMembersTests
         memberListState.HasPrivateMembers = hasPrivateMembers;
         memberListState.HasRootMembers = hasRootMembers;
         memberListState.HasStaticMembers = hasStaticMembers;
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
         await window.WaitForMembersAsync(cancellationToken);
         MemberKey[] objectMembers = [..GetMembers(window).Where(HasPath)];
         window.Click(window.FindRow("Sample 1"));
@@ -73,10 +73,10 @@ internal sealed class AdditionalMembersTests
         // Act
         window.Inspector.MemberList.HasFields = true;
         await window.WaitAsync(() => window.Comparison is { IsReading: false, Comparison.Filter.IncludeFields: true }, cancellationToken);
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
         var field = window.GetComparedMemberRow("Number");
         window.Inspector.MemberList.HasFields = false;
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
 
         // Assert
         using (Assert.Multiple())
@@ -150,10 +150,10 @@ internal sealed class AdditionalMembersTests
     {
         var button = window.FindVisible<Button>().Single(static button => button.Flyout is Flyout { Content: MemberFilterView });
         button.Flyout!.ShowAt(button);
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
         string?[] options = [..((MemberFilterView)((Flyout)button.Flyout).Content!).FindVisible<CheckBox>().Select(static option => option.Content as string)];
         button.Flyout.Hide();
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
 
         return options;
     }

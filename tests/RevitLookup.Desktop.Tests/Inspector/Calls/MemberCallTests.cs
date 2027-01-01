@@ -113,7 +113,7 @@ internal sealed class MemberCallTests
         window.Press(PhysicalKey.Enter);
         await window.WaitAsync(() => member is { IsPending: false, IsWaitingForArguments: false }, cancellationToken);
         window.Press(PhysicalKey.Escape);
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
 
         // Assert
         using (Assert.Multiple())
@@ -275,7 +275,7 @@ internal sealed class MemberCallTests
         // Act
         var member = await SelectAsync(window, "CountCurves", cancellationToken);
         window.Press(PhysicalKey.Enter);
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
 
         // Assert
         var field = window.Details.FindVisible<TextBox>().Single();
@@ -327,7 +327,7 @@ internal sealed class MemberCallTests
         // Act
         window.Press(PhysicalKey.Enter);
         await window.WaitAsync(() => !member.IsPending, cancellationToken);
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
         var texts = window.FindListRow(member.Name).FindVisible<TextBlock>().Select(static text => text.VisibleText).ToArray();
         await window.WaitForDetailsAsync(cancellationToken);
         window.Click(window.Details.FindVisible<CheckBox>().Single());
@@ -382,7 +382,7 @@ internal sealed class MemberCallTests
         await desktop.OpenSampleAsync();
         await window.WaitForMembersAsync(cancellationToken);
         window.Inspector.MemberList.HasMethodsWithParameters = true;
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
 
         // Act
         await SelectAsync(window, name, cancellationToken);
@@ -403,7 +403,7 @@ internal sealed class MemberCallTests
         var window = await desktop.RequestWindowAsync(cancellationToken, item);
         await window.WaitForMembersAsync(cancellationToken);
         window.Inspector.MemberList.HasMethodsWithParameters = true;
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
 
         return window;
     }

@@ -273,7 +273,7 @@ internal sealed class GeometryPreviewTests
         // Act
         preview.IsShown = true;
         var isShownAfterChoice = preview.IsShown;
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
 
         // Assert
         using (Assert.Multiple())
@@ -354,7 +354,7 @@ internal sealed class GeometryPreviewTests
         var view = window.FindVisible<ShapeKindStyleView>().Single();
         view.FindVisible<CheckBox>().Single(static checkBox => checkBox.Content is "Edges").IsChecked = false;
         view.FindVisible<Slider>().Single().Value = 30;
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
 
         // Assert
         var style = desktop.GetKindStyle(ShapeKind.BoundingBox).GetColors(ColorSet.Light).Style;
@@ -387,7 +387,7 @@ internal sealed class GeometryPreviewTests
         }
 
         kindStyle.Sizes[0].Value = 90;
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
 
         // Assert
         await Assert.That((picture.SurfaceColor, picture.EdgeColor, picture.AxisColor, picture.SurfaceOpacity)).IsEqualTo(colors);
@@ -487,7 +487,7 @@ internal sealed class GeometryPreviewTests
         // Act
         SelectFace(window, 1);
         timeProvider.Advance(ContentDelays.Replacement - TimeSpan.FromMilliseconds(1));
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
         var pictureBeforeDelay = details.Picture;
         timeProvider.Advance(TimeSpan.FromMilliseconds(1));
         await window.WaitAsync(() => details.Picture is PendingPicture, cancellationToken);
@@ -550,7 +550,7 @@ internal sealed class GeometryPreviewTests
     private static void SelectFace(LookupWindow window, int index)
     {
         window.RowList.SelectedItem = window.RowList.Items.OfType<ItemRow>().ElementAt(index);
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
     }
 
     private static async Task HideAllAsync(ConnectedDesktop desktop, LookupWindow window, CancellationToken cancellationToken)

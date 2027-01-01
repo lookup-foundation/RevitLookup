@@ -45,7 +45,7 @@ internal sealed class UnknownObjectTests
         var previousId = window.Inspector.ObjectIds.Single();
 
         // Act
-        await ForgetAsync(desktop, [previousId], cancellationToken);
+        await ReleaseAsync(desktop, [previousId], cancellationToken);
         window.Inspector.RefreshCommand.Execute(null);
         var message = await ReadMessageAsync(window, cancellationToken);
         ClickTryAgain(window);
@@ -76,7 +76,7 @@ internal sealed class UnknownObjectTests
         var item = window.VisibleRows.OfType<ItemRow>().First();
 
         // Act
-        await ForgetAsync(desktop, [item.ObjectId], cancellationToken);
+        await ReleaseAsync(desktop, [item.ObjectId], cancellationToken);
         item.OpenCommand.Execute(null);
         var message = await ReadMessageAsync(window, cancellationToken);
         var names = window.Inspector.Path.Select(static step => step.Target.Name).ToArray();
@@ -100,7 +100,7 @@ internal sealed class UnknownObjectTests
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: new FakeTimeProvider());
         var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0]);
         await window.WaitForMembersAsync(cancellationToken);
-        await ForgetAsync(desktop, window.Inspector.ObjectIds, cancellationToken);
+        await ReleaseAsync(desktop, window.Inspector.ObjectIds, cancellationToken);
         window.Inspector.RefreshCommand.Execute(null);
         var message = await ReadMessageAsync(window, cancellationToken);
         var openedCount = desktop.Requests!.Count("inspection/open");
@@ -127,7 +127,7 @@ internal sealed class UnknownObjectTests
         var lastItem = (ItemRow)window.Inspector.CurrentStep!.Rows[^1];
 
         // Act
-        await ForgetAsync(desktop, [lastItem.ObjectId], cancellationToken);
+        await ReleaseAsync(desktop, [lastItem.ObjectId], cancellationToken);
         window.RowList.ScrollIntoView(lastItem);
         await window.WaitAsync(() => !lastItem.IsUnread, cancellationToken);
 
@@ -173,7 +173,7 @@ internal sealed class UnknownObjectTests
         await window.WaitAsync(() => details.Content?.ObjectId == item.ObjectId && details.Content.Actions.Count > 0, cancellationToken);
 
         // Act
-        await ForgetAsync(desktop, [item.ObjectId], cancellationToken);
+        await ReleaseAsync(desktop, [item.ObjectId], cancellationToken);
         await details.RunActionCommand.ExecuteAsync(details.Content!.Actions[0]);
 
         // Assert
@@ -189,7 +189,7 @@ internal sealed class UnknownObjectTests
         await window.WaitForMembersAsync(cancellationToken);
 
         // Act
-        await ForgetAsync(desktop, [..(await window.Explorer.DescribeSelectionAsync()).Select(static rowObject => rowObject.ObjectId)], cancellationToken);
+        await ReleaseAsync(desktop, [..(await window.Explorer.DescribeSelectionAsync()).Select(static rowObject => rowObject.ObjectId)], cancellationToken);
         window.Explorer.DeleteCommand.Execute(null);
         await window.WaitAsync(() => window.FindVisible<ContentDialog>().Any(), cancellationToken);
         window.Click(window.FindVisible<ContentDialog>().Single().FindVisible<Button>().Single(static button => button.Content is "Delete"));
@@ -210,7 +210,7 @@ internal sealed class UnknownObjectTests
         await window.WaitForEventsAsync(count: 2, cancellationToken);
         window.ClickTableRow(events.Rows[0], count: 2);
         await window.WaitAsync(() => window.Members.Count > 0 && window.Members.All(static member => !member.IsUnread), cancellationToken);
-        await ForgetAsync(desktop, window.Inspector.ObjectIds, cancellationToken);
+        await ReleaseAsync(desktop, window.Inspector.ObjectIds, cancellationToken);
         window.Inspector.RefreshCommand.Execute(null);
         var message = await ReadMessageAsync(window, cancellationToken);
         var openedCount = desktop.Requests!.Count("inspection/open");
@@ -240,7 +240,7 @@ internal sealed class UnknownObjectTests
         var previousStep = window.Inspector.Path[0];
 
         // Act
-        await ForgetAsync(desktop, previousStep.Target.ObjectIds, cancellationToken);
+        await ReleaseAsync(desktop, previousStep.Target.ObjectIds, cancellationToken);
         window.Inspector.GoBackCommand.Execute(null);
         await window.WaitAsync(() => window is { IsReplacing: false, Inspector.Path.Count: 1 }, cancellationToken);
         window.Inspector.RefreshCommand.Execute(null);
@@ -265,7 +265,7 @@ internal sealed class UnknownObjectTests
         await window.WaitAsync(() => events.Rows.Count == 2, cancellationToken);
 
         // Act
-        await ForgetAsync(desktop, [..events.Rows.Select(static row => row.Event.ObjectId)], cancellationToken);
+        await ReleaseAsync(desktop, [..events.Rows.Select(static row => row.Event.ObjectId)], cancellationToken);
         window.BottomPanel.OpenTab = BottomPanelTab.Events;
         await window.WaitForEventsAsync(count: 2, cancellationToken);
 
@@ -287,7 +287,7 @@ internal sealed class UnknownObjectTests
         events.SelectedRow = events.Rows.Single(other => other != row);
 
         // Act
-        await ForgetAsync(desktop, [row.Event.ObjectId], cancellationToken);
+        await ReleaseAsync(desktop, [row.Event.ObjectId], cancellationToken);
         events.SelectedRow = row;
         var arguments = window.FindVisible<EventArgumentsView>().Single();
         await window.WaitAsync(() => arguments.FindVisible<InfoBar>().Any(), cancellationToken);
@@ -317,7 +317,7 @@ internal sealed class UnknownObjectTests
         // Act
         desktop.Addin.Events.SaveDocument(isCanceled: false);
         await window.WaitAsync(() => receivedIds.Count == 2, cancellationToken);
-        await ForgetAsync(desktop, receivedIds, cancellationToken);
+        await ReleaseAsync(desktop, receivedIds, cancellationToken);
         timeProvider.Advance(TimeSpan.FromMilliseconds(100));
         await window.WaitAsync(() => events.Rows.Count == 3, cancellationToken);
 
@@ -327,7 +327,7 @@ internal sealed class UnknownObjectTests
         await Assert.That(texts).Contains("Revit released the arguments").And.DoesNotContain("No arguments");
     }
 
-    private static Task ForgetAsync(ConnectedDesktop desktop, IReadOnlyList<string> objectIds, CancellationToken cancellationToken)
+    private static Task ReleaseAsync(ConnectedDesktop desktop, IReadOnlyList<string> objectIds, CancellationToken cancellationToken)
     {
         return desktop.GetService<IInspection>().ReleaseAsync(new ReleaseObjectsRequest { ObjectIds = objectIds }, cancellationToken);
     }
@@ -335,7 +335,7 @@ internal sealed class UnknownObjectTests
     private static async Task<(string? Header, string? Description)> ReadMessageAsync(LookupWindow window, CancellationToken cancellationToken)
     {
         await window.WaitAsync(() => window is { IsReplacing: false, Inspector.CurrentStep.Failure: not null }, cancellationToken);
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
         var emptyState = window.FindVisible<EmptyState>().Single();
 
         return (emptyState.Header, emptyState.Description);

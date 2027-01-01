@@ -146,7 +146,7 @@ internal sealed class WorkspaceViewTests
         await window.WaitAsync(() => window.SelectedElementIds.SequenceEqual([walls[1].Id]), cancellationToken);
         await window.WaitForMembersAsync(cancellationToken);
         await window.Explorer.SelectionTracker.OpenSelectionTask!.WaitAsync(cancellationToken);
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
 
         // Assert
         await Assert.That(changeCount).IsEqualTo(1);
@@ -408,7 +408,7 @@ internal sealed class WorkspaceViewTests
 
         // Act
         window.KeyTextInput("w");
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
 
         // Assert
         await Assert.That(window.Inspector.CurrentStep!.SearchText).IsEqualTo("w");
@@ -528,7 +528,7 @@ internal sealed class WorkspaceViewTests
     private static async Task OpenValueAsync(LookupWindow window, string name, CancellationToken cancellationToken)
     {
         window.GetMember(name).OpenCommand.Execute(null);
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
         await window.WaitForMembersAsync(cancellationToken);
     }
 
@@ -537,7 +537,7 @@ internal sealed class WorkspaceViewTests
         Control control = part is SectionPart.LeftPane ? window.FindVisible<TreeDataGridRow>().First() : window.RowList;
         control.Focusable = true;
         control.Focus();
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
     }
 
     private static IReadOnlyList<SampleElement> GetWalls(ConnectedDesktop desktop)

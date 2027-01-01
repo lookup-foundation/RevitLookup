@@ -64,7 +64,7 @@ internal static class ShapeExtensions
             var shapes = desktop.GetService<DrawnShapes>();
 
             await Polling.WaitUntilAsync(() => desktop.VisibleShapes.Count == count && shapes.Shapes.Count(static shape => shape.ErrorMessage is null) == count && desktop.Windows.All(static window => window.Inspector.Details.Picture is not GeometryPreviewViewModel { ApplyCommand.IsRunning: true }), cancellationToken);
-            ConnectedDesktop.Settle();
+            ConnectedDesktop.RunJobs();
         }
     }
 

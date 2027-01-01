@@ -38,7 +38,7 @@ internal sealed class MemberCountTests
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: new FakeTimeProvider());
         var window = await desktop.RequestWindowAsync(cancellationToken);
-        desktop.AfterNextObjects(() => desktop.Addin.Revit.IsDialogOpen = true);
+        desktop.OnNextObjectsOpened(() => desktop.Addin.Revit.IsDialogOpen = true);
         desktop.Addin.Selection.Select([.. desktop.Walls.Take(SetSize)]);
         await desktop.ReportWaitAsync(cancellationToken);
         await window.WaitAsync(() => window.Inspector is { IsWaiting: true, CurrentStep: ComparisonStep }, cancellationToken);
@@ -50,7 +50,7 @@ internal sealed class MemberCountTests
         var countDuringMessage = GetCountText(window);
         desktop.Addin.Revit.IsDialogOpen = false;
         await window.WaitAsync(() => !window.FindVisible<InfoBar>().Any(), cancellationToken);
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
         await TryAgainAsync(window, cancellationToken);
 
         // Assert
@@ -151,13 +151,13 @@ internal sealed class MemberCountTests
     private static async Task WaitForListAsync(LookupWindow window, CancellationToken cancellationToken)
     {
         await window.WaitAsync(() => window.Inspector.CurrentStep is { Failure: null, IsLoading: false, Rows.Count: > 0 } and not ComparisonStep { IsReading: true }, cancellationToken);
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
     }
 
     private static async Task WaitForMessageAsync(LookupWindow window, CancellationToken cancellationToken)
     {
         await window.WaitAsync(() => window.Inspector.CurrentStep!.Failure is not null, cancellationToken);
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
     }
 
     private static string? GetCountText(LookupWindow window)

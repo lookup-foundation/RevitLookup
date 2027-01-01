@@ -161,7 +161,7 @@ internal static class ReferenceExtensions
                 window.MouseUp(point, MouseButton.Left, modifiers);
             }
 
-            ConnectedDesktop.Settle();
+            ConnectedDesktop.RunJobs();
         }
     }
 }

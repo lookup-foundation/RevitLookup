@@ -140,7 +140,7 @@ internal sealed partial class ComparisonUnitsTests
         var window = await desktop.RequestWindowAsync(cancellationToken, metricWall, imperialWall);
         window.Resize(width: 1400, height: 1000);
         await window.WaitForSetAsync(objectCount: 2, cancellationToken);
-        PinQuantities(window);
+        PinMembers(window);
         var content = ReadContent(window);
         var members = window.Comparison.Comparison.Members;
 
@@ -305,7 +305,7 @@ internal sealed partial class ComparisonUnitsTests
 
         // Act
         SelectUnits(desktop, QuantityUnitSystem.Imperial);
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
 
         // Assert
         await Assert.That(hasQuantities).IsFalse();
@@ -320,22 +320,22 @@ internal sealed partial class ComparisonUnitsTests
         window.Resize(width: 1400, height: 1000);
         await window.WaitForSetAsync(objectCount, cancellationToken);
 
-        PinQuantities(window);
+        PinMembers(window);
         window.Inspector.Comparison.Layout = layout;
         window.Comparison.Charts.SelectedMeasure = window.Comparison.Charts.Measures.FirstOrDefault(static measure => measure.Name == "Length") ?? ChartMeasure.ObjectCount;
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
 
         return window;
     }
 
-    private static void PinQuantities(LookupWindow window)
+    private static void PinMembers(LookupWindow window)
     {
         foreach (var member in window.Comparison.Rows.OfType<ComparedMemberRow>().Where(static member => member.Name is "Length" or "Area" or "Volume").ToArray())
         {
             member.TogglePinCommand.Execute(null);
         }
 
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
     }
 
     private async Task WaitForSetAsync(LookupWindow window, int objectCount, CancellationToken cancellationToken)
@@ -353,7 +353,7 @@ internal sealed partial class ComparisonUnitsTests
         for (var tick = 0; tick < 5; tick++)
         {
             _timeProvider.Advance(TimeSpan.FromMilliseconds(100));
-            ConnectedDesktop.Settle();
+            ConnectedDesktop.RunJobs();
         }
     }
 

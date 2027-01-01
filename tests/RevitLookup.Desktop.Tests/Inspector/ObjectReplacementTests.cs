@@ -77,7 +77,7 @@ internal sealed class ObjectReplacementTests
             for (var index = 0; index < responseCount; index++)
             {
                 _timeProvider.Advance(desktop.Addin.Revit.Settings.Delay);
-                ConnectedDesktop.Settle();
+                ConnectedDesktop.RunJobs();
             }
         }
     }
@@ -140,7 +140,7 @@ internal sealed class ObjectReplacementTests
         // Act
         window.Inspector.Open([typeId]);
         _timeProvider.Advance(ContentDelays.Replacement - TimeSpan.FromMilliseconds(1));
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
         var stepBeforeDelay = window.Inspector.CurrentStep!;
         var rowCountBeforeDelay = window.VisibleRows.Count;
         var barsBeforeDelay = window.FindVisible<RowListView>().Single().FindVisible<Skeleton>().ToArray();
@@ -167,12 +167,12 @@ internal sealed class ObjectReplacementTests
         desktop.Addin.Revit.IsDialogOpen = true;
         window.Inspector.Open([((ObjectValue)window.GetMember("WallType").Member.Value!).ObjectId]);
         _timeProvider.Advance(ContentDelays.Replacement / 2);
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
 
         // Act
         window.Inspector.Open([((ObjectValue)window.GetMember("Location").Member.Value!).ObjectId]);
         _timeProvider.Advance(ContentDelays.Replacement - TimeSpan.FromMilliseconds(1));
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
         var stepBeforeDelay = window.Inspector.CurrentStep;
         _timeProvider.Advance(TimeSpan.FromMilliseconds(1));
         await window.WaitAsync(() => !window.IsReplacing, cancellationToken);
@@ -260,7 +260,7 @@ internal sealed class ObjectReplacementTests
         window.Select("WallType");
         desktop.Addin.Revit.IsDialogOpen = true;
         window.Inspector.Open([((ObjectValue)window.GetMember("WallType").Member.Value!).ObjectId]);
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
         var requestedPath = window.Inspector.RequestedPath;
         var evaluationCount = desktop.Requests!.Count("inspection/evaluate");
 
@@ -291,7 +291,7 @@ internal sealed class ObjectReplacementTests
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider);
         var window = await OpenWallAsync(desktop, cancellationToken);
         window.Select("WallType");
-        desktop.AfterNextObjects(() => desktop.Addin.Revit.IsDialogOpen = true);
+        desktop.OnNextObjectsOpened(() => desktop.Addin.Revit.IsDialogOpen = true);
         desktop.Addin.Selection.Select([desktop.Walls[1]]);
         await window.WaitAsync(() => window.IsReplacing, cancellationToken);
 
@@ -308,7 +308,7 @@ internal sealed class ObjectReplacementTests
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider);
         var window = await OpenWallAsync(desktop, cancellationToken);
-        desktop.AfterNextObjects(() => desktop.Addin.Revit.IsDialogOpen = true);
+        desktop.OnNextObjectsOpened(() => desktop.Addin.Revit.IsDialogOpen = true);
         desktop.Addin.Selection.Select([desktop.Walls[1]]);
         await window.WaitAsync(() => window.IsReplacing, cancellationToken);
 
@@ -330,7 +330,7 @@ internal sealed class ObjectReplacementTests
         var window = await OpenWallAsync(desktop, cancellationToken);
         DirectRequests.Current!.Duration = TimeSpan.FromMilliseconds(20);
         window.GetMember("GetOrderedParameters()").OpenCommand.Execute(null);
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
 
         // Act
         window.Inspector.CurrentStep!.SearchText = "Height";
@@ -521,7 +521,7 @@ internal sealed class ObjectReplacementTests
         // Act
         items.RemoveAt(0);
         window.Inspector.RefreshCommand.Execute(null);
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
         var requestCount = inspection.DescribedObjects.Count;
         await window.WaitAsync(() =>
         {
@@ -532,7 +532,7 @@ internal sealed class ObjectReplacementTests
         }, cancellationToken);
 
         _timeProvider.Advance(ContentDelays.Replacement - TimeSpan.FromMilliseconds(1));
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
         var itemCountBeforeDelay = GetItems(step).Length;
         _timeProvider.Advance(TimeSpan.FromMilliseconds(1));
         await window.WaitAsync(() => GetItems(step).Length == 2, cancellationToken);

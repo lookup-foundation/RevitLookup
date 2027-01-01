@@ -76,7 +76,7 @@ internal sealed class SettingsViewTests
 
         // Act
         window.FindPageItem("Geometry")!.FindAncestorOfType<TreeViewItem>()!.IsExpanded = false;
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
 
         // Assert
         await Assert.That(settings.SelectedPage.Name).IsEqualTo("Geometry");
@@ -151,7 +151,7 @@ internal sealed class SettingsViewTests
         var otherPage = new ChangedPage();
         var view = window.FindVisible<SettingsView>().Single();
         view.DataContext = new SettingsViewModel([generalPage, otherPage]) { SelectedPage = pageIndex is 0 ? generalPage : otherPage };
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
 
         // Act
         view.FindVisible<Button>().Single(static button => button.Content is "Restore Defaults").Command!.Execute(null);

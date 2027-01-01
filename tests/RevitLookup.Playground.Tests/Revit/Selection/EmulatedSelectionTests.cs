@@ -31,7 +31,7 @@ internal sealed class EmulatedSelectionTests
         // Arrange
         using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
         var selection = connection.Addin.Selection;
-        var pickStarted = WaitForPick(connection);
+        var pickStarted = WaitForPickAsync(connection);
 
         // Act
         var pick = connection.Client.Selection.PickAsync(new PickObjectRequest { PickKind = pickKind }, cancellationToken);
@@ -51,7 +51,7 @@ internal sealed class EmulatedSelectionTests
         }
     }
 
-    private static Task WaitForPick(EmulatedConnection connection)
+    private static Task WaitForPickAsync(EmulatedConnection connection)
     {
         var pickStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         connection.Addin.Selection.PickChanged += (_, _) => pickStarted.TrySetResult();

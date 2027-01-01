@@ -213,7 +213,7 @@ internal sealed class StickyRowTests
         // Act
         window.Press(PhysicalKey.Escape);
         await window.Explorer.Loader.Loading.WaitAsync(cancellationToken);
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
 
         // Assert
         using (Assert.Multiple())
@@ -294,7 +294,7 @@ internal sealed class StickyRowTests
         for (var step = 0; step < stepCount; step++)
         {
             window.MouseWheel(point, new Vector(0, -1));
-            ConnectedDesktop.Settle();
+            ConnectedDesktop.RunJobs();
         }
 
         await window.WaitForRowsAsync(cancellationToken);

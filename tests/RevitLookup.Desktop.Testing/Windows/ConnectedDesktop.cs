@@ -213,7 +213,7 @@ internal sealed class ConnectedDesktop : IDisposable
         }
 
         await Polling.WaitUntilAsync(() => FindActiveWindow() is { IsVisible: true } window && (items.Count == 0 || !ReferenceEquals(window.ViewModel.Explorer?.ObjectPath.ObjectIds, previousObjectIds)), cancellationToken);
-        Settle();
+        RunJobs();
 
         return FindActiveWindow()!;
     }
@@ -238,7 +238,7 @@ internal sealed class ConnectedDesktop : IDisposable
         var completedCount = CompletedRequestCount;
         RequestWindow(documentId);
         await Polling.WaitUntilAsync(() => CompletedRequestCount > completedCount, cancellationToken);
-        Settle();
+        RunJobs();
     }
 
     /// <summary>
@@ -317,7 +317,7 @@ internal sealed class ConnectedDesktop : IDisposable
     ///     Calls an action after Revit opens the objects of the next command or selection and before the window receives their identifiers.
     /// </summary>
     /// <param name="action">The action, for example the opening of a dialog before the window reads the objects.</param>
-    public void AfterNextObjects(Action action)
+    public void OnNextObjectsOpened(Action action)
     {
         _objectsAction = action;
     }
@@ -328,7 +328,7 @@ internal sealed class ConnectedDesktop : IDisposable
     /// <param name="delay">The time.</param>
     public void DelayAfterNextObjects(TimeSpan delay)
     {
-        AfterNextObjects(() => ChangeDelayAsync(delay, CancellationToken.None).GetAwaiter().GetResult());
+        OnNextObjectsOpened(() => ChangeDelayAsync(delay, CancellationToken.None).GetAwaiter().GetResult());
     }
 
     /// <summary>
@@ -366,7 +366,7 @@ internal sealed class ConnectedDesktop : IDisposable
         }, cancellationToken);
 
         await Polling.WaitUntilAsync(() => GetService<RevitSession>().State.WaitReason is not null, cancellationToken);
-        Settle();
+        RunJobs();
     }
 
     /// <summary>
@@ -386,7 +386,7 @@ internal sealed class ConnectedDesktop : IDisposable
         {
             Addin.Revit.ChangeUnits(units);
             await completion.Task.WaitAsync(cancellationToken);
-            Settle();
+            RunJobs();
         }
         finally
         {
@@ -473,7 +473,7 @@ internal sealed class ConnectedDesktop : IDisposable
     /// <summary>
     ///     Runs the pending jobs, the layout, and the animations of the windows.
     /// </summary>
-    public static void Settle()
+    public static void RunJobs()
     {
         for (var tick = 0; tick < 15; tick++)
         {
@@ -550,7 +550,7 @@ internal sealed class ConnectedDesktop : IDisposable
     private async Task WaitForStateAsync(Func<SessionState, bool> condition, CancellationToken cancellationToken)
     {
         await Polling.WaitUntilAsync(() => condition.Invoke(GetService<RevitSession>().State), cancellationToken);
-        Settle();
+        RunJobs();
     }
 
     private LookupWindow? FindActiveWindow()

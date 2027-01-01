@@ -31,23 +31,23 @@ internal sealed class PathReaderTests
     public async Task ReadAsync_CopiedPathsOfEmulatedModel_ReturnsSameValues(CancellationToken cancellationToken)
     {
         // Arrange
-        using var walk = await ModelWalk.StartAsync(cancellationToken);
+        using var walker = await ModelWalker.StartAsync(cancellationToken);
         var differences = new List<string>();
         var pathCount = 0;
 
         // Act
-        await walk.VisitAsync(async rows =>
+        await walker.VisitAsync(async rows =>
         {
             foreach (var row in rows.Where(row => row is not MemberRow { Key: { DeclaringType: "System.Guid", Kind: MemberKind.Method } }))
             {
-                if (await walk.CopyAsync(CopyFormat.Path, row) is not [var text])
+                if (await walker.CopyAsync(CopyFormat.Path, row) is not [var text])
                 {
                     continue;
                 }
 
                 pathCount++;
-                var expected = await DescribeAsync(walk, row, cancellationToken);
-                var actual = await OpenAsync(walk, text, row is not MemberRow { Member.Value: not ObjectValue }, cancellationToken);
+                var expected = await DescribeAsync(walker, row, cancellationToken);
+                var actual = await OpenAsync(walker, text, row is not MemberRow { Member.Value: not ObjectValue }, cancellationToken);
 
                 if (actual != expected)
                 {
@@ -64,7 +64,7 @@ internal sealed class PathReaderTests
         }
     }
 
-    private static async Task<string> DescribeAsync(ModelWalk walk, InspectorRow row, CancellationToken cancellationToken)
+    private static async Task<string> DescribeAsync(ModelWalker walker, InspectorRow row, CancellationToken cancellationToken)
     {
         if (row is MemberRow { Member.Value: not ObjectValue } member)
         {
@@ -77,17 +77,17 @@ internal sealed class PathReaderTests
             };
         }
 
-        return (await walk.Inspector.CurrentStep!.DescribeSelectionAsync(includeUnread: true, cancellationToken))[0].Identity.ToString()!;
+        return (await walker.Inspector.CurrentStep!.DescribeSelectionAsync(includeUnread: true, cancellationToken))[0].Identity.ToString()!;
     }
 
-    private static async Task<string?> OpenAsync(ModelWalk walk, string text, bool isObject, CancellationToken cancellationToken)
+    private static async Task<string?> OpenAsync(ModelWalker walker, string text, bool isObject, CancellationToken cancellationToken)
     {
-        if (!ValuePath.TryParse(text, out var path) || !await walk.PathReader.HasStartAsync(path, cancellationToken))
+        if (!ValuePath.TryParse(text, out var path) || !await walker.PathReader.HasStartAsync(path, cancellationToken))
         {
             return "no path";
         }
 
-        using var resolvedPath = await walk.PathReader.ReadAsync(path, cancellationToken);
+        using var resolvedPath = await walker.PathReader.ReadAsync(path, cancellationToken);
         if (resolvedPath is null)
         {
             return "no value";
@@ -95,12 +95,12 @@ internal sealed class PathReaderTests
 
         if (resolvedPath.Member is { } openedMember)
         {
-            var member = (await walk.ObjectReader.ReadAsync(resolvedPath.Targets[^1].ObjectIds[0], [path.Steps[^1]], cancellationToken))[0];
+            var member = (await walker.ObjectReader.ReadAsync(resolvedPath.Targets[^1].ObjectIds[0], [path.Steps[^1]], cancellationToken))[0];
 
             return $"{openedMember.Key} {openedMember.Path} {member.Value?.Text ?? member.Exception?.Type}";
         }
 
-        var value = (await walk.ObjectReader.DescribeAsync(resolvedPath.Targets[^1].ObjectIds, cancellationToken))[0];
+        var value = (await walker.ObjectReader.DescribeAsync(resolvedPath.Targets[^1].ObjectIds, cancellationToken))[0];
 
         return isObject ? value.Identity.ToString()! : value.ItemCount is { } itemCount ? $"{itemCount}" : value.Name;
     }

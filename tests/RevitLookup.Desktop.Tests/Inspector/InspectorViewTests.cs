@@ -99,7 +99,7 @@ internal sealed class InspectorViewTests
         // Arrange
         var timeProvider = new DelayTimeProvider();
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: timeProvider);
-        SlowDown(desktop, "GetHostWallId");
+        SetMemberDelay(desktop, "GetHostWallId");
 
         // Act
         var window = await desktop.RequestWindowAsync(cancellationToken, GetWalls(desktop)[0]);
@@ -125,7 +125,7 @@ internal sealed class InspectorViewTests
         await window.WaitForMembersAsync(cancellationToken);
         var previousMembers = window.Members;
         desktop.RecordFastReadings(window);
-        SlowDown(desktop, "Width");
+        SetMemberDelay(desktop, "Width");
 
         // Act
         await desktop.Addin.OpenWindowAsync(GetWalls(desktop)[1].Object);
@@ -273,7 +273,7 @@ internal sealed class InspectorViewTests
 
         // Act
         window.RowList.FindVisible<ScrollViewer>().First().ScrollToEnd();
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
         timeProvider.Advance(SlowMemberDuration);
         await window.WaitAsync(() => window.VisibleRows.OfType<MemberRow>().All(member => !member.IsUnread), cancellationToken);
 
@@ -289,7 +289,7 @@ internal sealed class InspectorViewTests
         var timeProvider = new DelayTimeProvider();
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: timeProvider);
         var document = await desktop.GetService<ObjectReader>().OpenAsync("Document", documentId: null, cancellationToken);
-        SlowDown(desktop, "GroupId");
+        SetMemberDelay(desktop, "GroupId");
         var window = await desktop.RequestWindowAsync(cancellationToken, GetWalls(desktop)[0]);
         await window.WaitAsync(() => timeProvider.HasStarted(SlowMemberDuration), cancellationToken);
         var previousMembers = window.Members;
@@ -402,7 +402,7 @@ internal sealed class InspectorViewTests
 
         // Act
         window.GetMember("UniqueId").TogglePinCommand.Execute(null);
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
         var firstRows = window.Inspector.CurrentStep!.Rows.Take(2).Select(row => row.Name).ToArray();
 
         await desktop.Addin.OpenWindowAsync(GetDocument(desktop).ActiveView.Object);
@@ -433,7 +433,7 @@ internal sealed class InspectorViewTests
 
         // Act
         GetFireCompartments(window)[position].TogglePinCommand.Execute(null);
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
         await desktop.Addin.OpenWindowAsync(GetWalls(desktop)[1].Object);
         await window.WaitAsync(() => window.OpenedObject?.Element?.ElementId == GetWalls(desktop)[1].Id, cancellationToken);
         await window.WaitForMembersAsync(cancellationToken);
@@ -459,7 +459,7 @@ internal sealed class InspectorViewTests
 
         // Act
         window.GetMember("Mark").TogglePinCommand.Execute(null);
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
 
         // Assert
         await Assert.That(pinnedBefore).IsEquivalentTo(["Comments", "Mark"], CollectionOrdering.Matching);
@@ -558,11 +558,11 @@ internal sealed class InspectorViewTests
         // Act
         memberListState.SelectedKind = memberListState.Kinds.First(kind => kind.Kind is MemberKind.Property);
         window.FindVisible<TextBox>().Single().Text = "partition";
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
         var foundByValue = window.Members.Select(member => member.Name).ToArray();
 
         window.FindVisible<TextBox>().Single().Text = "stacked";
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
         var foundByName = window.Members.Select(member => member.Name).ToArray();
 
         // Assert
@@ -584,7 +584,7 @@ internal sealed class InspectorViewTests
 
         // Act
         window.Inspector.CurrentStep!.SearchText = "Nothing has this name";
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
         var emptyState = window.FindVisible<EmptyState>().Single();
         window.Click(emptyState.FindVisible<Button>().Single());
 
@@ -609,7 +609,7 @@ internal sealed class InspectorViewTests
 
         // Act
         memberListState.SelectedKind = memberListState.Kinds.Single(static kind => kind.Kind is MemberKind.Event);
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
         var emptyState = window.FindVisible<EmptyState>().Single();
         var header = emptyState.Header;
         window.Click(emptyState.FindVisible<Button>().Single());
@@ -634,9 +634,9 @@ internal sealed class InspectorViewTests
 
         // Act
         window.KeyTextInput("w");
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
         window.KeyTextInput("i");
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
 
         // Assert
         await Assert.That(window.Inspector.CurrentStep!.SearchText).IsEqualTo("wi");
@@ -764,14 +764,14 @@ internal sealed class InspectorViewTests
         var timeProvider = new FakeTimeProvider();
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: timeProvider);
         var window = await desktop.RequestWindowAsync(cancellationToken);
-        desktop.AfterNextObjects(() => desktop.Addin.Revit.IsDialogOpen = true);
+        desktop.OnNextObjectsOpened(() => desktop.Addin.Revit.IsDialogOpen = true);
 
         // Act
         desktop.Addin.Selection.Select([GetWalls(desktop)[0]]);
         await desktop.ReportWaitAsync(cancellationToken);
         await window.WaitAsync(() => window.Members.Count > 0 && window.Inspector.IsWaiting, cancellationToken);
         timeProvider.Advance(TimeSpan.FromSeconds(30));
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
         var infoBar = window.FindVisible<InspectorView>().Single().FindVisible<InfoBar>().Single();
         var unreadCount = window.Members.Count(member => member.IsUnread);
 
@@ -794,14 +794,14 @@ internal sealed class InspectorViewTests
         // Arrange
         var timeProvider = new DelayTimeProvider();
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: timeProvider);
-        SlowDown(desktop, "GetHostWallId");
+        SetMemberDelay(desktop, "GetHostWallId");
         var window = await desktop.RequestWindowAsync(cancellationToken, GetWalls(desktop)[0]);
         await window.WaitAsync(() => timeProvider.HasStarted(SlowMemberDuration), cancellationToken);
 
         // Act
         window.Press(PhysicalKey.Escape);
         timeProvider.Advance(SlowMemberDuration);
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
 
         // Assert
         using (Assert.Multiple())
@@ -929,7 +929,7 @@ internal sealed class InspectorViewTests
 
         // Act
         step.SearchText = "Material";
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
         var memberNames = step.Rows.Select(row => row.Name).ToArray();
         step.SearchText = room.Name;
         await window.WaitAsync(() => step is { CanCancel: false, Rows.Count: > 0 }, cancellationToken);
@@ -962,7 +962,7 @@ internal sealed class InspectorViewTests
             window.Inspector.CurrentStep!.Rows.OfType<GroupRow>().Last().ToggleCommand.Execute(null);
         }
 
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
 
         // Assert
         await Assert.That(window.VisibleRows.OfType<ItemRow>()).IsEmpty();
@@ -1059,7 +1059,7 @@ internal sealed class InspectorViewTests
         return GetDocument(desktop).Walls;
     }
 
-    private static void SlowDown(ConnectedDesktop desktop, string memberName)
+    private static void SetMemberDelay(ConnectedDesktop desktop, string memberName)
     {
         desktop.Addin.Revit.Settings = new EmulatorSettings { MemberDelay = new SlowMembers(SlowMemberDuration, memberName) };
     }

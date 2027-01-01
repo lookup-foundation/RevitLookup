@@ -60,7 +60,7 @@ internal sealed class DrawnShapesTests
         for (var value = 0; value <= 100; value += 10)
         {
             transparency.Value = value;
-            ConnectedDesktop.Settle();
+            ConnectedDesktop.RunJobs();
         }
 
         var countDuringMove = desktop.Requests.Count("geometry/draw") - countBefore;
@@ -88,7 +88,7 @@ internal sealed class DrawnShapesTests
 
         // Act
         desktop.GetKindStyle(kind).GetColors(ColorSet.All[setIndex]).Parts[0].Color = Color.Parse("#112233");
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
 
         // Assert
         await Assert.That(desktop.Requests.Count("geometry/draw")).IsEqualTo(countBefore);
@@ -134,7 +134,7 @@ internal sealed class DrawnShapesTests
         desktop.GetKindStyle(ShapeKind.BoundingBox).GetColors(ColorSet.Light).Parts[0].Color = Color.Parse("#112233");
         await desktop.WaitForShapesAsync(0, cancellationToken);
         await Polling.WaitUntilAsync(() => !shapes.UpdateStylesCommand.IsRunning, cancellationToken);
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
 
         // Assert
         await Assert.That(desktop.VisibleShapes).IsEmpty();
@@ -153,7 +153,7 @@ internal sealed class DrawnShapesTests
 
         // Act
         desktop.GetKindStyle(ShapeKind.BoundingBox).GetColors(ColorSet.Light).Parts[0].Color = Color.Parse("#112233");
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
 
         // Assert
         await Assert.That(desktop.Requests.Count("geometry/draw")).IsEqualTo(countBefore);

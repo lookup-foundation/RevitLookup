@@ -107,7 +107,7 @@ internal sealed class CopyTests
 
         // Act
         window.Press(PhysicalKey.C, RawInputModifiers.Control);
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
 
         // Assert
         await Assert.That(await window.Clipboard!.TryGetTextAsync()).IsEqualTo("Previous text");
@@ -139,7 +139,7 @@ internal sealed class CopyTests
         var window = await desktop.RequestWindowAsync(cancellationToken, [..desktop.Walls.Take(3)]);
         await window.WaitForSetAsync(objectCount: 3, cancellationToken);
         window.Inspector.Comparison.Layout = ComparisonLayout.Table;
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
         window.ShowColumn("Unconnected Height");
         var cell = window.GetCells("Unconnected Height")[1];
         window.Click(cell);
@@ -165,7 +165,7 @@ internal sealed class CopyTests
         var allNames = await window.CopyAsync(() => _ = CopyNamesAsync(), cancellationToken);
         var expectedNames = window.Members.Select(member => member.Name).ToArray();
         window.Inspector.CurrentStep!.SearchText = "Stacked";
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
         var filteredNames = await window.CopyAsync(() => _ = CopyNamesAsync(), cancellationToken);
 
         // Assert

@@ -86,7 +86,7 @@ internal sealed class ProfilerViewTests
         var window = await OpenWallAsync(desktop, cancellationToken);
         var profiler = window.OpenProfiler();
         window.Inspector.CurrentStep!.SearchText = "Flipped";
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
         var member = profiler.Members.First(member => member.Name is not "Flipped");
 
         // Act

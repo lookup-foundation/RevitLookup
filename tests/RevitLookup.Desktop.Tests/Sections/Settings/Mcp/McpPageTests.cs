@@ -93,7 +93,7 @@ internal sealed class McpPageTests
         Directory.CreateDirectory(desktop.ClientFolders.Codex);
         window.Activate();
         window.Press(PhysicalKey.Enter, RawInputModifiers.Shift);
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
 
         // Assert
         await Assert.That(ReadStates(window)).IsEquivalentTo([("Codex", "Not configured")]);
@@ -117,7 +117,7 @@ internal sealed class McpPageTests
 
         window.Press(PhysicalKey.Enter, RawInputModifiers.Shift);
         window.Activate();
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
         var configuredStates = ReadStates(window);
         window.OpenPage("Shortcuts");
         window.OpenPage("MCP Server");
@@ -250,7 +250,7 @@ internal sealed class McpPageTests
         await File.WriteAllTextAsync(Path.Combine(desktop.Folders.RoamingDataPath, McpServerSettings.FileName), """{ "disabledTools": ["run"] }""", cancellationToken);
         window.Press(PhysicalKey.Enter, RawInputModifiers.Shift);
         window.Activate();
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
 
         // Assert
         await Assert.That(initialTools).IsEquivalentTo(["sessions", "find", "get", "set", "run"]);
@@ -268,7 +268,7 @@ internal sealed class McpPageTests
 
         // Act
         window.Press(PhysicalKey.Enter);
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
 
         // Assert
         var focusedButton = (Button)window.FocusManager.GetFocusedElement()!;
@@ -287,13 +287,13 @@ internal sealed class McpPageTests
         var menuButton = window.FindVisible<Button>().Single(static button => AutomationProperties.GetName(button) is "More Actions");
         var menu = ((MenuFlyout)menuButton.Flyout!).Items.OfType<MenuItem>().ToDictionary(static item => (string)item.Header!);
         menuButton.Flyout!.ShowAt(menuButton);
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
         var canRemoveBefore = menu["Remove Configuration"].IsEffectivelyEnabled;
 
         // Act
         window.FindVisible<Button>().Single(static button => button.Content is "Auto-Configure").Command!.Execute(null);
         menu["Copy Stdio Config"].RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
 
         // Assert
         var text = await File.ReadAllTextAsync(Path.Combine(desktop.ClientFolders.Codex, "config.toml"), cancellationToken);
@@ -303,7 +303,7 @@ internal sealed class McpPageTests
 
         // Act
         menu["Remove Configuration"].Command!.Execute(null);
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
 
         // Assert
         await Assert.That(ReadStates(window)).IsEquivalentTo([("Codex", "Not configured")]);
@@ -391,7 +391,7 @@ internal sealed class McpPageTests
         // Act
         window.FindVisible<Button>().Single(static button => button.Content is "Auto-Configure").Command!.Execute(null);
         window.FindVisible<Button>().Single(static button => AutomationProperties.GetName(button) is "Copy Stdio Config").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
 
         // Assert
         var format = new JsonFormat();
@@ -414,14 +414,14 @@ internal sealed class McpPageTests
         // Act
         await File.WriteAllTextAsync(settingsPath, "[]", cancellationToken);
         window.FindVisible<Button>().Single(static button => button.Content is "Auto-Configure").Command!.Execute(null);
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
         var client = (AiClientViewModel)window.FindVisible<SettingsCard>().Single(static card => card.DataContext is AiClientViewModel).DataContext!;
         var (brokenStates, brokenActions, canRemove) = (ReadStates(window), ReadActions(window, "Cursor"), client.RemoveCommand.CanExecute(null));
         var brokenText = await File.ReadAllTextAsync(settingsPath, cancellationToken);
         await File.WriteAllTextAsync(settingsPath, "{}", cancellationToken);
         window.Press(PhysicalKey.Enter, RawInputModifiers.Shift);
         window.Activate();
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
 
         // Assert
         using (Assert.Multiple())
@@ -446,7 +446,7 @@ internal sealed class McpPageTests
     private static void ClickSwitch(LookupWindow window, string toolName)
     {
         window.Drag(window.GetPlace(FindSwitches(window).Single(toggle => AutomationProperties.GetName(toggle) == toolName)).Center, default);
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
     }
 
     private static string[] ReadEnabledTools(LookupWindow window)

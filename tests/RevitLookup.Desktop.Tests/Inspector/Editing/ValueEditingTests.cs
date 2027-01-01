@@ -87,7 +87,7 @@ internal sealed class ValueEditingTests
 
         // Act
         window.MouseMove(place.Center);
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
 
         // Assert
         var target = (Visual)window.InputHitTest(place.Center)!;
@@ -157,7 +157,7 @@ internal sealed class ValueEditingTests
         window.Resize(width: 1400, height: 1000);
         await window.WaitForSetAsync(walls.Length, cancellationToken);
         window.Inspector.Comparison.Layout = layout;
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
         if (layout is ComparisonLayout.Table)
         {
             window.ShowColumn(Height);
@@ -208,7 +208,7 @@ internal sealed class ValueEditingTests
         window.KeyTextInput("high");
         window.Press(PhysicalKey.Enter);
         await window.WaitAsync(() => member.Editor is { HasErrors: true }, cancellationToken);
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
 
         // Assert
         using (Assert.Multiple())
@@ -426,7 +426,7 @@ internal sealed class ValueEditingTests
         var window = await desktop.RequestWindowAsync(cancellationToken, [.. desktop.Walls.Take(3)]);
         await window.WaitForSetAsync(objectCount: 3, cancellationToken);
         window.Inspector.Comparison.Layout = ComparisonLayout.Table;
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
         window.ShowColumn(Height);
         window.Click(window.GetCells(Height)[0]);
 
@@ -450,7 +450,7 @@ internal sealed class ValueEditingTests
         window.Resize(width: 1400, height: 860);
         await window.WaitForSetAsync(walls.Length, cancellationToken);
         window.Inspector.Comparison.Layout = ComparisonLayout.Table;
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
         window.ShowColumn(Height);
         window.Click(window.GetCells(Height)[1]);
         window.Click(window.GetCells(Height)[0], RawInputModifiers.Control);

@@ -124,6 +124,6 @@ internal sealed class ContentThrottleTests
     private void Advance(TimeSpan time)
     {
         _timeProvider.Advance(time);
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
     }
 }

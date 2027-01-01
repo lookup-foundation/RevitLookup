@@ -92,7 +92,7 @@ internal sealed class ValueSummaryViewTests
         var mark = GetMember(window, "Mark");
         window.Comparison.SearchText = "Mark";
         await window.WaitAsync(() => window.Comparison.Rows.OfType<ComparedMemberRow>().Count() < 5, cancellationToken);
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
 
         // Act
         window.Click(window.FindListRow("Mark").FindVisible<ValueSummaryView>().Single().FindVisible<Button>().Last());
@@ -142,7 +142,7 @@ internal sealed class ValueSummaryViewTests
 
         // Act
         window.Inspector.MemberList.SelectedKind = window.Inspector.MemberList.Kinds.Single(kind => kind.Name == "Methods");
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
         var kinds = window.Comparison.Rows.OfType<ComparedMemberRow>().Select(row => row.Declaration.Kind).Distinct().ToArray();
         window.Inspector.MemberList.SelectedKind = window.Inspector.MemberList.Kinds[0];
         window.Comparison.SearchText = "orient";
@@ -165,7 +165,7 @@ internal sealed class ValueSummaryViewTests
 
         // Act
         window.Comparison.SearchText = searchText;
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
 
         // Assert
         await Assert.That(window.Comparison.Rows.OfType<ComparedMemberRow>().Select(static row => row.Name)).IsEquivalentTo(expectedNames);
@@ -182,7 +182,7 @@ internal sealed class ValueSummaryViewTests
 
         // Act
         window.Comparison.SearchText = value;
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
 
         // Assert
         var rows = window.Comparison.Rows.OfType<ComparedMemberRow>().ToArray();

@@ -27,7 +27,7 @@ namespace RevitLookup.Desktop.Testing.Headless;
 ///     The first press can take longer on a computer with other running programs.
 /// </remarks>
 [SuppressMessage("ReSharper", "ClassCanBeSealed.Global", Justification = "DispatchProxy creates a class derived from this one.")]
-internal class UnlimitedDoubleClick : DispatchProxy
+internal class HeadlessPlatformSettings : DispatchProxy
 {
     private IPlatformSettings _settings = null!;
 
@@ -38,8 +38,8 @@ internal class UnlimitedDoubleClick : DispatchProxy
     {
         // The reference assembly of Avalonia doesn't declare the members of the locator
         dynamic locator = typeof(AvaloniaLocator).GetProperty("CurrentMutable")!.GetValue(null)!;
-        var settings = Create(typeof(IPlatformSettings), typeof(UnlimitedDoubleClick));
-        ((UnlimitedDoubleClick)settings)._settings = (IPlatformSettings)locator.GetService(typeof(IPlatformSettings));
+        var settings = Create(typeof(IPlatformSettings), typeof(HeadlessPlatformSettings));
+        ((HeadlessPlatformSettings)settings)._settings = (IPlatformSettings)locator.GetService(typeof(IPlatformSettings));
 
         locator.Bind<IPlatformSettings>().ToConstant((IPlatformSettings)settings);
     }

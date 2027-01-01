@@ -67,7 +67,7 @@ internal sealed class IdentifierMembersTests
         var window = await desktop.RequestWindowAsync(cancellationToken);
         await window.OpenReferenceAsync(cancellationToken);
         window.Reference.SearchText = "wall_";
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
         var names = window.TableNames;
 
         // Act

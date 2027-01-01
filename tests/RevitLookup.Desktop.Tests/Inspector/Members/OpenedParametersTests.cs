@@ -131,7 +131,7 @@ internal sealed class OpenedParametersTests
         void OpenRow(string name)
         {
             window.GetMember(name).Find();
-            ConnectedDesktop.Settle();
+            ConnectedDesktop.RunJobs();
 
             if (isKey)
             {
@@ -146,7 +146,7 @@ internal sealed class OpenedParametersTests
             window.MouseUp(point, MouseButton.Left);
             window.MouseDown(point, MouseButton.Left);
             window.MouseUp(point, MouseButton.Left);
-            ConnectedDesktop.Settle();
+            ConnectedDesktop.RunJobs();
         }
     }
 
@@ -158,7 +158,7 @@ internal sealed class OpenedParametersTests
         var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0]);
         await window.OpenParametersAsync(cancellationToken);
         window.GetMember("Mark").Find();
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
         window.Select("Mark");
 
         // Act
@@ -203,7 +203,7 @@ internal sealed class OpenedParametersTests
 
         // Act
         window.Inspector.CurrentStep!.SearchText = searchText ?? GetHeight(desktop.Walls[0]).ValueText!;
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
 
         // Assert
         await Assert.That(window.Members.Select(static member => member.Name)).IsEquivalentTo(["Unconnected Height"]);
@@ -222,7 +222,7 @@ internal sealed class OpenedParametersTests
         // Act
         window.Inspector.MemberList.IsAlphabetical = true;
         window.Inspector.MemberList.IsReversed = isReversed;
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
 
         // Assert
         await Assert.That(window.Inspector.CurrentStep!.Rows.OfType<GroupRow>().Select(static group => group.Name)).IsEquivalentTo(["Parameters"]);
@@ -250,7 +250,7 @@ internal sealed class OpenedParametersTests
         await window.WaitForMembersAsync(cancellationToken);
         var nextElementFirstRows = GetFirstRows();
         window.GetMember("Mark").TogglePinCommand.Execute(null);
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
 
         // Assert
         using (Assert.Multiple())
@@ -293,7 +293,7 @@ internal sealed class OpenedParametersTests
         var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0]);
         await window.WaitForMembersAsync(cancellationToken);
         window.GetMember("Parameters").Find();
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
         window.Select("Parameters");
 
         // Act

@@ -57,7 +57,7 @@ internal sealed class StickyGroupTests
         // Act
         var rowHeight = window.FindListRow("HostObject").Bounds.Height;
         ((ScrollViewer)window.RowList.Scroll!).Offset -= new Vector(0, rowHeight / 4);
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
 
         // Assert
         await Assert.That(FindNameAtTop(window)).IsEqualTo("Element");
@@ -154,8 +154,8 @@ internal sealed class StickyGroupTests
     private static void ScrollToTop(LookupWindow window, InspectorRow row)
     {
         window.RowList.ScrollIntoView(window.Inspector.CurrentStep!.Rows[^1]);
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
         window.RowList.ScrollIntoView(row);
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
     }
 }

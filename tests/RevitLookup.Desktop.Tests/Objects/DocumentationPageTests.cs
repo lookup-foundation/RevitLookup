@@ -38,9 +38,9 @@ internal sealed class DocumentationPageTests
     public async Task Find_MembersOfEmulatedModel_ReturnsPagesOfDocumentedMembers(int revitVersion, CancellationToken cancellationToken)
     {
         // Arrange
-        using var walk = await ModelWalk.StartAsync(cancellationToken, revitVersion);
+        using var walker = await ModelWalker.StartAsync(cancellationToken, revitVersion);
         var members = new HashSet<InspectedMember>();
-        await walk.VisitAsync(rows =>
+        await walker.VisitAsync(rows =>
         {
             members.UnionWith(rows.OfType<MemberRow>().Select(member => member.Declaration));
 

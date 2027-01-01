@@ -34,7 +34,7 @@ internal sealed class WindowServiceTests
     {
         // Act
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
 
         // Assert
         await Assert.That(desktop.Windows).IsEmpty();
@@ -53,7 +53,7 @@ internal sealed class WindowServiceTests
         // Act
         await desktop.Addin.OpenWindowAsync();
         await Polling.WaitUntilAsync(() => window.WindowState is WindowState.Normal, cancellationToken);
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
 
         // Assert
         await Assert.That(desktop.Windows).HasSingleItem();
@@ -71,7 +71,7 @@ internal sealed class WindowServiceTests
 
         // Act
         window.Close();
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
         var isVisibleAfterClose = window.IsVisible;
         await desktop.RequestWindowAsync(cancellationToken);
 
@@ -146,7 +146,7 @@ internal sealed class WindowServiceTests
         var window = await desktop.RequestWindowAsync(cancellationToken, document.GetElements("Walls")[0]);
         window.Press(PhysicalKey.Enter, RawInputModifiers.Shift);
         await Polling.WaitUntilAsync(() => desktop.Addin.IsWaiting(requestCount: 0), cancellationToken);
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
         var openObjects = desktop.GetService<OpenObjects>();
         var openObjectCount = openObjects.Count;
         var releasedObjectCount = desktop.Requests!.GetReleasedIds().Count;
@@ -195,7 +195,7 @@ internal sealed class WindowServiceTests
         // Act
         newWindow.Open(Section.About);
         newWindow.Close();
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
 
         // Assert
         await Assert.That(window.IsVisible).IsTrue();
@@ -217,7 +217,7 @@ internal sealed class WindowServiceTests
         var windowsAfterChange = desktop.RevitMainWindow.WindowsAbove.ToArray();
         settings.Update(current => current with { IsAboveRevit = true });
         window.Close();
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
 
         // Assert
         await Assert.That(windowsAtStart).IsEquivalentTo(desktop.Windows);

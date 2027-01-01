@@ -57,7 +57,7 @@ internal sealed class ItemDetailsTests
         // Act
         window.Inspector.CurrentStep!.SelectedRow = member;
         await window.WaitForDetailsAsync(cancellationToken);
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
         var firstItems = window.DetailsValues["Contains"];
         member.OpenCommand.Execute(null);
         await window.WaitAsync(() => window.Inspector.CurrentStep is ItemsStep, cancellationToken);
@@ -151,7 +151,7 @@ internal sealed class ItemDetailsTests
         await window.WaitAsync(() => window.Inspector.Path.Count is 3, cancellationToken);
         await window.WaitForMembersAsync(cancellationToken);
         await window.WaitForDetailsAsync(cancellationToken);
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
 
         // Assert
         await Assert.That((window.DetailsTexts[0], window.DetailsValues["Value"])).IsEqualTo((variant.Value!.Text, variant.Value.Text));
@@ -183,6 +183,6 @@ internal sealed class ItemDetailsTests
         await window.WaitAsync(() => !window.IsReplacing && window.VisibleRows.OfType<ItemRow>().ElementAtOrDefault(index) is { IsUnread: false }, cancellationToken);
         window.Inspector.CurrentStep!.SelectedRow = window.VisibleRows.OfType<ItemRow>().ElementAt(index);
         await window.WaitForDetailsAsync(cancellationToken);
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
     }
 }

@@ -65,7 +65,7 @@ internal sealed class EventFilterViewTests
 
         // Act
         window.KeyTextInput("DocumentSaved");
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
         window.Click(window.FindVisible<EventFilterView>().Single().FindVisible<CheckBox>().First());
         await window.WaitAsync(() => !desktop.Addin.Events.SubscribedNames.Contains(DocumentSaved), cancellationToken);
 
@@ -107,7 +107,7 @@ internal sealed class EventFilterViewTests
         var window = await desktop.RequestWindowAsync(cancellationToken);
         window.Resize(width: 1200, height: 800);
         window.BottomPanel.OpenTab = BottomPanelTab.Events;
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
         window.Click(window.FindVisible<EventsView>().Single().FindVisible<Button>().Single(button => button.Flyout is not null));
 
         // Act

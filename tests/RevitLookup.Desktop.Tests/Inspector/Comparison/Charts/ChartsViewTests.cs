@@ -162,7 +162,7 @@ internal sealed class ChartsViewTests
 
         // Act
         step.Charts.SelectedMeasure = step.Charts.Measures.Single(measure => measure.Member == area);
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
 
         // Assert
         var content = ((ChartCard)window.FindCard("Contents").DataContext!).Summary.Content;
@@ -181,7 +181,7 @@ internal sealed class ChartsViewTests
         // Act
         window.Click(window.FindCard("Area").FindVisible<Button>().Single());
         await window.WaitAsync(() => window.Inspector.Details.Content?.Title == "Area", cancellationToken);
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
 
         // Assert
         await Assert.That(window.DetailsValues.Keys).Contains("Minimum").And.Contains("Maximum").And.Contains("Average").And.Contains("Sum");
@@ -200,7 +200,7 @@ internal sealed class ChartsViewTests
         window.Inspector.Comparison.Layout = ComparisonLayout.Charts;
         window.Comparison.SearchText = "Orientation";
         await window.WaitAsync(() => window.Comparison.IsEmpty, cancellationToken);
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
 
         // Assert
         await Assert.That(window.FindVisible<EmptyState>().Select(state => state.Header)).IsEquivalentTo(new object?[] { "Nothing to show" });
@@ -216,7 +216,7 @@ internal sealed class ChartsViewTests
         // Act
         var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0], door);
         await window.WaitForSetAsync(objectCount: 2, cancellationToken);
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
 
         // Assert
         var card = window.FindVisible<DetailsView>().Single().FindVisible<ChartCardView>().Single(static view => view.DataContext is ChartCard { Name: "Empty parameters" });

@@ -59,7 +59,7 @@ internal sealed class SectionToolsTests
 
         // Act
         window.RowList.Focus();
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
 
         // Assert
         await Assert.That(window.Layout.IsLeftPaneSearchOpen).IsTrue().Because("the closing of the tree search removes the filter");

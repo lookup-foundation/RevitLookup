@@ -247,7 +247,7 @@ internal sealed class ItemContentTests
         var window = await desktop.RequestWindowAsync(cancellationToken, items);
         window.Resize(width: 1200, height: 3000);
         await window.WaitAsync(() => !window.IsReplacing && window.VisibleRows.OfType<ItemRow>().Count(static row => !row.IsUnread) == itemCount, cancellationToken);
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
 
         return window;
     }
@@ -264,7 +264,7 @@ internal sealed class ItemContentTests
         await window.WaitForMembersAsync(cancellationToken);
         window.Members.First(member => member.Member.Name == memberName).OpenCommand.Execute(null);
         await window.WaitAsync(() => window is { IsReplacing: false, Inspector.CurrentStep: ItemsStep { Rows: [ItemRow, ..] rows } } && rows.All(static row => row is ItemRow { IsUnread: false }), cancellationToken);
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
 
         return window;
     }
@@ -274,7 +274,7 @@ internal sealed class ItemContentTests
         var step = window.Inspector.CurrentStep!;
         step.SearchText = text;
         await window.WaitAsync(() => !step.CanCancel, cancellationToken);
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
     }
 
     private static ItemRow[] GetItems(LookupWindow window)

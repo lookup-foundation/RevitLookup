@@ -64,7 +64,7 @@ internal sealed class LookupWindowTests
         async Task RecordStateAsync(bool isDocumentOpen)
         {
             await window.WaitAsync(() => window.ViewModel.Title.Text.Contains("Snowdon", StringComparison.Ordinal) == isDocumentOpen, cancellationToken);
-            ConnectedDesktop.Settle();
+            ConnectedDesktop.RunJobs();
             states.Add((window.ViewModel.Title.Text, window.FindVisible<InfoBar>().Count(), window.FindVisible<EmptyState>().Any(static state => state.Header is "No open document")));
         }
     }
@@ -294,7 +294,7 @@ internal sealed class LookupWindowTests
 
         // Act
         window.Drawer.IsOpen = isOpen;
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
 
         // Assert
         var button = window.FindVisible<ToggleButton>().Single(button => button.Name is "PART_CompactPaneToggle");
@@ -331,7 +331,7 @@ internal sealed class LookupWindowTests
 
         // Act
         session.UpdateState(session.State with { Documents = [session.State.Documents[0] with { Name = "Tower.rvt" }] });
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
 
         // Assert
         await Assert.That(window.Title).IsEqualTo("Tower.rvt - RevitLookup");

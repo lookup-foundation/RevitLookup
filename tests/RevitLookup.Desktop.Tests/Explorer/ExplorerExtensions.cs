@@ -108,7 +108,7 @@ internal static class ExplorerExtensions
             await window.WaitForMembersAsync(cancellationToken);
             await window.WaitForRowsAsync(cancellationToken);
             await window.WaitAsync(() => !window.Explorer.RowSelection.IsFindingRows, cancellationToken);
-            ConnectedDesktop.Settle();
+            ConnectedDesktop.RunJobs();
         }
 
         /// <summary>
@@ -134,7 +134,7 @@ internal static class ExplorerExtensions
         {
             window.Click(row, modifiers);
             await window.Explorer.Navigator.Change.WaitAsync(cancellationToken);
-            ConnectedDesktop.Settle();
+            ConnectedDesktop.RunJobs();
         }
 
         /// <summary>
@@ -159,7 +159,7 @@ internal static class ExplorerExtensions
         public async Task ScrollToAsync(ExplorerRow row, CancellationToken cancellationToken)
         {
             var place = window.Explorer.Tree.ExpandParents([row]);
-            ConnectedDesktop.Settle();
+            ConnectedDesktop.RunJobs();
             window.FindVisible<TreeDataGrid>().Single().RowsPresenter!.BringIntoView(place);
             await window.WaitForRowsAsync(cancellationToken);
         }
@@ -181,7 +181,7 @@ internal static class ExplorerExtensions
                 window.MouseUp(point, MouseButton.Left, modifiers);
             }
 
-            ConnectedDesktop.Settle();
+            ConnectedDesktop.RunJobs();
         }
 
         /// <summary>
@@ -197,7 +197,7 @@ internal static class ExplorerExtensions
             window.KeyTextInput(text);
             window.Press(PhysicalKey.Enter);
             await explorer.OpenMatchCommand.ExecutionTask!.WaitAsync(cancellationToken);
-            ConnectedDesktop.Settle();
+            ConnectedDesktop.RunJobs();
         }
     }
 

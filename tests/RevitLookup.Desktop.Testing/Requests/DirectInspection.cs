@@ -31,10 +31,10 @@ internal sealed class DirectInspection(IInspection inspection, DirectRequests re
     private readonly List<Task> _readings = [];
 
     /// <summary>
-    ///     Gets or sets the time during which the user interface thread is busy after the arrival of the next descriptions.
+    ///     Gets or sets the time during which the user interface thread is blocked after the response with the next descriptions.
     /// </summary>
     /// <remarks>The next request for descriptions resets the property.</remarks>
-    public TimeSpan BusyTime { get; set; }
+    public TimeSpan BlockedTime { get; set; }
 
     /// <summary>
     ///     Gets or sets a value indicating whether a description arrives after the values that Revit reads together with it.
@@ -61,11 +61,11 @@ internal sealed class DirectInspection(IInspection inspection, DirectRequests re
     /// <inheritdoc />
     public Task<DescribeObjectsResult> DescribeAsync(DescribeObjectsRequest request, CancellationToken cancellationToken)
     {
-        var busyTime = BusyTime;
-        BusyTime = TimeSpan.Zero;
+        var blockedTime = BlockedTime;
+        BlockedTime = TimeSpan.Zero;
         DescribedObjects.Add(request.ObjectIds);
 
-        return requests.ReceiveWhileBusy(DescribeNowAsync(), busyTime);
+        return requests.ReceiveWhileBlockedAsync(DescribeNowAsync(), blockedTime);
 
         async Task<DescribeObjectsResult> DescribeNowAsync()
         {

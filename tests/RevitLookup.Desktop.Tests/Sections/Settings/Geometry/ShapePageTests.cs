@@ -101,7 +101,7 @@ internal sealed class ShapePageTests
 
         // Act
         FindSwitch(window).SelectedIndex = otherIndex;
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
 
         // Assert
         await AssertPreviewAsync(desktop, window, ShapeKind.Solid, otherIndex);
@@ -140,7 +140,7 @@ internal sealed class ShapePageTests
         desktop.Addin.Revit.Settings = new EmulatorSettings { ThemeOption = ThemeOption.Dark };
         await Polling.WaitUntilAsync(() => window.ActualThemeVariant == ThemeVariant.Dark, cancellationToken);
         window.Open(Section.Settings);
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
 
         // Assert
         await AssertPreviewAsync(desktop, window, ShapeKind.Solid, expectedIndex: 1);
@@ -167,10 +167,10 @@ internal sealed class ShapePageTests
         solid.GetColors(ColorSet.Dark).Parts[0].Color = Color.Parse("#112233");
 
         // Act
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
         var isEnabledForLight = button.IsEffectivelyEnabled;
         FindSwitch(window).SelectedIndex = 1;
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
         var isEnabledForDark = button.IsEffectivelyEnabled;
         window.Click(button);
 

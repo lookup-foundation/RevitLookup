@@ -62,7 +62,7 @@ internal sealed class AboutViewTests : IAsyncDisposable
     public async Task UpdateButton_EachStep_InstallsUpdateAfterRevitCloses(CancellationToken cancellationToken)
     {
         // Arrange
-        await OfferUpdateAsync(cancellationToken);
+        await PublishUpdateAsync(cancellationToken);
         using var desktop = await StartAsync(cancellationToken);
         var window = await OpenSectionAsync(desktop, cancellationToken);
         await WaitForStageAsync(window, UpdateStage.Available, cancellationToken);
@@ -114,7 +114,7 @@ internal sealed class AboutViewTests : IAsyncDisposable
     public async Task UpdateButton_DamagedFile_OffersDownloadAgain(CancellationToken cancellationToken)
     {
         // Arrange
-        await OfferUpdateAsync(cancellationToken);
+        await PublishUpdateAsync(cancellationToken);
         _server.Settings = _server.Settings with { Error = ResponseError.DamagedFile };
         using var desktop = await StartAsync(cancellationToken);
         var window = await OpenSectionAsync(desktop, cancellationToken);
@@ -169,7 +169,7 @@ internal sealed class AboutViewTests : IAsyncDisposable
         _server.Settings = new GitHubSettings { HasNewVersion = true };
         Click(window, "UpdateButton");
         await WaitForStageAsync(window, UpdateStage.Available, cancellationToken);
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
 
         // Assert
         using (Assert.Multiple())
@@ -211,7 +211,7 @@ internal sealed class AboutViewTests : IAsyncDisposable
 
         // Act
         window.MouseWheel(table.TranslatePoint(new Point(20, 20), window)!.Value, new Vector(0, -1));
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
 
         // Assert
         await Assert.That(view.Offset.Y).IsGreaterThan(0);
@@ -230,7 +230,7 @@ internal sealed class AboutViewTests : IAsyncDisposable
 
         // Act
         var window = await OpenSectionAsync(desktop, cancellationToken);
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
 
         // Assert
         using (Assert.Multiple())
@@ -253,7 +253,7 @@ internal sealed class AboutViewTests : IAsyncDisposable
         // Act
         var window = await OpenSectionAsync(desktop, cancellationToken);
         await window.WaitAsync(() => FindReleases(window).Count > 0, cancellationToken);
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
 
         // Assert
         using (Assert.Multiple())
@@ -333,7 +333,7 @@ internal sealed class AboutViewTests : IAsyncDisposable
         await window.WaitAsync(() => FindNotes(window) is { Count: > 0 } notes && notes.All(static text => !text.IsRendering), cancellationToken);
         var view = Find<ScrollViewer>(window, "NotesView");
         view.Offset = new Vector(0, 300);
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
         var notes = FindNotes(window);
         var about = (AboutViewModel)window.ViewModel.GetSection(Section.About);
         var checkedAt = about.Update.State.CheckedAt;
@@ -341,7 +341,7 @@ internal sealed class AboutViewTests : IAsyncDisposable
         // Act
         Click(window, "UpdateButton");
         await window.WaitAsync(() => about.Update.State.CheckedAt > checkedAt, cancellationToken);
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
 
         // Assert
         await Assert.That(FindNotes(window)).IsEquivalentTo(notes, CollectionOrdering.Matching);
@@ -380,7 +380,7 @@ internal sealed class AboutViewTests : IAsyncDisposable
     public async Task Releases_InstalledUpdate_HasStatus(CancellationToken cancellationToken)
     {
         // Arrange
-        await OfferUpdateAsync(cancellationToken);
+        await PublishUpdateAsync(cancellationToken);
         await _updates.Contract.DownloadAsync(cancellationToken);
         await WaitForServiceAsync(UpdateStage.Ready, cancellationToken);
         await _updates.Contract.InstallAsync(cancellationToken);
@@ -405,7 +405,7 @@ internal sealed class AboutViewTests : IAsyncDisposable
         var dotCountBefore = desktop.Windows.Sum(static window => window.FindVisible<InfoBadge>().Count());
 
         // Act
-        await OfferUpdateAsync(cancellationToken);
+        await PublishUpdateAsync(cancellationToken);
         await Polling.WaitUntilAsync(() => desktop.Windows.All(static window => window.FindVisible<InfoBadge>().Any()), cancellationToken);
 
         // Assert
@@ -431,7 +431,7 @@ internal sealed class AboutViewTests : IAsyncDisposable
         // Act
         await window.OpenMenuAsync(value, cancellationToken);
         window.FindVisible<MenuItem>().Single().RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
 
         // Assert
         var lines = (await window.Clipboard!.TryGetTextAsync())!.Split(Environment.NewLine);
@@ -457,7 +457,7 @@ internal sealed class AboutViewTests : IAsyncDisposable
         var dialogs = window.FindVisible<ContentDialog>().ToArray();
         var software = window.FindVisible<SoftwareListView>().Single().FindVisible<HyperlinkButton>().Select(static link => link.Content).ToArray();
         window.FindVisible<Button>().Single(static button => button.Name is "PART_CloseButton").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
 
         // Assert
         await Assert.That(dialogs).HasSingleItem();
@@ -476,7 +476,7 @@ internal sealed class AboutViewTests : IAsyncDisposable
         return ConnectedDesktop.StartAsync(cancellationToken, addin: new EmulatedAddin(revitVersion: 2027, ModelSize.Empty, TimeProvider.System, NullLoggerFactory.Instance, _updates));
     }
 
-    private async Task OfferUpdateAsync(CancellationToken cancellationToken)
+    private async Task PublishUpdateAsync(CancellationToken cancellationToken)
     {
         await WaitForServiceAsync(UpdateStage.Latest, cancellationToken);
         _server.Settings = new GitHubSettings { HasNewVersion = true };
@@ -501,7 +501,7 @@ internal sealed class AboutViewTests : IAsyncDisposable
     {
         var about = (AboutViewModel)window.ViewModel.GetSection(Section.About);
         await window.WaitAsync(() => about.Update.State.Stage == stage, cancellationToken);
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
     }
 
     private static IReadOnlyList<string> FindReleases(LookupWindow window)
@@ -512,9 +512,9 @@ internal sealed class AboutViewTests : IAsyncDisposable
     private static async Task ShowNotesAsync(LookupWindow window, string notes, CancellationToken cancellationToken)
     {
         Find<ItemsControl>(window, "ReleaseList").ItemsSource = new[] { new Release(new UpdateRelease { Name = "1.0.0", Notes = notes, PublishedAt = DateTimeOffset.UnixEpoch, PageUrl = "https://example.com/1.0.0" }) };
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
         await window.WaitAsync(() => FindNotes(window).All(static notes => !notes.IsRendering), cancellationToken);
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
     }
 
     private static IReadOnlyList<MarkdownTextBlock> FindNotes(LookupWindow window)

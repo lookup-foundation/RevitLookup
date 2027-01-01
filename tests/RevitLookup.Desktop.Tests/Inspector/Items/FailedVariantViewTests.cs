@@ -94,7 +94,7 @@ internal sealed class FailedVariantViewTests
         // Act
         window.Inspector.CurrentStep!.SelectedRow = GetItems(window)[1];
         await window.WaitForDetailsAsync(cancellationToken);
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
 
         // Assert
         using (Assert.Multiple())
@@ -206,7 +206,7 @@ internal sealed class FailedVariantViewTests
         await window.WaitForMembersAsync(cancellationToken);
         window.Members.First(static member => member.Member.Name is "GetSegmentLength").OpenCommand.Execute(null);
         await window.WaitAsync(() => window is { IsReplacing: false, Inspector.CurrentStep: ItemsStep { Rows.Count: 3 } step } && step.Rows.All(static row => row is ItemRow { IsUnread: false }), cancellationToken);
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
 
         return window;
     }

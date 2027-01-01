@@ -155,7 +155,7 @@ internal sealed class ElementDeletionTests
 
         // Act
         window.Explorer.CloseSearchCommand.Execute(null);
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
         desktop.Addin.Revit.IsDialogOpen = false;
         await window.WaitAsync(() => window.Inspector.CurrentStep!.Failure is not null && window.Explorer.Loader.Loading.IsCompleted, cancellationToken);
 
@@ -205,7 +205,7 @@ internal sealed class ElementDeletionTests
         var window = await desktop.RequestWindowAsync(cancellationToken, walls);
         await window.WaitForSetAsync(walls.Length, cancellationToken);
         window.Inspector.Comparison.Layout = ComparisonLayout.Table;
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
         window.ShowColumn("Unconnected Height");
         var cells = window.GetCells("Unconnected Height");
         window.Click(cells[1]);
@@ -246,7 +246,7 @@ internal sealed class ElementDeletionTests
         await window.WaitAsync(() => window.Explorer.ObjectPath.Branch is not null && window.Inspector.ObjectIds.SequenceEqual(window.Explorer.ObjectPath.ObjectIds), cancellationToken);
         await window.WaitForSetAsync(window.Explorer.ObjectPath.ObjectIds.Count, cancellationToken);
         window.Inspector.Comparison.Layout = ComparisonLayout.Table;
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
         window.FindVisible<ObjectTableView>().Single().Objects.SelectAll();
 
         // Act

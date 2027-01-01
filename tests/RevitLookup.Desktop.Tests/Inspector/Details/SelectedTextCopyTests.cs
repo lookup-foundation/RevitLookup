@@ -66,7 +66,7 @@ internal sealed class SelectedTextCopyTests
         await window.OpenReferenceAsync(cancellationToken);
         window.Reference.SelectedRow = window.GetIdentifier("BuiltInParameter.ALL_MODEL_MARK");
         await window.WaitForElementsAsync(cancellationToken);
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
         var identifierLabels = FindLabels(window.FindVisible<IdentifierView>().Single());
 
         // Assert
@@ -93,7 +93,7 @@ internal sealed class SelectedTextCopyTests
         // Act
         valueText.SelectAll();
         valueText.Copy();
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
 
         // Assert
         await Assert.That(await window.Clipboard!.TryGetTextAsync()).IsEqualTo(modules.SelectedRow!.Module.FullName);

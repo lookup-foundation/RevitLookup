@@ -67,7 +67,7 @@ internal sealed class CommandLinePageTests
 
         // Act
         window.Click(window.FindVisible<SettingsCard>().Single(static card => card.Header is "List open models"));
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
 
         // Assert
         var program = isInPath ? "revitlookup" : ServerEntry.Installed.Command;

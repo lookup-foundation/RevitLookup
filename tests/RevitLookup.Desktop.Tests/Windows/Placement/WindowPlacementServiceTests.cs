@@ -41,7 +41,7 @@ internal sealed class WindowPlacementServiceTests
 
         // Act
         window.Close();
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
         await desktop.RequestWindowAsync(cancellationToken);
 
         // Assert
@@ -135,9 +135,9 @@ internal sealed class WindowPlacementServiceTests
 
         // Act
         window.WindowState = WindowState.Maximized;
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
         window.Close();
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
 
         // Assert
         var placement = desktop.GetService<SettingsFile<WindowPlacement>>().Current;
@@ -163,7 +163,7 @@ internal sealed class WindowPlacementServiceTests
         projectWindow.Activate();
         window.Activate();
         pinnedWindow.Activate();
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
         var placementFile = desktop.GetService<SettingsFile<WindowPlacement>>();
         var saveCount = 0;
         placementFile.Changed += (_, _) => saveCount++;

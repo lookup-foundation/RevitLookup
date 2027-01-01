@@ -112,7 +112,7 @@ internal sealed class SectionLayoutTests
         var searchBox = new TextBox();
         window.Layout.Tools = searchBox;
         window.Layout.SearchBox = searchBox;
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
 
         // Act
         window.Press(PhysicalKey.F, RawInputModifiers.Control);

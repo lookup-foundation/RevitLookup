@@ -41,7 +41,7 @@ internal sealed class ApplicationAppearanceTests
         // Act
         desktop.Addin.Revit.Settings = new EmulatorSettings { ThemeOption = ThemeOption.Dark };
         await Polling.WaitUntilAsync(() => window.ActualThemeVariant != lightTheme, cancellationToken);
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
 
         // Assert
         await Assert.That(lightTheme).IsEqualTo(ThemeVariant.Light);

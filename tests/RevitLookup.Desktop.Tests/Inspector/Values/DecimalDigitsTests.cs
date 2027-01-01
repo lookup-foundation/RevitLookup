@@ -148,15 +148,15 @@ internal sealed class DecimalDigitsTests
         // Act
         areaText.SelectAll();
         areaText.Copy();
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
         var areaWithUnit = await window.Clipboard!.TryGetTextAsync();
         valueText.SelectAll();
         valueText.Copy();
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
         var wholeText = await window.Clipboard!.TryGetTextAsync();
         valueText.SelectionStart = 2;
         valueText.Copy();
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
         var selectedText = await window.Clipboard!.TryGetTextAsync();
 
         // Assert
@@ -204,7 +204,7 @@ internal sealed class DecimalDigitsTests
 
         // Act
         window.Inspector.CurrentStep!.SearchText = searchText;
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
 
         // Assert
         await Assert.That(window.Members.Select(static member => member.Name)).IsEquivalentTo(expectedNames);
@@ -245,7 +245,7 @@ internal sealed class DecimalDigitsTests
     private static void SetDigitCount(ConnectedDesktop desktop, int digitCount)
     {
         desktop.GetService<SettingsFile<GeneralSettings>>().Update(settings => settings with { DecimalDigitCount = digitCount });
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
     }
 
     private static string? ReadRow(LookupWindow window, string name)

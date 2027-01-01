@@ -127,7 +127,7 @@ internal sealed class DetailsViewTests
         step.Rows.OfType<GroupRow>().Single(group => group.Name == "Element").ToggleCommand.Execute(null);
         window.Inspector.MemberList.SelectedKind = window.Inspector.MemberList.Kinds.Single(kind => kind.Kind is MemberKind.Property);
         step.SearchText = "Width";
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
         var isVisibleBefore = window.Members.Any(member => member.Name == "GetExternalFileReference()");
 
         // Act
@@ -159,7 +159,7 @@ internal sealed class DetailsViewTests
         var step = window.Inspector.CurrentStep!;
         window.Inspector.MemberList.SelectedKind = memberKind;
         step.SearchText = "Faces";
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
 
         // Act
         window.Click(FindFailure(window, "GetTopFaces()"));
@@ -516,7 +516,7 @@ internal sealed class DetailsViewTests
         foreach (var layout in new[] { ComparisonLayout.List, ComparisonLayout.Table, ComparisonLayout.Charts, ComparisonLayout.List })
         {
             window.Inspector.Comparison.Layout = layout;
-            ConnectedDesktop.Settle();
+            ConnectedDesktop.RunJobs();
             states.Add(window.FindVisible<DetailsView>().Any());
         }
 
@@ -645,7 +645,7 @@ internal sealed class DetailsViewTests
         await desktop.Addin.OpenWindowAsync(GetWall(desktop).Object);
         await window.WaitForMembersAsync(cancellationToken);
         timeProvider.Advance(ContentDelays.Request);
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
         var hiddenPaneCount = desktop.Requests!.Count("inspection/getPreview");
         window.Press(PhysicalKey.F4);
         timeProvider.Advance(ContentDelays.Request);
@@ -700,7 +700,7 @@ internal sealed class DetailsViewTests
 
         // Act
         window.Inspector.Open([]);
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
 
         // Assert
         await Assert.That(window.DetailsTexts).IsEmpty();
@@ -723,7 +723,7 @@ internal sealed class DetailsViewTests
         // Act
         window.Inspector.Open([typeId]);
         timeProvider.Advance(ContentDelays.Replacement - TimeSpan.FromMilliseconds(1));
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
         var titleBeforeDelay = window.Inspector.Details.Content?.Title;
         timeProvider.Advance(TimeSpan.FromMilliseconds(1));
         await window.WaitAsync(() => window.Inspector.Details.Content is null, cancellationToken);
@@ -802,7 +802,7 @@ internal sealed class DetailsViewTests
         // Act
         valueText.SelectAll();
         valueText.Copy();
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
 
         // Assert
         await Assert.That(await window.Clipboard!.TryGetTextAsync()).IsEqualTo("Autodesk.Revit.DB.Wall");

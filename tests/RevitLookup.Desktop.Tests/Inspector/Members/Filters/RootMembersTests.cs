@@ -82,11 +82,11 @@ internal sealed class RootMembersTests
         var requestCount = desktop.Requests.Count("inspection/readMembers");
 
         window.Inspector.MemberList.HasRootMembers = false;
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
         var groupWithoutFilter = window.Inspector.CurrentStep!.Rows[0].Name;
 
         window.Inspector.MemberList.HasRootMembers = true;
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
 
         // Assert
         using (Assert.Multiple())
@@ -183,11 +183,11 @@ internal sealed class RootMembersTests
 
         // Act
         window.Inspector.Comparison.Layout = ComparisonLayout.Table;
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
         var columns = window.Comparison.Table.Columns.Select(static column => column.Name).ToArray();
 
         window.Inspector.Comparison.Layout = ComparisonLayout.Charts;
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
         var charts = window.Comparison.Charts;
 
         // Assert
@@ -262,7 +262,7 @@ internal sealed class RootMembersTests
             _ => false
         }, cancellationToken);
 
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
     }
 
     private static int GetMethodCount(LookupWindow window)

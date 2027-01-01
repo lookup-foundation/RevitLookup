@@ -79,7 +79,7 @@ internal sealed class EventTableTests
 
         var middleRow = ReadRows(window)[37];
         window.BottomTable.ScrollIntoView(middleRow, column: null);
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
         window.ClickTableRow(middleRow);
         var visibleRows = window.VisibleTableRows;
 
@@ -142,7 +142,7 @@ internal sealed class EventTableTests
         // Act
         window.OpenProfiler();
         window.BottomPanel.OpenTab = BottomPanelTab.Events;
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
         RaiseEvents(desktop, count: 1);
         await window.WaitForEventsAsync(count: 5, cancellationToken);
 
@@ -161,7 +161,7 @@ internal sealed class EventTableTests
 
         // Act
         window.BottomPanel.Events.SearchText = "document";
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
 
         // Assert
         var names = ReadRows(window).Select(row => row.Name).ToArray();

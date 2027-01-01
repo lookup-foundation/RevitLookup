@@ -54,7 +54,7 @@ internal static class WindowExtensions
         {
             return Polling.WaitUntilAsync(() =>
             {
-                ConnectedDesktop.Settle();
+                ConnectedDesktop.RunJobs();
 
                 return condition();
             }, cancellationToken);
@@ -78,21 +78,21 @@ internal static class WindowExtensions
         public void Open(Section section)
         {
             window.ViewModel.Section = section;
-            ConnectedDesktop.Settle();
+            ConnectedDesktop.RunJobs();
         }
 
         public void Resize(double width, double height)
         {
             window.Width = width;
             window.Height = height;
-            ConnectedDesktop.Settle();
+            ConnectedDesktop.RunJobs();
         }
 
         public void Press(PhysicalKey key, RawInputModifiers modifiers = RawInputModifiers.None)
         {
             window.KeyPressQwerty(key, modifiers);
             window.KeyReleaseQwerty(key, modifiers);
-            ConnectedDesktop.Settle();
+            ConnectedDesktop.RunJobs();
         }
 
         public void Drag(Point start, Vector distance)
@@ -101,7 +101,7 @@ internal static class WindowExtensions
             window.MouseDown(start, MouseButton.Left);
             window.MouseMove(start + distance, RawInputModifiers.LeftMouseButton);
             window.MouseUp(start + distance, MouseButton.Left);
-            ConnectedDesktop.Settle();
+            ConnectedDesktop.RunJobs();
         }
 
         public DataGridColumnHeader FindHeader(string text)

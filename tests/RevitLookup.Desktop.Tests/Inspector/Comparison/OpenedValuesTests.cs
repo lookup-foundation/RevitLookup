@@ -78,7 +78,7 @@ internal sealed class OpenedValuesTests
 
         DirectRequests.Current!.Duration = TimeSpan.FromSeconds(10);
         window.Inspector.RefreshCommand.Execute(null);
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
         DirectRequests.Current.Duration = TimeSpan.Zero;
 
         // Act
@@ -123,7 +123,7 @@ internal sealed class OpenedValuesTests
 
         // Act
         window.Inspector.Comparison.Layout = layout;
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
 
         // Assert
         var members = layout is ComparisonLayout.Table ? window.Comparison.Table.Columns : [.. window.Comparison.Charts.Cards.Select(static card => card.Member).OfType<ComparedMemberRow>()];

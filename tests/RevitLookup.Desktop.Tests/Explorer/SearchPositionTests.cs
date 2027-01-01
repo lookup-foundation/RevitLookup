@@ -48,16 +48,16 @@ internal sealed class SearchPositionTests
 
         // Act
         window.Explorer.SearchText = "Gla";
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
         var rowsBeforeResult = window.FindRows();
         await FinishSearchAsync(window, timeProvider, cancellationToken);
         var firstRow = window.FindRows()[0];
         var isFirstRow = firstRow == root.Children[0];
         GetScroll(window).Offset = new Vector(0, 2_000);
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
         var resultRows = window.FindRows();
         window.Explorer.SearchText = "Glazed";
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
         var rowsBeforeNextResult = window.FindRows();
         await FinishSearchAsync(window, timeProvider, cancellationToken);
 
@@ -87,7 +87,7 @@ internal sealed class SearchPositionTests
         await window.SearchAsync(text, cancellationToken);
         window.Press(PhysicalKey.Escape);
         await window.Explorer.Loader.Loading.WaitAsync(cancellationToken);
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
 
         // Assert
         using (Assert.Multiple())
@@ -115,11 +115,11 @@ internal sealed class SearchPositionTests
         // Act
         window.Press(PhysicalKey.Escape);
         await window.Explorer.Loader.Loading.WaitAsync(cancellationToken);
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
         var isTreeFocused = window.FindVisible<TreeDataGrid>().Single().IsKeyboardFocusWithin;
         var offsetAfterSearch = GetScroll(window).Offset;
         window.Press(PhysicalKey.ArrowDown);
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
 
         // Assert
         using (Assert.Multiple())
@@ -141,7 +141,7 @@ internal sealed class SearchPositionTests
         await window.SearchAsync("Glazed", cancellationToken);
         window.Press(PhysicalKey.Escape);
         await window.Explorer.Loader.Loading.WaitAsync(cancellationToken);
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
 
         // Act
         window.Press(PhysicalKey.ContextMenu);
@@ -162,14 +162,14 @@ internal sealed class SearchPositionTests
         await window.SelectAsync(window.FindRows()[3], cancellationToken);
         var row = window.FindVisible<TreeDataGridRow>().Single(row => row.Model == window.Explorer.Tree.SelectedRows.Single());
         GetScroll(window).Offset = new Vector(0, row.Bounds.Center.Y);
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
         var offset = GetScroll(window).Offset;
         await window.SearchAsync(text, cancellationToken);
 
         // Act
         window.Press(PhysicalKey.Escape);
         await window.Explorer.Loader.Loading.WaitAsync(cancellationToken);
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
 
         // Assert
         using (Assert.Multiple())
@@ -238,7 +238,7 @@ internal sealed class SearchPositionTests
         window.Explorer.CloseSearchCommand.Execute(null);
         await window.WaitAsync(() => window.Explorer.Tree.SelectedRows.Count == 1, cancellationToken);
         await window.WaitForRowsAsync(cancellationToken);
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
 
         // Assert
         await Assert.That(GetScroll(window).Offset).IsEqualTo(offset);
@@ -291,7 +291,7 @@ internal sealed class SearchPositionTests
     {
         timeProvider.Advance(ExplorerViewModel.SearchDelay);
         await window.Explorer.Loader.Loading.WaitAsync(cancellationToken);
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
     }
 
     private static ScrollViewer GetScroll(LookupWindow window)

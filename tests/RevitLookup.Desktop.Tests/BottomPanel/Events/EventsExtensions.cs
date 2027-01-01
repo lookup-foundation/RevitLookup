@@ -59,7 +59,7 @@ internal static class EventsExtensions
         public ProfilerViewModel OpenProfiler()
         {
             window.BottomPanel.OpenTab = BottomPanelTab.Profiler;
-            ConnectedDesktop.Settle();
+            ConnectedDesktop.RunJobs();
 
             return (ProfilerViewModel)window.FindVisible<ProfilerView>().Single().DataContext!;
         }
@@ -79,7 +79,7 @@ internal static class EventsExtensions
                 window.MouseUp(point, MouseButton.Left);
             }
 
-            ConnectedDesktop.Settle();
+            ConnectedDesktop.RunJobs();
         }
 
         public DataGridRow FindTableRow(object item)

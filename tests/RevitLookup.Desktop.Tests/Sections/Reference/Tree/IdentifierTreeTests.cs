@@ -66,7 +66,7 @@ internal sealed class IdentifierTreeTests
         // Act
         window.Press(PhysicalKey.K, RawInputModifiers.Control);
         window.KeyTextInput("walls");
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
         var nodes = window.Reference.Tree.Tree.Nodes;
 
         // Assert
@@ -92,14 +92,14 @@ internal sealed class IdentifierTreeTests
         var nodes = window.Reference.Tree.Tree.Nodes;
         window.Press(PhysicalKey.K, RawInputModifiers.Control);
         window.KeyTextInput(text);
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
 
         // Act
         window.Press(PhysicalKey.Escape);
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
         var isTreeFocused = window.FindVisible<TreeDataGrid>().Single().IsKeyboardFocusWithin;
         window.Press(PhysicalKey.ArrowDown);
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
 
         // Assert
         using (Assert.Multiple())
@@ -118,15 +118,15 @@ internal sealed class IdentifierTreeTests
         await window.OpenReferenceAsync(cancellationToken);
         window.ClickNode("BuiltInParameter");
         window.Press(PhysicalKey.ArrowRight);
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
         var tree = window.FindVisible<TreeDataGrid>().Single();
         tree.Scroll!.Offset = new Vector(0, 2_000);
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
         window.Press(PhysicalKey.K, RawInputModifiers.Control);
 
         // Act
         window.Press(PhysicalKey.Escape);
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
 
         // Assert
         using (Assert.Multiple())
@@ -145,7 +145,7 @@ internal sealed class IdentifierTreeTests
         await window.OpenReferenceAsync(cancellationToken);
         window.Press(PhysicalKey.K, RawInputModifiers.Control);
         window.KeyTextInput("WALL_USER_HEIGHT_PARAM");
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
 
         // Act
         window.Press(PhysicalKey.Enter);

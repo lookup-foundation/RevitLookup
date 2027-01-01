@@ -43,10 +43,10 @@ internal sealed class StickyLinesTests
 
         // Act
         settings.Update(static current => current with { HasStickyLines = false });
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
         var linesOff = desktop.Windows.Select(FindLines).ToArray();
         settings.Update(static current => current with { HasStickyLines = true });
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
         var linesOn = desktop.Windows.Select(FindLines).ToArray();
 
         // Assert
@@ -70,7 +70,7 @@ internal sealed class StickyLinesTests
 
         // Act
         desktop.GetService<SettingsFile<GeneralSettings>>().Update(static current => current with { HasStickyLines = false });
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
 
         // Assert
         await Assert.That(countBefore).IsEqualTo(1);
@@ -86,12 +86,12 @@ internal sealed class StickyLinesTests
         window.Resize(WindowPlacement.MinimumWidth, WindowPlacement.MinimumHeight);
         await window.WaitForObjectAsync(cancellationToken);
         ((ScrollViewer)window.RowList.Scroll!).ScrollToEnd();
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
         var linesBefore = FindLines(window);
 
         // Act
         desktop.GetService<SettingsFile<GeneralSettings>>().Update(static current => current with { MaxStickyLineCount = 1 });
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
 
         // Assert
         await Assert.That(linesBefore).IsEqualTo("Snowdon Towers Sample Architectural.rvt, Materials; Element");

@@ -55,7 +55,7 @@ internal static class ComparisonExtensions
         public async Task WaitForSetAsync(int objectCount, CancellationToken cancellationToken)
         {
             await window.WaitAsync(() => window is { IsReplacing: false, Inspector.CurrentStep: ComparisonStep { IsReading: false, Rows.Count: > 0 } step } && step.Comparison.ReadCount == objectCount, cancellationToken);
-            ConnectedDesktop.Settle();
+            ConnectedDesktop.RunJobs();
         }
 
         /// <summary>
@@ -102,7 +102,7 @@ internal static class ComparisonExtensions
         {
             var column = window.ObjectTable.Columns.OfType<MemberColumn>().First(column => column.Member.Name == name);
             window.ObjectTable.ScrollIntoView(item: null, column);
-            ConnectedDesktop.Settle();
+            ConnectedDesktop.RunJobs();
 
             return window.FindVisible<ColumnHeaderView>().First(header => header.DataContext == column.Member);
         }
@@ -126,7 +126,7 @@ internal static class ComparisonExtensions
             var point = window.GetPlace(cell).Position + new Point(4, 4);
             window.MouseDown(point, MouseButton.Left);
             window.MouseUp(point, MouseButton.Left);
-            ConnectedDesktop.Settle();
+            ConnectedDesktop.RunJobs();
         }
 
         /// <summary>
@@ -137,10 +137,10 @@ internal static class ComparisonExtensions
         {
             var column = (MemberColumn)window.ObjectTable.Columns[^1];
             window.ObjectTable.ScrollIntoView(item: null, column);
-            ConnectedDesktop.Settle();
+            ConnectedDesktop.RunJobs();
             var cell = window.ObjectTable.FindVisible<ComparedCell>().Where(cell => cell.Member == column.Member).OrderBy(cell => window.GetPlace(cell).Y).ElementAt(1);
             window.MouseMove(window.GetPlace(cell).Center);
-            ConnectedDesktop.Settle();
+            ConnectedDesktop.RunJobs();
 
             return cell;
         }
@@ -154,7 +154,7 @@ internal static class ComparisonExtensions
         {
             var lines = window.FindVisible<ItemsControl>().First(static control => control.Name is "Lines");
             lines.ScrollIntoView(lines.Items.OfType<ChartLine>().First(line => line.Cards.Any(card => card.Name == name)));
-            ConnectedDesktop.Settle();
+            ConnectedDesktop.RunJobs();
 
             return window.FindVisible<ChartCardView>().First(view => view.DataContext is ChartCard card && card.Name == name);
         }
@@ -172,7 +172,7 @@ internal static class ComparisonExtensions
             window.MouseMove(point);
             window.MouseDown(point, MouseButton.Left);
             window.MouseUp(point, MouseButton.Left);
-            ConnectedDesktop.Settle();
+            ConnectedDesktop.RunJobs();
         }
     }
 }

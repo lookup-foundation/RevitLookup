@@ -173,14 +173,14 @@ internal sealed class PinnedWindowTests
 
         // Act
         pinnedWindow.GetMember("LevelId").OpenCommand.Execute(null);
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
         await pinnedWindow.WaitForMembersAsync(cancellationToken);
         var valueTitle = pinnedWindow.Title;
         await desktop.RequestWindowAsync(cancellationToken, walls[1], walls[2]);
         await window.WaitForSelectionAsync(selectedRowCount: 2, cancellationToken);
         var otherPinnedWindow = OpenPinnedWindow(desktop, window);
         await otherPinnedWindow.WaitForSelectionAsync(selectedRowCount: 2, cancellationToken);
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
 
         // Assert
         using (Assert.Multiple())

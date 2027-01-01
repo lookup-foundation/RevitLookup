@@ -195,7 +195,7 @@ internal sealed class ObjectQuantityTests
             var step = window.Inspector.CurrentStep!;
             step.SearchText = text;
             await window.WaitAsync(() => !step.CanCancel, cancellationToken);
-            ConnectedDesktop.Settle();
+            ConnectedDesktop.RunJobs();
 
             return ReadAreas(window);
         }
@@ -212,7 +212,7 @@ internal sealed class ObjectQuantityTests
         SelectSettings(desktop, unitSystem, decimalDigitCount: 0);
         var window = await OpenFacesAsync(desktop, cancellationToken);
         window.RowList.SelectAll();
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
 
         // Act
         var text = await window.Inspector.CreateCopyTextAsync(CopyFormat.ObjectName);
@@ -233,14 +233,14 @@ internal sealed class ObjectQuantityTests
 
         // Act
         SelectSettings(desktop, QuantityUnitSystem.Project, decimalDigitCount: 2);
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
         var openAreas = ReadAreas(window);
         var requestCountAfterChange = desktop.Requests.Count("inspection/describe");
         ((ItemRow)window.Inspector.CurrentStep!.Rows[0]).OpenCommand.Execute(null);
         await window.WaitForMembersAsync(cancellationToken);
         SelectSettings(desktop, QuantityUnitSystem.Project, decimalDigitCount: 1);
         window.Inspector.GoBackCommand.Execute(null);
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
 
         // Assert
         using (Assert.Multiple())
@@ -287,7 +287,7 @@ internal sealed class ObjectQuantityTests
         SelectSettings(desktop, QuantityUnitSystem.Imperial);
         await window.WaitForSetAsync(metricAreas.Length, cancellationToken);
         window.ObjectTable.SelectAll();
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
         var copiedText = await window.Inspector.CreateCopyTextAsync(CopyFormat.ObjectName);
 
         // Assert
@@ -310,7 +310,7 @@ internal sealed class ObjectQuantityTests
         window.GetMember("Faces").OpenCommand.Execute(null);
         await WaitAsync(desktop, window, cancellationToken);
         await window.WaitAsync(() => window is { IsReplacing: false, Inspector.CurrentStep: ItemsStep { HasContent: true, Rows.Count: > 0 } step } && step.Rows.All(static row => !row.IsUnread), cancellationToken);
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
 
         return window;
     }

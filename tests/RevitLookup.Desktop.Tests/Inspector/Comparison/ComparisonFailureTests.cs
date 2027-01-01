@@ -187,7 +187,7 @@ internal sealed class ComparisonFailureTests
         // Act
         window.GetMember("GetStackedWallMemberIds()").OpenCommand.Execute(null);
         await window.WaitAsync(() => window.Inspector.CurrentStep is ItemsStep { Rows.Count: > 1 } step && step.Rows.All(static row => !row.IsUnread), cancellationToken);
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
 
         // Assert
         var rows = window.Inspector.CurrentStep!.Rows.OfType<ItemRow>().ToArray();
@@ -210,7 +210,7 @@ internal sealed class ComparisonFailureTests
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: new FakeTimeProvider());
         var window = await desktop.RequestWindowAsync(cancellationToken);
         window.Inspector.Comparison.Layout = layout;
-        desktop.AfterNextObjects(() => desktop.Addin.Revit.IsDialogOpen = true);
+        desktop.OnNextObjectsOpened(() => desktop.Addin.Revit.IsDialogOpen = true);
         desktop.Addin.Selection.Select([.. desktop.Walls.Take(ObjectCount)]);
         await desktop.ReportWaitAsync(cancellationToken);
         await window.WaitAsync(() => window.Inspector is { IsWaiting: true, CurrentStep: ComparisonStep }, cancellationToken);
@@ -266,7 +266,7 @@ internal sealed class ComparisonFailureTests
         await window.WaitAsync(() => !window.Inspector.IsWaiting, cancellationToken);
         desktop.Addin.Revit.IsDialogOpen = false;
         await desktop.GetService<ObjectReader>().OpenAsync($"{desktop.Walls[0].Id}", documentId: null, cancellationToken);
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
 
         // Assert
         using (Assert.Multiple())
@@ -340,9 +340,9 @@ internal sealed class ComparisonFailureTests
         await desktop.ReportWaitAsync(cancellationToken);
         await window.WaitAsync(() => window.Inspector.IsWaiting, cancellationToken);
         timeProvider.Advance(ContentDelays.Replacement);
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
         timeProvider.Advance(ContentDelays.Replacement);
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
         var hasMessageDuringDialog = window.FindVisible<EmptyState>().Any();
         window.Press(PhysicalKey.Escape);
         var message = await WaitForMessageAsync(window, cancellationToken);
@@ -371,7 +371,7 @@ internal sealed class ComparisonFailureTests
         await window.WaitAsync(() => window.FindVisible<InfoBar>().Single().Message!.EndsWith("Waiting time: 5 seconds.", StringComparison.Ordinal), cancellationToken);
         var textsDuringDialog = GetVisibleTexts();
         window.MouseWheel(window.GetPlace(window.ObjectTable).Center, new Vector(0, -20));
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
 
         // Assert
         using (Assert.Multiple())
@@ -414,7 +414,7 @@ internal sealed class ComparisonFailureTests
     private static async Task<(string? Header, string? Button)> WaitForMessageAsync(LookupWindow window, CancellationToken cancellationToken)
     {
         await window.WaitAsync(() => window.Inspector.CurrentStep is ComparisonStep && window.FindVisible<EmptyState>().Any(), cancellationToken);
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
         var emptyState = window.FindVisible<EmptyState>().Single();
 
         return (emptyState.Header, emptyState.FindVisible<Button>().SingleOrDefault()?.Content as string);

@@ -72,7 +72,7 @@ internal sealed class EventRecorderTests
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, prepare: desktop => desktop.Contracts = desktop.Contracts with { Events = events = new FailingEvents(desktop.Contracts.Events!) });
         var window = await desktop.RequestWindowAsync(cancellationToken);
         window.BottomPanel.OpenTab = BottomPanelTab.Events;
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
         var view = window.FindVisible<EventsView>().Single();
 
         // Act
@@ -105,7 +105,7 @@ internal sealed class EventRecorderTests
         // Act
         recorder.IsRecording = true;
         var isRecordingAfterChoice = recorder.IsRecording;
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
 
         // Assert
         using (Assert.Multiple())

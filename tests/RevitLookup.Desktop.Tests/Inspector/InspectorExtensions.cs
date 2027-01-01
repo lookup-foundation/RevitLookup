@@ -93,7 +93,7 @@ internal static class InspectorExtensions
         public ListBoxItem FindListRow(string name)
         {
             window.RowList.ScrollIntoView(window.Inspector.CurrentStep!.Rows.First(row => row.Name == name));
-            ConnectedDesktop.Settle();
+            ConnectedDesktop.RunJobs();
 
             return window.RowList.FindVisible<ListBoxItem>().First(item => item.Content is InspectorRow row && row.Name == name);
         }
@@ -140,7 +140,7 @@ internal static class InspectorExtensions
             var point = window.GetPlace(control).Center;
             window.MouseDown(point, MouseButton.Left, modifiers);
             window.MouseUp(point, MouseButton.Left, modifiers);
-            ConnectedDesktop.Settle();
+            ConnectedDesktop.RunJobs();
         }
 
         /// <summary>
@@ -152,7 +152,7 @@ internal static class InspectorExtensions
             var row = window.FindListRow(name);
             window.Inspector.CurrentStep!.SelectedRow = (InspectorRow)row.Content!;
             row.Focus();
-            ConnectedDesktop.Settle();
+            ConnectedDesktop.RunJobs();
         }
 
         /// <summary>
@@ -239,7 +239,7 @@ internal static class InspectorExtensions
                 return window is { IsReplacing: false, Inspector: { CurrentStep.CanCancel: false, Details.ReadCommand.IsRunning: false } };
             }, cancellationToken);
 
-            ConnectedDesktop.Settle();
+            ConnectedDesktop.RunJobs();
         }
     }
 }

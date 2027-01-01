@@ -76,7 +76,7 @@ internal sealed class DesktopLauncherTests
     {
         // Arrange
         using var launcher = CreateLauncher(DesktopExecutable.Path);
-        var failure = ObserveFailure(launcher);
+        var failure = ObserveFailureAsync(launcher);
 
         // Act
         for (var crash = 1; crash <= RestartPolicy.FailureLimit; crash++)
@@ -170,7 +170,7 @@ internal sealed class DesktopLauncherTests
         // Arrange
         var mismatch = new ContractException(new ProtocolMismatchError { ProtocolVersion = "2.0", ProductVersion = "2028.0.0" });
         using var launcher = CreateLauncher(DesktopExecutable.Path, new FakeSession { Failure = mismatch });
-        var failure = ObserveFailure(launcher);
+        var failure = ObserveFailureAsync(launcher);
 
         // Act
         var isStarted = await launcher.StartAsync(cancellationToken);
@@ -191,7 +191,7 @@ internal sealed class DesktopLauncherTests
         return _launcher;
     }
 
-    private static Task<Exception> ObserveFailure(DesktopLauncher launcher)
+    private static Task<Exception> ObserveFailureAsync(DesktopLauncher launcher)
     {
         var failure = new TaskCompletionSource<Exception>(TaskCreationOptions.RunContinuationsAsynchronously);
         launcher.Failed += (_, eventArgs) => failure.TrySetResult(eventArgs.Exception);
@@ -210,7 +210,7 @@ internal sealed class DesktopLauncherTests
 
     private static async Task<TException> AssertThirdFailureAsync<TException>(DesktopLauncher launcher, CancellationToken cancellationToken) where TException : Exception
     {
-        var failure = ObserveFailure(launcher);
+        var failure = ObserveFailureAsync(launcher);
 
         for (var attempt = 1; attempt <= RestartPolicy.FailureLimit; attempt++)
         {

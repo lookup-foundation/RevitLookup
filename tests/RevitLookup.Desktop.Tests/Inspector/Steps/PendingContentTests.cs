@@ -51,7 +51,7 @@ internal sealed class PendingContentTests
         var stepBeforeDelay = window.Inspector.CurrentStep;
         _timeProvider.Advance(ContentDelays.Replacement);
         await window.WaitAsync(() => !window.IsReplacing, cancellationToken);
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
 
         // Assert
         using (Assert.Multiple())

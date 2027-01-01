@@ -36,8 +36,8 @@ namespace RevitLookup.Desktop.Tests.Objects;
 /// <summary>
 ///     Opens the objects of the emulated model one from another as a person does it.
 /// </summary>
-/// <remarks>The walk uses the view models without a window. Its test runs with <see cref="SeparateThreadTestExecutor" />.</remarks>
-internal sealed class ModelWalk : IDisposable
+/// <remarks>The walker uses the view models without a window. Its test runs with <see cref="SeparateThreadTestExecutor" />.</remarks>
+internal sealed class ModelWalker : IDisposable
 {
     private readonly EmulatedAddin _addin;
     private readonly string _foldersPath;
@@ -45,7 +45,7 @@ internal sealed class ModelWalk : IDisposable
     private readonly IServiceScope _scope;
     private readonly HashSet<string> _visitedTypes = [];
 
-    private ModelWalk(EmulatedAddin addin, IHost host, string foldersPath)
+    private ModelWalker(EmulatedAddin addin, IHost host, string foldersPath)
     {
         _addin = addin;
         _host = host;
@@ -78,9 +78,9 @@ internal sealed class ModelWalk : IDisposable
     /// <param name="revitVersion">The year in the name of the version.</param>
     /// <returns>
     ///     A task that represents the asynchronous operation.
-    ///     The task result contains the walk before its first object.
+    ///     The task result contains the walker before its first object.
     /// </returns>
-    public static async Task<ModelWalk> StartAsync(CancellationToken cancellationToken, int revitVersion = 2027)
+    public static async Task<ModelWalker> StartAsync(CancellationToken cancellationToken, int revitVersion = 2027)
     {
         var addin = new EmulatedAddin(revitVersion, ModelSize.Medium, TimeProvider.System, NullLoggerFactory.Instance);
         var foldersPath = Path.Combine(Path.GetTempPath(), "RevitLookup.Desktop.Tests", Guid.NewGuid().ToString("N"));
@@ -90,7 +90,7 @@ internal sealed class ModelWalk : IDisposable
         var host = builder.Build();
         await host.StartAsync(cancellationToken);
 
-        return new ModelWalk(addin, host, foldersPath);
+        return new ModelWalker(addin, host, foldersPath);
     }
 
     /// <summary>

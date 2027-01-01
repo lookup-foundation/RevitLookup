@@ -78,12 +78,12 @@ internal sealed class ReleaseListTests
         while (list.About.HasNextRelease)
         {
             list.View.ScrollToEnd();
-            ConnectedDesktop.Settle();
+            ConnectedDesktop.RunJobs();
             counts.Add(list.Entries.Count);
         }
 
         list.View.ScrollToHome();
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
 
         // Assert
         using (Assert.Multiple())
@@ -121,7 +121,7 @@ internal sealed class ReleaseListTests
         var releases = CreateReleases(ReleaseCount, paragraphCount: 10);
         using var list = await OpenList.CreateAsync(releases, cancellationToken);
         list.View.ScrollToEnd();
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
         var entries = list.Entries;
         var offset = list.View.Offset.Y;
 
@@ -139,14 +139,14 @@ internal sealed class ReleaseListTests
         // Arrange
         using var list = await OpenList.CreateAsync(CreateReleases(ReleaseCount, paragraphCount: 200), cancellationToken);
         list.View.Offset = new Vector(0, 1000);
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
         var place = list.GetPlace(list.Entries[0]);
         var point = new Point(place.Left + 20, list.GetPlace(list.View).Center.Y);
 
         // Act
         list.Window.MouseDown(point, MouseButton.Left);
         list.Window.MouseUp(point, MouseButton.Left);
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
 
         // Assert
         await Assert.That((list.Window.FocusManager.GetFocusedElement() as Visual)?.FindAncestorOfType<MarkdownView>()).IsNotNull();
@@ -200,7 +200,7 @@ internal sealed class ReleaseListTests
 
             var list = new OpenList(updates, monitor);
             list.Window.Show();
-            ConnectedDesktop.Settle();
+            ConnectedDesktop.RunJobs();
 
             return list;
         }
@@ -218,9 +218,9 @@ internal sealed class ReleaseListTests
         public void Report(IReadOnlyList<UpdateRelease> releases)
         {
             _updates.Report(new UpdateState { Stage = UpdateStage.Latest, Releases = releases });
-            ConnectedDesktop.Settle();
+            ConnectedDesktop.RunJobs();
             _timeProvider.Advance(ContentDelays.Replacement);
-            ConnectedDesktop.Settle();
+            ConnectedDesktop.RunJobs();
         }
 
         public void Dispose()

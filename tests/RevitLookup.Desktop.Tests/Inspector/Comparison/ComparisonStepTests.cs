@@ -255,7 +255,7 @@ internal sealed class ComparisonStepTests
         foreach (var layout in new[] { ComparisonLayout.Table, ComparisonLayout.Charts, ComparisonLayout.List })
         {
             window.Inspector.Comparison.Layout = layout;
-            ConnectedDesktop.Settle();
+            ConnectedDesktop.RunJobs();
             rowTypes.Add(window.Comparison.Rows[^1].GetType());
         }
 
@@ -276,14 +276,14 @@ internal sealed class ComparisonStepTests
 
         // Act
         window.Inspector.Comparison.Layout = ComparisonLayout.Charts;
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
         var chartsInLayout = window.Comparison.Overview.Charts;
         await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0]);
         await window.WaitAsync(() => window is { IsReplacing: false, Inspector.CurrentStep: MembersStep { HasContent: true } }, cancellationToken);
         await desktop.RequestWindowAsync(cancellationToken, [.. desktop.Walls.Take(12)]);
         await window.WaitForSetAsync(objectCount: 12, cancellationToken);
         window.Inspector.Comparison.Layout = ComparisonLayout.List;
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
 
         // Assert
         using (Assert.Multiple())
@@ -326,7 +326,7 @@ internal sealed class ComparisonStepTests
         // Act
         window.Inspector.RefreshCommand.Execute(null);
         window.Inspector.CancelCommand.Execute(null);
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
 
         // Assert
         await Assert.That(window.Comparison.Rows).IsEquivalentTo(rows, CollectionOrdering.Matching);
@@ -379,7 +379,7 @@ internal sealed class ComparisonStepTests
 
         DirectRequests.Current!.Duration = TimeSpan.FromSeconds(10);
         window.Inspector.RefreshCommand.Execute(null);
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
         DirectRequests.Current.Duration = TimeSpan.Zero;
 
         // Act
@@ -402,7 +402,7 @@ internal sealed class ComparisonStepTests
 
         // Act
         desktop.GetService<SettingsFile<GeneralSettings>>().Update(settings => settings with { DecimalDigitCount = 0 });
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
 
         // Assert
         await Assert.That(area.Distribution.GetFrequentValues(int.MaxValue).Values.Count).IsLessThan(valueCount);
@@ -498,7 +498,7 @@ internal sealed class ComparisonStepTests
         for (var tick = 0; tick < 20; tick++)
         {
             _timeProvider.Advance(TimeSpan.FromMilliseconds(100));
-            ConnectedDesktop.Settle();
+            ConnectedDesktop.RunJobs();
         }
     }
 }

@@ -84,7 +84,7 @@ internal sealed class GeneralPageTests
 
         // Act
         window.Press(key);
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
 
         // Assert
         await Assert.That(desktop.GetService<SettingsFile<GeneralSettings>>().Current.Theme).IsEqualTo(expectedTheme);
@@ -102,7 +102,7 @@ internal sealed class GeneralPageTests
 
         // Act
         window.Click(FindThemeTile(window, WindowTheme.Dark), RawInputModifiers.Control);
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
 
         // Assert
         await Assert.That(desktop.GetService<SettingsFile<GeneralSettings>>().Current.Theme).IsEqualTo(WindowTheme.Dark);
@@ -130,9 +130,9 @@ internal sealed class GeneralPageTests
 
         // Act
         settings.Update(current => current with { Theme = theme });
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
         window.OpenPage("General");
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
 
         // Assert
         await Assert.That(settings.Current.Theme).IsEqualTo(theme);
@@ -152,7 +152,7 @@ internal sealed class GeneralPageTests
 
         // Act
         FindSegmented(window, "Rounding").SelectedIndex = index;
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
 
         // Assert
         await Assert.That(window.FindVisible<SettingsCard>().Single(static card => card.Header is "Rounding").Description).IsEqualTo(expectedDescription);
@@ -170,9 +170,9 @@ internal sealed class GeneralPageTests
 
         // Act
         window.OpenPage("General");
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
         window.OpenPage("Command Line");
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
 
         // Assert
         await Assert.That(settings.Current).IsEqualTo(settingsBefore);
@@ -194,7 +194,7 @@ internal sealed class GeneralPageTests
         var button = window.FindVisible<Button>().Single(button => button.Content is "Restore Defaults");
         var isEnabledBefore = button.IsEffectivelyEnabled;
         button.Command!.Execute(null);
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
 
         // Assert
         await Assert.That(isEnabledBefore).IsTrue();

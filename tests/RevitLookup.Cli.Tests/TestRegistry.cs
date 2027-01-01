@@ -41,7 +41,7 @@ internal sealed class TestRegistry : IDisposable
     private readonly ProductFolderOptions _folders;
     private readonly IHost _host;
     private readonly IHostApplicationLifetime _lifetime;
-    private readonly List<RegisteredRevit> _openRevits = [];
+    private readonly List<RegisteredRevit> _openSessions = [];
     private readonly Thread _thread;
 
     /// <summary>
@@ -114,7 +114,7 @@ internal sealed class TestRegistry : IDisposable
         await Polling.WaitUntilAsync(() => BackgroundInstance.Exists(BackgroundPipeName.Create(RevitVersion)), cancellationToken);
 
         var revit = new RegisteredRevit(RevitVersion, processId, CliExecutable.Path, TimeProvider, NullLogger.Instance, year, revitClock);
-        _openRevits.Add(revit);
+        _openSessions.Add(revit);
         await WaitForSessionsAsync(RevitVersion, sessions => sessions.Any(session => session.ProcessId == processId), cancellationToken);
 
         return revit;
@@ -214,7 +214,7 @@ internal sealed class TestRegistry : IDisposable
     /// <inheritdoc />
     public void Dispose()
     {
-        foreach (var revit in _openRevits)
+        foreach (var revit in _openSessions)
         {
             revit.Dispose();
         }

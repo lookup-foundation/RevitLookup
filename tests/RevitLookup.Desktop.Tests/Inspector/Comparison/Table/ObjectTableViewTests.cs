@@ -100,7 +100,7 @@ internal sealed class ObjectTableViewTests
 
         // Act
         window.Inspector.Comparison.HasCommonValues = true;
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
 
         // Assert
         await Assert.That(window.Comparison.Table.Columns).Contains(member => member is { Name: "IsStackedWall", Values.IsDifferent: false });
@@ -121,10 +121,10 @@ internal sealed class ObjectTableViewTests
         window.Click(button);
         var indexInList = FindValues().SelectedIndex;
         button.Flyout!.Hide();
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
         window.Inspector.Comparison.Layout = ComparisonLayout.Table;
         window.Inspector.Comparison.HasCommonValues = false;
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
         window.Click(button);
 
         // Assert
@@ -176,7 +176,7 @@ internal sealed class ObjectTableViewTests
         var isVisibleInNextSet = HasColumn(window, "Orientation");
         await window.OpenMenuAsync(window.ShowColumn("Width"), cancellationToken);
         window.ClickMenu("Show All Columns");
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
 
         // Assert
         await Assert.That(isVisibleInNextSet).IsFalse();
@@ -211,9 +211,9 @@ internal sealed class ObjectTableViewTests
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var window = await OpenTableAsync(desktop, cancellationToken);
         window.Inspector.Comparison.HasCommonValues = true;
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
         window.ObjectTable.ScrollIntoView(window.Comparison.Rows[^1], column: null);
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
         window.MoveToLastColumn();
         window.Click(window.GetCells("Mark")[1]);
         window.MoveToLastColumn();
@@ -222,10 +222,10 @@ internal sealed class ObjectTableViewTests
 
         // Act
         window.Inspector.Comparison.HasCommonValues = false;
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
         var cells = window.GetCells(window.Comparison.Table.Columns[^1].Name);
         window.MouseMove(window.GetPlace(cells[^2]).Center);
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
 
         // Assert
         using (Assert.Multiple())
@@ -259,7 +259,7 @@ internal sealed class ObjectTableViewTests
         }
 
         window.MouseUp(end, MouseButton.Left);
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
 
         // Assert
         await Assert.That(window.Comparison.Table.Columns.Take(3).Select(member => member.Name)).IsEquivalentTo([names[2], names[0], names[1]], CollectionOrdering.Matching);
@@ -432,7 +432,7 @@ internal sealed class ObjectTableViewTests
         await RefreshAsync();
         await RefreshAsync();
         window.MouseWheel(window.GetPlace(window.ObjectTable).Center, new Vector(0, -20));
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
         DirectRequests.Current.Duration = TimeSpan.Zero;
         var cell = window.GetCells("Orientation").First(static cell => cell.DataContext is ItemRow { IsUnread: true });
         var rowIndex = ((ItemRow)cell.DataContext!).Index;
@@ -492,7 +492,7 @@ internal sealed class ObjectTableViewTests
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var window = await OpenTableAsync(desktop, cancellationToken);
         window.ObjectTable.ScrollIntoView(window.Comparison.Rows[^1], column: null);
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
         var offset = window.ObjectTable.VerticalOffset;
         var member = window.Comparison.Table.Columns.First(static column => column.Segments is [{ Values.ObjectCount: > 1 }, ..]);
 
@@ -548,13 +548,13 @@ internal sealed class ObjectTableViewTests
             return window.Inspector.CurrentStep is ComparisonStep { Comparison.ReadCount: > 0, Table.Columns.Count: > 0 };
         }, cancellationToken);
 
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
         var skeletonCount = window.ObjectTable.FindVisible<Skeleton>().Count();
         DirectRequests.Current.Duration = TimeSpan.FromMilliseconds(1);
         while (window.Comparison.IsReading)
         {
             timeProvider.Advance(TimeSpan.FromMilliseconds(100));
-            ConnectedDesktop.Settle();
+            ConnectedDesktop.RunJobs();
         }
 
         // Assert

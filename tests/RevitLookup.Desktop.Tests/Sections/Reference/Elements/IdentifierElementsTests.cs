@@ -110,7 +110,7 @@ internal sealed class IdentifierElementsTests
 
         await opening;
         window.Reference.SearchText = "OST_Walls, OST_Doors";
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
         var requestCount = desktop.Requests!.Count("search/find");
         desktop.Addin.Revit.IsDialogOpen = true;
 
@@ -171,7 +171,7 @@ internal sealed class IdentifierElementsTests
 
         // Act
         window.Reference.SelectedRow = window.GetIdentifier("BuiltInCategory.OST_Walls");
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
         var isCountingWhileHidden = window.Reference.Elements.IsCounting;
         window.Press(PhysicalKey.F4);
         await window.WaitForElementsAsync(cancellationToken);

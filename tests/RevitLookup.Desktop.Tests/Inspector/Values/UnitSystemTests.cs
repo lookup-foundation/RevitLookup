@@ -312,7 +312,7 @@ internal sealed class UnitSystemTests
     {
         _timeProvider.Advance(ContentDelays.Request);
         await window.WaitForDetailsAsync(cancellationToken);
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
     }
 
     private static void SelectUnits(ConnectedDesktop desktop, QuantityUnitSystem unitSystem)
@@ -335,7 +335,7 @@ internal sealed class UnitSystemTests
 
     private static (string Row, string Value, string InternalValue) ReadHeight(LookupWindow window)
     {
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
 
         return (window.GetMember(Height).Text!, window.DetailsValues["Value"], window.DetailsValues["Internal units"]);
     }

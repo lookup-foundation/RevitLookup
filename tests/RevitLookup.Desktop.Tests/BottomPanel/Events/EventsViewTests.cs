@@ -405,7 +405,7 @@ internal sealed class EventsViewTests
         }, cancellationToken);
 
         events.SelectedRow = events.Rows.Single(row => row.Name is "DocumentSaving");
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
 
         return (events, events.Rows.Single(row => row.Name is "DocumentChanged"));
     }

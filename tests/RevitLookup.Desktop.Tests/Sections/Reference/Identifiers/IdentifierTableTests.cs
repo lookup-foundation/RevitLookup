@@ -45,7 +45,7 @@ internal sealed class IdentifierTableTests
 
         // Act
         window.KeyTextInput("Mark");
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
 
         // Assert
         await Assert.That(window.Reference.Rows.Where(static row => row.Label == "Mark").Select(static row => row.Code)).Contains("BuiltInParameter.ALL_MODEL_MARK").And.Contains("BuiltInParameter.DOOR_NUMBER");
@@ -65,7 +65,7 @@ internal sealed class IdentifierTableTests
 
         // Act
         window.Reference.SearchText = text;
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
 
         // Assert
         await Assert.That(window.TableNames).Contains(firstName).And.Contains(secondName);
@@ -81,10 +81,10 @@ internal sealed class IdentifierTableTests
 
         // Act
         window.Reference.SearchText = "missing identifier";
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
         var emptyState = window.FindVisible<EmptyState>().Single();
         window.FindVisible<Button>().Single(static button => button.Content is "Clear Search").Command!.Execute(null);
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
 
         // Assert
         await Assert.That(emptyState.Header).IsEqualTo("No identifiers found");
@@ -106,7 +106,7 @@ internal sealed class IdentifierTableTests
         await desktop.ReportWaitAsync(cancellationToken);
         await window.WaitAsync(() => window.Reference is { Rows.Count: > 0, IsWaiting: true }, cancellationToken);
         window.Reference.SearchText = "ALL_MODEL_MARK, YesNo, Mark";
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
         var names = window.TableNames;
         var skeletonCount = window.FindTableRow("ALL_MODEL_MARK").FindVisible<Skeleton>().Count();
         var titles = window.FindVisible<InfoBar>().Select(static infoBar => infoBar.Title).ToArray();
@@ -136,7 +136,7 @@ internal sealed class IdentifierTableTests
 
         // Act
         window.Reference.SearchText = "BuiltInParameter.INVALID";
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
 
         // Assert
         await Assert.That(window.Reference.Values.Select(static namedValue => (namedValue.Name, namedValue.Text))).IsEquivalentTo(new (string, string?)[] { ("Label", "No label"), ("Value", "-1"), ("Code", "BuiltInParameter.INVALID") }, CollectionOrdering.Matching);
@@ -152,11 +152,11 @@ internal sealed class IdentifierTableTests
         var window = await desktop.RequestWindowAsync(cancellationToken);
         await window.OpenReferenceAsync(cancellationToken);
         window.Reference.SearchText = "ALL_MODEL_MARK, INVALID, OST_Walls, YesNo";
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
 
         // Act
         window.Table.Columns[^1].Sort(ListSortDirection.Ascending);
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
 
         // Assert
         var values = window.TableNames.Select(name => window.Reference.Rows.First(row => row.Name == name).Value!).ToArray();
@@ -180,7 +180,7 @@ internal sealed class IdentifierTableTests
             window.Reference.SearchText = string.Empty;
             column.Sort(ListSortDirection.Descending);
             window.Reference.SearchText = "wall";
-            ConnectedDesktop.Settle();
+            ConnectedDesktop.RunJobs();
 
             // Assert
             var expectedNames = rows.Where(static row => $"{row.Name} {row.Label} {row.Value}".Contains("wall", StringComparison.OrdinalIgnoreCase)).OrderDescending(Comparer<IdentifierRow>.Create(column.CustomSortComparer.Compare)).Select(static row => row.Name);
@@ -200,7 +200,7 @@ internal sealed class IdentifierTableTests
         var window = await desktop.RequestWindowAsync(cancellationToken);
         await window.OpenReferenceAsync(cancellationToken);
         window.Reference.SearchText = "-1001203";
-        ConnectedDesktop.Settle();
+        ConnectedDesktop.RunJobs();
         window.ClickTableRow("ALL_MODEL_MARK");
         window.ClickTableRow("DOOR_NUMBER", RawInputModifiers.Control);
 
