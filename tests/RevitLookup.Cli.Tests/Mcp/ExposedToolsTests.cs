@@ -47,6 +47,24 @@ internal sealed class ExposedToolsTests
     }
 
     [Test]
+    public async Task ListTools_DeletedSettingsOfRunningServer_NotifiesClient(CancellationToken cancellationToken)
+    {
+        // Arrange
+        await using var agent = await TestAgent.ConnectAsync(["2027-closed"], TimeProvider.System, cancellationToken, """{ "disabledTools": ["set", "run"] }""");
+        await using var subscription = await ToolListSubscription.CreateAsync(agent.Client, cancellationToken);
+
+        // Act
+        var limitedTools = await agent.ListToolsAsync(cancellationToken);
+        agent.DeleteSettings();
+        await subscription.WaitAsync(cancellationToken);
+        var restoredTools = await agent.ListToolsAsync(cancellationToken);
+
+        // Assert
+        await Assert.That(limitedTools).IsEquivalentTo(["sessions", "find", "get"]);
+        await Assert.That(restoredTools).IsEquivalentTo(["sessions", "find", "get", "set", "run"]);
+    }
+
+    [Test]
     public async Task Call_ToolOfPreviousList_ReturnsErrorWithoutChange(CancellationToken cancellationToken)
     {
         // Arrange

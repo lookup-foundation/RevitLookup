@@ -116,7 +116,7 @@ Never change the following identifiers:
 * `source/RevitLookup.Descriptors` — the descriptors of `RevitAPI.dll` and the NuGet package with this library.
 * `source/RevitLookup.Contracts` — the interfaces, the data, and the errors that the processes exchange, and their JSON.
 * `source/RevitLookup.Ipc` — the connection between the processes: the named pipe, the handshake, the start of the window process, the client and the server of the background process, the registration of a Revit in it, and the settings of the MCP server.
-* `source/RevitLookup.ServiceDefaults` — the folders of the settings and the logs, the environment of the build, the log files, the log for the dashboard of the playground, and the replacement of a file through a temporary one.
+* `source/RevitLookup.ServiceDefaults` — the folders of the settings and the logs, the environment of the build, the log files, the log for the dashboard of the playground, the replacement of a file through a temporary one, and the observation of a file.
 * `source/RevitLookup.Updates` — the update of RevitLookup: the client of the releases of GitHub, the check, the download, the signature of the installer, and the wait for the end of Revit.
 * `source/RevitLookup.Desktop` — the window: the views, the view models, and the client of the contracts.
 * `source/RevitLookup.Cli` — the command line, the background process, and the MCP server.

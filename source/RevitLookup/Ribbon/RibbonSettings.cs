@@ -15,6 +15,7 @@
 using System.IO;
 using System.Text.Json;
 using Microsoft.Extensions.Logging;
+using RevitLookup.ServiceDefaults;
 
 namespace RevitLookup.Ribbon;
 
@@ -44,13 +45,7 @@ internal sealed partial class RibbonSettings : IDisposable
 
         try
         {
-            var directory = Directory.CreateDirectory(Path.GetDirectoryName(filePath)!);
-
-            _watcher = new FileSystemWatcher(directory.FullName, Path.GetFileName(filePath));
-            _watcher.Created += OnWatcherFileChanged;
-            _watcher.Changed += OnWatcherFileChanged;
-            _watcher.Renamed += OnWatcherFileChanged;
-            _watcher.EnableRaisingEvents = true;
+            _watcher = AtomicFile.Watch(filePath, ApplyChange);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
@@ -79,7 +74,7 @@ internal sealed partial class RibbonSettings : IDisposable
         _watcher?.Dispose();
     }
 
-    private void OnWatcherFileChanged(object sender, FileSystemEventArgs eventArgs)
+    private void ApplyChange()
     {
         if (ReadHasModifyTabButton() is { } hasModifyTabButton && hasModifyTabButton != _hasModifyTabButton)
         {

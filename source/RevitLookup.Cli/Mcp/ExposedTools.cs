@@ -15,6 +15,7 @@
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 using RevitLookup.Ipc.Mcp;
+using RevitLookup.ServiceDefaults;
 
 namespace RevitLookup.Cli.Mcp;
 
@@ -38,7 +39,7 @@ internal sealed class ExposedTools : IDisposable
     {
         _tools = tools;
         _settingsPath = Path.Combine(settingsFolder, McpServerSettings.FileName);
-        _watcher = Watch(settingsFolder);
+        _watcher = Watch();
         Refresh();
     }
 
@@ -76,18 +77,12 @@ internal sealed class ExposedTools : IDisposable
         _watcher?.Dispose();
     }
 
-    private FileSystemWatcher? Watch(string folder)
+    private FileSystemWatcher? Watch()
     {
         try
         {
-            Directory.CreateDirectory(folder);
-
-            var watcher = new FileSystemWatcher(folder, McpServerSettings.FileName);
-            watcher.Created += OnWatcherFileChanged;
-            watcher.Changed += OnWatcherFileChanged;
-            watcher.Renamed += OnWatcherFileChanged;
-            watcher.Deleted += OnWatcherFileChanged;
-            watcher.EnableRaisingEvents = true;
+            var watcher = AtomicFile.Watch(_settingsPath, Refresh);
+            watcher.Deleted += (_, _) => Refresh();
 
             return watcher;
         }
@@ -95,11 +90,6 @@ internal sealed class ExposedTools : IDisposable
         {
             return null;
         }
-    }
-
-    private void OnWatcherFileChanged(object sender, FileSystemEventArgs eventArgs)
-    {
-        Refresh();
     }
 
     private void Refresh()

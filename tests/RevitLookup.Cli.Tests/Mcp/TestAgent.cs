@@ -151,6 +151,14 @@ internal sealed class TestAgent : IAsyncDisposable
     }
 
     /// <summary>
+    ///     Deletes the settings file of the connected server.
+    /// </summary>
+    public void DeleteSettings()
+    {
+        File.Delete(Path.Combine(_settingsFolder, McpServerSettings.FileName));
+    }
+
+    /// <summary>
     ///     Lists the names of the tools that the server exposes.
     /// </summary>
     /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>

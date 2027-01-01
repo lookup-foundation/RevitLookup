@@ -18,6 +18,7 @@ using System.Text.Json.Serialization.Metadata;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using RevitLookup.Desktop.Sessions;
+using RevitLookup.ServiceDefaults;
 using RevitLookup.ServiceDefaults.Folders;
 
 namespace RevitLookup.Desktop.Settings;
@@ -97,23 +98,12 @@ internal sealed partial class SettingsFile<TSettings>(string fileName, JsonTypeI
     {
         try
         {
-            var directory = Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!);
-
-            _watcher = new FileSystemWatcher(directory.FullName, fileName);
-            _watcher.Created += OnWatcherFileChanged;
-            _watcher.Changed += OnWatcherFileChanged;
-            _watcher.Renamed += OnWatcherFileChanged;
-            _watcher.EnableRaisingEvents = true;
+            _watcher = AtomicFile.Watch(FilePath, () => synchronizationContext.Post(_ => ReadChanges(), state: null));
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
             LogWatchFailed(logger, exception, FilePath);
         }
-    }
-
-    private void OnWatcherFileChanged(object sender, FileSystemEventArgs eventArgs)
-    {
-        synchronizationContext.Post(_ => ReadChanges(), state: null);
     }
 
     private void ReadChanges()
