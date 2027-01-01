@@ -41,6 +41,7 @@ internal sealed class TemporaryScript : IDisposable
     ///     A task that represents the asynchronous write operation.
     ///     The task result contains the file that the caller deletes after the run.
     /// </returns>
+    /// <exception cref="CommandException">The operating system rejected the file.</exception>
     public static Task<TemporaryScript> CreateAsync(string code, CancellationToken cancellationToken)
     {
         return ScriptFolder.CreateAsync(async folder =>

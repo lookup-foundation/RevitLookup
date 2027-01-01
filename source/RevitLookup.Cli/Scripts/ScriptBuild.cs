@@ -53,7 +53,7 @@ internal sealed partial class ScriptBuild : IDisposable
     ///     A task that represents the asynchronous compilation.
     ///     The task result contains the folder that the caller deletes after the run.
     /// </returns>
-    /// <exception cref="CommandException">The computer has no .NET SDK, or the script has errors.</exception>
+    /// <exception cref="CommandException">The computer has no .NET SDK, the script has errors, or the operating system rejected a temporary file.</exception>
     /// <remarks>Each compilation has a separate folder, therefore a compilation doesn't replace the assembly of a running script.</remarks>
     public static Task<ScriptBuild> CreateAsync(FileInfo script, GetReferencesResult references, CancellationToken cancellationToken)
     {

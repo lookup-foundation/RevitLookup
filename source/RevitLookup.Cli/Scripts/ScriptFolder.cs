@@ -39,18 +39,27 @@ internal sealed class ScriptFolder : IDisposable
     ///     A task that represents the asynchronous write operation.
     ///     The task result contains the result of <paramref name="writeFiles" />.
     /// </returns>
+    /// <exception cref="CommandException">The operating system rejected the folder or a file.</exception>
     /// <remarks>If the function fails, the method deletes the folder.</remarks>
     public static async Task<TResult> CreateAsync<TResult>(Func<ScriptFolder, Task<TResult>> writeFiles)
     {
-        var folder = new ScriptFolder();
+        ScriptFolder? folder = null;
 
         try
         {
+            folder = new ScriptFolder();
+
             return await writeFiles(folder);
         }
-        catch
+        catch (Exception exception)
         {
-            folder.Dispose();
+            folder?.Dispose();
+
+            if (exception is IOException or UnauthorizedAccessException)
+            {
+                throw new CommandException($"Can't write the files of the script. {exception.Message}");
+            }
+
             throw;
         }
     }
