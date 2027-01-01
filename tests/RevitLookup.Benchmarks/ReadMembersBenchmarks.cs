@@ -37,12 +37,16 @@ namespace RevitLookup.Benchmarks;
 //   [Host] : .NET 10.0.15 (10.0.15, 10.0.1526.53008), X64 RyuJIT x86-64-v4
 //
 // Job=InProcess  Toolchain=InProcessEmitToolchain
+// Other programs used the processor during the measurement
 //
-// | Method    | Mean       | Error     | StdDev    | Ratio | RatioSD | Gen0   | Gen1   | Allocated | Alloc Ratio |
-// |---------- |-----------:|----------:|----------:|------:|--------:|-------:|-------:|----------:|------------:|
-// | Decompose |  24.353 us | 0.2248 us | 0.2103 us |  1.00 |    0.01 | 2.5635 | 0.7324 |  129437 B |       1.000 |
-// | RunSteps  |   6.696 us | 0.0071 us | 0.0059 us |  0.27 |    0.00 | 0.0076 |      - |     424 B |       0.003 |
-// | Read      | 103.152 us | 0.3242 us | 0.2708 us |  4.24 |    0.04 | 8.6670 | 3.7842 |  436040 B |       3.369 |
+// | Method      | Mean       | Error     | StdDev    | Ratio | RatioSD | Gen0    | Gen1   | Allocated | Alloc Ratio |
+// |------------ |-----------:|----------:|----------:|------:|--------:|--------:|-------:|----------:|------------:|
+// | Decompose   |  26.076 us | 0.1852 us | 0.1642 us |  1.00 |    0.01 |  2.5635 | 0.7324 |  129437 B |       1.000 |
+// | RunSteps    |   6.812 us | 0.0228 us | 0.0202 us |  0.26 |    0.00 |  0.0076 |      - |     424 B |       0.003 |
+// | Read        | 105.857 us | 1.0621 us | 0.9935 us |  4.06 |    0.04 |  8.6670 | 3.7842 |  436040 B |       3.369 |
+// | Serialize   |  68.634 us | 0.7501 us | 0.7017 us |  2.63 |    0.03 |  1.2207 |      - |   62352 B |       0.482 |
+// | Deserialize | 209.185 us | 1.1091 us | 0.9832 us |  8.02 |    0.06 |  3.9063 | 0.9766 |  198072 B |       1.530 |
+// | Request     | 507.819 us | 5.5391 us | 4.9103 us | 19.48 |    0.22 | 13.6719 | 5.8594 |  707766 B |       5.468 |
 
 /// <summary>
 ///     Measures what the add-in and the connection add to the calls of 200 members of one object.
