@@ -66,7 +66,7 @@ internal sealed class ElementDeletionTests
         var remainingCount = levels.Children.Length;
         var focusedRow = window.FindVisible<TreeDataGridRow>().SingleOrDefault(static row => row.IsKeyboardFocusWithin)?.Model;
         desktop.Addin.Revit.Undo();
-        await window.WaitAsync(() => levels.Children.Length == rowCount && !window.Explorer.LoadCommand.IsRunning, cancellationToken);
+        await window.WaitAsync(() => levels.Children.Length == rowCount && window.Explorer.Loader.Loading.IsCompleted, cancellationToken);
 
         // Assert
         using (Assert.Multiple())
@@ -120,7 +120,7 @@ internal sealed class ElementDeletionTests
         // Act
         window.Explorer.DeleteCommand.Execute(null);
         await ConfirmAsync(window, cancellationToken);
-        await window.WaitAsync(() => window.SelectedElementIds.SequenceEqual([nextLevel.Id]) && !window.Explorer.LoadCommand.IsRunning, cancellationToken);
+        await window.WaitAsync(() => window.SelectedElementIds.SequenceEqual([nextLevel.Id]) && window.Explorer.Loader.Loading.IsCompleted, cancellationToken);
         var selectedMatches = window.Explorer.Tree.SelectedRows;
         window.Explorer.CloseSearchCommand.Execute(null);
         await window.WaitAsync(() => window.Explorer.Tree.SelectedRows is [{ Parent.Name: "Levels" }], cancellationToken);
@@ -157,7 +157,7 @@ internal sealed class ElementDeletionTests
         window.Explorer.CloseSearchCommand.Execute(null);
         ConnectedDesktop.Settle();
         desktop.Addin.Revit.IsDialogOpen = false;
-        await window.WaitAsync(() => window.Inspector.CurrentStep!.Failure is not null && !window.Explorer.LoadCommand.IsRunning, cancellationToken);
+        await window.WaitAsync(() => window.Inspector.CurrentStep!.Failure is not null && window.Explorer.Loader.Loading.IsCompleted, cancellationToken);
 
         // Assert
         using (Assert.Multiple())
@@ -434,7 +434,7 @@ internal sealed class ElementDeletionTests
 
         // Act
         ModelCommands.Delete(desktop.Addin.Revit, [document.GetElements("Levels")[0]]);
-        await window.WaitAsync(() => levels.Children[1] == selectedRow && !window.Explorer.LoadCommand.IsRunning, cancellationToken);
+        await window.WaitAsync(() => levels.Children[1] == selectedRow && window.Explorer.Loader.Loading.IsCompleted, cancellationToken);
 
         // Assert
         using (Assert.Multiple())

@@ -58,7 +58,7 @@ internal sealed class RowFinderTests
         var panel = desktop.Addin.Revit.Session.ActiveDocument!.GetElements("Curtain Panels")[^1];
         var window = await desktop.RequestWindowAsync(cancellationToken);
         window.Explorer.Grouping = grouping;
-        await window.Explorer.LoadCommand.ExecutionTask!.WaitAsync(cancellationToken);
+        await window.Explorer.Loader.Loading.WaitAsync(cancellationToken);
         await window.WaitForRowsAsync(cancellationToken);
         var pageCount = desktop.Requests!.Count("tree/getChildren");
 
@@ -253,7 +253,7 @@ internal sealed class RowFinderTests
         var wallType = desktop.Walls.First(static wall => wall.Level!.Name == "Basement").ElementType!;
         var window = await desktop.RequestWindowAsync(cancellationToken);
         window.Explorer.Grouping = grouping;
-        await window.Explorer.LoadCommand.ExecutionTask!.WaitAsync(cancellationToken);
+        await window.Explorer.Loader.Loading.WaitAsync(cancellationToken);
         await window.WaitForRowsAsync(cancellationToken);
 
         // Act
@@ -557,7 +557,7 @@ internal sealed class RowFinderTests
         var doors = desktop.Addin.Revit.Session.ActiveDocument!.GetElements("Doors").GroupBy(static door => door.Level).First().ToArray();
         var window = await desktop.RequestWindowAsync(cancellationToken);
         window.Explorer.Grouping = grouping;
-        await window.Explorer.LoadCommand.ExecutionTask!.WaitAsync(cancellationToken);
+        await window.Explorer.Loader.Loading.WaitAsync(cancellationToken);
         await window.WaitForRowsAsync(cancellationToken);
 
         // Act

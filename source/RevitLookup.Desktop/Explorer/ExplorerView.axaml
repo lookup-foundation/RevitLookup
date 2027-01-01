@@ -80,7 +80,7 @@
             ui:StickyRows.MaxRows="{Binding #View.MaxStickyLineCount}"
             Focusable="True"
             IsTabStop="False"
-            IsVisible="{Binding HasRows}"
+            IsVisible="{Binding Loader.HasRows}"
             Model="{Binding Tree.Source}"
             SelectionMode="Row, Multiple"
             ShowColumnHeaders="False"
@@ -95,7 +95,7 @@
         <ui:EmptyState
             Grid.Row="2"
             Header="No objects found"
-            IsVisible="{Binding HasNoMatches}">
+            IsVisible="{Binding Loader.HasNoMatches}">
             <ui:EmptyState.Icon>
                 <ui:SymbolIcon Symbol="Search" />
             </ui:EmptyState.Icon>
@@ -105,14 +105,14 @@
         <ui:EmptyState
             Grid.Row="2"
             Header="This text is a path to a value"
-            IsVisible="{Binding Path, Converter={x:Static ObjectConverters.IsNotNull}}">
+            IsVisible="{Binding Loader.Path, Converter={x:Static ObjectConverters.IsNotNull}}">
             <ui:EmptyState.Icon>
                 <ui:SymbolIcon Symbol="Search" />
             </ui:EmptyState.Icon>
             <Button
                 Classes="accent"
                 Command="{Binding OpenPathCommand}"
-                CommandParameter="{Binding Path}"
+                CommandParameter="{Binding Loader.Path}"
                 Content="Open" />
         </ui:EmptyState>
 

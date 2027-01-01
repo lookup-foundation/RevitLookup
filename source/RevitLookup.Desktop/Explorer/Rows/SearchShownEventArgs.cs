@@ -12,10 +12,10 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-namespace RevitLookup.Desktop.Explorer;
+namespace RevitLookup.Desktop.Explorer.Rows;
 
 /// <summary>
-///     Represents the data of the <see cref="ExplorerViewModel.SearchShown" /> event.
+///     Represents the data of the <see cref="LevelLoader.SearchShown" /> event.
 /// </summary>
 /// <param name="isResult"><see langword="true" /> if the tree shows the result of a search; <see langword="false" /> if it shows its own rows again.</param>
 internal sealed class SearchShownEventArgs(bool isResult) : EventArgs

@@ -212,7 +212,7 @@ internal sealed class StickyRowTests
 
         // Act
         window.Press(PhysicalKey.Escape);
-        await window.Explorer.LoadCommand.ExecutionTask!.WaitAsync(cancellationToken);
+        await window.Explorer.Loader.Loading.WaitAsync(cancellationToken);
         ConnectedDesktop.Settle();
 
         // Assert

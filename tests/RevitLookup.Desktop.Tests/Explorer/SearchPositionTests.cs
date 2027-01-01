@@ -86,7 +86,7 @@ internal sealed class SearchPositionTests
         // Act
         await window.SearchAsync(text, cancellationToken);
         window.Press(PhysicalKey.Escape);
-        await window.Explorer.LoadCommand.ExecutionTask!.WaitAsync(cancellationToken);
+        await window.Explorer.Loader.Loading.WaitAsync(cancellationToken);
         ConnectedDesktop.Settle();
 
         // Assert
@@ -114,7 +114,7 @@ internal sealed class SearchPositionTests
 
         // Act
         window.Press(PhysicalKey.Escape);
-        await window.Explorer.LoadCommand.ExecutionTask!.WaitAsync(cancellationToken);
+        await window.Explorer.Loader.Loading.WaitAsync(cancellationToken);
         ConnectedDesktop.Settle();
         var isTreeFocused = window.FindVisible<TreeDataGrid>().Single().IsKeyboardFocusWithin;
         var offsetAfterSearch = GetScroll(window).Offset;
@@ -140,7 +140,7 @@ internal sealed class SearchPositionTests
         var window = await OpenScrolledTreeAsync(desktop, cancellationToken);
         await window.SearchAsync("Glazed", cancellationToken);
         window.Press(PhysicalKey.Escape);
-        await window.Explorer.LoadCommand.ExecutionTask!.WaitAsync(cancellationToken);
+        await window.Explorer.Loader.Loading.WaitAsync(cancellationToken);
         ConnectedDesktop.Settle();
 
         // Act
@@ -168,7 +168,7 @@ internal sealed class SearchPositionTests
 
         // Act
         window.Press(PhysicalKey.Escape);
-        await window.Explorer.LoadCommand.ExecutionTask!.WaitAsync(cancellationToken);
+        await window.Explorer.Loader.Loading.WaitAsync(cancellationToken);
         ConnectedDesktop.Settle();
 
         // Assert
@@ -256,7 +256,7 @@ internal sealed class SearchPositionTests
         // Act
         window.Explorer.Grouping = TreeGrouping.Class;
         window.Explorer.CloseSearchCommand.Execute(null);
-        await window.Explorer.LoadCommand.ExecutionTask!.WaitAsync(cancellationToken);
+        await window.Explorer.Loader.Loading.WaitAsync(cancellationToken);
         await window.WaitForRowsAsync(cancellationToken);
 
         // Assert
@@ -290,7 +290,7 @@ internal sealed class SearchPositionTests
     private static async Task FinishSearchAsync(LookupWindow window, FakeTimeProvider timeProvider, CancellationToken cancellationToken)
     {
         timeProvider.Advance(ExplorerViewModel.SearchDelay);
-        await window.Explorer.LoadCommand.ExecutionTask!.WaitAsync(cancellationToken);
+        await window.Explorer.Loader.Loading.WaitAsync(cancellationToken);
         ConnectedDesktop.Settle();
     }
 

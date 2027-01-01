@@ -509,7 +509,7 @@ internal sealed class WorkspaceViewTests
     private static async Task RefreshTreeAsync(LookupWindow window, CancellationToken cancellationToken)
     {
         window.Explorer.RefreshCommand.Execute(null);
-        await window.Explorer.LoadCommand.ExecutionTask!.WaitAsync(cancellationToken);
+        await window.Explorer.Loader.Loading.WaitAsync(cancellationToken);
         await window.WaitForRowsAsync(cancellationToken);
     }
 

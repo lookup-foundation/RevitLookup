@@ -217,14 +217,14 @@ internal sealed class ObjectFrameTests
         await window.WaitForObjectAsync(cancellationToken);
         await EnterPathAsync($"{desktop.Walls[2].Id}.WallType");
         await desktop.ChangeDelayAsync(TimeSpan.FromMilliseconds(responseMilliseconds), cancellationToken);
-        window.Explorer.OpenPathCommand.Execute(window.Explorer.Path);
+        window.Explorer.OpenPathCommand.Execute(window.Explorer.Loader.Path);
         await AdvanceUntilAsync(() => window.Inspector.HasPath);
         await desktop.WaitForNextObjectAsync(window, _timeProvider, cancellationToken);
         await EnterPathAsync($"{desktop.Walls[1].Id}.WallType");
         var recorder = CreateRecorder(window, profiler);
 
         // Act
-        recorder.Record(RecordingDuration, () => window.Explorer.OpenPathCommand.Execute(window.Explorer.Path));
+        recorder.Record(RecordingDuration, () => window.Explorer.OpenPathCommand.Execute(window.Explorer.Loader.Path));
 
         // Assert
         await AssertReplacedOnceAsync(recorder, $"Wall {desktop.Walls[2].Id} › WallType", $"Wall {desktop.Walls[1].Id} › WallType", profiler);
@@ -234,7 +234,7 @@ internal sealed class ObjectFrameTests
         {
             window.Explorer.IsSearchOpen = true;
             window.Explorer.SearchText = text;
-            await AdvanceUntilAsync(() => window.Explorer.Path is not null && window.Explorer.LoadCommand.ExecutionTask is { IsCompleted: true });
+            await AdvanceUntilAsync(() => window.Explorer.Loader.Path is not null && window.Explorer.Loader.Loading.IsCompleted);
         }
 
         Task AdvanceUntilAsync(Func<bool> condition)

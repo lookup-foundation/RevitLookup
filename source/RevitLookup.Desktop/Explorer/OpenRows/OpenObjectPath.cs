@@ -81,7 +81,7 @@ internal sealed partial class OpenObjectPath([FromKeyedServices] ExplorerReader 
     public CancellationToken RequestToken => _cancellation.Token;
 
     /// <summary>
-    ///     Opens the objects of a path in place of the previous ones.
+    ///     Replaces the open objects with the objects of a path.
     /// </summary>
     /// <param name="steps">The identifiers of the objects on each step, or an empty list to close the objects.</param>
     public void Open(IReadOnlyList<IReadOnlyList<string>> steps)

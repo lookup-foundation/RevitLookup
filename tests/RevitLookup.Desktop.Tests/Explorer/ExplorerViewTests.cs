@@ -158,7 +158,7 @@ internal sealed class ExplorerViewTests
 
         // Act
         window.FindVisible<ExplorerView>().Single().FindVisible<Segmented>().Single().SelectedIndex = (int)TreeGrouping.Class;
-        await window.Explorer.LoadCommand.ExecutionTask!.WaitAsync(cancellationToken);
+        await window.Explorer.Loader.Loading.WaitAsync(cancellationToken);
         await window.WaitForRowsAsync(cancellationToken);
         var elementIdsAfterChange = window.SelectedElementIds.ToArray();
         window.Explorer.Tree.Toggle(window.FindRow("Grid"));
@@ -288,13 +288,13 @@ internal sealed class ExplorerViewTests
         explorer.SearchText = "Wall";
         timeProvider.Advance(ExplorerViewModel.SearchDelay);
         await window.WaitAsync(() => desktop.Addin.IsWaiting(requestCount: 1), cancellationToken);
-        var previousSearch = explorer.LoadCommand.ExecutionTask!;
+        var previousSearch = explorer.Loader.Loading;
         explorer.SearchText = "Door";
         await previousSearch.WaitAsync(cancellationToken);
         var rowsAfterCancellation = window.FindRows().Select(row => row.Name).ToArray();
         timeProvider.Advance(ExplorerViewModel.SearchDelay + desktop.Addin.Revit.Settings.Delay);
         desktop.Addin.Revit.Settings = new EmulatorSettings();
-        await explorer.LoadCommand.ExecutionTask!.WaitAsync(cancellationToken);
+        await explorer.Loader.Loading.WaitAsync(cancellationToken);
         ConnectedDesktop.Settle();
 
         // Assert
@@ -319,10 +319,10 @@ internal sealed class ExplorerViewTests
         explorer.SearchText = "Doo";
         timeProvider.Advance(ExplorerViewModel.SearchDelay / 2);
         ConnectedDesktop.Settle();
-        var isRunningBeforeDelay = explorer.LoadCommand.IsRunning;
+        var isRunningBeforeDelay = !explorer.Loader.Loading.IsCompleted;
         var rowsBeforeDelay = window.FindRows().Select(row => row.Name).ToArray();
         timeProvider.Advance(ExplorerViewModel.SearchDelay / 2);
-        await explorer.LoadCommand.ExecutionTask!.WaitAsync(cancellationToken);
+        await explorer.Loader.Loading.WaitAsync(cancellationToken);
         ConnectedDesktop.Settle();
 
         // Assert
@@ -541,7 +541,7 @@ internal sealed class ExplorerViewTests
                     emptyStates.Add($"{window.FindRows().Count} rows, {window.Explorer.Tree.SelectedRows.Count} selected");
                 }
 
-                return window.Explorer.Tree.Root.Children.Length == count && window.Explorer.LoadCommand.ExecutionTask is { IsCompleted: true };
+                return window.Explorer.Tree.Root.Children.Length == count && window.Explorer.Loader.Loading.IsCompleted;
             }, cancellationToken);
         }
     }
@@ -564,7 +564,7 @@ internal sealed class ExplorerViewTests
             selectionCounts.Add(window.Explorer.Tree.SelectedRows.Count);
             unreadCounts.Add(window.FindRows() is { Count: > 0 } rows ? rows.Count(row => !row.IsLoaded) : -1);
 
-            return window.Explorer.LoadCommand.ExecutionTask is { IsCompleted: true };
+            return window.Explorer.Loader.Loading.IsCompleted;
         }, cancellationToken);
 
         // Assert
@@ -633,7 +633,7 @@ internal sealed class ExplorerViewTests
 
         // Assert
         await Assert.That(window.Explorer.Tree.Root.Children).IsEmpty();
-        await Assert.That(window.Explorer.HasNoMatches).IsTrue();
+        await Assert.That(window.Explorer.Loader.HasNoMatches).IsTrue();
     }
 
     [Test]
@@ -643,7 +643,7 @@ internal sealed class ExplorerViewTests
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var window = await desktop.RequestWindowAsync(cancellationToken);
         await window.SearchAsync("Dormer", cancellationToken);
-        var hasMatchInModel = !window.Explorer.HasNoMatches;
+        var hasMatchInModel = !window.Explorer.Loader.HasNoMatches;
         window.Open(Section.Application);
         await window.WaitForRowsAsync(cancellationToken);
 

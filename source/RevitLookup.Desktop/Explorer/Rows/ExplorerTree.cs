@@ -24,7 +24,7 @@ namespace RevitLookup.Desktop.Explorer.Rows;
 ///     Represents the rows of the tree with the expanded branches and the selected rows.
 /// </summary>
 /// <remarks>
-///     <para>The view model loads the pages of a level in any order. <see cref="FindPendingRow" /> names the next page.</para>
+///     <para><see cref="LevelLoader" /> loads the pages of a level in any order. <see cref="FindPendingRow" /> names the next page.</para>
 ///     <para>The tree owns the objects of its rows and releases them together with the content of the rows.</para>
 /// </remarks>
 internal sealed class ExplorerTree : IDisposable

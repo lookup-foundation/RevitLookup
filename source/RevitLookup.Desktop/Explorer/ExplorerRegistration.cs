@@ -15,6 +15,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using RevitLookup.Desktop.Explorer.OpenRows;
 using RevitLookup.Desktop.Explorer.Rows;
+using RevitLookup.Desktop.Inspector.Paths;
 using RevitLookup.Desktop.Objects;
 using RevitLookup.Desktop.Sections;
 using RevitLookup.Desktop.Sections.Application;
@@ -61,6 +62,8 @@ internal static class ExplorerRegistration
             services.AddKeyedScoped<OpenObjectPath>(section.Section);
             services.AddKeyedScoped<RowFinder>(section.Section);
             services.AddKeyedScoped<OpenRowSelection>(section.Section);
+            services.AddKeyedScoped<PathReader>(section.Section);
+            services.AddKeyedScoped<LevelLoader>(section.Section);
             services.AddKeyedScoped<ExplorerViewModel>(section.Section);
         }
     }

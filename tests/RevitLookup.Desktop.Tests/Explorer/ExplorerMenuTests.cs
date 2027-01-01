@@ -195,7 +195,7 @@ internal sealed class ExplorerMenuTests
         await window.WaitForObjectAsync(cancellationToken);
         var expectedPage = window.Explorer.FindDocumentation();
         window.Press(PhysicalKey.F5);
-        await window.WaitAsync(() => !window.Explorer.LoadCommand.IsRunning && window.Explorer.Tree.SelectedRows is [{ Object: null }], cancellationToken);
+        await window.WaitAsync(() => window.Explorer.Loader.Loading.IsCompleted && window.Explorer.Tree.SelectedRows is [{ Object: null }], cancellationToken);
         var isHandled = false;
         window.AddHandler(InputElement.KeyDownEvent, (_, eventArgs) => isHandled = eventArgs.Handled, RoutingStrategies.Bubble, handledEventsToo: true);
 

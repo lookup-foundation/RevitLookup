@@ -100,7 +100,7 @@ internal sealed class InspectorFailureTests
         desktop.Addin.Revit.Undo();
         window.Explorer.RefreshCommand.Execute(null);
         await window.WaitForMembersAsync(cancellationToken);
-        await window.WaitAsync(() => window.Inspector.CurrentStep!.Failure is null && !window.Explorer.LoadCommand.IsRunning, cancellationToken);
+        await window.WaitAsync(() => window.Inspector.CurrentStep!.Failure is null && window.Explorer.Loader.Loading.IsCompleted, cancellationToken);
         await window.Explorer.DescribeSelectionAsync();
         ConnectedDesktop.Settle();
 
@@ -257,7 +257,7 @@ internal sealed class InspectorFailureTests
         await window.WaitForMembersAsync(cancellationToken);
         ModelCommands.Delete(desktop.Addin.Revit, [element]);
         await WaitForFailureAsync(window, cancellationToken);
-        await window.WaitAsync(() => window.Explorer.Tree.SelectedRows.Count == 0 && !window.Explorer.LoadCommand.IsRunning, cancellationToken);
+        await window.WaitAsync(() => window.Explorer.Tree.SelectedRows.Count == 0 && window.Explorer.Loader.Loading.IsCompleted, cancellationToken);
 
         return window;
     }
