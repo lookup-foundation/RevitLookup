@@ -16,7 +16,7 @@ using RevitLookup.Backend.Inspection.Values;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Inspection.Values;
 
-namespace RevitLookup.Descriptors.Tests.Inspection;
+namespace RevitLookup.Descriptors.Tests.Inspection.Values;
 
 internal sealed class RevitUnitsTests : DocumentTest
 {

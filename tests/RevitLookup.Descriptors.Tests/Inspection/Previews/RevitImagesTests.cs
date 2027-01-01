@@ -16,7 +16,7 @@ using System.Drawing;
 using RevitLookup.Inspection.Previews;
 using Color = System.Drawing.Color;
 
-namespace RevitLookup.Descriptors.Tests.Inspection;
+namespace RevitLookup.Descriptors.Tests.Inspection.Previews;
 
 internal sealed class RevitImagesTests
 {

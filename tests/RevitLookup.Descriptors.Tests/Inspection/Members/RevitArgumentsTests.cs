@@ -14,7 +14,7 @@
 
 using RevitLookup.Inspection.Members;
 
-namespace RevitLookup.Descriptors.Tests.Inspection;
+namespace RevitLookup.Descriptors.Tests.Inspection.Members;
 
 internal sealed class RevitArgumentsTests : DocumentTest
 {

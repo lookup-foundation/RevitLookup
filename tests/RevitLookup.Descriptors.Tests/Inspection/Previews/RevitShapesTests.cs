@@ -17,7 +17,7 @@ using RevitLookup.Contracts.Geometry;
 using RevitLookup.Descriptors.Previews;
 using RevitLookup.Inspection.Previews;
 
-namespace RevitLookup.Descriptors.Tests.Inspection;
+namespace RevitLookup.Descriptors.Tests.Inspection.Previews;
 
 internal sealed class RevitShapesTests : DocumentTest
 {

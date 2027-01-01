@@ -15,7 +15,7 @@
 using RevitLookup.Backend.Inspection;
 using RevitLookup.Sessions;
 
-namespace RevitLookup.Inspection;
+namespace RevitLookup.Inspection.Documents;
 
 /// <summary>
 ///     Represents the documents that are open in this Revit.

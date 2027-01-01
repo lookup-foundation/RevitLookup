@@ -17,7 +17,7 @@ using RevitLookup.Backend.Inspection.Elements;
 using RevitLookup.Inspection.Objects;
 using RevitLookup.Testing.Contracts;
 
-namespace RevitLookup.Descriptors.Tests.Inspection;
+namespace RevitLookup.Descriptors.Tests.Inspection.Elements;
 
 [InheritsTests]
 internal sealed class RevitElementsTests : RevitElementsContract<Document>

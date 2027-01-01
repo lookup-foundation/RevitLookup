@@ -16,7 +16,7 @@ using Autodesk.Windows;
 using Nice3point.TUnit.Revit;
 using RevitLookup.Inspection.EntryPoints;
 
-namespace RevitLookup.Descriptors.Tests.Inspection;
+namespace RevitLookup.Descriptors.Tests.Inspection.EntryPoints;
 
 internal sealed class RevitRegistriesTests : RevitApiUiTest
 {

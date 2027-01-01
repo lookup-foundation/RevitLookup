@@ -15,7 +15,7 @@
 using Autodesk.Revit.UI;
 using RevitLookup.Backend.Inspection.Actions;
 
-namespace RevitLookup.Inspection;
+namespace RevitLookup.Inspection.Actions;
 
 /// <summary>
 ///     Runs the posted commands and the rules of the performance adviser.

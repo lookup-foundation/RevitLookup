@@ -13,9 +13,9 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using LookupEngine.Abstractions.Decomposition;
-using RevitLookup.Inspection;
+using RevitLookup.Inspection.Actions;
 
-namespace RevitLookup.Descriptors.Tests.Inspection;
+namespace RevitLookup.Descriptors.Tests.Inspection.Actions;
 
 internal sealed class RevitActionsTests : DocumentTest
 {

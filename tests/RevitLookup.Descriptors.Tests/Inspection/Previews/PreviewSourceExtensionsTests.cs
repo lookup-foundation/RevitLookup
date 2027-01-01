@@ -20,7 +20,7 @@ using RevitLookup.Inspection.Objects;
 using RevitLookup.Inspection.Previews;
 using RevitLookup.Inspection.Values;
 
-namespace RevitLookup.Descriptors.Tests.Inspection;
+namespace RevitLookup.Descriptors.Tests.Inspection.Previews;
 
 internal sealed class PreviewSourceExtensionsTests : DocumentTest
 {

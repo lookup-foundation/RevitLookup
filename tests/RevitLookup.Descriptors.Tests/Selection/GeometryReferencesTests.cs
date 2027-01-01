@@ -15,7 +15,7 @@
 #if REVIT2023_OR_GREATER
 using RevitLookup.Selection;
 
-namespace RevitLookup.Descriptors.Tests.Geometry;
+namespace RevitLookup.Descriptors.Tests.Selection;
 
 internal sealed class GeometryReferencesTests : DocumentTest
 {

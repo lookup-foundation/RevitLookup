@@ -16,7 +16,7 @@ using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Inspection.Values;
 using DrawingColor = System.Drawing.Color;
 
-namespace RevitLookup.Descriptors.Tests.Inspection;
+namespace RevitLookup.Descriptors.Tests.Inspection.Values;
 
 internal sealed class RevitValuesTests : DocumentTest
 {

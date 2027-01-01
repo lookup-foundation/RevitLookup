@@ -16,7 +16,7 @@ using Autodesk.Revit.UI;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Inspection.Objects;
 
-namespace RevitLookup.Descriptors.Tests.Inspection;
+namespace RevitLookup.Descriptors.Tests.Inspection.Actions;
 
 internal sealed class ObjectActionsTests : ContractsTest
 {

@@ -17,7 +17,7 @@ using RevitLookup.Inspection.Elements;
 using RevitLookup.Inspection.Objects;
 using TUnit.Assertions.Enums;
 
-namespace RevitLookup.Descriptors.Tests.Inspection;
+namespace RevitLookup.Descriptors.Tests.Inspection.Elements;
 
 internal sealed class RevitParametersTests : DocumentTest
 {

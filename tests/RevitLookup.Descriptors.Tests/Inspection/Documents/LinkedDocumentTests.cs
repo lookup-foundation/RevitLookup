@@ -14,7 +14,7 @@
 
 using RevitLookup.Inspection.Objects;
 
-namespace RevitLookup.Descriptors.Tests.Inspection;
+namespace RevitLookup.Descriptors.Tests.Inspection.Documents;
 
 internal sealed class LinkedDocumentTests : ContractsTest
 {
