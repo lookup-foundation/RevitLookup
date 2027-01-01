@@ -689,8 +689,10 @@ To publish a release:
    For a prerelease, you can omit the label.
 2. Add a section with the heading `# **2027.1.0**` to [CHANGELOG.md](CHANGELOG.md).
    Its text becomes the release notes.
-3. Merge the changes into the branch `main`.
-4. Create the tag on the head of `main` and push it:
+3. Run the [tests in Revit](#tests-in-revit) for each version of Revit that you have.
+   The workflow doesn't start them, because they require a license.
+4. Merge the changes into the branch `main`.
+5. Create the tag on the head of `main` and push it:
 
    ```shell
    git fetch origin
