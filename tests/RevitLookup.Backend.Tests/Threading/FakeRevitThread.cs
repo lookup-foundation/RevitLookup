@@ -37,6 +37,11 @@ internal sealed class FakeRevitThread : IRevitThread
     public WaitReason WaitReason { get; set; } = WaitReason.CommandActive;
 
     /// <summary>
+    ///     Gets or initializes the action that runs before each check of <see cref="WaitReason" />.
+    /// </summary>
+    public Action? CheckingWaitReason { get; init; }
+
+    /// <summary>
     ///     Gets a value indicating whether a client ended the pick.
     /// </summary>
     public bool IsInteractionCanceled { get; private set; }
@@ -86,6 +91,8 @@ internal sealed class FakeRevitThread : IRevitThread
     /// <inheritdoc />
     public WaitReason GetWaitReason()
     {
+        CheckingWaitReason?.Invoke();
+
         return WaitReason;
     }
 

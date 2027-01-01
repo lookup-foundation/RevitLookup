@@ -27,18 +27,18 @@ namespace RevitLookup.Desktop.Benchmarks;
 //   [Host] : .NET 11.0.1 (11.0.1, 11.0.126.57004), X64 RyuJIT x86-64-v4
 //
 // Job=InProcess  Toolchain=InProcessEmitToolchain  MaxIterationCount=20
-// Other programs used the processor during the measurement
+// The time of CreateSubset with 300,000 objects differs between 239 and 297 ms from one start to the next
 //
-// | Method       | ObjectCount | Mean           | Error         | StdDev        | Gen0       | Gen1       | Gen2      | Allocated     |
-// |------------- |------------ |---------------:|--------------:|--------------:|-----------:|-----------:|----------:|--------------:|
-// | AddObjects   | 5000        |    46,974.0 us |   1,323.05 us |   1,470.56 us |  1090.9091 |   909.0909 |  181.8182 |   52316.75 KB |
-// | CreateGroups | 5000        |     3,046.5 us |     120.15 us |     138.36 us |   156.2500 |   128.9063 |  105.4688 |    4849.59 KB |
-// | CreateSubset | 5000        |     3,135.5 us |      50.47 us |      44.74 us |   234.3750 |   175.7813 |  125.0000 |    8111.83 KB |
-// | SortObjects  | 5000        |       128.8 us |       3.00 us |       3.33 us |     2.1973 |          - |         - |     118.84 KB |
-// | AddObjects   | 300000      | 4,663,864.5 us | 258,275.82 us | 297,430.81 us | 51000.0000 | 50000.0000 | 1000.0000 | 2880943.44 KB |
-// | CreateGroups | 300000      |   147,161.6 us |   3,287.27 us |   3,375.79 us |          - |          - |         - |  200748.55 KB |
-// | CreateSubset | 300000      |   219,190.4 us |   8,183.08 us |   9,095.48 us |  1666.6667 |  1333.3333 |  333.3333 |  368714.02 KB |
-// | SortObjects  | 300000      |    19,710.4 us |     546.71 us |     584.97 us |          - |          - |         - |    7033.02 KB |
+// | Method       | ObjectCount | Mean           | Error       | StdDev      | Gen0       | Gen1       | Gen2      | Allocated     |
+// |------------- |------------ |---------------:|------------:|------------:|-----------:|-----------:|----------:|--------------:|
+// | AddObjects   | 5000        |    35,942.1 us |   226.72 us |   212.08 us |  1142.8571 |   785.7143 |  214.2857 |   53263.52 KB |
+// | CreateGroups | 5000        |     2,332.4 us |    23.85 us |    22.31 us |   160.1563 |   128.9063 |  109.3750 |    4849.59 KB |
+// | CreateSubset | 5000        |     2,143.7 us |    15.46 us |    12.91 us |   242.1875 |   187.5000 |  132.8125 |    8111.74 KB |
+// | SortObjects  | 5000        |       129.2 us |     0.84 us |     0.79 us |     2.1973 |          - |         - |     118.84 KB |
+// | AddObjects   | 300000      | 3,482,188.0 us | 8,552.20 us | 7,581.30 us | 52000.0000 | 51000.0000 | 1000.0000 | 2934897.73 KB |
+// | CreateGroups | 300000      |   109,165.1 us |   625.31 us |   522.17 us |   200.0000 |   200.0000 |  200.0000 |  200748.16 KB |
+// | CreateSubset | 300000      |   292,537.5 us | 4,163.72 us | 3,894.75 us |  1500.0000 |  1000.0000 |         - |  368714.77 KB |
+// | SortObjects  | 300000      |    17,785.5 us |    72.96 us |    68.25 us |          - |          - |         - |    7033.02 KB |
 
 /// <summary>
 ///     Measures the time and the memory of the distributions of the values of a set.

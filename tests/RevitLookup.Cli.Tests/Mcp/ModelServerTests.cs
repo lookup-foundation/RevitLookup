@@ -115,6 +115,32 @@ internal sealed class ModelServerTests
     }
 
     [Test]
+    public async Task Find_CategoryClassAndLevel_ReturnsElementsThatMatchAll(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var registry = new TestRegistry();
+        var revit = await registry.OpenRevitAsync(processId: 100, cancellationToken);
+        var doors = revit.Addin.Revit.Session.ActiveDocument!.GetElements("Doors").Where(static door => door.Level!.Name == "Level 1");
+        await using var agent = await TestAgent.ConnectAsync(registry.RevitVersion, cancellationToken);
+
+        // Act
+        var result = await agent.CallForTextsAsync("find", """{ "category": "Doors", "class": "FamilyInstance", "level": "Level 1", "fields": ["Name"], "limit": 1000 }""", cancellationToken);
+        var otherClass = await agent.CallForTextsAsync("find", """{ "category": "Doors", "class": "Wall", "level": "Level 1", "fields": ["Name"], "limit": 1000 }""", cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(GetPaths(result.Texts[0])).IsEquivalentTo(doors.Select(static door => $"{door.Id}"));
+            await Assert.That(GetPaths(otherClass.Texts[0])).IsEmpty();
+        }
+
+        static IEnumerable<string> GetPaths(string text)
+        {
+            return JsonElement.Parse(text).EnumerateArray().Select(static element => element.GetProperty("$path").GetString()!);
+        }
+    }
+
+    [Test]
     [Arguments(false, "W-1")]
     [Arguments(true, "W-2")]
     public async Task Set_ClientThatConfirmsChanges_AsksPersonFirst(bool isConfirmed, string expectedMark, CancellationToken cancellationToken)

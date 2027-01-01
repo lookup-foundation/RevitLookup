@@ -73,8 +73,8 @@ internal sealed class ScriptProgramTests
         // Arrange
         using var script = CompiledScript.Create("""
                                                  Console.Write("1");
-                                                 Console.Error.Write("2");
-                                                 Console.Out.Write("3");
+                                                 Console.Error.Write('2');
+                                                 Console.Out.Write(new[] { '3' });
                                                  """);
 
         // Act
@@ -136,6 +136,7 @@ internal sealed class ScriptProgramTests
 
     [Test]
     [Arguments("throw new InvalidOperationException(\"No walls\");")]
+    [Arguments("static void Fail() => throw new InvalidOperationException(\"No walls\");\nFail();")]
     [Arguments("await Task.Yield(); throw new InvalidOperationException(\"No walls\");")]
     [Arguments("await Task.Run(() => throw new InvalidOperationException(\"No walls\"));")]
     public async Task Run_Exception_ReturnsItsTypeMessageAndLine(string statement, CancellationToken cancellationToken)
@@ -178,9 +179,12 @@ internal sealed class ScriptProgramTests
     }
 
     [Test]
-    public async Task Run_ScriptBlocksItsTask_Ends(CancellationToken cancellationToken)
+    public async Task Run_ScriptBlocksItsTask_EndsWithoutContextOfRevit(CancellationToken cancellationToken)
     {
         // Arrange
+        var revitContext = new CountingSynchronizationContext();
+        SynchronizationContext? contextAfterRun = null;
+
         using var script = CompiledScript.Create("""
                                                  return Read().GetAwaiter().GetResult();
 
@@ -192,10 +196,22 @@ internal sealed class ScriptProgramTests
                                                  """);
 
         // Act
-        var outputs = await RunAsync(script, [], cancellationToken).ToListAsync(cancellationToken);
+        var outputs = await ScriptRun.StartAsync((output, runToken) => Task.Factory.StartNew(() =>
+        {
+            SynchronizationContext.SetSynchronizationContext(revitContext);
+            var exit = new ScriptProgram(output, static (_, _) => CreateObject()).Run(script.AssemblyPath, [], runToken);
+            contextAfterRun = SynchronizationContext.Current;
+
+            return exit;
+        }, CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default), CancellationToken.None, cancellationToken).ToListAsync(cancellationToken);
 
         // Assert
-        await Assert.That(outputs[^1]).IsEqualTo(new ExitOutput { ExitCode = 7, HasUndoneChanges = false });
+        using (Assert.Multiple())
+        {
+            await Assert.That(outputs[^1]).IsEqualTo(new ExitOutput { ExitCode = 7, HasUndoneChanges = false });
+            await Assert.That(revitContext.PostCount).IsEqualTo(0).Because("the Revit thread runs the script and can't run the next part of the task");
+            await Assert.That(contextAfterRun).IsSameReferenceAs(revitContext);
+        }
     }
 
     [Test]
@@ -350,5 +366,25 @@ internal sealed class ScriptProgramTests
     private static string GetText(IEnumerable<ScriptOutput> outputs)
     {
         return string.Concat(outputs.OfType<TextOutput>().Select(static output => output.Text));
+    }
+
+    /// <summary>
+    ///     Represents the context of a thread, which counts the posted calls and runs them on another thread.
+    /// </summary>
+    private sealed class CountingSynchronizationContext : SynchronizationContext
+    {
+        private int _postCount;
+
+        /// <summary>
+        ///     Gets the number of the posted calls.
+        /// </summary>
+        public int PostCount => _postCount;
+
+        /// <inheritdoc />
+        public override void Post(SendOrPostCallback d, object? state)
+        {
+            Interlocked.Increment(ref _postCount);
+            base.Post(d, state);
+        }
     }
 }

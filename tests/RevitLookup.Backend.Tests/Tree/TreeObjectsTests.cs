@@ -91,6 +91,21 @@ internal sealed class TreeObjectsTests : IDisposable
     }
 
     [Test]
+    public async Task GetObjects_GroupOfRevit_ReturnsItsObjects(CancellationToken cancellationToken)
+    {
+        // Arrange
+        var roots = await _client.GetRootsAsync(TreeGrouping.Category, cancellationToken);
+        var groups = await _client.GetChildrenAsync(roots[^1], cancellationToken);
+        var commands = groups.Rows.Single(static row => row.Name == "Commands");
+
+        // Act
+        var result = await _client.GetObjectsAsync(commands.RowId, cancellationToken);
+
+        // Assert
+        await Assert.That(result.ObjectIds).Count().IsEqualTo(commands.ChildCount!.Value);
+    }
+
+    [Test]
     public async Task GetObjects_DeletedElement_IsAbsentInObjectsAndNumber(CancellationToken cancellationToken)
     {
         // Arrange

@@ -53,6 +53,36 @@ internal sealed class EvaluateMemberTests : IDisposable
     }
 
     [Test]
+    public async Task Evaluate_MethodWithArguments_ReturnsItsTimeAndMemory(CancellationToken cancellationToken)
+    {
+        // Arrange
+        const int methodBytes = 1_000_000;
+
+        _wall.Repairing = () =>
+        {
+            GC.KeepAlive(new byte[methodBytes]);
+            _client.TimeProvider.Advance(TimeSpan.FromMilliseconds(25));
+        };
+
+        var wall = await _client.OpenAsync("42", cancellationToken);
+        var request = new EvaluateMemberRequest { ObjectId = wall.ObjectId, MemberName = "DescribeRepair", Arguments = ["true", "Friday"], IsInTransaction = false, MaxItemCount = 3, MaxTextLength = 1000 };
+
+        // The result excludes the memory that the thread allocated before the call
+        GC.KeepAlive(new byte[2 * methodBytes]);
+
+        // Act
+        var member = await _client.SendAsync(inspection => inspection.EvaluateAsync(request, cancellationToken));
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(member.Value).IsEqualTo(new TextValue { Text = "Urgent, Friday" });
+            await Assert.That(member.ComputationMilliseconds).IsEqualTo(25);
+            await Assert.That(member.AllocatedBytes!.Value).IsBetween(methodBytes, 2 * methodBytes);
+        }
+    }
+
+    [Test]
     public async Task Evaluate_InTransaction_CommitsTheDocumentOfTheObject(CancellationToken cancellationToken)
     {
         // Arrange

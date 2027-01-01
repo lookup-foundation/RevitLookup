@@ -310,6 +310,28 @@ internal sealed class RevitQueueTests
     }
 
     [Test]
+    public async Task WaitReason_RequestStartedDuringCheck_IsNull(CancellationToken cancellationToken)
+    {
+        // Arrange
+        FakeRevitThread? revitThread = null;
+        revitThread = new FakeRevitThread { CheckingWaitReason = () => revitThread!.RunIdle() };
+        using var queue = new RevitQueue(revitThread, _timeProvider);
+        var reasons = new List<WaitReason?>();
+        queue.WaitReasonChanged += (_, _) => reasons.Add(queue.WaitReason);
+
+        // Act
+        var request = queue.RunAsync(static () => "Value", cancellationToken);
+        _timeProvider.Advance(TimeSpan.FromSeconds(1));
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(await request).IsEqualTo("Value");
+            await Assert.That(reasons).IsEmpty().Because("Revit already runs the requests again");
+        }
+    }
+
+    [Test]
     [Arguments(WaitReason.DialogOpen)]
     [Arguments(WaitReason.CommandActive)]
     public async Task RunAsync_BlockedRevit_FailsWithTheReasonAfterThirtySeconds(WaitReason waitReason, CancellationToken cancellationToken)

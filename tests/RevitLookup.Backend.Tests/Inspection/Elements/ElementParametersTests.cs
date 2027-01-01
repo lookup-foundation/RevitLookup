@@ -100,7 +100,7 @@ internal sealed class ElementParametersTests : IDisposable
     {
         // Arrange
         var otherWall = _client.Document.Add(new SampleWall { Id = 43 });
-        otherWall.Parameters.Add(new SampleParameter("Length", new SampleLength(20)));
+        otherWall.Parameters.Add(new SampleParameter("Length", new SampleLength(20)) { Id = _wall.Parameters[0].Id, BuiltInParameter = "CURVE_ELEM_LENGTH" });
         _client.Identifiers.Objects["Lengths"] = new SampleParameterSet([_wall.Parameters[0], otherWall.Parameters[0]]);
         var collection = await _client.OpenAsync("Lengths", cancellationToken);
 
@@ -166,18 +166,19 @@ internal sealed class ElementParametersTests : IDisposable
     {
         // Arrange
         Add("Layer", new SampleLayer("Core", 0.5), "WALL_LAYER");
+        Add("Layer [inside]", new SampleLayer("Finish", 0.1), builtInParameter: null);
         var collection = await _client.OpenAsync("42.ParameterSet", cancellationToken);
 
         // Act
-        var members = await _client.ReadAsync(collection.ObjectId, ["Parameters[\"CURVE_ELEM_LENGTH\"]", "Parameters[\"WALL_LAYER\"]"], cancellationToken);
-        var layer = (ObjectValue)members[1].Value!;
-        var result = await _client.SendAsync(inspection => inspection.DescribeAsync(new DescribeObjectsRequest { ObjectIds = [layer.ObjectId] }, cancellationToken));
+        var members = await _client.ReadAsync(collection.ObjectId, ["Parameters[\"CURVE_ELEM_LENGTH\"]", "Parameters[\"WALL_LAYER\"]", "Parameters[\"Layer [inside]\"]"], cancellationToken);
+        var layerIds = members.Skip(1).Select(static member => ((ObjectValue)member.Value!).ObjectId).ToArray();
+        var result = await _client.SendAsync(inspection => inspection.DescribeAsync(new DescribeObjectsRequest { ObjectIds = layerIds }, cancellationToken));
 
         // Assert
         using (Assert.Multiple())
         {
             await Assert.That(members[0].Value!.Text).IsEqualTo("3048 mm");
-            await Assert.That(result.Objects[0].Path).IsEqualTo("42.ParameterSet[\"WALL_LAYER\"].AsElementId()");
+            await Assert.That(result.Objects.Select(static item => item.Path)).IsEquivalentTo(["42.ParameterSet[\"WALL_LAYER\"].AsElementId()", "42.ParameterSet[\"Layer [inside]\"].AsElementId()"], CollectionOrdering.Matching);
         }
     }
 
@@ -189,7 +190,9 @@ internal sealed class ElementParametersTests : IDisposable
     public async Task Read_PathOfParameter_ReturnsItsValue(string path, string expectedName, string expectedText, CancellationToken cancellationToken)
     {
         // Arrange
+        const int previousBytes = 1_000_000;
         var wall = await _client.OpenAsync("42", cancellationToken);
+        GC.KeepAlive(new byte[previousBytes]);
 
         // Act
         var members = await _client.ReadAsync(wall.ObjectId, [path], cancellationToken);
@@ -200,7 +203,7 @@ internal sealed class ElementParametersTests : IDisposable
             await Assert.That((members[0].Kind, members[0].Name, members[0].State)).IsEqualTo((MemberKind.Parameter, expectedName, MemberState.Evaluated));
             await Assert.That(members[0].Value!.Text).IsEqualTo(expectedText);
             await Assert.That(members[0].ComputationMilliseconds).IsEqualTo(ReadMilliseconds);
-            await Assert.That(members[0].AllocatedBytes).IsNotNull();
+            await Assert.That(members[0].AllocatedBytes!.Value).IsBetween(1, previousBytes).Because("the result excludes the previous memory of the thread");
             await Assert.That(_readParameters).IsEquivalentTo([expectedName]);
         }
     }
@@ -276,6 +279,37 @@ internal sealed class ElementParametersTests : IDisposable
         {
             await Assert.That(members.Skip(1).Select(static member => member.State)).IsEquivalentTo([MemberState.Pending, MemberState.Pending]);
             await Assert.That(members.Select(InspectionPath.CreateMemberPath)).IsEquivalentTo(paths, CollectionOrdering.Matching);
+        }
+    }
+
+    [Test]
+    [Arguments(new[] { "Built-in", "Shared", "Project" }, "Project")]
+    [Arguments(new[] { "Built-in", "Shared" }, "Shared")]
+    [Arguments(new[] { "Built-in" }, "Built-in")]
+    public async Task Read_NameOfSeveralParameters_PrefersProjectParameterThenSharedOne(string[] values, string expectedText, CancellationToken cancellationToken)
+    {
+        // Arrange
+        string[] paths = ["Parameters[\"CURVE_ELEM_LENGTH\"]", "Parameters[\"Fire Rating\"]"];
+
+        foreach (var value in values)
+        {
+            Add("Fire Rating", value, value == "Built-in" ? "FIRE_RATING" : null, value == "Shared" ? Guid.Parse("8d6b4f0a-3c52-4e1b-9a77-2f5e6c1d0b94") : null);
+        }
+
+        var wall = await _client.OpenAsync("42", cancellationToken);
+
+        // Act
+        var members = await _client.ReadAsync(wall.ObjectId, paths, cancellationToken);
+        var pendingResult = await _client.SendAsync(inspection => inspection.ReadMembersAsync(InspectionClient.CreateReadRequest([wall.ObjectId], paths) with { TimeLimitMilliseconds = 1 }, cancellationToken));
+
+        // Assert
+        var pendingMember = pendingResult.Objects[0].Members[1];
+
+        using (Assert.Multiple())
+        {
+            await Assert.That(members[1].Value!.Text).IsEqualTo(expectedText);
+            await Assert.That(pendingMember.State).IsEqualTo(MemberState.Pending);
+            await Assert.That(InspectionPath.CreateMemberPath(pendingMember)).IsEqualTo(InspectionPath.CreateMemberPath(members[1]));
         }
     }
 
@@ -363,8 +397,11 @@ internal sealed class ElementParametersTests : IDisposable
     public async Task Read_WithoutPathsAfterTimeLimit_ReturnsTheDeclarationsOfTheRemainingParameters(CancellationToken cancellationToken)
     {
         // Arrange
+        var nextWall = _client.Document.Add(new SampleWall { Id = 43 });
+        nextWall.Parameters.Add(new SampleParameter("Comments", "Checked"));
         var wall = await _client.OpenAsync("42", cancellationToken);
-        var request = InspectionClient.CreateReadRequest([wall.ObjectId]) with { TimeLimitMilliseconds = 2 * ReadMilliseconds };
+        var nextObject = await _client.OpenAsync("43", cancellationToken);
+        var request = InspectionClient.CreateReadRequest([wall.ObjectId, nextObject.ObjectId]) with { TimeLimitMilliseconds = 2 * ReadMilliseconds };
 
         // Act
         var result = await _client.SendAsync(inspection => inspection.ReadMembersAsync(request, cancellationToken));
@@ -375,6 +412,7 @@ internal sealed class ElementParametersTests : IDisposable
             await Assert.That(result.Objects[0].Members.TakeLast(5).Select(static member => (member.Name, member.State)))
                 .IsEquivalentTo([("Length", MemberState.Evaluated), ("Mark", MemberState.Evaluated), ("Mark", MemberState.Pending), ("Studs at 16\"", MemberState.Pending), ("Base Constraint", MemberState.Pending)], CollectionOrdering.Matching);
 
+            await Assert.That(result.Objects[1].Members.Select(static member => (member.Name, member.State))).Contains(("Comments", MemberState.Pending)).Because("the client reads the remaining parameters by this list");
             await Assert.That(_readParameters).IsEquivalentTo(["Length", "Mark"], CollectionOrdering.Matching);
         }
     }
@@ -400,13 +438,16 @@ internal sealed class ElementParametersTests : IDisposable
     }
 
     [Test]
-    public async Task Read_UnknownParameter_FailsWithItsKey(CancellationToken cancellationToken)
+    [Arguments("42", "Height")]
+    [Arguments("Lengths", "ALL_MODEL_MARK")]
+    public async Task Read_UnknownParameter_FailsWithItsKey(string path, string key, CancellationToken cancellationToken)
     {
         // Arrange
-        var wall = await _client.OpenAsync("42", cancellationToken);
+        _client.Identifiers.Objects["Lengths"] = new SampleParameterSet([_wall.Parameters[0]]);
+        var owner = await _client.OpenAsync(path, cancellationToken);
 
         // Act
-        var members = await _client.ReadAsync(wall.ObjectId, ["Parameters[\"Height\"]"], cancellationToken);
+        var members = await _client.ReadAsync(owner.ObjectId, [InspectionPath.CreateParameterPath(key)], cancellationToken);
 
         // Assert
         await Assert.That(members[0].State).IsEqualTo(MemberState.Failed);

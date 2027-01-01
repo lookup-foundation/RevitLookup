@@ -63,6 +63,7 @@ internal sealed class ParameterConditionTests
     [Arguments("Length != 6000", 6000.4, false)]
     [Arguments("Length != 6000", 6001, true)]
     [Arguments("Length < 6000", 5999, true)]
+    [Arguments("Length < 6000", 6000, false)]
     [Arguments("Length <= 6000", 6001, false)]
     [Arguments("Length < -1.5e3", -2000, true)]
     [Arguments("Length != long", 6000, false)]

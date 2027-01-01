@@ -149,6 +149,7 @@ internal sealed class TreeSearchTests : IDisposable
             await Assert.That(result.TotalCount).IsEqualTo(1);
             await Assert.That(result.Rows[0].Name).Contains(expectedText);
             await Assert.That(result.Rows[0].ObjectId).IsNotNull();
+            await Assert.That(result.Rows[0].HasChildren).IsFalse();
         }
     }
 
@@ -228,10 +229,11 @@ internal sealed class TreeSearchTests : IDisposable
     {
         // Arrange
         var secondDocument = _client.Connection.Model.OpenDocument("d:2");
-        secondDocument.Add(new SampleElement { Id = 1, Name = "Grid A", Category = "Grids" });
+        secondDocument.Add(new SampleElement { Id = 1, Name = "Grids", Category = "Grids" });
+        secondDocument.Add(new SampleWallType { Id = 2, Name = "Grids" });
 
         // Act
-        var result = await _client.FindAsync("Grid A", cancellationToken);
+        var result = await _client.FindAsync("Grids", cancellationToken);
         var matches = await _client.GetChildrenAsync(result.Rows[0], cancellationToken);
 
         // Assert
@@ -239,7 +241,8 @@ internal sealed class TreeSearchTests : IDisposable
         {
             await Assert.That(result.Rows.GetTexts()).IsEquivalentTo(["d:2.rvt"]);
             await Assert.That(result.Rows[0].DocumentId).IsEqualTo("d:2");
-            await Assert.That(matches.Rows.GetTexts()).IsEquivalentTo(["Grid A | 1"]);
+            await Assert.That((result.Rows[0].HasChildren, result.Rows[0].ChildCount)).IsEqualTo((true, 3));
+            await Assert.That(matches.Rows.GetTexts()).IsEquivalentTo(["Grids | 1", "Grids | 1", "Element types | 1"]);
         }
     }
 
