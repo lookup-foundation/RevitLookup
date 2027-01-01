@@ -47,11 +47,11 @@ internal sealed class ComparisonReaderTests
 
         // Act
         var firstRows = ComparisonReader.Spread(rows).Take(100);
-        var countsOfParts = firstRows.CountBy(row => row.Index * partCount / rows.Length).Select(part => part.Value).ToArray();
+        var partCounts = firstRows.CountBy(row => row.Index * partCount / rows.Length).Select(part => part.Value).ToArray();
 
         // Assert
-        await Assert.That(countsOfParts).Count().IsEqualTo(partCount);
-        await Assert.That(countsOfParts).All(count => count is >= 9 and <= 11);
+        await Assert.That(partCounts).Count().IsEqualTo(partCount);
+        await Assert.That(partCounts).All(count => count is >= 9 and <= 11);
     }
 
     private static ItemRow[] CreateRows(int count)

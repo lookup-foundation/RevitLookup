@@ -109,8 +109,8 @@ internal sealed class StickyRowTests
         window.Press(PhysicalKey.Enter);
         await window.WaitForObjectAsync(cancellationToken);
         await window.ScrollToAsync(category.Children[DistantIndex], cancellationToken);
-        var pathOfValue = window.Inspector.Path;
-        var rowsOfValue = window.Explorer.Tree.SelectedRows;
+        var valuePath = window.Inspector.Path;
+        var valueRows = window.Explorer.Tree.SelectedRows;
 
         // Act
         window.Click(FindStickyRow(window, document));
@@ -119,8 +119,8 @@ internal sealed class StickyRowTests
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(pathOfValue).Count().IsEqualTo(2);
-            await Assert.That(rowsOfValue).IsEquivalentTo([document]).Because("the row of the document marks its value");
+            await Assert.That(valuePath).Count().IsEqualTo(2);
+            await Assert.That(valueRows).IsEquivalentTo([document]).Because("the row of the document marks its value");
             await Assert.That(window.Inspector.Path).HasSingleItem();
             await Assert.That(window.Explorer.ObjectIds).IsEquivalentTo([document.Content!.ObjectId!]);
         }

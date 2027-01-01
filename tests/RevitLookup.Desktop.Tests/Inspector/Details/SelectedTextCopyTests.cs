@@ -59,22 +59,22 @@ internal sealed class SelectedTextCopyTests
         // Act
         await window.WaitForSummaryAsync(cancellationToken);
         await window.WaitForDetailsAsync(cancellationToken);
-        var labelsOfObject = FindLabels(window.Details);
+        var objectLabels = FindLabels(window.Details);
         window.Open(Section.Modules);
         await window.WaitAsync(() => window.FindVisible<KeyValueList>().Any(), cancellationToken);
-        var labelsOfModule = FindLabels(window.FindVisible<KeyValueList>().Single());
+        var moduleLabels = FindLabels(window.FindVisible<KeyValueList>().Single());
         await window.OpenReferenceAsync(cancellationToken);
         window.Reference.SelectedRow = window.GetIdentifier("BuiltInParameter.ALL_MODEL_MARK");
         await window.WaitForElementsAsync(cancellationToken);
         ConnectedDesktop.Settle();
-        var labelsOfIdentifier = FindLabels(window.FindVisible<IdentifierView>().Single());
+        var identifierLabels = FindLabels(window.FindVisible<IdentifierView>().Single());
 
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(labelsOfObject).IsEquivalentTo(["Exceptions"]);
-            await Assert.That(labelsOfModule).IsEmpty();
-            await Assert.That(labelsOfIdentifier).IsEmpty();
+            await Assert.That(objectLabels).IsEquivalentTo(["Exceptions"]);
+            await Assert.That(moduleLabels).IsEmpty();
+            await Assert.That(identifierLabels).IsEmpty();
         }
     }
 

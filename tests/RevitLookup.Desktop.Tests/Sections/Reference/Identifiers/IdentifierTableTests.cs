@@ -243,7 +243,7 @@ internal sealed class IdentifierTableTests
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var window = await desktop.RequestWindowAsync(cancellationToken);
         await window.OpenReferenceAsync(cancellationToken);
-        var pageOfTree = window.Reference.FindDocumentation(SectionPart.LeftPane);
+        var treePage = window.Reference.FindDocumentation(SectionPart.LeftPane);
 
         // Act
         window.Reference.SelectedRow = window.GetIdentifier(code);
@@ -252,7 +252,7 @@ internal sealed class IdentifierTableTests
 
         // Assert
         await Assert.That(page!.AbsoluteUri).StartsWith(expectedStart);
-        await Assert.That(pageOfTree).IsNull().Because("the row All identifiers has several classes");
+        await Assert.That(treePage).IsNull().Because("the row All identifiers has several classes");
         await Assert.That(window.Reference.FindDocumentation(SectionPart.LeftPane)).IsEqualTo(page);
     }
 

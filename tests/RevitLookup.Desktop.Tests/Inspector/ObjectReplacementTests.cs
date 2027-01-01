@@ -165,7 +165,7 @@ internal sealed class ObjectReplacementTests
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider);
         var window = await OpenWallAsync(desktop, cancellationToken);
         var names = window.Members.Select(member => member.Name).ToArray();
-        var statusOfWall = window.Inspector.CurrentStep!.Status;
+        var wallStatus = window.Inspector.CurrentStep!.Status;
         await desktop.ChangeDelayAsync(TimeSpan.FromSeconds(1), cancellationToken);
 
         // Act
@@ -178,7 +178,7 @@ internal sealed class ObjectReplacementTests
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(statusBeforeDelay).IsEqualTo(statusOfWall);
+            await Assert.That(statusBeforeDelay).IsEqualTo(wallStatus);
             await Assert.That(window.Members.Select(member => member.Name)).IsEquivalentTo(names);
             await Assert.That(window.Members).All(member => member.Member.ComputationMilliseconds is null);
             await Assert.That(window.Inspector.Details.Content).IsNull();

@@ -47,13 +47,13 @@ internal sealed class ShortcutsPageTests
     public async Task Groups_Page_EqualKeysOfWindow(CancellationToken cancellationToken)
     {
         // Act
-        var keysOfTree = await PressAsync(FocusTreeAsync, cancellationToken, AllKeys);
+        var treeKeys = await PressAsync(FocusTreeAsync, cancellationToken, AllKeys);
         KeyGesture[] handledKeys =
         [
-            .. keysOfTree,
+            .. treeKeys,
             .. await PressAsync(FocusTreeAsync, cancellationToken, (PhysicalKey.ArrowRight, RawInputModifiers.None)),
             .. await PressAsync(ExpandRowAsync, cancellationToken, (PhysicalKey.ArrowLeft, RawInputModifiers.None)),
-            .. await PressAsync(FocusMemberAsync, cancellationToken, [.. AllKeys.Where(key => !keysOfTree.Contains(new KeyGesture(key.Key.ToQwertyKey(), (KeyModifiers)key.Modifiers)))]),
+            .. await PressAsync(FocusMemberAsync, cancellationToken, [.. AllKeys.Where(key => !treeKeys.Contains(new KeyGesture(key.Key.ToQwertyKey(), (KeyModifiers)key.Modifiers)))]),
             .. await PressAsync(StartPickAsync, cancellationToken, (PhysicalKey.Escape, RawInputModifiers.None))
         ];
 
@@ -68,7 +68,7 @@ internal sealed class ShortcutsPageTests
         using (Assert.Multiple())
         {
             await Assert.That(pageKeys.Except(handledKeys)).IsEmpty().Because("the window must respond to each key of the page");
-            await Assert.That(handledKeys.Except(pageKeys).Where(static gesture => !IsKeyOfList(gesture))).IsEmpty().Because("the page must list each key of the window");
+            await Assert.That(handledKeys.Except(pageKeys).Where(static gesture => !IsListKey(gesture))).IsEmpty().Because("the page must list each key of the window");
         }
     }
 
@@ -81,20 +81,20 @@ internal sealed class ShortcutsPageTests
         await window.WaitForMembersAsync(cancellationToken);
 
         // Act
-        var commandsOfMenu = new List<(string Name, string Keys, Symbol Icon)>();
+        var menuCommands = new List<(string Name, string Keys, Symbol Icon)>();
         foreach (var member in new[] { "WallType", "Flip()" })
         {
             window.Select(member);
             await window.OpenMenuAsync(window.FindListRow(member), cancellationToken);
-            commandsOfMenu.AddRange(ReadMenu(window));
+            menuCommands.AddRange(ReadMenu(window));
             window.Press(PhysicalKey.Escape);
         }
 
         // Assert
         var shortcuts = new ShortcutsPageViewModel().Groups.SelectMany(static group => group.Shortcuts).Select(static shortcut => (shortcut.Name, shortcut.Keys, shortcut.Icon)).ToArray();
 
-        await Assert.That(commandsOfMenu.Where(static command => command.Keys is not "Enter").Except(shortcuts)).IsEmpty();
-        await Assert.That(commandsOfMenu.Where(static command => command.Keys is "Enter").Select(static command => command.Name)).IsEquivalentTo(["Open Value", "Evaluate"]);
+        await Assert.That(menuCommands.Where(static command => command.Keys is not "Enter").Except(shortcuts)).IsEmpty();
+        await Assert.That(menuCommands.Where(static command => command.Keys is "Enter").Select(static command => command.Name)).IsEquivalentTo(["Open Value", "Evaluate"]);
     }
 
     [Test]
@@ -212,7 +212,7 @@ internal sealed class ShortcutsPageTests
         await window.WaitAsync(() => desktop.Addin.Selection.ActivePickKind is not null, cancellationToken);
     }
 
-    private static bool IsKeyOfList(KeyGesture gesture)
+    private static bool IsListKey(KeyGesture gesture)
     {
         return gesture is { Key: Key.Space } or { Key: Key.Enter, KeyModifiers: not (KeyModifiers.None or KeyModifiers.Shift) };
     }

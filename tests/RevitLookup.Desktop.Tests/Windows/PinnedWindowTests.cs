@@ -169,13 +169,13 @@ internal sealed class PinnedWindowTests
         await window.WaitForObjectAsync(cancellationToken);
         var pinnedWindow = OpenPinnedWindow(desktop, window);
         await pinnedWindow.WaitForObjectAsync(cancellationToken);
-        var titleOfWall = pinnedWindow.Title;
+        var wallTitle = pinnedWindow.Title;
 
         // Act
         pinnedWindow.GetMember("LevelId").OpenCommand.Execute(null);
         ConnectedDesktop.Settle();
         await pinnedWindow.WaitForMembersAsync(cancellationToken);
-        var titleOfValue = pinnedWindow.Title;
+        var valueTitle = pinnedWindow.Title;
         await desktop.RequestWindowAsync(cancellationToken, walls[1], walls[2]);
         await window.WaitForSelectionAsync(selectedRowCount: 2, cancellationToken);
         var otherPinnedWindow = OpenPinnedWindow(desktop, window);
@@ -185,8 +185,8 @@ internal sealed class PinnedWindowTests
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(titleOfWall).IsEqualTo($"Wall {walls[0].Id} - {documentTitle}");
-            await Assert.That(titleOfValue).IsEqualTo($"LevelId - {documentTitle}").Because("the last step of the path has the name of the member");
+            await Assert.That(wallTitle).IsEqualTo($"Wall {walls[0].Id} - {documentTitle}");
+            await Assert.That(valueTitle).IsEqualTo($"LevelId - {documentTitle}").Because("the last step of the path has the name of the member");
             await Assert.That(otherPinnedWindow.Title).IsEqualTo($"2 objects - {documentTitle}");
             await Assert.That(window.Title).IsEqualTo(documentTitle);
         }

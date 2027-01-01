@@ -118,13 +118,13 @@ internal sealed class RowFinderTests
         // Act
         await window.SelectAsync(row, cancellationToken);
         await window.WaitForObjectAsync(cancellationToken);
-        var pathOfWall = window.Inspector.Path;
+        var wallPath = window.Inspector.Path;
         window.Click(row);
 
         // Assert
         await Assert.That(window.SelectedElementIds).IsEquivalentTo(new long?[] { desktop.Walls[0].Id });
-        await Assert.That(pathOfWall).HasSingleItem();
-        await Assert.That(window.Inspector.RequestedPath).IsEqualTo(pathOfWall).Because("the wall is already open");
+        await Assert.That(wallPath).HasSingleItem();
+        await Assert.That(window.Inspector.RequestedPath).IsEqualTo(wallPath).Because("the wall is already open");
     }
 
     [Test]
@@ -327,14 +327,14 @@ internal sealed class RowFinderTests
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider);
         var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0]);
         await window.WaitForObjectAsync(cancellationToken);
-        var rowsOfWall = window.Explorer.Tree.SelectedRows;
+        var wallRows = window.Explorer.Tree.SelectedRows;
 
         // Act
         await desktop.RequestWindowAsync(cancellationToken, new Color(170, 92, 70));
         await window.WaitForObjectAsync(cancellationToken);
 
         // Assert
-        await Assert.That(rowsOfWall).HasSingleItem();
+        await Assert.That(wallRows).HasSingleItem();
         await Assert.That(window.Explorer.Tree.SelectedRows).IsEmpty();
         await Assert.That(window.Inspector.Path).HasSingleItem();
     }
@@ -377,13 +377,13 @@ internal sealed class RowFinderTests
         window.Explorer.SearchText = $"{wall.Id}";
         await window.WaitAsync(() => window.Explorer.Tree.Root.Children is [{ Children.Length: 0 }], cancellationToken);
         await window.WaitForObjectAsync(cancellationToken);
-        var rowsOfResult = window.Explorer.Tree.SelectedRows;
+        var resultRows = window.Explorer.Tree.SelectedRows;
         window.Explorer.SearchText = string.Empty;
         await window.WaitAsync(() => window.Explorer.Tree.Root.Children is [{ Children.Length: > 0 }], cancellationToken);
         await window.WaitForObjectAsync(cancellationToken);
 
         // Assert
-        await Assert.That(rowsOfResult.Select(row => row.Object?.Element?.ElementId)).IsEquivalentTo(new long?[] { wall.Id });
+        await Assert.That(resultRows.Select(row => row.Object?.Element?.ElementId)).IsEquivalentTo(new long?[] { wall.Id });
         await Assert.That(window.Explorer.Tree.SelectedRows.Select(row => row.Object?.Element?.ElementId)).IsEquivalentTo(new long?[] { wall.Id });
         await Assert.That(window.FindRows()).Contains(window.Explorer.Tree.SelectedRows[0]);
     }
@@ -631,7 +631,7 @@ internal sealed class RowFinderTests
         // Act
         desktop.Addin.Selection.Select(elements);
         await window.WaitForSelectionAsync(selectedRowCount, cancellationToken);
-        var pageCountOfSelection = desktop.Requests.Count("tree/getChildren") - pageCount;
+        var selectionPageCount = desktop.Requests.Count("tree/getChildren") - pageCount;
         var selectedIds = GetSelectedIds(window);
         var firstRow = window.Explorer.Tree.SelectedRows[0];
 
@@ -641,7 +641,7 @@ internal sealed class RowFinderTests
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(pageCountOfSelection).IsLessThanOrEqualTo(GetLevel(firstRow) + 1).Because("only the branch of the first element opens");
+            await Assert.That(selectionPageCount).IsLessThanOrEqualTo(GetLevel(firstRow) + 1).Because("only the branch of the first element opens");
             await Assert.That(selectedIds).IsEquivalentTo(GetIds(elements.Take(selectedRowCount)));
             await Assert.That(GetSelectedIds(window)).Contains(elements[0].Id);
             await Assert.That(window.SelectedElementIds).Count().IsEqualTo(elements.Length);
@@ -662,7 +662,7 @@ internal sealed class RowFinderTests
         window.ObjectTable.Focus();
         window.Press(PhysicalKey.Enter);
         await window.WaitForObjectAsync(cancellationToken);
-        var rowsOfElement = window.Explorer.Tree.SelectedRows;
+        var elementRows = window.Explorer.Tree.SelectedRows;
         var requestCount = desktop.Requests!.Count("tree/getBranches");
 
         // Act
@@ -670,7 +670,7 @@ internal sealed class RowFinderTests
         await window.WaitForSelectionAsync(elements.Length, cancellationToken);
 
         // Assert
-        await Assert.That(rowsOfElement).HasSingleItem();
+        await Assert.That(elementRows).HasSingleItem();
         await Assert.That(GetSelectedIds(window)).IsEquivalentTo(GetIds(elements));
         await Assert.That(desktop.Requests.Count("tree/getBranches")).IsEqualTo(requestCount);
     }

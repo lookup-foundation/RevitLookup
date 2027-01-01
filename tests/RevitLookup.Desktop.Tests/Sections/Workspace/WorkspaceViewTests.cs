@@ -260,14 +260,14 @@ internal sealed class WorkspaceViewTests
         var rows = await ExpandLevelsAsync(window, cancellationToken);
         await desktop.RequestWindowAsync(cancellationToken, wall);
         await window.WaitForMembersAsync(cancellationToken);
-        var rowsOfWall = window.Explorer.Tree.SelectedRows;
+        var wallRows = window.Explorer.Tree.SelectedRows;
 
         // Act
         await OpenValueAsync(window, "LevelId", cancellationToken);
         await window.Explorer.ShowCommand.ExecutionTask!.WaitAsync(cancellationToken);
 
         // Assert
-        await Assert.That(rowsOfWall.Single().Object!.Element!.ElementId).IsEqualTo(wall.Id);
+        await Assert.That(wallRows.Single().Object!.Element!.ElementId).IsEqualTo(wall.Id);
         await Assert.That(window.Explorer.Tree.SelectedRows.Single()).IsEqualTo(rows.Single(row => row.Name == wall.FindLevel()!.Name));
         await Assert.That(window.Inspector.Path).Count().IsEqualTo(2);
     }
@@ -285,13 +285,13 @@ internal sealed class WorkspaceViewTests
         // Act
         await OpenValueAsync(window, "Category", cancellationToken);
         await window.Explorer.ShowCommand.ExecutionTask!.WaitAsync(cancellationToken);
-        var rowsOfValue = window.Explorer.Tree.SelectedRows;
+        var valueRows = window.Explorer.Tree.SelectedRows;
         FocusPart(window, SectionPart.Content);
         window.Press(PhysicalKey.Backspace);
         await window.WaitForMembersAsync(cancellationToken);
 
         // Assert
-        await Assert.That(rowsOfValue).IsEquivalentTo([rows[1]]);
+        await Assert.That(valueRows).IsEquivalentTo([rows[1]]);
         await Assert.That(window.Explorer.Tree.SelectedRows).IsEquivalentTo([rows[1]]);
         await Assert.That(window.OpenedObject!.Name).IsEqualTo(rows[1].Name);
     }

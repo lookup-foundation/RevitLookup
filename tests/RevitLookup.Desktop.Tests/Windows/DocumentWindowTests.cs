@@ -420,7 +420,7 @@ internal sealed class DocumentWindowTests
         desktop.Select(level);
         await window.WaitAsync(() => session.GetSelection(project.Id).Count > 0, cancellationToken);
         var windowCount = desktop.Windows.Count;
-        var objectIdsOfWindow = window.Explorer.ObjectIds;
+        var windowObjectIds = window.Explorer.ObjectIds;
         var projectWindow = await desktop.RequestWindowAsync(cancellationToken);
         await projectWindow.WaitAsync(() => projectWindow.SelectedElementIds.Any(), cancellationToken);
 
@@ -428,7 +428,7 @@ internal sealed class DocumentWindowTests
         using (Assert.Multiple())
         {
             await Assert.That(windowCount).IsEqualTo(1);
-            await Assert.That(objectIdsOfWindow).IsEmpty();
+            await Assert.That(windowObjectIds).IsEmpty();
             await Assert.That(projectWindow.SelectedElementIds).IsEquivalentTo(new long?[] { level.Id });
         }
     }

@@ -154,9 +154,9 @@ internal sealed class DetailsViewTests
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var window = await OpenAsync(desktop, GetWall(desktop), cancellationToken);
-        var kindOfMember = window.Inspector.Options.Kinds.Single(kind => kind.Kind == window.GetMember("GetTopFaces()").Key.Kind);
+        var memberKind = window.Inspector.Options.Kinds.Single(kind => kind.Kind == window.GetMember("GetTopFaces()").Key.Kind);
         var step = window.Inspector.CurrentStep!;
-        window.Inspector.Options.SelectedKind = kindOfMember;
+        window.Inspector.Options.SelectedKind = memberKind;
         step.SearchText = "Faces";
         ConnectedDesktop.Settle();
 
@@ -168,7 +168,7 @@ internal sealed class DetailsViewTests
         {
             await Assert.That(step.SelectedRow?.Name).IsEqualTo("GetTopFaces()");
             await Assert.That(step.SearchText).IsEqualTo("Faces");
-            await Assert.That(window.Inspector.Options.SelectedKind).IsEqualTo(kindOfMember);
+            await Assert.That(window.Inspector.Options.SelectedKind).IsEqualTo(memberKind);
         }
     }
 
@@ -616,7 +616,7 @@ internal sealed class DetailsViewTests
         await window.WaitForMembersAsync(cancellationToken);
         timeProvider.Advance(DetailsViewModel.RequestDelay);
         ConnectedDesktop.Settle();
-        var countOfHiddenPane = desktop.Requests!.Count("inspection/getPreview");
+        var hiddenPaneCount = desktop.Requests!.Count("inspection/getPreview");
         window.Press(PhysicalKey.F4);
         timeProvider.Advance(DetailsViewModel.RequestDelay);
         await window.WaitForDetailsAsync(cancellationToken);
@@ -624,7 +624,7 @@ internal sealed class DetailsViewTests
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(countOfHiddenPane).IsEqualTo(0);
+            await Assert.That(hiddenPaneCount).IsEqualTo(0);
             await Assert.That(desktop.Requests.Count("inspection/getPreview")).IsEqualTo(1);
             await Assert.That(window.Details.FindVisible<MaterialLayersView>()).HasSingleItem();
         }

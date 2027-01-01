@@ -280,15 +280,15 @@ internal sealed class GeometryPreviewTests
         // Act
         window.Click(window.ShowButton);
         await desktop.ReportWaitAsync(cancellationToken);
-        var titlesOfShape = GetTitles();
+        var shapeTitles = GetTitles();
         window.Inspector.Refresh();
         window.Explorer.RefreshCommand.Execute(null);
         await window.WaitAsync(() => window.Explorer.IsWaiting, cancellationToken);
-        var titlesOfRefresh = GetTitles();
+        var refreshTitles = GetTitles();
 
         // Assert
-        await Assert.That(titlesOfShape).IsEquivalentTo(new string?[] { "Waiting for Revit" });
-        await Assert.That(titlesOfRefresh).IsEquivalentTo(new string?[] { "Waiting for Revit" });
+        await Assert.That(shapeTitles).IsEquivalentTo(new string?[] { "Waiting for Revit" });
+        await Assert.That(refreshTitles).IsEquivalentTo(new string?[] { "Waiting for Revit" });
 
         return;
 

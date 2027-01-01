@@ -53,13 +53,13 @@ internal sealed class AdditionalMembersTests
         options.HasStaticMembers = hasStaticMembers;
         ConnectedDesktop.Settle();
         await window.WaitForMembersAsync(cancellationToken);
-        MemberKey[] membersOfObject = [..GetMembers(window).Where(HasPath)];
+        MemberKey[] objectMembers = [..GetMembers(window).Where(HasPath)];
         window.Click(window.FindRow("Sample 1"));
         await window.SelectAsync(window.FindRow("Sample 3"), cancellationToken, RawInputModifiers.Shift);
         await window.WaitForSetAsync(objectCount: 3, cancellationToken);
 
         // Assert
-        await Assert.That(GetMembers(window)).IsEquivalentTo(membersOfObject, CollectionOrdering.Matching);
+        await Assert.That(GetMembers(window)).IsEquivalentTo(objectMembers, CollectionOrdering.Matching);
     }
 
     [Test]
@@ -109,7 +109,7 @@ internal sealed class AdditionalMembersTests
         await window.WaitForSummaryAsync(cancellationToken);
         window.Inspector.Options.HasMethodsWithParameters = true;
         var isChangedForObject = window.Inspector.IsFilterChanged;
-        var optionsOfObject = FindOptions(window);
+        var objectOptions = FindOptions(window);
 
         // Act
         desktop.Addin.Selection.Select([..desktop.Walls.Take(2)]);
@@ -123,7 +123,7 @@ internal sealed class AdditionalMembersTests
             await Assert.That(isChangedForObject).IsTrue();
             await Assert.That(isChangedForSet).IsFalse();
             await Assert.That(window.Inspector.IsFilterChanged).IsTrue();
-            await Assert.That(optionsOfObject).IsEquivalentTo(new string?[] { "Fields", "Inherited from Object", "Methods with parameters", "Non-public", "Static" }, CollectionOrdering.Matching);
+            await Assert.That(objectOptions).IsEquivalentTo(new string?[] { "Fields", "Inherited from Object", "Methods with parameters", "Non-public", "Static" }, CollectionOrdering.Matching);
             await Assert.That(FindOptions(window)).IsEquivalentTo(new string?[] { "Fields", "Inherited from Object", "Non-public", "Static" }, CollectionOrdering.Matching);
         }
     }

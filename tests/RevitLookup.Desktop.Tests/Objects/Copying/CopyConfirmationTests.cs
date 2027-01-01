@@ -20,7 +20,7 @@ namespace RevitLookup.Desktop.Tests.Objects.Copying;
 
 internal sealed class CopyConfirmationTests
 {
-    private static readonly TimeSpan TimeOfGallery = TimeSpan.FromMilliseconds(2099);
+    private static readonly TimeSpan GalleryTime = TimeSpan.FromMilliseconds(2099);
     private static readonly TimeSpan Moment = TimeSpan.FromMilliseconds(1);
 
     [Test]
@@ -32,12 +32,12 @@ internal sealed class CopyConfirmationTests
         var iconBefore = confirmation.Icon;
         confirmation.ShowCommand.Execute(null);
         var firstCopy = confirmation.ShowCommand.ExecutionTask!;
-        timeProvider.Advance(TimeOfGallery - Moment);
+        timeProvider.Advance(GalleryTime - Moment);
 
         // Act
         confirmation.ShowCommand.Execute(null);
         await firstCopy;
-        timeProvider.Advance(TimeOfGallery - Moment);
+        timeProvider.Advance(GalleryTime - Moment);
         var (iconAfterSecondCopy, isRunning) = (confirmation.Icon, confirmation.ShowCommand.IsRunning);
         timeProvider.Advance(Moment);
         await confirmation.ShowCommand.ExecutionTask!;

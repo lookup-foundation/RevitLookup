@@ -148,14 +148,14 @@ internal sealed class IdentifierElementsTests
         window.Reference.SelectedRow = window.GetIdentifier("BuiltInCategory.OST_Walls");
         var knownCount = window.Reference.Elements.Count;
         await window.WaitForElementsAsync(cancellationToken);
-        var requestCountOfKnownNumber = desktop.Requests.Count("search/find");
+        var knownNumberRequestCount = desktop.Requests.Count("search/find");
         window.Table.Focus();
         window.Press(PhysicalKey.F5);
         await window.WaitForElementsAsync(cancellationToken);
 
         // Assert
         await Assert.That(knownCount).IsNotNull();
-        await Assert.That(requestCountOfKnownNumber).IsEqualTo(requestCount);
+        await Assert.That(knownNumberRequestCount).IsEqualTo(requestCount);
         await Assert.That(desktop.Requests.Count("search/find")).IsEqualTo(requestCount + 1);
     }
 

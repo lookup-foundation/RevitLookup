@@ -31,11 +31,11 @@ internal sealed class ElementValuesTests
 
         // Act
         var values = CreateReaders().ToDictionary(static reader => reader.Path, static reader => reader.ReadValue());
-        var valuesOfOtherSession = CreateReaders().Reverse().ToDictionary(static reader => reader.Path, static reader => reader.ReadValue());
+        var otherSessionValues = CreateReaders().Reverse().ToDictionary(static reader => reader.Path, static reader => reader.ReadValue());
 
         // Assert
         await Assert.That(values).IsNotEmpty();
-        await Assert.That(values.Where(value => valuesOfOtherSession[value.Key] != value.Value)).IsEmpty();
+        await Assert.That(values.Where(value => otherSessionValues[value.Key] != value.Value)).IsEmpty();
 
         static IEnumerable<(string Path, Func<string> ReadValue)> CreateReaders()
         {
