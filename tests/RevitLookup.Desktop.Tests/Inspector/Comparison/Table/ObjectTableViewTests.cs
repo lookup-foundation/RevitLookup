@@ -306,7 +306,7 @@ internal sealed class ObjectTableViewTests
     }
 
     [Test]
-    public async Task ClickMenu_KeepOnlyThisValueDuringRefresh_OpensObjectsWithPreviousValue(CancellationToken cancellationToken)
+    public async Task ClickMenu_KeepOnlyThisValueDuringSecondRefresh_OpensObjectsWithPreviousValue(CancellationToken cancellationToken)
     {
         // Arrange
         var timeProvider = new FakeTimeProvider();
@@ -319,14 +319,8 @@ internal sealed class ObjectTableViewTests
         DirectRequests.Current!.Duration = TimeSpan.FromMilliseconds(200);
 
         // Act
-        window.Press(PhysicalKey.F5);
-        await window.WaitAsync(() =>
-        {
-            timeProvider.Advance(TimeSpan.FromMilliseconds(100));
-
-            return window.Comparison.Comparison.ReadCount < ObjectCount;
-        }, cancellationToken);
-
+        await RefreshAsync();
+        await RefreshAsync();
         window.MouseWheel(window.GetPlace(window.ObjectTable).Center, new Vector(0, -20));
         ConnectedDesktop.Settle();
         DirectRequests.Current.Duration = TimeSpan.Zero;
@@ -345,6 +339,20 @@ internal sealed class ObjectTableViewTests
         // Assert
         await Assert.That(value?.Text).IsEqualTo(texts[rowIndex]);
         await Assert.That(window.Comparison.Comparison.Members.Single(static member => member.Declaration.Name == "Orientation").Frequencies.Select(static frequency => frequency.Text!)).IsEquivalentTo([texts[rowIndex]]);
+
+        return;
+
+        async Task RefreshAsync()
+        {
+            var comparison = window.Comparison.Comparison;
+            window.Press(PhysicalKey.F5);
+            await window.WaitAsync(() =>
+            {
+                timeProvider.Advance(TimeSpan.FromMilliseconds(100));
+
+                return window.Comparison.Comparison != comparison;
+            }, cancellationToken);
+        }
     }
 
     [Test]

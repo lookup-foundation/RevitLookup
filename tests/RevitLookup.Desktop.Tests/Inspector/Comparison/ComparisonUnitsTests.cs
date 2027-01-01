@@ -253,6 +253,45 @@ internal sealed partial class ComparisonUnitsTests
     }
 
     [Test]
+    public async Task Refresh_TableAfterUnitsChanged_ShowsPreviousValuesOnlyInCurrentUnits(CancellationToken cancellationToken)
+    {
+        // Arrange
+        const int objectCount = 40;
+
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider, isDirect: true);
+        var window = await OpenAsync(desktop, ComparisonLayout.Table, cancellationToken, objectCount);
+        var length = window.Comparison.Table.Columns.Single(static member => member.Name == "Length");
+
+        // Act
+        var textsAfterChange = await ReadUnreadTextsAsync(() => SelectUnits(desktop, QuantityUnits.Imperial));
+        await WaitForSetAsync(window, objectCount, cancellationToken);
+        var textsDuringRefresh = await ReadUnreadTextsAsync(() => window.Inspector.RefreshCommand.Execute(null));
+
+        // Assert
+        await Assert.That(textsAfterChange).IsNotEmpty().And.All(static text => text is null);
+        await Assert.That(textsDuringRefresh).IsNotEmpty().And.All(static text => text is not null && ImperialNumber.IsMatch(text));
+
+        return;
+
+        async Task<string?[]> ReadUnreadTextsAsync(Action startReading)
+        {
+            var comparison = window.Comparison.Comparison;
+            DirectRequests.Current!.Duration = TimeSpan.FromMilliseconds(200);
+            startReading.Invoke();
+            await window.WaitAsync(() =>
+            {
+                _timeProvider.Advance(TimeSpan.FromMilliseconds(100));
+
+                return window.Comparison.Comparison != comparison;
+            }, cancellationToken);
+
+            DirectRequests.Current.Duration = TimeSpan.Zero;
+
+            return [.. window.Comparison.Objects.Where(static row => row.IsUnread).Select(row => window.Comparison.ComparedObjects.FindValue(row, length)?.Text)];
+        }
+    }
+
+    [Test]
     public async Task UnitSystem_ChangeForSetWithoutQuantities_SendsNoRequest(CancellationToken cancellationToken)
     {
         // Arrange
