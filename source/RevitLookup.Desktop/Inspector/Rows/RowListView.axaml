@@ -90,11 +90,6 @@
             <Setter Property="MaxHeight" Value="28" />
         </Style>
 
-        <Style Selector="ui|SymbolIcon.small">
-            <Setter Property="Width" Value="12" />
-            <Setter Property="Height" Value="12" />
-        </Style>
-
         <Style Selector="ContentControl.actions">
             <Setter Property="ContentTemplate" Value="{StaticResource NoActions}" />
         </Style>
@@ -126,11 +121,11 @@
                 <Grid ColumnDefinitions="24,Auto,*">
                     <Panel HorizontalAlignment="Center" VerticalAlignment="Center">
                         <ui:SymbolIcon
-                            Classes="small"
+                            FontSize="12"
                             IsVisible="{Binding IsExpanded}"
                             Symbol="ChevronDown" />
                         <ui:SymbolIcon
-                            Classes="small"
+                            FontSize="12"
                             IsVisible="{Binding !IsExpanded}"
                             Symbol="ChevronRight" />
                     </Panel>
@@ -268,7 +263,7 @@
                     Command="{Binding OpenCommand}"
                     IsVisible="{Binding CanOpen}"
                     ToolTip.Tip="Open (Enter)">
-                    <ui:SymbolIcon Classes="secondary small" Symbol="ChevronRight" />
+                    <ui:SymbolIcon Classes="secondary" FontSize="12" Symbol="ChevronRight" />
                 </Button>
             </Grid>
         </DataTemplate>
