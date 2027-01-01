@@ -442,7 +442,7 @@ internal abstract partial class InspectorStep : ObservableObject, IDisposable
     /// </summary>
     /// <param name="objects">The result of <see cref="DescribeSelectionAsync" />, or an empty list if Revit hasn't returned it.</param>
     /// <returns>The texts.</returns>
-    public abstract CopyOptions GetCopyOptions(IReadOnlyList<InspectedObject> objects);
+    public abstract CopyChoices GetCopyChoices(IReadOnlyList<InspectedObject> objects);
 
     /// <summary>
     ///     Creates the text of the selected rows for the clipboard.

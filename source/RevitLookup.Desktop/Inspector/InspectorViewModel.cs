@@ -428,7 +428,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
 
         if (CurrentStep is { State: not StepState.Replaced } step)
         {
-            await RunAsync(async () => text = await _copying.RunAsync(token => step.CreateCopyTextAsync(format ?? step.GetCopyOptions([]).MainFormat, token)));
+            await RunAsync(async () => text = await _copying.RunAsync(token => step.CreateCopyTextAsync(format ?? step.GetCopyChoices([]).MainFormat, token)));
         }
 
         return format is CopyFormat.Command && text is { Length: > 0 } ? _terminalProgram.CompleteCommand(text) : text;

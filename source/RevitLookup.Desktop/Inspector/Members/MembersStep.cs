@@ -345,13 +345,13 @@ internal sealed partial class MembersStep : InspectorStep
     }
 
     /// <inheritdoc />
-    public override CopyOptions GetCopyOptions(IReadOnlyList<InspectedObject> objects)
+    public override CopyChoices GetCopyChoices(IReadOnlyList<InspectedObject> objects)
     {
         return SelectedRow switch
         {
-            ItemRow => ObjectClipboardFormatter.GetOptions(CreateCopiedItems()),
-            MemberRow when CreateClipboardFormatter() is { } formatter => formatter.GetOptions(GetSelectedRows<MemberRow>(), objects),
-            _ => CopyOptions.Empty
+            ItemRow => ObjectClipboardFormatter.GetChoices(CreateCopiedItems()),
+            MemberRow when CreateClipboardFormatter() is { } formatter => formatter.GetChoices(GetSelectedRows<MemberRow>(), objects),
+            _ => CopyChoices.Empty
         };
     }
 

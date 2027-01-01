@@ -511,16 +511,16 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     ///     Selects the texts that a person can copy from the selected rows.
     /// </summary>
     /// <returns>The texts. A group has only a name.</returns>
-    public CopyOptions GetCopyOptions()
+    public CopyChoices GetCopyChoices()
     {
-        var options = ObjectClipboardFormatter.GetOptions(CreateCopiedObjects());
+        var choices = ObjectClipboardFormatter.GetChoices(CreateCopiedObjects());
         var rowCount = Tree.SelectedRows.Count;
 
-        return options with
+        return choices with
         {
-            Formats = options.ObjectCount == 0 && rowCount > 0 ? [CopyFormat.ObjectName] : options.Formats,
-            ObjectCount = Math.Max(options.ObjectCount, rowCount),
-            MainFormat = options.Formats.Contains(CopyFormat.Id) ? CopyFormat.Id : CopyFormat.ObjectName
+            Formats = choices.ObjectCount == 0 && rowCount > 0 ? [CopyFormat.ObjectName] : choices.Formats,
+            ObjectCount = Math.Max(choices.ObjectCount, rowCount),
+            MainFormat = choices.Formats.Contains(CopyFormat.Id) ? CopyFormat.Id : CopyFormat.ObjectName
         };
     }
 
@@ -557,7 +557,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
         {
             await DescribeSelectionAsync();
 
-            return (format ?? GetCopyOptions().MainFormat) switch
+            return (format ?? GetCopyChoices().MainFormat) switch
             {
                 CopyFormat.Id when Tree.SelectedRows is { Count: > 0 } rows => CopyText.Join(rows.Select(row => row.Object?.Element?.ElementId.ToString(CultureInfo.InvariantCulture) ?? row.Name)),
                 CopyFormat.ObjectName when Tree.SelectedRows is { Count: > 0 } rows => CopyText.Join(rows.Select(row => row.Object?.CompleteName ?? row.Name)),

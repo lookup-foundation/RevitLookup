@@ -30,7 +30,7 @@ internal sealed class ObjectClipboardFormatter(ObjectReader objectReader)
     /// </summary>
     /// <param name="objects">The objects.</param>
     /// <returns>The texts.</returns>
-    public static CopyOptions GetOptions(IReadOnlyCollection<CopiedObject> objects)
+    public static CopyChoices GetChoices(IReadOnlyCollection<CopiedObject> objects)
     {
         IEnumerable<(CopyFormat Format, bool IsAvailable)> formats =
         [
@@ -42,7 +42,7 @@ internal sealed class ObjectClipboardFormatter(ObjectReader objectReader)
             (CopyFormat.Json, objects.Count > 0)
         ];
 
-        return new CopyOptions
+        return new CopyChoices
         {
             Formats = [..formats.Where(item => item.IsAvailable).Select(item => item.Format)],
             RowCount = objects.Count,

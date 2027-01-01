@@ -38,9 +38,9 @@ internal sealed class ComparisonClipboardFormatter(ItemsTarget set, ObjectTable 
     /// </summary>
     /// <param name="rowCount">The number of the selected rows.</param>
     /// <returns>The texts.</returns>
-    public static CopyOptions GetMemberOptions(int rowCount)
+    public static CopyChoices GetMemberChoices(int rowCount)
     {
-        return new CopyOptions { Formats = [CopyFormat.Value, CopyFormat.MemberName, CopyFormat.NameAndValue], RowCount = rowCount, ObjectCount = 0, MainFormat = CopyFormat.Value };
+        return new CopyChoices { Formats = [CopyFormat.Value, CopyFormat.MemberName, CopyFormat.NameAndValue], RowCount = rowCount, ObjectCount = 0, MainFormat = CopyFormat.Value };
     }
 
     /// <summary>
@@ -48,11 +48,11 @@ internal sealed class ComparisonClipboardFormatter(ItemsTarget set, ObjectTable 
     /// </summary>
     /// <param name="rows">The objects.</param>
     /// <returns>The texts.</returns>
-    public CopyOptions GetOptions(IReadOnlyList<ItemRow> rows)
+    public CopyChoices GetChoices(IReadOnlyList<ItemRow> rows)
     {
-        var options = ObjectClipboardFormatter.GetOptions(CreateObjects(rows));
+        var choices = ObjectClipboardFormatter.GetChoices(CreateObjects(rows));
 
-        return options with { Formats = [CopyFormat.Value, ..options.Formats], MainFormat = CopyFormat.Value };
+        return choices with { Formats = [CopyFormat.Value, ..choices.Formats], MainFormat = CopyFormat.Value };
     }
 
     /// <summary>

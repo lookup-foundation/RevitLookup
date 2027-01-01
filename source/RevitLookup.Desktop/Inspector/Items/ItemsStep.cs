@@ -146,9 +146,9 @@ internal sealed class ItemsStep : InspectorStep
     }
 
     /// <inheritdoc />
-    public override CopyOptions GetCopyOptions(IReadOnlyList<InspectedObject> objects)
+    public override CopyChoices GetCopyChoices(IReadOnlyList<InspectedObject> objects)
     {
-        return ObjectClipboardFormatter.GetOptions(CreateCopiedItems());
+        return ObjectClipboardFormatter.GetChoices(CreateCopiedItems());
     }
 
     /// <inheritdoc />

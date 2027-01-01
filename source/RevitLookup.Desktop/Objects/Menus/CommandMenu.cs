@@ -140,22 +140,22 @@ internal static class CommandMenu
     /// <summary>
     ///     Creates the commands that copy the rows.
     /// </summary>
-    /// <param name="options">The texts of the rows.</param>
+    /// <param name="choices">The texts of the rows.</param>
     /// <param name="copy">The function that copies a text.</param>
     /// <returns>The items.</returns>
-    public static IReadOnlyList<Control> CreateCopyItems(CopyOptions options, Action<CopyFormat> copy)
+    public static IReadOnlyList<Control> CreateCopyItems(CopyChoices choices, Action<CopyFormat> copy)
     {
         var copyItem = new MenuItem { Header = "Copy", Icon = new SymbolIcon { Symbol = Symbol.Copy } };
 
         foreach (var item in JoinGroups([
-                     CreateCopyItems(options, copy, [CopyFormat.MemberName, CopyFormat.NameAndValue, CopyFormat.Path, CopyFormat.Command, CopyFormat.Code]),
-                     CreateCopyItems(options, copy, [CopyFormat.Id, CopyFormat.ObjectName, CopyFormat.Json])
+                     CreateCopyItems(choices, copy, [CopyFormat.MemberName, CopyFormat.NameAndValue, CopyFormat.Path, CopyFormat.Command, CopyFormat.Code]),
+                     CreateCopyItems(choices, copy, [CopyFormat.Id, CopyFormat.ObjectName, CopyFormat.Json])
                  ]))
         {
             copyItem.Items.Add(item);
         }
 
-        return [..CreateCopyItems(options, copy, [CopyFormat.Value]), ..copyItem.Items.Count > 0 ? [copyItem] : Array.Empty<Control>()];
+        return [..CreateCopyItems(choices, copy, [CopyFormat.Value]), ..copyItem.Items.Count > 0 ? [copyItem] : Array.Empty<Control>()];
     }
 
     /// <summary>
@@ -169,15 +169,15 @@ internal static class CommandMenu
         return address is null ? [] : [CreateItem(MenuCommand.ExternalDocumentation, () => open(address))];
     }
 
-    private static IReadOnlyList<Control> CreateCopyItems(CopyOptions options, Action<CopyFormat> copy, IEnumerable<CopyFormat> formats)
+    private static IReadOnlyList<Control> CreateCopyItems(CopyChoices choices, Action<CopyFormat> copy, IEnumerable<CopyFormat> formats)
     {
-        return [..formats.Where(options.Formats.Contains).Select(format => CreateItem(GetHeader(format, options), format == options.MainFormat ? new KeyGesture(Key.C, KeyModifiers.Control) : null, () => copy(format)))];
+        return [..formats.Where(choices.Formats.Contains).Select(format => CreateItem(GetHeader(format, choices), format == choices.MainFormat ? new KeyGesture(Key.C, KeyModifiers.Control) : null, () => copy(format)))];
     }
 
-    private static string GetHeader(CopyFormat format, CopyOptions options)
+    private static string GetHeader(CopyFormat format, CopyChoices choices)
     {
-        var hasOneRow = options.RowCount == 1;
-        var hasOneObject = options.ObjectCount == 1;
+        var hasOneRow = choices.RowCount == 1;
+        var hasOneObject = choices.ObjectCount == 1;
 
         return format switch
         {

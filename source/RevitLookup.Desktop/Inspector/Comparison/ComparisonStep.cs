@@ -611,13 +611,13 @@ internal sealed partial class ComparisonStep : InspectorStep
     }
 
     /// <inheritdoc />
-    public override CopyOptions GetCopyOptions(IReadOnlyList<InspectedObject> objects)
+    public override CopyChoices GetCopyChoices(IReadOnlyList<InspectedObject> objects)
     {
         return SelectedRow switch
         {
-            ItemRow => _clipboardFormatter.GetOptions(GetSelectedRows<ItemRow>()),
-            ComparedMemberRow => ComparisonClipboardFormatter.GetMemberOptions(SelectedRows.Count),
-            _ => CopyOptions.Empty
+            ItemRow => _clipboardFormatter.GetChoices(GetSelectedRows<ItemRow>()),
+            ComparedMemberRow => ComparisonClipboardFormatter.GetMemberChoices(SelectedRows.Count),
+            _ => CopyChoices.Empty
         };
     }
 

@@ -192,7 +192,7 @@ internal sealed class CopyTests
     }
 
     [Test]
-    public async Task GetCopyOptions_ArgumentOfEvent_HasNeitherPathNorCode(CancellationToken cancellationToken)
+    public async Task GetCopyChoices_ArgumentOfEvent_HasNeitherPathNorCode(CancellationToken cancellationToken)
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
@@ -204,7 +204,7 @@ internal sealed class CopyTests
         window.Inspector.OpenPath([new ObjectTarget { ObjectId = structure.ObjectId, Name = "Structure" }]);
         await window.WaitAsync(() => window.OpenedObject?.ObjectId == structure.ObjectId && window.Members.Count > 0, cancellationToken);
         window.Select("LayerCount");
-        var formats = window.Inspector.CurrentStep!.GetCopyOptions([]).Formats;
+        var formats = window.Inspector.CurrentStep!.GetCopyChoices([]).Formats;
 
         // Assert
         await Assert.That(formats).IsEquivalentTo([CopyFormat.Value, CopyFormat.MemberName, CopyFormat.NameAndValue, CopyFormat.ObjectName, CopyFormat.Json]);
@@ -405,7 +405,7 @@ internal sealed class CopyTests
 
         // Act
         var texts = new List<string>();
-        foreach (var format in window.Inspector.CurrentStep!.GetCopyOptions([]).Formats)
+        foreach (var format in window.Inspector.CurrentStep!.GetCopyChoices([]).Formats)
         {
             texts.Add($"{format}: {await window.Inspector.CreateCopyTextAsync(format)}");
         }
@@ -584,7 +584,7 @@ internal sealed class CopyTests
         {
             await Assert.That((copiedWall.Path, copiedWall.Code?.Text)).IsEqualTo(($"{desktop.Walls[0].Id}", $"doc.GetElement(new ElementId({desktop.Walls[0].Id}))"));
             await Assert.That((copiedOtherWall.Path, copiedOtherWall.Code)).IsEqualTo((null, null)).Because("the ID identifies another element in the active document");
-            await Assert.That(ObjectClipboardFormatter.GetOptions([copiedOtherWall]).Formats).IsEquivalentTo([CopyFormat.Id, CopyFormat.ObjectName, CopyFormat.Json]);
+            await Assert.That(ObjectClipboardFormatter.GetChoices([copiedOtherWall]).Formats).IsEquivalentTo([CopyFormat.Id, CopyFormat.ObjectName, CopyFormat.Json]);
         }
     }
 
