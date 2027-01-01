@@ -15,7 +15,6 @@
 using System.Collections;
 using System.Reflection;
 using LookupEngine.Abstractions;
-using LookupEngine.Abstractions.Decomposition;
 using RevitLookup.Backend.Editing;
 using RevitLookup.Backend.Inspection.Elements;
 using RevitLookup.Backend.Inspection.Objects;
@@ -126,7 +125,7 @@ internal sealed class MemberReader<TDocument>(IRevitObjects<TDocument> revitObje
                     isMemberRead = true;
                 }
 
-                yield return Convert(member, member.PathStep, type, source, format, batch);
+                yield return converter.ConvertMember(member, catalog.Describe(member, type), member.PathStep, source, format, batch);
             }
 
             foreach (var parameter in elementParameters.GetParameters(source.Value))
@@ -188,7 +187,7 @@ internal sealed class MemberReader<TDocument>(IRevitObjects<TDocument> revitObje
                 }
 
                 yield return reader.Member is { } member
-                    ? Convert(member, reader.StepText, reader.Owner.Type, reader.Owner, format, batch)
+                    ? converter.ConvertMember(member, catalog.Describe(member, reader.Owner.Type), reader.StepText, reader.Owner, format, batch)
                     : CreateMissingMember(reader.Owner.Type, reader.MissingStep!);
             }
         }
@@ -240,47 +239,7 @@ internal sealed class MemberReader<TDocument>(IRevitObjects<TDocument> revitObje
 
         InspectedMember ConvertMember()
         {
-            return Convert(member, member.PathStep, type, source, format, batch);
-        }
-    }
-
-    private InspectedMember Convert(DecomposedMember member, string pathStep, ObjectType type, InspectedSource<TDocument> owner, ValueFormat format, ObjectBatch<TDocument> batch)
-    {
-        var declaration = catalog.Describe(member, type);
-
-        if (member is { State: EngineState.Failed or EngineState.Disabled, Value.RawValue: Exception exception })
-        {
-            return transactions.IsTransactionRequired(exception)
-                ? declaration with { State = MemberState.Deferred }
-                : declaration with { State = MemberState.Failed, Exception = exception.ToMemberException() };
-        }
-
-        if (member.Value.RawValue is IEnumerable<IVariant> variants && variants.Any(variant => variant.Exception is { } variantException && transactions.IsTransactionRequired(variantException)))
-        {
-            return declaration with { State = MemberState.Deferred };
-        }
-
-        if (member.State is not EngineState.Evaluated)
-        {
-            return declaration with { State = MemberCatalog.GetDeclaredState(member) };
-        }
-
-        var isCalled = declaration.Kind is not MemberKind.Event;
-
-        try
-        {
-            return declaration with
-            {
-                State = MemberState.Evaluated,
-                Value = converter.Convert(member.Value, member.MemberInfo, pathStep, owner, format, batch),
-                ComputationMilliseconds = isCalled ? member.ComputationTime : null,
-                AllocatedBytes = isCalled ? member.AllocatedBytes : null
-            };
-        }
-        catch (Exception conversionException)
-        {
-            // Revit calculates the items of some collections during their enumeration
-            return declaration with { State = MemberState.Failed, Exception = conversionException.ToMemberException() };
+            return converter.ConvertMember(member, catalog.Describe(member, type), member.PathStep, source, format, batch);
         }
     }
 
