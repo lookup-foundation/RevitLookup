@@ -19,7 +19,7 @@ using TUnit.Assertions.Enums;
 
 namespace RevitLookup.Descriptors.Tests.Tree;
 
-internal sealed class TreeServiceTests : ContractsTest
+internal sealed class TreeServiceTests : ActiveDocumentTest
 {
     [Test]
     [Arguments(TreeGrouping.Category)]

@@ -24,7 +24,7 @@ namespace RevitLookup.Cli.Tests;
 /// <summary>
 ///     Represents a background process with a registry that the test selects.
 /// </summary>
-internal sealed class TestBackground : IAsyncDisposable
+internal sealed class FakeBackground : IAsyncDisposable
 {
     private readonly Task _connections;
     private readonly BackgroundInstance _instance;
@@ -32,11 +32,11 @@ internal sealed class TestBackground : IAsyncDisposable
     private readonly CancellationTokenSource _stop = new();
 
     /// <summary>
-    ///     Initializes a new instance of the <see cref="TestBackground" /> class.
+    ///     Initializes a new instance of the <see cref="FakeBackground" /> class.
     /// </summary>
     /// <param name="revitVersion">The version of Revit.</param>
     /// <param name="registry">The registry of each connection.</param>
-    public TestBackground(string revitVersion, ISessionRegistry registry)
+    public FakeBackground(string revitVersion, ISessionRegistry registry)
     {
         var pipeName = BackgroundPipeName.Create(revitVersion);
         _instance = BackgroundInstance.Acquire(pipeName, TimeSpan.Zero)!;

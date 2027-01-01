@@ -17,7 +17,7 @@ using RevitLookup.Inspection.Objects;
 
 namespace RevitLookup.Descriptors.Tests.Search;
 
-internal sealed class SearchServiceTests : ContractsTest
+internal sealed class SearchServiceTests : ActiveDocumentTest
 {
     [Test]
     [Arguments("Length = 3048", 1)]

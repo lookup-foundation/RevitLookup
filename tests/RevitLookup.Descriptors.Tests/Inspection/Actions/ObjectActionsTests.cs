@@ -18,7 +18,7 @@ using RevitLookup.Inspection.Objects;
 
 namespace RevitLookup.Descriptors.Tests.Inspection.Actions;
 
-internal sealed class ObjectActionsTests : ContractsTest
+internal sealed class ObjectActionsTests : ActiveDocumentTest
 {
     [Test]
     public async Task RunAction_SelectWall_SelectsItInRevit(CancellationToken cancellationToken)

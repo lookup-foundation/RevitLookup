@@ -19,7 +19,7 @@ using RevitLookup.Inspection.Objects;
 
 namespace RevitLookup.Descriptors.Tests.Selection;
 
-internal sealed class SelectionServiceTests : ContractsTest
+internal sealed class SelectionServiceTests : ActiveDocumentTest
 {
     [Test]
     public async Task Select_Wall_SelectsItAndRaisesChanged(CancellationToken cancellationToken)

@@ -131,7 +131,7 @@ internal sealed class RevitConnectorTests
         using var registry = new TestRegistry();
         await registry.OpenRevitAsync(processId: 100, cancellationToken);
         var newerVersion = TestRegistry.CreateVersion();
-        await using var background = new TestBackground(newerVersion, new IncompatibleRegistry("2.0", "2028.0.0"));
+        await using var background = new FakeBackground(newerVersion, new IncompatibleRegistry("2.0", "2028.0.0"));
         await using var agent = await TestAgent.ConnectAsync([newerVersion, registry.RevitVersion], TimeProvider.System, cancellationToken);
         var reason = $"Revit {newerVersion}: RevitLookup 2028.0.0 and {ProductVersion.Current} use different versions of the protocol. Update RevitLookup {ProductVersion.Current} and restart Revit.";
 
@@ -157,8 +157,8 @@ internal sealed class RevitConnectorTests
         var openVersion = TestRegistry.CreateVersion();
         var silentVersion = TestRegistry.CreateVersion();
         var session = new OpenSession { ProcessId = 100, RevitVersion = openVersion, Documents = [] };
-        await using var silentBackground = new TestBackground(silentVersion, new TestSessionRegistry(static () => new TaskCompletionSource<ListSessionsResult>().Task));
-        await using var background = new TestBackground(openVersion, new TestSessionRegistry(() => Task.FromResult(new ListSessionsResult { Sessions = [session] })));
+        await using var silentBackground = new FakeBackground(silentVersion, new TestSessionRegistry(static () => new TaskCompletionSource<ListSessionsResult>().Task));
+        await using var background = new FakeBackground(openVersion, new TestSessionRegistry(() => Task.FromResult(new ListSessionsResult { Sessions = [session] })));
         await using var agent = await TestAgent.ConnectAsync([openVersion, silentVersion], timeProvider, cancellationToken);
 
         // Act
@@ -184,7 +184,7 @@ internal sealed class RevitConnectorTests
         using var registry = new TestRegistry();
         await registry.OpenRevitAsync(processId: 100, cancellationToken);
         var silentVersion = TestRegistry.CreateVersion();
-        await using var silentBackground = new TestBackground(silentVersion, new TestSessionRegistry(static () => new TaskCompletionSource<ListSessionsResult>().Task));
+        await using var silentBackground = new FakeBackground(silentVersion, new TestSessionRegistry(static () => new TaskCompletionSource<ListSessionsResult>().Task));
         var connector = new RevitConnector(() => [silentVersion, registry.RevitVersion], new FakeTimeProvider());
 
         // Act

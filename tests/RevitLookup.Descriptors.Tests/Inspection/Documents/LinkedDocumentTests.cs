@@ -16,7 +16,7 @@ using RevitLookup.Inspection.Objects;
 
 namespace RevitLookup.Descriptors.Tests.Inspection.Documents;
 
-internal sealed class LinkedDocumentTests : ContractsTest
+internal sealed class LinkedDocumentTests : ActiveDocumentTest
 {
     [Test]
     public async Task Open_LinkedElement_HasThePathThroughItsLink(CancellationToken cancellationToken)
