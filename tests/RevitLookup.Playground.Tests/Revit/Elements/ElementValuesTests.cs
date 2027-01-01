@@ -15,10 +15,11 @@
 using System.Collections;
 using System.Reflection;
 using Autodesk.Revit.DB;
+using RevitLookup.Playground.Revit.Model.Documents;
 using RevitLookup.Playground.Revit.Model.Elements;
 using RevitLookup.Playground.Revit.Model.Sessions;
 
-namespace RevitLookup.Playground.Tests.Revit.Model.Elements;
+namespace RevitLookup.Playground.Tests.Revit.Elements;
 
 internal sealed class ElementValuesTests
 {

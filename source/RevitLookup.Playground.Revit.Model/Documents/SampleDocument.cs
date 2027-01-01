@@ -17,12 +17,13 @@ using Autodesk.Revit.Exceptions;
 using Bogus;
 using RevitLookup.Playground.Revit.Model.Building;
 using RevitLookup.Playground.Revit.Model.Constructions;
+using RevitLookup.Playground.Revit.Model.Elements;
 using RevitLookup.Playground.Revit.Model.Geometry;
 using RevitLookup.Playground.Revit.Model.Sessions;
 using RevitLookup.Playground.Revit.Model.Units;
 using ArgumentException = Autodesk.Revit.Exceptions.ArgumentException;
 
-namespace RevitLookup.Playground.Revit.Model.Elements;
+namespace RevitLookup.Playground.Revit.Model.Documents;
 
 /// <summary>
 ///     Represents an open document with the elements of an office building.

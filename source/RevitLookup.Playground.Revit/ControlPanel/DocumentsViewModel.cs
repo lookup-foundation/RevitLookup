@@ -19,6 +19,7 @@ using RevitLookup.Contracts.Errors;
 using RevitLookup.Contracts.Selection;
 using RevitLookup.Playground.Revit.Desktop;
 using RevitLookup.Playground.Revit.Model;
+using RevitLookup.Playground.Revit.Model.Documents;
 using RevitLookup.Playground.Revit.Model.Editing;
 using RevitLookup.Playground.Revit.Model.Elements;
 using RevitLookup.Playground.Revit.Model.Events;

@@ -15,6 +15,7 @@
 using Autodesk.Revit.DB.Mechanical;
 using Bogus;
 using RevitLookup.Playground.Revit.Model.Building;
+using RevitLookup.Playground.Revit.Model.Documents;
 
 namespace RevitLookup.Playground.Revit.Model.Elements;
 

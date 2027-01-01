@@ -15,6 +15,7 @@
 using System.Runtime.CompilerServices;
 using Bogus;
 using RevitLookup.Playground.Revit.Model.Building;
+using RevitLookup.Playground.Revit.Model.Documents;
 using RevitLookup.Playground.Revit.Model.Elements.Members;
 using RevitLookup.Playground.Revit.Model.Geometry;
 

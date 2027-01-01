@@ -15,7 +15,7 @@
 using Autodesk.Revit.DB;
 using Microsoft.Extensions.Logging.Abstractions;
 using RevitLookup.Playground.Revit.Model;
-using RevitLookup.Playground.Revit.Model.Elements;
+using RevitLookup.Playground.Revit.Model.Documents;
 using RevitLookup.Testing.Contracts;
 
 namespace RevitLookup.Playground.Tests.Revit.Inspection;

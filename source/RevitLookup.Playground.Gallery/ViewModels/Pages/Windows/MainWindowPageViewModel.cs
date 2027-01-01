@@ -18,6 +18,7 @@ using RevitLookup.Desktop.Sections;
 using RevitLookup.Desktop.Windows;
 using RevitLookup.Playground.Gallery.Emulators;
 using RevitLookup.Playground.Revit.Model;
+using RevitLookup.Playground.Revit.Model.Documents;
 using RevitLookup.Playground.Revit.Model.Elements;
 using RevitLookup.Playground.Revit.Model.Sessions;
 

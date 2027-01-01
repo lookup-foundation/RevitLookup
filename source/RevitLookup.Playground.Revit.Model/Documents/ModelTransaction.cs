@@ -14,7 +14,7 @@
 
 using RevitLookup.Playground.Revit.Model.Elements;
 
-namespace RevitLookup.Playground.Revit.Model.Sessions;
+namespace RevitLookup.Playground.Revit.Model.Documents;
 
 /// <summary>
 ///     Represents a committed or an undone change of the document.

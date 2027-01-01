@@ -13,6 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using RevitLookup.Playground.Revit.Model.Building;
+using RevitLookup.Playground.Revit.Model.Documents;
 using RevitLookup.Playground.Revit.Model.Geometry;
 
 namespace RevitLookup.Playground.Revit.Model.Elements;

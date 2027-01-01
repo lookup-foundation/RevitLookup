@@ -12,11 +12,12 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using RevitLookup.Playground.Revit.Model.Documents;
 using RevitLookup.Playground.Revit.Model.Elements;
 using RevitLookup.Playground.Revit.Model.Sessions;
 using TUnit.Assertions.Enums;
 
-namespace RevitLookup.Playground.Tests.Revit.Model;
+namespace RevitLookup.Playground.Tests.Revit.Documents;
 
 internal sealed class SampleDocumentTests
 {

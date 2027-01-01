@@ -12,7 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-namespace RevitLookup.Playground.Revit.Model.Elements;
+namespace RevitLookup.Playground.Revit.Model.Documents;
 
 /// <summary>
 ///     Determines the number of the model elements in the sample document.

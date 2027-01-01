@@ -12,7 +12,9 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-namespace RevitLookup.Playground.Revit.Model.Elements;
+using RevitLookup.Playground.Revit.Model.Elements;
+
+namespace RevitLookup.Playground.Revit.Model.Documents;
 
 /// <summary>
 ///     Represents a project that a person opens.

@@ -13,6 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using Bogus;
+using RevitLookup.Playground.Revit.Model.Documents;
 
 namespace RevitLookup.Playground.Revit.Model.Elements;
 

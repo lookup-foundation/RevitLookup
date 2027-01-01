@@ -12,11 +12,11 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using RevitLookup.Playground.Revit.Model.Sessions;
+using RevitLookup.Playground.Revit.Model.Elements;
 using ArgumentException = Autodesk.Revit.Exceptions.ArgumentException;
 using InvalidOperationException = Autodesk.Revit.Exceptions.InvalidOperationException;
 
-namespace RevitLookup.Playground.Revit.Model.Elements;
+namespace RevitLookup.Playground.Revit.Model.Documents;
 
 /// <summary>
 ///     Represents the changes of a document that a person undoes together.

@@ -17,7 +17,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using RevitLookup.Backend.Inspection.Elements;
 using RevitLookup.Playground.Revit.Model;
-using RevitLookup.Playground.Revit.Model.Elements;
+using RevitLookup.Playground.Revit.Model.Documents;
 using RevitLookup.Testing.Contracts;
 
 namespace RevitLookup.Playground.Tests.Revit.Inspection;
