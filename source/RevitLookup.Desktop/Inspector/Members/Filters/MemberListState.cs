@@ -145,7 +145,7 @@ internal sealed partial class MemberListState : ObservableObject
                && (HasMethodsWithParameters || member.State is not MemberState.ArgumentsRequired)
                && (HasPrivateMembers || member.Kind is MemberKind.Field || !member.Has(MemberAttribute.Private))
                && (HasFields || member.Kind is not MemberKind.Field)
-               && (HasRootMembers || member.DeclaringType is not TypeName.Root);
+               && (HasRootMembers || member.DeclaringType is not CSharpTypeName.Root);
     }
 
     /// <summary>
@@ -174,7 +174,7 @@ internal sealed partial class MemberListState : ObservableObject
         HasMethodsWithParameters |= member.State is MemberState.ArgumentsRequired;
         HasPrivateMembers |= member.Kind is not MemberKind.Field && member.Has(MemberAttribute.Private);
         HasFields |= member.Kind is MemberKind.Field;
-        HasRootMembers |= member.DeclaringType is TypeName.Root;
+        HasRootMembers |= member.DeclaringType is CSharpTypeName.Root;
         _isTemporary = false;
 
         if (!SelectedKind.Contains(row))

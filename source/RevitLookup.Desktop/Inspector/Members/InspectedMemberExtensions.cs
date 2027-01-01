@@ -51,7 +51,7 @@ internal static class InspectedMemberExtensions
         ///     Gets the declaration in the notation of C#.
         /// </summary>
         /// <remarks>No class declares a parameter, and its text contains the type of the value and the identifier in the Revit API or the GUID.</remarks>
-        public string Signature => member.Kind is MemberKind.Parameter ? $"{TypeName.Shorten(member.ReturnType)} parameter {member.Identifier}".TrimEnd() : $"{TypeName.Shorten(member.ReturnType)} {TypeName.Shorten(member.DeclaringType)}.{member.Title}";
+        public string Signature => member.Kind is MemberKind.Parameter ? $"{CSharpTypeName.FormatShort(member.ReturnType)} parameter {member.Identifier}".TrimEnd() : $"{CSharpTypeName.FormatShort(member.ReturnType)} {CSharpTypeName.FormatShort(member.DeclaringType)}.{member.Title}";
 
         /// <summary>
         ///     Gets the name of a parameter in the Revit API or its GUID, or <see langword="null" /> if the member has neither.
@@ -105,6 +105,6 @@ internal static class InspectedMemberExtensions
             return member.Attributes is { } attributes && attributes.Contains(attribute);
         }
 
-        private string ParameterTypes => string.Join(", ", (member.Parameters ?? []).Select(parameter => TypeName.Shorten(parameter.Type)));
+        private string ParameterTypes => string.Join(", ", (member.Parameters ?? []).Select(parameter => CSharpTypeName.FormatShort(parameter.Type)));
     }
 }

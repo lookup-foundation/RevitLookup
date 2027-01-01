@@ -14,8 +14,8 @@
 
 using LookupFoundation.UI.Avalonia.Inspection;
 using RevitLookup.Contracts.Errors;
+using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Members;
-using RevitLookup.Desktop.Inspector.Members;
 using RevitLookup.Desktop.Inspector.Values;
 using StreamJsonRpc;
 using StreamJsonRpc.Protocol;

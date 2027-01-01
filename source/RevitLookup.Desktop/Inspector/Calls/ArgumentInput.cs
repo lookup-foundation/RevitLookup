@@ -89,7 +89,7 @@ internal sealed class ArgumentInput : TextInput
         {
             { Kind: not ArgumentKind.Unsupported } => null,
             _ when parameter.Type.EndsWith('&') => "Only a C# script can pass an argument by reference.",
-            _ => $"Only a C# script can pass an argument of the type {TypeName.Shorten(parameter.Type)}."
+            _ => $"Only a C# script can pass an argument of the type {CSharpTypeName.FormatShort(parameter.Type)}."
         };
     }
 
@@ -186,7 +186,7 @@ internal sealed class ArgumentInput : TextInput
             ArgumentKind.ForgeTypeId => "ForgeTypeId",
             ArgumentKind.Vector => "0, 0, 1",
             ArgumentKind.Uv => "0.5, 0.5",
-            _ => TypeName.Shorten(parameter.Type)
+            _ => CSharpTypeName.FormatShort(parameter.Type)
         };
     }
 

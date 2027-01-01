@@ -65,7 +65,7 @@ internal sealed class MemberArrangement(MemberListState memberListState, MemberK
 
     private static string GetClassName(string declaringType)
     {
-        return declaringType is TypeName.Root ? RootGroupName : TypeName.Shorten(declaringType);
+        return declaringType is CSharpTypeName.Root ? RootGroupName : CSharpTypeName.FormatShort(declaringType);
     }
 
     private static IReadOnlyList<TRow> SortClassMembers<TRow>(IEnumerable<TRow> members) where TRow : MemberRowBase

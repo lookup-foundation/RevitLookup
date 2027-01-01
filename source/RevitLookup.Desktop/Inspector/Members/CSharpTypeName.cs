@@ -13,13 +13,15 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using System.Text;
+using System.Text.RegularExpressions;
+using RevitLookup.Contracts.Inspection;
 
 namespace RevitLookup.Desktop.Inspector.Members;
 
 /// <summary>
 ///     Converts the full names of types to the names that C# uses.
 /// </summary>
-internal static class TypeName
+internal static partial class CSharpTypeName
 {
     /// <summary>
     ///     The full name of the class from which every class derives.
@@ -27,13 +29,13 @@ internal static class TypeName
     public const string Root = "System.Object";
 
     /// <summary>
-    ///     Removes the namespaces from the name of a type.
+    ///     Converts the name of a type to the notation of C# without the namespaces.
     /// </summary>
     /// <param name="fullName">The name in the format of <see cref="Type.ToString" />.</param>
-    /// <returns>The name, for example <c>IList&lt;ElementId&gt;</c>.</returns>
-    public static string Shorten(string fullName)
+    /// <returns>The name, for example <c>IDictionary&lt;string, ElementId&gt;</c>.</returns>
+    public static string FormatShort(string fullName)
     {
-        return Convert(fullName, ShortenIdentifier);
+        return TypeName.Shorten(SystemTypePattern.Replace(fullName, static match => GetKeyword(match.ValueSpan) ?? match.Value));
     }
 
     /// <summary>
@@ -104,11 +106,6 @@ internal static class TypeName
         return name.ToString();
     }
 
-    private static string ShortenIdentifier(ReadOnlySpan<char> identifier)
-    {
-        return GetKeyword(identifier) ?? identifier[(identifier.LastIndexOfAny('.', '+') + 1)..].ToString();
-    }
-
     private static string FormatCodeIdentifier(ReadOnlySpan<char> identifier)
     {
         var nameStart = identifier.LastIndexOf('.') + 1;
@@ -138,4 +135,7 @@ internal static class TypeName
             _ => null
         };
     }
+
+    [GeneratedRegex(@"(?<![\w.+])System\.\w+(?![\w.+`])", RegexOptions.CultureInvariant)]
+    private static partial Regex SystemTypePattern { get; }
 }

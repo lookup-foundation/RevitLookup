@@ -117,7 +117,7 @@ internal static class MemberValues
     /// <returns>The class and the message.</returns>
     public static IEnumerable<NamedValue> CreateException(MemberException exception)
     {
-        return [.. CreateText("Exception", TypeName.Format(exception.Type)), .. CreateText("Message", exception.Message)];
+        return [.. CreateText("Exception", CSharpTypeName.Format(exception.Type)), .. CreateText("Message", exception.Message)];
     }
 
     /// <summary>
@@ -239,7 +239,7 @@ internal static class MemberValues
         return supplement switch
         {
             null => [new NamedValue { Name = "Class", Text = null }],
-            { Object: { } inspectedObject } => [.. CreateText("Class", TypeName.Format(inspectedObject.Type)), .. ShapeValues.Create(inspectedObject, supplement, decimalDigitCount)],
+            { Object: { } inspectedObject } => [.. CreateText("Class", CSharpTypeName.Format(inspectedObject.Type)), .. ShapeValues.Create(inspectedObject, supplement, decimalDigitCount)],
             _ => []
         };
     }
@@ -277,7 +277,7 @@ internal static class MemberValues
     {
         return member.Kind is MemberKind.Parameter
             ? [.. CreateText("Group", member.Group), .. CreateText("Access", member.CanWrite ? "Writable" : "Read-only")]
-            : CreateText("Declared in", TypeName.Format(member.DeclaringType));
+            : CreateText("Declared in", CSharpTypeName.Format(member.DeclaringType));
     }
 
     private static IEnumerable<NamedValue> CreatePreviousValue(InspectedMember member, string? text, int? decimalDigitCount)

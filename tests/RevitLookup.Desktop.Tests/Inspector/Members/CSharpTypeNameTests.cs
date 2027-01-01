@@ -16,7 +16,7 @@ using RevitLookup.Desktop.Inspector.Members;
 
 namespace RevitLookup.Desktop.Tests.Inspector.Members;
 
-internal sealed class TypeNameTests
+internal sealed class CSharpTypeNameTests
 {
     [Test]
     [Arguments("Autodesk.Revit.DB.Wall", "Wall")]
@@ -27,10 +27,11 @@ internal sealed class TypeNameTests
     [Arguments("System.Collections.Generic.IDictionary`2[System.String,System.Collections.Generic.ISet`1[Autodesk.Revit.DB.ElementId]]", "IDictionary<string, ISet<ElementId>>")]
     [Arguments("Autodesk.Revit.DB.XYZ&", "XYZ")]
     [Arguments("Wall", "Wall")]
-    public async Task Shorten_FullName_ReturnsNameOfLanguage(string fullName, string expectedName)
+    [Arguments("System.Collections.Generic.Dictionary`2+KeyCollection[System.String,System.Int32]", "KeyCollection<string, int>")]
+    public async Task FormatShort_FullName_ReturnsNameOfLanguage(string fullName, string expectedName)
     {
         // Act
-        var name = TypeName.Shorten(fullName);
+        var name = CSharpTypeName.FormatShort(fullName);
 
         // Assert
         await Assert.That(name).IsEqualTo(expectedName);

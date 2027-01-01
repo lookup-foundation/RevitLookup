@@ -17,7 +17,6 @@ using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Desktop.Inspector.Members;
 using RevitLookup.Desktop.Inspector.Paths;
-using TypeName = RevitLookup.Desktop.Inspector.Members.TypeName;
 
 namespace RevitLookup.Desktop.Objects.Copying;
 
@@ -108,7 +107,7 @@ internal sealed record CodeExpression
         var call = member.Kind is MemberKind.Method ? $"{member.Name}()" : member.Name;
         if (member.Has(MemberAttribute.Static))
         {
-            return new CodeExpression($"{TypeName.FormatCode(member.DeclaringType)}.{call}", member.ReturnType);
+            return new CodeExpression($"{CSharpTypeName.FormatCode(member.DeclaringType)}.{call}", member.ReturnType);
         }
 
         var target = isHidden ? owner?.Cast(member.DeclaringType) : owner?.Convert(ownerObject, member.DeclaringType);
@@ -222,7 +221,7 @@ internal sealed record CodeExpression
 
     private CodeExpression Cast(string type)
     {
-        return new CodeExpression($"(({TypeName.FormatCode(type)}){Text})", type);
+        return new CodeExpression($"(({CSharpTypeName.FormatCode(type)}){Text})", type);
     }
 
     private bool IsCompatible(InspectedObject inspectedObject)

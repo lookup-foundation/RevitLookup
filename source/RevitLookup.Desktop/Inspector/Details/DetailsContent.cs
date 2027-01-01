@@ -26,7 +26,6 @@ using RevitLookup.Desktop.Inspector.Members;
 using RevitLookup.Desktop.Inspector.Steps;
 using RevitLookup.Desktop.Inspector.Values;
 using RevitLookup.Desktop.Objects;
-using TypeName = RevitLookup.Desktop.Inspector.Members.TypeName;
 
 namespace RevitLookup.Desktop.Inspector.Details;
 
@@ -160,7 +159,7 @@ internal sealed record DetailsContent
         return new DetailsContent
         {
             Title = inspectedObject.Name,
-            Subtitle = TypeName.Format(inspectedObject.Type),
+            Subtitle = CSharpTypeName.Format(inspectedObject.Type),
             Summary = string.IsNullOrWhiteSpace(inspectedObject.Summary) ? null : inspectedObject.Summary,
             Picture = CreatePicture(inspectedObject, supplement, decimalDigitCount),
             ObjectId = inspectedObject.ObjectId,
@@ -187,7 +186,7 @@ internal sealed record DetailsContent
         return new DetailsContent
         {
             Title = set.Name,
-            Subtitle = set.Signature ?? (set.Type is null ? string.Empty : TypeName.Format(set.Type)),
+            Subtitle = set.Signature ?? (set.Type is null ? string.Empty : CSharpTypeName.Format(set.Type)),
             Summary = string.IsNullOrWhiteSpace(set.Summary) ? null : set.Summary,
             Values = MemberValues.Create(set).ToArray(),
             Charts = set.Charts,
@@ -246,7 +245,7 @@ internal sealed record DetailsContent
 
     private static IEnumerable<NamedValue> CreateBaseTypes(InspectedObject inspectedObject)
     {
-        var baseTypes = inspectedObject.BaseTypes.Where(static baseType => baseType is not TypeName.Root).Select(TypeName.Shorten).ToArray();
+        var baseTypes = inspectedObject.BaseTypes.Where(static baseType => baseType is not CSharpTypeName.Root).Select(CSharpTypeName.FormatShort).ToArray();
 
         return baseTypes.Length > 0 ? [new NamedValue { Name = "Base types", Text = string.Join(", ", baseTypes) }] : [];
     }
