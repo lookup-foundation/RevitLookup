@@ -111,6 +111,11 @@ internal sealed partial class ComparisonState : ObservableObject
     public partial ColumnSelection Columns { get; private set; } = ColumnSelection.Default;
 
     /// <summary>
+    ///     Gets or sets the text that the names in the list of the columns contain.
+    /// </summary>
+    public string ColumnSearchText { get; set; } = string.Empty;
+
+    /// <summary>
     ///     Gets a value indicating whether the filter of the layout differs from the default one.
     /// </summary>
     public bool IsChanged => HasCommonValues != Layout is ComparisonLayout.List || Layout is ComparisonLayout.Table && Columns != ColumnSelection.Default;

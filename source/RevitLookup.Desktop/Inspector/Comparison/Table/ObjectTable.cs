@@ -41,7 +41,29 @@ internal sealed partial class ObjectTable(ComparisonStep step, ComparisonState c
     ///     Gets the members that a person can select as columns.
     /// </summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(FoundColumns))]
     public partial IReadOnlyList<ComparedMemberRow> AvailableColumns { get; private set; } = [];
+
+    /// <summary>
+    ///     Gets or sets the text that selects <see cref="FoundColumns" />.
+    /// </summary>
+    /// <value>An empty text selects each member.</value>
+    public string ColumnSearchText
+    {
+        get => comparisonState.ColumnSearchText;
+        set
+        {
+            if (SetProperty(comparisonState.ColumnSearchText, value, comparisonState, static (state, text) => state.ColumnSearchText = text))
+            {
+                OnPropertyChanged(nameof(FoundColumns));
+            }
+        }
+    }
+
+    /// <summary>
+    ///     Gets the members of <see cref="AvailableColumns" /> whose names contain <see cref="ColumnSearchText" />.
+    /// </summary>
+    public IReadOnlyList<ComparedMemberRow> FoundColumns => [.. AvailableColumns.Where(member => member.Name.Contains(ColumnSearchText, StringComparison.CurrentCultureIgnoreCase))];
 
     /// <summary>
     ///     Gets or sets the object whose cell shows the field that changes the values of the selected objects, or <see langword="null" />.
