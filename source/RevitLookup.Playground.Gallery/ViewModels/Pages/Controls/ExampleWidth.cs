@@ -12,6 +12,8 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using RevitLookup.Desktop.Sections;
+
 namespace RevitLookup.Playground.Gallery.ViewModels.Pages.Controls;
 
 /// <summary>
@@ -20,12 +22,17 @@ namespace RevitLookup.Playground.Gallery.ViewModels.Pages.Controls;
 internal static class ExampleWidth
 {
     /// <summary>
-    ///     The width of the content in the narrowest details: an island of 170 without its margins.
+    ///     The distance between the content of the details and each edge of their island.
     /// </summary>
-    public const double NarrowestDetails = 152;
+    private const double Inset = 9;
+
+    /// <summary>
+    ///     The width of the content in the narrowest details.
+    /// </summary>
+    public const double NarrowestDetails = SectionLayout.MinIslandSize - 2 * Inset;
 
     /// <summary>
     ///     The width of the content in the details of a window with the default size.
     /// </summary>
-    public const double DefaultDetails = 294;
+    public static readonly double DefaultDetails = SectionLayout.DefaultRightPaneWidth.Value - 2 * Inset;
 }

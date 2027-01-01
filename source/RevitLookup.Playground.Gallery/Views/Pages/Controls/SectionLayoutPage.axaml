@@ -17,7 +17,7 @@
         <StackPanel Spacing="16">
             <controls:ControlExample
                 Header="Section layout"
-                Description="Drag a gap to change the size of an island. A section narrower than 1048 pixels hides its right pane. The button Details shows it again."
+                Description="{x:Static viewModels:SectionLayoutPageViewModel.Description}"
                 XamlCode="{Binding Xaml}">
                 <sections:SectionLayout
                     Height="480"

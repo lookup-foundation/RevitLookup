@@ -24,6 +24,11 @@ namespace RevitLookup.Playground.Gallery.ViewModels.Pages.Controls;
 internal sealed partial class SectionLayoutPageViewModel : ObservableObject
 {
     /// <summary>
+    ///     Gets the actions that change the islands.
+    /// </summary>
+    public static string Description { get; } = $"Drag a gap to change the size of an island. A section narrower than {SectionLayout.DefaultLeftPaneWidth.Value + SectionLayout.SufficientContentWidth + SectionLayout.DefaultRightPaneWidth.Value + 2 * SectionLayout.IslandGap.Value} pixels hides its right pane. The button Details shows it again.";
+
+    /// <summary>
     ///     Gets or sets a value indicating whether the section has a left pane.
     /// </summary>
     [ObservableProperty]
