@@ -15,7 +15,7 @@
 using Autodesk.Revit.UI;
 using RevitLookup.Backend.Inspection.EntryPoints;
 
-namespace RevitLookup.Playground.Revit.Model.Sessions;
+namespace RevitLookup.Playground.Revit.Model.Registries;
 
 /// <summary>
 ///     Names the commands that an add-in can post to Revit.

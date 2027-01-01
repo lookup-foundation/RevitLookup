@@ -18,7 +18,7 @@ using RevitLookup.Backend.Inspection.EntryPoints;
 using RevitLookup.Contracts.Identifiers;
 using RevitLookup.Playground.Revit.Model.Elements;
 
-namespace RevitLookup.Playground.Revit.Model.Sessions;
+namespace RevitLookup.Playground.Revit.Model.Registries;
 
 /// <summary>
 ///     Contains the identifiers of the Revit API with their labels.

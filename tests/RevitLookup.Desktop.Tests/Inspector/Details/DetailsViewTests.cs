@@ -37,7 +37,7 @@ using RevitLookup.Playground.Revit.Model;
 using RevitLookup.Playground.Revit.Model.Documents;
 using RevitLookup.Playground.Revit.Model.Editing;
 using RevitLookup.Playground.Revit.Model.Elements;
-using RevitLookup.Playground.Revit.Model.Sessions;
+using RevitLookup.Playground.Revit.Model.Registries;
 using RevitLookup.Playground.Revit.Model.Units;
 using TUnit.Assertions.Enums;
 using TUnit.Core.Executors;

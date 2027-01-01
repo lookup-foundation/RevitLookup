@@ -14,6 +14,7 @@
 
 using System.Globalization;
 using RevitLookup.Playground.Revit.Model.Geometry;
+using RevitLookup.Playground.Revit.Model.Registries;
 using RevitLookup.Playground.Revit.Model.Sessions;
 
 namespace Autodesk.Revit.ApplicationServices

@@ -12,7 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-namespace RevitLookup.Playground.Revit.Model.Sessions;
+namespace RevitLookup.Playground.Revit.Model.Registries;
 
 /// <summary>
 ///     Contains the objects that the add-ins register in Revit.

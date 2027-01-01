@@ -14,7 +14,7 @@
 
 using Autodesk.Windows;
 
-namespace RevitLookup.Playground.Revit.Model.Sessions;
+namespace RevitLookup.Playground.Revit.Model.Registries;
 
 /// <summary>
 ///     Creates the ribbon of the emulated Revit.

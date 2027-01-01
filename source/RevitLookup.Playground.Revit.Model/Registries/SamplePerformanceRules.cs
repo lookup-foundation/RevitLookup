@@ -17,7 +17,7 @@ using RevitLookup.Playground.Revit.Model.Elements;
 using RevitLookup.Playground.Revit.Model.Elements.Members;
 using RevitLookup.Playground.Revit.Model.Views;
 
-namespace RevitLookup.Playground.Revit.Model.Sessions;
+namespace RevitLookup.Playground.Revit.Model.Registries;
 
 /// <summary>
 ///     Contains the rules that check the performance of the model.

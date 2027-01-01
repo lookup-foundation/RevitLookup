@@ -19,6 +19,7 @@ using RevitLookup.Playground.Revit.Model.Building;
 using RevitLookup.Playground.Revit.Model.Constructions;
 using RevitLookup.Playground.Revit.Model.Elements;
 using RevitLookup.Playground.Revit.Model.Geometry;
+using RevitLookup.Playground.Revit.Model.Registries;
 using RevitLookup.Playground.Revit.Model.Sessions;
 using RevitLookup.Playground.Revit.Model.Units;
 using ArgumentException = Autodesk.Revit.Exceptions.ArgumentException;

@@ -13,7 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using RevitLookup.Playground.Revit.Model;
-using RevitLookup.Playground.Revit.Model.Sessions;
+using RevitLookup.Playground.Revit.Model.Registries;
 
 namespace Autodesk.Revit.DB.ExtensibleStorage;
 
