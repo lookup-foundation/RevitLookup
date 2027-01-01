@@ -13,9 +13,12 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using System.Globalization;
+using System.Collections.Concurrent;
 using Autodesk.Revit.DB;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
+using RevitLookup.Cli.Tests.Inspection;
+using RevitLookup.Contracts;
 using RevitLookup.Ipc.Background;
 using RevitLookup.Playground.Revit.Model;
 using RevitLookup.Playground.Revit.Model.Documents;
@@ -44,7 +47,7 @@ internal sealed class RegisteredRevit : IDisposable
     public RegisteredRevit(string revitVersion, int processId, string executablePath, TimeProvider timeProvider, ILogger logger, int? year = null, TimeProvider? revitClock = null)
     {
         Addin = new EmulatedAddin(year ?? EmulatedAddin.RevitVersions[^1], ModelSize.Medium, revitClock ?? TimeProvider.System, NullLoggerFactory.Instance);
-        Connection = new SessionRegistryConnection(executablePath, ProductFolderOptions.FromEnvironment(BuildEnvironment.Name).Name, new TestSession(Addin.Session, revitVersion), Addin.CreateCommandContracts, timeProvider, logger) { ProcessId = processId };
+        Connection = new SessionRegistryConnection(executablePath, ProductFolderOptions.FromEnvironment(BuildEnvironment.Name).Name, new TestSession(Addin.Session, revitVersion), CreateContracts, timeProvider, logger) { ProcessId = processId };
         Completion = Task.Run(() => Connection.RunAsync(CancellationToken.None));
     }
 
@@ -62,6 +65,11 @@ internal sealed class RegisteredRevit : IDisposable
     ///     Gets the task that completes when the connection ends.
     /// </summary>
     public Task Completion { get; }
+
+    /// <summary>
+    ///     Gets the names of the requests for objects and members in the order of their arrival.
+    /// </summary>
+    public ConcurrentQueue<string> InspectionRequests { get; } = [];
 
     /// <summary>
     ///     Gets the walls of the open document.
@@ -85,5 +93,12 @@ internal sealed class RegisteredRevit : IDisposable
     public void Dispose()
     {
         Connection.Dispose();
+    }
+
+    private AddinContracts CreateContracts()
+    {
+        var contracts = Addin.CreateCommandContracts();
+
+        return contracts with { Inspection = RecordedInspection.Create(contracts.Inspection!, InspectionRequests) };
     }
 }

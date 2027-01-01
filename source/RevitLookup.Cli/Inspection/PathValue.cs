@@ -26,6 +26,11 @@ namespace RevitLookup.Cli.Inspection;
 internal sealed record PathValue(string Path, string? ObjectId, InspectedValue? Value)
 {
     /// <summary>
+    ///     Gets or initializes the object that a path opens without a member, for example an element, or <see langword="null" /> for another value.
+    /// </summary>
+    public InspectedObject? Object { get; init; }
+
+    /// <summary>
     ///     Gets or initializes the first items of a collection that a path opens without a member, for example <c>Selection</c>, or <see langword="null" /> for another value.
     /// </summary>
     public IReadOnlyList<InspectedObject>? Items { get; init; }
