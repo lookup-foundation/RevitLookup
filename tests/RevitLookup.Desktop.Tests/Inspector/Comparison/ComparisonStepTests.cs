@@ -23,6 +23,7 @@ using RevitLookup.Desktop.Objects.Copying;
 using RevitLookup.Desktop.Settings;
 using RevitLookup.Desktop.Tests.Explorer;
 using RevitLookup.Desktop.Windows;
+using RevitLookup.Playground.Revit.Model.Parameters;
 using TUnit.Assertions.Enums;
 using TUnit.Core.Executors;
 
@@ -331,6 +332,33 @@ internal sealed class ComparisonStepTests
             await Assert.That(isDifferent).IsFalse();
             await Assert.That(desktop.Requests.Count("inspection/readMembers")).IsEqualTo(requestCount);
         }
+    }
+
+    [Test]
+    public async Task Filter_RefreshWithoutResponse_ReadsChangedValues(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider, isDirect: true);
+        var walls = desktop.Walls.GroupBy(static wall => wall.Parameters.Count).MaxBy(static group => group.Count())!.Take(20).ToArray();
+        var window = await desktop.RequestWindowAsync(cancellationToken, walls);
+        await window.WaitForSetAsync(walls.Length, cancellationToken);
+        var segment = GetMember(window, "Orientation").Segments[0];
+        foreach (var wall in walls)
+        {
+            desktop.Change(wall, SampleParameter.MarkKey, "D");
+        }
+
+        DirectRequests.Current!.Duration = TimeSpan.FromSeconds(10);
+        window.Inspector.RefreshCommand.Execute(null);
+        ConnectedDesktop.Settle();
+        DirectRequests.Current.Duration = TimeSpan.Zero;
+
+        // Act
+        segment.FilterCommand.Execute(segment.Values);
+        await window.WaitForSetAsync(segment.Values.ObjectCount, cancellationToken);
+
+        // Assert
+        await Assert.That(GetMember(window, "Mark").Values.Frequencies.Select(static frequency => frequency.Text!)).IsEquivalentTo(["D"]);
     }
 
     [Test]

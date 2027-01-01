@@ -12,6 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using Microsoft.Extensions.Time.Testing;
 using RevitLookup.Desktop.Inspector.Comparison;
 using RevitLookup.Desktop.Inspector.Items;
 using RevitLookup.Desktop.Inspector.Members;
@@ -57,6 +58,31 @@ internal sealed class OpenedValuesTests
             await Assert.That(window.Comparison.CountText).IsEqualTo($"{parameters.Length} parameters");
             await Assert.That(window.Comparison.Overview.Signature).EndsWith($"Element.{member}").Because("the objects of the set aren't the parameters");
         }
+    }
+
+    [Test]
+    public async Task Open_ParametersDuringRefresh_ReadsChangedValues(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: new FakeTimeProvider(), isDirect: true);
+        var doors = GetDoors(desktop);
+        var window = await desktop.RequestWindowAsync(cancellationToken, doors);
+        await window.WaitForSetAsync(DoorCount, cancellationToken);
+        foreach (var door in doors)
+        {
+            desktop.Change(door, GetComments(door).Key, "Checked");
+        }
+
+        DirectRequests.Current!.Duration = TimeSpan.FromSeconds(10);
+        window.Inspector.RefreshCommand.Execute(null);
+        ConnectedDesktop.Settle();
+        DirectRequests.Current.Duration = TimeSpan.Zero;
+
+        // Act
+        await OpenAsync(window, "Parameters", DoorCount, cancellationToken);
+
+        // Assert
+        await Assert.That(window.GetComparedMemberRow("Comments").Values.Frequencies.Select(static frequency => frequency.Text!)).IsEquivalentTo(["Checked"]);
     }
 
     [Test]
