@@ -14,6 +14,7 @@
 
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using RevitLookup.Desktop.Objects;
 using RevitLookup.Desktop.Sections;
 using RevitLookup.Desktop.Tests.Inspector;
 using RevitLookup.Desktop.Tests.Objects.Menus;
@@ -128,6 +129,32 @@ internal sealed class ExplorerMenuTests
 
         // Assert
         await Assert.That(window.Explorer.Runner.ErrorMessage).IsNull();
+    }
+
+    [Test]
+    public async Task Select_RowAfterCommandOfRule_ReleasesFoundMessages(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var openObjects = desktop.GetService<OpenObjects>();
+        var window = await desktop.RequestWindowAsync(cancellationToken);
+        window.Open(Section.Application);
+        await window.WaitForRowsAsync(cancellationToken);
+        var rules = window.FindRow("Performance adviser");
+        await window.ExpandAsync(rules, cancellationToken);
+        var rule = rules.Children[0];
+        await window.SelectAsync(rule, cancellationToken);
+
+        // Act
+        await window.OpenMenuAsync(window.FindTreeRow(rule), cancellationToken);
+        window.ClickMenu("Check the Model");
+        await window.WaitAsync(() => window.Explorer.SelectedObjects is [{ Type: "Autodesk.Revit.DB.FailureMessage" }, ..], cancellationToken);
+        var messageIds = window.Explorer.ObjectIds;
+        await window.SelectAsync(rules.Children[1], cancellationToken);
+        await window.WaitAsync(() => window is { IsReplacing: false, Explorer.SelectedObjects.Count: 1 }, cancellationToken);
+
+        // Assert
+        await Assert.That(openObjects.Retain(messageIds)).IsEmpty();
     }
 
     [Test]

@@ -67,6 +67,7 @@ internal sealed class ObjectCommands([FromKeyedServices] RequestRunner runner, [
     ///     A task that represents the asynchronous run.
     ///     The task result is <see langword="false" /> if the request failed; otherwise, <see langword="true" />.
     /// </returns>
+    /// <remarks>The action retains the objects, because the method releases them after the call.</remarks>
     public Task<bool> RunActionAsync(TargetedAction targetedAction, Action<IReadOnlyList<string>> open, CancellationToken cancellationToken)
     {
         return runner.RunAsync(async token =>
@@ -78,6 +79,7 @@ internal sealed class ObjectCommands([FromKeyedServices] RequestRunner runner, [
             if (result.ObjectIds.Count > 0)
             {
                 open.Invoke(result.ObjectIds);
+                openObjects.Release(result.ObjectIds);
             }
         }, cancellationToken, exception => exception.GetPartMessage(targetedAction.Action.Name));
     }

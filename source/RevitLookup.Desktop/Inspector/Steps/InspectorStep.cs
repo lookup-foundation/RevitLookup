@@ -395,11 +395,10 @@ internal abstract partial class InspectorStep : ObservableObject, IDisposable
     ///     Opens the objects that a command returned.
     /// </summary>
     /// <param name="action">The command.</param>
-    /// <param name="objectIds">The identifiers of the objects.</param>
+    /// <param name="objectIds">The identifiers of the objects, at least one.</param>
     public void OpenResult(ObjectAction action, IReadOnlyList<string> objectIds)
     {
         OpenTarget(new SelectionTarget { SelectedIds = objectIds, Name = string.Create(CultureInfo.InvariantCulture, $"{action.Name} ({objectIds.Count:N0})") }, isNewWindow: false);
-        _openObjects.Release(objectIds);
     }
 
     /// <summary>
