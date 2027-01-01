@@ -26,9 +26,7 @@
     </ItemGroup>
 
     <ItemGroup>
-        <Compile Remove="RevitApi\ExportRevitIdentifiers.cs"/>
-        <None Include="RevitApi\ExportRevitIdentifiers.cs"/>
-        <EmbeddedResource Include="RevitApi\RevitIdentifiers.json" LogicalName="RevitIdentifiers.json"/>
+        <EmbeddedResource Include="Registries\RevitIdentifiers.json"/>
     </ItemGroup>
 
     <ItemGroup>

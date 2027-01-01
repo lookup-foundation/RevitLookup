@@ -121,7 +121,7 @@ internal static partial class ApiIdentifiers
 
     private static Dictionary<string, Identifier[]> Load()
     {
-        using var stream = typeof(ApiIdentifiers).Assembly.GetManifestResourceStream("RevitIdentifiers.json")!;
+        using var stream = typeof(ApiIdentifiers).Assembly.GetManifestResourceStream(typeof(ApiIdentifiers), "RevitIdentifiers.json")!;
 
         return JsonSerializer.Deserialize(stream, IdentifierJsonContext.Default.DictionaryStringIdentifierArray)!;
     }

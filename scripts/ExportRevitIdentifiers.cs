@@ -13,7 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 // Writes RevitIdentifiers.json from the packages of the Revit API that a build of every version of Revit downloads:
-// dotnet run source/RevitLookup.Playground.Revit.Model/RevitApi/ExportRevitIdentifiers.cs
+// dotnet run scripts/ExportRevitIdentifiers.cs
 
 using System.Reflection;
 using System.Reflection.Metadata;
@@ -56,7 +56,7 @@ for (var version = firstVersion; version <= lastVersion; version++)
     }
 }
 
-var path = Path.Combine(GetScriptDirectory(), "RevitIdentifiers.json");
+var path = Path.Combine(GetScriptDirectory(), "..", "source", "RevitLookup.Playground.Revit.Model", "Registries", "RevitIdentifiers.json");
 File.WriteAllText(path, Write(classes));
 Console.WriteLine($"{path}: {classes.Values.Sum(static identifiers => identifiers.Count)} identifiers");
 

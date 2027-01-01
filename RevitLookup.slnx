@@ -27,6 +27,7 @@
     <File Path="nuget.config"/>
     <File Path="README.md"/>
     <File Path="build/appsettings.json"/>
+    <File Path="scripts/ExportRevitIdentifiers.cs"/>
   </Folder>
   <Folder Name="/Build/">
     <Project Path="build/Build.csproj">
