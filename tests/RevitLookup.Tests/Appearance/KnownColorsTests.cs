@@ -26,6 +26,8 @@ internal sealed class KnownColorsTests
     [Arguments(0, 0, 255, "Blue")]
     [Arguments(255, 255, 0, "Yellow")]
     [Arguments(0, 128, 128, "Teal")]
+    [Arguments(75, 54, 33, "Café noir")]
+    [Arguments(166, 123, 91, "Café au lait")]
     public async Task GetClosestName_KnownColor_ReturnsName(int red, int green, int blue, string expected)
     {
         // Arrange
@@ -36,5 +38,15 @@ internal sealed class KnownColorsTests
 
         // Assert
         await Assert.That(name).IsEqualTo(expected);
+    }
+
+    [Test]
+    public async Task Colors_Names_HaveNoLostLetter()
+    {
+        // Act
+        var wrongNames = KnownColors.Colors.Select(static color => color.Name).Where(static name => name.Any(static letter => letter is '?' or '\uFFFD'));
+
+        // Assert
+        await Assert.That(wrongNames).IsEmpty().Because("an editor with another encoding replaces a letter that it doesn't know");
     }
 }
