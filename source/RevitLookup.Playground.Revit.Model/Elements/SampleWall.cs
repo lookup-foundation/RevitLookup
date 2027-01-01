@@ -15,6 +15,7 @@
 using Bogus;
 using RevitLookup.Playground.Revit.Model.Building;
 using RevitLookup.Playground.Revit.Model.Constructions;
+using RevitLookup.Playground.Revit.Model.Documents;
 using RevitLookup.Playground.Revit.Model.Geometry;
 
 namespace RevitLookup.Playground.Revit.Model.Elements;
@@ -152,7 +153,7 @@ internal sealed class SampleWall(SampleDocument document, SampleCategory categor
     /// <summary>
     ///     Gets the thickness of the wall.
     /// </summary>
-    public double WidthMillimeters => WallStructure.GetWidth(Name);
+    public double WidthMillimeters => TypeConstructions.GetWidth(Name);
 
     private bool IsLowerMember => WallConstructions.FindStackedOwner(Index) == Index - 1;
 

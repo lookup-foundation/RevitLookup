@@ -16,7 +16,7 @@ using System.Text.Json;
 using RevitLookup.Cli.Tests.Background;
 using RevitLookup.Contracts.Background;
 using RevitLookup.Contracts.Sessions;
-using RevitLookup.Playground.Revit.Model.Elements;
+using RevitLookup.Playground.Revit.Model.Documents;
 
 namespace RevitLookup.Cli.Tests.Commands;
 

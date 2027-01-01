@@ -21,9 +21,9 @@ public abstract class MEPCurve : HostObject
 {
     internal new readonly SampleDuct m_proxy;
 
-    private protected MEPCurve(SampleDuct record) : base(record)
+    private protected MEPCurve(SampleDuct element) : base(element)
     {
-        m_proxy = record;
+        m_proxy = element;
     }
 
     public Level? ReferenceLevel => m_proxy.FindLevel()?.Object as Level;

@@ -13,7 +13,6 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using System.Text.Json;
-using RevitLookup.Cli.Commands;
 
 namespace RevitLookup.Cli.Mcp;
 
@@ -99,7 +98,7 @@ internal sealed class ToolArguments
     /// <param name="name">The name of the argument.</param>
     /// <returns>The value, or <see langword="false" /> if the call doesn't have the argument.</returns>
     /// <exception cref="CommandException">The value is neither <c>true</c> nor <c>false</c>.</exception>
-    public bool IsSet(string name)
+    public bool GetFlag(string name)
     {
         if (!_values.TryGetValue(name, out var value))
         {

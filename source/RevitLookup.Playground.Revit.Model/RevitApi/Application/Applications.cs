@@ -14,6 +14,7 @@
 
 using System.Globalization;
 using RevitLookup.Playground.Revit.Model.Geometry;
+using RevitLookup.Playground.Revit.Model.Registries;
 using RevitLookup.Playground.Revit.Model.Sessions;
 
 namespace Autodesk.Revit.ApplicationServices
@@ -30,8 +31,8 @@ namespace Autodesk.Revit.ApplicationServices
 
         public string VersionName => $"Autodesk Revit {VersionNumber}";
         public string VersionNumber => m_proxy.RevitVersion.ToString(CultureInfo.InvariantCulture);
-        public double ShortCurveTolerance => SampleGeometry.ShortCurveTolerance;
-        public double VertexTolerance => SampleGeometry.VertexTolerance;
+        public double ShortCurveTolerance => GeometryConverter.ShortCurveTolerance;
+        public double VertexTolerance => GeometryConverter.VertexTolerance;
     }
 }
 

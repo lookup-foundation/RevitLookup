@@ -3,7 +3,11 @@
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:controlPanel="using:RevitLookup.Playground.Revit.ControlPanel"
+    xmlns:documents="using:RevitLookup.Playground.Revit.ControlPanel.Documents"
+    xmlns:product="using:RevitLookup.Playground.Revit.ControlPanel.Product"
+    xmlns:revit="using:RevitLookup.Playground.Revit.ControlPanel.Revit"
     xmlns:ui="https://github.com/lookup-foundation"
+    xmlns:updates="using:RevitLookup.Playground.Revit.ControlPanel.Updates"
     x:DataType="controlPanel:ControlPanelViewModel"
     Width="650"
     Height="780"
@@ -79,10 +83,10 @@
             <Grid RowDefinitions="*,Auto,Auto">
                 <!-- A Carousel changes the tab when a person presses an arrow key at the last option of a list -->
                 <Panel>
-                    <controlPanel:RevitLookupView DataContext="{Binding RevitLookup}" IsVisible="{Binding #RevitLookupTab.IsSelected}" />
-                    <controlPanel:DocumentsView DataContext="{Binding Documents}" IsVisible="{Binding #DocumentsTab.IsSelected}" />
-                    <controlPanel:RevitView DataContext="{Binding Revit}" IsVisible="{Binding #RevitTab.IsSelected}" />
-                    <controlPanel:UpdatesView DataContext="{Binding Updates}" IsVisible="{Binding #UpdatesTab.IsSelected}" />
+                    <product:RevitLookupView DataContext="{Binding RevitLookup}" IsVisible="{Binding #RevitLookupTab.IsSelected}" />
+                    <documents:DocumentsView DataContext="{Binding Documents}" IsVisible="{Binding #DocumentsTab.IsSelected}" />
+                    <revit:RevitView DataContext="{Binding Revit}" IsVisible="{Binding #RevitTab.IsSelected}" />
+                    <updates:UpdatesView DataContext="{Binding Updates}" IsVisible="{Binding #UpdatesTab.IsSelected}" />
                 </Panel>
                 <ui:InfoBar
                     Classes="message"

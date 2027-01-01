@@ -16,7 +16,7 @@ using Microsoft.Extensions.Hosting;
 using RevitLookup.Backend.Sessions;
 using RevitLookup.Backend.Threading;
 using RevitLookup.Contracts.Sessions;
-using RevitLookup.Playground.Revit.Model.Elements;
+using RevitLookup.Playground.Revit.Model.Documents;
 
 namespace RevitLookup.Playground.Revit.Model.Sessions;
 
@@ -150,9 +150,9 @@ internal sealed class EmulatedSession : ISession, IHostedService
         }
     }
 
-    private void OnRevitUnitsChanged(object? sender, SampleDocument document)
+    private void OnRevitUnitsChanged(object? sender, SampleDocumentEventArgs eventArgs)
     {
-        UnitsChanged?.Invoke(this, CreateDocument(document));
+        UnitsChanged?.Invoke(this, CreateDocument(eventArgs.Document));
     }
 
     private SessionState ReadState()

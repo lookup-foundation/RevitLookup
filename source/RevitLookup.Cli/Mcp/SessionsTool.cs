@@ -22,7 +22,7 @@ namespace RevitLookup.Cli.Mcp;
 ///     Represents the tool that lists the open Revit processes.
 /// </summary>
 /// <param name="model">The open model.</param>
-internal sealed class SessionsTool(OpenModel model) : ModelTool(Definition)
+internal sealed class SessionsTool(ModelOperations model) : ModelTool(Definition)
 {
     /// <summary>
     ///     The name of the tool.
@@ -38,7 +38,7 @@ internal sealed class SessionsTool(OpenModel model) : ModelTool(Definition)
     };
 
     /// <inheritdoc />
-    protected override string RestAction => "Close the sessions that the task doesn't require.";
+    protected override string ContinuationHint => "Close the sessions that the task doesn't require.";
 
     /// <inheritdoc />
     protected override Task<ModelResponse> RunAsync(ToolArguments arguments, CancellationToken cancellationToken)

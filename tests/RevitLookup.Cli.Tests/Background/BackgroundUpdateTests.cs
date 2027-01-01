@@ -52,7 +52,7 @@ internal sealed class BackgroundUpdateTests : ISignatureVerifier, IRevitProcesse
 
         // Act
         var revit = await registry.OpenRevitAsync(processId: 100, cancellationToken);
-        var state = await WaitForStageAsync(revit.Registration.Updates, UpdateStage.Available, cancellationToken);
+        var state = await WaitForStageAsync(revit.Connection.Updates, UpdateStage.Available, cancellationToken);
 
         // Assert
         await Assert.That(state.Release!.Version).IsEqualTo("1.1.0");
@@ -64,7 +64,7 @@ internal sealed class BackgroundUpdateTests : ISignatureVerifier, IRevitProcesse
         // Arrange
         using var registry = new TestRegistry(CreateService());
         var firstRevit = await registry.OpenRevitAsync(processId: 100, cancellationToken);
-        var updates = firstRevit.Registration.Updates;
+        var updates = firstRevit.Connection.Updates;
         var firstSearch = await WaitForStageAsync(updates, UpdateStage.Available, cancellationToken);
 
         var secondRevit = await registry.OpenRevitAsync(processId: 200, cancellationToken);
@@ -72,8 +72,8 @@ internal sealed class BackgroundUpdateTests : ISignatureVerifier, IRevitProcesse
         await updates.DownloadAsync(cancellationToken);
         await WaitForStageAsync(updates, UpdateStage.Ready, cancellationToken);
         await updates.InstallAsync(cancellationToken);
-        await secondRevit.Registration.Updates.InstallAsync(cancellationToken);
-        var secondState = await WaitForStageAsync(secondRevit.Registration.Updates, UpdateStage.Waiting, cancellationToken);
+        await secondRevit.Connection.Updates.InstallAsync(cancellationToken);
+        var secondState = await WaitForStageAsync(secondRevit.Connection.Updates, UpdateStage.Waiting, cancellationToken);
 
         // Act
         firstRevit.Dispose();
@@ -100,14 +100,14 @@ internal sealed class BackgroundUpdateTests : ISignatureVerifier, IRevitProcesse
         // Arrange
         var revitVersion = TestRegistry.CreateVersion();
         using var installation = UpdateInstallation.TryBegin(revitVersion);
-        using var revit = new TestRevit(revitVersion, processId: 100, CliExecutable.Path, new FakeTimeProvider(), NullLogger.Instance);
+        using var revit = new RegisteredRevit(revitVersion, processId: 100, CliExecutable.Path, new FakeTimeProvider(), NullLogger.Instance);
 
         // Act
-        var state = await WaitForStageAsync(revit.Registration.Updates, UpdateStage.Installing, cancellationToken);
+        var state = await WaitForStageAsync(revit.Connection.Updates, UpdateStage.Installing, cancellationToken);
 
         // Assert
         await Assert.That(state.Failure).IsNull();
-        await Assert.That(revit.Registration.BackgroundProcessId).IsNull();
+        await Assert.That(revit.Connection.BackgroundProcessId).IsNull();
         await Assert.That(BackgroundInstance.Exists(BackgroundPipeName.Create(revitVersion))).IsFalse();
     }
 

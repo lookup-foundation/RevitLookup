@@ -20,7 +20,7 @@ namespace Autodesk.Revit.DB;
 /// <summary>A type of an element.</summary>
 public class ElementType : Element
 {
-    internal ElementType(SampleElement record) : base(record)
+    internal ElementType(SampleElement element) : base(element)
     {
     }
 }
@@ -28,7 +28,7 @@ public class ElementType : Element
 /// <summary>A type of a loaded family.</summary>
 public class FamilySymbol : ElementType
 {
-    internal FamilySymbol(SampleElement record) : base(record)
+    internal FamilySymbol(SampleElement element) : base(element)
     {
     }
 }
@@ -36,7 +36,7 @@ public class FamilySymbol : ElementType
 /// <summary>A loaded family.</summary>
 public class Family : Element
 {
-    internal Family(ProjectElement record) : base(record)
+    internal Family(ProjectElement element) : base(element)
     {
     }
 }
@@ -46,9 +46,9 @@ public class FamilyInstance : Element
 {
     internal new readonly SampleFamilyInstance m_proxy;
 
-    internal FamilyInstance(SampleFamilyInstance record) : base(record)
+    internal FamilyInstance(SampleFamilyInstance element) : base(element)
     {
-        m_proxy = record;
+        m_proxy = element;
     }
 
     public FamilySymbol? Symbol { get => m_proxy.ElementType?.Object as FamilySymbol; set => m_proxy.Set(value?.m_proxy, nameof(SampleElement.ElementType)); }

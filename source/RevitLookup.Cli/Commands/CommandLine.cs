@@ -16,6 +16,7 @@ using System.CommandLine;
 using System.CommandLine.Help;
 using System.CommandLine.Parsing;
 using RevitLookup.Cli.Model;
+using RevitLookup.Cli.Output;
 using RevitLookup.Cli.Sessions;
 
 namespace RevitLookup.Cli.Commands;
@@ -25,29 +26,14 @@ namespace RevitLookup.Cli.Commands;
 /// </summary>
 internal static class CommandLine
 {
-    /// <summary>
-    ///     The exit code of a command that succeeded.
-    /// </summary>
-    public const int Success = 0;
-
-    /// <summary>
-    ///     The exit code of a command that failed.
-    /// </summary>
-    public const int Failure = 1;
-
-    /// <summary>
-    ///     The exit code of a wrong command line.
-    /// </summary>
-    public const int WrongCommand = 2;
-
-    private static readonly ResponseStyle Style = new()
+    private static readonly CommandSyntax Syntax = new()
     {
-        Find = $"'{HelpAction.ProgramName} find'",
-        Get = $"'{HelpAction.ProgramName} get <id>'",
+        Find = $"'{CommandSyntax.ProgramName} find'",
+        Get = $"'{CommandSyntax.ProgramName} get <id>'",
         Session = "'--session <id>'",
         Limit = "'--limit'",
         Fields = "'--json'",
-        ListFields = "Run the command with '--json' and no value",
+        FieldsHint = "Run the command with '--json' and no value",
         Commit = "'--commit'",
         HasAlignedColumns = true
     };
@@ -79,7 +65,7 @@ internal static class CommandLine
 
             await error.WriteLineAsync($"Run '{HelpAction.GetCommandLine(parseResult.CommandResult.Command)} --help' to see the syntax.");
 
-            return WrongCommand;
+            return ExitCode.InvalidCommandLine;
         }
 
         try
@@ -88,13 +74,13 @@ internal static class CommandLine
         }
         catch (OperationCanceledException)
         {
-            return Failure;
+            return ExitCode.Failure;
         }
         catch (Exception exception)
         {
-            await error.WriteLineAsync(ErrorMessage.Create(exception, Style));
+            await error.WriteLineAsync(ErrorMessage.Create(exception, Syntax));
 
-            return Failure;
+            return ExitCode.Failure;
         }
     }
 
@@ -116,7 +102,7 @@ internal static class CommandLine
             await configuration.Error.WriteLineAsync(message);
         }
 
-        return Success;
+        return ExitCode.Success;
     }
 
     /// <summary>
@@ -127,7 +113,7 @@ internal static class CommandLine
     /// <returns>The root command.</returns>
     public static RootCommand CreateRootCommand(RevitConnector connector, TextWriter progress)
     {
-        var model = new OpenModel(connector, Style);
+        var model = new ModelOperations(connector, Syntax);
         var help = new HelpAction([ModelOptions.CreateSessionOption(), ModelOptions.CreateDocumentOption()]);
         var session = new Command("session", "List the open Revit sessions") { new SessionListCommand(model) };
         session.Action = help;

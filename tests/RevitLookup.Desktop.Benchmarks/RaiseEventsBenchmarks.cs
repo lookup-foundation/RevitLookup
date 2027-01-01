@@ -18,6 +18,7 @@ using RevitLookup.Contracts.Events;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Playground.Revit;
 using RevitLookup.Playground.Revit.ControlPanel;
+using RevitLookup.Playground.Revit.ControlPanel.Documents;
 using RevitLookup.Playground.Revit.Desktop;
 using RevitLookup.ServiceDefaults.Folders;
 

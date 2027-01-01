@@ -30,7 +30,7 @@ internal sealed class EmulatedSelection(EmulatedRevit revit) : IHostedService
     /// <summary>
     ///     An event that is raised after a change of the selection.
     /// </summary>
-    public event EventHandler<SampleDocument>? Changed
+    public event EventHandler<SampleDocumentEventArgs>? Changed
     {
         add => revit.Session.SelectionChanged += value;
         remove => revit.Session.SelectionChanged -= value;

@@ -14,7 +14,6 @@
 
 using System.Text.Json;
 using ModelContextProtocol.Protocol;
-using RevitLookup.Cli.Commands;
 using RevitLookup.Cli.Model;
 
 namespace RevitLookup.Cli.Mcp;
@@ -23,7 +22,7 @@ namespace RevitLookup.Cli.Mcp;
 ///     Represents the tool that finds elements.
 /// </summary>
 /// <param name="model">The open model.</param>
-internal sealed class FindTool(OpenModel model) : ModelTool(Definition)
+internal sealed class FindTool(ModelOperations model) : ModelTool(Definition)
 {
     /// <summary>
     ///     The name of the tool.
@@ -44,7 +43,7 @@ internal sealed class FindTool(OpenModel model) : ModelTool(Definition)
                     "level": { "type": "string", "description": "Level name" },
                     "where": { "type": "array", "items": { "type": "string" }, "description": "Comparisons (= != > >= < <=) of a parameter in project units, for example Length > 5000" },
                     "{{FieldsArgument}}": { "type": "array", "items": { "type": "string" }, "description": "Return these members as JSON, for example WallType.Name or Parameters[\"Mark\"]" },
-                    "{{LimitArgument}}": { "type": "integer", "minimum": 1, "description": "Maximum number of elements. Default: {{LimitOption.DefaultLimit}}" },
+                    "{{LimitArgument}}": { "type": "integer", "minimum": 1, "description": "Maximum number of elements. Default: {{ModelOperations.DefaultLimit}}" },
                     {{SelectionProperties}}
                 }
             }
@@ -53,13 +52,13 @@ internal sealed class FindTool(OpenModel model) : ModelTool(Definition)
     };
 
     /// <inheritdoc />
-    protected override string RestAction => "Add conditions to find the remaining elements.";
+    protected override string ContinuationHint => "Add conditions to find the remaining elements.";
 
     /// <inheritdoc />
     protected override Task<ModelResponse> RunAsync(ToolArguments arguments, CancellationToken cancellationToken)
     {
         var conditions = arguments.GetTexts("where") ?? [];
-        if (conditions.Select(SearchCondition.GetError).OfType<string>().FirstOrDefault() is { } error)
+        if (conditions.Select(SearchCondition.Validate).OfType<string>().FirstOrDefault() is { } error)
         {
             throw new CommandException(error);
         }
@@ -73,7 +72,7 @@ internal sealed class FindTool(OpenModel model) : ModelTool(Definition)
             Level = arguments.GetText("level"),
             Conditions = conditions,
             Fields = arguments.GetTexts(FieldsArgument),
-            Limit = arguments.GetCount(LimitArgument, LimitOption.DefaultLimit)
+            Limit = arguments.GetCount(LimitArgument, ModelOperations.DefaultLimit)
         }, cancellationToken);
     }
 }

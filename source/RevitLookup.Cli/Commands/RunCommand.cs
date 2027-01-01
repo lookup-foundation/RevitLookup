@@ -25,7 +25,7 @@ internal sealed class RunCommand : DocumentedCommand
     private readonly Argument<string[]> _arguments = new("arguments") { Arity = ArgumentArity.ZeroOrMore, Description = "The arguments of the script after '--'" };
     private readonly Option<bool> _commit = new("--commit") { Description = "Commit the changes of the script. Revit undoes them by default" };
     private readonly Argument<string> _file = new("file") { Description = "The C# file with top-level statements" };
-    private readonly OpenModel _model;
+    private readonly ModelOperations _model;
     private readonly TextWriter _progress;
     private readonly ModelOptions _selection = new();
 
@@ -34,7 +34,7 @@ internal sealed class RunCommand : DocumentedCommand
     /// </summary>
     /// <param name="model">The open model.</param>
     /// <param name="progress">The writer of the line about the compilation.</param>
-    public RunCommand(OpenModel model, TextWriter progress) : base("run", "Run a C# script in Revit")
+    public RunCommand(ModelOperations model, TextWriter progress) : base("run", "Run a C# script in Revit")
     {
         _model = model;
         _progress = progress;

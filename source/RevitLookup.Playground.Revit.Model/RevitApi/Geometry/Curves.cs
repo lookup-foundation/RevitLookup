@@ -28,12 +28,12 @@ public abstract class Curve : GeometryObject
         m_proxy = (element, curve);
     }
 
-    public double Length => SampleGeometry.ToFeet(m_proxy.Curve.Length);
+    public double Length => GeometryConverter.ToFeet(m_proxy.Curve.Length);
     public Reference? Reference => m_proxy.Element is null ? null : new Reference(m_proxy.Element, this);
 
     public XYZ GetEndPoint(int index)
     {
-        return SampleGeometry.CreatePoint(index == 0 ? m_proxy.Curve.Start : m_proxy.Curve.End);
+        return GeometryConverter.CreatePoint(index == 0 ? m_proxy.Curve.Start : m_proxy.Curve.End);
     }
 
     internal static Curve Create(SpaceCurve curve, SampleElement? element)
@@ -57,7 +57,7 @@ public class Arc : Curve
     {
     }
 
-    public XYZ Center => SampleGeometry.CreatePoint(m_proxy.Curve.Circle!.Center);
+    public XYZ Center => GeometryConverter.CreatePoint(m_proxy.Curve.Circle!.Center);
 }
 
 /// <summary>The curves of a boundary.</summary>
@@ -72,7 +72,7 @@ public class CurveLoop : IEnumerable<Curve>
 
     public double GetExactLength()
     {
-        return SampleGeometry.ToFeet(m_proxy.Sum(static curve => curve.Length));
+        return GeometryConverter.ToFeet(m_proxy.Sum(static curve => curve.Length));
     }
 
     public bool IsOpen()
@@ -130,5 +130,5 @@ public class LocationPoint : Location
     {
     }
 
-    public XYZ Point => SampleGeometry.CreatePoint(m_proxy.Geometry!.Position!.Value);
+    public XYZ Point => GeometryConverter.CreatePoint(m_proxy.Geometry!.Position!.Value);
 }

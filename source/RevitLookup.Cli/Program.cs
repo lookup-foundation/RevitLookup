@@ -27,7 +27,7 @@ try
 {
     var progress = Console.IsOutputRedirected || Console.IsErrorRedirected ? TextWriter.Null : Console.Error;
 
-    return await CommandLine.RunAsync(args, new RevitConnector(RevitVersions.Find, TimeProvider.System), Console.Out, Console.Error, progress, CancellationToken.None);
+    return await CommandLine.RunAsync(args, new RevitConnector(RunningVersions.Find, TimeProvider.System), Console.Out, Console.Error, progress, CancellationToken.None);
 }
 finally
 {

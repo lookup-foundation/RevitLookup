@@ -12,6 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using RevitLookup.Playground.Revit.Model.Documents;
 using RevitLookup.Playground.Revit.Model.Elements;
 using InvalidOperationException = Autodesk.Revit.Exceptions.InvalidOperationException;
 
@@ -22,9 +23,9 @@ public partial class Document
 {
     internal readonly SampleDocument m_proxy;
 
-    internal Document(SampleDocument record)
+    internal Document(SampleDocument document)
     {
-        m_proxy = record;
+        m_proxy = document;
     }
 
     public string Title => Path.GetFileNameWithoutExtension(m_proxy.Name);

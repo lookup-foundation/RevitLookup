@@ -47,10 +47,10 @@ internal static class BackgroundRegistration
                 var executablePath = Path.Combine(environment.ContentRootPath, "Cli", "RevitLookup.Cli.exe");
                 var productFolder = ProductFolderOptions.FromEnvironment(environment.EnvironmentName);
 
-                return new SessionRegistration(executablePath, productFolder.Name, provider.GetRequiredService<ISession>(), provider.GetRequiredService<AddinContractsFactory<Document>>().CreateCommandContracts, provider.GetRequiredService<TimeProvider>(), provider.GetRequiredService<ILogger<SessionRegistration>>());
+                return new SessionRegistryConnection(executablePath, productFolder.Name, provider.GetRequiredService<ISession>(), provider.GetRequiredService<AddinContractsFactory<Document>>().CreateCommandContracts, provider.GetRequiredService<TimeProvider>(), provider.GetRequiredService<ILogger<SessionRegistryConnection>>());
             });
 
-            services.AddSingleton<IUpdates>(static provider => provider.GetRequiredService<SessionRegistration>().Updates);
+            services.AddSingleton<IUpdates>(static provider => provider.GetRequiredService<SessionRegistryConnection>().Updates);
 
             return services.AddHostedService<SessionRegistrationService>();
         }

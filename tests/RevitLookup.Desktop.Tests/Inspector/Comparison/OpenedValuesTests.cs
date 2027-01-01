@@ -17,6 +17,7 @@ using RevitLookup.Desktop.Inspector.Items;
 using RevitLookup.Desktop.Inspector.Members;
 using RevitLookup.Desktop.Windows;
 using RevitLookup.Playground.Revit.Model.Elements;
+using RevitLookup.Playground.Revit.Model.Parameters;
 using TUnit.Assertions.Enums;
 using TUnit.Core.Executors;
 

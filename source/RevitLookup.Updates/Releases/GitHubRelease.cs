@@ -46,7 +46,8 @@ public sealed record GitHubRelease
     /// <summary>
     ///     Gets or initializes a value indicating whether the release is a preview.
     /// </summary>
-    public required bool Prerelease { get; init; }
+    [JsonPropertyName("prerelease")]
+    public required bool IsPrerelease { get; init; }
 
     /// <summary>
     ///     Gets or initializes the files.
@@ -65,7 +66,7 @@ public sealed record GitHubRelease
             Notes = Body ?? string.Empty,
             PublishedAt = PublishedAt,
             PageUrl = HtmlUrl,
-            IsPreview = Prerelease,
+            IsPreview = IsPrerelease,
             Files =
             [
                 .. Assets.Select(static asset => new PublishedFile

@@ -45,9 +45,9 @@ internal static class ResponseText
     ///     Creates the texts of a response.
     /// </summary>
     /// <param name="response">The result of the command.</param>
-    /// <param name="restAction">The action that returns the rest of a cut response.</param>
+    /// <param name="continuationHint">The sentence that says how to read the rest of a cut response.</param>
     /// <returns>The data and the messages. A line of the data ends with a line feed.</returns>
-    public static IEnumerable<string> Create(ModelResponse response, string restAction)
+    public static IEnumerable<string> Create(ModelResponse response, string continuationHint)
     {
         var text = response.Text.ReplaceLineEndings("\n").TrimEnd('\n');
         var data = Cut(text);
@@ -59,7 +59,7 @@ internal static class ResponseText
         var length = text.Length + response.OmittedLength;
         if (data.Length < length)
         {
-            yield return $"The response is cut. Showing {data.Length:N0} of {length:N0} characters, about {CountTokens(data.Length):N0} of {CountTokens(length):N0} tokens. {restAction}";
+            yield return $"The response is cut. Showing {data.Length:N0} of {length:N0} characters, about {CountTokens(data.Length):N0} of {CountTokens(length):N0} tokens. {continuationHint}";
         }
 
         if (response.Messages.Count > 0)

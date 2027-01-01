@@ -26,7 +26,7 @@ using RevitLookup.Contracts;
 using RevitLookup.Contracts.Sessions;
 using RevitLookup.Ipc.Connections;
 using RevitLookup.Ipc.Updates;
-using RevitLookup.Playground.Revit.Model.Elements;
+using RevitLookup.Playground.Revit.Model.Documents;
 using RevitLookup.Playground.Revit.Model.Events;
 using RevitLookup.Playground.Revit.Model.Samples;
 using RevitLookup.Playground.Revit.Model.Selection;
@@ -84,11 +84,6 @@ internal sealed class EmulatedAddin : IDisposable
             Revit.OpenDocument(size);
         }
     }
-
-    /// <summary>
-    ///     An event that is raised when a window process receives its contracts.
-    /// </summary>
-    public event EventHandler<AddinContracts>? WindowConnected;
 
     /// <summary>
     ///     Gets the versions of Revit that the emulator emulates.
@@ -149,10 +144,7 @@ internal sealed class EmulatedAddin : IDisposable
     /// <returns>The implementations with separate identifiers of the objects.</returns>
     public AddinContracts CreateWindowContracts()
     {
-        var contracts = _host.Services.GetRequiredService<AddinContractsFactory<Document>>().CreateWindowContracts();
-        WindowConnected?.Invoke(this, contracts);
-
-        return contracts;
+        return _host.Services.GetRequiredService<AddinContractsFactory<Document>>().CreateWindowContracts();
     }
 
     /// <summary>

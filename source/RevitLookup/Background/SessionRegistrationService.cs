@@ -20,12 +20,12 @@ namespace RevitLookup.Background;
 /// <summary>
 ///     Registers this Revit for the command line until Revit closes.
 /// </summary>
-/// <param name="registration">The registration in the background process.</param>
-internal sealed class SessionRegistrationService(SessionRegistration registration) : BackgroundService
+/// <param name="connection">The connection to the background process.</param>
+internal sealed class SessionRegistrationService(SessionRegistryConnection connection) : BackgroundService
 {
     /// <inheritdoc />
     protected override Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        return registration.RunAsync(stoppingToken);
+        return connection.RunAsync(stoppingToken);
     }
 }

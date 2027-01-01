@@ -1,0 +1,117 @@
+<UserControl
+    x:Class="RevitLookup.Playground.Revit.ControlPanel.Product.RevitLookupView"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controlPanel="using:RevitLookup.Playground.Revit.ControlPanel"
+    xmlns:product="using:RevitLookup.Playground.Revit.ControlPanel.Product"
+    xmlns:ui="https://github.com/lookup-foundation"
+    x:DataType="product:RevitLookupViewModel">
+
+    <Grid RowDefinitions="Auto,Auto,*">
+        <controlPanel:PageHeader
+            Classes.inactive="{Binding !IsRunning}"
+            Classes.success="{Binding IsRunning}"
+            Title="{Binding Title}"
+            Description="Open the add-in and control its window"
+            State="{Binding StateText}">
+            <controlPanel:PageHeader.Picture>
+                <!-- The project links the icon from the folder of the brand -->
+                <!-- ReSharper disable once Xaml.PathError -->
+                <Image
+                    Width="64"
+                    Height="64"
+                    Source="/Assets/ProductIcon.ico" />
+            </controlPanel:PageHeader.Picture>
+            <Button
+                Classes="accent"
+                Command="{Binding OpenWindowCommand}"
+                Content="Open RevitLookup" />
+        </controlPanel:PageHeader>
+        <Separator Grid.Row="1" Margin="0" />
+        <ScrollViewer Grid.Row="2">
+            <StackPanel Classes="page">
+                <ui:SettingsGroup Header="Inspect">
+                    <ui:SettingsCard
+                        Header="Inspect Selection"
+                        Description="Shows the properties and methods of the selected elements, or of the active view if the selection is empty"
+                        Command="{Binding OpenSelectionCommand}"
+                        IsClickEnabled="True">
+                        <ui:SettingsCard.HeaderIcon>
+                            <ui:SymbolIcon Symbol="Cursor" />
+                        </ui:SettingsCard.HeaderIcon>
+                    </ui:SettingsCard>
+                    <ui:SettingsCard
+                        Header="Inspect Active View"
+                        Description="Shows the properties and methods of the active view"
+                        Command="{Binding OpenActiveViewCommand}"
+                        IsClickEnabled="True">
+                        <ui:SettingsCard.HeaderIcon>
+                            <ui:SymbolIcon Symbol="Eye" />
+                        </ui:SettingsCard.HeaderIcon>
+                    </ui:SettingsCard>
+                    <ui:SettingsCard
+                        Header="Inspect Document"
+                        Description="Shows the properties and methods of the active document"
+                        Command="{Binding OpenDocumentCommand}"
+                        IsClickEnabled="True">
+                        <ui:SettingsCard.HeaderIcon>
+                            <ui:SymbolIcon Symbol="Document" />
+                        </ui:SettingsCard.HeaderIcon>
+                    </ui:SettingsCard>
+                    <ui:SettingsCard Header="{Binding SelectedPick.Name}" Description="{Binding SelectedPick.Description}">
+                        <ui:SettingsCard.HeaderIcon>
+                            <ui:SymbolIcon Symbol="{Binding SelectedPick.Icon}" />
+                        </ui:SettingsCard.HeaderIcon>
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <ComboBox
+                                MinWidth="136"
+                                AutomationProperties.Name="Object to pick"
+                                ItemsSource="{Binding Picks}"
+                                SelectedItem="{Binding SelectedPick}">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate x:DataType="product:PickOption">
+                                        <StackPanel Orientation="Horizontal" Spacing="12">
+                                            <ui:SymbolIcon FontSize="16" Symbol="{Binding Icon}" />
+                                            <TextBlock Text="{Binding ObjectName}" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                                <ComboBox.SelectionBoxItemTemplate>
+                                    <DataTemplate x:DataType="product:PickOption">
+                                        <TextBlock Text="{Binding ObjectName}" />
+                                    </DataTemplate>
+                                </ComboBox.SelectionBoxItemTemplate>
+                            </ComboBox>
+                            <Button Command="{Binding PickCommand}" Content="Pick" />
+                        </StackPanel>
+                    </ui:SettingsCard>
+                    <ui:SettingsCard
+                        Header="Inspect Sample Object"
+                        Description="An object with every kind of value that RevitLookup shows"
+                        Command="{Binding OpenSampleCommand}"
+                        IsClickEnabled="True">
+                        <ui:SettingsCard.HeaderIcon>
+                            <ui:SymbolIcon Symbol="Shapes" />
+                        </ui:SettingsCard.HeaderIcon>
+                    </ui:SettingsCard>
+                </ui:SettingsGroup>
+
+                <ui:SettingsGroup Header="Process">
+                    <ui:SettingsCard Header="Process ID" Description="Required to attach a debugger">
+                        <ui:SettingsCard.HeaderIcon>
+                            <ui:SymbolIcon Symbol="Bug" />
+                        </ui:SettingsCard.HeaderIcon>
+                        <SelectableTextBlock Text="{Binding ProcessText}" />
+                    </ui:SettingsCard>
+                    <ui:SettingsCard Header="Crash" Description="Simulates an unexpected exit of the window">
+                        <ui:SettingsCard.HeaderIcon>
+                            <ui:SymbolIcon Symbol="ErrorCircle" />
+                        </ui:SettingsCard.HeaderIcon>
+                        <Button Command="{Binding CrashWindowCommand}" Content="Crash" />
+                    </ui:SettingsCard>
+                </ui:SettingsGroup>
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+
+</UserControl>

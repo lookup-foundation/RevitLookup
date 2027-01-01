@@ -14,7 +14,6 @@
 
 using System.Text.Json;
 using ModelContextProtocol.Protocol;
-using RevitLookup.Cli.Commands;
 using RevitLookup.Cli.Model;
 using RevitLookup.Cli.Scripts;
 
@@ -25,7 +24,7 @@ namespace RevitLookup.Cli.Mcp;
 /// </summary>
 /// <param name="model">The open model.</param>
 /// <remarks>The client asks the person for the confirmation because the hints of the tool declare a change of the model.</remarks>
-internal sealed class RunTool(OpenModel model) : ModelTool(Definition)
+internal sealed class RunTool(ModelOperations model) : ModelTool(Definition)
 {
     /// <summary>
     ///     The name of the tool.
@@ -60,7 +59,7 @@ internal sealed class RunTool(OpenModel model) : ModelTool(Definition)
     };
 
     /// <inheritdoc />
-    protected override string RestAction => "Print fewer lines, or write the output to a file.";
+    protected override string ContinuationHint => "Print fewer lines, or write the output to a file.";
 
     /// <inheritdoc />
     protected override async Task<ModelResponse> RunAsync(ToolArguments arguments, CancellationToken cancellationToken)
@@ -70,9 +69,9 @@ internal sealed class RunTool(OpenModel model) : ModelTool(Definition)
             case ({ } path, null):
                 return await RunAsync(path, arguments, cancellationToken);
             case (null, { } code):
-                using (var file = await CodeFile.CreateAsync(code, cancellationToken))
+                using (var temporaryScript = await TemporaryScript.CreateAsync(code, cancellationToken))
                 {
-                    return await RunCodeAsync(file.Path, arguments, cancellationToken);
+                    return await RunCodeAsync(temporaryScript.Path, arguments, cancellationToken);
                 }
             default:
                 throw new CommandException($"The tool requires one of the arguments '{ScriptArgument}' and '{CodeArgument}'.");
@@ -106,13 +105,13 @@ internal sealed class RunTool(OpenModel model) : ModelTool(Definition)
             Selection = GetSelection(arguments),
             Path = path,
             Arguments = arguments.GetTexts("arguments") ?? [],
-            ShouldCommit = arguments.IsSet(CommitArgument)
+            ShouldCommit = arguments.GetFlag(CommitArgument)
         }, output, output, TextWriter.Null, cancellationToken);
 
-        return new ModelResponse(output.ToString(), [..result.Messages, ..result.ExitCode == CommandLine.Success ? [] : new[] { $"The exit code of the script is {result.ExitCode}." }])
+        return new ModelResponse(output.ToString(), [..result.Messages, ..result.ExitCode == ExitCode.Success ? [] : new[] { $"The exit code of the script is {result.ExitCode}." }])
         {
             OmittedLength = output.OmittedLength,
-            IsFailed = result.ExitCode != CommandLine.Success
+            IsFailed = result.ExitCode != ExitCode.Success
         };
     }
 }

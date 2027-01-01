@@ -41,7 +41,7 @@ internal sealed class TestRegistry : IDisposable
     private readonly ProductFolderOptions _folders;
     private readonly IHost _host;
     private readonly IHostApplicationLifetime _lifetime;
-    private readonly List<TestRevit> _openRevits = [];
+    private readonly List<RegisteredRevit> _openRevits = [];
     private readonly Thread _thread;
 
     /// <summary>
@@ -109,11 +109,11 @@ internal sealed class TestRegistry : IDisposable
     ///     A task that represents the asynchronous operation.
     ///     The task result contains the emulated Revit.
     /// </returns>
-    public async Task<TestRevit> OpenRevitAsync(int processId, CancellationToken cancellationToken, int? year = null, TimeProvider? revitClock = null)
+    public async Task<RegisteredRevit> OpenRevitAsync(int processId, CancellationToken cancellationToken, int? year = null, TimeProvider? revitClock = null)
     {
         await Polling.WaitUntilAsync(() => BackgroundInstance.Exists(BackgroundPipeName.Create(RevitVersion)), cancellationToken);
 
-        var revit = new TestRevit(RevitVersion, processId, CliExecutable.Path, TimeProvider, NullLogger.Instance, year, revitClock);
+        var revit = new RegisteredRevit(RevitVersion, processId, CliExecutable.Path, TimeProvider, NullLogger.Instance, year, revitClock);
         _openRevits.Add(revit);
         await WaitForSessionsAsync(RevitVersion, sessions => sessions.Any(session => session.ProcessId == processId), cancellationToken);
 

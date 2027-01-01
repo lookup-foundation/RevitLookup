@@ -19,7 +19,6 @@ using RevitLookup.Backend.Selection;
 using RevitLookup.Contracts.Errors;
 using RevitLookup.Contracts.Selection;
 using RevitLookup.Contracts.Sessions;
-using RevitLookup.Playground.Revit.Model.Elements;
 using RevitLookup.Playground.Revit.Model.Sessions;
 
 namespace RevitLookup.Playground.Revit.Model.Selection;
@@ -140,8 +139,8 @@ internal sealed class EmulatedReferences(SampleSession session, EmulatedSelectio
         return person.Pick(kind) is { } reference ? FindObject(document, reference) : null;
     }
 
-    private void OnSessionSelectionChanged(object? sender, SampleDocument document)
+    private void OnSessionSelectionChanged(object? sender, SampleDocumentEventArgs eventArgs)
     {
-        Changed?.Invoke(this, new SelectionChangedEventArgs<Document>(new SelectedReferences<Document>(document.Object, document.Selection)));
+        Changed?.Invoke(this, new SelectionChangedEventArgs<Document>(new SelectedReferences<Document>(eventArgs.Document.Object, eventArgs.Document.Selection)));
     }
 }

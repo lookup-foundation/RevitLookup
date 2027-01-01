@@ -25,7 +25,7 @@ namespace RevitLookup.Playground.Gallery.ViewModels.Pages.Controls;
 ///     Represents the values of the members with a template of RevitLookup.
 /// </summary>
 /// <param name="desktop">The emulated Revit with the objects.</param>
-internal sealed partial class ValuesPageViewModel(EmulatedDesktop desktop) : ObservableObject
+internal sealed partial class ValuesPageViewModel(PageDesktop desktop) : ObservableObject
 {
     /// <summary>
     ///     The width of the values beside the names in the narrowest list.

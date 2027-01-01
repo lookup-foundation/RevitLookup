@@ -38,17 +38,17 @@ public class XYZ
 
     public bool IsUnitLength()
     {
-        return Math.Abs(DotProduct(this) - 1) < SampleGeometry.Tolerance;
+        return Math.Abs(DotProduct(this) - 1) < GeometryConverter.Tolerance;
     }
 
     public bool IsZeroLength()
     {
-        return DotProduct(this) < SampleGeometry.Tolerance * SampleGeometry.Tolerance;
+        return DotProduct(this) < GeometryConverter.Tolerance * GeometryConverter.Tolerance;
     }
 
     public XYZ Normalize()
     {
-        return IsZeroLength() ? this : SampleGeometry.CreateDirection(new SpacePoint(X, Y, Z).Normalize());
+        return IsZeroLength() ? this : GeometryConverter.CreateDirection(new SpacePoint(X, Y, Z).Normalize());
     }
 
     public double DotProduct(XYZ source)

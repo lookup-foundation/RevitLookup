@@ -14,7 +14,6 @@
 
 using System.Text.Json;
 using ModelContextProtocol.Protocol;
-using RevitLookup.Cli.Commands;
 using RevitLookup.Cli.Model;
 
 namespace RevitLookup.Cli.Mcp;
@@ -23,7 +22,7 @@ namespace RevitLookup.Cli.Mcp;
 ///     Represents the tool that reads objects and values.
 /// </summary>
 /// <param name="model">The open model.</param>
-internal sealed class GetTool(OpenModel model) : ModelTool(Definition)
+internal sealed class GetTool(ModelOperations model) : ModelTool(Definition)
 {
     /// <summary>
     ///     The name of the tool.
@@ -44,7 +43,7 @@ internal sealed class GetTool(OpenModel model) : ModelTool(Definition)
                 "properties": {
                     "paths": { "type": "array", "items": { "type": "string" }, "description": "Element ID and the members after it: 850211, 850211.WallType.Width, 850211.Parameters[\"Mark\"], 850211.WallType.GetCompoundStructure().GetLayers(). Selection returns the objects that the user selected in Revit" },
                     "{{FieldsArgument}}": { "type": "array", "items": { "type": "string" }, "description": "Return only these members of each object as JSON, for example Name or WallType.Width" },
-                    "{{LimitArgument}}": { "type": "integer", "minimum": 1, "description": "Maximum number of items of a list. Default: {{LimitOption.DefaultLimit}}" },
+                    "{{LimitArgument}}": { "type": "integer", "minimum": 1, "description": "Maximum number of items of a list. Default: {{ModelOperations.DefaultLimit}}" },
                     {{SelectionProperties}}
                 },
                 "required": ["paths"]
@@ -54,7 +53,7 @@ internal sealed class GetTool(OpenModel model) : ModelTool(Definition)
     };
 
     /// <inheritdoc />
-    protected override string RestAction => $"Read fewer paths in one call, or select the members with '{FieldsArgument}'.";
+    protected override string ContinuationHint => $"Read fewer paths in one call, or select the members with '{FieldsArgument}'.";
 
     /// <inheritdoc />
     protected override Task<ModelResponse> RunAsync(ToolArguments arguments, CancellationToken cancellationToken)
@@ -64,7 +63,7 @@ internal sealed class GetTool(OpenModel model) : ModelTool(Definition)
             Selection = GetSelection(arguments),
             Paths = arguments.GetTexts("paths")!,
             Fields = arguments.GetTexts(FieldsArgument),
-            Limit = arguments.GetCount(LimitArgument, LimitOption.DefaultLimit)
+            Limit = arguments.GetCount(LimitArgument, ModelOperations.DefaultLimit)
         }, cancellationToken);
     }
 }

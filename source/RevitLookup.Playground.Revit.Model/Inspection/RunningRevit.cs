@@ -16,6 +16,7 @@ using Autodesk.Revit.DB.ExtensibleStorage;
 using Autodesk.Revit.DB.ExternalService;
 using Autodesk.Revit.UI;
 using Autodesk.Windows;
+using RevitLookup.Playground.Revit.Model.Registries;
 using RevitLookup.Playground.Revit.Model.Sessions;
 using Application = Autodesk.Revit.ApplicationServices.Application;
 

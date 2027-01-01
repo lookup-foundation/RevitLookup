@@ -14,7 +14,6 @@
 
 using RevitLookup.Backend.Scripts;
 using RevitLookup.Contracts.Scripts;
-using RevitLookup.Playground.Revit.Model.Elements;
 using RevitLookup.Playground.Revit.Model.Sessions;
 
 namespace RevitLookup.Playground.Revit.Model.Scripts;
@@ -81,9 +80,9 @@ internal sealed class EmulatedScriptTransactions(EmulatedRevit revit) : IScriptT
             _session.FailuresProcessing -= OnSessionFailuresProcessing;
         }
 
-        private void OnSessionFailuresProcessing(object? sender, SampleTransaction transaction)
+        private void OnSessionFailuresProcessing(object? sender, SampleTransactionEventArgs eventArgs)
         {
-            foreach (var failure in transaction.Failures)
+            foreach (var failure in eventArgs.Transaction.Failures)
             {
                 _onFailure.Invoke(new FailureOutput { Text = failure.GetDescriptionText(), IsRolledBack = failure.GetSeverity() is not FailureSeverity.Warning });
             }

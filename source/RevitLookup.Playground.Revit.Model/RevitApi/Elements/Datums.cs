@@ -21,17 +21,17 @@ namespace Autodesk.Revit.DB;
 /// <summary>A storey of the building.</summary>
 public class Level : Element
 {
-    internal Level(SampleElement record) : base(record)
+    internal Level(SampleElement element) : base(element)
     {
     }
 
-    public double Elevation { get => m_proxy.Read(SampleGeometry.ToFeet(BuildingLayout.Levels[m_proxy.Index].ElevationMeters)); set => m_proxy.Set(value); }
+    public double Elevation { get => m_proxy.Read(GeometryConverter.ToFeet(BuildingLayout.Levels[m_proxy.Index].ElevationMeters)); set => m_proxy.Set(value); }
 }
 
 /// <summary>A grid line.</summary>
 public class Grid : Element
 {
-    internal Grid(SampleElement record) : base(record)
+    internal Grid(SampleElement element) : base(element)
     {
     }
 

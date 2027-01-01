@@ -20,7 +20,7 @@ namespace Autodesk.Revit.DB;
 /// <summary>A link to another document.</summary>
 public class RevitLinkInstance : Element
 {
-    internal RevitLinkInstance(SampleElement record) : base(record)
+    internal RevitLinkInstance(SampleElement element) : base(element)
     {
     }
 
@@ -33,7 +33,7 @@ public class RevitLinkInstance : Element
 /// <summary>A material of the building.</summary>
 public class Material : Element
 {
-    internal Material(SampleElement record) : base(record)
+    internal Material(SampleElement element) : base(element)
     {
     }
 

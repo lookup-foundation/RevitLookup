@@ -14,7 +14,9 @@
 
 using Autodesk.Revit.Exceptions;
 using Autodesk.Revit.UI;
+using RevitLookup.Playground.Revit.Model.Documents;
 using RevitLookup.Playground.Revit.Model.Elements;
+using RevitLookup.Playground.Revit.Model.Events;
 using RevitLookup.Playground.Revit.Model.Geometry.Rendering;
 using Application = Autodesk.Revit.ApplicationServices.Application;
 
@@ -48,12 +50,12 @@ internal sealed class SampleSession
     /// <summary>
     ///     An event that is raised when a document commits a transaction.
     /// </summary>
-    public event EventHandler<ModelTransaction>? TransactionCommitted;
+    public event EventHandler<TransactionCommittedEventArgs>? TransactionCommitted;
 
     /// <summary>
     ///     Occurs when a transaction ends, before Revit accepts its changes.
     /// </summary>
-    public event EventHandler<SampleTransaction>? FailuresProcessing;
+    public event EventHandler<SampleTransactionEventArgs>? FailuresProcessing;
 
     /// <summary>
     ///     Occurs after a document opens.
@@ -68,7 +70,7 @@ internal sealed class SampleSession
     /// <summary>
     ///     Occurs after a change of the selection in a document.
     /// </summary>
-    public event EventHandler<SampleDocument>? SelectionChanged;
+    public event EventHandler<SampleDocumentEventArgs>? SelectionChanged;
 
     /// <summary>
     ///     Occurs after an add-in starts a command.
@@ -158,7 +160,7 @@ internal sealed class SampleSession
         if (!references.Select(GetKey).SequenceEqual(document.Selection.Select(GetKey)))
         {
             document.Selection = references;
-            SelectionChanged?.Invoke(this, document);
+            SelectionChanged?.Invoke(this, new SampleDocumentEventArgs(document));
         }
 
         static (SampleElement, string, SampleElement?) GetKey(Reference reference)
@@ -249,7 +251,7 @@ internal sealed class SampleSession
     /// <param name="transaction">The transaction with the failures.</param>
     public void ProcessFailures(SampleTransaction transaction)
     {
-        FailuresProcessing?.Invoke(this, transaction);
+        FailuresProcessing?.Invoke(this, new SampleTransactionEventArgs(transaction));
     }
 
     /// <summary>
@@ -263,7 +265,7 @@ internal sealed class SampleSession
             transaction.Document.Transactions.Add(transaction);
         }
 
-        TransactionCommitted?.Invoke(this, transaction);
+        TransactionCommitted?.Invoke(this, new TransactionCommittedEventArgs(transaction));
         Select(transaction.Document, [.. transaction.Document.Selection.Where(static reference => reference.m_proxy is { Element.IsDeleted: false, Link: null or { IsDeleted: false } })]);
     }
 

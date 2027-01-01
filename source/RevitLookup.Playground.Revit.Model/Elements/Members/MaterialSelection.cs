@@ -57,7 +57,7 @@ internal static class MaterialSelection
         return element.Category.Name switch
         {
             "Walls" when WallConstructions.Find(element.Name)!.Kind is ConstructionKind.Curtain => ["Glass, Clear Glazing", "Aluminum, Anodized"],
-            "Walls" or "Floors" => [.. WallStructure.GetLayers(element.Name).Select(static layer => layer.Material).Distinct()],
+            "Walls" or "Floors" => [.. TypeConstructions.GetLayers(element.Name).Select(static layer => layer.Material).Distinct()],
             "Curtain Panels" => GetPanelMaterials(element.Name),
             "Structural Columns" or "Structural Framing" => [GetStructuralMaterial(element.Name)],
             _ when Materials.TryGetValue(element.Category.Name, out var materials) => SelectMaterials(element, materials),

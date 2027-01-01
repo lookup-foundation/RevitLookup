@@ -24,9 +24,9 @@ public class Element : IDisposable
 {
     internal readonly SampleElement m_proxy;
 
-    internal Element(SampleElement record)
+    internal Element(SampleElement element)
     {
-        m_proxy = record;
+        m_proxy = element;
     }
 
     public string Name { get => m_proxy.DisplayName; set => m_proxy.Set(value); }
@@ -66,7 +66,7 @@ public class Element : IDisposable
 
     public double GetMaterialArea(ElementId materialId, bool usePaintMaterial)
     {
-        return SampleGeometry.ToSquareFeet(m_proxy.CreateRandom($"GetMaterialArea/{materialId}").Double(0.5, 40));
+        return GeometryConverter.ToSquareFeet(m_proxy.CreateRandom($"GetMaterialArea/{materialId}").Double(0.5, 40));
     }
 
     public GeometryObject? GetGeometryObjectFromReference(Reference reference)

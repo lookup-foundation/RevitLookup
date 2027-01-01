@@ -79,7 +79,7 @@ internal sealed class ObjectDumper<TDocument>(OpenObjects<TDocument> objects, Me
 
         var sources = convertedValue switch
         {
-            _ when convertedValue is ObjectValue or ImageValue || convertedValue.OpensByPath => [source],
+            _ when convertedValue is ObjectValue or ImageValue || convertedValue.CanOpenByPath => [source],
             CollectionValue collection => GetItems(collection, batch),
             _ => throw new ArgumentException($"'{convertedValue.Text}' is a single value.")
         };

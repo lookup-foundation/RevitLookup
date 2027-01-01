@@ -23,7 +23,7 @@ namespace RevitLookup.Cli.Commands;
 internal sealed class SetCommand : DocumentedCommand
 {
     private readonly Argument<string[]> _ids = new("id") { Arity = ArgumentArity.OneOrMore, Description = "The ID of an element" };
-    private readonly OpenModel _model;
+    private readonly ModelOperations _model;
     private readonly Option<string[]> _parameters = new("--parameter") { HelpName = "name=value", Required = true, Description = "Assign a value in the units of the project. Repeat the flag to change several parameters" };
     private readonly ModelOptions _selection = new();
 
@@ -31,7 +31,7 @@ internal sealed class SetCommand : DocumentedCommand
     ///     Initializes a new instance of the <see cref="SetCommand" /> class.
     /// </summary>
     /// <param name="model">The open model.</param>
-    public SetCommand(OpenModel model) : base("set", "Change parameters of elements")
+    public SetCommand(ModelOperations model) : base("set", "Change parameters of elements")
     {
         _model = model;
 

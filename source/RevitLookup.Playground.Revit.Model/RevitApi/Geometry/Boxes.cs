@@ -26,6 +26,6 @@ public class BoundingBoxXYZ
         m_proxy = box;
     }
 
-    public XYZ Min => SampleGeometry.CreatePoint(m_proxy.Minimum);
-    public XYZ Max => SampleGeometry.CreatePoint(m_proxy.Maximum);
+    public XYZ Min => GeometryConverter.CreatePoint(m_proxy.Minimum);
+    public XYZ Max => GeometryConverter.CreatePoint(m_proxy.Maximum);
 }

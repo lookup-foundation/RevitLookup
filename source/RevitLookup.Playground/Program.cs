@@ -13,14 +13,13 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using RevitLookup.Playground.Addins;
-using RevitLookup.Playground.Emulator;
-using RevitLookup.Playground.Gallery;
+using RevitLookup.Playground.Emulators;
 
 var builder = DistributedApplication.CreateBuilder(args);
 
 var gitHub = builder.AddGitHubEmulator();
 builder.AddRevitEmulator().WithGitHubEmulator(gitHub);
 builder.AddRevitAddins(RevitInstallation.FindAll(), gitHub);
-builder.AddGallery();
+builder.AddDotnetProject("gallery", Sourcy.DotNet.Projects.RevitLookup_Playground_Gallery.FullName).WithExplicitStart();
 
 await builder.Build().RunAsync();

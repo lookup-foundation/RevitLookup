@@ -27,14 +27,14 @@ public class Wall : HostObject
 {
     internal new readonly SampleWall m_proxy;
 
-    internal Wall(SampleWall record) : base(record)
+    internal Wall(SampleWall element) : base(element)
     {
-        m_proxy = record;
+        m_proxy = element;
     }
 
     public WallType? WallType { get => m_proxy.ElementType?.Object as WallType; set => m_proxy.Set(value?.m_proxy, nameof(SampleElement.ElementType)); }
-    public double Width => m_proxy.Read(SampleGeometry.ToFeet(m_proxy.WidthMillimeters / 1000));
-    public XYZ Orientation => SampleGeometry.CreateDirection(m_proxy.GetOrientation(m_proxy.Read(m_proxy.IsOriginallyFlipped, nameof(Flipped))));
+    public double Width => m_proxy.Read(GeometryConverter.ToFeet(m_proxy.WidthMillimeters / 1000));
+    public XYZ Orientation => GeometryConverter.CreateDirection(m_proxy.GetOrientation(m_proxy.Read(m_proxy.IsOriginallyFlipped, nameof(Flipped))));
     public bool Flipped => m_proxy.Read(m_proxy.IsOriginallyFlipped);
     public WallCrossSection CrossSection { get => m_proxy.Read(m_proxy.SlantAngle == 0 ? WallCrossSection.Vertical : WallCrossSection.SingleSlanted); set => m_proxy.Set(value); }
     public StructuralWallUsage StructuralUsage { get => m_proxy.Read((StructuralWallUsage)m_proxy.StructuralUsage); set => m_proxy.Set(value); }
@@ -98,12 +98,12 @@ public class Wall : HostObject
 /// <summary>A type of a wall.</summary>
 public class WallType : HostObjAttributes
 {
-    internal WallType(SampleElement record) : base(record)
+    internal WallType(SampleElement element) : base(element)
     {
     }
 
     public WallKind Kind => Enum.Parse<WallKind>($"{WallConstructions.Find(m_proxy.Name)!.Kind}");
-    public double Width => SampleGeometry.ToFeet(WallStructure.GetWidth(m_proxy.Name) / 1000);
+    public double Width => GeometryConverter.ToFeet(TypeConstructions.GetWidth(m_proxy.Name) / 1000);
 }
 
 /// <summary>The joins of the walls.</summary>

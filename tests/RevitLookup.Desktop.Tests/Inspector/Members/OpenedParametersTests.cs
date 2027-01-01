@@ -22,6 +22,7 @@ using RevitLookup.Desktop.Sessions;
 using RevitLookup.Desktop.Tests.Explorer;
 using RevitLookup.Playground.Revit.Model.Editing;
 using RevitLookup.Playground.Revit.Model.Elements;
+using RevitLookup.Playground.Revit.Model.Parameters;
 using TUnit.Assertions.Enums;
 using TUnit.Core.Executors;
 

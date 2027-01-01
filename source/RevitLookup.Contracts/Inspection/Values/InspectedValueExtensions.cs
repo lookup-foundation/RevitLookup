@@ -26,8 +26,8 @@ public static class InspectedValueExtensions
     extension(InspectedValue value)
     {
         /// <summary>
-        ///     Gets a value indicating whether the value is an object that has no identifier and opens by its path.
+        ///     Gets a value indicating whether the value is an object that has no identifier and can open by its path.
         /// </summary>
-        public bool OpensByPath => value is ColorValue or VectorValue or ForgeTypeIdValue;
+        public bool CanOpenByPath => value is ColorValue or VectorValue or ForgeTypeIdValue;
     }
 }

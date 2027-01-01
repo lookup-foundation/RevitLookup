@@ -19,7 +19,7 @@ using Autodesk.Revit.DB.ExternalService;
 using Autodesk.Revit.UI;
 using Autodesk.Windows;
 using RevitLookup.Backend.Inspection.EntryPoints;
-using RevitLookup.Playground.Revit.Model.Sessions;
+using RevitLookup.Playground.Revit.Model.Registries;
 using MediaColor = System.Windows.Media.Color;
 
 namespace RevitLookup.Playground.Revit.Model.Descriptors;

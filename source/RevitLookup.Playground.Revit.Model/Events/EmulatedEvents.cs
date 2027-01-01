@@ -18,7 +18,6 @@ using Autodesk.Revit.DB.Events;
 using Autodesk.Revit.UI;
 using Microsoft.Extensions.Hosting;
 using RevitLookup.Backend.Events;
-using RevitLookup.Playground.Revit.Model.Elements;
 using RevitLookup.Playground.Revit.Model.Sessions;
 
 namespace RevitLookup.Playground.Revit.Model.Events;
@@ -184,13 +183,14 @@ internal sealed class EmulatedEvents : IRevitEventSenders, IEventCallerFinder, I
         Raise(new EmulatedEvent(DocumentClosed) { Values = static memberName => memberName is "DocumentId" ? 1 : null });
     }
 
-    private void OnSessionTransactionCommitted(object? sender, ModelTransaction transaction)
+    private void OnSessionTransactionCommitted(object? sender, TransactionCommittedEventArgs eventArgs)
     {
-        Raise(EmulatedEvent.CreateDocumentChanged(transaction));
+        Raise(EmulatedEvent.CreateDocumentChanged(eventArgs.Transaction));
     }
 
-    private void OnSessionFailuresProcessing(object? sender, SampleTransaction transaction)
+    private void OnSessionFailuresProcessing(object? sender, SampleTransactionEventArgs eventArgs)
     {
+        var transaction = eventArgs.Transaction;
         Raise(new EmulatedEvent(FailuresProcessing)
         {
             CalledFrom = transaction.CalledFrom,
@@ -198,8 +198,9 @@ internal sealed class EmulatedEvents : IRevitEventSenders, IEventCallerFinder, I
         });
     }
 
-    private void OnSessionSelectionChanged(object? sender, SampleDocument document)
+    private void OnSessionSelectionChanged(object? sender, SampleDocumentEventArgs eventArgs)
     {
+        var document = eventArgs.Document;
         var references = document.Selection;
         Raise(new EmulatedEvent(SelectionChanged)
         {

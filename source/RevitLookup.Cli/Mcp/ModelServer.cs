@@ -14,8 +14,8 @@
 
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
-using RevitLookup.Cli.Commands;
 using RevitLookup.Cli.Model;
+using RevitLookup.Cli.Output;
 using RevitLookup.Cli.Sessions;
 
 namespace RevitLookup.Cli.Mcp;
@@ -30,14 +30,14 @@ internal static class ModelServer
     /// <summary>
     ///     The names of the tools and their arguments, and the form of the tables.
     /// </summary>
-    public static readonly ResponseStyle Style = new()
+    public static readonly CommandSyntax Syntax = new()
     {
         Find = $"'{FindTool.Name}'",
         Get = $"'{GetTool.Name}'",
         Session = $"'{ModelTool.SessionArgument}'",
         Limit = $"'{ModelTool.LimitArgument}'",
         Fields = $"'{ModelTool.FieldsArgument}'",
-        ListFields = $"Call '{GetTool.Name}' without '{ModelTool.FieldsArgument}'",
+        FieldsHint = $"Call '{GetTool.Name}' without '{ModelTool.FieldsArgument}'",
         Commit = $"'{RunTool.CommitArgument}'",
         HasAlignedColumns = false
     };
@@ -52,11 +52,11 @@ internal static class ModelServer
     /// <returns>A task that represents the asynchronous run of the server.</returns>
     public static async Task RunAsync(ITransport transport, RevitConnector connector, string settingsFolder, CancellationToken cancellationToken)
     {
-        using var tools = new ExposedTools(CreateTools(new OpenModel(connector, Style)), settingsFolder);
+        using var tools = new ExposedTools(CreateTools(new ModelOperations(connector, Syntax)), settingsFolder);
 
         await using var server = McpServer.Create(transport, new McpServerOptions
         {
-            ServerInfo = new Implementation { Name = HelpAction.ProgramName, Title = "RevitLookup", Version = typeof(ModelServer).Assembly.GetName().Version!.ToString(fieldCount: 3) },
+            ServerInfo = new Implementation { Name = CommandSyntax.ProgramName, Title = "RevitLookup", Version = typeof(ModelServer).Assembly.GetName().Version!.ToString(fieldCount: 3) },
             ServerInstructions = Instructions,
             ToolCollection = tools.Collection,
             Filters = { Request = { CallToolFilters = { tools.RejectDisabled } } }
@@ -70,7 +70,7 @@ internal static class ModelServer
     /// </summary>
     /// <param name="model">The open model.</param>
     /// <returns>The tools in the order of a typical task.</returns>
-    public static IReadOnlyList<ModelTool> CreateTools(OpenModel model)
+    public static IReadOnlyList<ModelTool> CreateTools(ModelOperations model)
     {
         return [new SessionsTool(model), new FindTool(model), new GetTool(model), new SetTool(model), new RunTool(model)];
     }

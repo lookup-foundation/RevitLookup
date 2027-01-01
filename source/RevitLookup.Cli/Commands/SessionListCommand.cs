@@ -14,6 +14,7 @@
 
 using System.CommandLine;
 using RevitLookup.Cli.Model;
+using RevitLookup.Cli.Sessions;
 
 namespace RevitLookup.Cli.Commands;
 
@@ -23,13 +24,13 @@ namespace RevitLookup.Cli.Commands;
 internal sealed class SessionListCommand : DocumentedCommand
 {
     private readonly JsonOption _json = new();
-    private readonly OpenModel _model;
+    private readonly ModelOperations _model;
 
     /// <summary>
     ///     Initializes a new instance of the <see cref="SessionListCommand" /> class.
     /// </summary>
     /// <param name="model">The open model.</param>
-    public SessionListCommand(OpenModel model) : base("list", "List the open Revit sessions and their documents")
+    public SessionListCommand(ModelOperations model) : base("list", "List the open Revit sessions and their documents")
     {
         _model = model;
 

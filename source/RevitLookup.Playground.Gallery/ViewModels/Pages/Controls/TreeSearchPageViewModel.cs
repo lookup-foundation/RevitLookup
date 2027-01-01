@@ -26,7 +26,7 @@ namespace RevitLookup.Playground.Gallery.ViewModels.Pages.Controls;
 ///     Represents the options of <see cref="TreeSearchBox" />.
 /// </summary>
 /// <param name="desktop">The services of the window with the elements of the model.</param>
-internal sealed partial class TreeSearchPageViewModel(EmulatedDesktop desktop) : ObservableObject, IDisposable
+internal sealed partial class TreeSearchPageViewModel(PageDesktop desktop) : ObservableObject, IDisposable
 {
     private IServiceScope? _scope;
 

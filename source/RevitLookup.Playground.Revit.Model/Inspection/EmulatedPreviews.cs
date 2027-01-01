@@ -22,9 +22,11 @@ using RevitLookup.Contracts.Inspection.Previews;
 using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Playground.Revit.Model.Constructions;
 using RevitLookup.Playground.Revit.Model.Descriptors;
+using RevitLookup.Playground.Revit.Model.Documents;
 using RevitLookup.Playground.Revit.Model.Elements;
 using RevitLookup.Playground.Revit.Model.Geometry;
 using RevitLookup.Playground.Revit.Model.Units;
+using RevitLookup.Playground.Revit.Model.Views;
 using DrawingColor = System.Drawing.Color;
 
 namespace RevitLookup.Playground.Revit.Model.Inspection;
@@ -87,7 +89,7 @@ internal sealed class EmulatedPreviews : IRevitPreviews<Document>
 
     private static CompoundStructurePreview ReadStructure(SampleElement elementType, QuantityConverter<Document> quantities)
     {
-        var layers = WallStructure.GetLayers(elementType.Name);
+        var layers = TypeConstructions.GetLayers(elementType.Name);
 
         return new CompoundStructurePreview
         {

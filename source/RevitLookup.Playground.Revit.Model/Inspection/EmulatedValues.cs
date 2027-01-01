@@ -17,7 +17,7 @@ using System.Windows.Media;
 using RevitLookup.Backend.Inspection.Values;
 using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Playground.Revit.Model.Descriptors;
-using RevitLookup.Playground.Revit.Model.Sessions;
+using RevitLookup.Playground.Revit.Model.Registries;
 using RevitLookup.Playground.Revit.Model.Units;
 using Color = Autodesk.Revit.DB.Color;
 using DrawingColor = System.Drawing.Color;

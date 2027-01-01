@@ -18,7 +18,6 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using RevitLookup.Cli.Background;
-using RevitLookup.Cli.Commands;
 using RevitLookup.Contracts.Background;
 using RevitLookup.Ipc.Pipes;
 using RevitLookup.ServiceDefaults.Folders;
@@ -184,7 +183,7 @@ internal sealed class BackgroundHostTests
         await secondRegistry.OpenRevitAsync(processId: 200, cancellationToken);
 
         // Assert
-        await Assert.That(result.ExitCode).IsEqualTo(CommandLine.Success);
+        await Assert.That(result.ExitCode).IsEqualTo(ExitCode.Success);
         await Assert.That(secondRegistry.IsRunning).IsTrue();
     }
 }

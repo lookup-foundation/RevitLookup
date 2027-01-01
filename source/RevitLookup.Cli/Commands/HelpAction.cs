@@ -15,6 +15,7 @@
 using System.CommandLine;
 using System.CommandLine.Invocation;
 using System.Text;
+using RevitLookup.Cli.Output;
 
 namespace RevitLookup.Cli.Commands;
 
@@ -24,11 +25,6 @@ namespace RevitLookup.Cli.Commands;
 /// <param name="sharedOptions">The options that the help of the program lists for the commands of the model.</param>
 internal sealed class HelpAction(IReadOnlyList<Option> sharedOptions) : SynchronousCommandLineAction
 {
-    /// <summary>
-    ///     The name of the program in the texts.
-    /// </summary>
-    public const string ProgramName = "revitlookup";
-
     private const int CommandGap = 5;
     private const int OptionGap = 3;
 
@@ -49,7 +45,7 @@ internal sealed class HelpAction(IReadOnlyList<Option> sharedOptions) : Synchron
     /// <returns>The names, for example <c>revitlookup session list</c>.</returns>
     public static string GetCommandLine(Command command)
     {
-        return command.Parents.OfType<Command>().FirstOrDefault() is { } parent ? $"{GetCommandLine(parent)} {command.Name}" : ProgramName;
+        return command.Parents.OfType<Command>().FirstOrDefault() is { } parent ? $"{GetCommandLine(parent)} {command.Name}" : CommandSyntax.ProgramName;
     }
 
     /// <inheritdoc />
@@ -68,7 +64,7 @@ internal sealed class HelpAction(IReadOnlyList<Option> sharedOptions) : Synchron
         AppendSection(text, "EXAMPLES", command is DocumentedCommand { Examples: var examples } ? examples : []);
         parseResult.InvocationConfiguration.Output.Write(text);
 
-        return CommandLine.Success;
+        return ExitCode.Success;
     }
 
     private static string GetUsage(Command command)

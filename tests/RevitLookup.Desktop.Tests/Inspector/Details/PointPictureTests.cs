@@ -229,7 +229,7 @@ internal sealed class PointPictureTests
 
     private static IEnumerable<string> FormatOrigin(ConnectedDesktop desktop, ProjectUnits units)
     {
-        return Format(SampleGeometry.CreatePoint(desktop.Walls[0].Geometry!.Solid!.Faces[0].Loops[0][0].Start), units);
+        return Format(GeometryConverter.CreatePoint(desktop.Walls[0].Geometry!.Solid!.Faces[0].Loops[0][0].Start), units);
     }
 
     private static IEnumerable<string> Format(XYZ point, ProjectUnits units)

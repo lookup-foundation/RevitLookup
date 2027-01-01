@@ -12,6 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using RevitLookup.Playground.Revit.Model.Constructions;
 using RevitLookup.Playground.Revit.Model.Elements;
 using ArgumentException = Autodesk.Revit.Exceptions.ArgumentException;
 
@@ -20,7 +21,7 @@ namespace Autodesk.Revit.DB;
 /// <summary>An element with openings, for example a wall or a floor.</summary>
 public abstract class HostObject : Element
 {
-    private protected HostObject(SampleElement record) : base(record)
+    private protected HostObject(SampleElement element) : base(element)
     {
     }
 
@@ -47,7 +48,7 @@ public static class HostObjectUtils
 /// <summary>The type of a host with layers.</summary>
 public abstract class HostObjAttributes : ElementType
 {
-    private protected HostObjAttributes(SampleElement record) : base(record)
+    private protected HostObjAttributes(SampleElement element) : base(element)
     {
     }
 
@@ -67,11 +68,11 @@ public class CompoundStructure
         m_proxy = elementType;
     }
 
-    public int LayerCount => WallStructure.GetLayers(m_proxy.Name).Count;
+    public int LayerCount => TypeConstructions.GetLayers(m_proxy.Name).Count;
 
     internal static CompoundStructure? Create(SampleElement elementType)
     {
-        return WallStructure.GetLayers(elementType.Name).Count == 0 ? null : new CompoundStructure(elementType);
+        return TypeConstructions.GetLayers(elementType.Name).Count == 0 ? null : new CompoundStructure(elementType);
     }
 }
 
@@ -80,16 +81,16 @@ public class Floor : HostObject
 {
     internal new readonly SampleFloor m_proxy;
 
-    internal Floor(SampleFloor record) : base(record)
+    internal Floor(SampleFloor element) : base(element)
     {
-        m_proxy = record;
+        m_proxy = element;
     }
 }
 
 /// <summary>A type of a floor.</summary>
 public class FloorType : HostObjAttributes
 {
-    internal FloorType(SampleElement record) : base(record)
+    internal FloorType(SampleElement element) : base(element)
     {
     }
 }

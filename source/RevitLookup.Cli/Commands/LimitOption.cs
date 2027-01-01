@@ -13,6 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using System.CommandLine;
+using RevitLookup.Cli.Model;
 
 namespace RevitLookup.Cli.Commands;
 
@@ -22,19 +23,14 @@ namespace RevitLookup.Cli.Commands;
 internal sealed class LimitOption : Option<int>
 {
     /// <summary>
-    ///     The default limit, as in the <see href="https://cli.github.com/manual/gh_issue_list">GitHub CLI</see>.
-    /// </summary>
-    public const int DefaultLimit = 30;
-
-    /// <summary>
     ///     Initializes a new instance of the <see cref="LimitOption" /> class.
     /// </summary>
     /// <param name="description">The results that the option limits.</param>
     public LimitOption(string description) : base("--limit")
     {
         HelpName = "count";
-        Description = $"{description} (default {DefaultLimit})";
-        DefaultValueFactory = static _ => DefaultLimit;
+        Description = $"{description} (default {ModelOperations.DefaultLimit})";
+        DefaultValueFactory = static _ => ModelOperations.DefaultLimit;
 
         Validators.Add(static result =>
         {
