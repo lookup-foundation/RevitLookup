@@ -72,6 +72,7 @@ NuGet stores the token in the settings of your account, outside the repository.
 | `source`    | The add-in, the window, the command line, and their shared projects.             |
 | `tests`     | The tests and the benchmarks.                                                    |
 | `installer` | The project that creates the MSI packages, its manifest, and the custom actions. |
+| `scripts`   | The C# scripts that write the generated files of the repository.                 |
 | `build`     | The build pipeline.                                                              |
 | `wiki`      | The pages of the wiki.                                                           |
 | `brand`     | The logo and the images.                                                         |
@@ -659,13 +660,13 @@ To add a version of Revit:
 
 1. Add its `Debug.R##` and `Release.R##` configurations to `RevitLookup.slnx`, together with the mapping of each project.
 2. Add the same configurations to `Configurations` in [RevitLookup.csproj](source/RevitLookup/RevitLookup.csproj), [RevitLookup.Descriptors.csproj](source/RevitLookup.Descriptors/RevitLookup.Descriptors.csproj), [RevitLookup.Tests.csproj](tests/RevitLookup.Tests/RevitLookup.Tests.csproj), [RevitLookup.Descriptors.Tests.csproj](tests/RevitLookup.Descriptors.Tests/RevitLookup.Descriptors.Tests.csproj), and [RevitLookup.Descriptors.Sample.csproj](tests/RevitLookup.Descriptors.Sample/RevitLookup.Descriptors.Sample.csproj).
-3. Add the versions of `Nice3point.Revit.Toolkit` and `Nice3point.TUnit.Revit` to [Directory.Packages.props](Directory.Packages.props), and the version of the Revit API to `RevitApi` in [RevitLookup.Backend.Tests.csproj](tests/RevitLookup.Backend.Tests/RevitLookup.Backend.Tests.csproj) and [RevitLookup.Desktop.Tests.csproj](tests/RevitLookup.Desktop.Tests/RevitLookup.Desktop.Tests.csproj).
+3. Add the versions of `Nice3point.Revit.Toolkit` and `Nice3point.TUnit.Revit` to [Directory.Packages.props](Directory.Packages.props).
 4. Add the version of the add-in to `Build:Versions` and a new GUID to `Installer:UpgradeCodes` in [build/appsettings.json](build/appsettings.json).
 5. Add the version to `RevitVersions` in [EmulatedAddin.cs](source/RevitLookup.Playground.Revit.Model/EmulatedAddin.cs) and to `GetRevitVersions` in [RevitModules.cs](source/RevitLookup.Playground.Revit.Model/Modules/RevitModules.cs).
-6. Change `lastVersion` in [ExportRevitIdentifiers.cs](source/RevitLookup.Playground.Revit.Model/RevitApi/ExportRevitIdentifiers.cs), compile the solution for each version of Revit, and write the parameters, the categories, the units, and the specifications of the playground again:
+6. Change `lastVersion` in [ExportRevitIdentifiers.cs](scripts/ExportRevitIdentifiers.cs), compile the solution for each version of Revit, and write the parameters, the categories, the units, and the specifications of the playground again:
 
    ```shell
-   dotnet run source/RevitLookup.Playground.Revit.Model/RevitApi/ExportRevitIdentifiers.cs
+   dotnet run scripts/ExportRevitIdentifiers.cs
    ```
 
 7. After the first release for this version of Revit, [register its WinGet package](.agents/skills/revitlookup-winget-publishing/SKILL.md).

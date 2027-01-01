@@ -116,7 +116,7 @@ Never change the following identifiers:
 * `source/RevitLookup.Descriptors` — the descriptors of `RevitAPI.dll` and the NuGet package with this library.
 * `source/RevitLookup.Contracts` — the interfaces, the data, and the errors that the processes exchange, and their JSON.
 * `source/RevitLookup.Ipc` — the connection between the processes: the named pipe, the handshake, the start of the window process, the client and the server of the background process, the registration of a Revit in it, and the settings of the MCP server.
-* `source/RevitLookup.ServiceDefaults` — the folders of the settings and the logs, the environment of the build, the log files, the log for the dashboard of the playground, the replacement of a file through a temporary one, and the observation of a file.
+* `source/RevitLookup.ServiceDefaults` — the folders of the settings and the logs, the environment of the build, the address of the repository, the log files, the log for the dashboard of the playground, the replacement of a file through a temporary one, and the observation of a file.
 * `source/RevitLookup.Updates` — the update of RevitLookup: the client of the releases of GitHub, the check, the download, the signature of the installer, and the wait for the end of Revit.
 * `source/RevitLookup.Desktop` — the window: the views, the view models, and the client of the contracts.
 * `source/RevitLookup.Cli` — the command line, the background process, and the MCP server.
@@ -131,9 +131,9 @@ Never change the following identifiers:
 * `installer/Installer.Msi.CustomActions` — the library that Windows Installer calls to check the open Revit and to end the processes of the installed add-in.
 * `installer/Installer.Updater` — the program that installs a downloaded update after the last Revit of its version closes.
 * `tests/RevitLookup.Tests` — the settings of the ribbon, and the names and the formats of a color.
-* `tests/RevitLookup.Backend.Tests` — the implementation of the contracts against a fake Revit: the queue of the Revit thread, the open objects, the values, the tree, the search, the selection, the changes, the geometry in the views, the events, the scripts, the commands of an object, and the requests for the window. Also the identifiers that the add-in finds in `RevitAPI.dll`.
+* `tests/RevitLookup.Backend.Tests` — the implementation of the contracts against a fake Revit: the queue of the Revit thread, the open objects, the values, the tree, the search, the selection, the changes, the geometry in the views, the events, the scripts, the commands of an object, the identifiers, and the requests for the window.
 * `tests/RevitLookup.Benchmarks` — the time that the add-in and the connection add to the calls of the members, the time that the add-in adds to the events, and the time of the tree and of the search without the calls of the Revit API.
-* `tests/RevitLookup.Descriptors.Tests` — the descriptors, the values, the queue, and the contracts in a real Revit.
+* `tests/RevitLookup.Descriptors.Tests` — the descriptors, the values, the queue, the identifiers, and the contracts in a real Revit.
 * `tests/RevitLookup.Descriptors.Sample` — the add-in that the build pipeline compiles with the package of the descriptors. The project isn't in the solution.
 * `tests/RevitLookup.Contracts.Tests` — the names, the JSON, and the errors of the contracts, and the texts of an object, a path, and a search.
 * `tests/RevitLookup.Ipc.Tests` — the connection, the named pipe, the restart of a process, the settings of the MCP server, and the real window process.
@@ -146,6 +146,7 @@ Never change the following identifiers:
 * `tests/RevitLookup.Desktop.Testing` — the window without a display for the tests and the benchmarks: the application, the threads, the recorded frames, the window process with an emulated Revit, and its requests.
 * `tests/RevitLookup.Desktop.Benchmarks` — the time between a response of Revit and the next frame of the profiler, the time to scroll the tree of the large model of the emulator, and the time and the memory of a set of 300,000 objects and of its table.
 * `tests/Installer.Tests` — the identity, the folders, and the features of the MSI packages, the tables and the installation of real packages on Windows, the names of the packages, the product version, and the update that the updater installs.
+* `scripts` — the C# script that writes the identifiers of the Revit API for the emulated Revit.
 * `build` — the build pipeline: the compilation, the tests, the packages, the signatures, and the release.
 
 ## Build and verify
