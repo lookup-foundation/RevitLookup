@@ -12,7 +12,6 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using RevitLookup.Inspection.Objects;
 using RevitLookup.Testing.Revit;
 
 namespace RevitLookup.Descriptors.Tests.Inspection;
@@ -25,7 +24,7 @@ internal sealed class RevitModelTests : RevitModelTestBase<Document>
     protected override IServiceProvider Services => Project.Services;
     protected override Document Document => Project.Document;
     protected override Document LinkedDocument => Project.CreateLink().GetLinkDocument();
-    protected override (long First, long Second) ElementIds => _elementIds ??= (Project.Wall.Id.ToInt64(), Project.Wall.LevelId.ToInt64());
+    protected override (long First, long Second) ElementIds => _elementIds ??= (Project.Wall.Id.ToLong(), Project.Wall.LevelId.ToLong());
 
     protected override void Close()
     {

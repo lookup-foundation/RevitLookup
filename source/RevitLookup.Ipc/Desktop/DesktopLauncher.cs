@@ -209,9 +209,9 @@ public sealed partial class DesktopLauncher(string executablePath, Func<AddinCon
     [LoggerMessage(LogLevel.Information, "The window process {ProcessId} is connected")]
     private partial void LogConnected(int processId);
 
-    [LoggerMessage(LogLevel.Error, "The version of the window differs from the version of the add-in")]
+    [LoggerMessage(LogLevel.Error, "Handshake with the window process of another version failed; the window does not open")]
     private partial void LogVersionMismatch(Exception exception);
 
-    [LoggerMessage(LogLevel.Error, "The window process failed")]
+    [LoggerMessage(LogLevel.Error, "Window process failed; the next command starts it again")]
     private partial void LogFailure(Exception exception);
 }

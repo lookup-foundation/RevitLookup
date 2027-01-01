@@ -42,7 +42,6 @@ internal static class ScriptBuildLock
     /// </returns>
     public static Task<TResult> RunAsync<TResult>(string scriptPath, Func<Task<TResult>> build, CancellationToken cancellationToken)
     {
-        // Only the thread that acquired a mutex can release it
         return Task.Factory.StartNew(() => Run(scriptPath, build, cancellationToken), CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
     }
 

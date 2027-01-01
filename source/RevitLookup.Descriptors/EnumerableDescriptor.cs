@@ -47,17 +47,14 @@ internal sealed class EnumerableDescriptor(IEnumerable collection) : Descriptor,
         {
             ICollection items => items.Count == 0,
 
-            // Parameters
             ParameterSet items => items.IsEmpty,
             ParameterMap items => items.IsEmpty,
             FamilyParameterSet items => items.IsEmpty,
 
-            // Elements
             ElementArray items => items.IsEmpty,
             ElementSet items => items.IsEmpty,
             CombinableElementArray items => items.IsEmpty,
 
-            // Geometry
             CurveArray items => items.IsEmpty,
             CurveArrArray items => items.IsEmpty,
             FaceArray items => items.IsEmpty,
@@ -70,58 +67,46 @@ internal sealed class EnumerableDescriptor(IEnumerable collection) : Descriptor,
             VertexIndexPairArray items => items.IsEmpty,
             GeomCombinationSet items => items.IsEmpty,
 
-            // Categories
             CategorySet items => items.IsEmpty,
             CategoryNameMap items => items.IsEmpty,
 
-            // Definitions
             DefinitionBindingMap items => items.IsEmpty,
             DefinitionGroups items => items.IsEmpty,
 
-            // Views and documents
             ViewSet items => items.IsEmpty,
             DocumentSet items => items.IsEmpty,
 
-            // Curve elements
             ModelCurveArray items => items.IsEmpty,
             ModelCurveArrArray items => items.IsEmpty,
             DetailCurveArray items => items.IsEmpty,
             SymbolicCurveArray items => items.IsEmpty,
             CurveByPointsArray items => items.IsEmpty,
 
-            // Annotations
             DimensionSegmentArray items => items.IsEmpty,
             LeaderArray items => items.IsEmpty,
 
-            // Project
             PhaseArray items => items.IsEmpty,
             ProjectLocationSet items => items.IsEmpty,
             GroupSet items => items.IsEmpty,
 
-            // Shape editing
             SlabShapeVertexArray items => items.IsEmpty,
             SlabShapeCreaseArray items => items.IsEmpty,
 
-            // Conceptual design
             ReferencePointArray items => items.IsEmpty,
             FormArray items => items.IsEmpty,
 
-            // Curtain walls
             CurtainGridSet items => items.IsEmpty,
             MullionTypeSet items => items.IsEmpty,
             PanelTypeSet items => items.IsEmpty,
 
-            // Families
             FamilyTypeSet items => items.IsEmpty,
 
-            // MEP
             ConnectorSet items => items.IsEmpty,
             PlanTopologySet items => items.IsEmpty,
             PlanCircuitSet items => items.IsEmpty,
             SpaceSet items => items.IsEmpty,
             MEPBuildingConstructionSet items => items.IsEmpty,
 
-            // Electrical
             VoltageTypeSet items => items.IsEmpty,
             WireTypeSet items => items.IsEmpty,
             WireSet items => items.IsEmpty,
@@ -136,15 +121,12 @@ internal sealed class EnumerableDescriptor(IEnumerable collection) : Descriptor,
             CorrectionFactorSet items => items.IsEmpty,
 #endif
 
-            // Rendering
             AssetSet items => items.IsEmpty,
             CitySet items => items.IsEmpty,
 
-            // Printing
             PaperSizeSet items => items.IsEmpty,
             PaperSourceSet items => items.IsEmpty,
 
-            // Other
             HashSet<ElementId> items => items.Count == 0,
             HashSet<ElectricalSystem> items => items.Count == 0,
             MacroManager items => items.Count == 0,

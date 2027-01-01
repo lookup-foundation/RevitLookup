@@ -15,14 +15,15 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using RevitLookup.ServiceDefaults;
+using RevitLookup.ServiceDefaults.Folders;
 
 namespace RevitLookup.Playground.Revit.Desktop;
 
 /// <summary>
 ///     Represents the settings that the window process writes.
 /// </summary>
-/// <param name="folderPath">The path of the folder with the settings of each version of Revit.</param>
-internal sealed class WindowSettings(string folderPath)
+/// <param name="productFolder">The folder with the settings of each version of Revit.</param>
+internal sealed class WindowSettings(ProductFolderOptions productFolder)
 {
     private const string ThemeField = "theme";
     private const string SystemThemeValue = "system";
@@ -37,14 +38,14 @@ internal sealed class WindowSettings(string folderPath)
     /// </remarks>
     public void FollowTheme()
     {
-        if (!Directory.Exists(folderPath))
+        if (!Directory.Exists(productFolder.RoamingDataPath))
         {
             return;
         }
 
-        foreach (var versionPath in Directory.EnumerateDirectories(folderPath))
+        foreach (var versionPath in Directory.EnumerateDirectories(productFolder.RoamingDataPath))
         {
-            ReplaceTheme(Path.Combine(versionPath, "Settings", "General.json"));
+            ReplaceTheme(Path.Combine(productFolder.GetSettingsPath(Path.GetFileName(versionPath)), "General.json"));
         }
     }
 

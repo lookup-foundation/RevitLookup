@@ -14,7 +14,7 @@
 
 using System.Diagnostics;
 using RevitLookup.Cli.Output;
-using RevitLookup.Contracts.Inspection.Members;
+using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Contracts.Scripts;
 
@@ -108,7 +108,7 @@ internal sealed class ScriptRunner(IScripts scripts, CommandSyntax syntax, TextW
     {
         await output.WriteAsync(target switch
         {
-            { MemberPaths: { } memberPaths } => MemberText.FormatJson(target.Objects.Select(static item => (item.Path, (int?)null, (MemberException?)null, item.Members)), memberPaths),
+            { MemberPaths: { } memberPaths } => MemberText.FormatJson(target.Objects.Select(item => InspectionJson.FormatObject(item.Path, itemCount: null, exception: null, memberPaths.Zip(item.Members)))),
             { Objects: [var onlyObject] } => MemberText.FormatTable(onlyObject.Members, syntax.HasAlignedColumns),
             { Value: CollectionValue collection } => string.Concat(collection.FirstItems.Select(static item => $"{item}{Environment.NewLine}")),
             _ => $"{target.Value.Text}{Environment.NewLine}"

@@ -13,6 +13,7 @@
         <PackageReference Include="Bogus"/>
         <PackageReference Include="LookupEngine"/>
         <PackageReference Include="Microsoft.Extensions.Hosting"/>
+        <PackageReference Include="System.IO.Hashing"/>
         <PackageReference Include="UnitsNet.Modular" PrivateAssets="all"/>
     </ItemGroup>
 
@@ -30,7 +31,6 @@
         <EmbeddedResource Include="RevitApi\RevitIdentifiers.json" LogicalName="RevitIdentifiers.json"/>
     </ItemGroup>
 
-    <!-- Global usings -->
     <ItemGroup>
         <Using Include="Autodesk.Revit.DB"/>
         <Using Include="LookupEngine.Abstractions.Configuration"/>

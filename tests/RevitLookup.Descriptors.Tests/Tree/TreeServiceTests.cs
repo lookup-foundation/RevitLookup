@@ -13,13 +13,12 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using RevitLookup.Contracts.Tree;
-using RevitLookup.Inspection.Objects;
 using RevitLookup.Sessions;
 using TUnit.Assertions.Enums;
 
 namespace RevitLookup.Descriptors.Tests.Tree;
 
-internal sealed class TreeServiceTests : ContractsTest
+internal sealed class TreeServiceTests : ActiveDocumentTest
 {
     [Test]
     [Arguments(TreeGrouping.Category)]
@@ -51,7 +50,7 @@ internal sealed class TreeServiceTests : ContractsTest
         {
             await Assert.That(documentRows[0].Name).IsEqualTo(Document.ActiveView.Title);
             await Assert.That(documentRows[0].Description).IsEqualTo("Active view");
-            await Assert.That(rows.Select(static row => row.Name)).IsEquivalentTo([$"{Wall.Id.ToInt64()}"]);
+            await Assert.That(rows.Select(static row => row.Name)).IsEquivalentTo([$"{Wall.Id.ToLong()}"]);
         }
     }
 
@@ -62,7 +61,7 @@ internal sealed class TreeServiceTests : ContractsTest
     public async Task GetBranches_Wall_ReturnsPlacesOfItsRows(TreeGrouping grouping, CancellationToken cancellationToken)
     {
         // Arrange
-        var wall = await OpenAsync($"{Wall.Id.ToInt64()}", cancellationToken);
+        var wall = await OpenAsync($"{Wall.Id.ToLong()}", cancellationToken);
         var roots = await Task.Run(() => Tree.GetRootsAsync(new GetRootsRequest { Grouping = grouping }, cancellationToken), cancellationToken);
 
         // Act
@@ -80,7 +79,7 @@ internal sealed class TreeServiceTests : ContractsTest
                 rows = place == branch.Rows[^1] ? [rows[place.Index]] : await GetChildrenAsync(rows[place.Index], cancellationToken);
             }
 
-            await Assert.That(rows.Select(static row => row.Name)).IsEquivalentTo([$"{Wall.Id.ToInt64()}"]);
+            await Assert.That(rows.Select(static row => row.Name)).IsEquivalentTo([$"{Wall.Id.ToLong()}"]);
         }
     }
 
@@ -109,8 +108,8 @@ internal sealed class TreeServiceTests : ContractsTest
     public async Task GetBranches_WallType_ReturnsGroupWithItsWall(TreeGrouping grouping, CancellationToken cancellationToken)
     {
         // Arrange
-        var wall = await OpenAsync($"{Wall.Id.ToInt64()}", cancellationToken);
-        var wallType = await OpenAsync($"{Wall.WallType.Id.ToInt64()}", cancellationToken);
+        var wall = await OpenAsync($"{Wall.Id.ToLong()}", cancellationToken);
+        var wallType = await OpenAsync($"{Wall.WallType.Id.ToLong()}", cancellationToken);
 
         // Act
         var result = await Task.Run(() => Tree.GetBranchesAsync(new GetBranchesRequest { ObjectIds = [wall.ObjectId, wallType.ObjectId], Grouping = grouping }, cancellationToken), cancellationToken);
@@ -123,7 +122,7 @@ internal sealed class TreeServiceTests : ContractsTest
     public async Task GetBranches_ActiveView_ReturnsFirstRowOfDocument(CancellationToken cancellationToken)
     {
         // Arrange
-        var view = await OpenAsync($"{Document.ActiveView.Id.ToInt64()}", cancellationToken);
+        var view = await OpenAsync($"{Document.ActiveView.Id.ToLong()}", cancellationToken);
 
         // Act
         var result = await Task.Run(() => Tree.GetBranchesAsync(new GetBranchesRequest { ObjectIds = [view.ObjectId], Grouping = TreeGrouping.Category }, cancellationToken), cancellationToken);
@@ -136,7 +135,7 @@ internal sealed class TreeServiceTests : ContractsTest
     public async Task Find_Identifiers_ReturnsWall(CancellationToken cancellationToken)
     {
         // Arrange
-        var wallId = $"{Wall.Id.ToInt64()}";
+        var wallId = $"{Wall.Id.ToLong()}";
         var ifcGuid = Wall.get_Parameter(BuiltInParameter.IFC_GUID).AsString();
 
         using (Assert.Multiple())
@@ -186,7 +185,7 @@ internal sealed class TreeServiceTests : ContractsTest
         using (Assert.Multiple())
         {
             await Assert.That(missingResult.TotalCount).IsEqualTo(0);
-            await Assert.That(result.Rows.Select(static row => row.Description)).Contains($"{Wall.Id.ToInt64()}");
+            await Assert.That(result.Rows.Select(static row => row.Description)).Contains($"{Wall.Id.ToLong()}");
         }
     }
 

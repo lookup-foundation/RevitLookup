@@ -24,6 +24,15 @@ namespace RevitLookup.Ipc.Pipes;
 public static class PipeServer
 {
     /// <summary>
+    ///     Creates a random name, which only the client that receives it connects to.
+    /// </summary>
+    /// <returns>The name of a pipe.</returns>
+    public static string CreateName()
+    {
+        return $"RevitLookup.{Guid.NewGuid():N}";
+    }
+
+    /// <summary>
     ///     Creates a named pipe that accepts one connection.
     /// </summary>
     /// <param name="pipeName">The name of the pipe.</param>

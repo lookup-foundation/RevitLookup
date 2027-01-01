@@ -43,7 +43,6 @@ internal static class IsolatedProcess
             return StartWithoutInheritance(executablePath, arguments);
         }
 
-        // The terminal of this process receives no output from redirected streams
         using var process = Process.Start(new ProcessStartInfo(executablePath, arguments)
         {
             WorkingDirectory = Path.GetDirectoryName(executablePath),

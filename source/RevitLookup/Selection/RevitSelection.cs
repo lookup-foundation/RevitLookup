@@ -128,7 +128,7 @@ internal sealed class RevitSelection(UIControlledApplication application, IRevit
     {
         if (value is Element)
         {
-            return elements.GetElementId(value)?.ToElementId() is { } elementId ? [elementId] : [];
+            return elements.GetElementId(value)?.ToElementIdOrDefault() is { } elementId ? [elementId] : [];
         }
 
 #if REVIT2023_OR_GREATER

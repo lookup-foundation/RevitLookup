@@ -78,7 +78,7 @@ internal sealed class RevitConnector(Func<IReadOnlyList<string>> findVersions, T
     public async Task<AddinClient> ConnectAsync(OpenSession session, CancellationToken cancellationToken)
     {
         using var registry = await OpenRegistryAsync(session.RevitVersion, cancellationToken) ?? throw new CommandException(CreateClosedMessage($"Revit {session.RevitVersion}"));
-        var pipeName = $"RevitLookup.{Guid.NewGuid():N}";
+        var pipeName = PipeServer.CreateName();
         var pipe = PipeServer.Create(pipeName);
 
         try

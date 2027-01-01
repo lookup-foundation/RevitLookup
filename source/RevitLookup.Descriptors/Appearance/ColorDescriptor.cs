@@ -12,8 +12,6 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using DrawingColor = System.Drawing.Color;
-
 namespace RevitLookup.Descriptors.Appearance;
 
 internal sealed class ColorDescriptor : Descriptor, IDescriptorConfigurator
@@ -23,13 +21,13 @@ internal sealed class ColorDescriptor : Descriptor, IDescriptorConfigurator
     public ColorDescriptor(Color color)
     {
         _color = color;
-        Name = color.IsValid ? $"#{color.Red:X2}{color.Green:X2}{color.Blue:X2}" : "The color represents uninitialized/invalid value";
+        Name = color.IsValid ? ColorFormatter.ToHexCode(color.ToDrawingColor()) : "The color represents uninitialized/invalid value";
     }
 
     /// <inheritdoc />
     public void Configure(IMemberConfigurator configuration)
     {
         configuration.Member(nameof(Color.Dispose)).Disable();
-        configuration.AddColorNotations(() => DrawingColor.FromArgb(_color.Red, _color.Green, _color.Blue));
+        configuration.AddColorNotations(_color.ToDrawingColor);
     }
 }

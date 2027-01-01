@@ -219,7 +219,7 @@ public sealed class ValueConverter<TDocument>(ObjectPaths<TDocument> paths, IRev
     /// <returns>A text in quotation marks, another value without them, or the name of an object.</returns>
     public string FormatKey(object? key, TDocument? document, QuantityUnits units)
     {
-        return key is string text ? ItemStep.FormatKey(text)[1..^1] : ReadItem(key, document, new ValueFormat(DescribedItemCount, int.MaxValue, units)).Text;
+        return key is string text ? InspectionPath.FormatKey(text)[1..^1] : ReadItem(key, document, new ValueFormat(DescribedItemCount, int.MaxValue, units)).Text;
     }
 
     /// <summary>

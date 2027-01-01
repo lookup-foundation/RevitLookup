@@ -16,6 +16,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using RevitLookup.Playground.Revit.Desktop;
+using RevitLookup.Playground.Revit.Programs;
 using RevitLookup.ServiceDefaults;
 using RevitLookup.ServiceDefaults.Folders;
 
@@ -38,10 +39,7 @@ internal static class BackgroundRegistration
         /// <returns>The <see cref="IServiceCollection" /> for chaining.</returns>
         public IServiceCollection AddSessionRegistration()
         {
-            var fileName = OperatingSystem.IsWindows() ? "RevitLookup.Cli.exe" : "RevitLookup.Cli";
-            var executablePath = Path.Combine(AppContext.BaseDirectory, "Cli", fileName);
-
-            return services.AddSingleton<IHostedService>(provider => new SessionRegistrationService(executablePath, ProductFolderOptions.FromEnvironment(BuildEnvironment.Name).Name, provider.GetRequiredService<DesktopSession>(), TimeProvider.System, provider.GetRequiredService<ILogger<SessionRegistrationService>>()));
+            return services.AddSingleton<IHostedService>(provider => new SessionRegistrationService(ProductPrograms.GetPath("Cli"), ProductFolderOptions.FromEnvironment(BuildEnvironment.Name).Name, provider.GetRequiredService<DesktopSession>(), TimeProvider.System, provider.GetRequiredService<ILogger<SessionRegistrationService>>()));
         }
     }
 }

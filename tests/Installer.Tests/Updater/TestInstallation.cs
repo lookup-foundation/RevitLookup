@@ -23,13 +23,17 @@ using RevitLookup.ServiceDefaults;
 using RevitLookup.ServiceDefaults.Folders;
 using RevitLookup.Updates.Installation;
 using RevitLookup.Updates.Signatures;
-using static Installer.Updater.WindowsInstaller;
 using Host = Installer.Updater.Host;
 
 namespace Installer.Tests.Updater;
 
 internal sealed class TestInstallation : ISignatureVerifier, IWindowsInstaller, IDisposable
 {
+    /// <summary>
+    ///     The exit code of a complete installation.
+    /// </summary>
+    public const int Success = 0;
+
     private readonly DirectoryInfo _folder = Directory.CreateTempSubdirectory("RevitLookup.Tests.");
     private readonly List<string> _installedPackages = [];
 

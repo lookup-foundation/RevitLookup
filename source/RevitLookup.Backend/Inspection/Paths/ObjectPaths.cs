@@ -36,7 +36,6 @@ namespace RevitLookup.Backend.Inspection.Paths;
 public sealed class ObjectPaths<TDocument>(IRevitObjects<TDocument> revitObjects, IRevitDocuments<TDocument> documents, IRevitElements<TDocument> elements, IRevitIdentifiers<TDocument> identifiers, IRevitEntryPoints entryPoints) where TDocument : class
 {
     private const string DocumentStart = "Document";
-    private const string ApplicationStart = "Application";
     private const string LinkStep = "GetLinkDocument()";
 
     /// <summary>
@@ -75,7 +74,7 @@ public sealed class ObjectPaths<TDocument>(IRevitObjects<TDocument> revitObjects
 
         if (revitObjects.IsApplication(value))
         {
-            return ApplicationStart;
+            return RevitEntryPoints<TDocument>.ApplicationStart;
         }
 
         if (elements.GetElementId(value) is not { } elementId)

@@ -108,10 +108,10 @@ internal sealed partial class UpdateInstaller(UpdaterCommandLine commandLine, Up
     [LoggerMessage(LogLevel.Information, "Another updater installs an update for the same version of Revit")]
     private partial void LogAlreadyRunning();
 
-    [LoggerMessage(LogLevel.Error, "The package differs from the verified download")]
+    [LoggerMessage(LogLevel.Error, "Package could not be verified; the installed version does not change")]
     private partial void LogRejected();
 
-    [LoggerMessage(LogLevel.Error, "The installation failed")]
+    [LoggerMessage(LogLevel.Error, "Installation failed; the installed version does not change")]
     private partial void LogFailed(Exception exception);
 
     [LoggerMessage(LogLevel.Information, "The installation ended with the exit code {ExitCode} (postponed: {IsPostponed})")]

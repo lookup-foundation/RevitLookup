@@ -25,7 +25,11 @@ namespace RevitLookup.Backend.Geometry.Shapes;
 /// <param name="Scale">The size of the drawing of a solid relative to the solid.</param>
 public readonly record struct ShapeSizes(double Extrusion, double Diameter, double AxisLength, double Scale)
 {
-    private const double MillimetersInFoot = 304.8;
+    /// <summary>
+    ///     The number of the millimeters in a foot, the unit of a length in the Revit API.
+    /// </summary>
+    public const double MillimetersInFoot = 304.8;
+
     private const double DefaultDiameterMillimeters = 50;
     private const double DefaultAxisLengthMillimeters = 150;
     private const int DefaultScalePercent = 100;

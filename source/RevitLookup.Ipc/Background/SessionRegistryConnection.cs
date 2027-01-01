@@ -245,16 +245,16 @@ public sealed partial class SessionRegistryConnection(string executablePath, str
     [LoggerMessage(LogLevel.Information, "The background process {ProcessId} is started")]
     private partial void LogStarted(int processId);
 
-    [LoggerMessage(LogLevel.Warning, "The background process closed the connection")]
+    [LoggerMessage(LogLevel.Warning, "Connection to the background process closed; the add-in connects again")]
     private partial void LogConnectionClosed();
 
-    [LoggerMessage(LogLevel.Warning, "The connection to the background process failed")]
+    [LoggerMessage(LogLevel.Warning, "Connection to the background process failed; the add-in connects again")]
     private partial void LogConnectionFailed(Exception exception);
 
-    [LoggerMessage(LogLevel.Error, "The background process failed {FailureCount} times within five minutes. Restart Revit to use the command line")]
+    [LoggerMessage(LogLevel.Error, "Background process failed {FailureCount} times within five minutes; the add-in starts it again only after a restart of Revit")]
     private partial void LogStartsStopped(int failureCount);
 
-    [LoggerMessage(LogLevel.Error, "The version of the background process differs from the version of the add-in")]
+    [LoggerMessage(LogLevel.Error, "Registration in the background process of another version failed; the command line does not find this Revit")]
     private partial void LogVersionMismatch(Exception exception);
 
     /// <summary>

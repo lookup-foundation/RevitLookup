@@ -15,7 +15,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using RevitLookup.Backend.Inspection.Objects;
 using RevitLookup.Backend.Selection;
-using RevitLookup.Inspection.Objects;
 using RevitLookup.Testing.Revit;
 
 namespace RevitLookup.Descriptors.Tests.Selection;
@@ -35,7 +34,7 @@ internal sealed class RevitSelectionTests : RevitSelectionTestBase<Document>
 
     private static InspectedSource<Document> CreateSource(Element element)
     {
-        return new InspectedSource<Document>(element, element.Document, $"{element.Id.ToInt64()}");
+        return new InspectedSource<Document>(element, element.Document, $"{element.Id.ToLong()}");
     }
 #if REVIT2023_OR_GREATER
 

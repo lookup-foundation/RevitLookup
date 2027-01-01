@@ -5,7 +5,6 @@
         <IsAotCompatible Condition="$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net8.0'))">true</IsAotCompatible>
         <EnableStreamJsonRpcInterceptors>true</EnableStreamJsonRpcInterceptors>
         <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
-        <Optimize Condition="$(Configuration.StartsWith('Release'))">true</Optimize>
     </PropertyGroup>
 
     <ItemGroup>

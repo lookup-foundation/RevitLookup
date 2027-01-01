@@ -35,7 +35,7 @@ internal sealed class EmulatedValues : IRevitValues
     {
         return value switch
         {
-            Color { IsValid: true } color => ConvertColor(DrawingColor.FromArgb(color.Red, color.Green, color.Blue)),
+            Color { IsValid: true } color => ConvertColor(color.ToDrawingColor()),
             MediaColor color => ConvertColor(DrawingColor.FromArgb(color.A, color.R, color.G, color.B)),
             SolidColorBrush { Color: var color } brush => ConvertColor(DrawingColor.FromArgb((int)Math.Round(color.A * brush.Opacity), color.R, color.G, color.B)),
             ForgeTypeId typeId => new ForgeTypeIdValue { Id = typeId.TypeId, Label = ApiIdentifiers.GetLabel(typeId), Text = typeId.TypeId },

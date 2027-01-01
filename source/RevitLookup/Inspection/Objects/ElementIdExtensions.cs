@@ -20,26 +20,6 @@ namespace RevitLookup.Inspection.Objects;
 internal static class ElementIdExtensions
 {
     /// <summary>
-    ///     Defines extensions for <see cref="ElementId" />.
-    /// </summary>
-    /// <param name="elementId">The ID.</param>
-    extension(ElementId elementId)
-    {
-        /// <summary>
-        ///     Converts the ID to a number.
-        /// </summary>
-        /// <returns>The number of the ID.</returns>
-        public long ToInt64()
-        {
-#if REVIT2024_OR_GREATER
-            return elementId.Value;
-#else
-            return elementId.IntegerValue;
-#endif
-        }
-    }
-
-    /// <summary>
     ///     Defines extensions for <see cref="Element" />.
     /// </summary>
     /// <param name="element">The element.</param>
@@ -51,7 +31,7 @@ internal static class ElementIdExtensions
         /// <returns>The number of the ID, or <see langword="null" /> if the element has no document or no valid ID.</returns>
         public long? FindId()
         {
-            return element.Document is not null && element.Id != ElementId.InvalidElementId ? element.Id.ToInt64() : null;
+            return element.Document is not null && element.Id != ElementId.InvalidElementId ? element.Id.ToLong() : null;
         }
     }
 
@@ -67,7 +47,7 @@ internal static class ElementIdExtensions
         /// <returns>The ID, or <see langword="null" /> if this version of Revit has no ID with the number.</returns>
         /// <remarks>Before Revit 2024, an ID has 32 bits.</remarks>
         // ReSharper disable once ReturnTypeCanBeNotNullable
-        public ElementId? ToElementId()
+        public ElementId? ToElementIdOrDefault()
         {
 #if REVIT2024_OR_GREATER
             return new ElementId(value);

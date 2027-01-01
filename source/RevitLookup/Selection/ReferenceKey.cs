@@ -12,8 +12,6 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using RevitLookup.Inspection.Objects;
-
 namespace RevitLookup.Selection;
 
 /// <summary>
@@ -34,11 +32,11 @@ internal readonly record struct ReferenceKey(long ElementId, long LinkedElementI
     {
         if (value is not Reference reference)
         {
-            return new ReferenceKey(((ElementId)value).ToInt64(), Autodesk.Revit.DB.ElementId.InvalidElementId.ToInt64(), Geometry: null);
+            return new ReferenceKey(((ElementId)value).ToLong(), Autodesk.Revit.DB.ElementId.InvalidElementId.ToLong(), Geometry: null);
         }
 
         var isElement = reference.ElementReferenceType is ElementReferenceType.REFERENCE_TYPE_NONE;
 
-        return new ReferenceKey(reference.ElementId.ToInt64(), reference.LinkedElementId.ToInt64(), isElement ? null : reference.ConvertToStableRepresentation(document));
+        return new ReferenceKey(reference.ElementId.ToLong(), reference.LinkedElementId.ToLong(), isElement ? null : reference.ConvertToStableRepresentation(document));
     }
 }

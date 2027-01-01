@@ -65,6 +65,19 @@ public static class InspectionPath
     }
 
     /// <summary>
+    ///     Creates the step to an item of a collection from the key of the item.
+    /// </summary>
+    /// <param name="key">The key.</param>
+    /// <returns>The key in quotation marks and square brackets, for example <c>["Level 1"]</c>. A backslash precedes each quotation mark and each backslash of the key.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="key" /> is <see langword="null" />.</exception>
+    public static string FormatKey(string key)
+    {
+        ArgumentNullException.ThrowIfNull(key);
+
+        return $"[\"{key.Replace("\\", @"\\").Replace("\"", "\\\"")}\"]";
+    }
+
+    /// <summary>
     ///     Parses a key in quotation marks.
     /// </summary>
     /// <param name="key">The key as a path writes it between the brackets, for example <c>"Room 001"</c>.</param>
@@ -75,10 +88,5 @@ public static class InspectionPath
         ArgumentNullException.ThrowIfNull(key);
 
         return EscapedCharacterPattern.Replace(key.Substring(1, key.Length - 2), "${character}");
-    }
-
-    private static string FormatKey(string key)
-    {
-        return $"[\"{key.Replace("\\", @"\\").Replace("\"", "\\\"")}\"]";
     }
 }

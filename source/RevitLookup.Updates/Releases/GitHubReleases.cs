@@ -25,7 +25,7 @@ namespace RevitLookup.Updates.Releases;
 /// <remarks>GitHub permits <see href="https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api">60 requests per hour</see> from one network without an account.</remarks>
 public sealed class GitHubReleases : IReleaseSource
 {
-    private const string ReleasesPath = "repos/lookup-foundation/RevitLookup/releases?per_page=100";
+    private const string ReleasesPath = $"repos/{ProductRepository.FullName}/releases?per_page=100";
     private const string ApiVersion = "2026-03-10";
     private const string NextPageRelation = "rel=\"next\"";
 

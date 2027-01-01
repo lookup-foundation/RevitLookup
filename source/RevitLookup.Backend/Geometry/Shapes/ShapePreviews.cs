@@ -27,8 +27,6 @@ internal static class ShapePreviews
     /// <remarks>The window draws a mesh of this size in 7 milliseconds and draws it again for each step of a slider. This is less than half of a frame at 60 Hz. The message has about 260 KB.</remarks>
     public const int MaxItemCount = 5_000;
 
-    private const double MillimetersInFoot = 304.8;
-
     private static readonly int[][] BoxEdges =
     [
         [0, 1, 2, 3, 0],
@@ -106,7 +104,7 @@ internal static class ShapePreviews
 
         static double Convert(double feet)
         {
-            return Math.Round(feet * MillimetersInFoot, 3);
+            return Math.Round(feet * ShapeSizes.MillimetersInFoot, 3);
         }
     }
 }

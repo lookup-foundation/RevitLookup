@@ -21,8 +21,6 @@ namespace RevitLookup.Playground.Revit.Model.Sessions;
 /// </summary>
 internal static class RevitIni
 {
-    private const int FirstVersionWithTheme = 2024;
-
     /// <summary>
     ///     Creates the settings.
     /// </summary>
@@ -33,7 +31,7 @@ internal static class RevitIni
     {
         var templates = $@"{sharedFolder}\Templates\English";
         var defaultTemplates = string.Join(", ", new[] { "Multi-discipline", "Architectural", "Structural", "Mechanical", "Electrical", "Plumbing" }.Select(discipline => $@"{discipline} Template={templates}\Default-{discipline}.rte"));
-        var hasTheme = revitVersion >= FirstVersionWithTheme;
+        var hasTheme = revitVersion >= RevitFeatures.Theme;
 
         return
         [
