@@ -70,6 +70,9 @@
         <ExecutableProject Include="..\RevitLookup.Desktop\RevitLookup.Desktop.csproj" Folder="Desktop"/>
         <ExecutableProject Include="..\RevitLookup.Cli\RevitLookup.Cli.csproj" Folder="Cli"/>
         <ExecutableProject Include="..\..\installer\Installer.Updater\Installer.Updater.csproj" Folder="Updater"/>
+    </ItemGroup>
+
+    <ItemGroup>
         <ProjectReference Include="@(ExecutableProject)" Condition="'$(BuildExecutables)' != 'false'" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true" SetConfiguration="Configuration=$(ExecutableConfiguration)" Private="false"/>
     </ItemGroup>
 
@@ -80,6 +83,9 @@
 
         <ItemGroup>
             <_ExecutableFolder Include="@(_ExecutableAssembly->'%(RootDir)%(Directory)')"/>
+        </ItemGroup>
+
+        <ItemGroup>
             <Content Include="%(_ExecutableFolder.Identity)*" Exclude="%(_ExecutableFolder.Identity)*.pdb" PublishDirectory="%(_ExecutableFolder.Folder)" CopyToPublishDirectory="PreserveNewest" Visible="false"/>
             <Content Include="%(_ExecutableFolder.Identity)runtimes\**" PublishDirectory="%(_ExecutableFolder.Folder)\runtimes" CopyToPublishDirectory="PreserveNewest" Visible="false"/>
         </ItemGroup>

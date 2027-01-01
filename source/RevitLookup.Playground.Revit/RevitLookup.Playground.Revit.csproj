@@ -42,6 +42,9 @@
             <_ExecutableFile Include="$(DesktopOutputPath)*" TargetDirectory="Desktop\"/>
             <_ExecutableFile Include="$(DesktopOutputPath)runtimes\**" TargetDirectory="Desktop\runtimes\"/>
             <_ExecutableFile Include="$(CliOutputPath)*" TargetDirectory="Cli\"/>
+        </ItemGroup>
+
+        <ItemGroup>
             <None Include="@(_ExecutableFile)" Link="%(_ExecutableFile.TargetDirectory)%(_ExecutableFile.RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" Visible="false"/>
         </ItemGroup>
     </Target>
