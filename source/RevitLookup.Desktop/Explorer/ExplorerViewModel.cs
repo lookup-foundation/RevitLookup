@@ -53,7 +53,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     private readonly TreeRefreshSchedule _refreshSchedule;
     private readonly RevitRequests _requests;
     private readonly RowFinder _rowFinder;
-    private readonly Section _section;
+    private readonly ExplorerSection _section;
     private readonly ISelection _selection;
     private readonly RevitSession _session;
     private readonly TimeProvider _timeProvider;
@@ -161,28 +161,27 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     ///     Initializes a new instance of the <see cref="ExplorerViewModel" /> class.
     /// </summary>
     /// <param name="section">The section with the tree.</param>
-    /// <param name="tree">The contract that reads the rows.</param>
     /// <param name="selection">The contract that picks an object in Revit.</param>
     /// <param name="document">The document of the window.</param>
     /// <param name="session">The session with the documents and the selection of Revit.</param>
     /// <param name="requests">The requests of the tree.</param>
+    /// <param name="reader">The reader of the rows.</param>
     /// <param name="objectReader">The reader of the objects.</param>
     /// <param name="commands">The commands on the selected objects.</param>
     /// <param name="openObjects">The objects that the windows opened.</param>
-    /// <param name="descriptions">The descriptions of the objects.</param>
     /// <param name="timeProvider">The clock of the search delay and the updates.</param>
-    public ExplorerViewModel([ServiceKey] Section section, ITree tree, ISelection selection, WindowDocument document, RevitSession session, [FromKeyedServices] RevitRequests requests, [FromKeyedServices] ObjectReader objectReader, [FromKeyedServices] ObjectCommands commands, OpenObjects openObjects, ObjectDescriptions descriptions, TimeProvider timeProvider)
+    public ExplorerViewModel([FromKeyedServices] ExplorerSection section, ISelection selection, WindowDocument document, RevitSession session, [FromKeyedServices] RevitRequests requests, [FromKeyedServices] ExplorerReader reader, [FromKeyedServices] ObjectReader objectReader, [FromKeyedServices] ObjectCommands commands, OpenObjects openObjects, TimeProvider timeProvider)
     {
         _section = section;
         _selection = selection;
         _document = document;
         _session = session;
         _requests = requests;
+        _reader = reader;
         _objectReader = objectReader;
         _commands = commands;
         _openObjects = openObjects;
         _timeProvider = timeProvider;
-        _reader = new ExplorerReader(section, document, tree, descriptions, requests, openObjects);
         _pathReader = new PathReader(objectReader, openObjects, session, document);
         _refreshSchedule = new TreeRefreshSchedule(timeProvider, UpdateAsync);
         _documentIds = GetDocumentIds();
@@ -194,7 +193,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
         requests.IsWaitingChanged += OnRequestsIsWaitingChanged;
         session.StateChanged += OnSessionStateChanged;
 
-        if (section is Section.Model)
+        if (section.HasDocuments)
         {
             session.ModelChanged += OnSessionModelChanged;
         }
@@ -349,25 +348,25 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     /// <summary>
     ///     Gets the text of the empty search, which names what the search finds.
     /// </summary>
-    public string SearchPrompt => _section is Section.Model ? "Name, ID, UniqueId, or path" : "Name or path";
+    public string SearchPrompt => _section.SearchPrompt;
 
     IRelayCommand ITreeSearch.OpenMatchCommand => OpenMatchCommand;
 
     /// <summary>
     ///     Gets a value indicating whether the tree has elements that a person can group.
     /// </summary>
-    public bool HasGrouping => _section is Section.Model;
+    public bool HasGrouping => _section.HasDocuments;
 
     /// <summary>
     ///     Gets a value indicating whether the section follows the selection of Revit and starts a pick.
     /// </summary>
-    public bool HasRevitSelection => _section is Section.Model && _session.HasCapability(RevitCapability.UserInterface);
+    public bool HasRevitSelection => _section.HasDocuments && _session.HasCapability(RevitCapability.UserInterface);
 
     /// <summary>
     ///     Gets a value indicating whether the section has an open document.
     /// </summary>
     /// <value>Always <see langword="true" /> in the section Application, whose tree requires no document.</value>
-    public bool HasDocument => _section is not Section.Model || _documentIds.Count > 0;
+    public bool HasDocument => _section.CanLoad(_documentIds);
 
     /// <summary>
     ///     Gets a value indicating whether a request waits for Revit.
@@ -870,7 +869,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
 
         await ChangeObjectsAsync(token => FindRowsAsync(async () =>
         {
-            var section = _section;
+            var section = _section.Section;
             IReadOnlyList<InspectedObject> objects = [];
 
             try
@@ -894,7 +893,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
             }
 
             IsFindingObjects = false;
-            await SelectRowsAsync(static () => { }, shouldReveal: section == _section, token);
+            await SelectRowsAsync(static () => { }, shouldReveal: section == _section.Section, token);
         }));
 
         _openObjects.Release(objectIds);
@@ -902,7 +901,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
 
     private void OpenInSection(Section section, IReadOnlyList<string> objectIds, IReadOnlyList<InspectedObject> objects)
     {
-        if (section == _section)
+        if (section == _section.Section)
         {
             SetPath([objectIds]);
 
@@ -1247,7 +1246,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
 
         await Task.WhenAny(deletion);
 
-        if (deletion.IsCompletedSuccessfully && place.Path.Count > 0 && _section is Section.Model && IsWindowVisible)
+        if (deletion.IsCompletedSuccessfully && place.Path.Count > 0 && _section.HasDocuments && IsWindowVisible)
         {
             await Runner.RunAsync(async token => hasObjects = await HasOpenObjectsAsync(token), objectToken);
         }
@@ -1392,7 +1391,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
             var section = await _reader.FindSectionAsync(openedPath.Start, token);
             token.ThrowIfCancellationRequested();
 
-            if (section == _section)
+            if (section == _section.Section)
             {
                 PathOpened?.Invoke(this, new PathOpenedEventArgs(openedPath));
             }
@@ -1768,7 +1767,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
         _sentObjects = [];
         Tree.ExpandedDocumentId = _document.Id;
 
-        if (_section is not Section.Model || _document.Id is null)
+        if (!_section.HasDocuments || _document.Id is null)
         {
             return;
         }
@@ -1803,7 +1802,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
         _documentIds = documentIds;
         OnPropertyChanged(nameof(HasDocument));
 
-        if (_section is Section.Model)
+        if (_section.HasDocuments)
         {
             if (!HasDocument)
             {

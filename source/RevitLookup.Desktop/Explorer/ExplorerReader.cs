@@ -12,6 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using Microsoft.Extensions.DependencyInjection;
 using RevitLookup.Contracts.Errors;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Tree;
@@ -28,14 +29,14 @@ namespace RevitLookup.Desktop.Explorer;
 /// <summary>
 ///     Reads the rows and the objects of one section from Revit.
 /// </summary>
-/// <param name="section">The section. The running Revit is the only root of the section Application, and the section Model has the other roots.</param>
+/// <param name="section">The section with the tree.</param>
 /// <param name="document">The document of the window, whose row is the first one.</param>
 /// <param name="tree">The contract that reads the rows.</param>
 /// <param name="descriptions">The descriptions of the objects.</param>
-/// <param name="requests">The requests of the view model.</param>
+/// <param name="requests">The requests of the tree.</param>
 /// <param name="openObjects">The objects that the windows opened.</param>
 /// <remarks>The caller owns the objects of the returned rows.</remarks>
-internal sealed class ExplorerReader(Section section, WindowDocument document, ITree tree, ObjectDescriptions descriptions, RevitRequests requests, OpenObjects openObjects)
+internal sealed class ExplorerReader([FromKeyedServices] ExplorerSection section, WindowDocument document, ITree tree, ObjectDescriptions descriptions, [FromKeyedServices] RevitRequests requests, OpenObjects openObjects)
 {
     /// <summary>
     ///     The number of rows or objects in one request.
@@ -224,7 +225,7 @@ internal sealed class ExplorerReader(Section section, WindowDocument document, I
 
         var branches = await FindBranchesAsync([inspectedObject.ObjectId], default, cancellationToken);
 
-        return branches is [{ Rows.Count: > 0 }] ? Section.Application : section;
+        return branches is [{ Rows.Count: > 0 }] ? Section.Application : section.Section;
     }
 
     /// <summary>
@@ -241,7 +242,7 @@ internal sealed class ExplorerReader(Section section, WindowDocument document, I
     {
         var page = await FindPageAsync(text, skip, cancellationToken);
 
-        if (section is Section.Model)
+        if (section.HasDocuments)
         {
             return page with { Rows = await SelectRowsAsync(page.Rows, cancellationToken) };
         }
@@ -335,7 +336,7 @@ internal sealed class ExplorerReader(Section section, WindowDocument document, I
             cancellationToken.ThrowIfCancellationRequested();
 
             var revitIds = objects.Where(inspectedObject => inspectedObject.Path is RevitPath).Select(inspectedObject => inspectedObject.ObjectId).ToHashSet();
-            selectedRows = [..rows.Where(row => section is Section.Application == (row.ObjectId is { } objectId && revitIds.Contains(objectId))).OrderByDescending(row => row.DocumentId is not null && row.DocumentId == document.Id)];
+            selectedRows = [..rows.Where(row => section.HasDocuments != (row.ObjectId is { } objectId && revitIds.Contains(objectId))).OrderByDescending(row => row.DocumentId is not null && row.DocumentId == document.Id)];
 
             return selectedRows;
         }
