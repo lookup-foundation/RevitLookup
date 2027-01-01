@@ -26,25 +26,10 @@ namespace RevitLookup.Cli.Commands;
 /// </summary>
 internal static class CommandLine
 {
-    /// <summary>
-    ///     The exit code of a command that succeeded.
-    /// </summary>
-    public const int Success = 0;
-
-    /// <summary>
-    ///     The exit code of a command that failed.
-    /// </summary>
-    public const int Failure = 1;
-
-    /// <summary>
-    ///     The exit code of a wrong command line.
-    /// </summary>
-    public const int WrongCommand = 2;
-
     private static readonly CommandSyntax Syntax = new()
     {
-        Find = $"'{HelpAction.ProgramName} find'",
-        Get = $"'{HelpAction.ProgramName} get <id>'",
+        Find = $"'{CommandSyntax.ProgramName} find'",
+        Get = $"'{CommandSyntax.ProgramName} get <id>'",
         Session = "'--session <id>'",
         Limit = "'--limit'",
         Fields = "'--json'",
@@ -80,7 +65,7 @@ internal static class CommandLine
 
             await error.WriteLineAsync($"Run '{HelpAction.GetCommandLine(parseResult.CommandResult.Command)} --help' to see the syntax.");
 
-            return WrongCommand;
+            return ExitCode.InvalidCommandLine;
         }
 
         try
@@ -89,13 +74,13 @@ internal static class CommandLine
         }
         catch (OperationCanceledException)
         {
-            return Failure;
+            return ExitCode.Failure;
         }
         catch (Exception exception)
         {
             await error.WriteLineAsync(ErrorMessage.Create(exception, Syntax));
 
-            return Failure;
+            return ExitCode.Failure;
         }
     }
 
@@ -117,7 +102,7 @@ internal static class CommandLine
             await configuration.Error.WriteLineAsync(message);
         }
 
-        return Success;
+        return ExitCode.Success;
     }
 
     /// <summary>

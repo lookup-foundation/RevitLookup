@@ -36,7 +36,7 @@ internal sealed class BackgroundCommand : Command
         {
             BackgroundHost.Run(parseResult.GetRequiredValue(revitVersion));
 
-            return CommandLine.Success;
+            return ExitCode.Success;
         });
     }
 }

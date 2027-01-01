@@ -23,7 +23,7 @@ using StreamJsonRpc;
 namespace RevitLookup.Cli.Inspection;
 
 /// <summary>
-///     Reads the members of objects and formats them.
+///     Reads the value at a path and the members of its objects, and formats them.
 /// </summary>
 /// <param name="client">The connection to the add-in.</param>
 /// <param name="maxItemCount">The maximum number of items of a list.</param>

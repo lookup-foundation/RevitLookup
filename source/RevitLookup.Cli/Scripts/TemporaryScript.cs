@@ -43,17 +43,17 @@ internal sealed class TemporaryScript : IDisposable
     /// </returns>
     public static async Task<TemporaryScript> CreateAsync(string code, CancellationToken cancellationToken)
     {
-        var file = new TemporaryScript(Directory.CreateTempSubdirectory("RevitLookup-"));
+        var script = new TemporaryScript(Directory.CreateTempSubdirectory("RevitLookup-"));
 
         try
         {
-            await File.WriteAllTextAsync(file.Path, code, cancellationToken);
+            await File.WriteAllTextAsync(script.Path, code, cancellationToken);
 
-            return file;
+            return script;
         }
         catch
         {
-            file.Dispose();
+            script.Dispose();
             throw;
         }
     }

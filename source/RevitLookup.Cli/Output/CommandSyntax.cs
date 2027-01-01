@@ -15,10 +15,15 @@
 namespace RevitLookup.Cli.Output;
 
 /// <summary>
-///     Represents the differences between the output of the command line and the responses of the MCP server.
+///     Represents the names of the commands and their options in a message, and the form of the tables.
 /// </summary>
 internal sealed record CommandSyntax
 {
+    /// <summary>
+    ///     The name of the program in the texts.
+    /// </summary>
+    public const string ProgramName = "revitlookup";
+
     /// <summary>
     ///     Gets or initializes the name of the command that finds elements.
     /// </summary>

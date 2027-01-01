@@ -14,7 +14,6 @@
 
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
-using RevitLookup.Cli.Commands;
 using RevitLookup.Cli.Model;
 using RevitLookup.Cli.Output;
 using RevitLookup.Cli.Sessions;
@@ -57,7 +56,7 @@ internal static class ModelServer
 
         await using var server = McpServer.Create(transport, new McpServerOptions
         {
-            ServerInfo = new Implementation { Name = HelpAction.ProgramName, Title = "RevitLookup", Version = typeof(ModelServer).Assembly.GetName().Version!.ToString(fieldCount: 3) },
+            ServerInfo = new Implementation { Name = CommandSyntax.ProgramName, Title = "RevitLookup", Version = typeof(ModelServer).Assembly.GetName().Version!.ToString(fieldCount: 3) },
             ServerInstructions = Instructions,
             ToolCollection = tools.Collection,
             Filters = { Request = { CallToolFilters = { tools.RejectDisabled } } }

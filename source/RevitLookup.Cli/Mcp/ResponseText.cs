@@ -45,7 +45,7 @@ internal static class ResponseText
     ///     Creates the texts of a response.
     /// </summary>
     /// <param name="response">The result of the command.</param>
-    /// <param name="continuationHint">The action that returns the rest of a cut response.</param>
+    /// <param name="continuationHint">The sentence that says how to read the rest of a cut response.</param>
     /// <returns>The data and the messages. A line of the data ends with a line feed.</returns>
     public static IEnumerable<string> Create(ModelResponse response, string continuationHint)
     {

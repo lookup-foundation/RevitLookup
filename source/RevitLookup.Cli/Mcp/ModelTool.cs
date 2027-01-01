@@ -68,7 +68,7 @@ internal abstract class ModelTool : McpServerTool
     public override IReadOnlyList<object> Metadata => [];
 
     /// <summary>
-    ///     Gets the action that returns the rest of a cut response.
+    ///     Gets the sentence that says how to read the rest of a cut response.
     /// </summary>
     protected abstract string ContinuationHint { get; }
 

@@ -15,6 +15,7 @@
 using System.CommandLine;
 using ModelContextProtocol.Server;
 using RevitLookup.Cli.Mcp;
+using RevitLookup.Cli.Output;
 using RevitLookup.Cli.Sessions;
 using RevitLookup.ServiceDefaults;
 using RevitLookup.ServiceDefaults.Folders;
@@ -34,10 +35,10 @@ internal sealed class McpCommand : Command
     {
         SetAction(async (_, cancellationToken) =>
         {
-            await using var transport = new StdioServerTransport(HelpAction.ProgramName);
+            await using var transport = new StdioServerTransport(CommandSyntax.ProgramName);
             await ModelServer.RunAsync(transport, connector, ProductFolderOptions.FromEnvironment(BuildEnvironment.Name).RoamingDataPath, cancellationToken);
 
-            return CommandLine.Success;
+            return ExitCode.Success;
         });
     }
 }

@@ -12,7 +12,6 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using RevitLookup.Cli.Commands;
 using RevitLookup.Cli.Inspection;
 using RevitLookup.Cli.Output;
 using RevitLookup.Cli.Scripts;
@@ -34,6 +33,11 @@ namespace RevitLookup.Cli.Model;
 /// <param name="syntax">The names in the messages and the form of the tables.</param>
 internal sealed class ModelOperations(RevitConnector connector, CommandSyntax syntax)
 {
+    /// <summary>
+    ///     The maximum number of results for a command without a limit, as in the <see href="https://cli.github.com/manual/gh_issue_list">GitHub CLI</see>.
+    /// </summary>
+    public const int DefaultLimit = 30;
+
     /// <summary>
     ///     Lists the open Revit processes and their documents.
     /// </summary>
@@ -110,18 +114,18 @@ internal sealed class ModelOperations(RevitConnector connector, CommandSyntax sy
     {
         using var revit = await ConnectAsync(query.Selection, cancellationToken);
         var documentId = revit.DocumentId;
-        var members = new PathValueReader(revit.Client, query.Limit, syntax);
-        var values = await Task.WhenAll(query.Paths.Select(path => members.ReadPathAsync(InspectionPath.Normalize(path), documentId, cancellationToken)));
+        var reader = new PathValueReader(revit.Client, query.Limit, syntax);
+        var values = await Task.WhenAll(query.Paths.Select(path => reader.ReadPathAsync(InspectionPath.Normalize(path), documentId, cancellationToken)));
         var messages = values.SelectMany(value => value.Value is CollectionValue { ItemCount: var itemCount } ? GetCountMessages(Math.Min(itemCount, query.Limit), itemCount, "items").Select(message => $"{value.Path}: {message}") : []);
 
         if (query.Fields is { } fields)
         {
-            var objects = await Task.WhenAll(values.Select(value => members.GetObjectsAsync(value, documentId, cancellationToken)));
+            var objects = await Task.WhenAll(values.Select(value => reader.GetObjectsAsync(value, documentId, cancellationToken)));
 
-            return new ModelResponse(await members.FormatJsonAsync([..objects.SelectMany(static items => items)], fields, cancellationToken), [..revit.Messages, ..messages]);
+            return new ModelResponse(await reader.FormatJsonAsync([..objects.SelectMany(static items => items)], fields, cancellationToken), [..revit.Messages, ..messages]);
         }
 
-        var texts = await Task.WhenAll(values.Select(value => members.FormatTextAsync(value, cancellationToken)));
+        var texts = await Task.WhenAll(values.Select(value => reader.FormatTextAsync(value, cancellationToken)));
 
         return new ModelResponse(string.Concat(texts), [..revit.Messages, ..messages]);
     }
@@ -198,7 +202,7 @@ internal sealed class ModelOperations(RevitConnector connector, CommandSyntax sy
             Arguments = call.Arguments,
             DocumentId = revit.DocumentId,
             ShouldCommit = call.ShouldCommit,
-            MaxItemCount = LimitOption.DefaultLimit,
+            MaxItemCount = DefaultLimit,
             MaxTextLength = MemberText.MaxCellLength
         }, cancellationToken);
 
