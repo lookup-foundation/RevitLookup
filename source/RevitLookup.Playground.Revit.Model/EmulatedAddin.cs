@@ -169,13 +169,14 @@ internal sealed class EmulatedAddin : IDisposable
     /// </summary>
     /// <param name="requestCount">The number of the requests without a response.</param>
     /// <returns><see langword="true" /> if Revit sends no response before the clock advances or a person closes the dialog; otherwise, <see langword="false" />.</returns>
+    /// <remarks>If no request waits, the result is <see langword="true" /> only after the end of the last action of the queue. The delay applies to the next request.</remarks>
     public bool IsWaiting(int requestCount)
     {
         // The state is read before the number, because a request can end before the dialog opens
         var isBlocked = _thread.IsWaiting;
         var queuedCount = _queue.RequestCount;
 
-        return queuedCount >= requestCount && (queuedCount is 0 || isBlocked);
+        return queuedCount >= requestCount && (isBlocked || (queuedCount is 0 && _thread.IsIdle));
     }
 
     /// <summary>
