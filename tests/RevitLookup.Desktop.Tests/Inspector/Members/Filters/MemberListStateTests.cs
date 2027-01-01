@@ -12,6 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using Avalonia.Input;
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Desktop.Inspector.Members.Filters;
 using RevitLookup.Desktop.Settings;
@@ -63,6 +64,42 @@ internal sealed class MemberListStateTests
 
         // Assert
         await Assert.That(memberListState.IsChanged).IsFalse();
+        await Assert.That(desktop.GetService<SettingsFile<MemberListSettings>>().Current).IsEqualTo(new MemberListSettings());
+    }
+
+    [Test]
+    public async Task ChangeOption_OtherOptionInOtherWindow_StoresBoth(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var firstWindow = await desktop.RequestWindowAsync(cancellationToken);
+        firstWindow.Press(PhysicalKey.Enter, RawInputModifiers.Shift);
+        var secondWindow = desktop.Windows[1];
+
+        // Act
+        firstWindow.Inspector.MemberList.HasFields = true;
+        secondWindow.Inspector.MemberList.IsReversed = true;
+
+        // Assert
+        await Assert.That(secondWindow.Inspector.MemberList.HasFields).IsFalse();
+        await Assert.That(desktop.GetService<SettingsFile<MemberListSettings>>().Current).IsEqualTo(new MemberListSettings { HasFields = true, IsReversed = true });
+    }
+
+    [Test]
+    public async Task Reset_OptionOfOtherWindow_StoresDefaults(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var firstWindow = await desktop.RequestWindowAsync(cancellationToken);
+        firstWindow.Press(PhysicalKey.Enter, RawInputModifiers.Shift);
+        var secondWindow = desktop.Windows[1];
+        firstWindow.Inspector.MemberList.HasFields = true;
+
+        // Act
+        secondWindow.Inspector.MemberList.ResetCommand.Execute(null);
+
+        // Assert
+        await Assert.That(firstWindow.Inspector.MemberList.HasFields).IsTrue();
         await Assert.That(desktop.GetService<SettingsFile<MemberListSettings>>().Current).IsEqualTo(new MemberListSettings());
     }
 

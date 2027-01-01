@@ -884,13 +884,14 @@ internal sealed partial class InspectorViewModel : ObservableObject, ISelectionC
 
     private void OnOptionsPropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)
     {
-        if (eventArgs.PropertyName is nameof(MemberListState.IsChanged))
+        switch (eventArgs.PropertyName)
         {
-            OnPropertyChanged(nameof(IsFilterChanged));
-        }
-        else
-        {
-            CurrentStep?.Arrange();
+            case nameof(MemberListState.SelectedKind) or nameof(MemberListState.Settings):
+                CurrentStep?.Arrange();
+                break;
+            case nameof(MemberListState.IsChanged):
+                OnPropertyChanged(nameof(IsFilterChanged));
+                break;
         }
     }
 
