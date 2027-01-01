@@ -27,7 +27,7 @@ namespace RevitLookup.Playground.Revit.Model.Inspection;
 internal sealed class EmulatedElements(SampleSession session) : IRevitElements<Document>, IHostedService
 {
     /// <inheritdoc />
-    public event EventHandler<DocumentChange<Document>>? DocumentChanged;
+    public event EventHandler<DocumentChangedEventArgs<Document>>? DocumentChanged;
 
     /// <inheritdoc />
     public Task StartAsync(CancellationToken cancellationToken)
@@ -161,6 +161,6 @@ internal sealed class EmulatedElements(SampleSession session) : IRevitElements<D
     private void OnSessionTransactionCommitted(object? sender, ModelTransaction transaction)
     {
         var elements = transaction.AddedElements.Concat(transaction.ModifiedElements).Concat(transaction.DeletedElements);
-        DocumentChanged?.Invoke(this, new DocumentChange<Document>(transaction.Document.Object, [..elements.Select(static element => element.Id)]));
+        DocumentChanged?.Invoke(this, new DocumentChangedEventArgs<Document>(transaction.Document.Object, [..elements.Select(static element => element.Id)]));
     }
 }

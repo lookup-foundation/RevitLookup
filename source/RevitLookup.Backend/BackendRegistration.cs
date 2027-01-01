@@ -35,6 +35,7 @@ using RevitLookup.Backend.Selection;
 using RevitLookup.Backend.Sessions;
 using RevitLookup.Backend.Threading;
 using RevitLookup.Backend.Tree;
+using RevitLookup.Backend.Tree.Search;
 using RevitLookup.Contracts.Editing;
 using RevitLookup.Contracts.Events;
 using RevitLookup.Contracts.Geometry;
@@ -72,7 +73,7 @@ internal static class BackendRegistration
             services.TryAddSingleton(TimeProvider.System);
             services.AddSingleton<RevitQueue>();
             services.AddSingleton<ObjectPicker<TDocument>>();
-            services.AddSingleton<WindowOpener<TDocument>>();
+            services.AddSingleton<WindowLauncher<TDocument>>();
             services.AddSingleton<AddinContractsFactory<TDocument>>();
 
             services.AddSingleton<ObjectPaths<TDocument>>();
@@ -90,21 +91,21 @@ internal static class BackendRegistration
             services.AddScoped<ObjectFinder<TDocument>>();
             services.AddScoped<ObjectDescriber<TDocument>>();
             services.AddScoped<MemberReader<TDocument>>();
-            services.AddScoped<MemberWriter<TDocument>>();
+            services.AddScoped<MemberAssignmentParser<TDocument>>();
 
-            services.AddScoped<RowFactory<TDocument>>();
+            services.AddScoped<TreeRowFactory<TDocument>>();
             services.AddScoped<BranchFinder<TDocument>>();
             services.AddScoped<TreeFinder<TDocument>>();
             services.AddScoped<TreeSearch<TDocument>>();
 
             services.AddScoped<WindowSession<TDocument>>();
-            services.AddScoped<ITree, RevitTree<TDocument>>();
-            services.AddScoped<IInspection, RevitInspection<TDocument>>();
-            services.AddScoped<ISearch, RevitSearch<TDocument>>();
-            services.AddScoped<ISelection, RevitSelection<TDocument>>();
-            services.AddScoped<IGeometry, RevitGeometry<TDocument>>();
-            services.AddScoped<IEditing, RevitEditing<TDocument>>();
-            services.AddScoped<IEvents, RevitEvents<TDocument>>();
+            services.AddScoped<ITree, TreeService<TDocument>>();
+            services.AddScoped<IInspection, InspectionService<TDocument>>();
+            services.AddScoped<ISearch, SearchService<TDocument>>();
+            services.AddScoped<ISelection, SelectionService<TDocument>>();
+            services.AddScoped<IGeometry, GeometryService<TDocument>>();
+            services.AddScoped<IEditing, EditingService<TDocument>>();
+            services.AddScoped<IEvents, EventService<TDocument>>();
             services.AddSingleton<IModules, ModuleService>();
             services.AddScoped<IIdentifiers, IdentifierService<TDocument>>();
 

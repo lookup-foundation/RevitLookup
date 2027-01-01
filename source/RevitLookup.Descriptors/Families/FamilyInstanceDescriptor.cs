@@ -71,8 +71,7 @@ internal sealed class FamilyInstanceDescriptor(FamilyInstance familyInstance) : 
 
     private void ConfigureAdaptiveComponentExtensions(IMemberConfigurator configuration)
     {
-        var isAdaptiveComponentInstance = SafeEvaluate(() => AdaptiveComponentInstanceUtils.IsAdaptiveComponentInstance(familyInstance));
-        configuration.Extension(nameof(AdaptiveComponentInstanceUtils.IsAdaptiveComponentInstance)).Register(() => isAdaptiveComponentInstance);
+        var isAdaptiveComponentInstance = RegisterCondition(configuration, nameof(AdaptiveComponentInstanceUtils.IsAdaptiveComponentInstance), () => AdaptiveComponentInstanceUtils.IsAdaptiveComponentInstance(familyInstance));
         if (isAdaptiveComponentInstance)
         {
             configuration.Extension(nameof(AdaptiveComponentInstanceUtils.GetInstancePlacementPointElementRefIds)).Register(() => AdaptiveComponentInstanceUtils.GetInstancePlacementPointElementRefIds(familyInstance));
@@ -89,8 +88,7 @@ internal sealed class FamilyInstanceDescriptor(FamilyInstance familyInstance) : 
     {
         // Only Revit 2023 marks the class as obsolete
 #pragma warning disable CS0618
-        var isMassFamilyInstance = SafeEvaluate(() => MassLevelData.IsMassFamilyInstance(familyInstance.Document, familyInstance.Id));
-        configuration.Extension(nameof(MassLevelData.IsMassFamilyInstance)).Register(() => isMassFamilyInstance);
+        var isMassFamilyInstance = RegisterCondition(configuration, nameof(MassLevelData.IsMassFamilyInstance), () => MassLevelData.IsMassFamilyInstance(familyInstance.Document, familyInstance.Id));
 #pragma warning restore CS0618
         if (isMassFamilyInstance)
         {

@@ -124,7 +124,7 @@ internal sealed class RevitEntryPoints<TDocument>(IRevitRegistries registries, I
     {
         object[] items = [..collection.Cast<object>()];
         var names = Array.ConvertAll(items, registries.GetName);
-        var steps = new ItemSteps(names);
+        var steps = new ItemPathSteps(names);
 
         return
         [

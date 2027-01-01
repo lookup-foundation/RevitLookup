@@ -158,9 +158,12 @@ internal sealed class MemberReader<TDocument>(IRevitObjects<TDocument> revitObje
                 var parameterKey = PathStep.FindParameterKey(path);
                 var reader = new PathReader<TDocument>(revitObjects, elements, objectPaths, composer, members, parameterKey is null ? path : [..path.Take(path.Count - 2)]);
 
-                while (reader.ReadNext())
+                reader.ReadNext();
+
+                while (reader.HasNextStep)
                 {
                     yield return null;
+                    reader.ReadNext();
                 }
 
                 isMemberRead = true;
@@ -175,9 +178,12 @@ internal sealed class MemberReader<TDocument>(IRevitObjects<TDocument> revitObje
 
                     reader = new PathReader<TDocument>(revitObjects, elements, objectPaths, composer, members, path);
 
-                    while (reader.ReadNext())
+                    reader.ReadNext();
+
+                    while (reader.HasNextStep)
                     {
                         yield return null;
+                        reader.ReadNext();
                     }
                 }
 

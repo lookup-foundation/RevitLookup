@@ -33,7 +33,7 @@ namespace RevitLookup.Playground.Revit.Model.Selection;
 internal sealed class EmulatedReferences(SampleSession session, EmulatedSelection person, ObjectPaths<Document> paths) : IRevitSelection<Document>, IHostedService
 {
     /// <inheritdoc />
-    public event EventHandler<SelectedReferences<Document>>? Changed;
+    public event EventHandler<SelectionChangedEventArgs<Document>>? Changed;
 
     /// <inheritdoc />
     public Task StartAsync(CancellationToken cancellationToken)
@@ -142,6 +142,6 @@ internal sealed class EmulatedReferences(SampleSession session, EmulatedSelectio
 
     private void OnSessionSelectionChanged(object? sender, SampleDocument document)
     {
-        Changed?.Invoke(this, new SelectedReferences<Document>(document.Object, document.Selection));
+        Changed?.Invoke(this, new SelectionChangedEventArgs<Document>(new SelectedReferences<Document>(document.Object, document.Selection)));
     }
 }

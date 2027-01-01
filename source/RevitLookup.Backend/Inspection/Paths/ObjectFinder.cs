@@ -13,6 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using LookupEngine.Abstractions.Decomposition;
+using RevitLookup.Backend.Inspection.Documents;
 using RevitLookup.Backend.Inspection.Elements;
 using RevitLookup.Backend.Inspection.Members;
 using RevitLookup.Backend.Inspection.Objects;
@@ -31,7 +32,7 @@ namespace RevitLookup.Backend.Inspection.Paths;
 /// <param name="elements">The elements of the documents.</param>
 /// <param name="paths">The paths of the objects.</param>
 /// <param name="selection">The selection in the window of Revit.</param>
-/// <remarks>Only the Revit thread runs the steps.</remarks>
+/// <remarks>Only the Revit thread calls the methods and runs the steps.</remarks>
 internal sealed class ObjectFinder<TDocument>(OpenObjects<TDocument> objects, IRevitDocuments<TDocument> documents, IRevitObjects<TDocument> revitObjects, IRevitElements<TDocument> elements, ObjectPaths<TDocument> paths, IRevitSelection<TDocument> selection) where TDocument : class
 {
     private const string SelectionStart = "Selection";
@@ -53,9 +54,12 @@ internal sealed class ObjectFinder<TDocument>(OpenObjects<TDocument> objects, IR
         var reader = new PathReader<TDocument>(revitObjects, elements, paths, objects.Composer, new MemberList<TDocument>(objects.Composer, source), [..steps.Skip(nameLength)]);
         batch.Use(source);
 
-        while (reader.ReadNext())
+        reader.ReadNext();
+
+        while (reader.HasNextStep)
         {
             yield return null;
+            reader.ReadNext();
         }
 
         if (reader.MissingStep is { } missingStep)
@@ -69,6 +73,25 @@ internal sealed class ObjectFinder<TDocument>(OpenObjects<TDocument> objects, IR
 
         yield return null;
         yield return reader.Source;
+    }
+
+    /// <summary>
+    ///     Finds the object at a path that starts at another object.
+    /// </summary>
+    /// <param name="source">The object at the start of the path.</param>
+    /// <param name="path">The steps from this object.</param>
+    /// <returns>The object, or <paramref name="source" /> if the path has no steps.</returns>
+    /// <exception cref="ContractException">A part of the path has no object.</exception>
+    public InspectedSource<TDocument> FindRelative(InspectedSource<TDocument> source, IReadOnlyList<PathStep> path)
+    {
+        var reader = new PathReader<TDocument>(revitObjects, elements, paths, objects.Composer, new MemberList<TDocument>(objects.Composer, source), path);
+
+        while (reader.HasNextStep)
+        {
+            reader.ReadNext();
+        }
+
+        return reader.MissingStep is { } missingStep ? throw new ContractException(new NotFoundError { MissingPart = missingStep.ToString() }) : reader.Source;
     }
 
     private TDocument? FindStartDocument(string path, string? documentId, ObjectBatch<TDocument> batch)
@@ -117,7 +140,7 @@ internal sealed class ObjectFinder<TDocument>(OpenObjects<TDocument> objects, IR
     private InspectedSource<TDocument>? FindFailedVariant(InspectedSource<TDocument> collection, PathStep step)
     {
         return step is ItemStep itemStep
-               && ItemSteps.Create(collection.Value).FindIndex(itemStep) is { } index
+               && ItemPathSteps.Create(collection.Value).FindIndex(itemStep) is { } index
                && objects.CreateItems((IEnumerable<IVariant>)collection.Value, collection).ElementAt(index) is { Exception: not null } variant
             ? variant
             : null;

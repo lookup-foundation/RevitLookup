@@ -36,10 +36,15 @@ internal abstract class RevitRequest(long arrivalTime)
     public abstract bool IsCompleted { get; }
 
     /// <summary>
+    ///     Gets a value indicating whether the request has a further step.
+    /// </summary>
+    /// <remarks>Only the Revit thread reads the value. The next step of a canceled request ends its steps.</remarks>
+    public bool HasNextStep { get; protected set; } = true;
+
+    /// <summary>
     ///     Runs the next step on the Revit thread, or ends the steps of a completed request.
     /// </summary>
-    /// <returns><see langword="true" /> if the steps are ended; otherwise, <see langword="false" />.</returns>
-    public abstract bool RunStep();
+    public abstract void RunStep();
 
     /// <summary>
     ///     Cancels the task of the request.
@@ -72,14 +77,17 @@ internal sealed class RevitRequest<TResult>(IEnumerable<TResult?> steps, long ar
     public override bool IsCompleted => _completion.Task.IsCompleted;
 
     /// <inheritdoc />
-    public override bool RunStep()
+    public override void RunStep()
     {
+        HasNextStep = false;
+
         try
         {
             if (IsCompleted)
             {
                 _steps.Dispose();
-                return true;
+
+                return;
             }
 
             if (!_steps.MoveNext())
@@ -89,7 +97,9 @@ internal sealed class RevitRequest<TResult>(IEnumerable<TResult?> steps, long ar
 
             if (_steps.Current is not { } result)
             {
-                return false;
+                HasNextStep = true;
+
+                return;
             }
 
             _steps.Dispose();
@@ -99,8 +109,6 @@ internal sealed class RevitRequest<TResult>(IEnumerable<TResult?> steps, long ar
         {
             _completion.TrySetException(exception);
         }
-
-        return true;
     }
 
     /// <inheritdoc />

@@ -25,5 +25,5 @@ internal static class AddinDescriptors
     /// <summary>
     ///     Gets the map of the system types, the types of the Revit API, and the types of the interface of Revit.
     /// </summary>
-    public static DescriptorMap Default { get; } = DescriptorMap.Combine(SystemDescriptors.Default, RevitDescriptors.Default, RevitUiDescriptors.Default);
+    public static DescriptorMap Default { get; } = DescriptorMap.Combine(SystemDescriptors.Default, RevitDescriptors.Default, RevitUIDescriptors.Default);
 }

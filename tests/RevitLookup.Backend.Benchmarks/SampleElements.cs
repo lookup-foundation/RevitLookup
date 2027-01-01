@@ -45,7 +45,7 @@ internal sealed class SampleElements(SampleDocument document) : IRevitElements<S
     public const int FirstInstanceId = LevelCount + CategoryCount * TypesInCategory;
 
     /// <inheritdoc />
-    public event EventHandler<DocumentChange<SampleDocument>>? DocumentChanged;
+    public event EventHandler<DocumentChangedEventArgs<SampleDocument>>? DocumentChanged;
 
     /// <summary>
     ///     Creates a document whose elements have 25 categories, 20 types in each category, and 20 levels.
@@ -63,7 +63,7 @@ internal sealed class SampleElements(SampleDocument document) : IRevitElements<S
     /// <param name="elementId">The ID of the element.</param>
     public void Change(long elementId)
     {
-        DocumentChanged?.Invoke(this, new DocumentChange<SampleDocument>(document, [elementId]));
+        DocumentChanged?.Invoke(this, new DocumentChangedEventArgs<SampleDocument>(document, [elementId]));
     }
 
     /// <inheritdoc />

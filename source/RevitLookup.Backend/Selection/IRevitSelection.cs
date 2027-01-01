@@ -30,7 +30,7 @@ internal interface IRevitSelection<TDocument> where TDocument : class
     ///     An event that is raised after a change of the selection.
     /// </summary>
     /// <remarks>The Revit thread raises the event once for each distinct selection of a document.</remarks>
-    event EventHandler<SelectedReferences<TDocument>>? Changed;
+    event EventHandler<SelectionChangedEventArgs<TDocument>>? Changed;
 
     /// <summary>
     ///     Returns the selection of a document.

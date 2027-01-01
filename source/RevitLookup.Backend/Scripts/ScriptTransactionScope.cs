@@ -12,7 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using RevitLookup.Backend.Inspection;
+using RevitLookup.Backend.Inspection.Documents;
 using RevitLookup.Backend.Inspection.Elements;
 using RevitLookup.Contracts.Scripts;
 
@@ -97,9 +97,9 @@ internal sealed class ScriptTransactionScope<TDocument> : IDisposable where TDoc
         }
     }
 
-    private void OnElementsDocumentChanged(object? sender, DocumentChange<TDocument> change)
+    private void OnElementsDocumentChanged(object? sender, DocumentChangedEventArgs<TDocument> eventArgs)
     {
-        _changedDocuments.Add(change.Document);
+        _changedDocuments.Add(eventArgs.Document);
     }
 
     /// <summary>

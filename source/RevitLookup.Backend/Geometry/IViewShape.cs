@@ -30,13 +30,13 @@ internal interface IViewShape : IDisposable
     ///     The views don't contain the shape after the failure.
     ///     A subscriber can't call the Revit API.
     /// </remarks>
-    event EventHandler<Exception>? Failed;
+    event EventHandler<ShapeFailedEventArgs>? Failed;
 
     /// <summary>
     ///     Changes the shape.
     /// </summary>
     /// <param name="drawing">The layers of the shape. The buffers of the same drawing remain valid.</param>
-    /// <param name="looks">The color of each layer.</param>
+    /// <param name="styles">The color of each layer.</param>
     /// <remarks>The views contain the change after the next <see cref="IRevitViews{TDocument}.Refresh" />.</remarks>
-    void Update(ShapeDrawing drawing, IReadOnlyList<LayerLook> looks);
+    void Update(ShapeDrawing drawing, IReadOnlyList<LayerStyle> styles);
 }

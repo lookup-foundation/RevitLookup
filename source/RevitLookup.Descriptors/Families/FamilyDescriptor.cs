@@ -29,8 +29,7 @@ internal sealed class FamilyDescriptor(Family family) : ElementDescriptor(family
         configuration.Extension("CanBeConvertedToFaceHostBased").Register(() => FamilyUtils.FamilyCanConvertToFaceHostBased(family.Document, family.Id));
         configuration.Extension("ConvertToFaceHostBased").Map(nameof(FamilyUtils.ConvertFamilyToFaceHostBased)).NotSupported();
 
-        var isAdaptiveComponentFamily = SafeEvaluate(() => AdaptiveComponentFamilyUtils.IsAdaptiveComponentFamily(family));
-        configuration.Extension(nameof(AdaptiveComponentFamilyUtils.IsAdaptiveComponentFamily)).Register(() => isAdaptiveComponentFamily);
+        var isAdaptiveComponentFamily = RegisterCondition(configuration, nameof(AdaptiveComponentFamilyUtils.IsAdaptiveComponentFamily), () => AdaptiveComponentFamilyUtils.IsAdaptiveComponentFamily(family));
         if (isAdaptiveComponentFamily)
         {
             configuration.Extension(nameof(AdaptiveComponentFamilyUtils.GetNumberOfAdaptivePoints)).Register(() => AdaptiveComponentFamilyUtils.GetNumberOfAdaptivePoints(family));

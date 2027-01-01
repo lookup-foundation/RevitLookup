@@ -21,7 +21,10 @@ namespace RevitLookup.Descriptors.Appearance;
 /// </summary>
 internal static class KnownColors
 {
-    private static readonly (int Rgb, string Name)[] Colors =
+    /// <summary>
+    ///     Gets the red, green, and blue channels of each known color and its name.
+    /// </summary>
+    public static IReadOnlyList<(int Rgb, string Name)> Colors { get; } =
     [
         (0x000000, "Black"),
         (0x000080, "Navy blue"),
@@ -125,7 +128,7 @@ internal static class KnownColors
         (0x4A2C2A, "Brown Coffee"),
         (0x4AFF00, "Chlorophyll green"),
         (0x4B0082, "Indigo"),
-        (0x4B3621, "Caf? noir"),
+        (0x4B3621, "Café noir"),
         (0x4B5320, "Army green"),
         (0x4C2F27, "Acajou"),
         (0x4C5866, "Marengo"),
@@ -255,7 +258,7 @@ internal static class KnownColors
         (0xA5260A, "Bismarck-furious"),
         (0xA52A2A, "Auburn"),
         (0xA57164, "Blast-off bronze"),
-        (0xA67B5B, "Caf? au lait"),
+        (0xA67B5B, "Café au lait"),
         (0xA8516E, "China rose"),
         (0xAA381E, "Chinese red"),
         (0xAB274F, "Amaranth purple"),

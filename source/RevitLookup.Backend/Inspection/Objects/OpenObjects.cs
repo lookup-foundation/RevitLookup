@@ -13,6 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using LookupEngine.Abstractions.Decomposition;
+using RevitLookup.Backend.Inspection.Documents;
 using RevitLookup.Backend.Inspection.Members;
 using RevitLookup.Backend.Inspection.Paths;
 using RevitLookup.Backend.Inspection.Values;
@@ -173,7 +174,7 @@ internal sealed class OpenObjects<TDocument> : IDisposable where TDocument : cla
     /// <returns>The items with the paths that open them.</returns>
     public IEnumerable<InspectedSource<TDocument>> CreateItems(IEnumerable<object?> items, InspectedSource<TDocument> collection)
     {
-        var steps = ItemSteps.Create(collection.Value);
+        var steps = ItemPathSteps.Create(collection.Value);
 
         return items.Select((item, index) => CreateItem(item, collection, steps.Format(index)));
     }

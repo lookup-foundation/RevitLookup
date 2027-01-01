@@ -25,5 +25,5 @@ public abstract class WindowCommand : ExternalCommand
     /// <summary>
     ///     Gets the object that opens the window.
     /// </summary>
-    private protected static WindowOpener<Document> Window => Host.GetService<WindowOpener<Document>>();
+    private protected static WindowLauncher<Document> Window => Host.GetService<WindowLauncher<Document>>();
 }

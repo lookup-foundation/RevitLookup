@@ -68,7 +68,7 @@ internal sealed class FakeWindowProcess(IServiceScopeFactory scopeFactory) : IWi
             _isForegroundAllowed = false;
         };
 
-        _connection.ServiceProvider.GetRequiredService<WindowOpener<SampleDocument>>().Connect(session);
+        _connection.ServiceProvider.GetRequiredService<WindowLauncher<SampleDocument>>().Connect(session);
 
         return Task.FromResult(true);
     }

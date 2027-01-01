@@ -67,7 +67,7 @@ internal abstract class RevitSelectionContract<TDocument> : RevitContract where 
     {
         // Arrange
         var changes = new List<SelectedReferences<TDocument>>();
-        Selection.Changed += (_, selection) => changes.Add(selection);
+        Selection.Changed += (_, eventArgs) => changes.Add(eventArgs.Selection);
 
         // Act
         var (firstChangeCount, selectedObjects) = Run(() =>

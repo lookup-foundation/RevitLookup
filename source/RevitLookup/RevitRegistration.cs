@@ -17,8 +17,8 @@ using Microsoft.Extensions.DependencyInjection;
 using RevitLookup.Backend.Editing;
 using RevitLookup.Backend.Events;
 using RevitLookup.Backend.Geometry;
-using RevitLookup.Backend.Inspection;
 using RevitLookup.Backend.Inspection.Actions;
+using RevitLookup.Backend.Inspection.Documents;
 using RevitLookup.Backend.Inspection.Elements;
 using RevitLookup.Backend.Inspection.EntryPoints;
 using RevitLookup.Backend.Inspection.Identifiers;
@@ -33,7 +33,8 @@ using RevitLookup.Descriptors;
 using RevitLookup.Editing;
 using RevitLookup.Events;
 using RevitLookup.Geometry.Rendering;
-using RevitLookup.Inspection;
+using RevitLookup.Inspection.Actions;
+using RevitLookup.Inspection.Documents;
 using RevitLookup.Inspection.Elements;
 using RevitLookup.Inspection.EntryPoints;
 using RevitLookup.Inspection.Identifiers;
@@ -96,13 +97,13 @@ internal static class RevitRegistration
             services.AddSingleton<IRevitTransactions<Document>, RevitTransactions>();
             services.AddSingleton(AddinDescriptors.Default);
 
-            services.AddSingleton<WindowSelection>();
-            services.AddSingleton<IRevitSelection<Document>>(static provider => provider.GetRequiredService<WindowSelection>());
-            services.AddHostedService(static provider => provider.GetRequiredService<WindowSelection>());
+            services.AddSingleton<RevitSelection>();
+            services.AddSingleton<IRevitSelection<Document>>(static provider => provider.GetRequiredService<RevitSelection>());
+            services.AddHostedService(static provider => provider.GetRequiredService<RevitSelection>());
             services.AddSingleton<IRevitViews<Document>, RevitViews>();
 
             services.AddSingleton<IRevitEventSenders, RevitEventSenders>();
-            services.AddSingleton<IEventCallerFinder>(new AddinCallFinder(typeof(Document).Assembly));
+            services.AddSingleton<IEventCallerFinder>(new AddinCallerFinder(typeof(Document).Assembly));
 
 #if REVIT2025_OR_GREATER
             services.AddSingleton<IScriptTransactions<Document>, ScriptTransactions>();
