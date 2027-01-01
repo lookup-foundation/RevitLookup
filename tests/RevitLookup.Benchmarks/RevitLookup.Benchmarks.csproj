@@ -12,6 +12,7 @@
 
     <ItemGroup>
         <ProjectReference Include="..\..\source\RevitLookup.Backend\RevitLookup.Backend.csproj"/>
+        <ProjectReference Include="..\..\source\RevitLookup.Ipc\RevitLookup.Ipc.csproj"/>
     </ItemGroup>
 
 </Project>

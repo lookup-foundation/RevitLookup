@@ -12,16 +12,22 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using System.Text.Json;
 using BenchmarkDotNet.Attributes;
 using LookupEngine;
 using LookupEngine.Abstractions;
 using LookupEngine.Abstractions.Decomposition;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
 using RevitLookup.Backend;
 using RevitLookup.Backend.Threading;
+using RevitLookup.Contracts;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Contracts.Inspection.Values;
+using RevitLookup.Contracts.Serialization;
+using RevitLookup.Ipc.Connections;
+using RevitLookup.Ipc.Pipes;
 
 namespace RevitLookup.Benchmarks;
 
@@ -39,7 +45,7 @@ namespace RevitLookup.Benchmarks;
 // | Read      | 103.152 us | 0.3242 us | 0.2708 us |  4.24 |    0.04 | 8.6670 | 3.7842 |  436040 B |       3.369 |
 
 /// <summary>
-///     Measures what the add-in adds to the calls of 200 members of one object.
+///     Measures what the add-in and the connection add to the calls of 200 members of one object.
 /// </summary>
 [InProcess]
 [MemoryDiagnoser]
@@ -47,14 +53,18 @@ public class ReadMembersBenchmarks
 {
     private readonly object _object = new SampleObject();
     private readonly ServiceProvider _services = new ServiceCollection().AddSampleRevit(new SampleDocument()).AddBackend<SampleDocument>().BuildServiceProvider();
+    private AddinClient _client = null!;
     private IServiceScope _connection = null!;
     private DescriptorMap _descriptors = null!;
     private IInspection _inspection = null!;
+    private byte[] _json = null!;
     private RevitQueue _queue = null!;
     private ReadMembersRequest _request = null!;
+    private ReadMembersResult _result = null!;
+    private AddinServer _server = null!;
 
     /// <summary>
-    ///     Opens the object.
+    ///     Opens the object and connects both ends of a named pipe.
     /// </summary>
     [GlobalSetup]
     public async Task OpenAsync()
@@ -72,14 +82,27 @@ public class ReadMembersBenchmarks
             MaxTextLength = 1000,
             TimeLimitMilliseconds = int.MaxValue
         };
+
+        _result = await _inspection.ReadMembersAsync(_request, CancellationToken.None);
+        _json = JsonSerializer.SerializeToUtf8Bytes(_result, ContractJsonContext.Default.ReadMembersResult);
+
+        var pipeName = PipeServer.CreateName();
+        var serverPipe = PipeServer.Create(pipeName);
+        var clientPipe = await PipeClient.ConnectAsync(pipeName, TimeSpan.FromSeconds(10), CancellationToken.None);
+        await serverPipe.WaitForConnectionAsync();
+        _server = AddinServer.Open(serverPipe, new AddinContracts { Session = new SampleSession(), Inspection = _inspection }, NullLogger.Instance);
+        _client = AddinClient.Open(clientPipe, NullLogger.Instance);
+        await _client.InitializeAsync(CancellationToken.None);
     }
 
     /// <summary>
-    ///     Releases the object.
+    ///     Closes the pipe and releases the object.
     /// </summary>
     [GlobalCleanup]
     public void Release()
     {
+        _client.Dispose();
+        _server.Dispose();
         _connection.Dispose();
         _services.Dispose();
     }
@@ -112,9 +135,41 @@ public class ReadMembersBenchmarks
     ///     Reads the members with a request of the window and releases their values.
     /// </summary>
     [Benchmark]
-    public async Task<ReadMembersResult> Read()
+    public Task<ReadMembersResult> Read()
     {
-        var result = await _inspection.ReadMembersAsync(_request, CancellationToken.None);
+        return ReadAsync(_inspection);
+    }
+
+    /// <summary>
+    ///     Writes the JSON of the response.
+    /// </summary>
+    [Benchmark]
+    public byte[] Serialize()
+    {
+        return JsonSerializer.SerializeToUtf8Bytes(_result, ContractJsonContext.Default.ReadMembersResult);
+    }
+
+    /// <summary>
+    ///     Reads the JSON of the response.
+    /// </summary>
+    [Benchmark]
+    public ReadMembersResult? Deserialize()
+    {
+        return JsonSerializer.Deserialize(_json, ContractJsonContext.Default.ReadMembersResult);
+    }
+
+    /// <summary>
+    ///     Reads the members with a request over the pipe and releases their values without one.
+    /// </summary>
+    [Benchmark]
+    public Task<ReadMembersResult> Request()
+    {
+        return ReadAsync(_client.Inspection);
+    }
+
+    private async Task<ReadMembersResult> ReadAsync(IInspection inspection)
+    {
+        var result = await inspection.ReadMembersAsync(_request, CancellationToken.None);
         await _inspection.ReleaseAsync(new ReleaseObjectsRequest { ObjectIds = GetObjectIds(result) }, CancellationToken.None);
 
         return result;
