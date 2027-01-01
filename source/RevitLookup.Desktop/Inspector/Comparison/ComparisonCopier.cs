@@ -13,12 +13,12 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using RevitLookup.Contracts.Inspection.Values;
-using RevitLookup.Desktop.Copying;
-using RevitLookup.Desktop.Explorer;
 using RevitLookup.Desktop.Inspector.Comparison.Table;
 using RevitLookup.Desktop.Inspector.Details.NamedValues;
 using RevitLookup.Desktop.Inspector.Items;
 using RevitLookup.Desktop.Inspector.Steps;
+using RevitLookup.Desktop.Objects;
+using RevitLookup.Desktop.Objects.Copying;
 using RevitLookup.Desktop.Sessions;
 
 namespace RevitLookup.Desktop.Inspector.Comparison;

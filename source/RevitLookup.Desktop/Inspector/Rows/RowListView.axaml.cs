@@ -23,7 +23,6 @@ using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.VisualTree;
 using LookupFoundation.UI.Avalonia.Inspection;
-using RevitLookup.Desktop.Copying;
 using RevitLookup.Desktop.Inspector.Comparison;
 using RevitLookup.Desktop.Inspector.Comparison.Distributions;
 using RevitLookup.Desktop.Inspector.Editing;
@@ -31,7 +30,8 @@ using RevitLookup.Desktop.Inspector.Items;
 using RevitLookup.Desktop.Inspector.Members;
 using RevitLookup.Desktop.Inspector.Steps;
 using RevitLookup.Desktop.Inspector.Values;
-using RevitLookup.Desktop.Menus;
+using RevitLookup.Desktop.Objects.Copying;
+using RevitLookup.Desktop.Objects.Menus;
 using RevitLookup.Desktop.Sections;
 
 namespace RevitLookup.Desktop.Inspector.Rows;

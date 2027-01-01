@@ -15,7 +15,7 @@
 using Avalonia.Input;
 using Avalonia.Input.Platform;
 using LookupFoundation.UI.Avalonia.Icons;
-using RevitLookup.Desktop.Menus;
+using RevitLookup.Desktop.Objects.Menus;
 
 namespace RevitLookup.Desktop.Settings.Shortcuts;
 

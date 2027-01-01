@@ -18,6 +18,7 @@ using RevitLookup.Contracts.Inspection;
 using RevitLookup.Desktop.BottomPanel.Profiler;
 using RevitLookup.Desktop.Inspector;
 using RevitLookup.Desktop.Inspector.Details;
+using RevitLookup.Desktop.Objects;
 using RevitLookup.Desktop.Tests.BottomPanel.Events;
 using RevitLookup.Desktop.Tests.Explorer;
 using RevitLookup.Desktop.Tests.Inspector.Details;

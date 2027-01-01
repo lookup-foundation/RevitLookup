@@ -16,6 +16,7 @@ using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Desktop.Inspector.Items;
 using RevitLookup.Desktop.Inspector.Members;
+using RevitLookup.Desktop.Objects;
 using RevitLookup.Desktop.Sessions;
 
 namespace RevitLookup.Desktop.Inspector.Comparison;

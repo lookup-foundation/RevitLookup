@@ -16,6 +16,7 @@ using RevitLookup.Contracts.Errors;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Tree;
 using RevitLookup.Desktop.Inspector.Paths;
+using RevitLookup.Desktop.Objects;
 using RevitLookup.Desktop.Sections;
 using RevitLookup.Desktop.Sessions;
 using RevitLookup.Desktop.Windows;

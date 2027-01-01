@@ -22,7 +22,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Time.Testing;
 using RevitLookup.Desktop.Reference;
 using RevitLookup.Desktop.Sections;
-using RevitLookup.Desktop.Tests.Menus;
+using RevitLookup.Desktop.Tests.Objects.Menus;
 using RevitLookup.Testing.Timing;
 using TUnit.Assertions.Enums;
 using TUnit.Core.Executors;

@@ -18,7 +18,7 @@ using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
 using RevitLookup.Desktop.Inspector.Details;
-using RevitLookup.Desktop.Menus;
+using RevitLookup.Desktop.Objects.Menus;
 
 namespace RevitLookup.Desktop.Modules;
 

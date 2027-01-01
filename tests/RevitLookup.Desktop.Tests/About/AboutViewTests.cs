@@ -29,7 +29,7 @@ using RevitLookup.Desktop.About.Releases;
 using RevitLookup.Desktop.About.Software;
 using RevitLookup.Desktop.Sections;
 using RevitLookup.Desktop.Tests.Inspector;
-using RevitLookup.Desktop.Tests.Menus;
+using RevitLookup.Desktop.Tests.Objects.Menus;
 using RevitLookup.Desktop.Windows;
 using RevitLookup.Playground.GitHub;
 using RevitLookup.Playground.GitHub.Releases;

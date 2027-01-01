@@ -24,10 +24,10 @@ using Avalonia.Threading;
 using Avalonia.VisualTree;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Selection;
-using RevitLookup.Desktop.Copying;
 using RevitLookup.Desktop.Explorer.Rows;
-using RevitLookup.Desktop.Inspector;
-using RevitLookup.Desktop.Menus;
+using RevitLookup.Desktop.Objects;
+using RevitLookup.Desktop.Objects.Copying;
+using RevitLookup.Desktop.Objects.Menus;
 using RevitLookup.Desktop.Trees;
 
 namespace RevitLookup.Desktop.Explorer;

@@ -15,6 +15,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
+using RevitLookup.Desktop.Objects;
 using RevitLookup.Ipc.Connections;
 using RevitLookup.Ipc.Pipes;
 

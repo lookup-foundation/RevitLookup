@@ -16,6 +16,7 @@ using LookupFoundation.UI.Avalonia.Controls;
 using Microsoft.Extensions.Time.Testing;
 using RevitLookup.Contracts.Sessions;
 using RevitLookup.Desktop.Inspector;
+using RevitLookup.Desktop.Objects;
 using RevitLookup.Desktop.Sections;
 using RevitLookup.Desktop.Tests.Explorer;
 using RevitLookup.Desktop.Tests.Inspector;

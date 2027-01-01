@@ -24,7 +24,7 @@ using RevitLookup.Desktop.Sections;
 using RevitLookup.Desktop.Settings.Shortcuts;
 using RevitLookup.Desktop.Tests.Explorer;
 using RevitLookup.Desktop.Tests.Inspector;
-using RevitLookup.Desktop.Tests.Menus;
+using RevitLookup.Desktop.Tests.Objects.Menus;
 using RevitLookup.Desktop.Windows;
 using TUnit.Assertions.Enums;
 using TUnit.Core.Executors;

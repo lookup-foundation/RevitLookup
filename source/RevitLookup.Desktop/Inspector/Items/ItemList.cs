@@ -13,9 +13,9 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using RevitLookup.Contracts.Inspection;
-using RevitLookup.Desktop.Copying;
-using RevitLookup.Desktop.Explorer;
 using RevitLookup.Desktop.Inspector.Rows;
+using RevitLookup.Desktop.Objects;
+using RevitLookup.Desktop.Objects.Copying;
 using RevitLookup.Desktop.Sessions;
 
 namespace RevitLookup.Desktop.Inspector.Items;

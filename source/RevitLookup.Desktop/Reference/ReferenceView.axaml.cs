@@ -20,8 +20,8 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
-using RevitLookup.Desktop.Copying;
-using RevitLookup.Desktop.Menus;
+using RevitLookup.Desktop.Objects.Copying;
+using RevitLookup.Desktop.Objects.Menus;
 using RevitLookup.Desktop.Sections;
 
 namespace RevitLookup.Desktop.Reference;

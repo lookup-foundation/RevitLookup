@@ -14,9 +14,8 @@
 
 using RevitLookup.Contracts.Errors;
 using RevitLookup.Contracts.Inspection.Members;
-using RevitLookup.Desktop.Inspector;
 using RevitLookup.Desktop.Inspector.Values;
-using RevitLookup.Desktop.Sessions;
+using RevitLookup.Desktop.Objects;
 using StreamJsonRpc;
 
 namespace RevitLookup.Desktop.BottomPanel.Events.Arguments;

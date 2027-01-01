@@ -13,7 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using RevitLookup.Contracts.Tree;
-using RevitLookup.Desktop.Sessions;
+using RevitLookup.Desktop.Objects;
 
 namespace RevitLookup.Desktop.Explorer.Rows;
 

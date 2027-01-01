@@ -17,10 +17,10 @@ using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Contracts.Tree;
-using RevitLookup.Desktop.Copying;
 using RevitLookup.Desktop.Inspector.Comparison;
 using RevitLookup.Desktop.Inspector.Members;
 using RevitLookup.Desktop.Inspector.Values;
+using RevitLookup.Desktop.Objects.Copying;
 using TypeName = RevitLookup.Desktop.Inspector.Members.TypeName;
 
 namespace RevitLookup.Desktop.Inspector.Steps;

@@ -15,6 +15,7 @@
 using Avalonia;
 using RevitLookup.Contracts.Inspection.Previews;
 using RevitLookup.Desktop.Inspector.Values;
+using RevitLookup.Desktop.Objects;
 
 namespace RevitLookup.Desktop.Inspector.Details;
 

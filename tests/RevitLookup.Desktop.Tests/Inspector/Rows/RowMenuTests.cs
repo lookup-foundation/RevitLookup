@@ -13,12 +13,12 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using Avalonia.Input;
-using RevitLookup.Desktop.Inspector;
 using RevitLookup.Desktop.Inspector.Comparison;
 using RevitLookup.Desktop.Inspector.Members;
+using RevitLookup.Desktop.Objects;
 using RevitLookup.Desktop.Tests.Inspector.Comparison;
 using RevitLookup.Desktop.Tests.Inspector.Details;
-using RevitLookup.Desktop.Tests.Menus;
+using RevitLookup.Desktop.Tests.Objects.Menus;
 using TUnit.Assertions.Enums;
 using TUnit.Core.Executors;
 

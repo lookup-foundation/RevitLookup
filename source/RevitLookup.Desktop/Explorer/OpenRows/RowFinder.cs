@@ -15,6 +15,7 @@
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Tree;
 using RevitLookup.Desktop.Explorer.Rows;
+using RevitLookup.Desktop.Objects;
 using RevitLookup.Desktop.Sessions;
 
 namespace RevitLookup.Desktop.Explorer.OpenRows;

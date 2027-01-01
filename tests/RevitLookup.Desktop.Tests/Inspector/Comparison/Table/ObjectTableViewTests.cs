@@ -25,7 +25,7 @@ using RevitLookup.Desktop.Inspector.Comparison.Charts;
 using RevitLookup.Desktop.Inspector.Comparison.Table;
 using RevitLookup.Desktop.Inspector.Comparison.Table.Columns;
 using RevitLookup.Desktop.Inspector.Members.Filters;
-using RevitLookup.Desktop.Tests.Menus;
+using RevitLookup.Desktop.Tests.Objects.Menus;
 using RevitLookup.Desktop.Windows;
 using TUnit.Assertions.Enums;
 using TUnit.Core.Executors;

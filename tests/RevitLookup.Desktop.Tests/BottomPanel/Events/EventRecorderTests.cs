@@ -19,6 +19,7 @@ using Microsoft.Extensions.Time.Testing;
 using RevitLookup.Contracts.Events;
 using RevitLookup.Desktop.BottomPanel;
 using RevitLookup.Desktop.BottomPanel.Events;
+using RevitLookup.Desktop.Objects;
 using RevitLookup.Desktop.Sections;
 using RevitLookup.Desktop.Sessions;
 using RevitLookup.Desktop.Tests.Explorer;

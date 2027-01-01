@@ -18,7 +18,7 @@ using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.Input;
 using RevitLookup.Desktop.About.Software;
-using RevitLookup.Desktop.Menus;
+using RevitLookup.Desktop.Objects.Menus;
 
 namespace RevitLookup.Desktop.About;
 

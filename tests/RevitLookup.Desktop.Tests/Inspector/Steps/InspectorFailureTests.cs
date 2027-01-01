@@ -21,6 +21,7 @@ using RevitLookup.Desktop.Inspector;
 using RevitLookup.Desktop.Inspector.Items;
 using RevitLookup.Desktop.Inspector.Rows;
 using RevitLookup.Desktop.Inspector.Steps;
+using RevitLookup.Desktop.Objects;
 using RevitLookup.Desktop.Tests.Explorer;
 using RevitLookup.Desktop.Windows;
 using RevitLookup.Playground.Revit.Model.Editing;

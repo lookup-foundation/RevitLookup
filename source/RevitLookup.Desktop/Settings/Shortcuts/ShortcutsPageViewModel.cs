@@ -13,7 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using LookupFoundation.UI.Avalonia.Icons;
-using RevitLookup.Desktop.Menus;
+using RevitLookup.Desktop.Objects.Menus;
 
 namespace RevitLookup.Desktop.Settings.Shortcuts;
 

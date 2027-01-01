@@ -14,9 +14,10 @@
 
 using System.Globalization;
 using RevitLookup.Contracts.Inspection;
-using RevitLookup.Desktop.Copying;
 using RevitLookup.Desktop.Inspector.Rows;
 using RevitLookup.Desktop.Inspector.Steps;
+using RevitLookup.Desktop.Objects;
+using RevitLookup.Desktop.Objects.Copying;
 using RevitLookup.Desktop.Sessions;
 
 namespace RevitLookup.Desktop.Inspector.Items;

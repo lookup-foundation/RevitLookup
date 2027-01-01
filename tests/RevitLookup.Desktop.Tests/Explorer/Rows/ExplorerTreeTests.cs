@@ -16,7 +16,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using RevitLookup.Contracts.Tree;
 using RevitLookup.Desktop.Explorer;
 using RevitLookup.Desktop.Explorer.Rows;
-using RevitLookup.Desktop.Sessions;
+using RevitLookup.Desktop.Objects;
 using TUnit.Assertions.Enums;
 
 namespace RevitLookup.Desktop.Tests.Explorer.Rows;

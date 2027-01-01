@@ -14,8 +14,8 @@
 
 using Avalonia.Controls;
 using Avalonia.Input;
-using RevitLookup.Desktop.Copying;
-using RevitLookup.Desktop.Menus;
+using RevitLookup.Desktop.Objects.Copying;
+using RevitLookup.Desktop.Objects.Menus;
 
 namespace RevitLookup.Desktop.Reference;
 

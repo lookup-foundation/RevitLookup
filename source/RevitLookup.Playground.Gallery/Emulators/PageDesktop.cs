@@ -20,7 +20,7 @@ using Microsoft.Extensions.Options;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Desktop;
 using RevitLookup.Desktop.CommandLine;
-using RevitLookup.Desktop.Inspector;
+using RevitLookup.Desktop.Objects;
 using RevitLookup.Desktop.Settings.Mcp.Clients;
 using RevitLookup.Desktop.Windows.Placement;
 using RevitLookup.Playground.Revit.Model;

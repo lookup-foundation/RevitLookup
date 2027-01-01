@@ -14,12 +14,12 @@
 
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Contracts.Inspection.Values;
-using RevitLookup.Desktop.Copying;
-using RevitLookup.Desktop.Explorer;
 using RevitLookup.Desktop.Inspector.Members;
 using RevitLookup.Desktop.Inspector.Paths;
 using RevitLookup.Desktop.Inspector.Rows;
-using RevitLookup.Desktop.Tests.Copying;
+using RevitLookup.Desktop.Objects;
+using RevitLookup.Desktop.Objects.Copying;
+using RevitLookup.Desktop.Tests.Objects;
 using TUnit.Core.Executors;
 
 namespace RevitLookup.Desktop.Tests.Inspector.Paths;

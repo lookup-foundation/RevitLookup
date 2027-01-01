@@ -19,7 +19,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using RevitLookup.Contracts.Events;
 using RevitLookup.Desktop.BottomPanel.Events.Arguments;
-using RevitLookup.Desktop.Inspector;
+using RevitLookup.Desktop.Objects;
 using RevitLookup.Desktop.Sessions;
 using RevitLookup.Desktop.Settings;
 using StreamJsonRpc;

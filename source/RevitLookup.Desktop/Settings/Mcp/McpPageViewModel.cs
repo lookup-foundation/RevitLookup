@@ -14,7 +14,7 @@
 
 using CommunityToolkit.Mvvm.ComponentModel;
 using LookupFoundation.UI.Avalonia.Icons;
-using RevitLookup.Desktop.Copying;
+using RevitLookup.Desktop.Objects.Copying;
 using RevitLookup.Desktop.Settings.Mcp.Clients;
 using RevitLookup.Desktop.Settings.Mcp.Clients.Formats;
 

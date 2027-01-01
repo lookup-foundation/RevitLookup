@@ -18,6 +18,7 @@ using RevitLookup.Desktop.Inspector;
 using RevitLookup.Desktop.Inspector.Comparison;
 using RevitLookup.Desktop.Inspector.Items;
 using RevitLookup.Desktop.Inspector.Members;
+using RevitLookup.Desktop.Objects;
 using TUnit.Assertions.Enums;
 using TUnit.Core.Executors;
 

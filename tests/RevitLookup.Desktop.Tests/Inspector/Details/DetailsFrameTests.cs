@@ -20,6 +20,7 @@ using RevitLookup.Desktop.Geometry;
 using RevitLookup.Desktop.Inspector;
 using RevitLookup.Desktop.Inspector.Details;
 using RevitLookup.Desktop.Inspector.Details.Pictures;
+using RevitLookup.Desktop.Objects;
 using RevitLookup.Desktop.Windows;
 using RevitLookup.Playground.Revit.Model.Elements;
 using TUnit.Assertions.Enums;

@@ -19,7 +19,7 @@ using RevitLookup.Desktop.Inspector.Items;
 using RevitLookup.Desktop.Inspector.Members;
 using RevitLookup.Desktop.Inspector.Rows;
 using RevitLookup.Desktop.Inspector.Steps;
-using RevitLookup.Desktop.Sessions;
+using RevitLookup.Desktop.Objects;
 using RevitLookup.Desktop.Tests.Explorer;
 using RevitLookup.Playground.Revit.Model.Editing;
 using RevitLookup.Playground.Revit.Model.Elements;

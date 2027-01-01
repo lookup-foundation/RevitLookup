@@ -15,11 +15,11 @@
 using Autodesk.Revit.DB;
 using Avalonia.Threading;
 using Microsoft.Extensions.Time.Testing;
-using RevitLookup.Desktop.Copying;
 using RevitLookup.Desktop.Inspector.Comparison;
 using RevitLookup.Desktop.Inspector.Comparison.Charts;
 using RevitLookup.Desktop.Inspector.Details;
 using RevitLookup.Desktop.Inspector.Members;
+using RevitLookup.Desktop.Objects.Copying;
 using RevitLookup.Desktop.Settings;
 using RevitLookup.Desktop.Settings.General;
 using RevitLookup.Desktop.Tests.Explorer;

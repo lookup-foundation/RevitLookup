@@ -17,7 +17,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using LookupFoundation.UI.Avalonia.Icons;
 using RevitLookup.Desktop.CommandLine;
-using RevitLookup.Desktop.Copying;
+using RevitLookup.Desktop.Objects.Copying;
 
 namespace RevitLookup.Desktop.Settings.CommandLine;
 

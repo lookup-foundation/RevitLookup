@@ -18,7 +18,6 @@ using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Contracts.Inspection.Previews;
 using RevitLookup.Contracts.Inspection.Values;
-using RevitLookup.Desktop.Explorer;
 using RevitLookup.Desktop.Inspector.Comparison;
 using RevitLookup.Desktop.Inspector.Comparison.Charts;
 using RevitLookup.Desktop.Inspector.Details.NamedValues;
@@ -26,6 +25,7 @@ using RevitLookup.Desktop.Inspector.Details.Pictures;
 using RevitLookup.Desktop.Inspector.Members;
 using RevitLookup.Desktop.Inspector.Steps;
 using RevitLookup.Desktop.Inspector.Values;
+using RevitLookup.Desktop.Objects;
 using TypeName = RevitLookup.Desktop.Inspector.Members.TypeName;
 
 namespace RevitLookup.Desktop.Inspector.Details;

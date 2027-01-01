@@ -19,6 +19,7 @@ using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
 using RevitLookup.Contracts.Search;
 using RevitLookup.Desktop.Inspector.Details;
+using RevitLookup.Desktop.Objects;
 using RevitLookup.Desktop.Sessions;
 using RevitLookup.Desktop.Windows;
 using StreamJsonRpc;

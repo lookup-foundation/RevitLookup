@@ -15,7 +15,7 @@
 using LookupFoundation.UI.Avalonia.Controls;
 using LookupFoundation.UI.Avalonia.Navigation;
 using Microsoft.Extensions.DependencyInjection;
-using RevitLookup.Desktop.Deletion;
+using RevitLookup.Desktop.Objects;
 using RevitLookup.Desktop.Settings;
 using RevitLookup.Desktop.Windows.Placement;
 

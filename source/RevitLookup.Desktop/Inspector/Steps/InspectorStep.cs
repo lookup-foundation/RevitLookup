@@ -17,11 +17,11 @@ using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Members;
-using RevitLookup.Desktop.Copying;
 using RevitLookup.Desktop.Inspector.Editing;
 using RevitLookup.Desktop.Inspector.Members;
 using RevitLookup.Desktop.Inspector.Rows;
-using RevitLookup.Desktop.Sessions;
+using RevitLookup.Desktop.Objects;
+using RevitLookup.Desktop.Objects.Copying;
 using StreamJsonRpc;
 
 namespace RevitLookup.Desktop.Inspector.Steps;

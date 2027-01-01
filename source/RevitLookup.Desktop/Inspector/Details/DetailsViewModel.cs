@@ -30,6 +30,7 @@ using RevitLookup.Desktop.Inspector.Items;
 using RevitLookup.Desktop.Inspector.Members;
 using RevitLookup.Desktop.Inspector.Rows;
 using RevitLookup.Desktop.Inspector.Steps;
+using RevitLookup.Desktop.Objects;
 using RevitLookup.Desktop.Settings;
 using RevitLookup.Desktop.Settings.General;
 using StreamJsonRpc;
