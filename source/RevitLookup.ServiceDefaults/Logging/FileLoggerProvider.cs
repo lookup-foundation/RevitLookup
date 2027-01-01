@@ -68,8 +68,7 @@ internal sealed class FileLoggerProvider : ILoggerProvider
         lock (_lock)
         {
             _isDisposed = true;
-            _writer?.Dispose();
-            _writer = null;
+            CloseFile();
         }
     }
 
@@ -94,9 +93,23 @@ internal sealed class FileLoggerProvider : ILoggerProvider
             }
             catch (Exception fileException) when (fileException is IOException or UnauthorizedAccessException)
             {
-                _writer = null;
+                CloseFile();
             }
         }
+    }
+
+    private void CloseFile()
+    {
+        try
+        {
+            _writer?.Dispose();
+        }
+        catch (IOException)
+        {
+            // The writer writes its buffer again and closes the file after a failure
+        }
+
+        _writer = null;
     }
 
     private StreamWriter OpenFile()
