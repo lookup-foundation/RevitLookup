@@ -47,7 +47,7 @@
                                             Click="OnCopyClick">
                                             <Button.ContextFlyout>
                                                 <MenuFlyout>
-                                                    <MenuItem Click="OnCopyNameOfLoadContextClick" Header="Copy" />
+                                                    <MenuItem Click="OnCopyLoadContextNameClick" Header="Copy" />
                                                 </MenuFlyout>
                                             </Button.ContextFlyout>
                                             <TextBlock Text="{Binding Module.LoadContext}" TextTrimming="CharacterEllipsis" />

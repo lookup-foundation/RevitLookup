@@ -63,7 +63,7 @@
                 <identifiers:IdentifierView IsVisible="{Binding !HasMembers}" />
                 <details:DetailsView
                     DataContext="{Binding Inspector.Details}"
-                    Action="{Binding #View.((reference:ReferenceViewModel)DataContext)?.ElementsOfObject}"
+                    Action="{Binding #View.((reference:ReferenceViewModel)DataContext)?.UsingElements}"
                     IsVisible="{Binding #View.((reference:ReferenceViewModel)DataContext)?.HasMembers}">
                     <details:DetailsView.ActionTemplate>
                         <DataTemplate x:DataType="elements:ElementsViewModel">

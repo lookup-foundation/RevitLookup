@@ -137,7 +137,7 @@ internal sealed class RowFinder(ExplorerTree tree, ExplorerReader reader, RevitS
     public void Describe(IReadOnlyList<InspectedObject> objects)
     {
         var elements = objects
-            .Where(openObject => IsElementOfTree(openObject) && _rowIds.ContainsKey(openObject.ObjectId))
+            .Where(openObject => IsTreeElement(openObject) && _rowIds.ContainsKey(openObject.ObjectId))
             .DistinctBy(openObject => _rowIds[openObject.ObjectId])
             .ToDictionary(openObject => _rowIds[openObject.ObjectId]);
 
@@ -250,7 +250,7 @@ internal sealed class RowFinder(ExplorerTree tree, ExplorerReader reader, RevitS
     /// </summary>
     private async Task<InspectedObject> DescribeRowAsync(string rowObjectId, InspectedObject openObject, CancellationToken cancellationToken)
     {
-        if (!IsElementOfTree(openObject) && await reader.DescribeAsync([rowObjectId], cancellationToken) is [var rowObject])
+        if (!IsTreeElement(openObject) && await reader.DescribeAsync([rowObjectId], cancellationToken) is [var rowObject])
         {
             return rowObject;
         }
@@ -262,7 +262,7 @@ internal sealed class RowFinder(ExplorerTree tree, ExplorerReader reader, RevitS
     ///     Determines whether an object is an element of a document in the tree.
     /// </summary>
     /// <remarks>The tree has no row for an element of a linked document.</remarks>
-    private bool IsElementOfTree(InspectedObject openObject)
+    private bool IsTreeElement(InspectedObject openObject)
     {
         return openObject.Element is { } element && session.State.Documents.Any(document => document.Id == element.DocumentId);
     }

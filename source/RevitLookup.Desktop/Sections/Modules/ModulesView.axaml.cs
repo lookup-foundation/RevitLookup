@@ -111,7 +111,7 @@ internal sealed partial class ModulesView : UserControl
         Table.ScrollIntoView(row, column: null);
     }
 
-    private void OnCopyNameOfLoadContextClick(object? sender, RoutedEventArgs eventArgs)
+    private void OnCopyLoadContextNameClick(object? sender, RoutedEventArgs eventArgs)
     {
         _ = this.CopyAsync(((sender as Control)?.DataContext as ModuleRow)?.Module.LoadContext);
     }

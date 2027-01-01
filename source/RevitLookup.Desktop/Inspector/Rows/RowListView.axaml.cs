@@ -369,7 +369,7 @@ internal sealed partial class RowListView : UserControl
             return;
         }
 
-        if (IsReplaced() && IsKeyOfRows(eventArgs))
+        if (IsReplaced() && IsRowKey(eventArgs))
         {
             eventArgs.Handled = true;
             return;
@@ -446,7 +446,7 @@ internal sealed partial class RowListView : UserControl
         return _step is { State: StepState.Replaced };
     }
 
-    private static bool IsKeyOfRows(KeyEventArgs eventArgs)
+    private static bool IsRowKey(KeyEventArgs eventArgs)
     {
         return (eventArgs.KeyModifiers, eventArgs.Key) is (_, Key.Enter or Key.Space or Key.F8 or Key.Up or Key.Down or Key.PageUp or Key.PageDown or Key.Home or Key.End) or (KeyModifiers.Control, Key.A or Key.C);
     }

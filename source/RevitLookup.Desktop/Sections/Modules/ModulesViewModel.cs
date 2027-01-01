@@ -46,7 +46,7 @@ internal sealed partial class ModulesViewModel : SectionViewModel
         _logger = logger;
 
         HasLoadContexts = int.Parse(session.RevitVersion, CultureInfo.InvariantCulture) >= FirstVersionWithLoadContexts;
-        LoadContextFilters = [CreateFilterOfAll()];
+        LoadContextFilters = [CreateAllFilter()];
         SelectedFilter = LoadContextFilters[0];
     }
 
@@ -202,7 +202,7 @@ internal sealed partial class ModulesViewModel : SectionViewModel
         _modules = modules;
         LoadContextFilters =
         [
-            CreateFilterOfAll(),
+            CreateAllFilter(),
             ..modules
                 .CountBy(static module => module.Module.LoadContext)
                 .OrderBy(static context => context.Key, StringComparer.OrdinalIgnoreCase)
@@ -225,7 +225,7 @@ internal sealed partial class ModulesViewModel : SectionViewModel
         SelectedRow = selectedRow is not null && Rows.Contains(selectedRow) ? selectedRow : Rows.FirstOrDefault();
     }
 
-    private LoadContextFilter CreateFilterOfAll()
+    private LoadContextFilter CreateAllFilter()
     {
         return new LoadContextFilter(HasLoadContexts ? "All load contexts" : "All domains", LoadContext: null, _modules.Count);
     }

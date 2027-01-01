@@ -124,7 +124,7 @@ internal sealed partial class ReferenceViewModel : SectionViewModel, IDisposable
     ///     Gets the identifier whose object replaces the table, or <see langword="null" /> while the table is visible.
     /// </summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsInspecting), nameof(HasMembers), nameof(VisibleInspector), nameof(ElementsOfObject), nameof(DescribedIdentifier), nameof(Values))]
+    [NotifyPropertyChangedFor(nameof(IsInspecting), nameof(HasMembers), nameof(VisibleInspector), nameof(UsingElements), nameof(DescribedIdentifier), nameof(Values))]
     public partial IdentifierRow? OpenIdentifier { get; private set; }
 
     /// <summary>
@@ -190,7 +190,7 @@ internal sealed partial class ReferenceViewModel : SectionViewModel, IDisposable
     /// <summary>
     ///     Gets the elements of the open identifier while the pane describes its object, or <see langword="null" /> if there is nothing to show.
     /// </summary>
-    public ElementsViewModel? ElementsOfObject => IsInspecting && Elements.IsVisible && Inspector.Details.Content?.ObjectId is { } objectId && Inspector.Path is [var step, ..] && step.Target.ObjectIds.Contains(objectId) ? Elements : null;
+    public ElementsViewModel? UsingElements => IsInspecting && Elements.IsVisible && Inspector.Details.Content?.ObjectId is { } objectId && Inspector.Path is [var step, ..] && step.Target.ObjectIds.Contains(objectId) ? Elements : null;
 
     /// <summary>
     ///     Gets the message of the failed reading of the identifiers, or <see langword="null" />.
@@ -362,7 +362,7 @@ internal sealed partial class ReferenceViewModel : SectionViewModel, IDisposable
             OpenIdentifier = null;
             Failure = null;
             Inspector.Open([]);
-            ShowElementsOfRow();
+            ShowElements();
         }
     }
 
@@ -387,7 +387,7 @@ internal sealed partial class ReferenceViewModel : SectionViewModel, IDisposable
         SelectedRow = selectedRow is not null && Rows.Contains(selectedRow) ? selectedRow : Rows.FirstOrDefault();
     }
 
-    private void ShowElementsOfRow()
+    private void ShowElements()
     {
         if (!IsInspecting && Elements.Identifier != SelectedRow)
         {
@@ -412,7 +412,7 @@ internal sealed partial class ReferenceViewModel : SectionViewModel, IDisposable
 
     partial void OnSelectedRowChanged(IdentifierRow? value)
     {
-        ShowElementsOfRow();
+        ShowElements();
     }
 
     private void OnCatalogChanged(object? sender, EventArgs eventArgs)
@@ -484,7 +484,7 @@ internal sealed partial class ReferenceViewModel : SectionViewModel, IDisposable
         switch (eventArgs.PropertyName)
         {
             case nameof(DetailsViewModel.Content):
-                OnPropertyChanged(nameof(ElementsOfObject));
+                OnPropertyChanged(nameof(UsingElements));
                 break;
             case nameof(DetailsViewModel.IsVisible):
                 StartCounting();
@@ -496,7 +496,7 @@ internal sealed partial class ReferenceViewModel : SectionViewModel, IDisposable
     {
         if (eventArgs.PropertyName is nameof(ElementsViewModel.IsVisible))
         {
-            OnPropertyChanged(nameof(ElementsOfObject));
+            OnPropertyChanged(nameof(UsingElements));
         }
     }
 
