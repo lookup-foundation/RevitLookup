@@ -15,9 +15,12 @@
 
     <ItemGroup>
         <ProjectReference Include="..\..\source\RevitLookup.Ipc\RevitLookup.Ipc.csproj"/>
-        <ProjectReference Include="..\..\source\RevitLookup.Desktop\RevitLookup.Desktop.csproj" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true" UndefineProperties="TargetFramework"/>
         <ProjectReference Include="..\..\source\RevitLookup.ServiceDefaults\RevitLookup.ServiceDefaults.csproj"/>
         <ProjectReference Include="..\RevitLookup.Testing\RevitLookup.Testing.csproj"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\..\source\RevitLookup.Desktop\RevitLookup.Desktop.csproj" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true" UndefineProperties="TargetFramework"/>
     </ItemGroup>
 
 </Project>

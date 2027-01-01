@@ -15,10 +15,10 @@
     </PropertyGroup>
 
     <ItemGroup>
-        <PackageReference Include="RevitLookup.Descriptors" Version="$(RevitVersion).*-*"/>
+        <PackageReference Include="ILRepack" Version="2.0.49" PrivateAssets="all" IncludeAssets="build"/>
         <PackageReference Include="Nice3point.Revit.Api.RevitAPI" Version="$(RevitVersion).*-*"/>
         <PackageReference Include="Nice3point.Revit.Api.RevitAPIUI" Version="$(RevitVersion).*-*"/>
-        <PackageReference Include="ILRepack" Version="2.0.49" PrivateAssets="all" IncludeAssets="build"/>
+        <PackageReference Include="RevitLookup.Descriptors" Version="$(RevitVersion).*-*"/>
     </ItemGroup>
 
 </Project>

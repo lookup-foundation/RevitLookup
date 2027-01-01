@@ -4,9 +4,6 @@
         <OutputType>Exe</OutputType>
         <TargetFramework>net11.0-windows</TargetFramework>
         <EnableWindowsTargeting>true</EnableWindowsTargeting>
-    </PropertyGroup>
-
-    <PropertyGroup>
         <DisableTransitiveFrameworkReferences>true</DisableTransitiveFrameworkReferences>
     </PropertyGroup>
 

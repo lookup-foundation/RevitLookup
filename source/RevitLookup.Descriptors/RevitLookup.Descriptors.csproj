@@ -25,22 +25,22 @@
     </PropertyGroup>
 
     <PropertyGroup>
-        <DebugType>embedded</DebugType>
         <EmbedUntrackedSources>true</EmbedUntrackedSources>
+        <DebugType>embedded</DebugType>
     </PropertyGroup>
-
-    <ItemGroup>
-        <None Include="README.md" Pack="true" PackagePath="" Visible="false"/>
-        <None Include="..\..\LICENSE.md" Pack="true" PackagePath="" Visible="false"/>
-        <None Include="..\..\THIRD-PARTY-NOTICES.md" Pack="true" PackagePath="" Visible="false"/>
-        <None Include="..\..\brand\ProductIcon.png" Pack="true" PackagePath="icon.png" Visible="false"/>
-    </ItemGroup>
 
     <ItemGroup>
         <PackageReference Include="LookupEngine"/>
         <PackageReference Include="Microsoft.Windows.CsWin32" PrivateAssets="all"/>
         <PackageReference Include="Nice3point.Revit.Api.RevitAPI" PrivateAssets="all"/>
         <PackageReference Include="Nice3point.Revit.Api.RevitAPIMacros" PrivateAssets="all"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <None Include="README.md" Pack="true" PackagePath="" Visible="false"/>
+        <None Include="..\..\LICENSE.md" Pack="true" PackagePath="" Visible="false"/>
+        <None Include="..\..\THIRD-PARTY-NOTICES.md" Pack="true" PackagePath="" Visible="false"/>
+        <None Include="..\..\brand\ProductIcon.png" Pack="true" PackagePath="icon.png" Visible="false"/>
     </ItemGroup>
 
     <ItemGroup>

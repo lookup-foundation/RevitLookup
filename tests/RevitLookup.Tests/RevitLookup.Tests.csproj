@@ -15,6 +15,7 @@
         <ProjectReference Include="..\..\source\RevitLookup\RevitLookup.csproj"/>
     </ItemGroup>
 
+    <!-- Linux has no desktop runtime, and a program that requires it doesn't start there -->
     <Target Name="RemoveDesktopRuntime" BeforeTargets="GenerateBuildRuntimeConfigurationFiles" Condition="!$([MSBuild]::IsOSPlatform('Windows'))">
         <ItemGroup>
             <RuntimeFramework Remove="@(RuntimeFramework)" Condition="$([System.String]::Copy('%(RuntimeFramework.FrameworkName)').StartsWith('Microsoft.WindowsDesktop.App'))"/>

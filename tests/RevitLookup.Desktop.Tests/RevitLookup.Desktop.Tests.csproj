@@ -3,6 +3,7 @@
     <PropertyGroup>
         <OutputType>Exe</OutputType>
         <TargetFramework>net11.0</TargetFramework>
+        <!-- The tests run 15% faster without the instrumentation of the dynamic profile -->
         <TieredPGO>false</TieredPGO>
     </PropertyGroup>
 
@@ -13,18 +14,18 @@
     </ItemGroup>
 
     <ItemGroup>
-        <Using Include="RevitLookup.Desktop.Testing.Headless"/>
-        <Using Include="RevitLookup.Desktop.Testing.Requests"/>
-        <Using Include="RevitLookup.Desktop.Testing.Windows"/>
-    </ItemGroup>
-
-    <ItemGroup>
         <ProjectReference Include="..\..\source\RevitLookup.Cli\RevitLookup.Cli.csproj"/>
         <ProjectReference Include="..\..\source\RevitLookup.Desktop\RevitLookup.Desktop.csproj"/>
         <ProjectReference Include="..\..\source\RevitLookup.Playground.GitHub\RevitLookup.Playground.GitHub.csproj"/>
         <ProjectReference Include="..\..\source\RevitLookup.Playground.Revit.Model\RevitLookup.Playground.Revit.Model.csproj"/>
         <ProjectReference Include="..\RevitLookup.Desktop.Testing\RevitLookup.Desktop.Testing.csproj"/>
         <ProjectReference Include="..\RevitLookup.Testing\RevitLookup.Testing.csproj"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <Using Include="RevitLookup.Desktop.Testing.Headless"/>
+        <Using Include="RevitLookup.Desktop.Testing.Requests"/>
+        <Using Include="RevitLookup.Desktop.Testing.Windows"/>
     </ItemGroup>
 
 </Project>

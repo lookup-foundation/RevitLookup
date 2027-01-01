@@ -3,11 +3,11 @@
     <PropertyGroup>
         <OutputType>WinExe</OutputType>
         <TargetFramework>net11.0</TargetFramework>
-        <InvariantGlobalization>true</InvariantGlobalization>
         <AssemblyTitle>RevitLookup Updater</AssemblyTitle>
         <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
         <CsWin32RunAsBuildTask>true</CsWin32RunAsBuildTask>
         <DisableRuntimeMarshalling>true</DisableRuntimeMarshalling>
+        <InvariantGlobalization>true</InvariantGlobalization>
     </PropertyGroup>
 
     <PropertyGroup>

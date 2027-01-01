@@ -7,19 +7,19 @@
     </PropertyGroup>
 
     <ItemGroup>
-        <None Update="Resources\**" CopyToOutputDirectory="PreserveNewest"/>
-        <None Include="..\..\brand\ProductIcon.ico" LinkBase="Resources\Icons" CopyToOutputDirectory="PreserveNewest"/>
-    </ItemGroup>
-
-    <ItemGroup>
+        <PackageReference Include="Microsoft.Extensions.FileSystemGlobbing"/>
         <PackageReference Include="WixSharp.Core"/>
         <PackageReference Include="WixSharp.Msi.Core"/>
-        <PackageReference Include="Microsoft.Extensions.FileSystemGlobbing"/>
     </ItemGroup>
 
     <ItemGroup>
         <ProjectReference Include="..\..\source\RevitLookup.ServiceDefaults\RevitLookup.ServiceDefaults.csproj"/>
         <ProjectReference Include="..\Installer.Msi.Abstractions\Installer.Msi.Abstractions.csproj"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <None Update="Resources\**" CopyToOutputDirectory="PreserveNewest"/>
+        <None Include="..\..\brand\ProductIcon.ico" LinkBase="Resources\Icons" CopyToOutputDirectory="PreserveNewest"/>
     </ItemGroup>
 
 </Project>

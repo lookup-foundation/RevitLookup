@@ -17,16 +17,16 @@
     </ItemGroup>
 
     <ItemGroup>
+        <ProjectReference Include="..\..\source\RevitLookup\RevitLookup.csproj"/>
+        <ProjectReference Include="..\..\source\RevitLookup.Descriptors\RevitLookup.Descriptors.csproj"/>
+    </ItemGroup>
+
+    <ItemGroup>
         <Compile Include="..\RevitLookup.Testing\Revit\*.cs" Exclude="..\RevitLookup.Testing\Revit\RevitTestBase.cs" LinkBase="Revit"/>
     </ItemGroup>
 
     <ItemGroup>
         <Using Include="RevitLookup.Descriptors.Tests"/>
-    </ItemGroup>
-
-    <ItemGroup>
-        <ProjectReference Include="..\..\source\RevitLookup\RevitLookup.csproj"/>
-        <ProjectReference Include="..\..\source\RevitLookup.Descriptors\RevitLookup.Descriptors.csproj"/>
     </ItemGroup>
 
 </Project>
