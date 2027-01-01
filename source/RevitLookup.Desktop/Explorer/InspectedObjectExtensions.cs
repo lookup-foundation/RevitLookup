@@ -14,7 +14,7 @@
 
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Values;
-using RevitLookup.Desktop.Inspector;
+using RevitLookup.Desktop.Inspector.Values;
 
 namespace RevitLookup.Desktop.Explorer;
 

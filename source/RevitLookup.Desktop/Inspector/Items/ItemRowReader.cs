@@ -13,6 +13,8 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using RevitLookup.Contracts.Errors;
+using RevitLookup.Desktop.Inspector.Rows;
+using RevitLookup.Desktop.Inspector.Steps;
 using StreamJsonRpc;
 using StreamJsonRpc.Protocol;
 

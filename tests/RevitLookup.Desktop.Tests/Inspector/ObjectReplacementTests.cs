@@ -23,6 +23,8 @@ using RevitLookup.Desktop.Inspector;
 using RevitLookup.Desktop.Inspector.Details;
 using RevitLookup.Desktop.Inspector.Items;
 using RevitLookup.Desktop.Inspector.Members;
+using RevitLookup.Desktop.Inspector.Rows;
+using RevitLookup.Desktop.Inspector.Steps;
 using RevitLookup.Desktop.Tests.BottomPanel.Events;
 using RevitLookup.Desktop.Tests.Explorer;
 using RevitLookup.Desktop.Tests.Inspector.Comparison;

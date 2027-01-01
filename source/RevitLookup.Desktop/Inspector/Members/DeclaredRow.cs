@@ -15,6 +15,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using RevitLookup.Contracts.Inspection.Members;
+using RevitLookup.Desktop.Inspector.Rows;
 
 namespace RevitLookup.Desktop.Inspector.Members;
 

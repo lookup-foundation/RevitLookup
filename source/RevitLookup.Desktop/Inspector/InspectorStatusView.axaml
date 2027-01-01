@@ -5,6 +5,7 @@
     xmlns:comparison="using:RevitLookup.Desktop.Inspector.Comparison"
     xmlns:geometry="using:RevitLookup.Desktop.Geometry"
     xmlns:inspector="using:RevitLookup.Desktop.Inspector"
+    xmlns:steps="using:RevitLookup.Desktop.Inspector.Steps"
     xmlns:ui="https://github.com/lookup-foundation"
     x:DataType="inspector:InspectorViewModel">
 
@@ -46,7 +47,7 @@
                             IsVisible="{Binding CanReadAll}" />
                     </Panel>
                 </DataTemplate>
-                <DataTemplate DataType="inspector:InspectorStep" />
+                <DataTemplate DataType="steps:InspectorStep" />
             </ContentControl.DataTemplates>
         </ContentControl>
     </StackPanel>

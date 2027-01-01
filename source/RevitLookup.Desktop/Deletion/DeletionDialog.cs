@@ -16,7 +16,7 @@ using System.Globalization;
 using Avalonia.Controls;
 using LookupFoundation.UI.Avalonia.Controls;
 using RevitLookup.Contracts.Inspection;
-using RevitLookup.Desktop.Inspector;
+using RevitLookup.Desktop.Inspector.Steps;
 
 namespace RevitLookup.Desktop.Deletion;
 

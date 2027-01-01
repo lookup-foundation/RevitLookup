@@ -23,6 +23,8 @@ using RevitLookup.Contracts.Tree;
 using RevitLookup.Desktop.Explorer.Rows;
 using RevitLookup.Desktop.Inspector;
 using RevitLookup.Desktop.Inspector.Members;
+using RevitLookup.Desktop.Inspector.Steps;
+using RevitLookup.Desktop.Inspector.Values;
 using RevitLookup.Desktop.Sections;
 using RevitLookup.Desktop.Sessions;
 using RevitLookup.Desktop.Tests.Explorer;

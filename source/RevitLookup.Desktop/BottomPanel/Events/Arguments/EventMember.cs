@@ -15,8 +15,8 @@
 using System.Globalization;
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Contracts.Inspection.Values;
-using RevitLookup.Desktop.Inspector;
 using RevitLookup.Desktop.Inspector.Members;
+using RevitLookup.Desktop.Inspector.Steps;
 
 namespace RevitLookup.Desktop.BottomPanel.Events.Arguments;
 

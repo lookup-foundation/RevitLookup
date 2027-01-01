@@ -1,0 +1,327 @@
+<UserControl
+    x:Class="RevitLookup.Desktop.Inspector.Rows.RowListView"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:comparison="using:RevitLookup.Desktop.Inspector.Comparison"
+    xmlns:editing="using:RevitLookup.Desktop.Inspector.Editing"
+    xmlns:rows="using:RevitLookup.Desktop.Inspector.Rows"
+    xmlns:steps="using:RevitLookup.Desktop.Inspector.Steps"
+    xmlns:items="using:RevitLookup.Desktop.Inspector.Items"
+    xmlns:members="using:RevitLookup.Desktop.Inspector.Members"
+    xmlns:distributions="using:RevitLookup.Desktop.Inspector.Comparison.Distributions"
+    xmlns:ui="https://github.com/lookup-foundation"
+    xmlns:values="using:RevitLookup.Desktop.Inspector.Values"
+    xmlns:windows="using:RevitLookup.Desktop.Windows"
+    x:DataType="steps:InspectorStep">
+
+    <UserControl.Resources>
+        <ControlTheme x:Key="RowButtonTheme" TargetType="Button">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Focusable" Value="False" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment" Value="Left" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <ContentPresenter
+                        Name="PART_ContentPresenter"
+                        HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                        VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}"
+                        Background="{TemplateBinding Background}"
+                        Content="{TemplateBinding Content}" />
+                </ControlTemplate>
+            </Setter>
+        </ControlTheme>
+
+        <DataTemplate x:Key="NoActions" x:DataType="members:DeclaredRow" />
+        <DataTemplate x:Key="MemberActions" x:DataType="members:DeclaredRow">
+            <StackPanel Orientation="Horizontal">
+                <ContentControl Content="{Binding}">
+                    <ContentControl.DataTemplates>
+                        <DataTemplate DataType="members:MemberRow">
+                            <Button
+                                Classes="subtle icon"
+                                AutomationProperties.Name="Evaluate"
+                                Command="{Binding EvaluateCommand}"
+                                IsVisible="{Binding CanEvaluate}"
+                                ToolTip.Tip="Evaluate (Enter)">
+                                <ui:SymbolIcon Symbol="Play" />
+                            </Button>
+                        </DataTemplate>
+                        <DataTemplate DataType="members:DeclaredRow" />
+                    </ContentControl.DataTemplates>
+                </ContentControl>
+                <Button
+                    Classes="subtle icon"
+                    AutomationProperties.Name="Edit"
+                    Command="{Binding $parent[rows:RowListView].Inspector?.EditValueCommand}"
+                    CommandParameter="{Binding}"
+                    IsVisible="{Binding CanEdit}"
+                    ToolTip.Tip="Edit (F2)">
+                    <ui:SymbolIcon Symbol="Edit" />
+                </Button>
+                <Button
+                    Classes="subtle icon"
+                    AutomationProperties.Name="{Binding PinCommandName}"
+                    Command="{Binding TogglePinCommand}"
+                    ToolTip.Tip="{Binding PinCommandName}">
+                    <Panel>
+                        <ui:SymbolIcon IsVisible="{Binding !IsPinned}" Symbol="Pin" />
+                        <ui:SymbolIcon IsVisible="{Binding IsPinned}" Symbol="PinOff" />
+                    </Panel>
+                </Button>
+            </StackPanel>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <UserControl.Styles>
+        <Style Selector="ListBox.rows ListBoxItem">
+            <Setter Property="MinHeight" Value="32" />
+            <Setter Property="Height" Value="32" />
+        </Style>
+        <Style Selector="ListBox.rows ListBoxItem.edited">
+            <Setter Property="Height" Value="NaN" />
+        </Style>
+        <Style Selector="ListBox.rows ListBoxItem.edited ContentControl.value">
+            <Setter Property="ClipToBounds" Value="False" />
+        </Style>
+        <Style Selector="ListBox.rows ListBoxItem.edited ContentControl.actions">
+            <Setter Property="MaxHeight" Value="28" />
+        </Style>
+
+        <Style Selector="TextBlock.muted">
+            <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+        </Style>
+        <Style Selector="ui|SymbolIcon.muted">
+            <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+        </Style>
+        <Style Selector="ui|SymbolIcon.small">
+            <Setter Property="Width" Value="12" />
+            <Setter Property="Height" Value="12" />
+        </Style>
+
+        <Style Selector="ContentControl.actions">
+            <Setter Property="ContentTemplate" Value="{StaticResource NoActions}" />
+        </Style>
+        <Style Selector="ListBoxItem:pointerover ContentControl.actions, ListBoxItem:selected ContentControl.actions">
+            <Setter Property="ContentTemplate" Value="{StaticResource MemberActions}" />
+            <Setter Property="Margin" Value="8,0,0,0" />
+        </Style>
+
+        <Style Selector="Thumb.splitter">
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <Border Background="Transparent">
+                        <Border
+                            Name="Line"
+                            Width="1"
+                            HorizontalAlignment="Center" />
+                    </Border>
+                </ControlTemplate>
+            </Setter>
+        </Style>
+        <Style Selector="Thumb.splitter:pointerover /template/ Border#Line, Thumb.splitter:pressed /template/ Border#Line">
+            <Setter Property="Background" Value="{DynamicResource ControlStrongStrokeColorDefaultBrush}" />
+        </Style>
+    </UserControl.Styles>
+
+    <UserControl.DataTemplates>
+        <DataTemplate DataType="rows:GroupRow">
+            <Button Theme="{StaticResource RowButtonTheme}" Command="{Binding ToggleCommand}">
+                <Grid ColumnDefinitions="24,Auto,*">
+                    <Panel HorizontalAlignment="Center" VerticalAlignment="Center">
+                        <ui:SymbolIcon
+                            Classes="small"
+                            IsVisible="{Binding IsExpanded}"
+                            Symbol="ChevronDown" />
+                        <ui:SymbolIcon
+                            Classes="small"
+                            IsVisible="{Binding !IsExpanded}"
+                            Symbol="ChevronRight" />
+                    </Panel>
+                    <TextBlock
+                        Theme="{StaticResource BodyStrongTextBlockStyle}"
+                        Grid.Column="1"
+                        VerticalAlignment="Center"
+                        Text="{Binding Name}" />
+                    <TextBlock
+                        Classes="muted"
+                        Grid.Column="2"
+                        Margin="8,0,0,0"
+                        VerticalAlignment="Center"
+                        Text="{Binding CountText}"
+                        TextTrimming="CharacterEllipsis" />
+                </Grid>
+            </Button>
+        </DataTemplate>
+
+        <DataTemplate DataType="members:MemberRow">
+            <Grid
+                Margin="24,0,8,0"
+                ColumnDefinitions="Auto,Auto,*,Auto"
+                Background="Transparent">
+                <ui:SymbolIcon
+                    Classes="muted"
+                    Margin="0,0,8,0"
+                    Symbol="{Binding Declaration, Converter={x:Static members:MemberIcons.MemberSymbol}}"
+                    ToolTip.Tip="{Binding Declaration, Converter={x:Static members:MemberIcons.MemberName}}" />
+                <TextBlock
+                    Grid.Column="1"
+                    Width="{Binding $parent[rows:RowListView].NameWidth}"
+                    Margin="0,0,16,0"
+                    VerticalAlignment="Center"
+                    Text="{Binding Name}"
+                    TextTrimming="CharacterEllipsis"
+                    ToolTip.Tip="{Binding Signature}" />
+                <editing:PreviousValuePanel Grid.Column="2">
+                    <Panel>
+                        <ui:Skeleton Width="{Binding Name, Converter={x:Static values:ContentConverters.PendingWidth}}" IsVisible="{Binding IsPending}" />
+                        <ContentControl
+                            Classes="value"
+                            HorizontalContentAlignment="Stretch"
+                            VerticalContentAlignment="Center"
+                            Content="{Binding Content, Converter={x:Static values:ContentConverters.Member}}"
+                            IsVisible="{Binding !IsPending}" />
+                    </Panel>
+                    <ui:Badge
+                        Padding="6,2"
+                        VerticalAlignment="Center"
+                        Background="{DynamicResource SystemFillColorCautionBackgroundBrush}"
+                        ClipToBounds="True"
+                        Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                        IsVisible="{Binding PreviousText, Converter={x:Static ObjectConverters.IsNotNull}}"
+                        ToolTip.Tip="{Binding PreviousText, StringFormat='Previous value: {0}'}">
+                        <TextBlock Text="{Binding RoundedPreviousText, StringFormat='Previous: {0}'}" TextTrimming="CharacterEllipsis" />
+                    </ui:Badge>
+                </editing:PreviousValuePanel>
+                <ContentControl
+                    Classes="actions"
+                    Grid.Column="3"
+                    Content="{Binding}" />
+            </Grid>
+        </DataTemplate>
+
+        <DataTemplate DataType="comparison:ComparedRow">
+            <Grid
+                Margin="24,0,8,0"
+                ColumnDefinitions="Auto,Auto,*,Auto"
+                Background="Transparent">
+                <ui:SymbolIcon
+                    Classes="muted"
+                    Margin="0,0,8,0"
+                    Symbol="{Binding Declaration, Converter={x:Static members:MemberIcons.MemberSymbol}}"
+                    ToolTip.Tip="{Binding Declaration, Converter={x:Static members:MemberIcons.MemberName}}" />
+                <TextBlock
+                    Grid.Column="1"
+                    Width="{Binding $parent[rows:RowListView].NameWidth}"
+                    Margin="0,0,16,0"
+                    VerticalAlignment="Center"
+                    Text="{Binding Name}"
+                    TextTrimming="CharacterEllipsis"
+                    ToolTip.Tip="{Binding Signature}" />
+                <ContentControl
+                    Classes="value"
+                    Grid.Column="2"
+                    HorizontalContentAlignment="Stretch"
+                    VerticalContentAlignment="Center"
+                    Content="{Binding CommonValue, Converter={x:Static values:ContentConverters.Member}}"
+                    IsVisible="{Binding HasCommonValue}" />
+                <distributions:ValueSummaryView Grid.Column="2" IsVisible="{Binding !HasCommonValue}" />
+                <ContentControl
+                    Classes="actions"
+                    Grid.Column="3"
+                    Content="{Binding}" />
+            </Grid>
+        </DataTemplate>
+
+        <DataTemplate DataType="items:ItemRow">
+            <Grid
+                Margin="24,0,0,0"
+                ColumnDefinitions="Auto,Auto,*,Auto"
+                Background="Transparent">
+                <ui:SymbolIcon
+                    Classes="muted"
+                    Margin="0,0,8,0"
+                    Symbol="{Binding Kind, Converter={x:Static items:ItemIcons.ItemSymbol}}"
+                    ToolTip.Tip="{Binding Kind, Converter={x:Static items:ItemIcons.ItemName}}" />
+                <Panel
+                    Grid.Column="1"
+                    Width="{Binding $parent[rows:RowListView].NameWidth}"
+                    Margin="0,0,16,0">
+                    <ui:Skeleton Width="{Binding Index, Converter={x:Static values:ContentConverters.PendingRowWidth}}" IsVisible="{Binding IsPending}" />
+                    <TextBlock
+                        VerticalAlignment="Center"
+                        Text="{Binding Name}"
+                        TextTrimming="CharacterEllipsis"
+                        ToolTip.Tip="{Binding Name}" />
+                </Panel>
+                <Panel Grid.Column="2">
+                    <ui:Skeleton Width="{Binding Index, Converter={x:Static values:ContentConverters.PendingRowWidth}}" IsVisible="{Binding IsPending}" />
+                    <ContentControl
+                        Classes="value"
+                        HorizontalContentAlignment="Stretch"
+                        VerticalContentAlignment="Center"
+                        Content="{Binding Value}" />
+                </Panel>
+                <Button
+                    Theme="{StaticResource RowButtonTheme}"
+                    Grid.Column="3"
+                    Width="32"
+                    HorizontalContentAlignment="Center"
+                    AutomationProperties.Name="Open"
+                    Command="{Binding OpenCommand}"
+                    IsVisible="{Binding CanOpen}"
+                    ToolTip.Tip="Open (Enter)">
+                    <ui:SymbolIcon Classes="muted small" Symbol="ChevronRight" />
+                </Button>
+            </Grid>
+        </DataTemplate>
+    </UserControl.DataTemplates>
+
+    <Panel>
+        <ListBox
+            x:Name="List"
+            Classes="rows"
+            Padding="8,4"
+            AutomationProperties.Name="Members"
+            Focusable="True"
+            SelectionMode="Multiple"
+            ContextRequested="OnListContextRequested"
+            SelectionChanged="OnListSelectionChanged">
+            <ListBox.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <rows:StickyGroupPanel IsHeaderSticky="{Binding $parent[windows:MainWindow].((windows:MainViewModel)DataContext)?.HasStickyLines}" />
+                </ItemsPanelTemplate>
+            </ListBox.ItemsPanel>
+        </ListBox>
+        <ItemsControl
+            x:Name="PendingRows"
+            Margin="8,4"
+            IsHitTestVisible="False"
+            IsVisible="False">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="x:Int32">
+                    <Grid
+                        Height="32"
+                        Margin="28,0"
+                        ColumnDefinitions="Auto,*">
+                        <Panel Width="{Binding $parent[rows:RowListView].NameWidth}" Margin="0,0,16,0">
+                            <ui:Skeleton Width="{Binding Converter={x:Static values:ContentConverters.PendingRowWidth}}" />
+                        </Panel>
+                        <ui:Skeleton Grid.Column="1" Width="{Binding Converter={x:Static values:ContentConverters.PendingRowWidth}}" />
+                    </Grid>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <Thumb
+            x:Name="NameSplitter"
+            Classes="splitter"
+            Width="8"
+            HorizontalAlignment="Left"
+            Cursor="SizeWestEast"
+            IsVisible="{Binding Rows.Count}"
+            DoubleTapped="OnNameSplitterDoubleTapped"
+            DragDelta="OnNameSplitterDragDelta" />
+    </Panel>
+
+</UserControl>

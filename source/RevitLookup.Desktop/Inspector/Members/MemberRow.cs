@@ -17,7 +17,7 @@ using CommunityToolkit.Mvvm.Input;
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Desktop.Inspector.Calls;
-using RevitLookup.Desktop.Inspector.Details;
+using RevitLookup.Desktop.Inspector.Details.NamedValues;
 using RevitLookup.Desktop.Inspector.Editing;
 using RevitLookup.Desktop.Inspector.Values;
 

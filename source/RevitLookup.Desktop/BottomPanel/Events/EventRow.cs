@@ -19,7 +19,9 @@ using RevitLookup.Contracts.Events;
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Desktop.BottomPanel.Events.Arguments;
-using RevitLookup.Desktop.Inspector;
+using RevitLookup.Desktop.Inspector.Rows;
+using RevitLookup.Desktop.Inspector.Steps;
+using RevitLookup.Desktop.Inspector.Values;
 
 namespace RevitLookup.Desktop.BottomPanel.Events;
 

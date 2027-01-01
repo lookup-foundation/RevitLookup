@@ -6,7 +6,7 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:comparison="using:RevitLookup.Desktop.Inspector.Comparison"
     xmlns:controls="using:LookupFoundation.UI.Avalonia.Playground.Controls"
-    xmlns:shares="using:RevitLookup.Desktop.Inspector.Comparison.Shares"
+    xmlns:distributions="using:RevitLookup.Desktop.Inspector.Comparison.Distributions"
     xmlns:table="using:RevitLookup.Desktop.Inspector.Comparison.Table"
     xmlns:viewModels="using:RevitLookup.Playground.Gallery.ViewModels.Pages.Controls"
     x:DataType="viewModels:ValueSummaryPageViewModel"
@@ -28,7 +28,7 @@
                                 <DataTemplate x:DataType="comparison:ComparedRow">
                                     <StackPanel Margin="0,4" Spacing="2">
                                         <TextBlock Foreground="{DynamicResource TextFillColorSecondaryBrush}" Text="{Binding Name}" />
-                                        <shares:ValueSummaryView />
+                                        <distributions:ValueSummaryView />
                                     </StackPanel>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
@@ -52,11 +52,11 @@
                 <controls:StateMatrix States="Rest,PointerOver">
                     <controls:StateMatrixRow Header="Frequent value" StateControlName="Share">
                         <DataTemplate>
-                            <shares:ValueSummaryView>
+                            <distributions:ValueSummaryView>
                                 <Button Name="Share" Classes="share">
                                     <TextBlock Text="Exterior (24)" />
                                 </Button>
-                            </shares:ValueSummaryView>
+                            </distributions:ValueSummaryView>
                         </DataTemplate>
                     </controls:StateMatrixRow>
                 </controls:StateMatrix>

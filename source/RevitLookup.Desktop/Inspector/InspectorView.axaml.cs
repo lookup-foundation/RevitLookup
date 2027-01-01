@@ -15,6 +15,7 @@
 using Avalonia;
 using Avalonia.Controls;
 using LookupFoundation.UI.Avalonia.Navigation;
+using RevitLookup.Desktop.Inspector.Steps;
 
 namespace RevitLookup.Desktop.Inspector;
 

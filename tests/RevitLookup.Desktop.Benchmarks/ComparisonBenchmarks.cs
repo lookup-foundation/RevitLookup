@@ -14,7 +14,7 @@
 
 using BenchmarkDotNet.Attributes;
 using RevitLookup.Desktop.Inspector.Comparison;
-using RevitLookup.Desktop.Inspector.Comparison.Shares;
+using RevitLookup.Desktop.Inspector.Comparison.Distributions;
 using RevitLookup.Desktop.Inspector.Comparison.Table;
 using RevitLookup.Desktop.Inspector.Items;
 

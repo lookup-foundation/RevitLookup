@@ -16,8 +16,9 @@ using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Desktop.Copying;
 using RevitLookup.Desktop.Explorer;
 using RevitLookup.Desktop.Inspector.Comparison.Table;
-using RevitLookup.Desktop.Inspector.Details;
+using RevitLookup.Desktop.Inspector.Details.NamedValues;
 using RevitLookup.Desktop.Inspector.Items;
+using RevitLookup.Desktop.Inspector.Steps;
 using RevitLookup.Desktop.Sessions;
 
 namespace RevitLookup.Desktop.Inspector.Comparison;

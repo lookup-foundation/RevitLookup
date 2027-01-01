@@ -13,7 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using System.Globalization;
-using RevitLookup.Desktop.Inspector.Comparison.Shares;
+using RevitLookup.Desktop.Inspector.Comparison.Distributions;
 
 namespace RevitLookup.Desktop.Inspector.Comparison.Charts;
 

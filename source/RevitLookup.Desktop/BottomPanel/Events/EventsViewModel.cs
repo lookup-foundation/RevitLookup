@@ -19,7 +19,7 @@ using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
 using RevitLookup.Desktop.BottomPanel.Events.Arguments;
 using RevitLookup.Desktop.BottomPanel.Events.Filters;
-using RevitLookup.Desktop.Inspector;
+using RevitLookup.Desktop.Inspector.Steps;
 
 namespace RevitLookup.Desktop.BottomPanel.Events;
 

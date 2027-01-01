@@ -20,6 +20,7 @@ using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Contracts.Inspection.Previews;
 using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Desktop.Inspector.Comparison.Charts;
+using RevitLookup.Desktop.Inspector.Details.NamedValues;
 using RevitLookup.Desktop.Inspector.Values;
 using MaterialLayer = LookupFoundation.UI.Avalonia.Inspection.MaterialLayer;
 

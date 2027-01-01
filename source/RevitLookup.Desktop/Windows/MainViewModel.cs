@@ -20,7 +20,7 @@ using RevitLookup.Desktop.About.Updates;
 using RevitLookup.Desktop.Appearance;
 using RevitLookup.Desktop.BottomPanel;
 using RevitLookup.Desktop.Explorer;
-using RevitLookup.Desktop.Inspector;
+using RevitLookup.Desktop.Inspector.Steps;
 using RevitLookup.Desktop.Reference.Elements;
 using RevitLookup.Desktop.Sections;
 using RevitLookup.Desktop.Sessions;

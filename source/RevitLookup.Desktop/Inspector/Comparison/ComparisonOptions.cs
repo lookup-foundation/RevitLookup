@@ -13,7 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using CommunityToolkit.Mvvm.ComponentModel;
-using RevitLookup.Desktop.Inspector.Comparison.Table;
+using RevitLookup.Desktop.Inspector.Comparison.Table.Columns;
 using RevitLookup.Desktop.Inspector.Members;
 using RevitLookup.Desktop.Settings;
 

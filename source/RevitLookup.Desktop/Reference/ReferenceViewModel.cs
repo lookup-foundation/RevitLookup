@@ -19,6 +19,8 @@ using CommunityToolkit.Mvvm.Input;
 using RevitLookup.Desktop.Documentation;
 using RevitLookup.Desktop.Inspector;
 using RevitLookup.Desktop.Inspector.Details;
+using RevitLookup.Desktop.Inspector.Details.NamedValues;
+using RevitLookup.Desktop.Inspector.Steps;
 using RevitLookup.Desktop.Reference.Elements;
 using RevitLookup.Desktop.Reference.Tree;
 using RevitLookup.Desktop.Sections;

@@ -19,6 +19,7 @@ using RevitLookup.Desktop.Explorer;
 using RevitLookup.Desktop.Inspector;
 using RevitLookup.Desktop.Inspector.Comparison;
 using RevitLookup.Desktop.Inspector.Paths;
+using RevitLookup.Desktop.Inspector.Steps;
 using RevitLookup.Desktop.Sections;
 using RevitLookup.Desktop.Windows;
 

@@ -18,6 +18,8 @@ using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Desktop.Copying;
 using RevitLookup.Desktop.Inspector.Members;
+using RevitLookup.Desktop.Inspector.Steps;
+using RevitLookup.Desktop.Inspector.Values;
 using RevitLookup.Desktop.Sessions;
 using RevitLookup.Desktop.Windows;
 using StreamJsonRpc;

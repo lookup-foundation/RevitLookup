@@ -17,8 +17,9 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Contracts.Tree;
-using RevitLookup.Desktop.Inspector.Comparison.Shares;
+using RevitLookup.Desktop.Inspector.Comparison.Distributions;
 using RevitLookup.Desktop.Inspector.Members;
+using RevitLookup.Desktop.Inspector.Rows;
 
 namespace RevitLookup.Desktop.Inspector.Comparison.Charts;
 

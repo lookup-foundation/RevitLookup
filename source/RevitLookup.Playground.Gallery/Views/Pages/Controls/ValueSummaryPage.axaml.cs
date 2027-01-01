@@ -18,7 +18,7 @@ using RevitLookup.Playground.Gallery.ViewModels.Pages.Controls;
 namespace RevitLookup.Playground.Gallery.Views.Pages.Controls;
 
 /// <summary>
-///     Represents the page of <see cref="RevitLookup.Desktop.Inspector.Comparison.Shares.ValueSummaryView" /> and <see cref="RevitLookup.Desktop.Inspector.Comparison.Table.ObjectTableView" />.
+///     Represents the page of <see cref="RevitLookup.Desktop.Inspector.Comparison.Distributions.ValueSummaryView" /> and <see cref="RevitLookup.Desktop.Inspector.Comparison.Table.ObjectTableView" />.
 /// </summary>
 internal sealed partial class ValueSummaryPage : UserControl
 {

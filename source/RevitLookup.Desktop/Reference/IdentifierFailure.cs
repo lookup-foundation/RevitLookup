@@ -13,7 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using RevitLookup.Contracts.Errors;
-using RevitLookup.Desktop.Inspector;
+using RevitLookup.Desktop.Inspector.Steps;
 using StreamJsonRpc;
 
 namespace RevitLookup.Desktop.Reference;

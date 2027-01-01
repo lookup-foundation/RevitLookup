@@ -17,7 +17,7 @@ using Avalonia.Input.Platform;
 using Avalonia.VisualTree;
 using LookupFoundation.UI.Avalonia.Controls;
 using LookupFoundation.UI.Avalonia.Icons;
-using RevitLookup.Desktop.Inspector.Details;
+using RevitLookup.Desktop.Inspector.Details.NamedValues;
 using RevitLookup.Desktop.Modules;
 using RevitLookup.Desktop.Reference;
 using RevitLookup.Desktop.Sections;

@@ -3,12 +3,14 @@
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:inspector="using:RevitLookup.Desktop.Inspector"
+    xmlns:steps="using:RevitLookup.Desktop.Inspector.Steps"
     xmlns:members="using:RevitLookup.Desktop.Inspector.Members"
+    xmlns:filters="using:RevitLookup.Desktop.Inspector.Members.Filters"
     xmlns:ui="https://github.com/lookup-foundation"
     x:DataType="inspector:InspectorViewModel">
 
     <UserControl.DataTemplates>
-        <DataTemplate DataType="inspector:InspectorStep">
+        <DataTemplate DataType="steps:InspectorStep">
             <TextBlock
                 Margin="12,0,0,0"
                 VerticalAlignment="Center"
@@ -67,7 +69,7 @@
                     </Panel>
                     <Button.Flyout>
                         <Flyout Placement="BottomEdgeAlignedRight">
-                            <members:MemberFilterView />
+                            <filters:MemberFilterView />
                         </Flyout>
                     </Button.Flyout>
                 </Button>
@@ -88,7 +90,7 @@
                     <StaticResource x:Key="ComboBoxBorderBrushPressed" ResourceKey="SubtleFillColorTransparentBrush" />
                 </ComboBox.Resources>
                 <ComboBox.Styles>
-                    <Style Selector="ComboBoxItem" x:DataType="members:MemberKindFilter">
+                    <Style Selector="ComboBoxItem" x:DataType="filters:MemberKindFilter">
                         <Setter Property="IsEnabled" Value="{Binding HasMembers}" />
                     </Style>
 
@@ -107,7 +109,7 @@
                     </Style>
                 </ComboBox.Styles>
                 <ComboBox.ItemTemplate>
-                    <DataTemplate x:DataType="members:MemberKindFilter">
+                    <DataTemplate x:DataType="filters:MemberKindFilter">
                         <Grid ColumnDefinitions="Auto,*,Auto">
                             <Panel
                                 Classes="kind"

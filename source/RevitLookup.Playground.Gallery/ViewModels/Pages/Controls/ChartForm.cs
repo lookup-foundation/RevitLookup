@@ -16,9 +16,9 @@ using Microsoft.Extensions.DependencyInjection;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Contracts.Inspection.Values;
-using RevitLookup.Desktop.Inspector;
 using RevitLookup.Desktop.Inspector.Comparison;
-using RevitLookup.Desktop.Inspector.Members;
+using RevitLookup.Desktop.Inspector.Members.Filters;
+using RevitLookup.Desktop.Inspector.Steps;
 
 namespace RevitLookup.Playground.Gallery.ViewModels.Pages.Controls;
 

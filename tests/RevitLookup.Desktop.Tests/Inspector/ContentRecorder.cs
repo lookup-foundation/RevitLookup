@@ -15,6 +15,7 @@
 using System.ComponentModel;
 using RevitLookup.Desktop.BottomPanel.Profiler;
 using RevitLookup.Desktop.Inspector;
+using RevitLookup.Desktop.Inspector.Steps;
 
 namespace RevitLookup.Desktop.Tests.Inspector;
 

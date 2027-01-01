@@ -16,7 +16,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using LookupFoundation.UI.Avalonia.Playground.Markup;
 using RevitLookup.Desktop.Inspector.Comparison;
-using RevitLookup.Desktop.Inspector.Comparison.Shares;
+using RevitLookup.Desktop.Inspector.Comparison.Distributions;
 using RevitLookup.Desktop.Inspector.Comparison.Table;
 using RevitLookup.Playground.Gallery.Emulators;
 
@@ -32,7 +32,7 @@ internal sealed partial class ValueSummaryPageViewModel(PageDesktop desktop, Pag
     /// <summary>
     ///     Gets the XAML of the summary.
     /// </summary>
-    public static string Xaml { get; } = XamlSnippet.WriteElement("shares:ValueSummaryView", [("DataContext", "{Binding Member}")]);
+    public static string Xaml { get; } = XamlSnippet.WriteElement("distributions:ValueSummaryView", [("DataContext", "{Binding Member}")]);
 
     /// <summary>
     ///     Gets the members with different values, or an empty list until the connection to Revit.

@@ -4,6 +4,8 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:charts="using:RevitLookup.Desktop.Inspector.Comparison.Charts"
     xmlns:inspector="using:RevitLookup.Desktop.Inspector"
+    xmlns:rows="using:RevitLookup.Desktop.Inspector.Rows"
+    xmlns:steps="using:RevitLookup.Desktop.Inspector.Steps"
     xmlns:table="using:RevitLookup.Desktop.Inspector.Comparison.Table"
     xmlns:ui="https://github.com/lookup-foundation"
     xmlns:windows="using:RevitLookup.Desktop.Windows"
@@ -18,7 +20,7 @@
             ItemsSource="{Binding Path}"
             ItemClicked="OnPathItemClicked">
             <ui:BreadcrumbBar.ItemTemplate>
-                <DataTemplate x:DataType="inspector:InspectorStep">
+                <DataTemplate x:DataType="steps:InspectorStep">
                     <TextBlock Text="{Binding Target.Name}" />
                 </DataTemplate>
             </ui:BreadcrumbBar.ItemTemplate>
@@ -41,7 +43,7 @@
                 Severity="Error"
                 Title="Request failed" />
         </StackPanel>
-        <inspector:RowListView
+        <rows:RowListView
             x:Name="RowList"
             Grid.Row="2"
             DataContext="{Binding ListStep}"

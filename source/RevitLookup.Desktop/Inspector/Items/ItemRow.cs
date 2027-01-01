@@ -18,6 +18,8 @@ using CommunityToolkit.Mvvm.Input;
 using LookupFoundation.UI.Avalonia.Inspection;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Desktop.Explorer;
+using RevitLookup.Desktop.Inspector.Rows;
+using RevitLookup.Desktop.Inspector.Steps;
 using RevitLookup.Desktop.Inspector.Values;
 
 namespace RevitLookup.Desktop.Inspector.Items;

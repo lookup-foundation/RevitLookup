@@ -17,6 +17,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using Microsoft.Extensions.Logging;
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Desktop.Inspector;
+using RevitLookup.Desktop.Inspector.Steps;
 using RevitLookup.Desktop.Settings;
 using RevitLookup.Desktop.Settings.General;
 using StreamJsonRpc;

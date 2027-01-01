@@ -15,6 +15,7 @@
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Desktop.Copying;
 using RevitLookup.Desktop.Explorer;
+using RevitLookup.Desktop.Inspector.Rows;
 using RevitLookup.Desktop.Sessions;
 
 namespace RevitLookup.Desktop.Inspector.Items;

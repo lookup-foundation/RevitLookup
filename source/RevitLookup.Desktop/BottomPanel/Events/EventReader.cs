@@ -13,7 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using RevitLookup.Desktop.BottomPanel.Events.Arguments;
-using RevitLookup.Desktop.Inspector;
+using RevitLookup.Desktop.Inspector.Rows;
 using RevitLookup.Desktop.Sessions;
 using StreamJsonRpc;
 
