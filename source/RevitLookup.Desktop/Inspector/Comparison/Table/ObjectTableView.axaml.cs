@@ -314,7 +314,7 @@ internal sealed partial class ObjectTableView : UserControl
     {
         if (_isNewWindowClick && eventArgs.Source is Button { Command: not null } button && FindRow(button) is { } row)
         {
-            Open(row, button.DataContext is LinkValue ? button.FindAncestorOfType<ComparedCell>() : null, isNewWindow: true);
+            _step!.Open(row, button.DataContext is LinkValue ? button.FindAncestorOfType<ComparedCell>()?.Member : null, isNewWindow: true);
             eventArgs.Handled = true;
         }
 
@@ -331,7 +331,7 @@ internal sealed partial class ObjectTableView : UserControl
         var cell = FindCell(source);
         if (cell?.Value is { CanOpen: true } || !TryEdit(cell))
         {
-            Open(row, cell, isNewWindow: false);
+            _step!.Open(row, cell?.Member, isNewWindow: false);
         }
 
         eventArgs.Handled = true;
@@ -380,40 +380,10 @@ internal sealed partial class ObjectTableView : UserControl
 
     private void OnKeyDownPreview(object? sender, KeyEventArgs eventArgs)
     {
-        if (_step is not { State: not StepState.Replaced, SelectedRow: ItemRow row } step || ValueEditorView.Contains(eventArgs.Source))
+        if (_step is { State: not StepState.Replaced, SelectedRow: ItemRow } step && !ValueEditorView.Contains(eventArgs.Source))
         {
-            return;
-        }
-
-        switch (eventArgs.KeyModifiers, eventArgs.Key)
-        {
-            case (KeyModifiers.None, Key.Enter):
-                Open(row, FindCurrentCell(), isNewWindow: false);
-                break;
-            case (KeyModifiers.Shift, Key.Enter):
-                Open(row, FindCurrentCell(), isNewWindow: true);
-                break;
-            case (KeyModifiers.None, Key.F2):
-                TryEdit(FindCurrentCell());
-                break;
-            default:
-                step.Table.CurrentMember = FindCurrentCell()?.Member;
-                eventArgs.Handled = SelectionShortcuts.TryExecute(this, Inspector!, eventArgs);
-                return;
-        }
-
-        eventArgs.Handled = true;
-    }
-
-    private void Open(ItemRow row, ComparedCell? cell, bool isNewWindow)
-    {
-        if (cell?.Value is { CanOpen: true })
-        {
-            _step!.OpenValue(row, cell.Member, isNewWindow);
-        }
-        else
-        {
-            _step!.Open(row, isNewWindow);
+            step.Table.CurrentMember = FindCurrentCell()?.Member;
+            eventArgs.Handled = RowShortcuts.TryExecute(this, Inspector!, step, eventArgs);
         }
     }
 

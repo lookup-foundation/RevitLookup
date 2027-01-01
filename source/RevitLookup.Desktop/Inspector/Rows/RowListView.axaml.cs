@@ -368,14 +368,11 @@ internal sealed partial class RowListView : UserControl
         var row = _step?.SelectedRow;
         eventArgs.Handled = (eventArgs.KeyModifiers, eventArgs.Key) switch
         {
-            (KeyModifiers.None, Key.Enter) => row is not null && (row.TryOpen(isNewWindow: false) || row.TryEvaluate()),
-            (KeyModifiers.Shift, Key.Enter) => row?.TryOpen(isNewWindow: true) is true,
-            (KeyModifiers.None, Key.F2) => TryEdit(row),
             (KeyModifiers.None, Key.F8) => row?.TryEvaluateAgain(isInTransaction: false) is true,
             (KeyModifiers.Alt, Key.F8) => row?.TryEvaluateAgain(isInTransaction: true) is true,
             (KeyModifiers.None, Key.PageUp) => TryScrollPage(direction: -1),
             (KeyModifiers.None, Key.PageDown) => TryScrollPage(direction: 1),
-            _ => row is not null && SelectionShortcuts.TryExecute(this, Inspector!, eventArgs)
+            _ => row is not null && (RowShortcuts.TryExecute(this, Inspector!, _step!, eventArgs) || MenuCommand.Evaluate.Gesture.Matches(eventArgs) && row.TryEvaluate())
         };
     }
 
@@ -392,9 +389,9 @@ internal sealed partial class RowListView : UserControl
         return true;
     }
 
-    private bool TryEdit(InspectorRow? row)
+    private bool TryEdit(InspectorRow row)
     {
-        if (row is not { CanEdit: true })
+        if (!row.CanEdit)
         {
             return false;
         }

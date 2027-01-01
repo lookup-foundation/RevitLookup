@@ -22,6 +22,7 @@ using RevitLookup.Contracts.Tree;
 using RevitLookup.Desktop.Inspector.Comparison.Charts;
 using RevitLookup.Desktop.Inspector.Comparison.Distributions;
 using RevitLookup.Desktop.Inspector.Comparison.Table;
+using RevitLookup.Desktop.Inspector.Editing;
 using RevitLookup.Desktop.Inspector.Items;
 using RevitLookup.Desktop.Inspector.Members;
 using RevitLookup.Desktop.Inspector.Members.Filters;
@@ -184,6 +185,10 @@ internal sealed partial class ComparisonStep : MemberListStep
 
     /// <inheritdoc />
     public override bool CanShowAll => base.CanShowAll || Layout is ComparisonLayout.List && !_comparisonState.HasCommonValues;
+
+    /// <inheritdoc />
+    /// <remarks>In the table, the current cell has the value.</remarks>
+    public override MemberRowBase? EditableMember => SelectedRow is ItemRow row && Table.CurrentMember is { } member && ComparedObjects.FindValue(row, member) is { Member.HasEditedText: true } ? member : base.EditableMember;
 
     /// <inheritdoc />
     public override bool CanCancel => IsLoading || ComparedObjects.HasUnreadRows;
@@ -435,6 +440,38 @@ internal sealed partial class ComparisonStep : MemberListStep
     public bool CanRestore(ComparedMemberRow member)
     {
         return _editor.FindOriginalTexts(member, GetEditedRows()).Count > 0;
+    }
+
+    /// <inheritdoc />
+    /// <remarks>In the table, the value in the current cell opens before the object.</remarks>
+    public override bool TryOpenSelectedRow(bool isNewWindow)
+    {
+        if (SelectedRow is not ItemRow row)
+        {
+            return base.TryOpenSelectedRow(isNewWindow);
+        }
+
+        Open(row, Table.CurrentMember, isNewWindow);
+
+        return true;
+    }
+
+    /// <summary>
+    ///     Opens the value in a cell of the table, or the object if the value doesn't open.
+    /// </summary>
+    /// <param name="row">The object.</param>
+    /// <param name="member">The member of the cell, or <see langword="null" /> for the name of the object.</param>
+    /// <param name="isNewWindow"><see langword="true" /> to open a new window; otherwise, <see langword="false" />.</param>
+    public void Open(ItemRow row, ComparedMemberRow? member, bool isNewWindow)
+    {
+        if (member is not null && ComparedObjects.FindValue(row, member) is { CanOpen: true })
+        {
+            OpenValue(row, member, isNewWindow);
+        }
+        else
+        {
+            Open(row, isNewWindow);
+        }
     }
 
     /// <summary>

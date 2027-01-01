@@ -15,6 +15,7 @@
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using RevitLookup.Contracts.Inspection;
+using RevitLookup.Desktop.Inspector.Members;
 using RevitLookup.Desktop.Inspector.Rows;
 using RevitLookup.Desktop.Objects;
 using RevitLookup.Desktop.Objects.Copying;
@@ -102,6 +103,11 @@ internal abstract partial class InspectorStep : ObservableObject, IDisposable
     /// </summary>
     /// <remarks>The list contains <see cref="SelectedRow" />.</remarks>
     public IReadOnlyList<InspectorRow> SelectedRows { get; private set; } = [];
+
+    /// <summary>
+    ///     Gets the selected member with a value that a person can change, or <see langword="null" /> if the selected row has no such value.
+    /// </summary>
+    public virtual MemberRowBase? EditableMember => null;
 
     /// <summary>
     ///     Gets the longest names, which set the width of the first column.
@@ -406,6 +412,16 @@ internal abstract partial class InspectorStep : ObservableObject, IDisposable
     {
         SelectedRows = rows;
         SelectedRow = mainRow is GroupRow ? rows.FirstOrDefault(row => row is not GroupRow, mainRow) : mainRow;
+    }
+
+    /// <summary>
+    ///     Attempts to open the content of the selected row.
+    /// </summary>
+    /// <param name="isNewWindow"><see langword="true" /> to open a new window; otherwise, <see langword="false" />.</param>
+    /// <returns><see langword="true" /> if the row has a content that opens; otherwise, <see langword="false" />.</returns>
+    public virtual bool TryOpenSelectedRow(bool isNewWindow)
+    {
+        return SelectedRow?.TryOpen(isNewWindow) is true;
     }
 
     /// <summary>
