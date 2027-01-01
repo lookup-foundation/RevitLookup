@@ -13,9 +13,9 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using System.Text;
-using RevitLookup.Contracts.Sessions;
 using RevitLookup.Launcher.Programs;
 using RevitLookup.Launcher.Versions;
+using RevitLookup.ServiceDefaults;
 
 var versions = InstalledVersions.Read();
 if (versions.Count == 0)

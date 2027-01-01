@@ -15,6 +15,7 @@
 using System.Net.Http.Headers;
 using System.Runtime.CompilerServices;
 using RevitLookup.Contracts.Sessions;
+using RevitLookup.ServiceDefaults;
 
 namespace RevitLookup.Updates.Releases;
 

@@ -14,6 +14,8 @@
 
 using System.Runtime.Versioning;
 using Microsoft.Win32;
+using RevitLookup.ServiceDefaults;
+using RevitLookup.ServiceDefaults.Folders;
 
 namespace RevitLookup.Launcher.Versions;
 
@@ -26,19 +28,13 @@ internal static class InstalledVersions
     ///     The path of the registry key in which the installer of each version writes one value.
     /// </summary>
     /// <remarks>The name of the value is the year of Revit. The value is the full path of the command line.</remarks>
-    public const string RegistryPath = @"Software\LookupFoundation\RevitLookup\InstalledVersions";
+    public const string RegistryPath = $@"Software\{ProductFolderOptions.CompanyFolderName}\{ProductFolderOptions.DefaultName}\InstalledVersions";
 
     /// <summary>
     ///     The environment variable that replaces the installed versions in a development build.
     /// </summary>
     /// <example><c>2026=C:\RevitLookup\2026\Cli\RevitLookup.Cli.exe;2027=C:\RevitLookup\2027\Cli\RevitLookup.Cli.exe</c>.</example>
     public const string Variable = "REVITLOOKUP_VERSIONS";
-
-#if ENVIRONMENT_PRODUCTION
-    private static bool IsProduction => true;
-#else
-    private static bool IsProduction => false;
-#endif
 
     /// <summary>
     ///     Reads the versions that the installers registered.
@@ -47,7 +43,7 @@ internal static class InstalledVersions
     /// <remarks>An operating system without the registry has no installed versions.</remarks>
     public static IReadOnlyList<InstalledVersion> Read()
     {
-        if (!IsProduction && Environment.GetEnvironmentVariable(Variable) is { Length: > 0 } variable)
+        if (!BuildEnvironment.IsProduction && Environment.GetEnvironmentVariable(Variable) is { Length: > 0 } variable)
         {
             return Order(Parse(variable));
         }

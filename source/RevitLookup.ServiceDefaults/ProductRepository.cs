@@ -12,7 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-namespace RevitLookup.Contracts.Sessions;
+namespace RevitLookup.ServiceDefaults;
 
 /// <summary>
 ///     Defines the repository of RevitLookup on GitHub.

@@ -13,7 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using System.Security.Cryptography;
-using RevitLookup.Contracts.Sessions;
+using RevitLookup.ServiceDefaults;
 using RevitLookup.Updates.Installation;
 using RevitLookup.Updates.Releases;
 

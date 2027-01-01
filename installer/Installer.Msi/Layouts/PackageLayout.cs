@@ -1,7 +1,7 @@
 using Installer.Msi.Abstractions.Installation;
 using Installer.Msi.Abstractions.Manifest;
 using Installer.Msi.Abstractions.WindowsInstaller;
-using RevitLookup.Contracts.Sessions;
+using RevitLookup.ServiceDefaults;
 using WixSharp;
 
 namespace Installer.Msi.Layouts;

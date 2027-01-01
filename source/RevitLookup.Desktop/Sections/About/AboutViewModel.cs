@@ -21,6 +21,7 @@ using Microsoft.Extensions.Options;
 using RevitLookup.Contracts.Updates;
 using RevitLookup.Desktop.Sections.About.Updates;
 using RevitLookup.Desktop.Sessions;
+using RevitLookup.ServiceDefaults;
 using RevitLookup.ServiceDefaults.Folders;
 
 namespace RevitLookup.Desktop.Sections.About;
@@ -32,7 +33,6 @@ internal sealed class AboutViewModel : SectionViewModel, IDisposable
 {
     private const string AvailableStatus = "Available";
     private const string InstalledStatus = "Installed";
-    private const string RepositoryAddress = "https://github.com/lookup-foundation/RevitLookup";
 
     private readonly RevitSession _session;
     private IReadOnlyList<Release> _releases = [];
@@ -95,9 +95,9 @@ internal sealed class AboutViewModel : SectionViewModel, IDisposable
     /// </summary>
     public IReadOnlyList<AboutLink> Links { get; } =
     [
-        new("Documentation", Symbol.BookOpen, new Uri($"{RepositoryAddress}/wiki")),
-        new("Report a Problem", Symbol.Bug, new Uri($"{RepositoryAddress}/issues/new/choose")),
-        new("Source Code", Symbol.Code, new Uri(RepositoryAddress))
+        new("Documentation", Symbol.BookOpen, new Uri($"{ProductRepository.Address}/wiki")),
+        new("Report a Problem", Symbol.Bug, new Uri($"{ProductRepository.Address}/issues/new/choose")),
+        new("Source Code", Symbol.Code, new Uri(ProductRepository.Address))
     ];
 
     /// <summary>
@@ -134,7 +134,7 @@ internal sealed class AboutViewModel : SectionViewModel, IDisposable
     /// <summary>
     ///     Gets the page with all releases in the browser.
     /// </summary>
-    public Uri ReleasesPage { get; } = new($"{RepositoryAddress}/releases");
+    public Uri ReleasesPage { get; } = new($"{ProductRepository.Address}/releases");
 
     /// <inheritdoc />
     public void Dispose()
