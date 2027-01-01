@@ -15,7 +15,7 @@
 using System.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
-namespace RevitLookup.Desktop.Explorer;
+namespace RevitLookup.Desktop.Trees;
 
 /// <summary>
 ///     Defines a contract that represents the search of a tree.

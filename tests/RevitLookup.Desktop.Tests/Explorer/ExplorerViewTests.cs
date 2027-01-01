@@ -28,6 +28,7 @@ using RevitLookup.Desktop.Inspector;
 using RevitLookup.Desktop.Sections;
 using RevitLookup.Desktop.Sessions;
 using RevitLookup.Desktop.Tests.Inspector;
+using RevitLookup.Desktop.Trees;
 using RevitLookup.Playground.Revit.Model.Documents;
 using RevitLookup.Playground.Revit.Model.Editing;
 using RevitLookup.Playground.Revit.Model.Elements;

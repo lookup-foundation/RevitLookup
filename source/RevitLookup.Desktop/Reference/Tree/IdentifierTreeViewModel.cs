@@ -15,8 +15,8 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using RevitLookup.Desktop.Documentation;
-using RevitLookup.Desktop.Explorer;
 using RevitLookup.Desktop.Sessions;
+using RevitLookup.Desktop.Trees;
 
 namespace RevitLookup.Desktop.Reference.Tree;
 

@@ -1,10 +1,10 @@
 <TextBox
-    x:Class="RevitLookup.Desktop.Explorer.TreeSearchBox"
+    x:Class="RevitLookup.Desktop.Trees.TreeSearchBox"
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:explorer="using:RevitLookup.Desktop.Explorer"
+    xmlns:trees="using:RevitLookup.Desktop.Trees"
     xmlns:ui="https://github.com/lookup-foundation"
-    x:DataType="explorer:ITreeSearch"
+    x:DataType="trees:ITreeSearch"
     Classes="clearButton"
     AutomationProperties.Name="Search"
     PlaceholderText="{Binding SearchPrompt}"

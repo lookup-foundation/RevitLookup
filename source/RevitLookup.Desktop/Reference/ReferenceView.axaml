@@ -4,7 +4,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:details="using:RevitLookup.Desktop.Inspector.Details"
     xmlns:elements="using:RevitLookup.Desktop.Reference.Elements"
-    xmlns:explorer="using:RevitLookup.Desktop.Explorer"
+    xmlns:trees="using:RevitLookup.Desktop.Trees"
     xmlns:inspector="using:RevitLookup.Desktop.Inspector"
     xmlns:reference="using:RevitLookup.Desktop.Reference"
     xmlns:sections="using:RevitLookup.Desktop.Sections"
@@ -21,7 +21,7 @@
         IsRightPaneVisibleInWideWindow="{Binding Inspector.Details.IsVisibleInWideWindow}"
         IsLeftPaneSearchOpen="{Binding Tree.IsSearchOpen}">
         <sections:SectionLayout.LeftPaneSearchBox>
-            <explorer:TreeSearchBox DataContext="{Binding Tree}" Tree="{Binding #Tree}" />
+            <trees:TreeSearchBox DataContext="{Binding Tree}" Tree="{Binding #Tree}" />
         </sections:SectionLayout.LeftPaneSearchBox>
         <sections:SectionLayout.LeftPane>
             <tree:IdentifierTreeView

@@ -18,7 +18,7 @@ using Avalonia.Input;
 using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
 
-namespace RevitLookup.Desktop.Explorer;
+namespace RevitLookup.Desktop.Trees;
 
 /// <summary>
 ///     Represents the search of a tree.

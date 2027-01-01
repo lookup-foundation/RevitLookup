@@ -27,6 +27,7 @@ using RevitLookup.Contracts.Selection;
 using RevitLookup.Desktop.Copying;
 using RevitLookup.Desktop.Inspector;
 using RevitLookup.Desktop.Menus;
+using RevitLookup.Desktop.Trees;
 
 namespace RevitLookup.Desktop.Explorer;
 

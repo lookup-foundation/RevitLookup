@@ -18,6 +18,7 @@ using LookupFoundation.UI.Avalonia.Playground.Markup;
 using Microsoft.Extensions.DependencyInjection;
 using RevitLookup.Desktop.Explorer;
 using RevitLookup.Desktop.Sections;
+using RevitLookup.Desktop.Trees;
 using RevitLookup.Playground.Gallery.Emulators;
 
 namespace RevitLookup.Playground.Gallery.ViewModels.Pages.Controls;
@@ -33,7 +34,7 @@ internal sealed partial class TreeSearchPageViewModel(PageDesktop desktop) : Obs
     /// <summary>
     ///     Gets the XAML of the search.
     /// </summary>
-    public static string Xaml { get; } = XamlSnippet.WriteElement("explorer:TreeSearchBox", [("DataContext", "{Binding Explorer}"), ("Tree", "{Binding #Tree}")]);
+    public static string Xaml { get; } = XamlSnippet.WriteElement("trees:TreeSearchBox", [("DataContext", "{Binding Explorer}"), ("Tree", "{Binding #Tree}")]);
 
     /// <summary>
     ///     Gets the tree with its search, or <see langword="null" /> until the connection to Revit.

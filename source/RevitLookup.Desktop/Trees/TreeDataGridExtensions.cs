@@ -16,7 +16,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 
-namespace RevitLookup.Desktop.Explorer;
+namespace RevitLookup.Desktop.Trees;
 
 /// <summary>
 ///     Contains extension members for <see cref="TreeDataGrid" /> to move the focus.

@@ -12,7 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-namespace RevitLookup.Desktop.Explorer;
+namespace RevitLookup.Desktop.Trees;
 
 /// <summary>
 ///     Defines a contract that represents the island with a tree.

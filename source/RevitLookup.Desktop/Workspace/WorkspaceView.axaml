@@ -4,6 +4,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:details="using:RevitLookup.Desktop.Inspector.Details"
     xmlns:explorer="using:RevitLookup.Desktop.Explorer"
+    xmlns:trees="using:RevitLookup.Desktop.Trees"
     xmlns:inspector="using:RevitLookup.Desktop.Inspector"
     xmlns:sections="using:RevitLookup.Desktop.Sections"
     xmlns:windows="using:RevitLookup.Desktop.Windows"
@@ -21,7 +22,7 @@
             <explorer:ExplorerTools DataContext="{Binding Explorer}" />
         </sections:SectionLayout.LeftPaneTools>
         <sections:SectionLayout.LeftPaneSearchBox>
-            <explorer:TreeSearchBox DataContext="{Binding Explorer}" Tree="{Binding #Explorer}" />
+            <trees:TreeSearchBox DataContext="{Binding Explorer}" Tree="{Binding #Explorer}" />
         </sections:SectionLayout.LeftPaneSearchBox>
         <sections:SectionLayout.LeftPane>
             <explorer:ExplorerView
