@@ -13,14 +13,10 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using System.Collections;
-using System.Reflection;
-using LookupEngine.Abstractions;
-using RevitLookup.Backend.Editing;
 using RevitLookup.Backend.Inspection.Elements;
 using RevitLookup.Backend.Inspection.Objects;
 using RevitLookup.Backend.Inspection.Paths;
 using RevitLookup.Backend.Inspection.Values;
-using RevitLookup.Contracts.Errors;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Contracts.Inspection.Values;
@@ -30,25 +26,21 @@ using MemberFilter = RevitLookup.Contracts.Inspection.Members.MemberFilter;
 namespace RevitLookup.Backend.Inspection.Members;
 
 /// <summary>
-///     Reads the values of members and calls members with arguments.
+///     Reads the values of the members of objects.
 /// </summary>
 /// <typeparam name="TDocument">The type of a document.</typeparam>
 /// <param name="revitObjects">The objects of Revit.</param>
 /// <param name="elements">The elements of the documents.</param>
 /// <param name="objectPaths">The paths of the objects.</param>
 /// <param name="elementParameters">The parameters of the objects.</param>
-/// <param name="transactions">The transactions of the documents.</param>
 /// <param name="composer">The reader of the objects.</param>
 /// <param name="converter">The converter of the values.</param>
-/// <param name="argumentParser">The parser of the arguments.</param>
 /// <param name="registry">The open objects.</param>
 /// <param name="catalog">The declared members of the types.</param>
 /// <param name="timeProvider">The clock of the time limit.</param>
 /// <remarks>Only the Revit thread runs the steps.</remarks>
-internal sealed class MemberReader<TDocument>(IRevitObjects<TDocument> revitObjects, IRevitElements<TDocument> elements, ObjectPaths<TDocument> objectPaths, ElementParameters<TDocument> elementParameters, IRevitTransactions<TDocument> transactions, ObjectComposer<TDocument> composer, ValueConverter<TDocument> converter, ArgumentParser<TDocument> argumentParser, ObjectRegistry<TDocument> registry, MemberCatalog catalog, TimeProvider timeProvider) where TDocument : class
+internal sealed class MemberReader<TDocument>(IRevitObjects<TDocument> revitObjects, IRevitElements<TDocument> elements, ObjectPaths<TDocument> objectPaths, ElementParameters<TDocument> elementParameters, ObjectComposer<TDocument> composer, ValueConverter<TDocument> converter, ObjectRegistry<TDocument> registry, MemberCatalog catalog, TimeProvider timeProvider) where TDocument : class
 {
-    private const string TransactionName = "Evaluate member";
-
     /// <summary>
     ///     Creates a reader with an empty catalog.
     /// </summary>
@@ -56,7 +48,7 @@ internal sealed class MemberReader<TDocument>(IRevitObjects<TDocument> revitObje
     /// <remarks>A catalog prevents the unload of its types, for example of the types that a script declares.</remarks>
     public MemberReader<TDocument> WithEmptyCatalog()
     {
-        return new MemberReader<TDocument>(revitObjects, elements, objectPaths, elementParameters, transactions, composer, converter, argumentParser, registry, new MemberCatalog(argumentParser.GetKind), timeProvider);
+        return new MemberReader<TDocument>(revitObjects, elements, objectPaths, elementParameters, composer, converter, registry, catalog.CreateEmpty(), timeProvider);
     }
 
     /// <summary>
@@ -198,51 +190,6 @@ internal sealed class MemberReader<TDocument>(IRevitObjects<TDocument> revitObje
         }
     }
 
-    /// <summary>
-    ///     Calls one member.
-    /// </summary>
-    /// <param name="request">The member and its arguments.</param>
-    /// <param name="batch">The batch that opens the value.</param>
-    /// <returns>The member with its new value.</returns>
-    /// <exception cref="ContractException">The object has no such member, the text of an argument is wrong, or Revit rolled back the transaction.</exception>
-    public InspectedMember Evaluate(EvaluateMemberRequest request, ObjectBatch<TDocument> batch)
-    {
-        var source = batch.Resolve(request.ObjectId);
-        var format = new ValueFormat(request.MaxItemCount, request.MaxTextLength, request.Units);
-        var members = new MemberList<TDocument>(composer, source);
-        var member = members.Find(request.MemberName, request.ParameterTypes) ?? throw new ContractException(new NotFoundError { MissingPart = request.MemberName });
-        var type = source.Type;
-        ArgumentException? rejection = null;
-        var overloads = request.ParameterTypes is null ? members.AllMembers.Where(overload => overload.PlainName == request.MemberName) : [member];
-        var call = request.Arguments.Count == 0 ? CreateCall(member) : CreateCall(source, request.MemberName, overloads, request.Arguments, out rejection);
-
-        if (call is null)
-        {
-            return rejection is null ? ConvertMember() : ConvertMember() with { State = MemberState.Failed, Exception = rejection.ToMemberException() };
-        }
-
-        if (request.IsInTransaction)
-        {
-            transactions.RunInTransaction(source.Document ?? throw new ContractException(new DocumentClosedError()), TransactionName, () =>
-            {
-                member = call.Invoke();
-
-                return member.State is EngineState.Evaluated;
-            });
-        }
-        else
-        {
-            member = call.Invoke();
-        }
-
-        return ConvertMember();
-
-        InspectedMember ConvertMember()
-        {
-            return converter.ConvertMember(member, catalog.Describe(member, type), member.PathStep, source, format, batch);
-        }
-    }
-
     private InspectedMember ReadParameter(object parameter, InspectedSource<TDocument> owner, ValueFormat format, ObjectBatch<TDocument> batch)
     {
         var declaration = elementParameters.Describe(parameter, owner.Value);
@@ -319,101 +266,6 @@ internal sealed class MemberReader<TDocument>(IRevitObjects<TDocument> revitObje
             ReturnType = typeof(object).ToString(),
             CanWrite = false,
             State = MemberState.Pending
-        };
-    }
-
-    private Func<DecomposedMember>? CreateCall(DecomposedMember member)
-    {
-        if (!member.CanEvaluate || member.IsUnsupported)
-        {
-            return null;
-        }
-
-        return () =>
-        {
-            composer.Evaluate(member);
-
-            return member;
-        };
-    }
-
-    private Func<DecomposedMember>? CreateCall(InspectedSource<TDocument> source, string name, IEnumerable<DecomposedMember> members, IReadOnlyList<string> texts, out ArgumentException? rejection)
-    {
-        var overloads = members
-            .Where(static member => member.State is not EngineState.Disabled)
-            .Select(static member => (Member: member, Parameters: member.MemberInfo?.GetMemberParameters() ?? []))
-            .Where(overload => overload.Parameters.Length == texts.Count)
-            .OrderBy(static overload => overload.Parameters.Count(static parameter => parameter.ParameterType == typeof(string)))
-            .ThenBy(static overload => overload.Member.Depth)
-            .ToArray();
-
-        rejection = null;
-
-        foreach (var (member, parameters) in overloads)
-        {
-            if (member.IsGeneric)
-            {
-                rejection = new ArgumentException("Only a C# script can call a generic method.");
-                continue;
-            }
-
-            var arguments = new object?[parameters.Length];
-            var wrongParameter = Array.Find(parameters, parameter => !argumentParser.TryParse(texts[parameter.Position], parameter, source.Document, out arguments[parameter.Position]));
-
-            if (wrongParameter is null)
-            {
-                return () => Invoke(member, source, arguments);
-            }
-
-            if (overloads.Length == 1)
-            {
-                throw new ContractException(new InvalidArgumentError
-                {
-                    ParameterName = wrongParameter.Name ?? string.Empty,
-                    Message = argumentParser.DescribeError(texts[wrongParameter.Position], wrongParameter.ParameterType, source.Document)
-                });
-            }
-        }
-
-        rejection ??= new ArgumentException($"The arguments ({string.Join(", ", texts)}) do not match the parameters of '{name}'.");
-
-        return null;
-    }
-
-    private DecomposedMember Invoke(DecomposedMember member, InspectedSource<TDocument> source, object?[] arguments)
-    {
-        var state = EngineState.Evaluated;
-        var allocatedBytes = GC.GetAllocatedBytesForCurrentThread();
-        var start = timeProvider.GetTimestamp();
-        object? result;
-
-        try
-        {
-            composer.Wait(member.PlainName);
-            var method = member.MemberInfo as MethodInfo ?? ((PropertyInfo)member.MemberInfo!).GetMethod!;
-            result = method.Invoke(method.IsStatic ? null : source.Value, arguments);
-        }
-        catch (TargetInvocationException exception)
-        {
-            result = exception.InnerException;
-            state = EngineState.Failed;
-        }
-
-        var computationTime = timeProvider.GetElapsedTime(start).TotalMilliseconds;
-        allocatedBytes = GC.GetAllocatedBytesForCurrentThread() - allocatedBytes;
-
-        return new DecomposedMember
-        {
-            Depth = member.Depth,
-            Name = member.Name,
-            DeclaringTypeName = member.DeclaringTypeName,
-            DeclaringTypeFullName = member.DeclaringTypeFullName,
-            MemberAttributes = member.MemberAttributes,
-            MemberInfo = member.MemberInfo,
-            ComputationTime = computationTime,
-            AllocatedBytes = allocatedBytes,
-            State = state,
-            Value = composer.ReadValue(result, source.Document)
         };
     }
 }

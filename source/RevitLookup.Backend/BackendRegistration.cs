@@ -91,6 +91,7 @@ internal static class BackendRegistration
             services.AddScoped<ObjectFinder<TDocument>>();
             services.AddScoped<ObjectDescriber<TDocument>>();
             services.AddScoped<MemberReader<TDocument>>();
+            services.AddScoped<MemberInvoker<TDocument>>();
             services.AddScoped<MemberAssignmentParser<TDocument>>();
 
             services.AddScoped<TreeRowFactory<TDocument>>();
