@@ -111,8 +111,11 @@ internal sealed class ComparisonStepTests
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider, isDirect: true);
         var window = await desktop.RequestWindowAsync(cancellationToken);
+        await desktop.ChangeDelayAsync(TimeSpan.FromMilliseconds(100), cancellationToken);
         await OpenPanelsAsync(window, readCount: 100, cancellationToken);
         window.Inspector.CancelCommand.Execute(null);
+        var readCount = window.Comparison.Comparison.ReadCount;
+        await desktop.ChangeDelayAsync(TimeSpan.Zero, cancellationToken);
 
         // Act
         window.Inspector.ReadAllCommand.Execute(null);
@@ -124,10 +127,36 @@ internal sealed class ComparisonStepTests
         // Assert
         using (Assert.Multiple())
         {
+            await Assert.That(readCount).IsLessThan(1567);
             await Assert.That(window.Comparison.Comparison.ReadCount).IsEqualTo(1567);
             await Assert.That(window.Comparison.Status).IsEmpty();
             await Assert.That(window.Comparison.CanReadAll).IsFalse();
         }
+    }
+
+    [Test]
+    public async Task Open_ParametersOfCanceledSet_ContainsUnreadObjects(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider, isDirect: true);
+        var window = await desktop.RequestWindowAsync(cancellationToken);
+        await desktop.ChangeDelayAsync(TimeSpan.FromMilliseconds(100), cancellationToken);
+        await OpenPanelsAsync(window, readCount: 100, cancellationToken);
+        window.Inspector.CancelCommand.Execute(null);
+        var previousStep = window.Comparison;
+        var readCount = previousStep.Comparison.ReadCount;
+
+        // Act
+        GetMember(window, "Parameters").OpenCommand.Execute(null);
+        await window.WaitAsync(() =>
+        {
+            Advance();
+
+            return window.Inspector.CurrentStep is ComparisonStep step && step != previousStep;
+        }, cancellationToken);
+
+        // Assert
+        await Assert.That(window.Comparison.Comparison.ObjectCount).IsGreaterThan(readCount);
     }
 
     [Test]
