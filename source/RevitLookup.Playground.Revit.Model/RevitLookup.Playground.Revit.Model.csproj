@@ -13,6 +13,7 @@
         <PackageReference Include="Bogus"/>
         <PackageReference Include="LookupEngine"/>
         <PackageReference Include="Microsoft.Extensions.Hosting"/>
+        <PackageReference Include="System.IO.Hashing"/>
         <PackageReference Include="UnitsNet.Modular" PrivateAssets="all"/>
     </ItemGroup>
 

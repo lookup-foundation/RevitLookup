@@ -14,6 +14,7 @@
 
 using System.Buffers.Binary;
 using System.IO.Compression;
+using System.IO.Hashing;
 
 namespace RevitLookup.Playground.Revit.Model;
 
@@ -22,7 +23,6 @@ namespace RevitLookup.Playground.Revit.Model;
 /// </summary>
 internal static class PngFile
 {
-    private const uint ChecksumPolynomial = 0xEDB88320;
     private const int BytesPerPixel = 4;
 
     /// <summary>
@@ -82,22 +82,10 @@ internal static class PngFile
         file.Write(type);
         file.Write(data);
 
-        BinaryPrimitives.WriteUInt32BigEndian(number, ~UpdateChecksum(UpdateChecksum(uint.MaxValue, type), data));
+        var checksum = new Crc32();
+        checksum.Append(type);
+        checksum.Append(data);
+        BinaryPrimitives.WriteUInt32BigEndian(number, checksum.GetCurrentHashAsUInt32());
         file.Write(number);
-    }
-
-    private static uint UpdateChecksum(uint checksum, ReadOnlySpan<byte> data)
-    {
-        foreach (var value in data)
-        {
-            checksum ^= value;
-
-            for (var bit = 0; bit < 8; bit++)
-            {
-                checksum = (checksum & 1) == 0 ? checksum >> 1 : (checksum >> 1) ^ ChecksumPolynomial;
-            }
-        }
-
-        return checksum;
     }
 }
