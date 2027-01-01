@@ -223,32 +223,30 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     /// <summary>
     ///     An event that is raised when the control scrolls to a row.
     /// </summary>
-    /// <remarks>The argument is the place of the row among the rows of the expanded branches.</remarks>
-    public event EventHandler<int>? RowRevealed;
+    public event EventHandler<RowRevealedEventArgs>? RowRevealed;
 
     /// <summary>
     ///     An event that is raised when the tree shows the result of another search, or its own rows after a search.
     /// </summary>
-    /// <remarks>The argument is <see langword="true" /> for a result.</remarks>
-    public event EventHandler<bool>? SearchShown;
+    public event EventHandler<SearchShownEventArgs>? SearchShown;
 
     /// <summary>
     ///     An event that is raised when the tree has only the row of the element or the document that contains the open object.
     /// </summary>
-    /// <remarks>The argument is the object of the row. The handlers retain it, because the row can disappear.</remarks>
-    public event EventHandler<InspectedObject>? OwnerFound;
+    /// <remarks>The handlers retain the object of the row, because the row can disappear.</remarks>
+    public event EventHandler<OwnerFoundEventArgs>? OwnerFound;
 
     /// <summary>
     ///     An event that is raised when a person opens the path in the search.
     /// </summary>
     /// <remarks>The handlers retain the objects of the path, because the view model releases them after the event.</remarks>
-    public event EventHandler<OpenedPath>? PathOpened;
+    public event EventHandler<PathOpenedEventArgs>? PathOpened;
 
     /// <summary>
     ///     An event that is raised when the view model knows the section with the objects of a command, or when another section contains the first object of a path.
     /// </summary>
     /// <remarks>The handlers retain the objects, because the view model releases them after the event.</remarks>
-    public event EventHandler<SectionContent>? SectionFound;
+    public event EventHandler<SectionFoundEventArgs>? SectionFound;
 
     /// <summary>
     ///     Gets the rows of the tree.
@@ -736,7 +734,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
 
         if (isOtherSearch)
         {
-            SearchShown?.Invoke(this, isSearch);
+            SearchShown?.Invoke(this, new SearchShownEventArgs(isSearch));
         }
 
         if (foundRows is not null)
@@ -940,7 +938,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
             }
         }
 
-        SectionFound?.Invoke(this, new SectionContent(section) { ObjectIds = objectIds });
+        SectionFound?.Invoke(this, new SectionFoundEventArgs(section) { ObjectIds = objectIds });
     }
 
     /// <summary>
@@ -1423,11 +1421,11 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
 
             if (section == _section)
             {
-                PathOpened?.Invoke(this, openedPath);
+                PathOpened?.Invoke(this, new PathOpenedEventArgs(openedPath));
             }
             else
             {
-                SectionFound?.Invoke(this, new SectionContent(section) { Path = openedPath });
+                SectionFound?.Invoke(this, new SectionFoundEventArgs(section) { Path = openedPath });
             }
 
             IsSearchOpen = false;
@@ -1711,7 +1709,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
 
         if (foundRows.Owner is { } owner && _openPath.Count == 1)
         {
-            OwnerFound?.Invoke(this, owner);
+            OwnerFound?.Invoke(this, new OwnerFoundEventArgs(owner));
         }
 
         if (!IsReplacingObjects)
@@ -1752,7 +1750,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
 
         if (foundRows.ShouldReveal && rows.Count > 0)
         {
-            RowRevealed?.Invoke(this, Tree.Reveal(rows));
+            RowRevealed?.Invoke(this, new RowRevealedEventArgs(Tree.Reveal(rows)));
         }
     }
 
@@ -1849,9 +1847,9 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
         UpdateDocuments();
     }
 
-    private void OnSessionSelectionChanged(object? sender, string documentId)
+    private void OnSessionSelectionChanged(object? sender, DocumentSelectionChangedEventArgs eventArgs)
     {
-        if (documentId == _document.Id)
+        if (eventArgs.DocumentId == _document.Id)
         {
             FollowRevit();
         }

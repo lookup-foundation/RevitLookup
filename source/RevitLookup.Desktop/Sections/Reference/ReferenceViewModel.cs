@@ -443,9 +443,9 @@ internal sealed partial class ReferenceViewModel : SectionViewModel, IDisposable
         }
     }
 
-    private void OnTreeNodeSelected(object? sender, IdentifierNode node)
+    private void OnTreeNodeSelected(object? sender, NodeSelectedEventArgs eventArgs)
     {
-        if (node.Identifier is { } identifier)
+        if (eventArgs.Node.Identifier is { } identifier)
         {
             OpenMembersCommand.Execute(identifier);
         }
@@ -505,8 +505,8 @@ internal sealed partial class ReferenceViewModel : SectionViewModel, IDisposable
         StartCounting();
     }
 
-    private void OnInspectorNewWindowRequested(object? sender, IReadOnlyList<InspectorTarget> path)
+    private void OnInspectorNewWindowRequested(object? sender, InspectorTargetsEventArgs eventArgs)
     {
-        _windowService.OpenWindow(this, section => section.CopyFrom(this, path));
+        _windowService.OpenWindow(this, section => section.CopyFrom(this, eventArgs.Targets));
     }
 }

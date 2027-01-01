@@ -223,31 +223,31 @@ internal sealed partial class LookupWindowViewModel : ObservableObject, IDisposa
         return (WorkspaceViewModel)_sections[section];
     }
 
-    private void OnIdentifiersFound(object? sender, IReadOnlyList<string> objectIds)
+    private void OnIdentifiersFound(object? sender, IdentifiersFoundEventArgs eventArgs)
     {
         Section = Section.Model;
-        Explorer?.OpenCommand.Execute(objectIds);
+        Explorer?.OpenCommand.Execute(eventArgs.ObjectIds);
     }
 
-    private void OnSectionFound(object? sender, SectionContent content)
+    private void OnSectionFound(object? sender, SectionFoundEventArgs eventArgs)
     {
-        Section = content.Section;
+        Section = eventArgs.Section;
         var workspace = GetWorkspace(Section);
 
-        if (content.Path is { } path)
+        if (eventArgs.Path is { } path)
         {
             workspace.Inspector.Open(path);
         }
         else if (workspace.Explorer != sender)
         {
-            workspace.Explorer.OpenCommand.Execute(content.ObjectIds);
+            workspace.Explorer.OpenCommand.Execute(eventArgs.ObjectIds);
         }
     }
 
-    private void OnTargetsOpened(object? sender, IReadOnlyList<InspectorTarget> path)
+    private void OnTargetsOpened(object? sender, InspectorTargetsEventArgs eventArgs)
     {
         Section = Section is Section.Application || !GetWorkspace(Section.Model).Explorer.HasDocument ? Section.Application : Section.Model;
-        GetWorkspace(Section).Inspector.OpenPath(path);
+        GetWorkspace(Section).Inspector.OpenPath(eventArgs.Targets);
     }
 
     private void UpdateInspector()

@@ -241,9 +241,9 @@ internal sealed partial class ObjectTableView : UserControl
         }
     }
 
-    private void OnStepRowRequested(object? sender, InspectorRow row)
+    private void OnStepRowRequested(object? sender, RowRequestedEventArgs eventArgs)
     {
-        Objects.ScrollIntoView(row, column: null);
+        Objects.ScrollIntoView(eventArgs.Row, column: null);
     }
 
     private void OnObjectsLoadingRow(object? sender, DataGridRowEventArgs eventArgs)

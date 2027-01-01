@@ -160,12 +160,12 @@ internal sealed partial class ExplorerView : UserControl, ITreeView
         };
     }
 
-    private void OnViewModelRowRevealed(object? sender, int row)
+    private void OnViewModelRowRevealed(object? sender, RowRevealedEventArgs eventArgs)
     {
-        Dispatcher.UIThread.Post(() => Tree.RowsPresenter?.BringIntoView(row), DispatcherPriority.Loaded);
+        Dispatcher.UIThread.Post(() => Tree.RowsPresenter?.BringIntoView(eventArgs.RowIndex), DispatcherPriority.Loaded);
     }
 
-    private void OnViewModelSearchShown(object? sender, bool isResult)
+    private void OnViewModelSearchShown(object? sender, SearchShownEventArgs eventArgs)
     {
         if (Tree.Scroll is not ScrollViewer scrollViewer)
         {
@@ -176,7 +176,7 @@ internal sealed partial class ExplorerView : UserControl, ITreeView
         tree.SuspendedOffset ??= scrollViewer.Offset.Y;
         scrollViewer.Offset = default;
 
-        if (isResult)
+        if (eventArgs.IsResult)
         {
             return;
         }

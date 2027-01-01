@@ -880,9 +880,9 @@ internal sealed partial class MembersStep : InspectorStep
         CompletePreparation();
     }
 
-    private void OnReaderFailed(object? sender, Exception exception)
+    private void OnReaderFailed(object? sender, RequestFailedEventArgs eventArgs)
     {
-        Fail(exception);
+        Fail(eventArgs.Exception);
     }
 
     [LoggerMessage(LogLevel.Warning, "Revit returned no items of a collection")]

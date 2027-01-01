@@ -97,9 +97,9 @@ internal sealed partial class IdentifierTreeView : UserControl, ITreeView
         };
     }
 
-    private void OnViewModelRowRevealed(object? sender, int row)
+    private void OnViewModelRowRevealed(object? sender, RowRevealedEventArgs eventArgs)
     {
-        Dispatcher.UIThread.Post(() => Tree.RowsPresenter?.BringIntoView(row), DispatcherPriority.Loaded);
+        Dispatcher.UIThread.Post(() => Tree.RowsPresenter?.BringIntoView(eventArgs.RowIndex), DispatcherPriority.Loaded);
     }
 
     private void OnTreeDoubleTapped(object? sender, TappedEventArgs eventArgs)

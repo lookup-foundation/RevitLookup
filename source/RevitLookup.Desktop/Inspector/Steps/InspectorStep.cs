@@ -69,7 +69,7 @@ internal abstract partial class InspectorStep : ObservableObject, IDisposable
     /// <summary>
     ///     An event that is raised when the list scrolls to a row.
     /// </summary>
-    public event EventHandler<InspectorRow>? RowRequested;
+    public event EventHandler<RowRequestedEventArgs>? RowRequested;
 
     /// <summary>
     ///     An event that is raised when a person continues in the pane at the right of the list.
@@ -79,8 +79,8 @@ internal abstract partial class InspectorStep : ObservableObject, IDisposable
     /// <summary>
     ///     An event that is raised when Revit rejects a change and the step has no place for the reason.
     /// </summary>
-    /// <remarks>The argument is the reason, or <see langword="null" /> after a person changes the text again.</remarks>
-    public event EventHandler<string?>? ChangeRejected;
+    /// <remarks>A person who changes the text again raises the event without a reason.</remarks>
+    public event EventHandler<ChangeRejectedEventArgs>? ChangeRejected;
 
     /// <summary>
     ///     Gets the content of the step.
@@ -515,7 +515,7 @@ internal abstract partial class InspectorStep : ObservableObject, IDisposable
     protected void ShowRow(InspectorRow row)
     {
         SelectedRow = row;
-        RowRequested?.Invoke(this, row);
+        RowRequested?.Invoke(this, new RowRequestedEventArgs(row));
     }
 
     /// <summary>
@@ -636,7 +636,7 @@ internal abstract partial class InspectorStep : ObservableObject, IDisposable
     {
         var editor = new ValueEditor(write) { Name = member.DisplayName, InitialText = text, Options = member.EditedOptions, Placeholder = placeholder };
         editor.ErrorsChanged += OnEditorErrorsChanged;
-        editor.Failed += (_, exception) => Fail(exception);
+        editor.Failed += (_, eventArgs) => Fail(eventArgs.Exception);
 
         return editor;
     }
@@ -685,7 +685,7 @@ internal abstract partial class InspectorStep : ObservableObject, IDisposable
     {
         if (!HasVisibleReason)
         {
-            ChangeRejected?.Invoke(this, ((ValueEditor)sender!).Error);
+            ChangeRejected?.Invoke(this, new ChangeRejectedEventArgs(((ValueEditor)sender!).Error));
         }
     }
 

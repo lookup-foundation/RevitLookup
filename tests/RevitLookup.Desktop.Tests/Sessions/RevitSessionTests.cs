@@ -73,7 +73,7 @@ internal sealed class RevitSessionTests
         // Arrange
         Initialize(FirstDocumentId, SecondDocumentId);
         var changedDocumentIds = new List<string>();
-        _session.SelectionChanged += (_, documentId) => changedDocumentIds.Add(documentId);
+        _session.SelectionChanged += (_, eventArgs) => changedDocumentIds.Add(eventArgs.DocumentId);
 
         // Act
         _session.UpdateSelection(new SelectionState { DocumentId = FirstDocumentId, ObjectIds = ["o:1"] });
@@ -112,7 +112,7 @@ internal sealed class RevitSessionTests
         var threadId = Environment.CurrentManagedThreadId;
         var events = new List<string>();
         session.StateChanged += (_, _) => AddEvent($"{session.State.Documents.Count} documents");
-        session.SelectionChanged += (_, documentId) => AddEvent($"selection {session.GetSelection(documentId)[0]}");
+        session.SelectionChanged += (_, eventArgs) => AddEvent($"selection {session.GetSelection(eventArgs.DocumentId)[0]}");
         session.ModelChanged += (_, _) => AddEvent("model");
         session.UnitsChanged += (_, _) => AddEvent("units");
 

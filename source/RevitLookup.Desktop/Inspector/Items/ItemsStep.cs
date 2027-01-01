@@ -57,7 +57,7 @@ internal sealed class ItemsStep : InspectorStep
     /// <summary>
     ///     An event that is raised when Revit returns the parameters of an element for the collection.
     /// </summary>
-    public event EventHandler<ParametersTarget>? ParametersFound;
+    public event EventHandler<ParametersFoundEventArgs>? ParametersFound;
 
     /// <inheritdoc />
     public override string SearchPrompt => "Search objects";
@@ -180,7 +180,7 @@ internal sealed class ItemsStep : InspectorStep
 
         if (!IsLoaded && _target is CollectionTarget { Element: not null } collection && collection.CreateParameters(await _objectReader.GetParametersAsync(collection.ObjectId, cancellationToken)) is { } target)
         {
-            ParametersFound?.Invoke(this, target);
+            ParametersFound?.Invoke(this, new ParametersFoundEventArgs(target));
             return;
         }
 
@@ -253,8 +253,8 @@ internal sealed class ItemsStep : InspectorStep
         CompletePreparation();
     }
 
-    private void OnItemsFailed(object? sender, Exception exception)
+    private void OnItemsFailed(object? sender, RequestFailedEventArgs eventArgs)
     {
-        Fail(exception);
+        Fail(eventArgs.Exception);
     }
 }

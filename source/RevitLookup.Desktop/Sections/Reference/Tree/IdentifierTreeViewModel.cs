@@ -50,13 +50,12 @@ internal sealed partial class IdentifierTreeViewModel : ObservableObject, ITreeS
     /// <summary>
     ///     An event that is raised when a person selects a row.
     /// </summary>
-    public event EventHandler<IdentifierNode>? NodeSelected;
+    public event EventHandler<NodeSelectedEventArgs>? NodeSelected;
 
     /// <summary>
     ///     An event that is raised when the control scrolls to a row.
     /// </summary>
-    /// <remarks>The argument is the place of the row among the rows of the expanded classes.</remarks>
-    public event EventHandler<int>? RowRevealed;
+    public event EventHandler<RowRevealedEventArgs>? RowRevealed;
 
     /// <summary>
     ///     Gets the visible rows.
@@ -239,7 +238,7 @@ internal sealed partial class IdentifierTreeViewModel : ObservableObject, ITreeS
 
         if (row >= 0)
         {
-            RowRevealed?.Invoke(this, row);
+            RowRevealed?.Invoke(this, new RowRevealedEventArgs(row));
         }
     }
 
@@ -252,11 +251,11 @@ internal sealed partial class IdentifierTreeViewModel : ObservableObject, ITreeS
         }
 
         Identifier = node.Identifier;
-        NodeSelected?.Invoke(this, node);
+        NodeSelected?.Invoke(this, new NodeSelectedEventArgs(node));
     }
 
-    private void OnTreeNodeSelected(object? sender, IdentifierNode node)
+    private void OnTreeNodeSelected(object? sender, NodeSelectedEventArgs eventArgs)
     {
-        Open(node);
+        Open(eventArgs.Node);
     }
 }

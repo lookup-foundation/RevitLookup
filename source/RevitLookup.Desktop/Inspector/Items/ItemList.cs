@@ -62,7 +62,7 @@ internal sealed class ItemList : IDisposable
     /// <summary>
     ///     An event that is raised when Revit rejects a request.
     /// </summary>
-    public event EventHandler<Exception>? Failed
+    public event EventHandler<RequestFailedEventArgs>? Failed
     {
         add => _itemReader.Failed += value;
         remove => _itemReader.Failed -= value;

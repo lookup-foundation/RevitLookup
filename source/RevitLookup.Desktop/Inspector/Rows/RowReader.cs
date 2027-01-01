@@ -38,7 +38,7 @@ internal abstract class RowReader<TRow> where TRow : InspectorRow
     /// <summary>
     ///     An event that is raised when a failed request stops the reading.
     /// </summary>
-    public event EventHandler<Exception>? Failed;
+    public event EventHandler<RequestFailedEventArgs>? Failed;
 
     /// <summary>
     ///     Gets a value indicating whether a row of the queue has no content.
@@ -261,7 +261,7 @@ internal abstract class RowReader<TRow> where TRow : InspectorRow
             if (!run.IsCanceled)
             {
                 Stop();
-                Failed?.Invoke(this, exception);
+                Failed?.Invoke(this, new RequestFailedEventArgs(exception));
             }
 
             return;

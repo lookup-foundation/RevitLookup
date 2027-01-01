@@ -135,12 +135,12 @@ internal sealed partial class ComparisonStep : InspectorStep
     /// <summary>
     ///     An event that is raised when a person selects a branch of the set in a chart.
     /// </summary>
-    public event EventHandler<ObjectGroup>? BranchOpened;
+    public event EventHandler<BranchOpenedEventArgs>? BranchOpened;
 
     /// <summary>
     ///     An event that is raised when the collection contains the parameters of an element.
     /// </summary>
-    public event EventHandler<ParametersTarget>? ParametersFound;
+    public event EventHandler<ParametersFoundEventArgs>? ParametersFound;
 
     /// <summary>
     ///     Gets the values that the window shows.
@@ -413,7 +413,7 @@ internal sealed partial class ComparisonStep : InspectorStep
     /// <param name="group">The branch.</param>
     public void OpenBranch(ObjectGroup group)
     {
-        BranchOpened?.Invoke(this, group);
+        BranchOpened?.Invoke(this, new BranchOpenedEventArgs(group));
     }
 
     /// <summary>
@@ -780,7 +780,7 @@ internal sealed partial class ComparisonStep : InspectorStep
 
         if (!IsLoaded && Target is CollectionTarget { Element: not null } collection && collection.CreateParameters(await _objectReader.GetParametersAsync(collection.ObjectId, cancellationToken)) is { } target)
         {
-            ParametersFound?.Invoke(this, target);
+            ParametersFound?.Invoke(this, new ParametersFoundEventArgs(target));
             cancellationToken.ThrowIfCancellationRequested();
         }
 
@@ -1112,8 +1112,8 @@ internal sealed partial class ComparisonStep : InspectorStep
         CompletePreparation();
     }
 
-    private void OnReaderFailed(object? sender, Exception exception)
+    private void OnReaderFailed(object? sender, RequestFailedEventArgs eventArgs)
     {
-        Fail(exception);
+        Fail(eventArgs.Exception);
     }
 }

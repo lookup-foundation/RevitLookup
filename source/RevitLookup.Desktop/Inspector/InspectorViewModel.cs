@@ -139,23 +139,23 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     /// <summary>
     ///     An event that is raised when a person opens a value in a new window.
     /// </summary>
-    public event EventHandler<IReadOnlyList<InspectorTarget>>? NewWindowRequested;
+    public event EventHandler<InspectorTargetsEventArgs>? NewWindowRequested;
 
     /// <summary>
     ///     An event that is raised when a person selects a branch of the tree in a chart.
     /// </summary>
-    public event EventHandler<ObjectGroup>? BranchOpened;
+    public event EventHandler<BranchOpenedEventArgs>? BranchOpened;
 
     /// <summary>
     ///     An event that is raised when a person confirmed the deletion of elements.
     /// </summary>
-    /// <remarks>The argument is the running deletion. The task fails if Revit rejects it, and the view model shows the reason.</remarks>
-    public event EventHandler<Task>? DeletionStarted;
+    /// <remarks>The view model shows the reason if Revit rejects the deletion.</remarks>
+    public event EventHandler<DeletionStartedEventArgs>? DeletionStarted;
 
     /// <summary>
     ///     An event that is raised before the window sends the objects of the selected rows to Revit.
     /// </summary>
-    public event EventHandler<IReadOnlyList<InspectedObject>>? SelectionSending;
+    public event EventHandler<SelectionSendingEventArgs>? SelectionSending;
 
     /// <summary>
     ///     An event that is raised when a person opens a value or returns to a step of the path.
@@ -686,7 +686,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
         {
             if (await _deletion.StartAsync(await DescribeRowsAsync(), CancellationToken.None) is { } deletion)
             {
-                DeletionStarted?.Invoke(this, deletion);
+                DeletionStarted?.Invoke(this, new DeletionStartedEventArgs(deletion));
                 await deletion;
             }
         });
@@ -703,7 +703,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
 
             if (objects.Length > 0)
             {
-                SelectionSending?.Invoke(this, objects);
+                SelectionSending?.Invoke(this, new SelectionSendingEventArgs(objects));
                 await send(Array.ConvertAll(objects, static inspectedObject => inspectedObject.ObjectId), CancellationToken.None);
             }
         }, static exception => exception.SelectionMessage);
@@ -943,7 +943,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     {
         if (eventArgs.IsNewWindow)
         {
-            NewWindowRequested?.Invoke(this, [.. Path.Select(step => step.Target), .. eventArgs.Targets]);
+            NewWindowRequested?.Invoke(this, new InspectorTargetsEventArgs([.. Path.Select(step => step.Target), .. eventArgs.Targets]));
         }
         else
         {
@@ -951,22 +951,22 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
         }
     }
 
-    private void OnStepChangeRejected(object? sender, string? reason)
+    private void OnStepChangeRejected(object? sender, ChangeRejectedEventArgs eventArgs)
     {
-        ErrorMessage = reason;
+        ErrorMessage = eventArgs.Reason;
     }
 
-    private void OnItemsStepParametersFound(object? sender, ParametersTarget target)
+    private void OnItemsStepParametersFound(object? sender, ParametersFoundEventArgs eventArgs)
     {
-        var parameters = CreateStep(target);
+        var parameters = CreateStep(eventArgs.Target);
         parameters.SearchText = ((InspectorStep)sender!).SearchText;
 
         Show(RequestedPath.Select(step => step == sender ? parameters : step).ToArray(), Task.CompletedTask, start: _replacementStart);
     }
 
-    private void OnComparisonStepBranchOpened(object? sender, ObjectGroup group)
+    private void OnComparisonStepBranchOpened(object? sender, BranchOpenedEventArgs eventArgs)
     {
-        BranchOpened?.Invoke(this, group);
+        BranchOpened?.Invoke(this, eventArgs);
     }
 
     partial void OnPathChanged(IReadOnlyList<InspectorStep> value)

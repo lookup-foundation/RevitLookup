@@ -59,7 +59,7 @@ internal sealed class IdentifierTree : IDisposable
     /// <summary>
     ///     An event that is raised when a person selects another row.
     /// </summary>
-    public event EventHandler<IdentifierNode>? NodeSelected;
+    public event EventHandler<NodeSelectedEventArgs>? NodeSelected;
 
     /// <summary>
     ///     Gets the rows of the first level.
@@ -182,7 +182,7 @@ internal sealed class IdentifierTree : IDisposable
     {
         if (!_isUpdating && SelectedNode is { } node)
         {
-            NodeSelected?.Invoke(this, node);
+            NodeSelected?.Invoke(this, new NodeSelectedEventArgs(node));
         }
     }
 

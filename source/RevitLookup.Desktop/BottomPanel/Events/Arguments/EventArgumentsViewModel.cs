@@ -16,6 +16,7 @@ using System.ComponentModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Microsoft.Extensions.Logging;
 using RevitLookup.Contracts.Inspection.Members;
+using RevitLookup.Desktop.Inspector;
 using RevitLookup.Desktop.Inspector.Steps;
 using RevitLookup.Desktop.Sessions;
 using RevitLookup.Desktop.Settings;
@@ -56,9 +57,9 @@ internal sealed partial class EventArgumentsViewModel : ObservableObject, IDispo
     }
 
     /// <summary>
-    ///     An event that is raised when a person opens a value. The argument contains the path from the arguments to the value.
+    ///     An event that is raised when a person opens a value.
     /// </summary>
-    public event EventHandler<IReadOnlyList<InspectorTarget>>? TargetsOpened;
+    public event EventHandler<InspectorTargetsEventArgs>? TargetsOpened;
 
     /// <summary>
     ///     Gets or sets the selected event, or <see langword="null" />.
@@ -204,7 +205,7 @@ internal sealed partial class EventArgumentsViewModel : ObservableObject, IDispo
 
     private void Open(InspectorTarget target)
     {
-        TargetsOpened?.Invoke(this, [Content!.Row.Target, target]);
+        TargetsOpened?.Invoke(this, new InspectorTargetsEventArgs([Content!.Row.Target, target]));
     }
 
     private void OnSettingsChanged(object? sender, EventArgs eventArgs)

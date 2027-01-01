@@ -77,8 +77,7 @@ internal sealed partial class ElementsViewModel : ObservableObject, IDisposable
     /// <summary>
     ///     An event that is raised when Revit returned the elements that a person wants to see.
     /// </summary>
-    /// <remarks>The argument contains the identifiers of the objects. The recipient is their first owner.</remarks>
-    public event EventHandler<IReadOnlyList<string>>? IdentifiersFound;
+    public event EventHandler<IdentifiersFoundEventArgs>? IdentifiersFound;
 
     /// <summary>
     ///     An event that is raised when <see cref="IsWaiting" /> changes.
@@ -252,7 +251,7 @@ internal sealed partial class ElementsViewModel : ObservableObject, IDisposable
 
             if (objectIds.Length > 0)
             {
-                IdentifiersFound?.Invoke(this, objectIds);
+                IdentifiersFound?.Invoke(this, new IdentifiersFoundEventArgs(objectIds));
             }
         }
         catch (Exception) when (cancellationToken.IsCancellationRequested)

@@ -12,24 +12,16 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using RevitLookup.Desktop.Inspector.Paths;
-using RevitLookup.Desktop.Sections;
-
-namespace RevitLookup.Desktop.Explorer;
+namespace RevitLookup.Desktop.Sections.Reference.Tree;
 
 /// <summary>
-///     Represents the objects of a command or of a path with the section that shows them.
+///     Represents the data of the event that a person selects a row of the tree with the identifiers.
 /// </summary>
-/// <param name="Section">The section whose tree contains the objects.</param>
-internal sealed record SectionContent(Section Section)
+/// <param name="node">The row.</param>
+internal sealed class NodeSelectedEventArgs(IdentifierNode node) : EventArgs
 {
     /// <summary>
-    ///     Gets or initializes the identifiers of the objects that a command of Revit requested.
+    ///     Gets the row.
     /// </summary>
-    public IReadOnlyList<string> ObjectIds { get; init; } = [];
-
-    /// <summary>
-    ///     Gets or initializes the path that a person entered, or <see langword="null" /> for the objects of a command.
-    /// </summary>
-    public OpenedPath? Path { get; init; }
+    public IdentifierNode Node { get; } = node;
 }

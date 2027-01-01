@@ -113,7 +113,7 @@ internal sealed class ValueEditorTests
         // Arrange
         var editor = CreateEditor("0 mm", new ObjectDeletedError { ObjectIds = ["o:1"] });
         var failures = new List<Exception>();
-        editor.Failed += (_, exception) => failures.Add(exception);
+        editor.Failed += (_, eventArgs) => failures.Add(eventArgs.Exception);
         editor.Text = "100";
 
         // Act

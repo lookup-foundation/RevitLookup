@@ -19,6 +19,7 @@ using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
 using RevitLookup.Desktop.BottomPanel.Events.Arguments;
 using RevitLookup.Desktop.BottomPanel.Events.Filters;
+using RevitLookup.Desktop.Inspector;
 using RevitLookup.Desktop.Inspector.Steps;
 
 namespace RevitLookup.Desktop.BottomPanel.Events;
@@ -59,9 +60,9 @@ internal sealed partial class EventsViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>
-    ///     An event that is raised when a person opens the arguments of an event or one of their values. The argument contains the path to the object.
+    ///     An event that is raised when a person opens the arguments of an event or one of their values.
     /// </summary>
-    public event EventHandler<IReadOnlyList<InspectorTarget>>? TargetsOpened;
+    public event EventHandler<InspectorTargetsEventArgs>? TargetsOpened;
 
     /// <summary>
     ///     Gets the selection of the events that Revit reports.
@@ -193,7 +194,7 @@ internal sealed partial class EventsViewModel : ObservableObject, IDisposable
     [RelayCommand(CanExecute = nameof(HasSelectedRow))]
     private void OpenArguments()
     {
-        TargetsOpened?.Invoke(this, [SelectedRow!.Target]);
+        TargetsOpened?.Invoke(this, new InspectorTargetsEventArgs([SelectedRow!.Target]));
     }
 
     private bool HasSelectedRow()
@@ -310,14 +311,14 @@ internal sealed partial class EventsViewModel : ObservableObject, IDisposable
         }
     }
 
-    private void OnReaderFailed(object? sender, Exception exception)
+    private void OnReaderFailed(object? sender, RequestFailedEventArgs eventArgs)
     {
-        LogReadFailed(_logger, exception);
+        LogReadFailed(_logger, eventArgs.Exception);
     }
 
-    private void OnTargetsOpened(object? sender, IReadOnlyList<InspectorTarget> path)
+    private void OnTargetsOpened(object? sender, InspectorTargetsEventArgs eventArgs)
     {
-        TargetsOpened?.Invoke(this, path);
+        TargetsOpened?.Invoke(this, eventArgs);
     }
 
     [LoggerMessage(LogLevel.Warning, "Revit returned no arguments of the events")]

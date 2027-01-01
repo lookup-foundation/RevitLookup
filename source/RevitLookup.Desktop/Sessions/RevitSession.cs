@@ -47,8 +47,7 @@ internal sealed class RevitSession(SynchronizationContext synchronizationContext
     /// <summary>
     ///     An event that is raised when the selection in a document changes.
     /// </summary>
-    /// <remarks>The argument is the identifier of the document.</remarks>
-    public event EventHandler<string>? SelectionChanged;
+    public event EventHandler<DocumentSelectionChangedEventArgs>? SelectionChanged;
 
     /// <summary>
     ///     An event that is raised after a transaction, an undo, or a redo changes a document.
@@ -163,7 +162,7 @@ internal sealed class RevitSession(SynchronizationContext synchronizationContext
         synchronizationContext.Post(_ =>
         {
             _selections[selection.DocumentId] = selection.ObjectIds;
-            SelectionChanged?.Invoke(this, selection.DocumentId);
+            SelectionChanged?.Invoke(this, new DocumentSelectionChangedEventArgs(selection.DocumentId));
         }, null);
     }
 

@@ -282,11 +282,11 @@ internal sealed partial class RowListView : UserControl
         }
     }
 
-    private void OnStepRowRequested(object? sender, InspectorRow row)
+    private void OnStepRowRequested(object? sender, RowRequestedEventArgs eventArgs)
     {
-        List.ScrollIntoView(row);
+        List.ScrollIntoView(eventArgs.Row);
         List.UpdateLayout();
-        List.ContainerFromItem(row)?.Focus();
+        List.ContainerFromItem(eventArgs.Row)?.Focus();
     }
 
     private void OnStepDetailsRequested(object? sender, EventArgs eventArgs)

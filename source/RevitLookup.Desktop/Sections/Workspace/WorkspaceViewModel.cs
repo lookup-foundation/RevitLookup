@@ -13,12 +13,9 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using System.ComponentModel;
-using RevitLookup.Contracts.Inspection;
-using RevitLookup.Contracts.Tree;
 using RevitLookup.Desktop.Explorer;
 using RevitLookup.Desktop.Inspector;
 using RevitLookup.Desktop.Inspector.Comparison;
-using RevitLookup.Desktop.Inspector.Paths;
 using RevitLookup.Desktop.Inspector.Steps;
 using RevitLookup.Desktop.Windows;
 
@@ -223,14 +220,14 @@ internal abstract class WorkspaceViewModel : SectionViewModel
         }
     }
 
-    private void OnExplorerOwnerFound(object? sender, InspectedObject owner)
+    private void OnExplorerOwnerFound(object? sender, OwnerFoundEventArgs eventArgs)
     {
-        Inspector.ShowOwner(owner);
+        Inspector.ShowOwner(eventArgs.Owner);
     }
 
-    private void OnExplorerPathOpened(object? sender, OpenedPath path)
+    private void OnExplorerPathOpened(object? sender, PathOpenedEventArgs eventArgs)
     {
-        Inspector.Open(path);
+        Inspector.Open(eventArgs.Path);
     }
 
     private void OnInspectorPropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)
@@ -259,14 +256,14 @@ internal abstract class WorkspaceViewModel : SectionViewModel
         Explorer.ShowCommand.Execute(Inspector.ObjectPath);
     }
 
-    private void OnInspectorSelectionSending(object? sender, IReadOnlyList<InspectedObject> objects)
+    private void OnInspectorSelectionSending(object? sender, SelectionSendingEventArgs eventArgs)
     {
-        Explorer.SkipNextSelection(objects);
+        Explorer.SkipNextSelection(eventArgs.Objects);
     }
 
-    private void OnInspectorDeletionStarted(object? sender, Task deletion)
+    private void OnInspectorDeletionStarted(object? sender, DeletionStartedEventArgs eventArgs)
     {
-        _ = ShowDeletionAsync(deletion);
+        _ = ShowDeletionAsync(eventArgs.Deletion);
     }
 
     /// <summary>
@@ -282,13 +279,13 @@ internal abstract class WorkspaceViewModel : SectionViewModel
         }
     }
 
-    private void OnInspectorBranchOpened(object? sender, ObjectGroup group)
+    private void OnInspectorBranchOpened(object? sender, BranchOpenedEventArgs eventArgs)
     {
-        Explorer.OpenGroupCommand.Execute(group);
+        Explorer.OpenGroupCommand.Execute(eventArgs.Group);
     }
 
-    private void OnInspectorNewWindowRequested(object? sender, IReadOnlyList<InspectorTarget> path)
+    private void OnInspectorNewWindowRequested(object? sender, InspectorTargetsEventArgs eventArgs)
     {
-        _windowService.OpenWindow(this, workspace => workspace.CopyFrom(this, path));
+        _windowService.OpenWindow(this, workspace => workspace.CopyFrom(this, eventArgs.Targets));
     }
 }
