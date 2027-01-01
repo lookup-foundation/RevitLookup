@@ -12,13 +12,9 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using System.ComponentModel;
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using RevitLookup.Contracts.Inspection;
-using RevitLookup.Contracts.Inspection.Members;
-using RevitLookup.Desktop.Inspector.Editing;
-using RevitLookup.Desktop.Inspector.Members;
 using RevitLookup.Desktop.Inspector.Rows;
 using RevitLookup.Desktop.Objects;
 using RevitLookup.Desktop.Objects.Copying;
@@ -75,12 +71,6 @@ internal abstract partial class InspectorStep : ObservableObject, IDisposable
     ///     An event that is raised when a person continues in the pane at the right of the list.
     /// </summary>
     public event EventHandler? DetailsRequested;
-
-    /// <summary>
-    ///     An event that is raised when Revit rejects a change and the step has no place for the reason.
-    /// </summary>
-    /// <remarks>A person who changes the text again raises the event without a reason.</remarks>
-    public event EventHandler<ChangeRejectedEventArgs>? ChangeRejected;
 
     /// <summary>
     ///     Gets the content of the step.
@@ -229,11 +219,6 @@ internal abstract partial class InspectorStep : ObservableObject, IDisposable
     ///     Gets a value indicating whether the window shows the step.
     /// </summary>
     protected bool IsVisible => State is StepState.Open or StepState.Paused or StepState.Replaced;
-
-    /// <summary>
-    ///     Gets a value indicating whether a person sees the reason under the field of a rejected change.
-    /// </summary>
-    protected virtual bool HasVisibleReason => State is StepState.Open or StepState.Paused;
 
     /// <summary>
     ///     Gets the number of the rows that fit into the list.
@@ -619,23 +604,6 @@ internal abstract partial class InspectorStep : ObservableObject, IDisposable
     }
 
     /// <summary>
-    ///     Creates the field that changes a value.
-    /// </summary>
-    /// <param name="member">The member with the current value.</param>
-    /// <param name="text">The text that writes the current value again, or <see langword="null" /> if the objects have different values.</param>
-    /// <param name="placeholder">The text of the empty field.</param>
-    /// <param name="write">The function that writes the new text to the model.</param>
-    /// <returns>The field.</returns>
-    protected ValueEditor CreateEditor(InspectedMember member, string? text, string? placeholder, Func<string, CancellationToken, Task> write)
-    {
-        var editor = new ValueEditor(write) { Name = member.DisplayName, InitialText = text, Options = member.EditedOptions, Placeholder = placeholder };
-        editor.ErrorsChanged += OnEditorErrorsChanged;
-        editor.Failed += (_, eventArgs) => Fail(eventArgs.Exception);
-
-        return editor;
-    }
-
-    /// <summary>
     ///     Shows rows if they differ from the visible ones.
     /// </summary>
     /// <param name="rows">The rows.</param>
@@ -673,14 +641,6 @@ internal abstract partial class InspectorStep : ObservableObject, IDisposable
     protected IReadOnlyList<TRow> GetSelectedRows<TRow>() where TRow : InspectorRow
     {
         return SelectedRow is TRow ? SelectedRows.OfType<TRow>().ToArray() : [];
-    }
-
-    private void OnEditorErrorsChanged(object? sender, DataErrorsChangedEventArgs eventArgs)
-    {
-        if (!HasVisibleReason)
-        {
-            ChangeRejected?.Invoke(this, new ChangeRejectedEventArgs(((ValueEditor)sender!).Error));
-        }
     }
 
     partial void OnSelectedRowChanged(InspectorRow? value)

@@ -259,12 +259,12 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     /// <summary>
     ///     Gets a value indicating whether the list contains members of an object or parameters.
     /// </summary>
-    public bool HasMembers => CurrentStep is null or MembersStep or ComparisonStep;
+    public bool HasMembers => CurrentStep is null or MemberListStep;
 
     /// <summary>
     ///     Gets a value indicating whether a person selects the kind of the members in the list.
     /// </summary>
-    public bool HasKinds => CurrentStep is null or MembersStep { HasKinds: true } or ComparisonStep { HasKinds: true };
+    public bool HasKinds => CurrentStep is null or MemberListStep { HasKinds: true };
 
     /// <summary>
     ///     Gets the content of the list, or <see langword="null" /> if another layout shows the set.
@@ -729,7 +729,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
 
     private bool HasMemberSearch(InspectorStep step)
     {
-        return step is MembersStep { HasKinds: true } || step is ComparisonStep { HasKinds: true } && Comparison.Layout is not ComparisonLayout.Table;
+        return step is MemberListStep { HasKinds: true } and not ComparisonStep { Layout: ComparisonLayout.Table };
     }
 
     private InspectorStep CreateStep(InspectorTarget target)
@@ -741,7 +741,10 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
             ItemsTarget set => CreateComparisonStep(set)
         };
 
-        step.ChangeRejected += OnStepChangeRejected;
+        if (step is MemberListStep memberList)
+        {
+            memberList.ChangeRejected += OnMemberListStepChangeRejected;
+        }
 
         return step;
     }
@@ -914,7 +917,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
         }
     }
 
-    private void OnStepChangeRejected(object? sender, ChangeRejectedEventArgs eventArgs)
+    private void OnMemberListStepChangeRejected(object? sender, ChangeRejectedEventArgs eventArgs)
     {
         Runner.ShowError(eventArgs.Reason);
     }

@@ -47,7 +47,7 @@ internal sealed partial class ComparedMemberRow : MemberRowBase
     /// </summary>
     /// <param name="step">The step with the set.</param>
     /// <param name="values">The values of the objects.</param>
-    public ComparedMemberRow(ComparisonStep step, ComparedMember values) : base(values.Declaration)
+    public ComparedMemberRow(ComparisonStep step, ComparedMember values) : base(step, values.Declaration)
     {
         _step = step;
         Values = values;
@@ -278,12 +278,6 @@ internal sealed partial class ComparedMemberRow : MemberRowBase
     public void FilterInNewWindow(ValueGroup values)
     {
         _step.Filter(this, values, isNewWindow: true);
-    }
-
-    /// <inheritdoc />
-    protected override void TogglePin()
-    {
-        _step.TogglePin(this);
     }
 
     [RelayCommand(CanExecute = nameof(CanOpen))]
