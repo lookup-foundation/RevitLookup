@@ -59,8 +59,8 @@
     <sections:SectionLayout Header="{x:Static sections:SectionNames.About}">
         <sections:SectionLayout.LeftPane>
             <ScrollViewer>
-                <StackPanel Margin="16,32,16,16" Spacing="24">
-                    <StackPanel Spacing="12">
+                <StackPanel Margin="4,32,4,16" Spacing="24">
+                    <StackPanel Margin="12,0" Spacing="12">
                         <!-- The project links the icon from the folder of the brand -->
                         <!-- ReSharper disable once Xaml.PathError -->
                         <Image
@@ -76,6 +76,7 @@
 
                     <Border
                         x:Name="UpdateBox"
+                        Margin="12,0"
                         Padding="16"
                         Background="{DynamicResource SettingsGroupFillBrush}"
                         CornerRadius="{DynamicResource OverlayCornerRadius}">
@@ -128,7 +129,11 @@
                         </StackPanel>
                     </Border>
 
-                    <ui:KeyValueList x:Name="EnvironmentList" MinKeyWidth="84" Background="Transparent">
+                    <ui:KeyValueList
+                        x:Name="EnvironmentList"
+                        MinKeyWidth="84"
+                        Margin="12,0"
+                        Background="Transparent">
                         <ui:KeyValueList.ContextMenu>
                             <ContextMenu>
                                 <MenuItem Header="Copy" Click="OnCopyClick">
@@ -142,7 +147,7 @@
                         <ui:KeyValueItem Key="Runtime" Value="{Binding Runtime}" />
                     </ui:KeyValueList>
 
-                    <StackPanel x:Name="LinkList" Margin="-12,0">
+                    <StackPanel x:Name="LinkList">
                         <ItemsControl ItemsSource="{Binding Links}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="about:AboutLink">
