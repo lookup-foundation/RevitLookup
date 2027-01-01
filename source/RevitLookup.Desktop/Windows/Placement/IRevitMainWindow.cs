@@ -20,7 +20,7 @@ namespace RevitLookup.Desktop.Windows.Placement;
 /// <summary>
 ///     Represents the main window of Revit.
 /// </summary>
-internal interface IRevitWindow
+internal interface IRevitMainWindow
 {
     /// <summary>
     ///     Finds the display with the main window of Revit.

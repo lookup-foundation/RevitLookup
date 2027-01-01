@@ -20,7 +20,7 @@ namespace RevitLookup.Desktop.Windows.Placement;
 /// <summary>
 ///     Represents the main window of Revit in a system without Revit.
 /// </summary>
-internal sealed class UnknownRevitWindow : IRevitWindow
+internal sealed class MissingRevitMainWindow : IRevitMainWindow
 {
     /// <inheritdoc />
     public PixelPoint? FindDisplayCenter()

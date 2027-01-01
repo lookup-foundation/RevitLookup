@@ -62,7 +62,7 @@ internal sealed class PageDesktop : IDisposable
         builder.Services.Replace(ServiceDescriptor.Singleton(AiClientFolders.Create(GetPath("Profile"), roamingPath, localPath)));
         builder.Services.Replace(ServiceDescriptor.Singleton(new LauncherFolders([GetPath("Launcher")])));
         builder.Services.Replace(ServiceDescriptor.Singleton(new TerminalFolders(() => [GetPath("Terminal")])));
-        builder.Services.Replace(ServiceDescriptor.Singleton<IRevitWindow, UnknownRevitWindow>());
+        builder.Services.Replace(ServiceDescriptor.Singleton<IRevitMainWindow, MissingRevitMainWindow>());
 
         _host = builder.Build();
     }

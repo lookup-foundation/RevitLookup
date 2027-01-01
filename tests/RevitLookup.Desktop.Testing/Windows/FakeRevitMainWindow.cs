@@ -21,7 +21,7 @@ namespace RevitLookup.Desktop.Testing.Windows;
 /// <summary>
 ///     Represents a main window of Revit that records the windows above it.
 /// </summary>
-internal sealed class FakeRevitWindow : IRevitWindow
+internal sealed class FakeRevitMainWindow : IRevitMainWindow
 {
     private readonly List<Window> _windowsAbove = [];
 

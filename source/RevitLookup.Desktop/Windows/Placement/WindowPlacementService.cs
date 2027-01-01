@@ -24,8 +24,8 @@ namespace RevitLookup.Desktop.Windows.Placement;
 /// </summary>
 /// <param name="generalSettings">The settings with the choice to remember the size.</param>
 /// <param name="savedPlacement">The file with the last place.</param>
-/// <param name="revitWindow">The main window of Revit.</param>
-internal sealed class WindowPlacementService(SettingsFile<GeneralSettings> generalSettings, SettingsFile<WindowPlacement> savedPlacement, IRevitWindow revitWindow)
+/// <param name="revitMainWindow">The main window of Revit.</param>
+internal sealed class WindowPlacementService(SettingsFile<GeneralSettings> generalSettings, SettingsFile<WindowPlacement> savedPlacement, IRevitMainWindow revitMainWindow)
 {
     /// <summary>
     ///     The distance between a window and the new window that it opens, which shows the top strip of both.
@@ -56,7 +56,7 @@ internal sealed class WindowPlacementService(SettingsFile<GeneralSettings> gener
     {
         var requestedPlacement = generalSettings.Current.IsWindowSizeRemembered ? savedPlacement.Current : new WindowPlacement();
 
-        Apply(window, requestedPlacement, revitWindow.FindDisplayCenter());
+        Apply(window, requestedPlacement, revitMainWindow.FindDisplayCenter());
     }
 
     /// <summary>

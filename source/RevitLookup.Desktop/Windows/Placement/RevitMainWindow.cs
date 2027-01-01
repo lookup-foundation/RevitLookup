@@ -29,7 +29,7 @@ namespace RevitLookup.Desktop.Windows.Placement;
 /// </summary>
 /// <param name="session">The session with the process of Revit.</param>
 [SupportedOSPlatform(Platform)]
-internal sealed class RevitWindow(RevitSession session) : IRevitWindow
+internal sealed class RevitMainWindow(RevitSession session) : IRevitMainWindow
 {
     /// <summary>
     ///     The first version of Windows with the used functions.

@@ -36,7 +36,7 @@ namespace RevitLookup.Desktop.Windows;
 /// <param name="settings">The settings with the choice to place the windows in front of Revit.</param>
 /// <param name="appearance">The theme and the accent color of the windows.</param>
 /// <param name="placementService">The service that places the windows.</param>
-/// <param name="revitWindow">The main window of Revit.</param>
+/// <param name="revitMainWindow">The main window of Revit.</param>
 /// <param name="logger">The logger of the windows.</param>
 /// <remarks>
 ///     <para>The user interface thread calls the service.</para>
@@ -49,7 +49,7 @@ internal sealed partial class WindowService(
     SettingsFile<GeneralSettings> settings,
     ApplicationAppearance appearance,
     WindowPlacementService placementService,
-    IRevitWindow revitWindow,
+    IRevitMainWindow revitMainWindow,
     ILogger<WindowService> logger) : BackgroundService, IWindowService
 {
     /// <summary>
@@ -353,7 +353,7 @@ internal sealed partial class WindowService(
     {
         if (settings.Current.IsAboveRevit && entry.Window.IsVisible)
         {
-            entry.PlacementAboveRevit = revitWindow.PlaceAbove(entry.Window);
+            entry.PlacementAboveRevit = revitMainWindow.PlaceAbove(entry.Window);
         }
     }
 

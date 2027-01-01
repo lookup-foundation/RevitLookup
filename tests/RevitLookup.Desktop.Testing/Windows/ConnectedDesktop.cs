@@ -77,7 +77,7 @@ internal sealed class ConnectedDesktop : IDisposable
         var builder = Host.CreateBuilder(pipeName: string.Empty, Environments.Production);
         builder.Services.Replace(ServiceDescriptor.Singleton<Func<CancellationToken, Task<Stream>>>(_ => Task.FromResult<Stream>(Requests = new RequestRecorder(Addin.Connect(Contracts)))));
         builder.Services.AddSingleton(Microsoft.Extensions.Options.Options.Create(Folders));
-        builder.Services.Replace(ServiceDescriptor.Singleton<IRevitWindow>(RevitWindow));
+        builder.Services.Replace(ServiceDescriptor.Singleton<IRevitMainWindow>(RevitMainWindow));
         builder.Services.Replace(ServiceDescriptor.Singleton(timeProvider));
         builder.Services.Replace(ServiceDescriptor.Singleton(ClientFolders));
         builder.Services.Replace(ServiceDescriptor.Singleton(new LauncherFolders([LauncherPath])));
@@ -132,7 +132,7 @@ internal sealed class ConnectedDesktop : IDisposable
     /// <summary>
     ///     Gets the fake main window of Revit.
     /// </summary>
-    public FakeRevitWindow RevitWindow { get; } = new();
+    public FakeRevitMainWindow RevitMainWindow { get; } = new();
 
     /// <summary>
     ///     Gets the requests to the add-in, or <see langword="null" /> before the connection.

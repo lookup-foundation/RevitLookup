@@ -163,11 +163,11 @@ internal sealed class WindowServiceTests
         var window = await desktop.RequestWindowAsync(cancellationToken);
         window.Press(PhysicalKey.Enter, RawInputModifiers.Shift);
         var settings = desktop.GetService<SettingsFile<GeneralSettings>>();
-        var windowsAtStart = desktop.RevitWindow.WindowsAbove.ToArray();
+        var windowsAtStart = desktop.RevitMainWindow.WindowsAbove.ToArray();
 
         // Act
         settings.Update(current => current with { IsAboveRevit = false });
-        var windowsAfterChange = desktop.RevitWindow.WindowsAbove.ToArray();
+        var windowsAfterChange = desktop.RevitMainWindow.WindowsAbove.ToArray();
         settings.Update(current => current with { IsAboveRevit = true });
         window.Close();
         ConnectedDesktop.Settle();
@@ -175,6 +175,6 @@ internal sealed class WindowServiceTests
         // Assert
         await Assert.That(windowsAtStart).IsEquivalentTo(desktop.Windows);
         await Assert.That(windowsAfterChange).IsEmpty();
-        await Assert.That(desktop.RevitWindow.WindowsAbove).IsEquivalentTo(desktop.Windows.Skip(1));
+        await Assert.That(desktop.RevitMainWindow.WindowsAbove).IsEquivalentTo(desktop.Windows.Skip(1));
     }
 }

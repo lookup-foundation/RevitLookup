@@ -501,7 +501,7 @@ internal sealed class DocumentWindowTests
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var (window, projectWindow) = await desktop.OpenTwoWindowsAsync(cancellationToken);
-        var windowsAboveRevit = desktop.RevitWindow.WindowsAbove.ToArray();
+        var windowsAboveRevit = desktop.RevitMainWindow.WindowsAbove.ToArray();
 
         // Act
         desktop.GetService<SettingsFile<GeneralSettings>>().Update(static settings => settings with { IsAboveRevit = false, Background = WindowBackground.Solid });
@@ -510,7 +510,7 @@ internal sealed class DocumentWindowTests
         using (Assert.Multiple())
         {
             await Assert.That(windowsAboveRevit).IsEquivalentTo(new Window[] { window, projectWindow });
-            await Assert.That(desktop.RevitWindow.WindowsAbove).IsEmpty();
+            await Assert.That(desktop.RevitMainWindow.WindowsAbove).IsEmpty();
             await Assert.That(desktop.Windows).All(static openWindow => openWindow.ViewModel.Background is WindowBackground.Solid);
         }
     }
