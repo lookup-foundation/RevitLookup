@@ -19,7 +19,7 @@ namespace RevitLookup.Playground.Revit.Model.Geometry;
 /// <summary>
 ///     Converts the geometry of the building to the Revit API.
 /// </summary>
-internal static class SampleGeometry
+internal static class GeometryConverter
 {
     /// <summary>
     ///     The distance between two points that Revit accepts as the same, in feet.

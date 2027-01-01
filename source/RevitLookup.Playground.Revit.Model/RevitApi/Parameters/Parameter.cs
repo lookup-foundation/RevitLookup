@@ -26,9 +26,9 @@ public class Parameter
 {
     internal readonly SampleParameter m_proxy;
 
-    internal Parameter(SampleParameter record)
+    internal Parameter(SampleParameter parameter)
     {
-        m_proxy = record;
+        m_proxy = parameter;
     }
 
     public ElementId Id => m_proxy.Id;
@@ -97,9 +97,9 @@ public abstract class Definition
 {
     internal readonly SampleParameter m_proxy;
 
-    private protected Definition(SampleParameter record)
+    private protected Definition(SampleParameter parameter)
     {
-        m_proxy = record;
+        m_proxy = parameter;
     }
 
     public string Name => m_proxy.Name;
@@ -118,7 +118,7 @@ public abstract class Definition
 /// <summary>The definition of a parameter in a document.</summary>
 public class InternalDefinition : Definition
 {
-    internal InternalDefinition(SampleParameter record) : base(record)
+    internal InternalDefinition(SampleParameter parameter) : base(parameter)
     {
     }
 

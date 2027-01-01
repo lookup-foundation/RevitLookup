@@ -177,7 +177,7 @@ internal static class ElementParameters
 
         switch (elementType.Category.Name)
         {
-            case "Walls" when WallStructure.GetWidth(elementType.Name) is var width and > 0:
+            case "Walls" when TypeConstructions.GetWidth(elementType.Name) is var width and > 0:
                 yield return CreateQuantity(elementType, "Width", BuiltInParameter.WALL_ATTR_WIDTH_PARAM, FromMillimeters(width), isReadOnly: true);
                 break;
             case "Floors":

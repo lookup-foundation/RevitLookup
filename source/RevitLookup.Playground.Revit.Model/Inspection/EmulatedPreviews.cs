@@ -89,7 +89,7 @@ internal sealed class EmulatedPreviews : IRevitPreviews<Document>
 
     private static CompoundStructurePreview ReadStructure(SampleElement elementType, QuantityConverter<Document> quantities)
     {
-        var layers = WallStructure.GetLayers(elementType.Name);
+        var layers = TypeConstructions.GetLayers(elementType.Name);
 
         return new CompoundStructurePreview
         {

@@ -40,7 +40,7 @@ internal static class ViewValues
     /// <returns>The elevation in feet, or 0 for a schedule and a sheet.</returns>
     public static double GetElevation(SampleElement view)
     {
-        return IsPlan(view) ? SampleGeometry.ToFeet(GetLevel(view).ElevationMeters) : 0;
+        return IsPlan(view) ? GeometryConverter.ToFeet(GetLevel(view).ElevationMeters) : 0;
     }
 
     private static bool IsPlan(SampleElement view)

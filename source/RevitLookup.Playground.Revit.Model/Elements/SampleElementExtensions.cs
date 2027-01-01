@@ -15,7 +15,7 @@
 namespace RevitLookup.Playground.Revit.Model.Elements;
 
 /// <summary>
-///     Represents the identifier of a sample element.
+///     Contains extension members for <see cref="SampleElement" />.
 /// </summary>
 internal static class SampleElementExtensions
 {

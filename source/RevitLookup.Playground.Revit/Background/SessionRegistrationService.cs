@@ -27,7 +27,7 @@ namespace RevitLookup.Playground.Revit.Background;
 /// <param name="session">The session that replaces the emulated Revit.</param>
 /// <param name="timeProvider">The clock of the attempts and the failures.</param>
 /// <param name="logger">The logger of the connections.</param>
-internal sealed class EmulatedRegistration(string executablePath, string productFolderName, DesktopSession session, TimeProvider timeProvider, ILogger<EmulatedRegistration> logger) : IHostedService
+internal sealed class SessionRegistrationService(string executablePath, string productFolderName, DesktopSession session, TimeProvider timeProvider, ILogger<SessionRegistrationService> logger) : IHostedService
 {
     private SessionRegistration? _registration;
 

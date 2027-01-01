@@ -19,7 +19,7 @@ namespace Autodesk.Revit.DB.Mechanical;
 /// <summary>A duct.</summary>
 public class Duct : MEPCurve
 {
-    internal Duct(SampleDuct record) : base(record)
+    internal Duct(SampleDuct element) : base(element)
     {
     }
 }
@@ -27,7 +27,7 @@ public class Duct : MEPCurve
 /// <summary>A type of a duct.</summary>
 public class DuctType : ElementType
 {
-    internal DuctType(SampleElement record) : base(record)
+    internal DuctType(SampleElement element) : base(element)
     {
     }
 }

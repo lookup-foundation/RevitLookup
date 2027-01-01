@@ -25,7 +25,7 @@ namespace RevitLookup.Playground.Revit.Desktop;
 internal sealed class WindowSettings(string folderPath)
 {
     private const string ThemeField = "theme";
-    private const string ThemeOfRevit = "system";
+    private const string SystemThemeValue = "system";
 
     /// <summary>
     ///     Replaces the theme that a developer selected in the window with the option that follows Revit.
@@ -50,12 +50,12 @@ internal sealed class WindowSettings(string folderPath)
 
     private static void ReplaceTheme(string path)
     {
-        if (ReadFields(path) is not { } fields || JsonNode.DeepEquals(fields[ThemeField], ThemeOfRevit))
+        if (ReadFields(path) is not { } fields || JsonNode.DeepEquals(fields[ThemeField], SystemThemeValue))
         {
             return;
         }
 
-        fields[ThemeField] = ThemeOfRevit;
+        fields[ThemeField] = SystemThemeValue;
 
         AtomicFile.Replace(path, temporaryPath =>
         {

@@ -61,7 +61,7 @@ public class Solid : GeometryObject
         m_proxy = (element, solid);
     }
 
-    public double Volume => SampleGeometry.ToCubicFeet(m_proxy.Solid.Volume);
+    public double Volume => GeometryConverter.ToCubicFeet(m_proxy.Solid.Volume);
     public FaceArray Faces => new([.. m_proxy.Solid.Faces.Select(face => Face.Create(m_proxy.Element, face))]);
     public EdgeArray Edges => new([.. m_proxy.Solid.Edges.Select(edge => new Edge(m_proxy.Element, edge))]);
 }
@@ -100,7 +100,7 @@ public class Edge : GeometryObject
         m_proxy = (element, curve);
     }
 
-    public double ApproximateLength => SampleGeometry.ToFeet(m_proxy.Curve.Length);
+    public double ApproximateLength => GeometryConverter.ToFeet(m_proxy.Curve.Length);
     public Reference Reference => new(m_proxy.Element, this);
 
     public Curve AsCurve()
@@ -119,7 +119,7 @@ public abstract class Face : GeometryObject
         m_proxy = (element, face);
     }
 
-    public double Area => SampleGeometry.ToSquareFeet(m_proxy.Face.Area);
+    public double Area => GeometryConverter.ToSquareFeet(m_proxy.Face.Area);
     public Reference Reference => new(m_proxy.Element, this);
 
     public IList<CurveLoop> GetEdgesAsCurveLoops()
@@ -145,9 +145,9 @@ public class PlanarFace : Face
     {
     }
 
-    public XYZ Origin => SampleGeometry.CreatePoint(m_proxy.Face.Loops[0][0].Start);
-    public XYZ FaceNormal => SampleGeometry.CreateDirection(m_proxy.Face.Normal);
-    public XYZ XVector => SampleGeometry.CreateDirection(m_proxy.Face.XVector);
+    public XYZ Origin => GeometryConverter.CreatePoint(m_proxy.Face.Loops[0][0].Start);
+    public XYZ FaceNormal => GeometryConverter.CreateDirection(m_proxy.Face.Normal);
+    public XYZ XVector => GeometryConverter.CreateDirection(m_proxy.Face.XVector);
 }
 
 /// <summary>A face of a cylinder.</summary>
@@ -169,7 +169,7 @@ public class Mesh : GeometryObject
     }
 
     public int NumTriangles => m_proxy.Triangles.Count / 3;
-    public IList<XYZ> Vertices => [.. m_proxy.Triangles.Distinct().Select(SampleGeometry.CreatePoint)];
+    public IList<XYZ> Vertices => [.. m_proxy.Triangles.Distinct().Select(GeometryConverter.CreatePoint)];
 }
 
 /// <summary>A reference to an element or to a part of its geometry.</summary>

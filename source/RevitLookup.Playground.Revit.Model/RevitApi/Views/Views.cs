@@ -20,7 +20,7 @@ namespace Autodesk.Revit.DB;
 /// <summary>A view of the model.</summary>
 public abstract class View : Element
 {
-    private protected View(SampleElement record) : base(record)
+    private protected View(SampleElement element) : base(element)
     {
     }
 
@@ -31,7 +31,7 @@ public abstract class View : Element
 /// <summary>A plan of a storey.</summary>
 public class ViewPlan : View
 {
-    internal ViewPlan(SampleElement record) : base(record)
+    internal ViewPlan(SampleElement element) : base(element)
     {
     }
 }
@@ -39,7 +39,7 @@ public class ViewPlan : View
 /// <summary>A schedule.</summary>
 public class ViewSchedule : View
 {
-    internal ViewSchedule(SampleElement record) : base(record)
+    internal ViewSchedule(SampleElement element) : base(element)
     {
     }
 }
@@ -47,7 +47,7 @@ public class ViewSchedule : View
 /// <summary>A sheet with views.</summary>
 public class ViewSheet : View
 {
-    internal ViewSheet(SampleElement record) : base(record)
+    internal ViewSheet(SampleElement element) : base(element)
     {
     }
 
@@ -62,9 +62,9 @@ public class Viewport : Element
 {
     internal new readonly ProjectElement m_proxy;
 
-    internal Viewport(ProjectElement record) : base(record)
+    internal Viewport(ProjectElement element) : base(element)
     {
-        m_proxy = record;
+        m_proxy = element;
     }
 
     public ElementId ViewId => m_proxy.Place!.View.ObjectId;

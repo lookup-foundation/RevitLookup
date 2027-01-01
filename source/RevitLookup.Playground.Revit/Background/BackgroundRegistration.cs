@@ -36,12 +36,12 @@ internal static class BackgroundRegistration
         ///     Adds the registration of the emulated Revit for the command line to the specified <see cref="IServiceCollection" />.
         /// </summary>
         /// <returns>The <see cref="IServiceCollection" /> for chaining.</returns>
-        public IServiceCollection AddEmulatedRegistration()
+        public IServiceCollection AddSessionRegistration()
         {
             var fileName = OperatingSystem.IsWindows() ? "RevitLookup.Cli.exe" : "RevitLookup.Cli";
             var executablePath = Path.Combine(AppContext.BaseDirectory, "Cli", fileName);
 
-            return services.AddSingleton<IHostedService>(provider => new EmulatedRegistration(executablePath, ProductFolderOptions.FromEnvironment(BuildEnvironment.Name).Name, provider.GetRequiredService<DesktopSession>(), TimeProvider.System, provider.GetRequiredService<ILogger<EmulatedRegistration>>()));
+            return services.AddSingleton<IHostedService>(provider => new SessionRegistrationService(executablePath, ProductFolderOptions.FromEnvironment(BuildEnvironment.Name).Name, provider.GetRequiredService<DesktopSession>(), TimeProvider.System, provider.GetRequiredService<ILogger<SessionRegistrationService>>()));
         }
     }
 }

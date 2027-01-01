@@ -15,9 +15,9 @@
 namespace RevitLookup.Playground.Revit.Model.Constructions;
 
 /// <summary>
-///     Creates the drawings and the objects of the layers in the wall types and in the floor types.
+///     Finds the construction of a wall type or a floor type.
 /// </summary>
-internal static class WallStructure
+internal static class TypeConstructions
 {
     /// <summary>
     ///     Finds the layers of a type.
@@ -26,7 +26,7 @@ internal static class WallStructure
     /// <returns>The layers from the exterior side of a wall or from the top of a floor, or an empty list if the type has none.</returns>
     public static IReadOnlyList<ConstructionLayer> GetLayers(string typeName)
     {
-        return FindConstruction(typeName)?.Layers ?? [];
+        return Find(typeName)?.Layers ?? [];
     }
 
     /// <summary>
@@ -36,15 +36,15 @@ internal static class WallStructure
     /// <returns>The thickness in millimeters.</returns>
     public static double GetWidth(string typeName)
     {
-        return FindConstruction(typeName)?.WidthMillimeters ?? 0;
+        return Find(typeName)?.WidthMillimeters ?? 0;
     }
 
     /// <summary>
-    ///     Finds the layers of a type with the limits of the core.
+    ///     Finds the construction of a type.
     /// </summary>
     /// <param name="typeName">The name of the type.</param>
     /// <returns>The construction, or <see langword="null" /> if the type is not a wall or a floor.</returns>
-    public static Construction? FindConstruction(string typeName)
+    public static Construction? Find(string typeName)
     {
         return WallConstructions.Find(typeName) ?? FloorConstructions.Find(typeName);
     }

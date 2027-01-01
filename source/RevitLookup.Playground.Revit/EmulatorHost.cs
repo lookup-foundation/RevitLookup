@@ -87,7 +87,7 @@ internal static class EmulatorHost
         builder.Services.AddProductFolder(builder.Configuration, builder.Environment.EnvironmentName);
         builder.Services.AddEmulatedGitHub(builder.Configuration);
         builder.Services.AddDesktopSession();
-        builder.Services.AddEmulatedRegistration();
+        builder.Services.AddSessionRegistration();
         builder.Services.AddControlPanel();
 
         return builder;

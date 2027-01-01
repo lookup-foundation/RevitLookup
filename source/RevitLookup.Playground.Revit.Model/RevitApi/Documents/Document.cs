@@ -23,9 +23,9 @@ public partial class Document
 {
     internal readonly SampleDocument m_proxy;
 
-    internal Document(SampleDocument record)
+    internal Document(SampleDocument document)
     {
-        m_proxy = record;
+        m_proxy = document;
     }
 
     public string Title => Path.GetFileNameWithoutExtension(m_proxy.Name);

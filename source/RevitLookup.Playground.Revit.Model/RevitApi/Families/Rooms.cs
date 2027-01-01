@@ -22,12 +22,12 @@ namespace Autodesk.Revit.DB
     {
         internal new readonly SampleRoom m_proxy;
 
-        private protected SpatialElement(SampleRoom record) : base(record)
+        private protected SpatialElement(SampleRoom element) : base(element)
         {
-            m_proxy = record;
+            m_proxy = element;
         }
 
-        public double Area => SampleGeometry.ToSquareFeet(m_proxy.Solid.Section.Area);
+        public double Area => GeometryConverter.ToSquareFeet(m_proxy.Solid.Section.Area);
     }
 }
 
@@ -36,7 +36,7 @@ namespace Autodesk.Revit.DB.Architecture
     /// <summary>A room.</summary>
     public class Room : SpatialElement
     {
-        internal Room(SampleRoom record) : base(record)
+        internal Room(SampleRoom element) : base(element)
         {
         }
 
