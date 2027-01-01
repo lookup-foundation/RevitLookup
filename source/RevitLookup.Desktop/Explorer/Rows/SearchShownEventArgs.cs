@@ -12,18 +12,16 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using RevitLookup.Contracts.Inspection;
-
-namespace RevitLookup.Desktop.Explorer;
+namespace RevitLookup.Desktop.Explorer.Rows;
 
 /// <summary>
-///     Represents the data of the <see cref="ExplorerViewModel.OwnerFound" /> event.
+///     Represents the data of the <see cref="LevelLoader.SearchShown" /> event.
 /// </summary>
-/// <param name="owner">The element or the document that contains the open object.</param>
-internal sealed class OwnerFoundEventArgs(InspectedObject owner) : EventArgs
+/// <param name="isResult"><see langword="true" /> if the tree shows the result of a search; <see langword="false" /> if it shows its own rows again.</param>
+internal sealed class SearchShownEventArgs(bool isResult) : EventArgs
 {
     /// <summary>
-    ///     Gets the element or the document that contains the open object.
+    ///     Gets a value indicating whether the tree shows the result of a search and hides its own rows.
     /// </summary>
-    public InspectedObject Owner { get; } = owner;
+    public bool IsResult { get; } = isResult;
 }

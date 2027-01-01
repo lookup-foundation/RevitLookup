@@ -221,7 +221,7 @@ public class TreeBenchmarks
         do
         {
             ShowFrame();
-        } while (!_explorer.Tree.HasFirstLevel || _explorer.Tree.FindPendingRow() is not null || _explorer.LoadVisiblePagesCommand.IsRunning);
+        } while (!_explorer.Tree.HasFirstLevel || _explorer.Tree.FindPendingRow() is not null || _explorer.Loader.IsLoadingPages);
     }
 
     private static void ShowFrame()

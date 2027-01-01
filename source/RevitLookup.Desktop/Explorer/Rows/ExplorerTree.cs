@@ -12,6 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Tree;
 using RevitLookup.Desktop.Objects;
 using TreeDataGridCore;
@@ -24,7 +25,7 @@ namespace RevitLookup.Desktop.Explorer.Rows;
 ///     Represents the rows of the tree with the expanded branches and the selected rows.
 /// </summary>
 /// <remarks>
-///     <para>The view model loads the pages of a level in any order. <see cref="FindPendingRow" /> names the next page.</para>
+///     <para><see cref="LevelLoader" /> loads the pages of a level in any order. <see cref="FindPendingRow" /> names the next page.</para>
 ///     <para>The tree owns the objects of its rows and releases them together with the content of the rows.</para>
 /// </remarks>
 internal sealed class ExplorerTree : IDisposable
@@ -85,6 +86,16 @@ internal sealed class ExplorerTree : IDisposable
     ///     Gets the invisible row that contains the first level.
     /// </summary>
     public ExplorerRow Root { get; } = new(parent: null, index: 0);
+
+    /// <summary>
+    ///     Gets or sets the search, the grouping, and the documents of the loaded rows.
+    /// </summary>
+    public TreeContent Content { get; set; } = new();
+
+    /// <summary>
+    ///     Gets the grouping of the loaded rows, or <see langword="null" /> for the result of a search.
+    /// </summary>
+    public TreeGrouping? RowGrouping => Content.IsSearch ? null : Content.Grouping;
 
     /// <summary>
     ///     Gets the selected rows in their order.
@@ -509,6 +520,21 @@ internal sealed class ExplorerTree : IDisposable
         foreach (var (rowId, isExpanded) in source._expansions)
         {
             _expansions[rowId] = isExpanded;
+        }
+    }
+
+    /// <summary>
+    ///     Describes the objects of rows.
+    /// </summary>
+    /// <param name="rows">The rows of objects.</param>
+    /// <param name="objects">The objects that Revit described. A row without a described object shows no object.</param>
+    public static void Describe(IReadOnlyList<ExplorerRow> rows, IReadOnlyList<InspectedObject> objects)
+    {
+        var objectsById = objects.DistinctBy(rowObject => rowObject.ObjectId).ToDictionary(rowObject => rowObject.ObjectId);
+
+        foreach (var row in rows)
+        {
+            row.Object = objectsById.GetValueOrDefault(row.Content!.ObjectId!);
         }
     }
 

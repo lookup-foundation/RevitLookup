@@ -323,7 +323,7 @@ internal sealed class EventRecorderTests
         ModelCommands.RenumberDoors(desktop.Addin.Revit);
         await window.WaitForEventsAsync(count: 2, cancellationToken);
         await window.WaitAsync(() => events.Arguments.Content?.Members.Any(member => member.Items.Any(item => !item.IsPending)) is true, cancellationToken);
-        await window.WaitAsync(() => !window.Explorer.LoadCommand.IsRunning, cancellationToken);
+        await window.WaitAsync(() => window.Explorer.Loader.Loading.IsCompleted, cancellationToken);
         var recordedObjectCount = openObjects.Count;
 
         // Act

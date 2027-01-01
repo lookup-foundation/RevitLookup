@@ -308,7 +308,7 @@ internal sealed class ObjectReplacementTests
 
         // Act
         desktop.Addin.Selection.Select([desktop.Walls[0]]);
-        await window.WaitAsync(() => window.Explorer.FollowCommand.ExecutionTask is { IsCompleted: true }, cancellationToken);
+        await window.WaitAsync(() => window.Explorer.SelectionTracker.Following is { IsCompleted: true }, cancellationToken);
 
         // Assert
         await Assert.That(window.Inspector.CurrentStep).IsEqualTo(step);

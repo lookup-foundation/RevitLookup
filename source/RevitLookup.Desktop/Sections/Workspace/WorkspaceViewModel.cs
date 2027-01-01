@@ -14,6 +14,7 @@
 
 using System.ComponentModel;
 using RevitLookup.Desktop.Explorer;
+using RevitLookup.Desktop.Explorer.OpenRows;
 using RevitLookup.Desktop.Inspector;
 using RevitLookup.Desktop.Inspector.Comparison;
 using RevitLookup.Desktop.Inspector.Steps;
@@ -43,8 +44,11 @@ internal abstract class WorkspaceViewModel : SectionViewModel
         Inspector = inspector;
 
         explorer.PropertyChanged += OnExplorerPropertyChanged;
-        explorer.OwnerFound += OnExplorerOwnerFound;
-        explorer.PathOpened += OnExplorerPathOpened;
+        explorer.ObjectPath.PropertyChanged += OnObjectPathPropertyChanged;
+        explorer.RowSelection.PropertyChanged += OnRowSelectionPropertyChanged;
+        explorer.RowSelection.OwnerFound += OnRowSelectionOwnerFound;
+        explorer.Navigator.PropertyChanged += OnNavigatorPropertyChanged;
+        explorer.Navigator.PathOpened += OnNavigatorPathOpened;
         inspector.PropertyChanged += OnInspectorPropertyChanged;
         inspector.Navigated += OnInspectorNavigated;
         inspector.DeletionStarted += OnInspectorDeletionStarted;
@@ -74,21 +78,21 @@ internal abstract class WorkspaceViewModel : SectionViewModel
     ///     Gets a value indicating whether a request of the section waits for Revit.
     /// </summary>
     /// <remarks>During a pick, the requests of the list wait for the person, and the tree shows the pick.</remarks>
-    public bool IsWaiting => Explorer.IsWaiting || (Inspector.IsWaiting && Explorer.ActivePick is null);
+    public bool IsWaiting => Explorer.IsWaiting || (Inspector.IsWaiting && Explorer.SelectionTracker.ActivePick is null);
 
     private bool IsReadingList => Inspector.CurrentStep is { IsLoading: true } or ComparisonStep { IsReading: true };
 
     /// <summary>
     ///     Gets the number of the open objects that Revit didn't return to the tree.
     /// </summary>
-    private int MissingCount => Explorer.Branch is null ? Explorer.ObjectIds.Count - Explorer.SelectedObjects.Count : 0;
+    private int MissingCount => Explorer.ObjectPath.Branch is null ? Explorer.ObjectPath.ObjectIds.Count - Explorer.ObjectPath.SelectedObjects.Count : 0;
 
     /// <summary>
     ///     Gets the number of the open objects that the list shows without their values.
     /// </summary>
     private int UnreadableCount => Inspector.CurrentStep switch
     {
-        { Failure: { } failure } => failure == InspectorFailure.Canceled ? 0 : Explorer.ObjectIds.Count,
+        { Failure: { } failure } => failure == InspectorFailure.Canceled ? 0 : Explorer.ObjectPath.ObjectIds.Count,
         ComparisonStep set => set.UnreadableCount,
         _ => 0
     };
@@ -123,7 +127,7 @@ internal abstract class WorkspaceViewModel : SectionViewModel
             return true;
         }
 
-        if (Explorer.ActivePick is not null && (part is SectionPart.LeftPane || !Inspector.CanCancel))
+        if (Explorer.SelectionTracker.ActivePick is not null && (part is SectionPart.LeftPane || !Inspector.CanCancel))
         {
             Explorer.PickCommand.Cancel();
 
@@ -170,30 +174,13 @@ internal abstract class WorkspaceViewModel : SectionViewModel
     {
         Explorer.CopyFrom(source.Explorer);
         Inspector.CopyFrom(source.Inspector, path);
-        Explorer.ShowCommand.Execute(Inspector.ObjectPath);
+        _ = Explorer.Navigator.ShowAsync(Inspector.ObjectPath);
     }
 
     private void OnExplorerPropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)
     {
         switch (eventArgs.PropertyName)
         {
-            case nameof(ExplorerViewModel.ObjectIds):
-                OpenSelectedObjects();
-                break;
-            case nameof(ExplorerViewModel.SelectedObjects) when !IsReadingList && MissingCount != UnreadableCount:
-                _isRefreshingList = true;
-                Inspector.Refresh();
-                _isRefreshingList = false;
-                break;
-            case nameof(ExplorerViewModel.IsFindingObjects) when Explorer.IsFindingObjects:
-                Inspector.Pause();
-                break;
-            case nameof(ExplorerViewModel.IsFindingObjects):
-                Inspector.Resume();
-                break;
-            case nameof(ExplorerViewModel.IsFindingRows):
-                Inspector.IsFindingRows = Explorer.IsFindingRows;
-                break;
             case nameof(ExplorerViewModel.IsWaiting):
                 OnPropertyChanged(nameof(IsWaiting));
                 break;
@@ -203,29 +190,69 @@ internal abstract class WorkspaceViewModel : SectionViewModel
         }
     }
 
+    private void OnObjectPathPropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)
+    {
+        switch (eventArgs.PropertyName)
+        {
+            case nameof(OpenObjectPath.ObjectIds):
+                OpenSelectedObjects();
+                break;
+            case nameof(OpenObjectPath.SelectedObjects) when !IsReadingList && MissingCount != UnreadableCount:
+                _isRefreshingList = true;
+                Inspector.Refresh();
+                _isRefreshingList = false;
+                break;
+        }
+    }
+
     private void OpenSelectedObjects()
     {
-        if (Explorer.ObjectIds.SequenceEqual(Inspector.ObjectIds))
+        if (Explorer.ObjectPath.ObjectIds.SequenceEqual(Inspector.ObjectIds))
         {
             return;
         }
 
-        if (Explorer.Branch is { } branch)
+        if (Explorer.ObjectPath.Branch is { } branch)
         {
             Inspector.Open(branch.ObjectIds, branch.Name, branch.Groups);
         }
         else
         {
-            Inspector.Open(Explorer.ObjectIds);
+            Inspector.Open(Explorer.ObjectPath.ObjectIds);
         }
     }
 
-    private void OnExplorerOwnerFound(object? sender, OwnerFoundEventArgs eventArgs)
+    private void OnRowSelectionPropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)
+    {
+        if (eventArgs.PropertyName is nameof(OpenRowSelection.IsFindingRows))
+        {
+            Inspector.IsFindingRows = Explorer.RowSelection.IsFindingRows;
+        }
+    }
+
+    private void OnRowSelectionOwnerFound(object? sender, OwnerFoundEventArgs eventArgs)
     {
         Inspector.ShowOwner(eventArgs.Owner);
     }
 
-    private void OnExplorerPathOpened(object? sender, PathOpenedEventArgs eventArgs)
+    private void OnNavigatorPropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)
+    {
+        if (eventArgs.PropertyName is not nameof(ObjectNavigator.IsFindingObjects))
+        {
+            return;
+        }
+
+        if (Explorer.Navigator.IsFindingObjects)
+        {
+            Inspector.Pause();
+        }
+        else
+        {
+            Inspector.Resume();
+        }
+    }
+
+    private void OnNavigatorPathOpened(object? sender, PathOpenedEventArgs eventArgs)
     {
         Inspector.Open(eventArgs.Path);
     }
@@ -238,7 +265,7 @@ internal abstract class WorkspaceViewModel : SectionViewModel
                 OnPropertyChanged(nameof(IsWaiting));
                 break;
             case nameof(InspectorViewModel.Path) or nameof(InspectorViewModel.RequestedPath):
-                Explorer.IsReplacingObjects = Inspector.IsReplacing;
+                Explorer.RowSelection.IsReplacingObjects = Inspector.IsReplacing;
                 break;
         }
     }
@@ -247,18 +274,18 @@ internal abstract class WorkspaceViewModel : SectionViewModel
     {
         if (MissingCount > 0 && !_isRefreshingList)
         {
-            Explorer.ReloadObjects();
+            Explorer.Navigator.ReloadObjects();
         }
     }
 
     private void OnInspectorNavigated(object? sender, EventArgs eventArgs)
     {
-        Explorer.ShowCommand.Execute(Inspector.ObjectPath);
+        _ = Explorer.Navigator.ShowAsync(Inspector.ObjectPath);
     }
 
     private void OnInspectorSelectionSending(object? sender, SelectionSendingEventArgs eventArgs)
     {
-        Explorer.SkipNextSelection(eventArgs.Objects);
+        Explorer.SelectionTracker.SkipNextSelection(eventArgs.Objects);
     }
 
     private void OnInspectorDeletionStarted(object? sender, DeletionStartedEventArgs eventArgs)
@@ -271,9 +298,9 @@ internal abstract class WorkspaceViewModel : SectionViewModel
     /// </summary>
     private async Task ShowDeletionAsync(Task deletion)
     {
-        var hasNextRow = await Explorer.SelectNextRowAsync(deletion);
+        var hasNextRow = await Explorer.ChangeTracker.SelectNextRowAsync(deletion);
 
-        if (deletion.IsCompletedSuccessfully && !hasNextRow && (!Explorer.IsObservingObjects || Inspector.CurrentStep?.Target.ObjectIds.SequenceEqual(Explorer.ObjectIds) is not true))
+        if (deletion.IsCompletedSuccessfully && !hasNextRow && (!Explorer.ObjectPath.IsObserved || Inspector.CurrentStep?.Target.ObjectIds.SequenceEqual(Explorer.ObjectPath.ObjectIds) is not true))
         {
             Inspector.Refresh();
         }
@@ -281,7 +308,7 @@ internal abstract class WorkspaceViewModel : SectionViewModel
 
     private void OnInspectorBranchOpened(object? sender, BranchOpenedEventArgs eventArgs)
     {
-        Explorer.OpenGroupCommand.Execute(eventArgs.Group);
+        _ = Explorer.Navigator.OpenGroupAsync(eventArgs.Group);
     }
 
     private void OnInspectorNewWindowRequested(object? sender, InspectorTargetsEventArgs eventArgs)

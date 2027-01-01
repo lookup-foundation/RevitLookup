@@ -13,6 +13,9 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using Microsoft.Extensions.DependencyInjection;
+using RevitLookup.Desktop.Explorer.OpenRows;
+using RevitLookup.Desktop.Explorer.Rows;
+using RevitLookup.Desktop.Inspector.Paths;
 using RevitLookup.Desktop.Objects;
 using RevitLookup.Desktop.Sections;
 using RevitLookup.Desktop.Sections.Application;
@@ -39,21 +42,32 @@ internal static class ExplorerRegistration
         /// <remarks>The key of a tree and of its parts is the section. Each window has its own trees.</remarks>
         public IServiceCollection AddExplorer()
         {
-            services.AddTree(Section.Model);
-            services.AddTree(Section.Application);
+            services.AddTree(new ExplorerSection { Section = Section.Model, SearchPrompt = "Name, ID, UniqueId, or path", HasDocuments = true });
+            services.AddTree(new ExplorerSection { Section = Section.Application, SearchPrompt = "Name or path", HasDocuments = false });
             services.AddSection<ModelView, ModelViewModel>();
             services.AddSection<ApplicationView, ApplicationViewModel>();
 
             return services;
         }
 
-        private void AddTree(Section section)
+        private void AddTree(ExplorerSection section)
         {
-            services.AddKeyedScoped<RevitRequests>(section);
-            services.AddKeyedScoped<RequestRunner>(section);
-            services.AddKeyedScoped<ObjectReader>(section);
-            services.AddKeyedScoped<ObjectCommands>(section);
-            services.AddKeyedScoped<ExplorerViewModel>(section);
+            services.AddKeyedSingleton(section.Section, section);
+            services.AddKeyedScoped<RevitRequests>(section.Section);
+            services.AddKeyedScoped<RequestRunner>(section.Section);
+            services.AddKeyedScoped<ObjectReader>(section.Section);
+            services.AddKeyedScoped<ObjectCommands>(section.Section);
+            services.AddKeyedScoped<ExplorerReader>(section.Section);
+            services.AddKeyedScoped<ExplorerTree>(section.Section);
+            services.AddKeyedScoped<OpenObjectPath>(section.Section);
+            services.AddKeyedScoped<RowFinder>(section.Section);
+            services.AddKeyedScoped<OpenRowSelection>(section.Section);
+            services.AddKeyedScoped<PathReader>(section.Section);
+            services.AddKeyedScoped<LevelLoader>(section.Section);
+            services.AddKeyedScoped<ObjectNavigator>(section.Section);
+            services.AddKeyedScoped<RevitSelectionTracker>(section.Section);
+            services.AddKeyedScoped<ModelChangeTracker>(section.Section);
+            services.AddKeyedScoped<ExplorerViewModel>(section.Section);
         }
     }
 }

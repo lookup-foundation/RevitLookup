@@ -90,7 +90,7 @@ internal sealed class StickyRowTests
         using (Assert.Multiple())
         {
             await Assert.That(window.Explorer.Tree.SelectedRows).IsEquivalentTo([document]);
-            await Assert.That(window.Explorer.ObjectIds).IsEquivalentTo([document.Content!.ObjectId!]);
+            await Assert.That(window.Explorer.ObjectPath.ObjectIds).IsEquivalentTo([document.Content!.ObjectId!]);
             await Assert.That(window.FindStickyRows()).IsEmpty();
             await Assert.That(window.FindTreeRow(document).IsKeyboardFocusWithin).IsTrue();
         }
@@ -122,7 +122,7 @@ internal sealed class StickyRowTests
             await Assert.That(valuePath).Count().IsEqualTo(2);
             await Assert.That(valueRows).IsEquivalentTo([document]).Because("the row of the document marks its value");
             await Assert.That(window.Inspector.Path).HasSingleItem();
-            await Assert.That(window.Explorer.ObjectIds).IsEquivalentTo([document.Content!.ObjectId!]);
+            await Assert.That(window.Explorer.ObjectPath.ObjectIds).IsEquivalentTo([document.Content!.ObjectId!]);
         }
     }
 
@@ -162,8 +162,8 @@ internal sealed class StickyRowTests
         await window.OpenMenuAsync(FindStickyRow(window, row), cancellationToken);
         window.ClickMenu("Copy");
         var text = await window.CopyAsync(() => window.ClickMenu("Object Name"), cancellationToken);
-        await window.Explorer.OpenSelectedRowsCommand.ExecutionTask!.WaitAsync(cancellationToken);
-        await window.WaitAsync(() => !window.Explorer.IsFindingRows, cancellationToken);
+        await window.Explorer.Navigator.Change.WaitAsync(cancellationToken);
+        await window.WaitAsync(() => !window.Explorer.RowSelection.IsFindingRows, cancellationToken);
 
         // Assert
         using (Assert.Multiple())
@@ -212,7 +212,7 @@ internal sealed class StickyRowTests
 
         // Act
         window.Press(PhysicalKey.Escape);
-        await window.Explorer.LoadCommand.ExecutionTask!.WaitAsync(cancellationToken);
+        await window.Explorer.Loader.Loading.WaitAsync(cancellationToken);
         ConnectedDesktop.Settle();
 
         // Assert

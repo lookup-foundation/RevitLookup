@@ -89,7 +89,7 @@ internal sealed class ExplorerViewTests
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var walls = desktop.Addin.Revit.Session.ActiveDocument!.GetElements("Walls");
         var window = await desktop.RequestWindowAsync(cancellationToken, walls[0]);
-        await window.WaitAsync(() => window.Explorer.SelectedObjects.Count > 0, cancellationToken);
+        await window.WaitAsync(() => window.Explorer.ObjectPath.SelectedObjects.Count > 0, cancellationToken);
         var session = desktop.GetService<RevitSession>();
 
         // Act
@@ -98,7 +98,7 @@ internal sealed class ExplorerViewTests
         await window.WaitAsync(() => session.GetSelection(window.ViewModel.Document.Id!).Count > 0, cancellationToken);
         var elementIdsWhileHidden = window.SelectedElementIds.ToArray();
         await desktop.RequestWindowAsync(cancellationToken);
-        await window.Explorer.FollowCommand.ExecutionTask!.WaitAsync(cancellationToken);
+        await window.Explorer.SelectionTracker.Following!.WaitAsync(cancellationToken);
 
         // Assert
         await Assert.That(elementIdsWhileHidden).IsEquivalentTo(new long?[] { walls[0].Id });
@@ -124,6 +124,31 @@ internal sealed class ExplorerViewTests
 
         // Assert
         await Assert.That(window.SelectedElementIds).IsEquivalentTo(new long?[] { walls[1].Id });
+    }
+
+    [Test]
+    public async Task IsWindowVisible_ElementDeletedWhileWindowIsClosed_ShowsReason(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var wall = desktop.Walls[0];
+        var window = await desktop.RequestWindowAsync(cancellationToken, wall);
+        await window.WaitForObjectAsync(cancellationToken);
+        var hasModelChanged = false;
+        desktop.GetService<RevitSession>().ModelChanged += (_, _) => hasModelChanged = true;
+        window.Close();
+        ModelCommands.Delete(desktop.Addin.Revit, [wall]);
+        await window.WaitAsync(() => hasModelChanged, cancellationToken);
+        var failureWhileHidden = window.Inspector.CurrentStep!.Failure;
+
+        // Act
+        await desktop.RequestWindowAsync(cancellationToken);
+        await window.Explorer.DescribeSelectionAsync().WaitAsync(cancellationToken);
+        await window.WaitAsync(() => !window.IsReplacing && !window.Inspector.CurrentStep!.IsLoading, cancellationToken);
+
+        // Assert
+        await Assert.That(failureWhileHidden).IsNull();
+        await Assert.That(window.Inspector.CurrentStep!.Failure?.Title).IsEqualTo("The object is deleted");
     }
 
     [Test]
@@ -158,7 +183,7 @@ internal sealed class ExplorerViewTests
 
         // Act
         window.FindVisible<ExplorerView>().Single().FindVisible<Segmented>().Single().SelectedIndex = (int)TreeGrouping.Class;
-        await window.Explorer.LoadCommand.ExecutionTask!.WaitAsync(cancellationToken);
+        await window.Explorer.Loader.Loading.WaitAsync(cancellationToken);
         await window.WaitForRowsAsync(cancellationToken);
         var elementIdsAfterChange = window.SelectedElementIds.ToArray();
         window.Explorer.Tree.Toggle(window.FindRow("Grid"));
@@ -196,7 +221,7 @@ internal sealed class ExplorerViewTests
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var wall = desktop.Addin.Revit.Session.ActiveDocument!.GetElements("Walls")[0];
         var window = await desktop.RequestWindowAsync(cancellationToken, wall);
-        await window.WaitAsync(() => window.Explorer.SelectedObjects.Count > 0, cancellationToken);
+        await window.WaitAsync(() => window.Explorer.ObjectPath.SelectedObjects.Count > 0, cancellationToken);
 
         // Act
         window.Explorer.PickCommand.Execute(PickKind.Face);
@@ -207,7 +232,7 @@ internal sealed class ExplorerViewTests
 
         // Assert
         await Assert.That(prompts).Contains("Pick a face in Revit");
-        await Assert.That(window.Explorer.ActivePick).IsNull();
+        await Assert.That(window.Explorer.SelectionTracker.ActivePick).IsNull();
         await Assert.That(window.SelectedElementIds).IsEquivalentTo(new long?[] { wall.Id });
     }
 
@@ -226,11 +251,11 @@ internal sealed class ExplorerViewTests
         ConnectedDesktop.Settle();
         var isWaiting = window.Explorer.IsWaiting;
         desktop.Addin.Selection.CompletePick(isCanceled: false);
-        await window.WaitAsync(() => window.Explorer.SelectedObjects.Count > 0, cancellationToken);
+        await window.WaitAsync(() => window.Explorer.ObjectPath.SelectedObjects.Count > 0, cancellationToken);
 
         // Assert
         await Assert.That(isWaiting).IsFalse();
-        await Assert.That(window.Explorer.SelectedObjects.Single().Type).EndsWith("Face");
+        await Assert.That(window.Explorer.ObjectPath.SelectedObjects.Single().Type).EndsWith("Face");
     }
 
     [Test]
@@ -244,7 +269,7 @@ internal sealed class ExplorerViewTests
 
         // Act
         window.Press(PhysicalKey.Escape);
-        await window.WaitAsync(() => desktop.Addin.Selection.ActivePickKind is null && window.Explorer.ActivePick is null, cancellationToken);
+        await window.WaitAsync(() => desktop.Addin.Selection.ActivePickKind is null && window.Explorer.SelectionTracker.ActivePick is null, cancellationToken);
 
         // Assert
         await Assert.That(window.Explorer.Runner.ErrorMessage).IsNull();
@@ -288,13 +313,13 @@ internal sealed class ExplorerViewTests
         explorer.SearchText = "Wall";
         timeProvider.Advance(ExplorerViewModel.SearchDelay);
         await window.WaitAsync(() => desktop.Addin.IsWaiting(requestCount: 1), cancellationToken);
-        var previousSearch = explorer.LoadCommand.ExecutionTask!;
+        var previousSearch = explorer.Loader.Loading;
         explorer.SearchText = "Door";
         await previousSearch.WaitAsync(cancellationToken);
         var rowsAfterCancellation = window.FindRows().Select(row => row.Name).ToArray();
         timeProvider.Advance(ExplorerViewModel.SearchDelay + desktop.Addin.Revit.Settings.Delay);
         desktop.Addin.Revit.Settings = new EmulatorSettings();
-        await explorer.LoadCommand.ExecutionTask!.WaitAsync(cancellationToken);
+        await explorer.Loader.Loading.WaitAsync(cancellationToken);
         ConnectedDesktop.Settle();
 
         // Assert
@@ -319,10 +344,10 @@ internal sealed class ExplorerViewTests
         explorer.SearchText = "Doo";
         timeProvider.Advance(ExplorerViewModel.SearchDelay / 2);
         ConnectedDesktop.Settle();
-        var isRunningBeforeDelay = explorer.LoadCommand.IsRunning;
+        var isRunningBeforeDelay = !explorer.Loader.Loading.IsCompleted;
         var rowsBeforeDelay = window.FindRows().Select(row => row.Name).ToArray();
         timeProvider.Advance(ExplorerViewModel.SearchDelay / 2);
-        await explorer.LoadCommand.ExecutionTask!.WaitAsync(cancellationToken);
+        await explorer.Loader.Loading.WaitAsync(cancellationToken);
         ConnectedDesktop.Settle();
 
         // Assert
@@ -360,11 +385,30 @@ internal sealed class ExplorerViewTests
 
         // Act
         await window.SearchAsync($"{wall.Id}.WallType", cancellationToken);
-        await window.WaitAsync(() => window.Explorer.SelectedObjects.Count > 0, cancellationToken);
+        await window.WaitAsync(() => window.Explorer.ObjectPath.SelectedObjects.Count > 0, cancellationToken);
 
         // Assert
-        await Assert.That(window.Explorer.SelectedObjects.Single().Name).IsEqualTo(wall.Name);
-        await Assert.That(window.Explorer.SelectedObjects.Single().Type).EndsWith("WallType");
+        await Assert.That(window.Explorer.ObjectPath.SelectedObjects.Single().Name).IsEqualTo(wall.Name);
+        await Assert.That(window.Explorer.ObjectPath.SelectedObjects.Single().Type).EndsWith("WallType");
+    }
+
+    [Test]
+    public async Task Search_NameAfterPathWithoutValue_RemovesMessage(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken);
+        await window.WaitForRowsAsync(cancellationToken);
+        await window.SearchAsync($"{desktop.Walls[0].Id}.WallType.Missing", cancellationToken);
+        var message = window.Explorer.Runner.ErrorMessage;
+
+        // Act
+        window.Explorer.SearchText = "Wall";
+        await window.Explorer.Loader.WaitAsync().WaitAsync(cancellationToken);
+
+        // Assert
+        await Assert.That(message).IsNotNull();
+        await Assert.That(window.Explorer.Runner.ErrorMessage).IsNull();
     }
 
     [Test]
@@ -380,7 +424,7 @@ internal sealed class ExplorerViewTests
 
         // Act
         desktop.Addin.Selection.Select(elements);
-        await window.WaitAsync(() => window.Explorer.SelectedObjects.Count == 2, cancellationToken);
+        await window.WaitAsync(() => window.Explorer.ObjectPath.SelectedObjects.Count == 2, cancellationToken);
         await window.WaitAsync(() => window.Explorer.Tree.SelectedRows.Count == 2, cancellationToken);
         desktop.Addin.Selection.Select([]);
         ConnectedDesktop.Settle();
@@ -398,7 +442,7 @@ internal sealed class ExplorerViewTests
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var walls = desktop.Addin.Revit.Session.ActiveDocument!.GetElements("Walls");
         var window = await desktop.RequestWindowAsync(cancellationToken, walls[0]);
-        await window.WaitAsync(() => window.Explorer.SelectedObjects.Count > 0, cancellationToken);
+        await window.WaitAsync(() => window.Explorer.ObjectPath.SelectedObjects.Count > 0, cancellationToken);
         var session = desktop.GetService<RevitSession>();
         var followButton = window.FindVisible<ToggleButton>().Single(button => ToolTip.GetTip(button) is "Follow the selection in the document");
 
@@ -408,7 +452,7 @@ internal sealed class ExplorerViewTests
         await window.WaitAsync(() => session.GetSelection(window.ViewModel.Document.Id!).Count > 0, cancellationToken);
         var elementIdsWithoutFollowing = window.SelectedElementIds.ToArray();
         followButton.IsChecked = true;
-        await window.Explorer.FollowCommand.ExecutionTask!.WaitAsync(cancellationToken);
+        await window.Explorer.SelectionTracker.Following!.WaitAsync(cancellationToken);
 
         // Assert
         await Assert.That(elementIdsWithoutFollowing).IsEquivalentTo(new long?[] { walls[0].Id });
@@ -445,7 +489,7 @@ internal sealed class ExplorerViewTests
         var wall = desktop.Addin.Revit.Session.ActiveDocument!.GetElements("Walls")[0];
         var window = await desktop.RequestWindowAsync(cancellationToken);
         await window.WaitForRowsAsync(cancellationToken);
-        window.Explorer.IsFollowing = false;
+        window.Explorer.SelectionTracker.IsFollowing = false;
         desktop.Addin.Selection.Select([wall]);
         await window.SelectAsync(window.FindRow("Materials"), cancellationToken);
 
@@ -498,7 +542,7 @@ internal sealed class ExplorerViewTests
         desktop.Addin.Revit.CloseDocument(desktop.Addin.Revit.Session.ActiveDocument!);
         await window.WaitAsync(() => !window.Explorer.HasDocument, cancellationToken);
         var headers = window.FindVisible<EmptyState>().Select(emptyState => emptyState.Header).ToArray();
-        await window.WaitAsync(() => window.Explorer.SelectedObjects.Count == 0, cancellationToken);
+        await window.WaitAsync(() => window.Explorer.ObjectPath.SelectedObjects.Count == 0, cancellationToken);
         desktop.Addin.Revit.OpenDocument(ModelSize.Medium);
         await window.WaitForRowsAsync(cancellationToken);
 
@@ -541,7 +585,7 @@ internal sealed class ExplorerViewTests
                     emptyStates.Add($"{window.FindRows().Count} rows, {window.Explorer.Tree.SelectedRows.Count} selected");
                 }
 
-                return window.Explorer.Tree.Root.Children.Length == count && window.Explorer.LoadCommand.ExecutionTask is { IsCompleted: true };
+                return window.Explorer.Tree.Root.Children.Length == count && window.Explorer.Loader.Loading.IsCompleted;
             }, cancellationToken);
         }
     }
@@ -564,7 +608,7 @@ internal sealed class ExplorerViewTests
             selectionCounts.Add(window.Explorer.Tree.SelectedRows.Count);
             unreadCounts.Add(window.FindRows() is { Count: > 0 } rows ? rows.Count(row => !row.IsLoaded) : -1);
 
-            return window.Explorer.LoadCommand.ExecutionTask is { IsCompleted: true };
+            return window.Explorer.Loader.Loading.IsCompleted;
         }, cancellationToken);
 
         // Assert
@@ -633,7 +677,7 @@ internal sealed class ExplorerViewTests
 
         // Assert
         await Assert.That(window.Explorer.Tree.Root.Children).IsEmpty();
-        await Assert.That(window.Explorer.HasNoMatches).IsTrue();
+        await Assert.That(window.Explorer.Loader.HasNoMatches).IsTrue();
     }
 
     [Test]
@@ -643,7 +687,7 @@ internal sealed class ExplorerViewTests
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var window = await desktop.RequestWindowAsync(cancellationToken);
         await window.SearchAsync("Dormer", cancellationToken);
-        var hasMatchInModel = !window.Explorer.HasNoMatches;
+        var hasMatchInModel = !window.Explorer.Loader.HasNoMatches;
         window.Open(Section.Application);
         await window.WaitForRowsAsync(cancellationToken);
 
@@ -660,7 +704,7 @@ internal sealed class ExplorerViewTests
         using (Assert.Multiple())
         {
             await Assert.That(hasMatchInModel).IsFalse();
-            await Assert.That(window.Explorer.SelectedObjects.Single().Element).IsNull();
+            await Assert.That(window.Explorer.ObjectPath.SelectedObjects.Single().Element).IsNull();
             await Assert.That((row.Parent!.Parent!.Name, row.Parent.Name, row.Name)).IsEqualTo(("Architecture", "Opening", "Dormer"));
         }
     }
@@ -745,7 +789,7 @@ internal sealed class ExplorerViewTests
 
         // Assert
         await Assert.That(newWindow.SelectedElementIds).IsEquivalentTo(window.SelectedElementIds);
-        await Assert.That(newWindow.Explorer.IsFollowing).IsFalse();
+        await Assert.That(newWindow.Explorer.SelectionTracker.IsFollowing).IsFalse();
         await Assert.That(newWindow.Explorer.Tree.SelectedRows.Single().Name).IsEqualTo(window.Explorer.Tree.SelectedRows.Single().Name);
     }
 

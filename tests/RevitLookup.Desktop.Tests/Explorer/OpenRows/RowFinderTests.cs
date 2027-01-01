@@ -58,7 +58,7 @@ internal sealed class RowFinderTests
         var panel = desktop.Addin.Revit.Session.ActiveDocument!.GetElements("Curtain Panels")[^1];
         var window = await desktop.RequestWindowAsync(cancellationToken);
         window.Explorer.Grouping = grouping;
-        await window.Explorer.LoadCommand.ExecutionTask!.WaitAsync(cancellationToken);
+        await window.Explorer.Loader.Loading.WaitAsync(cancellationToken);
         await window.WaitForRowsAsync(cancellationToken);
         var pageCount = desktop.Requests!.Count("tree/getChildren");
 
@@ -253,7 +253,7 @@ internal sealed class RowFinderTests
         var wallType = desktop.Walls.First(static wall => wall.Level!.Name == "Basement").ElementType!;
         var window = await desktop.RequestWindowAsync(cancellationToken);
         window.Explorer.Grouping = grouping;
-        await window.Explorer.LoadCommand.ExecutionTask!.WaitAsync(cancellationToken);
+        await window.Explorer.Loader.Loading.WaitAsync(cancellationToken);
         await window.WaitForRowsAsync(cancellationToken);
 
         // Act
@@ -402,7 +402,7 @@ internal sealed class RowFinderTests
             AdvanceToResponse(desktop);
             ConnectedDesktop.Settle();
 
-            return desktop.Windows is [{ ViewModel.Explorer: { IsFindingRows: true, Tree.HasFirstLevel: true } }];
+            return desktop.Windows is [{ ViewModel.Explorer: { RowSelection.IsFindingRows: true, Tree.HasFirstLevel: true } }];
         }, cancellationToken);
 
         var window = desktop.Windows[0];
@@ -410,7 +410,7 @@ internal sealed class RowFinderTests
         var rowsBeforeReload = window.Explorer.Tree.SelectedRows;
 
         // Act
-        window.Explorer.ReloadObjects();
+        window.Explorer.Navigator.ReloadObjects();
         desktop.Addin.Revit.Settings = new EmulatorSettings();
         _timeProvider.Advance(RequestDelay);
         await opening;
@@ -418,7 +418,7 @@ internal sealed class RowFinderTests
 
         // Assert
         await Assert.That(rowsBeforeReload).IsEmpty();
-        await Assert.That(window.Explorer.SelectedObjects.Select(static selectedObject => selectedObject.Element?.ElementId)).IsEquivalentTo(new long?[] { wall.Id });
+        await Assert.That(window.Explorer.ObjectPath.SelectedObjects.Select(static selectedObject => selectedObject.Element?.ElementId)).IsEquivalentTo(new long?[] { wall.Id });
         await Assert.That(window.Explorer.Tree.SelectedRows).HasSingleItem();
         await Assert.That(window.FindRows()).Contains(window.Explorer.Tree.SelectedRows[0]);
     }
@@ -434,7 +434,7 @@ internal sealed class RowFinderTests
         await window.ExpandAsync(window.FindRow("Levels"), cancellationToken);
         desktop.AfterNextObjects(() => desktop.Addin.Revit.IsDialogOpen = true);
         desktop.Addin.Selection.Select([levels[1], levels[2]]);
-        await window.WaitAsync(() => window.Explorer.IsFindingRows, cancellationToken);
+        await window.WaitAsync(() => window.Explorer.RowSelection.IsFindingRows, cancellationToken);
 
         // Act
         ModelCommands.Delete(desktop.Addin.Revit, [levels[0]]);
@@ -515,7 +515,7 @@ internal sealed class RowFinderTests
 
         // Act
         desktop.Addin.Selection.Select([desktop.Walls[0]]);
-        await AdvanceAsync(desktop, window, () => window.OpenedObject?.Element?.ElementId == desktop.Walls[0].Id && !window.Explorer.IsFindingRows, cancellationToken);
+        await AdvanceAsync(desktop, window, () => window.OpenedObject?.Element?.ElementId == desktop.Walls[0].Id && !window.Explorer.RowSelection.IsFindingRows, cancellationToken);
 
         // Assert
         await Assert.That(_timeProvider.GetUtcNow() - startTime).IsLessThan(SlowMemberDuration).Because("the member ends after the requests of the tree");
@@ -557,7 +557,7 @@ internal sealed class RowFinderTests
         var doors = desktop.Addin.Revit.Session.ActiveDocument!.GetElements("Doors").GroupBy(static door => door.Level).First().ToArray();
         var window = await desktop.RequestWindowAsync(cancellationToken);
         window.Explorer.Grouping = grouping;
-        await window.Explorer.LoadCommand.ExecutionTask!.WaitAsync(cancellationToken);
+        await window.Explorer.Loader.Loading.WaitAsync(cancellationToken);
         await window.WaitForRowsAsync(cancellationToken);
 
         // Act

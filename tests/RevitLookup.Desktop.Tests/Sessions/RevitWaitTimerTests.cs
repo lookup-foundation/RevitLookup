@@ -170,7 +170,7 @@ internal sealed class RevitWaitTimerTests
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider);
         var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0]);
         await window.WaitForMembersAsync(cancellationToken);
-        await window.WaitAsync(() => desktop.Addin.IsWaiting(requestCount: 0) && !window.Explorer.LoadCommand.IsRunning, cancellationToken);
+        await window.WaitAsync(() => desktop.Addin.IsWaiting(requestCount: 0) && window.Explorer.Loader.Loading.IsCompleted, cancellationToken);
         desktop.Addin.Revit.IsDialogOpen = true;
         window.Press(PhysicalKey.F5);
         await window.WaitAsync(() => desktop.Addin.IsWaiting(requestCount: 1), cancellationToken);

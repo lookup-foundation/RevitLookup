@@ -106,12 +106,12 @@ internal sealed partial class ExplorerView : UserControl, ITreeView
     {
         base.OnDataContextChanged(eventArgs);
 
-        _viewModel?.RowRevealed -= OnViewModelRowRevealed;
-        _viewModel?.SearchShown -= OnViewModelSearchShown;
+        _viewModel?.RowSelection.RowRevealed -= OnRowSelectionRowRevealed;
+        _viewModel?.Loader.SearchShown -= OnLoaderSearchShown;
         _viewModel?.Tree.LevelReplacing -= OnTreeLevelReplacing;
         _viewModel = DataContext as ExplorerViewModel;
-        _viewModel?.RowRevealed += OnViewModelRowRevealed;
-        _viewModel?.SearchShown += OnViewModelSearchShown;
+        _viewModel?.RowSelection.RowRevealed += OnRowSelectionRowRevealed;
+        _viewModel?.Loader.SearchShown += OnLoaderSearchShown;
         _viewModel?.Tree.LevelReplacing += OnTreeLevelReplacing;
         UpdateIsWindowVisible();
     }
@@ -160,12 +160,12 @@ internal sealed partial class ExplorerView : UserControl, ITreeView
         };
     }
 
-    private void OnViewModelRowRevealed(object? sender, RowRevealedEventArgs eventArgs)
+    private void OnRowSelectionRowRevealed(object? sender, RowRevealedEventArgs eventArgs)
     {
         Dispatcher.UIThread.Post(() => Tree.RowsPresenter?.BringIntoView(eventArgs.RowIndex), DispatcherPriority.Loaded);
     }
 
-    private void OnViewModelSearchShown(object? sender, SearchShownEventArgs eventArgs)
+    private void OnLoaderSearchShown(object? sender, SearchShownEventArgs eventArgs)
     {
         if (Tree.Scroll is not ScrollViewer scrollViewer)
         {
@@ -237,7 +237,7 @@ internal sealed partial class ExplorerView : UserControl, ITreeView
     {
         if (eventArgs.Source is Control source && source.FindAncestorOfType<ToggleButton>(includeSelf: true) is null && source.FindAncestorOfType<TreeDataGridRow>(includeSelf: true) is not null && _viewModel!.Tree.SelectedRows is [var row])
         {
-            _viewModel.OpenOwner(row);
+            _viewModel.Navigator.OpenOwner(row);
         }
     }
 

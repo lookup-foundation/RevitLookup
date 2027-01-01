@@ -18,7 +18,7 @@ using RevitLookup.Desktop.Sections;
 namespace RevitLookup.Desktop.Explorer;
 
 /// <summary>
-///     Represents the data of the <see cref="ExplorerViewModel.SectionFound" /> event: the objects of a command or of a path with the section that shows them.
+///     Represents the data of the <see cref="ObjectNavigator.SectionFound" /> event: the objects of a command or of a path with the section that shows them.
 /// </summary>
 /// <param name="section">The section whose tree contains the objects.</param>
 internal sealed class SectionFoundEventArgs(Section section) : EventArgs

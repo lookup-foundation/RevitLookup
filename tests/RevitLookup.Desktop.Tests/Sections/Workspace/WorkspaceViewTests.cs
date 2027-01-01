@@ -145,7 +145,7 @@ internal sealed class WorkspaceViewTests
         desktop.Addin.Selection.Select([walls[1]]);
         await window.WaitAsync(() => window.SelectedElementIds.SequenceEqual([walls[1].Id]), cancellationToken);
         await window.WaitForMembersAsync(cancellationToken);
-        await window.Explorer.FollowCommand.ExecutionTask!.WaitAsync(cancellationToken);
+        await window.Explorer.SelectionTracker.Following!.WaitAsync(cancellationToken);
         ConnectedDesktop.Settle();
 
         // Assert
@@ -165,7 +165,7 @@ internal sealed class WorkspaceViewTests
 
         // Act
         window.Press(PhysicalKey.F6);
-        await window.WaitAsync(() => window.Explorer.FollowCommand.ExecutionTask is { IsCompleted: true }, cancellationToken);
+        await window.WaitAsync(() => window.Explorer.SelectionTracker.Following is { IsCompleted: true }, cancellationToken);
 
         // Assert
         await Assert.That(window.Inspector.CurrentStep).IsEqualTo(step);
@@ -185,7 +185,7 @@ internal sealed class WorkspaceViewTests
 
         // Act
         window.Press(PhysicalKey.F6);
-        await window.WaitAsync(() => window.Explorer.FollowCommand.ExecutionTask is { IsCompleted: true }, cancellationToken);
+        await window.WaitAsync(() => window.Explorer.SelectionTracker.Following is { IsCompleted: true }, cancellationToken);
         var stepAfterRequest = window.Inspector.CurrentStep;
         var selectedRow = step.SelectedRow;
         desktop.Addin.Selection.Select([walls[1]]);
@@ -216,7 +216,7 @@ internal sealed class WorkspaceViewTests
 
         // Act
         window.Press(PhysicalKey.F6);
-        await window.WaitAsync(() => window.Explorer.FollowCommand.ExecutionTask is { IsCompleted: true }, cancellationToken);
+        await window.WaitAsync(() => window.Explorer.SelectionTracker.Following is { IsCompleted: true }, cancellationToken);
         var stepAfterSelection = window.Inspector.CurrentStep;
         window.Press(PhysicalKey.F7);
         await window.WaitAsync(() => desktop.Requests!.Count("selection/show") == 1, cancellationToken);
@@ -239,12 +239,12 @@ internal sealed class WorkspaceViewTests
         var window = await desktop.RequestWindowAsync(cancellationToken, wall);
         await window.WaitForMembersAsync(cancellationToken);
         await window.ShowMemberAsync("LevelId", cancellationToken);
-        window.Explorer.IsFollowing = false;
+        window.Explorer.SelectionTracker.IsFollowing = false;
         window.Press(PhysicalKey.F6);
         await window.WaitAsync(() => desktop.Addin.Selection.SelectedElements.Count == 1 && desktop.GetService<RevitSession>().GetSelection(window.ViewModel.Document.Id!).Count == 1, cancellationToken);
 
         // Act
-        window.Explorer.IsFollowing = true;
+        window.Explorer.SelectionTracker.IsFollowing = true;
 
         // Assert
         await window.WaitAsync(() => window.SelectedElementIds.SequenceEqual([wall.FindLevel()!.Id]), cancellationToken);
@@ -264,7 +264,7 @@ internal sealed class WorkspaceViewTests
 
         // Act
         await OpenValueAsync(window, "LevelId", cancellationToken);
-        await window.Explorer.ShowCommand.ExecutionTask!.WaitAsync(cancellationToken);
+        await window.Explorer.Navigator.Change.WaitAsync(cancellationToken);
 
         // Assert
         await Assert.That(wallRows.Single().Object!.Element!.ElementId).IsEqualTo(wall.Id);
@@ -284,7 +284,7 @@ internal sealed class WorkspaceViewTests
 
         // Act
         await OpenValueAsync(window, "Category", cancellationToken);
-        await window.Explorer.ShowCommand.ExecutionTask!.WaitAsync(cancellationToken);
+        await window.Explorer.Navigator.Change.WaitAsync(cancellationToken);
         var valueRows = window.Explorer.Tree.SelectedRows;
         FocusPart(window, SectionPart.Content);
         window.Press(PhysicalKey.Backspace);
@@ -340,14 +340,14 @@ internal sealed class WorkspaceViewTests
         // Act
         window.Press(PhysicalKey.Escape);
         var canCancelList = window.Inspector.CanCancel;
-        var pickAfterFirstKey = window.Explorer.ActivePick;
+        var pickAfterFirstKey = window.Explorer.SelectionTracker.ActivePick;
         window.Press(PhysicalKey.Escape);
-        await window.WaitAsync(() => desktop.Addin.Selection.ActivePickKind is null && window.Explorer.ActivePick is null, cancellationToken);
+        await window.WaitAsync(() => desktop.Addin.Selection.ActivePickKind is null && window.Explorer.SelectionTracker.ActivePick is null, cancellationToken);
 
         // Assert
         await Assert.That(canCancelList).IsFalse();
         await Assert.That(pickAfterFirstKey).IsEqualTo(PickKind.Edge);
-        await Assert.That(window.Explorer.ActivePick).IsNull();
+        await Assert.That(window.Explorer.SelectionTracker.ActivePick).IsNull();
     }
 
     [Test]
@@ -368,7 +368,7 @@ internal sealed class WorkspaceViewTests
         await window.WaitForMembersAsync(cancellationToken);
 
         // Assert
-        await Assert.That(window.Explorer.ActivePick).IsNull();
+        await Assert.That(window.Explorer.SelectionTracker.ActivePick).IsNull();
         await Assert.That(window.GetMember("WallType").Text).IsNotNull().Because("the list continues the reading");
     }
 
@@ -509,7 +509,7 @@ internal sealed class WorkspaceViewTests
     private static async Task RefreshTreeAsync(LookupWindow window, CancellationToken cancellationToken)
     {
         window.Explorer.RefreshCommand.Execute(null);
-        await window.Explorer.LoadCommand.ExecutionTask!.WaitAsync(cancellationToken);
+        await window.Explorer.Loader.Loading.WaitAsync(cancellationToken);
         await window.WaitForRowsAsync(cancellationToken);
     }
 

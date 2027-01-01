@@ -12,6 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using Microsoft.Extensions.DependencyInjection;
 using RevitLookup.Contracts.Errors;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Members;
@@ -35,7 +36,7 @@ namespace RevitLookup.Desktop.Inspector.Paths;
 /// <param name="session">The session with the version of Revit.</param>
 /// <param name="document">The document of the window.</param>
 /// <remarks>The path starts in the document of the window, or in the active document if the window has none.</remarks>
-internal sealed class PathReader(ObjectReader objectReader, OpenObjects openObjects, RevitSession session, WindowDocument document)
+internal sealed class PathReader([FromKeyedServices] ObjectReader objectReader, OpenObjects openObjects, RevitSession session, WindowDocument document)
 {
     /// <summary>
     ///     Determines whether Revit finds the first object of a path.
