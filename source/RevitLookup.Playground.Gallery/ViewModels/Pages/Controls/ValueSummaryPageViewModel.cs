@@ -37,7 +37,7 @@ internal sealed partial class ValueSummaryPageViewModel(PageDesktop desktop, Pag
     /// <summary>
     ///     Gets the members with different values, or an empty list until the connection to Revit.
     /// </summary>
-    public IReadOnlyList<ComparedRow> Members => [.. Step?.Rows.OfType<ComparedRow>() ?? []];
+    public IReadOnlyList<ComparedMemberRow> Members => [.. Step?.Rows.OfType<ComparedMemberRow>() ?? []];
 
     /// <summary>
     ///     Gets the comparison with a column for each member.

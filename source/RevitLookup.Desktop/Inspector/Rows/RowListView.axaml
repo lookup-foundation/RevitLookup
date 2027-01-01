@@ -33,8 +33,8 @@
             </Setter>
         </ControlTheme>
 
-        <DataTemplate x:Key="NoActions" x:DataType="members:DeclaredRow" />
-        <DataTemplate x:Key="MemberActions" x:DataType="members:DeclaredRow">
+        <DataTemplate x:Key="NoActions" x:DataType="members:MemberRowBase" />
+        <DataTemplate x:Key="MemberActions" x:DataType="members:MemberRowBase">
             <StackPanel Orientation="Horizontal">
                 <ContentControl Content="{Binding}">
                     <ContentControl.DataTemplates>
@@ -48,7 +48,7 @@
                                 <ui:SymbolIcon Symbol="Play" />
                             </Button>
                         </DataTemplate>
-                        <DataTemplate DataType="members:DeclaredRow" />
+                        <DataTemplate DataType="members:MemberRowBase" />
                     </ContentControl.DataTemplates>
                 </ContentControl>
                 <Button
@@ -201,7 +201,7 @@
             </Grid>
         </DataTemplate>
 
-        <DataTemplate DataType="comparison:ComparedRow">
+        <DataTemplate DataType="comparison:ComparedMemberRow">
             <Grid
                 Margin="24,0,8,0"
                 ColumnDefinitions="Auto,Auto,*,Auto"

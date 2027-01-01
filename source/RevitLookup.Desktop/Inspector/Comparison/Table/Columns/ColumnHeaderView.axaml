@@ -4,7 +4,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:charts="using:RevitLookup.Desktop.Inspector.Comparison.Charts"
     xmlns:comparison="using:RevitLookup.Desktop.Inspector.Comparison"
-    x:DataType="comparison:ComparedRow">
+    x:DataType="comparison:ComparedMemberRow">
 
     <StackPanel Margin="0,8" Spacing="4">
         <TextBlock

@@ -58,14 +58,14 @@ internal sealed class RowMenu(InspectorViewModel inspector, InspectorStep step, 
             row switch
             {
                 MemberRow member => CreateMemberItems(member),
-                ComparedRow member => [..member.CanOpen ? CreateOpenItems("Open Value", () => member.OpenCommand.Execute(null), member.OpenInNewWindow) : [], ..CreateEditItems(member, member.CanEdit)],
+                ComparedMemberRow member => [..member.CanOpen ? CreateOpenItems("Open Value", () => member.OpenCommand.Execute(null), member.OpenInNewWindow) : [], ..CreateEditItems(member, member.CanEdit)],
                 _ when step is ComparisonStep { Layout: ComparisonLayout.Table } table => CreateTableItems(table, row as ItemRow),
                 ItemRow { CanOpen: true } item => CreateOpenItems("Open Value", () => item.OpenCommand.Execute(null), item.OpenInNewWindow),
                 _ => []
             },
             CommandMenu.CreateObjectItems(objects, (inspectedObject, action) => inspector.RunActionCommand.Execute(new TargetedAction(inspectedObject.ObjectId, action)), () => inspector.SelectInRevitCommand.Execute(null), () => inspector.ShowInRevitCommand.Execute(null), () => inspector.DeleteCommand.Execute(null)),
             [
-                ..row is DeclaredRow pinnedMember ? [CommandMenu.CreateItem(pinnedMember.PinCommandName, gesture: null, () => pinnedMember.TogglePinCommand.Execute(null), pinnedMember.IsPinned ? Symbol.PinOff : Symbol.Pin)] : Array.Empty<Control>(),
+                ..row is MemberRowBase pinnedMember ? [CommandMenu.CreateItem(pinnedMember.PinCommandName, gesture: null, () => pinnedMember.TogglePinCommand.Execute(null), pinnedMember.IsPinned ? Symbol.PinOff : Symbol.Pin)] : Array.Empty<Control>(),
                 CommandMenu.CreateItem(MenuCommand.Refresh, () => inspector.RefreshCommand.Execute(null))
             ],
             CommandMenu.CreateCopyItems(step.GetCopyOptions(objects), copy),
@@ -136,7 +136,7 @@ internal sealed class RowMenu(InspectorViewModel inspector, InspectorStep step, 
         return items;
     }
 
-    private IEnumerable<Control> CreateEditItems(DeclaredRow member, bool canEdit)
+    private IEnumerable<Control> CreateEditItems(MemberRowBase member, bool canEdit)
     {
         if (canEdit)
         {

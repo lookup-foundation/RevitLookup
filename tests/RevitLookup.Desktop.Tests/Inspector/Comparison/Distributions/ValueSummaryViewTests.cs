@@ -91,7 +91,7 @@ internal sealed class ValueSummaryViewTests
         await window.WaitForSetAsync(desktop.Walls.Count, cancellationToken);
         var mark = GetMember(window, "Mark");
         window.Comparison.SearchText = "Mark";
-        await window.WaitAsync(() => window.Comparison.Rows.OfType<ComparedRow>().Count() < 5, cancellationToken);
+        await window.WaitAsync(() => window.Comparison.Rows.OfType<ComparedMemberRow>().Count() < 5, cancellationToken);
         ConnectedDesktop.Settle();
 
         // Act
@@ -143,14 +143,14 @@ internal sealed class ValueSummaryViewTests
         // Act
         window.Inspector.Options.SelectedKind = window.Inspector.Options.Kinds.Single(kind => kind.Name == "Methods");
         ConnectedDesktop.Settle();
-        var kinds = window.Comparison.Rows.OfType<ComparedRow>().Select(row => row.Declaration.Kind).Distinct().ToArray();
+        var kinds = window.Comparison.Rows.OfType<ComparedMemberRow>().Select(row => row.Declaration.Kind).Distinct().ToArray();
         window.Inspector.Options.SelectedKind = window.Inspector.Options.Kinds[0];
         window.Comparison.SearchText = "orient";
-        await window.WaitAsync(() => window.Comparison.Rows.OfType<ComparedRow>().Count() < 5, cancellationToken);
+        await window.WaitAsync(() => window.Comparison.Rows.OfType<ComparedMemberRow>().Count() < 5, cancellationToken);
 
         // Assert
         await Assert.That(kinds).IsEquivalentTo([MemberKind.Method]);
-        await Assert.That(window.Comparison.Rows.OfType<ComparedRow>().Select(row => row.Name)).Contains("Orientation");
+        await Assert.That(window.Comparison.Rows.OfType<ComparedMemberRow>().Select(row => row.Name)).Contains("Orientation");
     }
 
     [Test]
@@ -168,7 +168,7 @@ internal sealed class ValueSummaryViewTests
         ConnectedDesktop.Settle();
 
         // Assert
-        await Assert.That(window.Comparison.Rows.OfType<ComparedRow>().Select(static row => row.Name)).IsEquivalentTo(expectedNames);
+        await Assert.That(window.Comparison.Rows.OfType<ComparedMemberRow>().Select(static row => row.Name)).IsEquivalentTo(expectedNames);
     }
 
     [Test]
@@ -177,7 +177,7 @@ internal sealed class ValueSummaryViewTests
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var window = await OpenListAsync(desktop, cancellationToken);
-        var member = window.Comparison.Rows.OfType<ComparedRow>().First(static row => row.Segments.Count > 0);
+        var member = window.Comparison.Rows.OfType<ComparedMemberRow>().First(static row => row.Segments.Count > 0);
         var value = member.Segments[0].Values.Text;
 
         // Act
@@ -185,14 +185,14 @@ internal sealed class ValueSummaryViewTests
         ConnectedDesktop.Settle();
 
         // Assert
-        var rows = window.Comparison.Rows.OfType<ComparedRow>().ToArray();
+        var rows = window.Comparison.Rows.OfType<ComparedMemberRow>().ToArray();
         await Assert.That(rows.Select(static row => row.Name)).Contains(member.Name);
         await Assert.That(rows).All(row => window.GetRowTexts(row.Name).Any(text => text.Contains(value, StringComparison.OrdinalIgnoreCase))).Because("each row shows the reason");
     }
 
-    private static ComparedRow GetMember(LookupWindow window, string name)
+    private static ComparedMemberRow GetMember(LookupWindow window, string name)
     {
-        return window.Comparison.Rows.OfType<ComparedRow>().First(row => row.Name == name);
+        return window.Comparison.Rows.OfType<ComparedMemberRow>().First(row => row.Name == name);
     }
 
     private static async Task<LookupWindow> OpenListAsync(ConnectedDesktop desktop, CancellationToken cancellationToken)

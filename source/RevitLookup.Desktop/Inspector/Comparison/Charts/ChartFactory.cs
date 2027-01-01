@@ -38,11 +38,11 @@ internal static class ChartFactory
     /// </summary>
     /// <param name="member">The member.</param>
     /// <returns><see langword="true" /> if the objects form groups; <see langword="false" /> if most of them have a separate value.</returns>
-    public static bool HasGroups(ComparedRow member)
+    public static bool HasGroups(ComparedMemberRow member)
     {
         var distribution = member.Distribution;
 
-        return distribution.HasRanges || distribution.ObjectCount > Directions.Length && IsDirection(member.Values) || !distribution.IsUnique && (distribution.ValueCount <= ComparedRow.VisibleValueCount || distribution.ValueCount <= distribution.ObjectCount / 2);
+        return distribution.HasRanges || distribution.ObjectCount > Directions.Length && IsDirection(member.Values) || !distribution.IsUnique && (distribution.ValueCount <= ComparedMemberRow.VisibleValueCount || distribution.ValueCount <= distribution.ObjectCount / 2);
     }
 
     /// <summary>
@@ -63,7 +63,7 @@ internal static class ChartFactory
     /// <param name="measure">The meaning of the length of a bar.</param>
     /// <param name="barCount">The number of the bars. Columns ignore it.</param>
     /// <returns>The chart.</returns>
-    public static ChartContent Create(ComparisonStep step, ComparedRow member, ChartMeasure measure, int barCount)
+    public static ChartContent Create(ComparisonStep step, ComparedMemberRow member, ChartMeasure measure, int barCount)
     {
         if (member.Distribution.HasRanges)
         {
@@ -81,7 +81,7 @@ internal static class ChartFactory
     /// <param name="step">The step with the set.</param>
     /// <param name="member">The member.</param>
     /// <returns>The chart, or <see langword="null" /> if the most frequent values describe less than half of the objects.</returns>
-    public static ChartContent? CreateHeader(ComparisonStep step, ComparedRow member)
+    public static ChartContent? CreateHeader(ComparisonStep step, ComparedMemberRow member)
     {
         if (!member.Values.IsDifferent || !HasGroups(member))
         {
@@ -98,7 +98,7 @@ internal static class ChartFactory
         return frequentValues.HasMostObjects ? CreateColumns(step, member, frequentValues.All, ChartMeasure.ObjectCount) : null;
     }
 
-    private static ChartContent CreateColumns(ComparisonStep step, ComparedRow member, IReadOnlyList<ValueGroup> groups, ChartMeasure measure)
+    private static ChartContent CreateColumns(ComparisonStep step, ComparedMemberRow member, IReadOnlyList<ValueGroup> groups, ChartMeasure measure)
     {
         var sums = measure.GetSums(member.Values, step.Comparison);
 
@@ -110,7 +110,7 @@ internal static class ChartFactory
         };
     }
 
-    private static ChartContent CreateBars(ComparisonStep step, ComparedRow member, ChartMeasure measure, int barCount)
+    private static ChartContent CreateBars(ComparisonStep step, ComparedMemberRow member, ChartMeasure measure, int barCount)
     {
         var sums = measure.GetSums(member.Values, step.Comparison);
         var values = member.Distribution.GetFrequentValues(barCount, measure.Member is null ? null : index => sums[index]);
@@ -123,7 +123,7 @@ internal static class ChartFactory
         };
     }
 
-    private static ChartBar CreateBar(ComparisonStep step, ComparedRow member, ValueGroup group, double[] sums)
+    private static ChartBar CreateBar(ComparisonStep step, ComparedMemberRow member, ValueGroup group, double[] sums)
     {
         return new ChartBar { Name = group.Text, Value = group.ValueIndexes.Sum(index => sums[index]), Open = step.CreateFilter(member, group) };
     }

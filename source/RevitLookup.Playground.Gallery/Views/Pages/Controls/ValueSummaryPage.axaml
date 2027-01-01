@@ -25,7 +25,7 @@
                         XamlCode="{x:Static viewModels:ValueSummaryPageViewModel.Xaml}">
                         <ItemsControl ItemsSource="{Binding Members}">
                             <ItemsControl.ItemTemplate>
-                                <DataTemplate x:DataType="comparison:ComparedRow">
+                                <DataTemplate x:DataType="comparison:ComparedMemberRow">
                                     <StackPanel Margin="0,4" Spacing="2">
                                         <TextBlock Foreground="{DynamicResource TextFillColorSecondaryBrush}" Text="{Binding Name}" />
                                         <distributions:ValueSummaryView />

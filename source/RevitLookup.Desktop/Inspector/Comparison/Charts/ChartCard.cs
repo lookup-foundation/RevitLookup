@@ -26,7 +26,7 @@ namespace RevitLookup.Desktop.Inspector.Comparison.Charts;
 /// <param name="name">The name of the member or of the summary.</param>
 /// <param name="member">The member, or <see langword="null" /> if the card compares branches or parameters.</param>
 /// <param name="summary">The chart with its texts.</param>
-internal sealed partial class ChartCard(ComparisonStep step, string name, ComparedRow? member, ChartSummary summary) : InspectorRow
+internal sealed partial class ChartCard(ComparisonStep step, string name, ComparedMemberRow? member, ChartSummary summary) : InspectorRow
 {
     /// <inheritdoc />
     public override string Name { get; } = name;
@@ -34,7 +34,7 @@ internal sealed partial class ChartCard(ComparisonStep step, string name, Compar
     /// <summary>
     ///     Gets the member, or <see langword="null" /> if the card compares branches or parameters.
     /// </summary>
-    public ComparedRow? Member { get; } = member;
+    public ComparedMemberRow? Member { get; } = member;
 
     /// <summary>
     ///     Gets the chart with its texts.

@@ -463,7 +463,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     {
         return RequestedPath.LastOrDefault() switch
         {
-            { SelectedRow: DeclaredRow row } => DocumentationPage.Find(row.Declaration, _session.RevitVersion),
+            { SelectedRow: MemberRowBase row } => DocumentationPage.Find(row.Declaration, _session.RevitVersion),
             { SelectedRow: ItemRow row } => row.Item is { } item ? DocumentationPage.Find(item.Type, _session.RevitVersion) : null,
             MembersStep { InspectedObject: { } inspectedObject } => DocumentationPage.Find(inspectedObject.Type, _session.RevitVersion),
             ComparisonStep { Overview.Type: { } type } => DocumentationPage.Find(type, _session.RevitVersion),
@@ -650,7 +650,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     ///     Shows the field that changes a value.
     /// </summary>
     [RelayCommand]
-    private Task EditValueAsync(DeclaredRow member)
+    private Task EditValueAsync(MemberRowBase member)
     {
         return RunAsync(member.EditAsync);
     }
@@ -659,7 +659,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     ///     Writes the value that a member had before the first change in the window.
     /// </summary>
     [RelayCommand]
-    private Task RestoreValueAsync(DeclaredRow member)
+    private Task RestoreValueAsync(MemberRowBase member)
     {
         return RunAsync(member.RestoreAsync, exception => exception.GetPartMessage(member.Name));
     }

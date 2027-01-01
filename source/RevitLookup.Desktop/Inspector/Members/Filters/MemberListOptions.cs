@@ -137,7 +137,7 @@ internal sealed partial class MemberListOptions : ObservableObject
     /// </summary>
     /// <param name="row">The member.</param>
     /// <returns><see langword="true" /> if the options include the member; otherwise, <see langword="false" />.</returns>
-    public bool Contains(DeclaredRow row)
+    public bool Contains(MemberRowBase row)
     {
         var member = row.Declaration;
 
@@ -152,7 +152,7 @@ internal sealed partial class MemberListOptions : ObservableObject
     ///     Counts the members of each kind.
     /// </summary>
     /// <param name="members">The members that the options include, or <see langword="null" /> if a message replaces the list.</param>
-    public void UpdateCounts(IReadOnlyCollection<DeclaredRow>? members)
+    public void UpdateCounts(IReadOnlyCollection<MemberRowBase>? members)
     {
         foreach (var kind in Kinds)
         {
@@ -165,7 +165,7 @@ internal sealed partial class MemberListOptions : ObservableObject
     /// </summary>
     /// <param name="row">The member.</param>
     /// <remarks>The settings don't change.</remarks>
-    public void Include(DeclaredRow row)
+    public void Include(MemberRowBase row)
     {
         var member = row.Declaration;
 

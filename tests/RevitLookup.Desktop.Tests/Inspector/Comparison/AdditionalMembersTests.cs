@@ -74,7 +74,7 @@ internal sealed class AdditionalMembersTests
         window.Inspector.Options.HasFields = true;
         await window.WaitAsync(() => window.Comparison is { IsReading: false, Comparison.Filter.IncludeFields: true }, cancellationToken);
         ConnectedDesktop.Settle();
-        var field = window.GetComparedRow("Number");
+        var field = window.GetComparedMemberRow("Number");
         window.Inspector.Options.HasFields = false;
         ConnectedDesktop.Settle();
 
@@ -97,7 +97,7 @@ internal sealed class AdditionalMembersTests
         var window = await OpenCountersAsync(desktop, cancellationToken);
 
         // Assert
-        await Assert.That(window.GetComparedRow("NextNumber").Values.HasOneValue).IsTrue().Because("each reading returns another number");
+        await Assert.That(window.GetComparedMemberRow("NextNumber").Values.HasOneValue).IsTrue().Because("each reading returns another number");
     }
 
     [Test]
@@ -143,7 +143,7 @@ internal sealed class AdditionalMembersTests
 
     private static MemberKey[] GetMembers(LookupWindow window)
     {
-        return [..window.Inspector.CurrentStep!.Rows.OfType<DeclaredRow>().Where(static row => row.Declaration is { State: not MemberState.Disabled, Name: not "MemberwiseClone" }).Select(static row => row.Key)];
+        return [..window.Inspector.CurrentStep!.Rows.OfType<MemberRowBase>().Where(static row => row.Declaration is { State: not MemberState.Disabled, Name: not "MemberwiseClone" }).Select(static row => row.Key)];
     }
 
     private static string?[] FindOptions(LookupWindow window)

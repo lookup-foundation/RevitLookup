@@ -117,8 +117,8 @@ internal sealed class RootMembersTests
         {
             await Assert.That(rows[0].Name).IsEqualTo("Object");
             await Assert.That(rows.Skip(1).Take(4).Select(static row => row.Name)).IsEquivalentTo(["GetHashCode()", "GetType()", "ToString()", "Element"], CollectionOrdering.Matching);
-            await Assert.That(window.GetComparedRow("GetType()").Segments.Select(static segment => segment.Text)).IsEquivalentTo(["Autodesk.Revit.DB.Wall (2)", "Autodesk.Revit.DB.FamilyInstance (1)"], CollectionOrdering.Matching);
-            await Assert.That(window.GetComparedRow("GetType()").Values.Frequencies).All(static frequency => frequency.IsSame);
+            await Assert.That(window.GetComparedMemberRow("GetType()").Segments.Select(static segment => segment.Text)).IsEquivalentTo(["Autodesk.Revit.DB.Wall (2)", "Autodesk.Revit.DB.FamilyInstance (1)"], CollectionOrdering.Matching);
+            await Assert.That(window.GetComparedMemberRow("GetType()").Values.Frequencies).All(static frequency => frequency.IsSame);
         }
     }
 
@@ -131,7 +131,7 @@ internal sealed class RootMembersTests
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var window = await OpenAsync(desktop, SetSize, cancellationToken);
         desktop.Addin.Revit.Settings = new EmulatorSettings { Delay = TimeSpan.FromMilliseconds(delayMilliseconds) };
-        var segment = window.GetComparedRow("Orientation").Segments[0];
+        var segment = window.GetComparedMemberRow("Orientation").Segments[0];
         segment.FilterCommand.Execute(segment.Values);
         await window.WaitForSetAsync(segment.Values.ObjectCount, cancellationToken);
         window.Inspector.Options.HasRootMembers = true;
@@ -160,7 +160,7 @@ internal sealed class RootMembersTests
         await WaitForRootMembersAsync(window, cancellationToken);
 
         // Act
-        window.Comparison.OpenValues(window.GetComparedRow("GetType()"), isNewWindow: false);
+        window.Comparison.OpenValues(window.GetComparedMemberRow("GetType()"), isNewWindow: false);
         await window.WaitAsync(() => window is { IsReplacing: false, Inspector.CurrentStep: ComparisonStep { Target: ValuesTarget, IsReading: false, HasContent: true } }, cancellationToken);
 
         // Assert

@@ -323,7 +323,7 @@ internal sealed partial class RowListView : UserControl
                 case LinkValue or ItemRow:
                     eventArgs.Handled = TryOpenInNewWindow(FindRow(button));
                     break;
-                case DistributionSegment segment when FindRow(button) is ComparedRow member:
+                case DistributionSegment segment when FindRow(button) is ComparedMemberRow member:
                     member.FilterInNewWindow(segment.Values);
                     eventArgs.Handled = true;
                     break;
@@ -338,7 +338,7 @@ internal sealed partial class RowListView : UserControl
         if (eventArgs.Source is Visual source && !ValueEditorView.Contains(source) && source.FindAncestorOfType<Button>(includeSelf: true) is null)
         {
             var row = FindRow(source);
-            eventArgs.Handled = row is not (MemberRow { CanOpen: true } or ComparedRow { CanOpen: true }) && TryEdit(row) || TryOpen(row);
+            eventArgs.Handled = row is not (MemberRow { CanOpen: true } or ComparedMemberRow { CanOpen: true }) && TryEdit(row) || TryOpen(row);
         }
     }
 
@@ -431,7 +431,7 @@ internal sealed partial class RowListView : UserControl
 
     private bool TryEdit(InspectorRow? row)
     {
-        if (row is not DeclaredRow { CanEdit: true })
+        if (row is not MemberRowBase { CanEdit: true })
         {
             return false;
         }
@@ -469,7 +469,7 @@ internal sealed partial class RowListView : UserControl
             case MemberRow { IsParameter: true } parameter:
                 parameter.OpenParameter(isNewWindow: false);
                 return true;
-            case ComparedRow { CanOpen: true } member:
+            case ComparedMemberRow { CanOpen: true } member:
                 member.OpenCommand.Execute(null);
                 return true;
             case ItemRow { CanOpen: true } item:
@@ -490,7 +490,7 @@ internal sealed partial class RowListView : UserControl
             case MemberRow { IsParameter: true } parameter:
                 parameter.OpenParameter(isNewWindow: true);
                 return true;
-            case ComparedRow { CanOpen: true } member:
+            case ComparedMemberRow { CanOpen: true } member:
                 member.OpenInNewWindow();
                 return true;
             case ItemRow { CanOpen: true } item:

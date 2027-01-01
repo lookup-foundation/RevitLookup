@@ -53,7 +53,7 @@ internal sealed class MemberColumns(DataGrid table, ObjectRows objectRows)
     /// </summary>
     private const int MeasuredTextCount = 4;
 
-    private static readonly FuncDataTemplate<ComparedRow> HeaderTemplate = new((_, _) => new ColumnHeaderView());
+    private static readonly FuncDataTemplate<ComparedMemberRow> HeaderTemplate = new((_, _) => new ColumnHeaderView());
 
     private readonly Dictionary<MemberKey, MemberColumn> _columns = [];
 
@@ -155,7 +155,7 @@ internal sealed class MemberColumns(DataGrid table, ObjectRows objectRows)
         }
     }
 
-    private MemberColumn Create(ComparisonStep step, ComparedRow member)
+    private MemberColumn Create(ComparisonStep step, ComparedMemberRow member)
     {
         var longestTexts = member.Values.Frequencies.OrderByDescending(frequency => frequency.Text?.Length).Take(MeasuredTextCount).Select(member.Distribution.FormatValue);
         var column = new MemberColumn(step, member, GetWidth(member.Name, longestTexts)) { HeaderTemplate = HeaderTemplate };

@@ -534,7 +534,7 @@ internal sealed class DetailsViewTests
         await window.WaitForSetAsync(walls.Length, cancellationToken);
 
         // Act
-        window.Comparison.SelectedRow = window.Comparison.Rows.OfType<ComparedRow>().Single(row => row.Name == "Length");
+        window.Comparison.SelectedRow = window.Comparison.Rows.OfType<ComparedMemberRow>().Single(row => row.Name == "Length");
         await window.WaitForDetailsAsync(cancellationToken);
 
         // Assert

@@ -407,7 +407,7 @@ internal sealed partial class DetailsViewModel : ObservableObject, IDisposable
         DetailsSubject? subject = (row, step) switch
         {
             (_, { Failure: not null }) => null,
-            (ComparedRow comparedMember, _) => new ComparedMemberSubject(comparedMember, comparedMember.Distribution),
+            (ComparedMemberRow comparedMember, _) => new ComparedMemberSubject(comparedMember, comparedMember.Distribution),
             (MemberRow member, MembersStep { Target: MembersTarget target }) => new MemberSubject { ObjectId = target.ObjectId, Member = member.Member, Declaration = member.Declaration, IsTransactionRequired = member.IsTransactionRequired, PreviousText = member.PreviousText, HasCutText = member.HasCutText },
             (ItemRow { Item: { } item } itemRow, _) => new ObjectSubject { Object = item, IsListItem = true, ItemName = itemRow.Kind is ItemKind.Object && item.Exception is null || item.Element is not null ? null : itemRow.Name },
             (null, MembersStep { InspectedObject: { } inspectedObject }) => new ObjectSubject { Object = inspectedObject },
@@ -462,7 +462,7 @@ internal sealed partial class DetailsViewModel : ObservableObject, IDisposable
     private void FollowRow()
     {
         _row?.PropertyChanged -= OnRowPropertyChanged;
-        _row = _step?.SelectedRow is MemberRow or ItemRow or ComparedRow ? _step.SelectedRow : null;
+        _row = _step?.SelectedRow is MemberRow or ItemRow or ComparedMemberRow ? _step.SelectedRow : null;
         _row?.PropertyChanged += OnRowPropertyChanged;
     }
 
@@ -517,7 +517,7 @@ internal sealed partial class DetailsViewModel : ObservableObject, IDisposable
 
     private void OnRowPropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)
     {
-        if (eventArgs.PropertyName is nameof(MemberRow.Member) or nameof(MemberRow.PreviousText) or nameof(ItemRow.Content) or nameof(ComparedRow.Values))
+        if (eventArgs.PropertyName is nameof(MemberRow.Member) or nameof(MemberRow.PreviousText) or nameof(ItemRow.Content) or nameof(ComparedMemberRow.Values))
         {
             Update();
         }

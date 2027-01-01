@@ -61,7 +61,7 @@ internal sealed class ComparisonClipboardFormatter(ItemsTarget set, ObjectTable 
     /// <param name="format">The format.</param>
     /// <param name="members">The members in the order of the lines.</param>
     /// <returns>One line for each member.</returns>
-    public static string Create(CopyFormat format, IReadOnlyList<ComparedRow> members)
+    public static string Create(CopyFormat format, IReadOnlyList<ComparedMemberRow> members)
     {
         return CopyText.Join(members.Select(member => format switch
         {
@@ -118,7 +118,7 @@ internal sealed class ComparisonClipboardFormatter(ItemsTarget set, ObjectTable 
         return CopyText.Join(lines);
     }
 
-    private async Task<string> ReadTextAsync(ObjectComparison comparison, ItemRow row, ComparedRow member, CancellationToken cancellationToken)
+    private async Task<string> ReadTextAsync(ObjectComparison comparison, ItemRow row, ComparedMemberRow member, CancellationToken cancellationToken)
     {
         var value = comparison.Find(row.Index, member.Values.Key);
         var text = value?.CompleteText ?? string.Empty;
@@ -133,7 +133,7 @@ internal sealed class ComparisonClipboardFormatter(ItemsTarget set, ObjectTable 
         return ItemList.CreateCopiedObjects(rows, session, set.DocumentId, isCollection && set.Path is not null, isCollection ? set.Code : null, collection: null);
     }
 
-    private static string GetText(ComparedRow member)
+    private static string GetText(ComparedMemberRow member)
     {
         return !member.Values.IsDifferent ? member.Values.Frequencies[0].CompleteText ?? member.Distribution.FormatValue(member.Values.Frequencies[0]) : string.Join(", ", member.Segments.Select(segment => segment.Text).Append(member.Summary).Where(text => text.Length > 0));
     }

@@ -270,7 +270,7 @@ internal sealed class ValueEditingTests
         var doors = desktop.Addin.Revit.Session.ActiveDocument!.GetElements("Doors").Take(10).ToArray();
         var window = await desktop.RequestWindowAsync(cancellationToken, doors);
         await window.WaitForSetAsync(doors.Length, cancellationToken);
-        var row = window.Comparison.Rows.OfType<ComparedRow>().First(static row => row.Name == "Mark");
+        var row = window.Comparison.Rows.OfType<ComparedMemberRow>().First(static row => row.Name == "Mark");
         var transactions = new List<ModelTransaction>();
         desktop.Addin.Revit.TransactionCommitted += (_, eventArgs) => transactions.Add(eventArgs.Transaction);
 
@@ -299,7 +299,7 @@ internal sealed class ValueEditingTests
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var window = await desktop.RequestWindowAsync(cancellationToken, [.. desktop.Walls.Take(3)]);
         await window.WaitForSetAsync(objectCount: 3, cancellationToken);
-        var row = window.Comparison.Rows.OfType<ComparedRow>().First(static row => row.Name == "Mark");
+        var row = window.Comparison.Rows.OfType<ComparedMemberRow>().First(static row => row.Name == "Mark");
         desktop.Addin.Revit.Settings = new EmulatorSettings { ShouldRejectTransactions = true };
 
         // Act

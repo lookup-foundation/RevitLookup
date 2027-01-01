@@ -32,7 +32,7 @@ internal sealed class MemberColumn : DataGridTemplateColumn
     /// <param name="step">The step with the set.</param>
     /// <param name="member">The member.</param>
     /// <param name="valueWidth">The width that the values and the name require.</param>
-    public MemberColumn(ComparisonStep step, ComparedRow member, double valueWidth)
+    public MemberColumn(ComparisonStep step, ComparedMemberRow member, double valueWidth)
     {
         _valueWidth = valueWidth;
         Width = new DataGridLength(valueWidth);
@@ -55,7 +55,7 @@ internal sealed class MemberColumn : DataGridTemplateColumn
     /// <summary>
     ///     Gets the member.
     /// </summary>
-    public ComparedRow Member { get; private set; }
+    public ComparedMemberRow Member { get; private set; }
 
     /// <summary>
     ///     Gets a value indicating whether a person changed the width.
@@ -67,7 +67,7 @@ internal sealed class MemberColumn : DataGridTemplateColumn
     /// </summary>
     /// <param name="step">The step with the set.</param>
     /// <param name="member">The same member in the set.</param>
-    public void Show(ComparisonStep step, ComparedRow member)
+    public void Show(ComparisonStep step, ComparedMemberRow member)
     {
         Step = step;
         Member = member;

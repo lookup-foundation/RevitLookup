@@ -88,9 +88,9 @@ internal static class ComparisonExtensions
         /// </summary>
         /// <param name="name">The name of the member.</param>
         /// <returns>The row.</returns>
-        public ComparedRow GetComparedRow(string name)
+        public ComparedMemberRow GetComparedMemberRow(string name)
         {
-            return window.Comparison.Rows.OfType<ComparedRow>().First(row => row.Name == name);
+            return window.Comparison.Rows.OfType<ComparedMemberRow>().First(row => row.Name == name);
         }
 
         /// <summary>

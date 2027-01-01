@@ -29,7 +29,7 @@ internal static class ColumnMenu
     /// <param name="member">The member of the column.</param>
     /// <param name="options">The choices of a person for the columns.</param>
     /// <returns>The commands, which a line separates between the groups.</returns>
-    public static IEnumerable<IReadOnlyList<Control>> CreateGroups(ComparedRow member, ComparisonOptions options)
+    public static IEnumerable<IReadOnlyList<Control>> CreateGroups(ComparedMemberRow member, ComparisonOptions options)
     {
         yield return [CommandMenu.CreateItem(member.PinCommandName, gesture: null, () => member.TogglePinCommand.Execute(null), member.IsPinned ? Symbol.PinOff : Symbol.Pin)];
 

@@ -354,7 +354,7 @@ internal sealed partial class ObjectTableView : UserControl
             return;
         }
 
-        if (source.FindAncestorOfType<DataGridColumnHeader>(includeSelf: true) is { Content: ComparedRow header })
+        if (source.FindAncestorOfType<DataGridColumnHeader>(includeSelf: true) is { Content: ComparedMemberRow header })
         {
             eventArgs.Handled = true;
             await CommandMenu.ShowAsync(Objects, eventArgs, CommandMenu.NoObjects, _ => ColumnMenu.CreateGroups(header, inspector.Comparison));

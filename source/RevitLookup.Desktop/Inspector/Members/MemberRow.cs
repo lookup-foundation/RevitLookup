@@ -26,7 +26,7 @@ namespace RevitLookup.Desktop.Inspector.Members;
 /// <summary>
 ///     Represents a member of an object with its value.
 /// </summary>
-internal sealed partial class MemberRow : DeclaredRow
+internal sealed partial class MemberRow : MemberRowBase
 {
     private readonly MembersStep _step;
     private Task<string?>? _completeText;

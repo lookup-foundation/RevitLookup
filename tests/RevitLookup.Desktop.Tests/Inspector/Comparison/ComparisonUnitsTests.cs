@@ -108,7 +108,7 @@ internal sealed partial class ComparisonUnitsTests
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider, isDirect: true);
         var window = await OpenAsync(desktop, ComparisonLayout.List, cancellationToken, objectCount);
-        window.Comparison.SelectedRow = window.Comparison.Rows.OfType<ComparedRow>().FirstOrDefault(member => member.Name == memberName);
+        window.Comparison.SelectedRow = window.Comparison.Rows.OfType<ComparedMemberRow>().FirstOrDefault(member => member.Name == memberName);
         _timeProvider.Advance(DetailsViewModel.RequestDelay);
         await window.WaitForDetailsAsync(cancellationToken);
         await desktop.ChangeDelayAsync(TimeSpan.FromMilliseconds(responseMilliseconds), cancellationToken);
@@ -168,7 +168,7 @@ internal sealed partial class ComparisonUnitsTests
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider, isDirect: true);
         var window = await OpenAsync(desktop, ComparisonLayout.List, cancellationToken);
-        var segment = window.Comparison.Rows.OfType<ComparedRow>().First(static member => member.Segments is [{ Values.ObjectCount: > 1 }, ..]).Segments[0];
+        var segment = window.Comparison.Rows.OfType<ComparedMemberRow>().First(static member => member.Segments is [{ Values.ObjectCount: > 1 }, ..]).Segments[0];
         segment.FilterCommand.Execute(segment.Values);
         await WaitForSetAsync(window, segment.Values.ObjectCount, cancellationToken);
         SelectUnits(desktop, QuantityUnits.Imperial);
@@ -195,7 +195,7 @@ internal sealed partial class ComparisonUnitsTests
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var window = await OpenAsync(desktop, ComparisonLayout.List, cancellationToken);
-        var segment = window.Comparison.Rows.OfType<ComparedRow>().First(static member => member.Segments is [{ Values.ObjectCount: > 1 }, ..]).Segments[0];
+        var segment = window.Comparison.Rows.OfType<ComparedMemberRow>().First(static member => member.Segments is [{ Values.ObjectCount: > 1 }, ..]).Segments[0];
         segment.FilterCommand.Execute(segment.Values);
         await window.WaitForSetAsync(segment.Values.ObjectCount, cancellationToken);
         SelectUnits(desktop, QuantityUnits.Imperial);
@@ -291,7 +291,7 @@ internal sealed partial class ComparisonUnitsTests
 
     private static void PinQuantities(LookupWindow window)
     {
-        foreach (var member in window.Comparison.Rows.OfType<ComparedRow>().Where(static member => member.Name is "Length" or "Area" or "Volume").ToArray())
+        foreach (var member in window.Comparison.Rows.OfType<ComparedMemberRow>().Where(static member => member.Name is "Length" or "Area" or "Volume").ToArray())
         {
             member.TogglePinCommand.Execute(null);
         }

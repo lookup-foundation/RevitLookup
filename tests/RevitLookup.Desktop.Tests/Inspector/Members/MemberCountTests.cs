@@ -167,6 +167,6 @@ internal sealed class MemberCountTests
 
     private static string GetMemberCount(LookupWindow window)
     {
-        return $"{window.Inspector.CurrentStep!.Rows.Count(static row => row is DeclaredRow)}";
+        return $"{window.Inspector.CurrentStep!.Rows.Count(static row => row is MemberRowBase)}";
     }
 }

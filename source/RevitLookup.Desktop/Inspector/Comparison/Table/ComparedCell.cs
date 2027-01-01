@@ -48,7 +48,7 @@ internal sealed class ComparedCell : Decorator
     /// <summary>
     ///     Gets the member.
     /// </summary>
-    public ComparedRow Member => _column.Member;
+    public ComparedMemberRow Member => _column.Member;
 
     /// <summary>
     ///     Gets the value, or <see langword="null" /> if Revit hasn't returned it.

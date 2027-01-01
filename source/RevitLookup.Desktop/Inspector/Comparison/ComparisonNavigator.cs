@@ -88,7 +88,7 @@ internal sealed class ComparisonNavigator(ItemsTarget set, ObjectReader objectRe
     /// <param name="member">The member.</param>
     /// <returns>The content of the step.</returns>
     /// <remarks>The step joins the objects of all values into one set and contains each of them once.</remarks>
-    public static ValuesTarget CreateValues(IReadOnlyList<ItemRow> owners, ComparedRow member)
+    public static ValuesTarget CreateValues(IReadOnlyList<ItemRow> owners, ComparedMemberRow member)
     {
         return new ValuesTarget
         {
@@ -109,7 +109,7 @@ internal sealed class ComparisonNavigator(ItemsTarget set, ObjectReader objectRe
     /// <param name="parameters">The parameters.</param>
     /// <param name="comparison">The values of the set, or <see langword="null" /> if the next step reads them again.</param>
     /// <returns>The content of the step.</returns>
-    public static SelectionTarget CreateParameters(IReadOnlyList<ItemRow> rows, ComparedRow member, IReadOnlySet<MemberKey> parameters, ObjectComparison? comparison)
+    public static SelectionTarget CreateParameters(IReadOnlyList<ItemRow> rows, ComparedMemberRow member, IReadOnlySet<MemberKey> parameters, ObjectComparison? comparison)
     {
         var canReuse = comparison is not null && (!comparison.HasOtherMembers || comparison.ObjectCount == rows.Count);
 
@@ -134,7 +134,7 @@ internal sealed class ComparisonNavigator(ItemsTarget set, ObjectReader objectRe
     ///     A task that represents the asynchronous reading.
     ///     The task result contains the parameters, or an empty set if the member returns other objects.
     /// </returns>
-    public async Task<IReadOnlySet<MemberKey>> FindParametersAsync(ItemRow row, ComparedRow member, CancellationToken cancellationToken)
+    public async Task<IReadOnlySet<MemberKey>> FindParametersAsync(ItemRow row, ComparedMemberRow member, CancellationToken cancellationToken)
     {
         var value = (await objectReader.ReadAsync(row.ObjectId, [member.Path], cancellationToken))[0].Value;
 
@@ -164,7 +164,7 @@ internal sealed class ComparisonNavigator(ItemsTarget set, ObjectReader objectRe
     /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
     /// <returns>A task that represents the asynchronous reading.</returns>
     /// <remarks>The comparison contains no identifiers of the values.</remarks>
-    public async Task OpenValueAsync(ItemRow row, ComparedRow member, Action<InspectorTarget> open, CancellationToken cancellationToken)
+    public async Task OpenValueAsync(ItemRow row, ComparedMemberRow member, Action<InspectorTarget> open, CancellationToken cancellationToken)
     {
         if (row.Item is not { } item)
         {

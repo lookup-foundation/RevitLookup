@@ -30,7 +30,7 @@ internal sealed record PinnedMembers
     /// <param name="members">The members of the object.</param>
     /// <typeparam name="TRow">The type of the rows with the members.</typeparam>
     /// <returns>The pinned members in the order in which a person pinned them.</returns>
-    public IEnumerable<TRow> Find<TRow>(IReadOnlyList<TRow> members) where TRow : DeclaredRow
+    public IEnumerable<TRow> Find<TRow>(IReadOnlyList<TRow> members) where TRow : MemberRowBase
     {
         return Members.SelectMany(key => members.Where(member => IsMatch(key, member))).Distinct();
     }
@@ -40,14 +40,14 @@ internal sealed record PinnedMembers
     /// </summary>
     /// <param name="member">The member.</param>
     /// <returns>The <see cref="PinnedMembers" /> with the change.</returns>
-    public PinnedMembers Toggle(DeclaredRow member)
+    public PinnedMembers Toggle(MemberRowBase member)
     {
         var otherMembers = Members.Where(key => !IsMatch(key, member)).ToArray();
 
         return new PinnedMembers { Members = otherMembers.Length < Members.Count ? otherMembers : [.. Members, member.Key] };
     }
 
-    private static bool IsMatch(MemberKey key, DeclaredRow member)
+    private static bool IsMatch(MemberKey key, MemberRowBase member)
     {
         return key == member.Key || member.IsParameter && key.Kind == member.Key.Kind && (key.Title == member.Key.Title || key.Title == member.Declaration.Name);
     }

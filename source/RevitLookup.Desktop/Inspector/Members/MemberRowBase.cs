@@ -23,7 +23,7 @@ namespace RevitLookup.Desktop.Inspector.Members;
 ///     Represents a row for a member of one object or of several objects.
 /// </summary>
 /// <param name="declaration">The member without a value.</param>
-internal abstract partial class DeclaredRow(InspectedMember declaration) : InspectorRow
+internal abstract partial class MemberRowBase(InspectedMember declaration) : InspectorRow
 {
     /// <inheritdoc />
     public override string Name { get; } = declaration.DisplayName;

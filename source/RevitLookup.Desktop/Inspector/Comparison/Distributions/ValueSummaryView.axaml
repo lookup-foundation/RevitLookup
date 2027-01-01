@@ -4,7 +4,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:comparison="using:RevitLookup.Desktop.Inspector.Comparison"
     xmlns:distributions="using:RevitLookup.Desktop.Inspector.Comparison.Distributions"
-    x:DataType="comparison:ComparedRow">
+    x:DataType="comparison:ComparedMemberRow">
 
     <UserControl.Styles>
         <Style Selector="TextBlock">

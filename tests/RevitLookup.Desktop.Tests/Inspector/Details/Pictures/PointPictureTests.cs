@@ -139,7 +139,7 @@ internal sealed class PointPictureTests
             var window = await desktop.RequestWindowAsync(cancellationToken, [.. views]);
             window.Resize(width: 1400, height: 860);
             await window.WaitForSetAsync(views.Length, cancellationToken);
-            window.Comparison.SelectedRow = window.GetComparedRow("Origin");
+            window.Comparison.SelectedRow = window.GetComparedMemberRow("Origin");
             ConnectedDesktop.Settle();
 
             return window.FindVisible<PointView>().Any();
@@ -159,7 +159,7 @@ internal sealed class PointPictureTests
         await window.WaitForSetAsync(elements.Length, cancellationToken);
 
         // Act
-        window.Comparison.SelectedRow = window.GetComparedRow(memberName);
+        window.Comparison.SelectedRow = window.GetComparedMemberRow(memberName);
         await window.WaitForDetailsAsync(cancellationToken);
 
         // Assert
@@ -180,7 +180,7 @@ internal sealed class PointPictureTests
         var window = await desktop.RequestWindowAsync(cancellationToken, [.. views]);
         window.Resize(width: 1400, height: 860);
         await window.WaitForSetAsync(views.Length, cancellationToken);
-        window.Comparison.SelectedRow = window.GetComparedRow("Origin");
+        window.Comparison.SelectedRow = window.GetComparedMemberRow("Origin");
         ConnectedDesktop.Settle();
         var coordinatesBefore = ReadCoordinates(window);
 

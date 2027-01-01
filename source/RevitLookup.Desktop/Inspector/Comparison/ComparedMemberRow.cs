@@ -30,7 +30,7 @@ namespace RevitLookup.Desktop.Inspector.Comparison;
 ///     Represents a member of several objects.
 /// </summary>
 /// <remarks>The list shows it as a row, the table as a column, and the charts as a card.</remarks>
-internal sealed partial class ComparedRow : DeclaredRow
+internal sealed partial class ComparedMemberRow : MemberRowBase
 {
     /// <summary>
     ///     The maximum number of the most frequent values that a row shows.
@@ -43,11 +43,11 @@ internal sealed partial class ComparedRow : DeclaredRow
     private Dictionary<int, string>? _originalTexts = [];
 
     /// <summary>
-    ///     Initializes a new instance of the <see cref="ComparedRow" /> class.
+    ///     Initializes a new instance of the <see cref="ComparedMemberRow" /> class.
     /// </summary>
     /// <param name="step">The step with the set.</param>
     /// <param name="values">The values of the objects.</param>
-    public ComparedRow(ComparisonStep step, ComparedMember values) : base(values.Declaration)
+    public ComparedMemberRow(ComparisonStep step, ComparedMember values) : base(values.Declaration)
     {
         _step = step;
         Values = values;

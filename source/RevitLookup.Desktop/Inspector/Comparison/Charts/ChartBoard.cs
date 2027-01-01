@@ -85,11 +85,11 @@ internal sealed partial class ChartBoard(ComparisonStep step, int barCount) : Ob
     /// </summary>
     /// <param name="members">The members in the order of the list.</param>
     /// <param name="groups">The branches of the set in the tree.</param>
-    public void Update(IReadOnlyList<ComparedRow> members, IReadOnlyList<ObjectGroup> groups)
+    public void Update(IReadOnlyList<ComparedMemberRow> members, IReadOnlyList<ObjectGroup> groups)
     {
         var measure = SelectedMeasure ?? ChartMeasure.ObjectCount;
         var chartMembers = members.Where(member => member.Values.IsDifferent && ChartFactory.HasGroups(member)).ToArray();
-        ComparedRow[] commonMembers = [..members.Where(member => member.Values.HasOneValue)];
+        ComparedMemberRow[] commonMembers = [..members.Where(member => member.Values.HasOneValue)];
         CommonMembers = commonMembers.Length > 0 ? RowNoun.Find(commonMembers).Format(commonMembers.Length) : string.Empty;
         UniqueMembers = [..members.Where(member => member.HasOnlyUniqueValues && !ChartFactory.HasGroups(member)).Select(member => member.Name).Distinct()];
 
@@ -127,7 +127,7 @@ internal sealed partial class ChartBoard(ComparisonStep step, int barCount) : Ob
     ///     Selects the quantities whose sums the bars can show.
     /// </summary>
     /// <param name="members">The members in the order of the list.</param>
-    public void ShowMeasures(IReadOnlyList<ComparedRow> members)
+    public void ShowMeasures(IReadOnlyList<ComparedMemberRow> members)
     {
         ChartMeasure[] measures = [ChartMeasure.ObjectCount, ..members.Where(member => ChartMeasure.IsQuantity(member.Values)).Select(member => new ChartMeasure(member.Values))];
         var selectedKey = SelectedMeasure?.Member?.Key;
@@ -159,7 +159,7 @@ internal sealed partial class ChartBoard(ComparisonStep step, int barCount) : Ob
         };
     }
 
-    private ChartCard ShowMember(Partition partition, ComparedRow member, ChartMeasure measure)
+    private ChartCard ShowMember(Partition partition, ComparedMemberRow member, ChartMeasure measure)
     {
         var distribution = member.Distribution;
         var numbers = distribution.HasRanges ? distribution.Numbers : null;
@@ -230,7 +230,7 @@ internal sealed partial class ChartBoard(ComparisonStep step, int barCount) : Ob
         return sums;
     }
 
-    private IEnumerable<ChartCard> ShowEmptyParameters(IReadOnlyList<ComparedRow> members)
+    private IEnumerable<ChartCard> ShowEmptyParameters(IReadOnlyList<ComparedMemberRow> members)
     {
         var parameters = members.Where(member => member.Declaration is { Kind: MemberKind.Parameter, CanWrite: true }).Select(member => (Member: member, Values: FindEmptyValues(member.Values))).Where(item => item.Values.ObjectCount > 0).OrderByDescending(item => item.Values.ObjectCount).ToArray();
         if (parameters.Length == 0)
@@ -327,7 +327,7 @@ internal sealed partial class ChartBoard(ComparisonStep step, int barCount) : Ob
     /// <param name="Member">The member, or <see langword="null" /> for the branches of the tree.</param>
     /// <param name="GroupCount">The number of the groups.</param>
     /// <param name="GetIndex">The function that returns the group of an object.</param>
-    private sealed record Partition(ComparedRow? Member, int GroupCount, Func<int, int> GetIndex)
+    private sealed record Partition(ComparedMemberRow? Member, int GroupCount, Func<int, int> GetIndex)
     {
         /// <summary>
         ///     Gets the names of the other members with the same groups.

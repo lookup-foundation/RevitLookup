@@ -148,4 +148,4 @@ internal sealed record SetSubject(SetOverview Overview) : DetailsSubject;
 /// </summary>
 /// <param name="Row">The member.</param>
 /// <param name="Distribution">The values of the objects. A reading replaces them.</param>
-internal sealed record ComparedMemberSubject(ComparedRow Row, Distribution Distribution) : DetailsSubject;
+internal sealed record ComparedMemberSubject(ComparedMemberRow Row, Distribution Distribution) : DetailsSubject;
