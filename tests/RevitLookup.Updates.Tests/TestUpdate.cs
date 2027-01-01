@@ -14,6 +14,7 @@
 
 using System.Collections.Concurrent;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Logging.Testing;
 using Microsoft.Extensions.Time.Testing;
 using RevitLookup.Contracts.Updates;
 using RevitLookup.Updates.Installation;
@@ -59,6 +60,11 @@ internal sealed class TestUpdate : ISignatureVerifier, IRevitProcesses, IUpdater
     public FakeReleaseSource Releases { get; }
 
     /// <summary>
+    ///     Gets the log of the service.
+    /// </summary>
+    public FakeLogger<UpdateService> Logger { get; } = new();
+
+    /// <summary>
     ///     Gets the clock of the timeouts.
     /// </summary>
     public FakeTimeProvider TimeProvider { get; } = new();
@@ -82,6 +88,11 @@ internal sealed class TestUpdate : ISignatureVerifier, IRevitProcesses, IUpdater
     ///     Gets or sets a value indicating whether the publisher of RevitLookup signed the installer.
     /// </summary>
     public bool IsSigned { get; set; } = true;
+
+    /// <summary>
+    ///     Gets or sets the exception of the signature check, or <see langword="null" /> for a complete check.
+    /// </summary>
+    public Exception? SignatureFailure { get; set; }
 
     /// <summary>
     ///     Gets or sets the exception of the start of the updater, or <see langword="null" /> for a successful start.
@@ -180,7 +191,7 @@ internal sealed class TestUpdate : ISignatureVerifier, IRevitProcesses, IUpdater
     /// <inheritdoc />
     public bool IsSignedByPublisher(string path)
     {
-        return IsSigned;
+        return SignatureFailure is null ? IsSigned : throw SignatureFailure;
     }
 
     /// <inheritdoc />
@@ -215,6 +226,6 @@ internal sealed class TestUpdate : ISignatureVerifier, IRevitProcesses, IUpdater
 
     private UpdateService CreateService()
     {
-        return new UpdateService(new InstalledProduct(InstalledVersion, InstallationKind.SingleUser), Store, Releases, this, this, this, TimeProvider, NullLogger<UpdateService>.Instance);
+        return new UpdateService(new InstalledProduct(InstalledVersion, InstallationKind.SingleUser), Store, Releases, this, this, this, TimeProvider, Logger);
     }
 }

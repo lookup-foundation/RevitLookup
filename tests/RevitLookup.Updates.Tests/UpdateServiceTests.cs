@@ -14,10 +14,13 @@
 
 using System.ComponentModel;
 using System.Net;
+using System.Runtime.Versioning;
+using System.Security.Cryptography;
 using RevitLookup.Contracts.Updates;
 using RevitLookup.Updates.Installation;
 using RevitLookup.Updates.Releases;
 using TUnit.Assertions.Enums;
+using TUnit.Core.Enums;
 
 namespace RevitLookup.Updates.Tests;
 
@@ -158,6 +161,24 @@ internal sealed class UpdateServiceTests
     }
 
     [Test]
+    [RunOn(OS.Linux)]
+    [SupportedOSPlatform("linux")]
+    public async Task Check_InaccessibleFolder_OffersUpdate(CancellationToken cancellationToken)
+    {
+        // Arrange
+        await using var update = new TestUpdate();
+        var folder = Directory.CreateDirectory(update.Store.Folder);
+        folder.UnixFileMode = UnixFileMode.None;
+
+        // Act
+        var state = await update.RunAsync(service => service.CheckAsync(cancellationToken), UpdateStage.Available, cancellationToken);
+        folder.UnixFileMode = UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute;
+
+        // Assert
+        await Assert.That(state.Release!.Version).IsEqualTo("2027.1.0");
+    }
+
+    [Test]
     public async Task Download_AvailableUpdate_ReportsProgressAndWritesInstaller(CancellationToken cancellationToken)
     {
         // Arrange
@@ -252,6 +273,23 @@ internal sealed class UpdateServiceTests
         // Assert
         await Assert.That(state.Failure!.Cause).IsEqualTo(UpdateFailureCause.Signature);
         await Assert.That(update.FileNames).DoesNotContain(TestUpdate.PackageName);
+    }
+
+    [Test]
+    public async Task Download_FailedSignatureCheck_ReportsFailureAndChecksAgain(CancellationToken cancellationToken)
+    {
+        // Arrange
+        await using var update = new TestUpdate();
+        update.SignatureFailure = new CryptographicException("The catalog of signatures is unavailable.");
+        await update.RunAsync(service => service.CheckAsync(cancellationToken), UpdateStage.Available, cancellationToken);
+
+        // Act
+        var state = await update.RunAsync(service => service.DownloadAsync(cancellationToken), UpdateStage.Failed, cancellationToken);
+        await update.RunAsync(service => service.CheckAsync(cancellationToken), UpdateStage.Ready, cancellationToken);
+
+        // Assert
+        await Assert.That(state.Failure).IsEqualTo(new UpdateFailure { Step = UpdateStep.Download, Cause = UpdateFailureCause.Storage, CanRetry = true });
+        await Assert.That(update.Logger.Collector.GetSnapshot().Select(static entry => entry.Exception)).Contains(update.SignatureFailure);
     }
 
     [Test]
