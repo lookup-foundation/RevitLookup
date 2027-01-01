@@ -139,7 +139,7 @@ internal sealed class McpPageTests
         var pageTools = window.FindVisible<SettingsCard>().Select(static card => card.DataContext).OfType<McpToolViewModel>();
 
         // Assert
-        await Assert.That(pageTools.Select(static tool => (tool.Name, tool.ChangesModel))).IsEquivalentTo(serverTools.Select(static tool => (tool.Name, tool.Annotations!.DestructiveHint is true)));
+        await Assert.That(pageTools.Select(static tool => (tool.Name, tool.CanChangeModel))).IsEquivalentTo(serverTools.Select(static tool => (tool.Name, tool.Annotations!.DestructiveHint is true)));
     }
 
     [Test]

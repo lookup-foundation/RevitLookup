@@ -122,7 +122,7 @@ internal sealed class RowMenu(InspectorViewModel inspector, InspectorStep step, 
 
         if (member.CanRepeat)
         {
-            var isEvaluated = member is { CanEvaluate: false, RequiresArguments: false };
+            var isEvaluated = member is { CanEvaluate: false, IsWaitingForArguments: false };
             items.Add(CommandMenu.CreateItem(isEvaluated ? MenuCommand.EvaluateAgain : MenuCommand.Evaluate, () => member.EvaluateCommand.Execute(null)));
         }
 

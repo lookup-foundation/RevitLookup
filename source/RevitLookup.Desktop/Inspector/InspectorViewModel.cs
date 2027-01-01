@@ -242,7 +242,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
 
             foreach (var step in Path.Concat(RequestedPath).OfType<MembersStep>())
             {
-                step.IsYielding = false;
+                step.IsLowPriority = false;
             }
 
             rowSearch?.SetResult();
@@ -855,7 +855,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
 
     private async Task ReplaceAsync(InspectorStep previousStep, InspectorStep nextStep, Task pause, ReplacementStart start)
     {
-        (nextStep as MembersStep)?.IsYielding = IsFindingRows;
+        (nextStep as MembersStep)?.IsLowPriority = IsFindingRows;
 
         using var replacement = new CancellationTokenSource();
         var remainingDelay = ReplacementDelay - _timeProvider.GetElapsedTime(start.Timestamp);
@@ -927,7 +927,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
         if (CurrentStep is { } step)
         {
             step.TargetOpened += OnCurrentStepTargetOpened;
-            (step as MembersStep)?.IsYielding = IsFindingRows;
+            (step as MembersStep)?.IsLowPriority = IsFindingRows;
             step.Start();
         }
 

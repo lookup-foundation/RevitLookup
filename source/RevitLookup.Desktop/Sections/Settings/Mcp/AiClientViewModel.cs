@@ -128,7 +128,7 @@ internal sealed partial class AiClientViewModel(AiClient client, AiClientSetting
     private void Configure()
     {
         Run(settings.Configure);
-        IsRestartRequired = client.RequiresRestart && IsConfigured;
+        IsRestartRequired = client.IsRestartRequired && IsConfigured;
     }
 
     [RelayCommand(CanExecute = nameof(CanRemove))]

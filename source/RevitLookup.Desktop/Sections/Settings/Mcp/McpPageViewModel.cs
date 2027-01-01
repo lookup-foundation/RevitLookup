@@ -66,8 +66,8 @@ internal sealed partial class McpPageViewModel(AiClientSettings settings, McpSer
         new(serverSettings) { Name = "sessions", Icon = Symbol.WindowMultiple, Description = "List the running Revit sessions and open documents" },
         new(serverSettings) { Name = "find", Icon = Symbol.Search, Description = "Find elements by category, class, or parameter" },
         new(serverSettings) { Name = "get", Icon = Symbol.TextBulletListSquare, Description = "Read elements, their parameters, and API members" },
-        new(serverSettings) { Name = "set", Icon = Symbol.Edit, Description = "Change parameters", ChangesModel = true },
-        new(serverSettings) { Name = "run", Icon = Symbol.Script, Description = "Run C# scripts in Revit", ChangesModel = true }
+        new(serverSettings) { Name = "set", Icon = Symbol.Edit, Description = "Change parameters", CanChangeModel = true },
+        new(serverSettings) { Name = "run", Icon = Symbol.Script, Description = "Run C# scripts in Revit", CanChangeModel = true }
     ];
 
     /// <summary>

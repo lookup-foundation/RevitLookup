@@ -169,7 +169,7 @@ internal sealed partial class ComparedRow : DeclaredRow
 
     private FrequentValues FrequentValues => _frequentValues ??= Distribution.GetFrequentValues(VisibleShareCount);
 
-    private bool HasShares => Values.IsDifferent && !HasOnlyUniqueValues && FrequentValues.DescribeMostObjects;
+    private bool HasShares => Values.IsDifferent && !HasOnlyUniqueValues && FrequentValues.HasMostObjects;
 
     /// <summary>
     ///     Shows the values after a reading.

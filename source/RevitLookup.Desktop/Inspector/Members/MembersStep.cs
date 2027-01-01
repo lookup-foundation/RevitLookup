@@ -126,7 +126,7 @@ internal sealed partial class MembersStep : InspectorStep
     ///     Gets or sets a value indicating whether the step reads only the visible members, one after another.
     /// </summary>
     /// <remarks>The tree sends its requests during this time. Revit processes them between the members.</remarks>
-    public bool IsYielding
+    public bool IsLowPriority
     {
         get;
         set
@@ -824,7 +824,7 @@ internal sealed partial class MembersStep : InspectorStep
 
         if (State is not StepState.Preparing)
         {
-            return !IsYielding;
+            return !IsLowPriority;
         }
 
         return _isPreparingHiddenRows ? !_memberReader.IsSlow(member) : _memberReader.IsFast(member);

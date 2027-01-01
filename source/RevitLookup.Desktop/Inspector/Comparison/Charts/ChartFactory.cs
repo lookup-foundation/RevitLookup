@@ -95,7 +95,7 @@ internal static class ChartFactory
 
         var frequentValues = member.Distribution.GetFrequentValues(Distribution.RangeCount);
 
-        return frequentValues.DescribeMostObjects ? CreateColumns(step, member, frequentValues.All, ChartMeasure.ObjectCount) : null;
+        return frequentValues.HasMostObjects ? CreateColumns(step, member, frequentValues.All, ChartMeasure.ObjectCount) : null;
     }
 
     private static ChartContent CreateColumns(ComparisonStep step, ComparedRow member, IReadOnlyList<ValueGroup> groups, ChartMeasure measure)

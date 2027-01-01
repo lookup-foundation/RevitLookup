@@ -133,7 +133,7 @@ internal sealed partial class IdentifierTreeViewModel : ObservableObject, ITreeS
     /// <returns>The address, or <see langword="null" /> if the row has identifiers of several classes.</returns>
     public Uri? FindDocumentation()
     {
-        return Tree.SelectedNode is { CanHaveSeveralClasses: false } node ? DocumentationPage.Find(node.Identifiers[0].FullClassName, _session.RevitVersion) : null;
+        return Tree.SelectedNode is { CanHaveMultipleClasses: false } node ? DocumentationPage.Find(node.Identifiers[0].FullClassName, _session.RevitVersion) : null;
     }
 
     /// <inheritdoc />

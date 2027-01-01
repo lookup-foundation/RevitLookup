@@ -153,12 +153,12 @@ internal sealed partial class ReferenceViewModel : SectionViewModel, IDisposable
     /// <summary>
     ///     Gets a value indicating whether the table contains identifiers of several classes.
     /// </summary>
-    public bool HasSeveralClasses => Tree.Branch is { CanHaveSeveralClasses: true };
+    public bool HasMultipleClasses => Tree.Branch is { CanHaveMultipleClasses: true };
 
     /// <summary>
     ///     Gets a value indicating whether each value in the table is a number.
     /// </summary>
-    public bool HasOnlyNumbers => Tree.Branch is { CanHaveSeveralClasses: false } branch && branch.Identifiers[0] is { IsParameter: true } or { IsCategory: true };
+    public bool HasOnlyNumbers => Tree.Branch is { CanHaveMultipleClasses: false } branch && branch.Identifiers[0] is { IsParameter: true } or { IsCategory: true };
 
     /// <summary>
     ///     Gets the number of the identifiers in the table.
@@ -438,7 +438,7 @@ internal sealed partial class ReferenceViewModel : SectionViewModel, IDisposable
     {
         if (eventArgs.PropertyName is nameof(IdentifierTreeViewModel.Branch))
         {
-            OnPropertyChanged(nameof(HasSeveralClasses));
+            OnPropertyChanged(nameof(HasMultipleClasses));
             UpdateRows();
         }
     }

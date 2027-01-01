@@ -40,7 +40,7 @@ internal sealed class AdditionalMembers
     ///     Initializes a new instance of the <see cref="AdditionalMembers" /> class.
     /// </summary>
     /// <param name="filter">The members that a person selected.</param>
-    /// <param name="declarations">The members of one object without values, first of the base classes and then of the class of the object. The list can be empty if <see cref="RequiresDeclarations" /> returns <see langword="false" />.</param>
+    /// <param name="declarations">The members of one object without values, first of the base classes and then of the class of the object. The list can be empty if <see cref="ShouldReadDeclarations" /> returns <see langword="false" />.</param>
     public AdditionalMembers(MemberFilter filter, IReadOnlyList<InspectedMember> declarations)
     {
         var rootPaths = filter.IncludeRootMembers ? RootPaths : [];
@@ -75,7 +75,7 @@ internal sealed class AdditionalMembers
     /// </summary>
     /// <param name="filter">The members that a person selected.</param>
     /// <returns><see langword="true" /> if the window requests the members of one object; <see langword="false" /> if the names are the same for each object.</returns>
-    public static bool RequiresDeclarations(MemberFilter filter)
+    public static bool ShouldReadDeclarations(MemberFilter filter)
     {
         return filter.IncludeFields || filter.IncludePrivateMembers || filter.IncludeStaticMembers;
     }

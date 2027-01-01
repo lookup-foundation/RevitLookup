@@ -169,7 +169,7 @@ internal sealed class ComparisonReader(ObjectReader objectReader, TimeProvider t
             return knownMembers;
         }
 
-        var declarations = AdditionalMembers.RequiresDeclarations(comparison.Filter) ? await objectReader.GetMembersAsync(objectId, cancellationToken) : [];
+        var declarations = AdditionalMembers.ShouldReadDeclarations(comparison.Filter) ? await objectReader.GetMembersAsync(objectId, cancellationToken) : [];
         var additionalMembers = new AdditionalMembers(comparison.Filter, declarations);
         if (comparison == Comparison)
         {

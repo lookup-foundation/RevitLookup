@@ -37,5 +37,5 @@ internal sealed record FrequentValues
     /// <summary>
     ///     Gets a value indicating whether <see cref="Values" /> describe at least half of the objects.
     /// </summary>
-    public bool DescribeMostObjects => Rest is null || Values.Sum(static values => values.ObjectCount) >= Rest.ObjectCount;
+    public bool HasMostObjects => Rest is null || Values.Sum(static values => values.ObjectCount) >= Rest.ObjectCount;
 }

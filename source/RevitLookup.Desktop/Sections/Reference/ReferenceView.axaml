@@ -134,7 +134,7 @@
                             Binding="{Binding ClassName}"
                             CustomSortComparer="{x:Static identifiers:IdentifierRow.ClassComparer}"
                             Header="Class"
-                            IsVisible="{Binding #View.((reference:ReferenceViewModel)DataContext)?.HasSeveralClasses, TargetNullValue=False}" />
+                            IsVisible="{Binding #View.((reference:ReferenceViewModel)DataContext)?.HasMultipleClasses, TargetNullValue=False}" />
                         <DataGridTemplateColumn
                             Width="2*"
                             MinWidth="79"

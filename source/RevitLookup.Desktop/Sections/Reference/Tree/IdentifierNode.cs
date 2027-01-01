@@ -64,7 +64,7 @@ internal sealed class IdentifierNode
     /// <summary>
     ///     Gets a value indicating whether the identifiers of the row can belong to several classes.
     /// </summary>
-    public bool CanHaveSeveralClasses => Parent is null && !_hasChildren;
+    public bool CanHaveMultipleClasses => Parent is null && !_hasChildren;
 
     /// <summary>
     ///     Gets the identifiers of the row.

@@ -61,7 +61,7 @@ internal sealed class DistributionTests
         using (Assert.Multiple())
         {
             await Assert.That(values.All.Select(value => (value.Text, value.ObjectCount))).IsEquivalentTo([("7", 6), ("5 unique values", 5)], CollectionOrdering.Matching);
-            await Assert.That(values.DescribeMostObjects).IsTrue();
+            await Assert.That(values.HasMostObjects).IsTrue();
         }
     }
 
@@ -75,7 +75,7 @@ internal sealed class DistributionTests
         var values = new Distribution(member, decimalDigitCount: null).GetFrequentValues(maxCount: 4);
 
         // Assert
-        await Assert.That(values.DescribeMostObjects).IsFalse();
+        await Assert.That(values.HasMostObjects).IsFalse();
         await Assert.That(values.Rest!.ObjectCount).IsEqualTo(192);
     }
 

@@ -503,7 +503,7 @@ internal sealed partial class RowListView : UserControl
 
     private static bool Evaluate(InspectorRow? row)
     {
-        return row is MemberRow { CanEvaluate: true } or MemberRow { RequiresArguments: true } && Repeat(row);
+        return row is MemberRow { CanEvaluate: true } or MemberRow { IsWaitingForArguments: true } && Repeat(row);
     }
 
     private static bool Repeat(InspectorRow? row)

@@ -140,7 +140,7 @@
                                 Theme="{StaticResource CaptionTextBlockStyle}"
                                 VerticalAlignment="Center"
                                 Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                IsVisible="{Binding ChangesModel}"
+                                IsVisible="{Binding CanChangeModel}"
                                 Text="Changes the model" />
                             <ToggleSwitch AutomationProperties.Name="{Binding Name}" IsChecked="{Binding IsEnabled}" />
                         </StackPanel>

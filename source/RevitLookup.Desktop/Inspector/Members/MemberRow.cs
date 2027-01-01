@@ -116,12 +116,12 @@ internal sealed partial class MemberRow : DeclaredRow
     /// <summary>
     ///     Gets a value indicating whether the member waits for its first arguments.
     /// </summary>
-    public bool RequiresArguments => HasArguments && Member.State is MemberState.ArgumentsRequired;
+    public bool IsWaitingForArguments => HasArguments && Member.State is MemberState.ArgumentsRequired;
 
     /// <summary>
     ///     Gets a value indicating whether a person can evaluate the member at any time.
     /// </summary>
-    public bool CanRepeat => RequiresArguments && Declaration.Limitation is null || Member.State is MemberState.Deferred or MemberState.Evaluated or MemberState.Failed && Declaration.Kind is MemberKind.Property or MemberKind.Method or MemberKind.Extension;
+    public bool CanRepeat => IsWaitingForArguments && Declaration.Limitation is null || Member.State is MemberState.Deferred or MemberState.Evaluated or MemberState.Failed && Declaration.Kind is MemberKind.Property or MemberKind.Method or MemberKind.Extension;
 
     /// <summary>
     ///     Gets the arguments and the transaction of the evaluation, or <see langword="null" /> if Revit reads the member itself.
@@ -363,7 +363,7 @@ internal sealed partial class MemberRow : DeclaredRow
     /// <remarks>If the member waits for its first arguments, the fields appear with the selected transaction.</remarks>
     public void EvaluateInTransaction()
     {
-        if (RequiresArguments)
+        if (IsWaitingForArguments)
         {
             Call!.IsInTransaction = true;
         }
@@ -383,7 +383,7 @@ internal sealed partial class MemberRow : DeclaredRow
 
     private void Evaluate(bool isInTransaction)
     {
-        if (RequiresArguments)
+        if (IsWaitingForArguments)
         {
             _step.RequestArguments(this);
         }

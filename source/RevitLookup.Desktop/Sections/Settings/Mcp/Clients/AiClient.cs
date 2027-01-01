@@ -46,7 +46,7 @@ internal sealed record AiClient
     ///     Gets or initializes a value indicating whether the application reads a changed file only after a restart.
     /// </summary>
     /// <remarks>The value follows the documentation of the application.</remarks>
-    public bool RequiresRestart { get; init; }
+    public bool IsRestartRequired { get; init; }
 
     /// <summary>
     ///     Gets a value indicating whether one of the <see cref="InstallationPaths" /> exists.
@@ -89,7 +89,7 @@ internal sealed record AiClient
                 SettingsPath = claudeCodePath,
                 InstallationPaths = [claudeCodePath],
                 Format = new JsonFormat { HasType = true },
-                RequiresRestart = true
+                IsRestartRequired = true
             },
             new AiClient
             {
@@ -97,7 +97,7 @@ internal sealed record AiClient
                 SettingsPath = Path.Combine(folders.ClaudeDesktop, "claude_desktop_config.json"),
                 InstallationPaths = [folders.ClaudeDesktop],
                 Format = new JsonFormat(),
-                RequiresRestart = true
+                IsRestartRequired = true
             },
             new AiClient
             {
@@ -105,7 +105,7 @@ internal sealed record AiClient
                 SettingsPath = Path.Combine(folders.Codex, "config.toml"),
                 InstallationPaths = [folders.Codex],
                 Format = new TomlFormat(),
-                RequiresRestart = true
+                IsRestartRequired = true
             },
             new AiClient
             {
@@ -113,7 +113,7 @@ internal sealed record AiClient
                 SettingsPath = Path.Combine(folders.Cursor, "mcp.json"),
                 InstallationPaths = [folders.Cursor],
                 Format = new JsonFormat { HasType = true },
-                RequiresRestart = true
+                IsRestartRequired = true
             },
             new AiClient
             {
@@ -121,7 +121,7 @@ internal sealed record AiClient
                 SettingsPath = geminiPath,
                 InstallationPaths = [geminiPath],
                 Format = new JsonFormat(),
-                RequiresRestart = true
+                IsRestartRequired = true
             },
             new AiClient
             {

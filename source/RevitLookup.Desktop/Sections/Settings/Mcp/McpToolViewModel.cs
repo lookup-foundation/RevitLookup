@@ -44,7 +44,7 @@ internal sealed partial class McpToolViewModel(McpServerSettingsFile settings) :
     /// <summary>
     ///     Gets or initializes a value indicating whether the tool changes the model.
     /// </summary>
-    public bool ChangesModel { get; init; }
+    public bool CanChangeModel { get; init; }
 
     /// <summary>
     ///     Gets or sets a value indicating whether an AI client can use the tool.
