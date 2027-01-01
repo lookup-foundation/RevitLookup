@@ -12,11 +12,8 @@
 
     <UserControl.Styles>
         <Style Selector="DataGridColumnHeader">
+            <Setter Property="Padding" Value="12,8,0,8" />
             <Setter Property="VerticalContentAlignment" Value="Top" />
-        </Style>
-        <Style Selector="DataGridColumnHeader:sortascending /template/ ui|SymbolIcon#SortIcon, DataGridColumnHeader:sortdescending /template/ ui|SymbolIcon#SortIcon">
-            <Setter Property="Margin" Value="0,12,0,0" />
-            <Setter Property="VerticalAlignment" Value="Top" />
         </Style>
         <Style Selector="table|ComparedCell">
             <Setter Property="Margin" Value="1,0,8,0" />
@@ -57,11 +54,6 @@
                     CanUserSort="True"
                     ColumnKey="Name"
                     Header="Name">
-                    <DataGridTemplateColumn.HeaderTemplate>
-                        <DataTemplate x:DataType="x:String">
-                            <TextBlock Margin="0,8" Text="{Binding}" />
-                        </DataTemplate>
-                    </DataGridTemplateColumn.HeaderTemplate>
                     <DataGridTemplateColumn.CellTemplate>
                         <DataTemplate x:DataType="items:ItemRow">
                             <Panel Margin="12,0,8,0" VerticalAlignment="Center">
