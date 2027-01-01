@@ -215,6 +215,7 @@ internal sealed class ElementDeletionTests
         var (title, _) = await ConfirmAsync(window, cancellationToken);
         await window.WaitAsync(() => window.Comparison.UnreadableCount == 2, cancellationToken);
         await window.WaitForSetAsync(walls.Length - 2, cancellationToken);
+        await window.WaitAsync(() => window.Explorer.Tree.SelectedRows.Count == walls.Length - 2, cancellationToken);
         var deletedRows = window.Comparison.Rows.OfType<ItemRow>().Select(static row => row.Failure == InspectorFailure.ObjectDeleted).ToArray();
         var selectedNames = window.Explorer.Tree.SelectedRows.Select(static row => row.Name).ToArray();
         desktop.Addin.Revit.Undo();

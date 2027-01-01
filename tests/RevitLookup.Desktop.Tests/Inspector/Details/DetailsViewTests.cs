@@ -429,11 +429,11 @@ internal sealed class DetailsViewTests
         window.Members.Single(static row => row.Member.Name == "Geometry").OpenCommand.Execute(null);
         await window.WaitAsync(() => window.VisibleRows is [ItemRow { IsUnread: false }, ..], cancellationToken);
         ((ItemRow)window.VisibleRows[0]).OpenCommand.Execute(null);
-        await window.WaitAsync(() => window.DetailsTexts.Contains("Autodesk.Revit.DB.GeometryElement"), cancellationToken);
+        await window.WaitAsync(() => window.OpenedObject?.Type is "Autodesk.Revit.DB.GeometryElement", cancellationToken);
         await window.WaitForDetailsAsync(cancellationToken);
 
         // Assert
-        await Assert.That(window.DetailsValues.GetValueOrDefault("Count")).IsEqualTo("1").Because("the geometry of a wall has one solid");
+        await Assert.That(window.DetailsValues["Count"]).IsEqualTo("1").Because("the geometry of a wall has one solid");
     }
 
     [Test]

@@ -191,6 +191,8 @@ internal sealed class EventsViewTests
         desktop.Addin.Events.ExportView(hasFailed: false);
         await window.WaitForEventsAsync(count: 2, cancellationToken);
 
+        await window.WaitAsync(() => window.FindVisible<EventArgumentsView>().SingleOrDefault()?.FindVisible<Button>().Count() is 1, cancellationToken);
+
         // Act
         window.Click(window.FindVisible<EventArgumentsView>().Single().FindVisible<Button>().Single());
 

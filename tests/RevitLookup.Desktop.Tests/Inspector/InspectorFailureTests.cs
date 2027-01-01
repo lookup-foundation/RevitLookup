@@ -180,6 +180,7 @@ internal sealed class InspectorFailureTests
         var header = window.FindVisible<EmptyState>().Single().Header;
         var hasSkeleton = window.FindVisible<Skeleton>().Any();
         desktop.Addin.Revit.IsDialogOpen = false;
+        await window.WaitAsync(() => !window.FindVisible<InfoBar>().Any(), cancellationToken);
         ClickTryAgain(window);
         await window.WaitAsync(() => window.Inspector.CurrentStep is ItemsStep { Rows.Count: > 0 }, cancellationToken);
 
