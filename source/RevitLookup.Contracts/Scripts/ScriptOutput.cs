@@ -13,7 +13,6 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using System.Text.Json.Serialization;
-using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Contracts.Serialization;
 
@@ -119,51 +118,3 @@ public sealed record ExitOutput : ScriptOutput
 ///     Represents an output of a kind that this version of RevitLookup doesn't know.
 /// </summary>
 public sealed record UnknownOutput : ScriptOutput;
-
-/// <summary>
-///     Represents an object that <see cref="ObjectOutput" /> contains.
-/// </summary>
-public sealed record DumpedObject
-{
-    /// <summary>
-    ///     Gets or initializes the path that opens the object, or <see langword="null" /> if only the script has the object.
-    /// </summary>
-    public string? Path { get; init; }
-
-    /// <summary>
-    ///     Gets or initializes the members with their values.
-    /// </summary>
-    /// <value>The members that the script selected in the order of their paths, or the first members of the object.</value>
-    public required IReadOnlyList<InspectedMember> Members { get; init; }
-
-    /// <summary>
-    ///     Gets or initializes the number of the members before the limit.
-    /// </summary>
-    public required int MemberCount { get; init; }
-}
-
-/// <summary>
-///     Represents an exception of a script.
-/// </summary>
-public sealed record ScriptException
-{
-    /// <summary>
-    ///     Gets or initializes the full name of the type.
-    /// </summary>
-    public required string Type { get; init; }
-
-    /// <summary>
-    ///     Gets or initializes the message.
-    /// </summary>
-    public required string Message { get; init; }
-
-    /// <summary>
-    ///     Gets or initializes the path of the source file that called the failed code, or <see langword="null" /> if the stack contains no line of the script.
-    /// </summary>
-    public string? FilePath { get; init; }
-
-    /// <summary>
-    ///     Gets or initializes the number of the line in the source file.
-    /// </summary>
-    public int? LineNumber { get; init; }
-}
