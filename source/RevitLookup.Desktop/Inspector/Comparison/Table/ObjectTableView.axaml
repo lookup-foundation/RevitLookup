@@ -71,7 +71,7 @@
                                     IsVisible="{Binding IsPending}" />
                                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                                     <Button
-                                        Classes="text"
+                                        Classes="transparent text"
                                         HorizontalAlignment="Left"
                                         Command="{Binding OpenCommand}"
                                         Focusable="False">

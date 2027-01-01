@@ -13,7 +13,7 @@
                 Text="{Binding Name}" />
             <Button
                 x:Name="NameButton"
-                Classes="text"
+                Classes="transparent text"
                 HorizontalAlignment="Left"
                 Command="{Binding SelectCommand}"
                 IsVisible="{Binding Member, Converter={x:Static ObjectConverters.IsNotNull}}"

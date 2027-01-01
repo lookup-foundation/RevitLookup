@@ -55,7 +55,7 @@
                             <distributions:ValueSummaryView>
                                 <Button
                                     Name="Segment"
-                                    Classes="text"
+                                    Classes="transparent text"
                                     VerticalAlignment="Stretch"
                                     Focusable="False">
                                     <TextBlock Text="Exterior (24)" />

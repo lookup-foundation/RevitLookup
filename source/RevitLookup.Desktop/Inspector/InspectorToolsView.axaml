@@ -73,18 +73,11 @@
         </ui:SearchToolbar.EndTools>
         <Panel>
             <ComboBox
+                Classes="subtle"
                 AutomationProperties.Name="Kind of the members"
                 IsVisible="{Binding HasKinds}"
                 ItemsSource="{Binding MemberList.Kinds}"
                 SelectedItem="{Binding MemberList.SelectedKind}">
-                <ComboBox.Resources>
-                    <StaticResource x:Key="ComboBoxBackground" ResourceKey="SubtleFillColorTransparentBrush" />
-                    <StaticResource x:Key="ComboBoxBackgroundPointerOver" ResourceKey="SubtleFillColorSecondaryBrush" />
-                    <StaticResource x:Key="ComboBoxBackgroundPressed" ResourceKey="SubtleFillColorTertiaryBrush" />
-                    <StaticResource x:Key="ComboBoxBorderBrush" ResourceKey="SubtleFillColorTransparentBrush" />
-                    <StaticResource x:Key="ComboBoxBorderBrushPointerOver" ResourceKey="SubtleFillColorTransparentBrush" />
-                    <StaticResource x:Key="ComboBoxBorderBrushPressed" ResourceKey="SubtleFillColorTransparentBrush" />
-                </ComboBox.Resources>
                 <ComboBox.Styles>
                     <Style Selector="ComboBoxItem" x:DataType="filters:MemberKindFilter">
                         <Setter Property="IsEnabled" Value="{Binding HasMembers}" />
