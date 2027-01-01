@@ -13,12 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using Avalonia.Controls;
-using Avalonia.Styling;
-using LookupFoundation.UI.Avalonia.Playground.Appearance;
-using Microsoft.Extensions.DependencyInjection;
-using RevitLookup.Desktop.Appearance;
 using RevitLookup.Desktop.Sections;
-using RevitLookup.Desktop.Settings;
 using RevitLookup.Desktop.Windows;
 using RevitLookup.Playground.Revit.Model.Documents;
 using RevitLookup.Playground.Revit.Model.Elements;
@@ -32,7 +27,6 @@ namespace RevitLookup.Playground.Gallery.Emulators;
 internal sealed class PageWindow : IDisposable
 {
     private readonly SemaphoreSlim _access = new(initialCount: 1);
-    private readonly IAppearanceService _appearanceService;
     private readonly IDisposable _openHandler;
     private readonly PageRevit _revit;
     private readonly List<LookupWindow> _windows = [];
@@ -43,14 +37,10 @@ internal sealed class PageWindow : IDisposable
     /// <summary>
     ///     Initializes a new instance of the <see cref="PageWindow" /> class.
     /// </summary>
-    /// <param name="appearanceService">The theme of the gallery, which is also the theme of the window.</param>
     /// <param name="revit">The emulated Revit that opens the window.</param>
-    public PageWindow(IAppearanceService appearanceService, PageRevit revit)
+    public PageWindow(PageRevit revit)
     {
-        _appearanceService = appearanceService;
         _revit = revit;
-
-        _appearanceService.ActualThemeVariantChanged += OnActualThemeVariantChanged;
         _openHandler = Window.WindowOpenedEvent.AddClassHandler<LookupWindow>((window, _) => AddWindow(window));
     }
 
@@ -95,8 +85,6 @@ internal sealed class PageWindow : IDisposable
     /// <inheritdoc />
     public void Dispose()
     {
-        _appearanceService.ActualThemeVariantChanged -= OnActualThemeVariantChanged;
-        CloseWindows();
         _openHandler.Dispose();
     }
 
@@ -121,14 +109,10 @@ internal sealed class PageWindow : IDisposable
         {
             if (_desktop is null || _model != (revitVersion, modelSize))
             {
-                CloseWindows();
                 _desktop = null;
                 _desktop = await _revit.StartAsync(revitVersion, modelSize);
                 _desktop.MemberDelay = MemberDelay;
                 _model = (revitVersion, modelSize);
-
-                ShowTheme();
-                _revit.StartWindowServices(_desktop);
             }
 
             return _desktop;
@@ -158,27 +142,5 @@ internal sealed class PageWindow : IDisposable
     private void ShowSection(LookupWindow window)
     {
         ((LookupWindowViewModel)window.DataContext!).Section = _section;
-    }
-
-    private void ShowTheme()
-    {
-        var theme = _appearanceService.ActualThemeVariant == ThemeVariant.Dark ? WindowTheme.Dark : WindowTheme.Light;
-        _desktop?.Services.GetRequiredService<SettingsFile<GeneralSettings>>().Update(settings => settings with { Theme = theme });
-    }
-
-    private void CloseWindows()
-    {
-        // The window of a document cancels its closing
-        foreach (var window in _windows.ToArray())
-        {
-            window.PlatformImpl?.Dispose();
-        }
-
-        _windows.Clear();
-    }
-
-    private void OnActualThemeVariantChanged(object? sender, EventArgs eventArgs)
-    {
-        ShowTheme();
     }
 }

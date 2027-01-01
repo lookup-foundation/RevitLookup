@@ -56,4 +56,23 @@ internal sealed class PageWindowTests
             await Assert.That(windows.Any(static window => window.IsVisible)).IsFalse().Because("the end of the gallery closes the window");
         }
     }
+
+    [Test]
+    [Arguments(true)]
+    [Arguments(false)]
+    public async Task ShowSection_GalleryWithTheme_OpensWindowWithSameTheme(bool isDark, CancellationToken cancellationToken)
+    {
+        // Arrange
+        var theme = isDark ? ThemeVariant.Dark : ThemeVariant.Light;
+        var themes = new List<ThemeVariant>();
+        using var gallery = GalleryWindow.Open(theme);
+        using var handler = Window.WindowOpenedEvent.AddClassHandler<LookupWindow>((window, _) => themes.Add(window.ActualThemeVariant));
+
+        // Act
+        await gallery.Services.GetRequiredService<PageWindow>().ShowSectionAsync(revitVersion: 2027, ModelSize.Empty, Section.Model);
+        await Polling.WaitUntilAsync(() => themes.Count > 0, cancellationToken);
+
+        // Assert
+        await Assert.That(themes).IsEquivalentTo([theme]);
+    }
 }
