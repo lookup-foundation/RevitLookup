@@ -42,17 +42,8 @@ internal sealed partial class ComparisonState : ObservableObject
     ///     Gets or sets the layout of the sets.
     /// </summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(LayoutIndex), nameof(HasCommonValues), nameof(ValuesIndex), nameof(CanHideCommonValues), nameof(IsChanged))]
+    [NotifyPropertyChangedFor(nameof(HasCommonValues), nameof(CanHideCommonValues), nameof(IsChanged))]
     public partial ComparisonLayout Layout { get; set; }
-
-    /// <summary>
-    ///     Gets or sets the position of the layout in the list of the layouts.
-    /// </summary>
-    public int LayoutIndex
-    {
-        get => (int)Layout;
-        set => Layout = (ComparisonLayout)value;
-    }
 
     /// <summary>
     ///     Gets or sets a value indicating whether the layout contains the members that show the same value for all objects.
@@ -83,18 +74,8 @@ internal sealed partial class ComparisonState : ObservableObject
             }
 
             OnPropertyChanged();
-            OnPropertyChanged(nameof(ValuesIndex));
             OnPropertyChanged(nameof(IsChanged));
         }
-    }
-
-    /// <summary>
-    ///     Gets or sets the position of the choice between all members and the members with different values.
-    /// </summary>
-    public int ValuesIndex
-    {
-        get => HasCommonValues ? 0 : 1;
-        set => HasCommonValues = value == 0;
     }
 
     /// <summary>

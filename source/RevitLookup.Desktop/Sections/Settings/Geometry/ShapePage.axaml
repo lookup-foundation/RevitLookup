@@ -2,6 +2,7 @@
     x:Class="RevitLookup.Desktop.Sections.Settings.Geometry.ShapePage"
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:definitions="using:RevitLookup.Desktop.Geometry.Styles.Definitions"
     xmlns:geometry="using:RevitLookup.Desktop.Sections.Settings.Geometry"
     xmlns:inspection="using:LookupFoundation.UI.Avalonia.Inspection"
     xmlns:styles="using:RevitLookup.Desktop.Geometry.Styles"
@@ -18,9 +19,10 @@
                         Grid.Column="1"
                         AutomationProperties.Name="Background"
                         FontWeight="Normal"
-                        SelectedIndex="{Binding Shape.Choice.Index}">
-                        <ui:SegmentedItem Content="Light" />
-                        <ui:SegmentedItem Content="Dark" />
+                        SelectedValue="{Binding Shape.Choice.Set}"
+                        SelectedValueBinding="{Binding (Control.Tag)}">
+                        <ui:SegmentedItem Content="Light" Tag="{x:Static definitions:ColorSet.Light}" />
+                        <ui:SegmentedItem Content="Dark" Tag="{x:Static definitions:ColorSet.Dark}" />
                     </ui:Segmented>
                 </Grid>
             </ui:SettingsGroup.Header>

@@ -159,6 +159,26 @@ internal sealed class GeneralPageTests
     }
 
     [Test]
+    public async Task OpenPage_ValuesOfLaterVersion_PreservesSettings(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken);
+        var settings = desktop.GetService<SettingsFile<GeneralSettings>>();
+        settings.Update(static current => current with { Background = WindowBackground.UnknownFutureValue, DecimalDigitCount = 4 });
+        var settingsBefore = settings.Current;
+
+        // Act
+        window.OpenPage("General");
+        ConnectedDesktop.Settle();
+        window.OpenPage("Command Line");
+        ConnectedDesktop.Settle();
+
+        // Assert
+        await Assert.That(settings.Current).IsEqualTo(settingsBefore);
+    }
+
+    [Test]
     public async Task RestoreDefaults_ChangedSettings_UpdatesEachWindow(CancellationToken cancellationToken)
     {
         // Arrange

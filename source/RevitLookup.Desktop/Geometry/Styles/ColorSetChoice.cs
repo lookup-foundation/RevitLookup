@@ -30,21 +30,10 @@ internal sealed partial class ColorSetChoice(ColorSet colorSet) : ObservableObje
     public partial ColorSet DefaultSet { get; private set; } = colorSet;
 
     /// <summary>
-    ///     Gets the selected set.
+    ///     Gets or sets the selected set.
     /// </summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(Index))]
-    public partial ColorSet Set { get; private set; } = colorSet;
-
-    /// <summary>
-    ///     Gets or sets the index of the selected set in the order light, dark.
-    /// </summary>
-    /// <remarks>A control without a selected item sends -1, and the choice is unchanged.</remarks>
-    public int Index
-    {
-        get => Set == ColorSet.Light ? 0 : 1;
-        set => Set = value < 0 ? Set : ColorSet.All[value];
-    }
+    public partial ColorSet Set { get; set; } = colorSet;
 
     /// <summary>
     ///     Selects the default set.

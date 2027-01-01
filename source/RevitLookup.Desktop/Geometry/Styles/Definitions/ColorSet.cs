@@ -48,11 +48,6 @@ internal sealed record ColorSet
     };
 
     /// <summary>
-    ///     Gets the sets in the order light, dark.
-    /// </summary>
-    public static IReadOnlyList<ColorSet> All { get; } = [Light, Dark];
-
-    /// <summary>
     ///     Gets the theme that has the background of the set.
     /// </summary>
     public required ThemeVariant Theme { get; init; }
