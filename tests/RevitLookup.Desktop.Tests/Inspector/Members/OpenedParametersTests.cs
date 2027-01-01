@@ -260,7 +260,7 @@ internal sealed class OpenedParametersTests
 
         // Act
         window.Press(PhysicalKey.Enter, RawInputModifiers.Shift);
-        await window.WaitAsync(() => desktop.Windows.Count == 2 && desktop.Windows[1].Inspector.CurrentStep is MembersStep { HasKinds: false }, cancellationToken);
+        await window.WaitAsync(() => desktop.Windows is [_, { Inspector.CurrentStep: MembersStep { HasKinds: false } }], cancellationToken);
         await desktop.Windows[1].WaitForMembersAsync(cancellationToken);
 
         // Assert

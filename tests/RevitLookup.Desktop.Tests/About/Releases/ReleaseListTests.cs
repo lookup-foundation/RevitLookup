@@ -151,7 +151,7 @@ internal sealed class ReleaseListTests
         ConnectedDesktop.Settle();
 
         // Assert
-        await Assert.That((list.Window.FocusManager!.GetFocusedElement() as Visual)?.FindAncestorOfType<MarkdownView>()).IsNotNull();
+        await Assert.That((list.Window.FocusManager.GetFocusedElement() as Visual)?.FindAncestorOfType<MarkdownView>()).IsNotNull();
         await Assert.That(list.View.Offset.Y).IsEqualTo(1000);
     }
 

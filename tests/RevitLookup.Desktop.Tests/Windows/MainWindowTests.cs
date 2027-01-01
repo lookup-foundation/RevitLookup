@@ -221,7 +221,7 @@ internal sealed class MainWindowTests
 
         // Act
         window.Press(PhysicalKey.Tab);
-        while (window.FocusManager!.GetFocusedElement() is { } control && visitedControls.Add(control))
+        while (window.FocusManager.GetFocusedElement() is { } control && visitedControls.Add(control))
         {
             window.Press(PhysicalKey.Tab);
         }

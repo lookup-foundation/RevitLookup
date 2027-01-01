@@ -72,6 +72,7 @@ internal sealed class TerminalTests
         await Assert.That(page.FailureText).IsNull();
     }
 
+    // ReSharper disable once ParameterOnlyUsedForPreconditionCheck.Local
     private Terminal CreateTerminal(string? missingProgram)
     {
         return new Terminal(new TerminalFolders(static () => ["Computer", null, "User"]), program =>

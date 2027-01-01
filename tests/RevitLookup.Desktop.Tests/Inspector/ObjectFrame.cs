@@ -21,6 +21,7 @@ namespace RevitLookup.Desktop.Tests.Inspector;
 /// <summary>
 ///     Represents the content of the tree, the list, the details, the status bar, and the profiler in one frame.
 /// </summary>
+[UsedImplicitly(ImplicitUseKindFlags.Access, ImplicitUseTargetFlags.Members, Reason = "The equality of two frames")]
 internal sealed record ObjectFrame
 {
     /// <summary>

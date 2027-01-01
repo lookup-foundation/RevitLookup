@@ -215,7 +215,7 @@ internal sealed class ItemContentTests
         var window = await OpenAsync(desktop, new List<object> { "Brick", wall.Object }, itemCount: 2, cancellationToken);
 
         // Act
-        ((LinkValue)GetItems(window)[1].Value!).Command!.Execute(null);
+        ((LinkValue)GetItems(window)[1].Value!).Command.Execute(null);
         await window.WaitAsync(() => window.OpenedObject?.Element is not null, cancellationToken);
 
         // Assert
@@ -263,7 +263,7 @@ internal sealed class ItemContentTests
         window.Resize(width: 1200, height: 3000);
         await window.WaitForMembersAsync(cancellationToken);
         window.Members.First(member => member.Member.Name == memberName).OpenCommand.Execute(null);
-        await window.WaitAsync(() => !window.IsReplacing && window.Inspector.CurrentStep is ItemsStep { Rows: [ItemRow, ..] rows } && rows.All(static row => row is ItemRow { IsUnread: false }), cancellationToken);
+        await window.WaitAsync(() => window is { IsReplacing: false, Inspector.CurrentStep: ItemsStep { Rows: [ItemRow, ..] rows } } && rows.All(static row => row is ItemRow { IsUnread: false }), cancellationToken);
         ConnectedDesktop.Settle();
 
         return window;

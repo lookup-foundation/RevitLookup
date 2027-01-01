@@ -203,11 +203,11 @@ internal sealed class ConnectedDesktop : IDisposable
     ///     A task that represents the asynchronous operation.
     ///     The task result contains the window of the active document.
     /// </returns>
-    public async Task<MainWindow> RequestWindowAsync(CancellationToken cancellationToken, params object[] items)
+    public async Task<MainWindow> RequestWindowAsync(CancellationToken cancellationToken, params IReadOnlyList<object> items)
     {
         var previousObjectIds = FindActiveWindow()?.ViewModel.Explorer?.ObjectIds;
 
-        if (items.Length > 0)
+        if (items.Count > 0)
         {
             await Addin.OpenWindowAsync(items.Select(static item => item switch { SampleElement element => element.Object, SampleDocument document => document.Object, _ => item }));
         }
@@ -216,7 +216,7 @@ internal sealed class ConnectedDesktop : IDisposable
             RequestWindow(Addin.Revit.Session.ActiveDocument?.Id);
         }
 
-        await Polling.WaitUntilAsync(() => FindActiveWindow() is { IsVisible: true } window && (items.Length == 0 || window.ViewModel.Explorer?.ObjectIds != previousObjectIds), cancellationToken);
+        await Polling.WaitUntilAsync(() => FindActiveWindow() is { IsVisible: true } window && (items.Count == 0 || !ReferenceEquals(window.ViewModel.Explorer?.ObjectIds, previousObjectIds)), cancellationToken);
         Settle();
 
         return FindActiveWindow()!;

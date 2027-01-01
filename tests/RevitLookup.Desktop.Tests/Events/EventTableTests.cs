@@ -39,11 +39,11 @@ internal sealed class EventTableTests
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var window = await RecordEventsAsync(desktop, count: 12, cancellationToken);
         var rows = window.BottomPanel.Events.Rows.ToArray();
-        var expectedRows = header switch
+        EventRow[] expectedRows = header switch
         {
-            "Time" => rows.Reverse(),
-            "Event" => rows.OrderBy(row => row.Name, StringComparer.OrdinalIgnoreCase),
-            _ => rows.OrderBy(row => row.Caller, StringComparer.OrdinalIgnoreCase)
+            "Time" => [..rows.Reverse()],
+            "Event" => [..rows.OrderBy(row => row.Name, StringComparer.OrdinalIgnoreCase)],
+            _ => [..rows.OrderBy(row => row.Caller, StringComparer.OrdinalIgnoreCase)]
         };
 
         // Act

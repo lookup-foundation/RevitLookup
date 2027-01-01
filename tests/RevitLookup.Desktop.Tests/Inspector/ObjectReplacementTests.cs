@@ -345,7 +345,7 @@ internal sealed class ObjectReplacementTests
         desktop.Addin.Selection.Select([desktop.Walls[1]]);
         await window.WaitAsync(() => window.IsReplacing, cancellationToken);
         _timeProvider.Advance(InspectorViewModel.ReplacementDelay);
-        await window.WaitAsync(() => !window.IsReplacing && window.VisibleRows.Count > 0, cancellationToken);
+        await window.WaitAsync(() => window is { IsReplacing: false, VisibleRows.Count: > 0 }, cancellationToken);
         var previousStep = window.Inspector.CurrentStep!;
 
         // Act

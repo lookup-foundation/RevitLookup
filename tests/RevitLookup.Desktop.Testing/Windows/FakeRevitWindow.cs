@@ -26,11 +26,6 @@ internal sealed class FakeRevitWindow : IRevitWindow
     private readonly List<Window> _windowsAbove = [];
 
     /// <summary>
-    ///     Gets or sets the center of the display with Revit.
-    /// </summary>
-    public PixelPoint? DisplayCenter { get; set; }
-
-    /// <summary>
     ///     Gets the windows in front of the main window of Revit.
     /// </summary>
     public IReadOnlyList<Window> WindowsAbove => _windowsAbove;
@@ -38,11 +33,11 @@ internal sealed class FakeRevitWindow : IRevitWindow
     /// <inheritdoc />
     public PixelPoint? FindDisplayCenter()
     {
-        return DisplayCenter;
+        return null;
     }
 
     /// <inheritdoc />
-    public IDisposable? PlaceAbove(Window window)
+    public IDisposable PlaceAbove(Window window)
     {
         _windowsAbove.Add(window);
 

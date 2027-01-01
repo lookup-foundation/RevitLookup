@@ -237,7 +237,7 @@ internal sealed class ComparisonStepTests
         // Act
         desktop.Change(desktop.Walls[1], nameof(Element.Pinned), !desktop.Walls[1].Object.Pinned);
         window.Inspector.RefreshCommand.Execute(null);
-        await window.WaitAsync(() => window.Comparison.Rows.OfType<ComparedRow>().Any(row => row.Name == nameof(Element.Pinned) && row.Values.Shares.Count == 2), cancellationToken);
+        await window.WaitAsync(() => window.Comparison.Rows.OfType<ComparedRow>().Any(row => row is { Name: nameof(Element.Pinned), Values.Shares.Count: 2 }), cancellationToken);
 
         // Assert
         await Assert.That(hasEmptyList).IsFalse();

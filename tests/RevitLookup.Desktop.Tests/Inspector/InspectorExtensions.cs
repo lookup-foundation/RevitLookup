@@ -44,7 +44,7 @@ internal static class InspectorExtensions
         /// <summary>
         ///     Gets a value indicating whether the list shows the previous object while Revit reads the next one.
         /// </summary>
-        public bool IsReplacing => window.Inspector.RequestedPath != window.Inspector.Path;
+        public bool IsReplacing => !ReferenceEquals(window.Inspector.RequestedPath, window.Inspector.Path);
 
         /// <summary>
         ///     Gets the members of the open object in the order of the list.
@@ -156,7 +156,7 @@ internal static class InspectorExtensions
         /// <returns>A task that represents the asynchronous operation.</returns>
         public Task WaitForMembersAsync(CancellationToken cancellationToken)
         {
-            return window.WaitAsync(() => !window.IsReplacing && window.Members is { Count: > 0 } members && members.All(member => !member.IsUnread) && window.OpenedObject?.ObjectId == window.Inspector.ObjectIds[0], cancellationToken);
+            return window.WaitAsync(() => window is { IsReplacing: false, Members: { Count: > 0 } members } && members.All(member => !member.IsUnread) && window.OpenedObject?.ObjectId == window.Inspector.ObjectIds[0], cancellationToken);
         }
 
         /// <summary>

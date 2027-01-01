@@ -157,6 +157,7 @@ internal sealed class AdditionalMembersTests
         return options;
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.Members)]
     private sealed class Counter(int number)
     {
         private static int _lastNumber;

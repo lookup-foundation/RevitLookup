@@ -100,7 +100,7 @@ internal sealed class ObjectTableViewTests
         ConnectedDesktop.Settle();
 
         // Assert
-        await Assert.That(window.Comparison.Table.Columns).Contains(member => member.Name == "IsStackedWall" && !member.Values.IsDifferent);
+        await Assert.That(window.Comparison.Table.Columns).Contains(member => member is { Name: "IsStackedWall", Values.IsDifferent: false });
         await Assert.That(window.Inspector.IsFilterChanged).IsTrue();
     }
 
@@ -388,7 +388,7 @@ internal sealed class ObjectTableViewTests
 
         ConnectedDesktop.Settle();
         var skeletonCount = window.ObjectTable.FindVisible<Skeleton>().Count();
-        DirectRequests.Current!.Duration = TimeSpan.FromMilliseconds(1);
+        DirectRequests.Current.Duration = TimeSpan.FromMilliseconds(1);
         while (window.Comparison.IsReading)
         {
             timeProvider.Advance(TimeSpan.FromMilliseconds(100));

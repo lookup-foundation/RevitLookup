@@ -38,10 +38,10 @@ internal class UnlimitedDoubleClick : DispatchProxy
     {
         // The reference assembly of Avalonia doesn't declare the members of the locator
         dynamic locator = typeof(AvaloniaLocator).GetProperty("CurrentMutable")!.GetValue(null)!;
-        var settings = Create<IPlatformSettings, UnlimitedDoubleClick>();
+        var settings = Create(typeof(IPlatformSettings), typeof(UnlimitedDoubleClick));
         ((UnlimitedDoubleClick)settings)._settings = (IPlatformSettings)locator.GetService(typeof(IPlatformSettings));
 
-        locator.Bind<IPlatformSettings>().ToConstant(settings);
+        locator.Bind<IPlatformSettings>().ToConstant((IPlatformSettings)settings);
     }
 
     /// <inheritdoc />

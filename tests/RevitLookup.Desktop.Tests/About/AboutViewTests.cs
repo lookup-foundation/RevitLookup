@@ -213,7 +213,7 @@ internal sealed class AboutViewTests : IDisposable
 
         // Assert
         await Assert.That(view.Offset.Y).IsGreaterThan(0);
-        await Assert.That(table.Offset).IsEqualTo(default(Vector));
+        await Assert.That(table.Offset).IsEqualTo(Vector.Zero);
     }
 
     [Test]

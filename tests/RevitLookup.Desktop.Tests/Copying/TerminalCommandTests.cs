@@ -21,11 +21,11 @@ internal sealed class TerminalCommandTests
 {
     [Test]
     [Arguments("850211", "850211")]
-    [Arguments("850211.BoundingBox[\"Active view\"]", "850211.BoundingBox['Active view']")]
-    [Arguments("850211.Parameters[\"Owner's mark\"]", "850211.Parameters['Owner\\'s mark']")]
-    [Arguments("850211.Parameters[\"Size 1/2\\\"\"]", "850211.Parameters['Size 1/2\\\"\"']")]
-    [Arguments("850211.Parameters[\"Cost $total\"]", "850211.Parameters['Cost `$total']")]
-    [Arguments("850211.Parameters[\"Folder \\\\ `file`\"]", "850211.Parameters['Folder \\\\ ``file``']")]
+    [Arguments("""850211.BoundingBox["Active view"]""", "850211.BoundingBox['Active view']")]
+    [Arguments("""850211.Parameters["Owner's mark"]""", """850211.Parameters['Owner\'s mark']""")]
+    [Arguments("""850211.Parameters["Size 1/2\""]""", """850211.Parameters['Size 1/2\""']""")]
+    [Arguments("""850211.Parameters["Cost $total"]""", "850211.Parameters['Cost `$total']")]
+    [Arguments("""850211.Parameters["Folder \\ `file`"]""", """850211.Parameters['Folder \\ ``file``']""")]
     [Arguments("850211.Parameters[\"\u201CMain\u201D wall\"]", "850211.Parameters['\u201C\u201CMain\u201D\u201D wall']")]
     public async Task Create_Path_IsStringOfPowerShellWithSamePath(string path, string expectedText)
     {

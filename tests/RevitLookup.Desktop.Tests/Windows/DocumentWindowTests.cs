@@ -123,7 +123,7 @@ internal sealed class DocumentWindowTests
 
         // Assert
         var window = await Assert.That(desktop.Windows).HasSingleItem();
-        await Assert.That(window!.ViewModel.Document.Id).IsEqualTo(documentId);
+        await Assert.That(window.ViewModel.Document.Id).IsEqualTo(documentId);
         await Assert.That(window.Title).IsEqualTo("Revit 2027 - RevitLookup");
     }
 
@@ -141,7 +141,7 @@ internal sealed class DocumentWindowTests
 
         // Assert
         var window = await Assert.That(desktop.Windows).HasSingleItem();
-        await Assert.That(window!.ViewModel.Document.Id).IsEqualTo(desktop.Addin.Revit.Session.Documents[0].Id);
+        await Assert.That(window.ViewModel.Document.Id).IsEqualTo(desktop.Addin.Revit.Session.Documents[0].Id);
     }
 
     [Test]

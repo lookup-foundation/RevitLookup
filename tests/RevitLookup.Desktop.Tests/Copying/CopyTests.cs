@@ -232,7 +232,7 @@ internal sealed class CopyTests
         await desktop.Addin.OpenWindowAsync(desktop.Walls[1].Object);
         await window.WaitAsync(() => window.OpenedObject?.Element?.ElementId == desktop.Walls[1].Id, cancellationToken);
         await window.SearchAsync(path, cancellationToken);
-        await window.WaitAsync(() => !window.IsReplacing && window.Inspector.CurrentStep is { Rows.Count: > 0 }, cancellationToken);
+        await window.WaitAsync(() => window is { IsReplacing: false, Inspector.CurrentStep.Rows.Count: > 0 }, cancellationToken);
 
         // Assert
         var expectedSteps = isStep ? new[] { $"Wall {desktop.Walls[0].Id}", name is "FindInserts()" ? $"{name} ({desktop.Walls[0].Document.GetOpenings(desktop.Walls[0]).Count()})" : name } : [$"Wall {desktop.Walls[0].Id}"];
@@ -303,7 +303,7 @@ internal sealed class CopyTests
         var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0]);
         await window.WaitForMembersAsync(cancellationToken);
         window.Members.First(static member => member.Member.Name is "BoundingBox").OpenCommand.Execute(null);
-        await window.WaitAsync(() => !window.IsReplacing && window.Inspector.CurrentStep is ItemsStep { Rows: [_, ItemRow { IsUnread: false }] }, cancellationToken);
+        await window.WaitAsync(() => window is { IsReplacing: false, Inspector.CurrentStep: ItemsStep { Rows: [_, ItemRow { IsUnread: false }] } }, cancellationToken);
         var variants = window.Inspector.CurrentStep!;
         variants.SelectedRow = variants.Rows[1];
 
@@ -327,7 +327,7 @@ internal sealed class CopyTests
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var link = desktop.Addin.Revit.Session.ActiveDocument!.GetElements("RVT Links")[0];
-        var linkedWall = desktop.Addin.Revit.Session.ActiveDocument.GetLinkedDocument(link)!.GetElements("Walls")[0];
+        var linkedWall = desktop.Addin.Revit.Session.ActiveDocument.GetLinkedDocument(link).GetElements("Walls")[0];
         var window = await desktop.RequestWindowAsync(cancellationToken, linkedWall);
         await window.WaitForMembersAsync(cancellationToken);
 
