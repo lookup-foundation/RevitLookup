@@ -65,7 +65,7 @@ public sealed record InspectedMember
     /// <summary>
     ///     Gets or initializes the modifiers of the member, or <see langword="null" /> for a public instance member.
     /// </summary>
-    public IReadOnlyList<MemberModifier>? Attributes { get; init; }
+    public IReadOnlyList<MemberModifier>? Modifiers { get; init; }
 
     /// <summary>
     ///     Gets a value indicating whether the member accepts a new value.

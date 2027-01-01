@@ -133,7 +133,7 @@ internal sealed class MemberClipboardFormatter(CopiedObject owner, IReadOnlyList
         var types = candidates.Select(member => member.Declaration.DeclaringType).Distinct().ToArray();
 
         return candidates
-            .OrderBy(member => member.Declaration is { Kind: MemberKind.Field } or { Attributes.Count: > 0 } or { State: MemberState.ArgumentsRequired or MemberState.Disabled })
+            .OrderBy(member => member.Declaration is { Kind: MemberKind.Field } or { Modifiers.Count: > 0 } or { State: MemberState.ArgumentsRequired or MemberState.Disabled })
             .ThenBy(member => member.Declaration.State is MemberState.ArgumentsRequired)
             .ThenByDescending(member => types.IndexOf(member.Declaration.DeclaringType))
             .ThenBy(member => member.Declaration.Parameters?.Count)

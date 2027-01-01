@@ -96,9 +96,9 @@ public sealed class MemberCatalog(Func<Type, ArgumentKind> getArgumentKind)
         bool IsSelected(InspectedMember member)
         {
             return (filter.IncludeFields || member.Kind is not MemberKind.Field)
-                   && (filter.IncludePrivateMembers || member.Attributes?.Contains(MemberModifier.Private) is not true)
+                   && (filter.IncludePrivateMembers || member.Modifiers?.Contains(MemberModifier.Private) is not true)
                    && (filter.IncludeRootMembers || member.DeclaringType != RootTypeName)
-                   && (filter.IncludeStaticMembers || type.IsStatic || member.Attributes?.Contains(MemberModifier.Static) is not true)
+                   && (filter.IncludeStaticMembers || type.IsStatic || member.Modifiers?.Contains(MemberModifier.Static) is not true)
                    && (filter.IncludeUnsupported || member.State is not (MemberState.Disabled or MemberState.ArgumentsRequired));
         }
     }
@@ -148,7 +148,7 @@ public sealed class MemberCatalog(Func<Type, ArgumentKind> getArgumentKind)
             Name = member.Name,
             DeclaringType = type.GetVisibleDeclaringType(GetDeclaringType(member, type) ?? typeof(object)).ToString(),
             ReturnType = (member.Value.RawValue?.GetType() is { } returnType ? ObjectType.GetVisibleType(returnType) : typeof(object)).ToString(),
-            Attributes = GetAttributes((member.MemberAttributes & MemberAttributes.Static) != 0, isPrivate: false),
+            Modifiers = GetModifiers((member.MemberAttributes & MemberAttributes.Static) != 0, isPrivate: false),
             CanWrite = false,
             State = MemberState.Pending
         };
@@ -231,7 +231,7 @@ public sealed class MemberCatalog(Func<Type, ArgumentKind> getArgumentKind)
             Name = member.Name,
             DeclaringType = member.DeclaringType!.ToString(),
             ReturnType = valueType.ToString(),
-            Attributes = GetAttributes(isStatic, !isPublic),
+            Modifiers = GetModifiers(isStatic, !isPublic),
             CanWrite = canWrite,
             TypeParameters = member is MethodInfo { IsGenericMethodDefinition: true } method ? Array.ConvertAll(method.GetGenericArguments(), static type => type.Name) : null,
             Parameters = parameters.Length == 0 ? null : Array.ConvertAll(parameters, CreateParameter),
@@ -263,7 +263,7 @@ public sealed class MemberCatalog(Func<Type, ArgumentKind> getArgumentKind)
         };
     }
 
-    private static IReadOnlyList<MemberModifier>? GetAttributes(bool isStatic, bool isPrivate)
+    private static IReadOnlyList<MemberModifier>? GetModifiers(bool isStatic, bool isPrivate)
     {
         return (isStatic, isPrivate) switch
         {

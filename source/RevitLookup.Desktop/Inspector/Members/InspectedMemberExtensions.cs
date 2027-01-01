@@ -102,7 +102,7 @@ internal static class InspectedMemberExtensions
         /// <returns><see langword="true" /> if the member has the modifier; otherwise, <see langword="false" />.</returns>
         public bool Has(MemberModifier modifier)
         {
-            return member.Attributes is { } attributes && attributes.Contains(modifier);
+            return member.Modifiers is { } modifiers && modifiers.Contains(modifier);
         }
 
         private string ParameterTypes => string.Join(", ", (member.Parameters ?? []).Select(parameter => CSharpTypeName.FormatShort(parameter.Type)));
