@@ -123,12 +123,14 @@ internal sealed class LookupWindowTests
 
         // Act
         window.Open(section);
-
-        // Assert
         var header = window.Layout.FindVisible<Border>().Where(static border => border.Classes.Contains("strip")).ToArray();
         var name = header.SelectMany(static part => part.FindVisible<TextBlock>()).Single(static text => text.TemplatedParent is SectionLayout);
         var buttons = header.SelectMany(static part => part.FindVisible<Button>());
 
+        // The button of a new entry receives no clicks until the window reads Revit.ini
+        await window.WaitAsync(() => buttons.Select(window.GetRole).All(static role => role is WindowDecorationsElementRole.User), cancellationToken);
+
+        // Assert
         await Assert.That(window.GetRole(name)).IsEqualTo(WindowDecorationsElementRole.TitleBar);
         await Assert.That(buttons.Select(window.GetRole)).All(static role => role is WindowDecorationsElementRole.User);
     }
