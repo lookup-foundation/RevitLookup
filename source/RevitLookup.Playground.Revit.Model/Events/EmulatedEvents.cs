@@ -43,8 +43,8 @@ internal sealed class EmulatedEvents : IRevitEventSenders, IEventCallerFinder, I
     /// </summary>
     private static readonly FrozenDictionary<string, int> FirstVersions = new Dictionary<string, int>
     {
-        [SelectionChanged] = 2023,
-        ["Autodesk.Revit.UI.UIApplication.ThemeChanged"] = 2024
+        [SelectionChanged] = RevitFeatures.SelectionEvent,
+        ["Autodesk.Revit.UI.UIApplication.ThemeChanged"] = RevitFeatures.Theme
     }.ToFrozenDictionary();
 
     private readonly EmulatedRevit _revit;
