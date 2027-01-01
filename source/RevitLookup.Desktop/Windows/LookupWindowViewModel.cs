@@ -22,6 +22,7 @@ using RevitLookup.Desktop.Explorer;
 using RevitLookup.Desktop.Inspector.Steps;
 using RevitLookup.Desktop.Sections;
 using RevitLookup.Desktop.Sections.About.Updates;
+using RevitLookup.Desktop.Sections.Model;
 using RevitLookup.Desktop.Sections.Reference.Elements;
 using RevitLookup.Desktop.Sections.Workspace;
 using RevitLookup.Desktop.Sessions;
@@ -47,11 +48,10 @@ internal sealed partial class LookupWindowViewModel : ObservableObject, IDisposa
     /// <param name="elements">The elements that the section Reference finds.</param>
     /// <param name="document">The document of the window.</param>
     /// <param name="session">The session with the version and the documents of Revit.</param>
-    /// <param name="waitTimer">The time during which a dialog or a command blocks Revit.</param>
     /// <param name="settings">The settings with the background and the sticky lines.</param>
     /// <param name="updateMonitor">The update of RevitLookup.</param>
     /// <param name="windowService">The service that opens a new window.</param>
-    public LookupWindowViewModel(IEnumerable<SectionViewModel> sections, BottomPanelViewModel bottomPanel, ElementsViewModel elements, WindowDocument document, RevitSession session, RevitWaitTimer waitTimer, SettingsFile<GeneralSettings> settings, UpdateMonitor updateMonitor, IWindowService windowService)
+    public LookupWindowViewModel(IEnumerable<SectionViewModel> sections, BottomPanelViewModel bottomPanel, ElementsViewModel elements, WindowDocument document, RevitSession session, SettingsFile<GeneralSettings> settings, UpdateMonitor updateMonitor, IWindowService windowService)
     {
         _sections = sections.ToDictionary(section => section.Section);
         _settings = settings;
@@ -62,10 +62,10 @@ internal sealed partial class LookupWindowViewModel : ObservableObject, IDisposa
         Title = new WindowTitle(document, session);
         BottomPanel = bottomPanel;
         UpdateInspector();
-        WaitTimer = waitTimer;
         GetWorkspace(Section.Model).Explorer.PropertyChanged += OnModelExplorerPropertyChanged;
         GetWorkspace(Section.Model).Explorer.SectionFound += OnSectionFound;
         GetWorkspace(Section.Application).Explorer.SectionFound += OnSectionFound;
+        ((ModelViewModel)_sections[Section.Model]).ApplicationRequested += OnApplicationRequested;
         bottomPanel.Events.TargetsOpened += OnTargetsOpened;
         elements.IdentifiersFound += OnIdentifiersFound;
 
@@ -113,11 +113,6 @@ internal sealed partial class LookupWindowViewModel : ObservableObject, IDisposa
     ///     Gets the tooltip of the section About while <see cref="HasUpdate" /> is <see langword="true" />.
     /// </summary>
     public string? UpdateTip => _updateMonitor.OfferedRelease is { } release ? $"About: version {release.Version} is available" : null;
-
-    /// <summary>
-    ///     Gets the time during which a dialog or a command blocks Revit.
-    /// </summary>
-    public RevitWaitTimer WaitTimer { get; }
 
     /// <summary>
     ///     Gets the panel below the sections.
@@ -207,12 +202,6 @@ internal sealed partial class LookupWindowViewModel : ObservableObject, IDisposa
     }
 
     [RelayCommand]
-    private void ShowSection(Section section)
-    {
-        Section = section;
-    }
-
-    [RelayCommand]
     private void OpenNewWindow()
     {
         _windowService.OpenWindow(this);
@@ -227,6 +216,11 @@ internal sealed partial class LookupWindowViewModel : ObservableObject, IDisposa
     {
         Section = Section.Model;
         Explorer?.OpenCommand.Execute(eventArgs.ObjectIds);
+    }
+
+    private void OnApplicationRequested(object? sender, EventArgs eventArgs)
+    {
+        Section = Section.Application;
     }
 
     private void OnSectionFound(object? sender, SectionFoundEventArgs eventArgs)

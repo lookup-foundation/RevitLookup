@@ -11,7 +11,6 @@
     xmlns:distributions="using:RevitLookup.Desktop.Inspector.Comparison.Distributions"
     xmlns:ui="https://github.com/lookup-foundation"
     xmlns:values="using:RevitLookup.Desktop.Inspector.Values"
-    xmlns:windows="using:RevitLookup.Desktop.Windows"
     x:DataType="steps:InspectorStep">
 
     <UserControl.Resources>
@@ -294,7 +293,7 @@
             SelectionChanged="OnListSelectionChanged">
             <ListBox.ItemsPanel>
                 <ItemsPanelTemplate>
-                    <rows:StickyGroupPanel IsHeaderSticky="{Binding $parent[windows:LookupWindow].((windows:LookupWindowViewModel)DataContext)?.HasStickyLines}" />
+                    <rows:StickyGroupPanel />
                 </ItemsPanelTemplate>
             </ListBox.ItemsPanel>
         </ListBox>

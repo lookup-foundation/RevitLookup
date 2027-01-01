@@ -5,7 +5,6 @@
     xmlns:model="using:RevitLookup.Desktop.Sections.Model"
     xmlns:sections="using:RevitLookup.Desktop.Sections"
     xmlns:ui="https://github.com/lookup-foundation"
-    xmlns:windows="using:RevitLookup.Desktop.Windows"
     xmlns:workspace="using:RevitLookup.Desktop.Sections.Workspace"
     x:DataType="model:ModelViewModel">
 
@@ -17,10 +16,7 @@
                 <ui:EmptyState.Icon>
                     <ui:SymbolIcon Symbol="Document" />
                 </ui:EmptyState.Icon>
-                <Button
-                    Command="{Binding $parent[windows:LookupWindow].((windows:LookupWindowViewModel)DataContext)?.ShowSectionCommand}"
-                    CommandParameter="{x:Static sections:Section.Application}"
-                    Content="Show Application" />
+                <Button Command="{Binding ShowApplicationCommand}" Content="Show Application" />
             </ui:EmptyState>
         </sections:SectionLayout>
     </Panel>

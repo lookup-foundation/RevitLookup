@@ -49,18 +49,6 @@ internal sealed partial class IdentifierTreeView : UserControl, ITreeView
     [GeneratedStyledProperty]
     public partial ICommand? OpenNewWindowCommand { get; set; }
 
-    /// <summary>
-    ///     Gets or sets a value indicating whether the parents of the first visible row remain at the top.
-    /// </summary>
-    [GeneratedStyledProperty(DefaultValue = true)]
-    public partial bool HasStickyLines { get; set; }
-
-    /// <summary>
-    ///     Gets or sets the maximum number of parents at the top. 0 shows every parent.
-    /// </summary>
-    [GeneratedStyledProperty]
-    public partial int MaxStickyLineCount { get; set; }
-
     /// <inheritdoc />
     public void FocusRow()
     {

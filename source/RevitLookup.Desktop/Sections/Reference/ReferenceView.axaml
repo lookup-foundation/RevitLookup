@@ -11,7 +11,6 @@
     xmlns:sections="using:RevitLookup.Desktop.Sections"
     xmlns:tree="using:RevitLookup.Desktop.Sections.Reference.Tree"
     xmlns:ui="https://github.com/lookup-foundation"
-    xmlns:windows="using:RevitLookup.Desktop.Windows"
     x:Name="View"
     x:DataType="reference:ReferenceViewModel">
 
@@ -28,9 +27,7 @@
             <tree:IdentifierTreeView
                 x:Name="Tree"
                 DataContext="{Binding Tree}"
-                HasStickyLines="{Binding $parent[windows:LookupWindow].((windows:LookupWindowViewModel)DataContext)?.HasStickyLines}"
-                MaxStickyLineCount="{Binding $parent[windows:LookupWindow].((windows:LookupWindowViewModel)DataContext)?.MaxStickyLineCount}"
-                OpenNewWindowCommand="{Binding $parent[windows:LookupWindow].((windows:LookupWindowViewModel)DataContext)?.OpenNewWindowCommand}" />
+                OpenNewWindowCommand="{Binding #View.((reference:ReferenceViewModel)DataContext)?.OpenNewWindowCommand}" />
         </sections:SectionLayout.LeftPane>
         <sections:SectionLayout.Tools>
             <Panel>
@@ -81,7 +78,7 @@
                     IsClosable="False"
                     IsOpen="{Binding IsWaiting, Mode=OneWay}"
                     IsVisible="{Binding IsWaiting}"
-                    Message="{Binding $parent[windows:LookupWindow].((windows:LookupWindowViewModel)DataContext)?.WaitTimer.Message}"
+                    Message="{Binding WaitTimer.Message}"
                     Severity="Warning"
                     Title="Waiting for Revit" />
             </Panel>
@@ -192,7 +189,8 @@
                 Grid.RowSpan="2"
                 DataContext="{Binding Inspector}"
                 IsVisible="{Binding #View.((reference:ReferenceViewModel)DataContext)?.HasMembers}"
-                IsWaiting="{Binding #View.((reference:ReferenceViewModel)DataContext)?.IsWaiting}" />
+                IsWaiting="{Binding #View.((reference:ReferenceViewModel)DataContext)?.IsWaiting}"
+                WaitTimer="{Binding #View.((reference:ReferenceViewModel)DataContext)?.WaitTimer}" />
             <ui:EmptyState
                 Grid.Row="1"
                 Margin="24"
