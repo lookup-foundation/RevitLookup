@@ -18,7 +18,6 @@ using System.Runtime.CompilerServices;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
-using RevitLookup.Contracts.Errors;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Previews;
 using RevitLookup.Desktop.Geometry;
@@ -66,6 +65,7 @@ internal sealed partial class DetailsViewModel : ObservableObject, IDisposable
     /// <summary>
     ///     Initializes a new instance of the <see cref="DetailsViewModel" /> class.
     /// </summary>
+    /// <param name="runner">The runner of the commands, which shows their errors.</param>
     /// <param name="objectReader">The requests to Revit.</param>
     /// <param name="settings">The choice of a person for the pane.</param>
     /// <param name="generalSettings">The settings with the number of digits.</param>
@@ -73,7 +73,7 @@ internal sealed partial class DetailsViewModel : ObservableObject, IDisposable
     /// <param name="geometryStyles">The styles of the shapes.</param>
     /// <param name="timeProvider">The clock of the delays.</param>
     /// <param name="logger">The logger of the failures.</param>
-    public DetailsViewModel(ObjectReader objectReader, SettingsFile<DetailsSettings> settings, SettingsFile<GeneralSettings> generalSettings, DrawnShapes shapes, GeometryStyles geometryStyles, TimeProvider timeProvider, ILogger<DetailsViewModel> logger)
+    public DetailsViewModel(RequestRunner runner, ObjectReader objectReader, SettingsFile<DetailsSettings> settings, SettingsFile<GeneralSettings> generalSettings, DrawnShapes shapes, GeometryStyles geometryStyles, TimeProvider timeProvider, ILogger<DetailsViewModel> logger)
     {
         _detailsReader = new DetailsReader(objectReader);
         _objectReader = objectReader;
@@ -83,6 +83,7 @@ internal sealed partial class DetailsViewModel : ObservableObject, IDisposable
         _timeProvider = timeProvider;
         _logger = logger;
         _throttle = new ContentThrottle(timeProvider, ShowNextDescription);
+        Runner = runner;
         Shapes = shapes;
 
         settings.Changed += OnSettingsChanged;
@@ -126,10 +127,9 @@ internal sealed partial class DetailsViewModel : ObservableObject, IDisposable
     public partial IReadOnlyList<MemberRow> Failures { get; private set; } = [];
 
     /// <summary>
-    ///     Gets the message of a command that failed, or <see langword="null" />.
+    ///     Gets the runner with the message about the last failed command of the description.
     /// </summary>
-    [ObservableProperty]
-    public partial string? ActionFailure { get; private set; }
+    public RequestRunner Runner { get; }
 
     /// <summary>
     ///     Gets or sets a value indicating whether the window shows the pane.
@@ -274,53 +274,32 @@ internal sealed partial class DetailsViewModel : ObservableObject, IDisposable
     [RelayCommand]
     private async Task RunActionAsync(ObjectAction action, CancellationToken cancellationToken)
     {
-        if (_step is not { State: not StepState.Replaced } step || Content?.ObjectId is not { } objectId)
+        if (_step is { State: not StepState.Replaced } step && Content?.ObjectId is { } objectId)
         {
-            return;
+            await RunAsync(step, async token => step.OpenResult(action, await _objectReader.RunActionAsync(objectId, action.Id, token)), cancellationToken, exception => exception.GetPartMessage(action.Name));
         }
-
-        ActionFailure = null;
-
-        try
-        {
-            step.OpenResult(action, await _objectReader.RunActionAsync(objectId, action.Id, cancellationToken));
-        }
-        catch (Exception) when (cancellationToken.IsCancellationRequested)
-        {
-        }
-        catch (Exception exception)
-        {
-            LogRequestFailed(_logger, exception);
-            ActionFailure = step == _step ? GetActionFailure(exception) : null;
-        }
-    }
-
-    private static string GetActionFailure(Exception exception)
-    {
-        return exception is RemoteRpcException { DeserializedErrorData: NotFoundError } ? InspectorFailure.ObjectUnknown.Reason : exception.Message;
     }
 
     [RelayCommand]
     private async Task OpenMaterialAsync(LayerItem layer, CancellationToken cancellationToken)
     {
-        if (_step is not { } step || layer.MaterialElement is not { } material)
+        if (_step is { } step && layer.MaterialElement is { } material)
         {
-            return;
+            await RunAsync(step, async token => step.OpenElement(await _objectReader.OpenAsync(material.ElementId.ToString(CultureInfo.InvariantCulture), material.DocumentId, token)), cancellationToken);
         }
+    }
 
-        ActionFailure = null;
+    /// <summary>
+    ///     Runs a command of the description and removes the message of the previous one.
+    /// </summary>
+    /// <remarks>If the window shows another step before the failure, the pane shows no message.</remarks>
+    private async Task RunAsync(InspectorStep step, Func<CancellationToken, Task> command, CancellationToken cancellationToken, Func<RemoteRpcException, string>? describeFailure = null)
+    {
+        Runner.CloseError();
 
-        try
+        if (!await Runner.RunAsync(command, cancellationToken, describeFailure) && step != _step)
         {
-            step.OpenElement(await _objectReader.OpenAsync(material.ElementId.ToString(CultureInfo.InvariantCulture), material.DocumentId, cancellationToken));
-        }
-        catch (Exception) when (cancellationToken.IsCancellationRequested)
-        {
-        }
-        catch (Exception exception)
-        {
-            LogRequestFailed(_logger, exception);
-            ActionFailure = step == _step ? exception.Message : null;
+            Runner.CloseError();
         }
     }
 
@@ -420,7 +399,7 @@ internal sealed partial class DetailsViewModel : ObservableObject, IDisposable
             Source = _nextDescription is { Subject: not null } ? _nextDescription.Source : null;
             Call = (Source as MemberRow)?.Call;
             Call?.UpdateDocuments();
-            ActionFailure = null;
+            Runner.CloseError();
             Failures = GetFailures(Source);
             ShowContent();
         }

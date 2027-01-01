@@ -201,14 +201,15 @@
                         </ItemsPanelTemplate>
                     </ItemsControl.ItemsPanel>
                 </ItemsControl>
-                <ui:InfoBar
-                    IsClosable="False"
-                    IsOpen="{Binding ActionFailure, Mode=OneWay, Converter={x:Static ObjectConverters.IsNotNull}}"
-                    IsVisible="{Binding ActionFailure, Converter={x:Static ObjectConverters.IsNotNull}}"
-                    Message="{Binding ActionFailure}"
-                    Severity="Error"
-                    Title="The command failed" />
             </StackPanel>
+            <ui:InfoBar
+                Classes="inset"
+                IsClosable="False"
+                IsOpen="{Binding Runner.ErrorMessage, Mode=OneWay, Converter={x:Static ObjectConverters.IsNotNull}}"
+                IsVisible="{Binding Runner.ErrorMessage, Converter={x:Static ObjectConverters.IsNotNull}}"
+                Message="{Binding Runner.ErrorMessage}"
+                Severity="Error"
+                Title="The command failed" />
             <ContentPresenter
                 Classes="inset"
                 Content="{Binding #View.Action}"

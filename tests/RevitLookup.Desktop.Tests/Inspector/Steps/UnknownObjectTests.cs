@@ -177,7 +177,7 @@ internal sealed class UnknownObjectTests
         await details.RunActionCommand.ExecuteAsync(details.Content!.Actions[0]);
 
         // Assert
-        await Assert.That(details.ActionFailure).IsEqualTo("Select the object again");
+        await Assert.That(details.Runner.ErrorMessage).IsEqualTo("\"Run in Revit\" is not available. Select the object again.");
     }
 
     [Test]
