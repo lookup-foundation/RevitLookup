@@ -60,7 +60,6 @@
             Title="Request failed"
             CloseButtonCommand="{Binding Runner.CloseErrorCommand}"
             IsOpen="{Binding Runner.ErrorMessage, Mode=OneWay, Converter={x:Static ObjectConverters.IsNotNull}}"
-            IsVisible="{Binding Runner.ErrorMessage, Converter={x:Static ObjectConverters.IsNotNull}}"
             Message="{Binding Runner.ErrorMessage}"
             Severity="Error">
             <ui:InfoBar.ActionButton>

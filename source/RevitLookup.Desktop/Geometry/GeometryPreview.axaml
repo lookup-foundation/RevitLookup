@@ -61,7 +61,6 @@
             Margin="9,0"
             IsClosable="False"
             IsOpen="{Binding ErrorMessage, Mode=OneWay, Converter={x:Static ObjectConverters.IsNotNull}}"
-            IsVisible="{Binding ErrorMessage, Converter={x:Static ObjectConverters.IsNotNull}}"
             Message="{Binding ErrorMessage}"
             Severity="Error"
             Title="Drawing failed" />

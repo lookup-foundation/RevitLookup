@@ -26,18 +26,14 @@
         </ui:BreadcrumbBar>
         <StackPanel Grid.Row="1">
             <ui:InfoBar
+                Classes="waiting"
                 Margin="16,8"
-                IsClosable="False"
                 IsOpen="{Binding #View.IsWaiting, Mode=OneWay}"
-                IsVisible="{Binding #View.IsWaiting}"
-                Message="{Binding #View.WaitTimer?.Message}"
-                Severity="Warning"
-                Title="Waiting for Revit" />
+                Message="{Binding #View.WaitTimer?.Message}" />
             <ui:InfoBar
                 Margin="16,8"
                 CloseButtonCommand="{Binding Runner.CloseErrorCommand}"
                 IsOpen="{Binding Runner.ErrorMessage, Mode=OneWay, Converter={x:Static ObjectConverters.IsNotNull}}"
-                IsVisible="{Binding Runner.ErrorMessage, Converter={x:Static ObjectConverters.IsNotNull}}"
                 Message="{Binding Runner.ErrorMessage}"
                 Severity="Error"
                 Title="Request failed" />

@@ -60,6 +60,15 @@
         <Setter Property="ClipToBounds" Value="True" />
     </Style>
 
+    <Style Selector="ui|InfoBar:not(:open)">
+        <Setter Property="IsVisible" Value="False" />
+    </Style>
+    <Style Selector="ui|InfoBar.waiting">
+        <Setter Property="IsClosable" Value="False" />
+        <Setter Property="Severity" Value="Warning" />
+        <Setter Property="Title" Value="Waiting for Revit" />
+    </Style>
+
     <Style Selector="ui|Segmented">
         <Setter Property="ItemsPanel">
             <ItemsPanelTemplate>

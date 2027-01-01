@@ -209,7 +209,6 @@
             Grid.Row="3"
             IsClosable="False"
             IsOpen="{Binding IsDisconnected, Mode=OneWay}"
-            IsVisible="{Binding IsDisconnected}"
             Message="Start the resource github in the dashboard, and then change a setting."
             Severity="Error"
             Title="The emulated GitHub doesn't respond" />

@@ -74,13 +74,10 @@
         <Grid RowDefinitions="Auto,*">
             <Panel IsVisible="{Binding !HasMembers}">
                 <ui:InfoBar
+                    Classes="waiting"
                     Margin="8,8,8,0"
-                    IsClosable="False"
                     IsOpen="{Binding IsWaiting, Mode=OneWay}"
-                    IsVisible="{Binding IsWaiting}"
-                    Message="{Binding WaitTimer.Message}"
-                    Severity="Warning"
-                    Title="Waiting for Revit" />
+                    Message="{Binding WaitTimer.Message}" />
             </Panel>
             <Grid
                 Grid.Row="1"
@@ -90,7 +87,6 @@
                     Margin="8,8,8,0"
                     IsClosable="False"
                     IsOpen="{Binding ErrorMessage, Mode=OneWay, Converter={x:Static ObjectConverters.IsNotNull}}"
-                    IsVisible="{Binding ErrorMessage, Converter={x:Static ObjectConverters.IsNotNull}}"
                     Message="{Binding ErrorMessage}"
                     Severity="Error"
                     Title="Reading the identifiers failed">

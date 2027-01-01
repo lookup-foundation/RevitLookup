@@ -45,7 +45,6 @@
             Margin="8,8,8,0"
             IsClosable="False"
             IsOpen="{Binding Content?.ItemsFailure, Mode=OneWay, Converter={x:Static ObjectConverters.IsNotNull}}"
-            IsVisible="{Binding Content?.ItemsFailure, Converter={x:Static ObjectConverters.IsNotNull}}"
             Message="{Binding Content?.ItemsFailure}"
             Severity="Error"
             Title="Reading the items failed" />
