@@ -976,7 +976,7 @@ internal sealed class InspectorViewTests
         return Enumerable.Range(1, count).Select(static number => $"Element {number}");
     }
 
-    private static MemberRow[] GetFireCompartments(MainWindow window)
+    private static MemberRow[] GetFireCompartments(LookupWindow window)
     {
         return window.Members.Where(static member => member.Name == "Fire Compartment").OrderBy(static member => member.Path, StringComparer.Ordinal).ToArray();
     }

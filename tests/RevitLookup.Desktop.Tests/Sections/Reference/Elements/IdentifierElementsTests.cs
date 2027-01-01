@@ -253,7 +253,7 @@ internal sealed class IdentifierElementsTests
         await Assert.That(content).IsEqualTo($"Show {doorCount:N0} Elements in the Model");
     }
 
-    private static Button? FindButton(MainWindow window)
+    private static Button? FindButton(LookupWindow window)
     {
         return window.FindVisible<ElementsView>().SelectMany(static view => view.FindVisible<Button>()).SingleOrDefault();
     }

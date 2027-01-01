@@ -251,7 +251,7 @@ internal sealed class InspectorFailureTests
     ///     Opens an element and waits until the window shows its deletion.
     /// </summary>
     /// <remarks>With an unchanged clock, the window doesn't read the next change of the model itself.</remarks>
-    private static async Task<MainWindow> OpenDeletedElementAsync(ConnectedDesktop desktop, SampleElement element, CancellationToken cancellationToken)
+    private static async Task<LookupWindow> OpenDeletedElementAsync(ConnectedDesktop desktop, SampleElement element, CancellationToken cancellationToken)
     {
         var window = await desktop.RequestWindowAsync(cancellationToken, element);
         await window.WaitForMembersAsync(cancellationToken);
@@ -262,13 +262,13 @@ internal sealed class InspectorFailureTests
         return window;
     }
 
-    private static async Task WaitForFailureAsync(MainWindow window, CancellationToken cancellationToken)
+    private static async Task WaitForFailureAsync(LookupWindow window, CancellationToken cancellationToken)
     {
         await window.WaitAsync(() => window.Inspector.CurrentStep is { Failure: not null }, cancellationToken);
         ConnectedDesktop.Settle();
     }
 
-    private static void ClickTryAgain(MainWindow window)
+    private static void ClickTryAgain(LookupWindow window)
     {
         window.Click(window.FindVisible<EmptyState>().Single().FindVisible<Button>().Single());
     }

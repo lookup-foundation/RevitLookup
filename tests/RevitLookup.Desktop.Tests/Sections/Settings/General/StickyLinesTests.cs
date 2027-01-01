@@ -111,7 +111,7 @@ internal sealed class StickyLinesTests
         await window.WaitForRowsAsync(cancellationToken);
     }
 
-    private static string FindLines(MainWindow window)
+    private static string FindLines(LookupWindow window)
     {
         return $"{string.Join(", ", window.FindStickyRows().Select(static row => row.Name))}; {(window.FindStickyHeader()?.Content as GroupRow)?.Name}";
     }

@@ -50,8 +50,8 @@ internal static class WindowsRegistration
             services.AddScoped<IContentDialogService, ContentDialogService>();
             services.AddScoped<IDeletionDialog, DeletionDialog>();
             services.AddScoped<WindowDocument>();
-            services.AddScoped<MainViewModel>();
-            services.AddScoped<MainWindow>();
+            services.AddScoped<LookupWindowViewModel>();
+            services.AddScoped<LookupWindow>();
 
             return services;
         }

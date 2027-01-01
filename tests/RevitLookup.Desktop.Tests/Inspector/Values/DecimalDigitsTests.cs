@@ -203,7 +203,7 @@ internal sealed class DecimalDigitsTests
         await Assert.That(window.DetailsValues["Previous value"]).IsEqualTo(expectedText);
     }
 
-    private static async Task<MainWindow> OpenWallAsync(ConnectedDesktop desktop, CancellationToken cancellationToken)
+    private static async Task<LookupWindow> OpenWallAsync(ConnectedDesktop desktop, CancellationToken cancellationToken)
     {
         desktop.Change(desktop.Walls[0], "Width", double.Parse(CompleteWidth, CultureInfo.InvariantCulture));
         var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0]);
@@ -219,7 +219,7 @@ internal sealed class DecimalDigitsTests
         ConnectedDesktop.Settle();
     }
 
-    private static string? ReadRow(MainWindow window, string name)
+    private static string? ReadRow(LookupWindow window, string name)
     {
         return window.FindListRow(name).FindVisible<TextBlock>().Select(static text => text.Text).First(text => double.TryParse(text, CultureInfo.InvariantCulture, out _));
     }

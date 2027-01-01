@@ -32,7 +32,7 @@ namespace RevitLookup.Desktop.Windows;
 /// <summary>
 ///     Represents a window with its sections.
 /// </summary>
-internal sealed partial class MainViewModel : ObservableObject, IDisposable
+internal sealed partial class LookupWindowViewModel : ObservableObject, IDisposable
 {
     private readonly IReadOnlyDictionary<Section, SectionViewModel> _sections;
     private readonly SettingsFile<GeneralSettings> _settings;
@@ -40,7 +40,7 @@ internal sealed partial class MainViewModel : ObservableObject, IDisposable
     private readonly IWindowService _windowService;
 
     /// <summary>
-    ///     Initializes a new instance of the <see cref="MainViewModel" /> class.
+    ///     Initializes a new instance of the <see cref="LookupWindowViewModel" /> class.
     /// </summary>
     /// <param name="sections">The sections of the window.</param>
     /// <param name="bottomPanel">The panel below the sections.</param>
@@ -51,7 +51,7 @@ internal sealed partial class MainViewModel : ObservableObject, IDisposable
     /// <param name="settings">The settings with the background and the sticky lines.</param>
     /// <param name="updateMonitor">The update of RevitLookup.</param>
     /// <param name="windowService">The service that opens a new window.</param>
-    public MainViewModel(IEnumerable<SectionViewModel> sections, BottomPanelViewModel bottomPanel, ElementsViewModel elements, WindowDocument document, RevitSession session, WaitTime waitTime, SettingsFile<GeneralSettings> settings, UpdateMonitor updateMonitor, IWindowService windowService)
+    public LookupWindowViewModel(IEnumerable<SectionViewModel> sections, BottomPanelViewModel bottomPanel, ElementsViewModel elements, WindowDocument document, RevitSession session, WaitTime waitTime, SettingsFile<GeneralSettings> settings, UpdateMonitor updateMonitor, IWindowService windowService)
     {
         _sections = sections.ToDictionary(section => section.Section);
         _settings = settings;
@@ -181,7 +181,7 @@ internal sealed partial class MainViewModel : ObservableObject, IDisposable
     ///     Opens the content of another window.
     /// </summary>
     /// <param name="source">The window with the content.</param>
-    public void CopyFrom(MainViewModel source)
+    public void CopyFrom(LookupWindowViewModel source)
     {
         Section = source.Section;
         _sections[Section].CopyFrom(source._sections[Section]);

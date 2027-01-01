@@ -435,7 +435,7 @@ internal sealed class McpPageTests
         }
     }
 
-    private static async Task<MainWindow> OpenPageAsync(ConnectedDesktop desktop, CancellationToken cancellationToken)
+    private static async Task<LookupWindow> OpenPageAsync(ConnectedDesktop desktop, CancellationToken cancellationToken)
     {
         var window = await desktop.RequestWindowAsync(cancellationToken);
         window.OpenPage("MCP Server");
@@ -443,38 +443,38 @@ internal sealed class McpPageTests
         return window;
     }
 
-    private static void ClickSwitch(MainWindow window, string toolName)
+    private static void ClickSwitch(LookupWindow window, string toolName)
     {
         window.Drag(window.GetPlace(FindSwitches(window).Single(toggle => AutomationProperties.GetName(toggle) == toolName)).Center, default);
         ConnectedDesktop.Settle();
     }
 
-    private static string[] ReadEnabledTools(MainWindow window)
+    private static string[] ReadEnabledTools(LookupWindow window)
     {
         return [..FindSwitches(window).Where(static toggle => toggle.IsChecked is true).Select(static toggle => AutomationProperties.GetName(toggle)!)];
     }
 
-    private static IEnumerable<ToggleSwitch> FindSwitches(MainWindow window)
+    private static IEnumerable<ToggleSwitch> FindSwitches(LookupWindow window)
     {
         return window.FindVisible<ToggleSwitch>().Where(static toggle => toggle.DataContext is McpToolViewModel);
     }
 
-    private static McpToolViewModel FindTool(MainWindow window, string toolName)
+    private static McpToolViewModel FindTool(LookupWindow window, string toolName)
     {
         return FindSwitches(window).Select(static toggle => (McpToolViewModel)toggle.DataContext!).Single(tool => tool.Name == toolName);
     }
 
-    private static string[] ReadActions(MainWindow window, string clientName)
+    private static string[] ReadActions(LookupWindow window, string clientName)
     {
         return [..window.FindVisible<SettingsCard>().Single(card => card.DataContext is AiClientViewModel client && client.Name == clientName).FindVisible<Button>().Select(static button => button.Content).OfType<string>()];
     }
 
-    private static (string Name, string State)[] ReadStates(MainWindow window)
+    private static (string Name, string State)[] ReadStates(LookupWindow window)
     {
         return [..FindClientCards(window).Select(static card => ((string)card.Header!, ((TextBlock)card.Description!).Text!))];
     }
 
-    private static IEnumerable<SettingsCard> FindClientCards(MainWindow window)
+    private static IEnumerable<SettingsCard> FindClientCards(LookupWindow window)
     {
         return window.FindVisible<SettingsCard>().Where(static card => card.DataContext is AiClientViewModel);
     }

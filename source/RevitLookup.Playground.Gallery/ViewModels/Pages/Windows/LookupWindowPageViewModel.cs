@@ -25,10 +25,10 @@ using RevitLookup.Playground.Revit.Model.Sessions;
 namespace RevitLookup.Playground.Gallery.ViewModels.Pages.Windows;
 
 /// <summary>
-///     Represents the options of <see cref="MainWindow" />.
+///     Represents the options of <see cref="LookupWindow" />.
 /// </summary>
 /// <param name="window">The window with the emulated Revit.</param>
-internal sealed partial class MainWindowPageViewModel(PageWindow window) : ObservableObject
+internal sealed partial class LookupWindowPageViewModel(PageWindow window) : ObservableObject
 {
     /// <summary>
     ///     Gets the years of the supported versions of Revit.

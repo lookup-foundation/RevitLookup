@@ -128,7 +128,7 @@ internal sealed class AdditionalMembersTests
         }
     }
 
-    private static async Task<MainWindow> OpenCountersAsync(ConnectedDesktop desktop, CancellationToken cancellationToken)
+    private static async Task<LookupWindow> OpenCountersAsync(ConnectedDesktop desktop, CancellationToken cancellationToken)
     {
         var window = await desktop.RequestWindowAsync(cancellationToken, new Counter(1), new Counter(2));
         await window.WaitForSetAsync(objectCount: 2, cancellationToken);
@@ -141,12 +141,12 @@ internal sealed class AdditionalMembersTests
         return member is not { Kind: MemberKind.Field, Title: "HandledEvent" or "UnhandledEvent" or "StaticEvent" } && !member.Title.Contains('.');
     }
 
-    private static MemberKey[] GetMembers(MainWindow window)
+    private static MemberKey[] GetMembers(LookupWindow window)
     {
         return [..window.Inspector.CurrentStep!.Rows.OfType<DeclaredRow>().Where(static row => row.Declaration is { State: not MemberState.Disabled, Name: not "MemberwiseClone" }).Select(static row => row.Key)];
     }
 
-    private static string?[] FindOptions(MainWindow window)
+    private static string?[] FindOptions(LookupWindow window)
     {
         var button = window.FindVisible<Button>().Single(static button => button.Flyout is Flyout { Content: MemberFilterView });
         button.Flyout!.ShowAt(button);

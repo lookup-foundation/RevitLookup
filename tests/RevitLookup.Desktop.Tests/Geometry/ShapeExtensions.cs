@@ -39,7 +39,7 @@ internal static class ShapeExtensions
             return desktop.GetService<GeometryOptions>().Find(kind)!;
         }
 
-        public async Task<MainWindow> OpenPictureAsync(object item, CancellationToken cancellationToken)
+        public async Task<LookupWindow> OpenPictureAsync(object item, CancellationToken cancellationToken)
         {
             var window = await desktop.RequestWindowAsync(cancellationToken, item);
             window.Resize(width: 1400, height: 860);
@@ -49,7 +49,7 @@ internal static class ShapeExtensions
             return window;
         }
 
-        public async Task<MainWindow> ShowDoorAsync(CancellationToken cancellationToken)
+        public async Task<LookupWindow> ShowDoorAsync(CancellationToken cancellationToken)
         {
             var window = await desktop.OpenPictureAsync(desktop.Door, cancellationToken);
             window.Click(window.ShowButton);
@@ -67,7 +67,7 @@ internal static class ShapeExtensions
         }
     }
 
-    extension(MainWindow window)
+    extension(LookupWindow window)
     {
         public ToggleButton ShowButton => window.FindVisible<GeometryPreview>().Single().FindVisible<ToggleButton>().Single();
 

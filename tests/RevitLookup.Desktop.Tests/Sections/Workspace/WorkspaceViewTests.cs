@@ -506,7 +506,7 @@ internal sealed class WorkspaceViewTests
         }
     }
 
-    private static async Task RefreshTreeAsync(MainWindow window, CancellationToken cancellationToken)
+    private static async Task RefreshTreeAsync(LookupWindow window, CancellationToken cancellationToken)
     {
         window.Explorer.RefreshCommand.Execute(null);
         await window.Explorer.LoadCommand.ExecutionTask!.WaitAsync(cancellationToken);
@@ -516,7 +516,7 @@ internal sealed class WorkspaceViewTests
     /// <summary>
     ///     Expands the branch of the levels, which is short enough for the window.
     /// </summary>
-    private static async Task<ExplorerRow[]> ExpandLevelsAsync(MainWindow window, CancellationToken cancellationToken)
+    private static async Task<ExplorerRow[]> ExpandLevelsAsync(LookupWindow window, CancellationToken cancellationToken)
     {
         await window.WaitForRowsAsync(cancellationToken);
         var branch = window.FindRow("Levels");
@@ -525,14 +525,14 @@ internal sealed class WorkspaceViewTests
         return [..branch.Children];
     }
 
-    private static async Task OpenValueAsync(MainWindow window, string name, CancellationToken cancellationToken)
+    private static async Task OpenValueAsync(LookupWindow window, string name, CancellationToken cancellationToken)
     {
         window.GetMember(name).OpenCommand.Execute(null);
         ConnectedDesktop.Settle();
         await window.WaitForMembersAsync(cancellationToken);
     }
 
-    private static void FocusPart(MainWindow window, SectionPart part)
+    private static void FocusPart(LookupWindow window, SectionPart part)
     {
         Control control = part is SectionPart.LeftPane ? window.FindVisible<TreeDataGridRow>().First() : window.RowList;
         control.Focusable = true;

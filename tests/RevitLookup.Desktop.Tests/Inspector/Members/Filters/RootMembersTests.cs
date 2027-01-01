@@ -245,7 +245,7 @@ internal sealed class RootMembersTests
         }
     }
 
-    private static async Task<MainWindow> OpenAsync(ConnectedDesktop desktop, int objectCount, CancellationToken cancellationToken)
+    private static async Task<LookupWindow> OpenAsync(ConnectedDesktop desktop, int objectCount, CancellationToken cancellationToken)
     {
         var window = await desktop.RequestWindowAsync(cancellationToken, [.. desktop.Walls.Take(objectCount)]);
         await (objectCount == 1 ? window.WaitForSummaryAsync(cancellationToken) : window.WaitForSetAsync(objectCount, cancellationToken));
@@ -253,7 +253,7 @@ internal sealed class RootMembersTests
         return window;
     }
 
-    private static async Task WaitForRootMembersAsync(MainWindow window, CancellationToken cancellationToken)
+    private static async Task WaitForRootMembersAsync(LookupWindow window, CancellationToken cancellationToken)
     {
         await window.WaitAsync(() => window.Inspector.CurrentStep switch
         {
@@ -265,7 +265,7 @@ internal sealed class RootMembersTests
         ConnectedDesktop.Settle();
     }
 
-    private static int GetMethodCount(MainWindow window)
+    private static int GetMethodCount(LookupWindow window)
     {
         return window.Inspector.Options.Kinds.Single(static kind => kind.Kind is MemberKind.Method).Count!.Value;
     }

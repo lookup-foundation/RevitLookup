@@ -448,7 +448,7 @@ internal sealed class ElementDeletionTests
         }
     }
 
-    private static async Task<ExplorerRow> ExpandLevelsAsync(MainWindow window, CancellationToken cancellationToken)
+    private static async Task<ExplorerRow> ExpandLevelsAsync(LookupWindow window, CancellationToken cancellationToken)
     {
         await window.WaitForRowsAsync(cancellationToken);
         var branch = window.FindRow("Levels");
@@ -461,7 +461,7 @@ internal sealed class ElementDeletionTests
     ///     Selects the button Delete in the dialog.
     /// </summary>
     /// <returns>The title and the text of the dialog.</returns>
-    private static async Task<(string Title, string Content)> ConfirmAsync(MainWindow window, CancellationToken cancellationToken)
+    private static async Task<(string Title, string Content)> ConfirmAsync(LookupWindow window, CancellationToken cancellationToken)
     {
         await window.WaitAsync(() => window.FindVisible<ContentDialog>().Any(), cancellationToken);
         var dialog = window.FindVisible<ContentDialog>().Single();

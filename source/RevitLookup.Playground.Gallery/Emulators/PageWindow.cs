@@ -42,7 +42,7 @@ internal sealed partial class PageWindow : IDisposable
     private readonly IAppearanceService _appearanceService;
     private readonly ILoggerFactory _loggerFactory;
     private readonly IDisposable _openHandler;
-    private readonly List<MainWindow> _windows = [];
+    private readonly List<LookupWindow> _windows = [];
     private PageDesktop? _desktop;
     private (int RevitVersion, ModelSize ModelSize) _model;
     private Section _section;
@@ -60,7 +60,7 @@ internal sealed partial class PageWindow : IDisposable
         _loggerFactory = loggerFactory;
 
         _appearanceService.ActualThemeVariantChanged += OnActualThemeVariantChanged;
-        _openHandler = Window.WindowOpenedEvent.AddClassHandler<MainWindow>((window, _) => AddWindow(window));
+        _openHandler = Window.WindowOpenedEvent.AddClassHandler<LookupWindow>((window, _) => AddWindow(window));
     }
 
     /// <summary>
@@ -157,7 +157,7 @@ internal sealed partial class PageWindow : IDisposable
         }
     }
 
-    private void AddWindow(MainWindow window)
+    private void AddWindow(LookupWindow window)
     {
         if (_windows.Contains(window))
         {
@@ -173,9 +173,9 @@ internal sealed partial class PageWindow : IDisposable
         }
     }
 
-    private void ShowSection(MainWindow window)
+    private void ShowSection(LookupWindow window)
     {
-        ((MainViewModel)window.DataContext!).Section = _section;
+        ((LookupWindowViewModel)window.DataContext!).Section = _section;
     }
 
     private void ShowTheme()

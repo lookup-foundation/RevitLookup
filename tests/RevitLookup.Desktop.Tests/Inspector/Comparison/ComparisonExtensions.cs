@@ -31,10 +31,10 @@ namespace RevitLookup.Desktop.Tests.Inspector.Comparison;
 internal static class ComparisonExtensions
 {
     /// <summary>
-    ///     Defines extensions for <see cref="MainWindow" />.
+    ///     Defines extensions for <see cref="LookupWindow" />.
     /// </summary>
     /// <param name="window">The visible window.</param>
-    extension(MainWindow window)
+    extension(LookupWindow window)
     {
         /// <summary>
         ///     Gets the open set.

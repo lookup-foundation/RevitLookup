@@ -199,7 +199,7 @@ internal sealed class FailedVariantViewTests
         }
     }
 
-    private static async Task<MainWindow> OpenSegmentsAsync(ConnectedDesktop desktop, CancellationToken cancellationToken)
+    private static async Task<LookupWindow> OpenSegmentsAsync(ConnectedDesktop desktop, CancellationToken cancellationToken)
     {
         var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Addin.EntryPoints.GetFirstSample().Value);
         window.Resize(width: 1400, height: 3000);
@@ -211,12 +211,12 @@ internal sealed class FailedVariantViewTests
         return window;
     }
 
-    private static ItemRow[] GetItems(MainWindow window)
+    private static ItemRow[] GetItems(LookupWindow window)
     {
         return [..window.Inspector.CurrentStep!.Rows.OfType<ItemRow>()];
     }
 
-    private static ListBoxItem FindRow(MainWindow window, ItemRow row)
+    private static ListBoxItem FindRow(LookupWindow window, ItemRow row)
     {
         return window.RowList.FindVisible<ListBoxItem>().Single(container => container.DataContext == row);
     }

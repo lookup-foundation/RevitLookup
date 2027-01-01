@@ -192,7 +192,7 @@ internal sealed class PinnedWindowTests
         }
     }
 
-    private static MainWindow OpenPinnedWindow(ConnectedDesktop desktop, MainWindow window)
+    private static LookupWindow OpenPinnedWindow(ConnectedDesktop desktop, LookupWindow window)
     {
         window.Press(PhysicalKey.Enter, RawInputModifiers.Shift);
 

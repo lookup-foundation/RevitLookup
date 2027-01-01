@@ -28,9 +28,9 @@
             <explorer:ExplorerView
                 x:Name="Explorer"
                 DataContext="{Binding Explorer}"
-                HasStickyLines="{Binding $parent[windows:MainWindow].((windows:MainViewModel)DataContext)?.HasStickyLines}"
-                MaxStickyLineCount="{Binding $parent[windows:MainWindow].((windows:MainViewModel)DataContext)?.MaxStickyLineCount}"
-                OpenNewWindowCommand="{Binding $parent[windows:MainWindow].((windows:MainViewModel)DataContext)?.OpenNewWindowCommand}" />
+                HasStickyLines="{Binding $parent[windows:LookupWindow].((windows:LookupWindowViewModel)DataContext)?.HasStickyLines}"
+                MaxStickyLineCount="{Binding $parent[windows:LookupWindow].((windows:LookupWindowViewModel)DataContext)?.MaxStickyLineCount}"
+                OpenNewWindowCommand="{Binding $parent[windows:LookupWindow].((windows:LookupWindowViewModel)DataContext)?.OpenNewWindowCommand}" />
         </sections:SectionLayout.LeftPane>
         <sections:SectionLayout.Tools>
             <inspector:InspectorToolsView x:Name="InspectorTools" DataContext="{Binding Inspector}" />

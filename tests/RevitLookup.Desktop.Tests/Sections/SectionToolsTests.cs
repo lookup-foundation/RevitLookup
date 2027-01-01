@@ -65,7 +65,7 @@ internal sealed class SectionToolsTests
         await Assert.That(window.Layout.IsLeftPaneSearchOpen).IsTrue().Because("the closing of the tree search removes the filter");
     }
 
-    private static async Task<MainWindow> RequestNarrowWindowAsync(ConnectedDesktop desktop, CancellationToken cancellationToken)
+    private static async Task<LookupWindow> RequestNarrowWindowAsync(ConnectedDesktop desktop, CancellationToken cancellationToken)
     {
         var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0]);
         await window.WaitForSummaryAsync(cancellationToken);
@@ -76,7 +76,7 @@ internal sealed class SectionToolsTests
         return window;
     }
 
-    private static SearchToolbar FindMemberToolbar(MainWindow window)
+    private static SearchToolbar FindMemberToolbar(LookupWindow window)
     {
         return window.Layout.SearchBox!.FindAncestorOfType<SearchToolbar>()!;
     }

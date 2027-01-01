@@ -49,7 +49,7 @@ internal sealed class ColumnListViewTests
         await Assert.That(window.Inspector.IsFilterChanged).IsTrue();
     }
 
-    private static bool HasColumn(MainWindow window)
+    private static bool HasColumn(LookupWindow window)
     {
         return window.ObjectTable.Columns.OfType<MemberColumn>().Any(column => column.Member.Name == "IsStackedWallMember");
     }

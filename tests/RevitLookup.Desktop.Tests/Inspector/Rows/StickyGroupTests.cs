@@ -129,7 +129,7 @@ internal sealed class StickyGroupTests
         await Assert.That(step.SelectedRow).IsEqualTo(step.Rows[0]);
     }
 
-    private static async Task<MainWindow> OpenWallAsync(ConnectedDesktop desktop, CancellationToken cancellationToken)
+    private static async Task<LookupWindow> OpenWallAsync(ConnectedDesktop desktop, CancellationToken cancellationToken)
     {
         var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0]);
         await window.WaitForMembersAsync(cancellationToken);
@@ -138,7 +138,7 @@ internal sealed class StickyGroupTests
         return window;
     }
 
-    private static (GroupRow Header, IReadOnlyList<InspectorRow> Rows) FindGroup(MainWindow window, string name)
+    private static (GroupRow Header, IReadOnlyList<InspectorRow> Rows) FindGroup(LookupWindow window, string name)
     {
         var rows = window.Inspector.CurrentStep!.Rows;
         var header = rows.OfType<GroupRow>().Single(group => group.Name == name);
@@ -146,12 +146,12 @@ internal sealed class StickyGroupTests
         return (header, rows.SkipWhile(row => row != header).Skip(1).TakeWhile(static row => row is MemberRow).ToArray());
     }
 
-    private static string? FindNameAtTop(MainWindow window)
+    private static string? FindNameAtTop(LookupWindow window)
     {
         return (window.FindStickyHeader()?.Content as GroupRow)?.Name;
     }
 
-    private static void ScrollToTop(MainWindow window, InspectorRow row)
+    private static void ScrollToTop(LookupWindow window, InspectorRow row)
     {
         window.RowList.ScrollIntoView(window.Inspector.CurrentStep!.Rows[^1]);
         ConnectedDesktop.Settle();

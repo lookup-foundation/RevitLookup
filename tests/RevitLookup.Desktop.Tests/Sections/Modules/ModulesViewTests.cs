@@ -256,7 +256,7 @@ internal sealed class ModulesViewTests
         await Assert.That(viewModel.Rows).IsEmpty();
     }
 
-    private static async Task<MainWindow> OpenSectionAsync(ConnectedDesktop desktop, CancellationToken cancellationToken)
+    private static async Task<LookupWindow> OpenSectionAsync(ConnectedDesktop desktop, CancellationToken cancellationToken)
     {
         var window = await desktop.RequestWindowAsync(cancellationToken);
         window.Resize(1200, 800);
@@ -266,12 +266,12 @@ internal sealed class ModulesViewTests
         return window;
     }
 
-    private static ModulesViewModel GetViewModel(MainWindow window)
+    private static ModulesViewModel GetViewModel(LookupWindow window)
     {
         return (ModulesViewModel)window.FindVisible<ModulesView>().Single().DataContext!;
     }
 
-    private static IEnumerable<ModuleRow> ReadRows(MainWindow window)
+    private static IEnumerable<ModuleRow> ReadRows(LookupWindow window)
     {
         return window.FindVisible<DataGridRow>().OrderBy(static row => row.Index).Select(static row => (ModuleRow)row.DataContext!);
     }

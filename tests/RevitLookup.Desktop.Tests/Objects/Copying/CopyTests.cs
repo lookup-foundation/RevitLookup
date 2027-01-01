@@ -612,7 +612,7 @@ internal sealed class CopyTests
         }
     }
 
-    private static async Task SelectAllObjectsAsync(MainWindow window, CancellationToken cancellationToken)
+    private static async Task SelectAllObjectsAsync(LookupWindow window, CancellationToken cancellationToken)
     {
         window.Inspector.Comparison.Layout = ComparisonLayout.Table;
         await window.WaitAsync(() => window.Inspector.CurrentStep is ComparisonStep { Rows.Count: > 0, Table.Columns.Count: > 0 }, cancellationToken);

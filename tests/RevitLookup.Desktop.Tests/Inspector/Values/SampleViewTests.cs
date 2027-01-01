@@ -84,7 +84,7 @@ internal sealed class SampleViewTests
         }
     }
 
-    private static async Task<MainWindow> OpenSampleAsync(ConnectedDesktop desktop, CancellationToken cancellationToken, int number = 1)
+    private static async Task<LookupWindow> OpenSampleAsync(ConnectedDesktop desktop, CancellationToken cancellationToken, int number = 1)
     {
         var window = await desktop.RequestWindowAsync(cancellationToken);
         window.Resize(width: 1400, height: 1000);

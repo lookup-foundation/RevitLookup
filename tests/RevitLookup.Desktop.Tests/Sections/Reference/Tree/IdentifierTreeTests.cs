@@ -292,7 +292,7 @@ internal sealed class IdentifierTreeTests
         await Assert.That(newWindow.Reference.Tree.Tree.SelectedNode!.Name).IsEqualTo("OST_Walls");
     }
 
-    private static void ScrollToIdentifier(MainWindow window)
+    private static void ScrollToIdentifier(LookupWindow window)
     {
         window.ClickNode("BuiltInCategory");
         window.Press(PhysicalKey.ArrowRight);

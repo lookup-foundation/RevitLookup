@@ -117,14 +117,14 @@ internal sealed class DocumentRowTests
         }
     }
 
-    private static IEnumerable<(string DocumentId, bool IsExpanded)> GetDocuments(MainWindow window)
+    private static IEnumerable<(string DocumentId, bool IsExpanded)> GetDocuments(LookupWindow window)
     {
         var rows = window.FindRows();
 
         return rows.Where(row => row.Content?.DocumentId is not null).Select(row => (row.Content!.DocumentId!, rows.Any(child => child.Parent == row)));
     }
 
-    private static ExplorerRow FindDocumentRow(MainWindow window, SampleDocument document)
+    private static ExplorerRow FindDocumentRow(LookupWindow window, SampleDocument document)
     {
         return window.FindRows().Single(row => row.Content?.DocumentId == document.Id);
     }

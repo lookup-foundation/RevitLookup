@@ -101,7 +101,7 @@ internal sealed class PendingContentTests
         }
     }
 
-    private static async Task<MainWindow> OpenDoorsAsync(ConnectedDesktop desktop, ComparisonLayout layout, CancellationToken cancellationToken)
+    private static async Task<LookupWindow> OpenDoorsAsync(ConnectedDesktop desktop, ComparisonLayout layout, CancellationToken cancellationToken)
     {
         var doors = desktop.Addin.Revit.Session.ActiveDocument!.GetElements("Doors");
         var window = await desktop.RequestWindowAsync(cancellationToken);

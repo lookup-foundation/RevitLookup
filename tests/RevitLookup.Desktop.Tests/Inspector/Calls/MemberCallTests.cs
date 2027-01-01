@@ -398,7 +398,7 @@ internal sealed class MemberCallTests
         }
     }
 
-    private static async Task<MainWindow> OpenAsync(ConnectedDesktop desktop, object item, CancellationToken cancellationToken)
+    private static async Task<LookupWindow> OpenAsync(ConnectedDesktop desktop, object item, CancellationToken cancellationToken)
     {
         var window = await desktop.RequestWindowAsync(cancellationToken, item);
         await window.WaitForMembersAsync(cancellationToken);
@@ -408,7 +408,7 @@ internal sealed class MemberCallTests
         return window;
     }
 
-    private static async Task<MemberRow> SelectAsync(MainWindow window, string name, CancellationToken cancellationToken)
+    private static async Task<MemberRow> SelectAsync(LookupWindow window, string name, CancellationToken cancellationToken)
     {
         var member = window.Members.First(member => member.Name == name || member.Declaration.Name == name);
         await window.ShowMemberAsync(member.Name, cancellationToken);
@@ -417,7 +417,7 @@ internal sealed class MemberCallTests
         return member;
     }
 
-    private static Button FindButton(MainWindow window)
+    private static Button FindButton(LookupWindow window)
     {
         return window.Details.FindVisible<MemberEvaluationView>().Single().FindVisible<Button>().Single(static button => button.Content is "Evaluate");
     }

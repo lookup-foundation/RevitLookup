@@ -196,7 +196,7 @@ internal sealed class PointPictureTests
         }
     }
 
-    private static async Task<MainWindow> OpenFaceAsync(ConnectedDesktop desktop, CancellationToken cancellationToken)
+    private static async Task<LookupWindow> OpenFaceAsync(ConnectedDesktop desktop, CancellationToken cancellationToken)
     {
         var face = await desktop.GetService<ObjectReader>().OpenAsync($"{desktop.Walls[0].Id}.Geometry[\"Active view\"][0].Faces[0]", documentId: null, cancellationToken);
         var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0]);
@@ -215,12 +215,12 @@ internal sealed class PointPictureTests
         ConnectedDesktop.Settle();
     }
 
-    private static PointView FindPoint(MainWindow window)
+    private static PointView FindPoint(LookupWindow window)
     {
         return window.Details.FindVisible<PointView>().Single();
     }
 
-    private static string[] ReadCoordinates(MainWindow window)
+    private static string[] ReadCoordinates(LookupWindow window)
     {
         var point = FindPoint(window);
 

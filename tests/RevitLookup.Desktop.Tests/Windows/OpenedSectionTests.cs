@@ -165,7 +165,7 @@ internal sealed class OpenedSectionTests
         await Assert.That(frames[^1]).IsEqualTo((Section.Application, true));
     }
 
-    private static async Task InspectSampleAsync(ConnectedDesktop desktop, MainWindow window, CancellationToken cancellationToken)
+    private static async Task InspectSampleAsync(ConnectedDesktop desktop, LookupWindow window, CancellationToken cancellationToken)
     {
         await desktop.OpenSampleAsync();
         await window.WaitAsync(() => window.ViewModel.Section is Section.Application, cancellationToken);

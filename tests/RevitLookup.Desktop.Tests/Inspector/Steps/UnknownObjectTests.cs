@@ -332,7 +332,7 @@ internal sealed class UnknownObjectTests
         return desktop.GetService<IInspection>().ReleaseAsync(new ReleaseObjectsRequest { ObjectIds = objectIds }, cancellationToken);
     }
 
-    private static async Task<(string? Header, string? Description)> ReadMessageAsync(MainWindow window, CancellationToken cancellationToken)
+    private static async Task<(string? Header, string? Description)> ReadMessageAsync(LookupWindow window, CancellationToken cancellationToken)
     {
         await window.WaitAsync(() => window is { IsReplacing: false, Inspector.CurrentStep.Failure: not null }, cancellationToken);
         ConnectedDesktop.Settle();
@@ -341,7 +341,7 @@ internal sealed class UnknownObjectTests
         return (emptyState.Header, emptyState.Description);
     }
 
-    private static void ClickTryAgain(MainWindow window)
+    private static void ClickTryAgain(LookupWindow window)
     {
         window.Click(window.FindVisible<EmptyState>().Single().FindVisible<Button>().Single());
     }

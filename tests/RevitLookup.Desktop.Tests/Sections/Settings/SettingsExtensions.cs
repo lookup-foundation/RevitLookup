@@ -20,15 +20,15 @@ using RevitLookup.Desktop.Windows;
 namespace RevitLookup.Desktop.Tests.Sections.Settings;
 
 /// <summary>
-///     Contains extension members for <see cref="MainWindow" /> to use the section Settings as a person.
+///     Contains extension members for <see cref="LookupWindow" /> to use the section Settings as a person.
 /// </summary>
 internal static class SettingsExtensions
 {
     /// <summary>
-    ///     Defines extensions for <see cref="MainWindow" />.
+    ///     Defines extensions for <see cref="LookupWindow" />.
     /// </summary>
     /// <param name="window">The visible window.</param>
-    extension(MainWindow window)
+    extension(LookupWindow window)
     {
         /// <summary>
         ///     Finds the name of a page in the list of the settings.

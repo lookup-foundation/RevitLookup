@@ -357,12 +357,12 @@ internal sealed class ComparisonStepTests
         await Assert.That(names).Contains("UniqueId").And.Contains("Comments").And.DoesNotContain("WallType").And.DoesNotContain("HandFlipped");
     }
 
-    private static ComparedRow GetMember(MainWindow window, string name)
+    private static ComparedRow GetMember(LookupWindow window, string name)
     {
         return window.Comparison.Rows.OfType<ComparedRow>().First(row => row.Name == name);
     }
 
-    private async Task<IReadOnlyList<string>> OpenPanelsAsync(MainWindow window, int readCount, CancellationToken cancellationToken)
+    private async Task<IReadOnlyList<string>> OpenPanelsAsync(LookupWindow window, int readCount, CancellationToken cancellationToken)
     {
         await window.WaitAsync(() =>
         {

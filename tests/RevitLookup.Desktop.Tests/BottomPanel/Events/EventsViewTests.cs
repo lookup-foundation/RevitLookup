@@ -367,7 +367,7 @@ internal sealed class EventsViewTests
         });
     }
 
-    private static async Task<(EventsViewModel Events, EventRow NextRow)> RecordTwoOperationsAsync(ConnectedDesktop desktop, MainWindow window, FakeTimeProvider timeProvider, CancellationToken cancellationToken)
+    private static async Task<(EventsViewModel Events, EventRow NextRow)> RecordTwoOperationsAsync(ConnectedDesktop desktop, LookupWindow window, FakeTimeProvider timeProvider, CancellationToken cancellationToken)
     {
         window.Resize(width: 1200, height: 1000);
         var events = await window.RecordEventsAsync(desktop, cancellationToken);

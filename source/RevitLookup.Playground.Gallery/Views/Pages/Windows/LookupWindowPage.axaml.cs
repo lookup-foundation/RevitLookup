@@ -18,24 +18,24 @@ using RevitLookup.Playground.Gallery.ViewModels.Pages.Windows;
 namespace RevitLookup.Playground.Gallery.Views.Pages.Windows;
 
 /// <summary>
-///     Represents the page of <see cref="RevitLookup.Desktop.Windows.MainWindow" />.
+///     Represents the page of <see cref="RevitLookup.Desktop.Windows.LookupWindow" />.
 /// </summary>
-internal sealed partial class MainWindowPage : UserControl
+internal sealed partial class LookupWindowPage : UserControl
 {
     /// <summary>
-    ///     Initializes a new instance of the <see cref="MainWindowPage" /> class.
+    ///     Initializes a new instance of the <see cref="LookupWindowPage" /> class.
     /// </summary>
     [UsedImplicitly(Reason = "Avalonia previewer")]
-    public MainWindowPage()
+    public LookupWindowPage()
     {
         InitializeComponent();
     }
 
     /// <summary>
-    ///     Initializes a new instance of the <see cref="MainWindowPage" /> class with a view model.
+    ///     Initializes a new instance of the <see cref="LookupWindowPage" /> class with a view model.
     /// </summary>
     /// <param name="viewModel">The options of the examples.</param>
-    public MainWindowPage(MainWindowPageViewModel viewModel) : this()
+    public LookupWindowPage(LookupWindowPageViewModel viewModel) : this()
     {
         DataContext = viewModel;
     }

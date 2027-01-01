@@ -157,7 +157,7 @@ internal sealed class ItemDetailsTests
         await Assert.That((window.DetailsTexts[0], window.DetailsValues["Value"])).IsEqualTo((variant.Value!.Text, variant.Value.Text));
     }
 
-    private static async Task<MainWindow> SelectMaterialAreaAsync(ConnectedDesktop desktop, CancellationToken cancellationToken)
+    private static async Task<LookupWindow> SelectMaterialAreaAsync(ConnectedDesktop desktop, CancellationToken cancellationToken)
     {
         var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0]);
         window.Resize(width: 1400, height: 3000);
@@ -169,7 +169,7 @@ internal sealed class ItemDetailsTests
         return window;
     }
 
-    private static async Task<MainWindow> SelectAsync(ConnectedDesktop desktop, object items, int index, CancellationToken cancellationToken)
+    private static async Task<LookupWindow> SelectAsync(ConnectedDesktop desktop, object items, int index, CancellationToken cancellationToken)
     {
         var window = await desktop.RequestWindowAsync(cancellationToken, items);
         window.Resize(width: 1400, height: 3000);
@@ -178,7 +178,7 @@ internal sealed class ItemDetailsTests
         return window;
     }
 
-    private static async Task SelectAsync(MainWindow window, int index, CancellationToken cancellationToken)
+    private static async Task SelectAsync(LookupWindow window, int index, CancellationToken cancellationToken)
     {
         await window.WaitAsync(() => !window.IsReplacing && window.VisibleRows.OfType<ItemRow>().ElementAtOrDefault(index) is { IsUnread: false }, cancellationToken);
         window.Inspector.CurrentStep!.SelectedRow = window.VisibleRows.OfType<ItemRow>().ElementAt(index);

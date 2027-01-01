@@ -304,7 +304,7 @@ internal sealed class ObjectQuantityTests
         }
     }
 
-    private async Task<MainWindow> OpenFacesAsync(ConnectedDesktop desktop, CancellationToken cancellationToken)
+    private async Task<LookupWindow> OpenFacesAsync(ConnectedDesktop desktop, CancellationToken cancellationToken)
     {
         var window = await OpenSolidAsync(desktop, cancellationToken);
         window.GetMember("Faces").OpenCommand.Execute(null);
@@ -315,12 +315,12 @@ internal sealed class ObjectQuantityTests
         return window;
     }
 
-    private Task<MainWindow> OpenSolidAsync(ConnectedDesktop desktop, CancellationToken cancellationToken)
+    private Task<LookupWindow> OpenSolidAsync(ConnectedDesktop desktop, CancellationToken cancellationToken)
     {
         return OpenAsync(desktop, $"{desktop.Walls[0].Id}.Geometry[\"Active view\"][0]", cancellationToken);
     }
 
-    private async Task<MainWindow> OpenAsync(ConnectedDesktop desktop, string path, CancellationToken cancellationToken)
+    private async Task<LookupWindow> OpenAsync(ConnectedDesktop desktop, string path, CancellationToken cancellationToken)
     {
         var openedObject = await desktop.GetService<ObjectReader>().OpenAsync(path, documentId: null, cancellationToken);
         var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0]);
@@ -333,7 +333,7 @@ internal sealed class ObjectQuantityTests
         return window;
     }
 
-    private Task WaitAsync(ConnectedDesktop desktop, MainWindow window, CancellationToken cancellationToken)
+    private Task WaitAsync(ConnectedDesktop desktop, LookupWindow window, CancellationToken cancellationToken)
     {
         return desktop.WaitForNextObjectAsync(window, _timeProvider, cancellationToken);
     }
@@ -343,12 +343,12 @@ internal sealed class ObjectQuantityTests
         desktop.GetService<SettingsFile<GeneralSettings>>().Update(settings => settings with { UnitSystem = unitSystem, DecimalDigitCount = decimalDigitCount });
     }
 
-    private static IReadOnlyList<string> ReadAreas(MainWindow window)
+    private static IReadOnlyList<string> ReadAreas(LookupWindow window)
     {
         return [.. window.Inspector.CurrentStep!.Rows.Cast<ItemRow>().Select(static row => row.Content!.Description!)];
     }
 
-    private static string ReadList(MainWindow window)
+    private static string ReadList(LookupWindow window)
     {
         return string.Join("; ", window.RowList.FindVisible<TextBlock>().Select(static text => text.VisibleText));
     }

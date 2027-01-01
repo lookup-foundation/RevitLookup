@@ -182,7 +182,7 @@ internal sealed class OpenedValuesTests
         return element.Parameters.Single(static parameter => parameter.Name == "Comments");
     }
 
-    private static async Task OpenAsync(MainWindow window, string member, int objectCount, CancellationToken cancellationToken)
+    private static async Task OpenAsync(LookupWindow window, string member, int objectCount, CancellationToken cancellationToken)
     {
         var previousStep = window.Comparison;
         window.GetComparedRow(member).OpenCommand.Execute(null);

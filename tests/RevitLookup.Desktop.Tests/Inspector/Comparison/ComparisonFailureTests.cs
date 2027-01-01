@@ -375,7 +375,7 @@ internal sealed class ComparisonFailureTests
         return row.FindVisible<Badge>().Where(static badge => badge.DataContext is ErrorValue).Select(static badge => $"{badge.Content}: {ToolTip.GetTip(badge)}").SingleOrDefault();
     }
 
-    private static async Task<MainWindow> OpenSetAsync(ConnectedDesktop desktop, ComparisonLayout layout, CancellationToken cancellationToken, int objectCount = ObjectCount)
+    private static async Task<LookupWindow> OpenSetAsync(ConnectedDesktop desktop, ComparisonLayout layout, CancellationToken cancellationToken, int objectCount = ObjectCount)
     {
         var window = await desktop.RequestWindowAsync(cancellationToken);
         window.Inspector.Comparison.Layout = layout;
@@ -385,14 +385,14 @@ internal sealed class ComparisonFailureTests
         return window;
     }
 
-    private static async Task OpenCollectionAsync(ConnectedDesktop desktop, MainWindow window, string member, CancellationToken cancellationToken, Action? prepare = null)
+    private static async Task OpenCollectionAsync(ConnectedDesktop desktop, LookupWindow window, string member, CancellationToken cancellationToken, Action? prepare = null)
     {
         var collection = await desktop.GetService<ObjectReader>().OpenAsync($"{desktop.Walls[0].Id}.{member}", documentId: null, cancellationToken);
         prepare?.Invoke();
         window.Inspector.OpenPath([new CollectionTarget { ObjectId = collection.ObjectId, Name = collection.Name }]);
     }
 
-    private static async Task<(string? Header, string? Button)> WaitForMessageAsync(MainWindow window, CancellationToken cancellationToken)
+    private static async Task<(string? Header, string? Button)> WaitForMessageAsync(LookupWindow window, CancellationToken cancellationToken)
     {
         await window.WaitAsync(() => window.Inspector.CurrentStep is ComparisonStep && window.FindVisible<EmptyState>().Any(), cancellationToken);
         ConnectedDesktop.Settle();

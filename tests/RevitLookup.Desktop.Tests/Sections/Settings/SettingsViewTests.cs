@@ -194,7 +194,7 @@ internal sealed class SettingsViewTests
         }
     }
 
-    private static UserControl FindPage(MainWindow window)
+    private static UserControl FindPage(LookupWindow window)
     {
         return window.FindVisible<SettingsView>().Single().FindVisible<UserControl>().First(static control => control.DataContext is SettingsPageViewModel);
     }

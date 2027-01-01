@@ -481,7 +481,7 @@ internal sealed class GeometryPreviewTests
         await Assert.That(desktop.Requests.Count("inspection/getPreview") - previewCount).IsEqualTo(1).Because("the window doesn't read the shape of the first face");
     }
 
-    private static async Task<MainWindow> OpenVertexAsync(ConnectedDesktop desktop, CancellationToken cancellationToken)
+    private static async Task<LookupWindow> OpenVertexAsync(ConnectedDesktop desktop, CancellationToken cancellationToken)
     {
         var window = await OpenItemsAsync(desktop, "Geometry[0][0].Faces[0].Triangulate().Vertices", cancellationToken);
         window.RowList.SelectedItem = window.RowList.Items.OfType<ItemRow>().First();
@@ -490,12 +490,12 @@ internal sealed class GeometryPreviewTests
         return window;
     }
 
-    private static Task<MainWindow> OpenFacesAsync(ConnectedDesktop desktop, CancellationToken cancellationToken)
+    private static Task<LookupWindow> OpenFacesAsync(ConnectedDesktop desktop, CancellationToken cancellationToken)
     {
         return OpenItemsAsync(desktop, "Geometry[0][0].Faces", cancellationToken);
     }
 
-    private static async Task<MainWindow> OpenItemsAsync(ConnectedDesktop desktop, string path, CancellationToken cancellationToken)
+    private static async Task<LookupWindow> OpenItemsAsync(ConnectedDesktop desktop, string path, CancellationToken cancellationToken)
     {
         var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0]);
         window.Resize(width: 1400, height: 860);
@@ -506,13 +506,13 @@ internal sealed class GeometryPreviewTests
         return window;
     }
 
-    private static void SelectFace(MainWindow window, int index)
+    private static void SelectFace(LookupWindow window, int index)
     {
         window.RowList.SelectedItem = window.RowList.Items.OfType<ItemRow>().ElementAt(index);
         ConnectedDesktop.Settle();
     }
 
-    private static async Task HideAllAsync(ConnectedDesktop desktop, MainWindow window, CancellationToken cancellationToken)
+    private static async Task HideAllAsync(ConnectedDesktop desktop, LookupWindow window, CancellationToken cancellationToken)
     {
         window.Click(window.ShapesButton!);
         window.Click(window.FindVisible<Button>().Single(static button => button.Content is "Hide All"));

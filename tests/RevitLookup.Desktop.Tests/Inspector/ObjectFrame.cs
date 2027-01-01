@@ -65,7 +65,7 @@ internal sealed record ObjectFrame
     /// <param name="window">The window.</param>
     /// <param name="profiler">The open profiler.</param>
     /// <returns>The content.</returns>
-    public static ObjectFrame Create(MainWindow window, ProfilerViewModel profiler)
+    public static ObjectFrame Create(LookupWindow window, ProfilerViewModel profiler)
     {
         var details = window.Inspector.Details.Content;
 

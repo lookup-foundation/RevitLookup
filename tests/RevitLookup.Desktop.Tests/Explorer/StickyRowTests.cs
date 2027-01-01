@@ -268,7 +268,7 @@ internal sealed class StickyRowTests
         }
     }
 
-    private static async Task<(MainWindow Window, ExplorerRow Category)> OpenScrolledCategoryAsync(ConnectedDesktop desktop, CancellationToken cancellationToken)
+    private static async Task<(LookupWindow Window, ExplorerRow Category)> OpenScrolledCategoryAsync(ConnectedDesktop desktop, CancellationToken cancellationToken)
     {
         var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Addin.Revit.Session.ActiveDocument!.GetElements("Materials")[0]);
         await window.WaitForObjectAsync(cancellationToken);
@@ -278,7 +278,7 @@ internal sealed class StickyRowTests
         return (window, category);
     }
 
-    private static async Task ScrollUnderParentsAsync(MainWindow window, ExplorerRow row, CancellationToken cancellationToken)
+    private static async Task ScrollUnderParentsAsync(LookupWindow window, ExplorerRow row, CancellationToken cancellationToken)
     {
         await window.ScrollToAsync(row, cancellationToken);
         await window.SelectAsync(row, cancellationToken);
@@ -287,7 +287,7 @@ internal sealed class StickyRowTests
         await window.WaitForRowsAsync(cancellationToken);
     }
 
-    private static async Task ScrollByWheelAsync(MainWindow window, int stepCount, CancellationToken cancellationToken)
+    private static async Task ScrollByWheelAsync(LookupWindow window, int stepCount, CancellationToken cancellationToken)
     {
         var point = window.GetPlace(window.FindVisible<TreeDataGrid>().Single()).Center;
 
@@ -300,12 +300,12 @@ internal sealed class StickyRowTests
         await window.WaitForRowsAsync(cancellationToken);
     }
 
-    private static TreeDataGridRow FindStickyRow(MainWindow window, ExplorerRow row)
+    private static TreeDataGridRow FindStickyRow(LookupWindow window, ExplorerRow row)
     {
         return window.FindStickyTreeRows().Single(visibleRow => visibleRow.Model == row);
     }
 
-    private static ScrollViewer GetScroll(MainWindow window)
+    private static ScrollViewer GetScroll(LookupWindow window)
     {
         return (ScrollViewer)window.FindVisible<TreeDataGrid>().Single().Scroll!;
     }

@@ -485,7 +485,7 @@ internal sealed class AboutViewTests : IDisposable
         return Polling.WaitUntilAsync(async () => (await _updates.Contract.GetStateAsync(cancellationToken)).Stage == stage, cancellationToken);
     }
 
-    private static async Task<MainWindow> OpenSectionAsync(ConnectedDesktop desktop, CancellationToken cancellationToken)
+    private static async Task<LookupWindow> OpenSectionAsync(ConnectedDesktop desktop, CancellationToken cancellationToken)
     {
         var window = await desktop.RequestWindowAsync(cancellationToken);
         window.Open(Section.About);
@@ -493,19 +493,19 @@ internal sealed class AboutViewTests : IDisposable
         return window;
     }
 
-    private static async Task WaitForStageAsync(MainWindow window, UpdateStage stage, CancellationToken cancellationToken)
+    private static async Task WaitForStageAsync(LookupWindow window, UpdateStage stage, CancellationToken cancellationToken)
     {
         var about = (AboutViewModel)window.ViewModel.GetSection(Section.About);
         await window.WaitAsync(() => about.Update.State.Stage == stage, cancellationToken);
         ConnectedDesktop.Settle();
     }
 
-    private static IReadOnlyList<string> FindReleases(MainWindow window)
+    private static IReadOnlyList<string> FindReleases(LookupWindow window)
     {
         return [.. Find<ItemsControl>(window, "ReleaseList").Items.OfType<Release>().Select(static release => $"{release.Name} {release.Status}")];
     }
 
-    private static async Task ShowNotesAsync(MainWindow window, string notes, CancellationToken cancellationToken)
+    private static async Task ShowNotesAsync(LookupWindow window, string notes, CancellationToken cancellationToken)
     {
         Find<ItemsControl>(window, "ReleaseList").ItemsSource = new[] { new Release(new UpdateRelease { Name = "1.0.0", Notes = notes, PublishedAt = DateTimeOffset.UnixEpoch, PageUrl = "https://example.com/1.0.0" }) };
         ConnectedDesktop.Settle();
@@ -513,22 +513,22 @@ internal sealed class AboutViewTests : IDisposable
         ConnectedDesktop.Settle();
     }
 
-    private static IReadOnlyList<MarkdownTextBlock> FindNotes(MainWindow window)
+    private static IReadOnlyList<MarkdownTextBlock> FindNotes(LookupWindow window)
     {
         return [.. window.GetVisualDescendants().OfType<MarkdownTextBlock>()];
     }
 
-    private static IReadOnlyList<string> FindStatuses(MainWindow window)
+    private static IReadOnlyList<string> FindStatuses(LookupWindow window)
     {
         return [.. Find<ItemsControl>(window, "ReleaseList").GetVisualDescendants().OfType<Badge>().Where(badge => badge.IsEffectivelyVisible).Select(badge => $"{badge.Content}")];
     }
 
-    private static TControl Find<TControl>(MainWindow window, string name) where TControl : Control
+    private static TControl Find<TControl>(LookupWindow window, string name) where TControl : Control
     {
         return window.GetVisualDescendants().OfType<TControl>().Single(control => control.Name == name);
     }
 
-    private static void Click(MainWindow window, string name)
+    private static void Click(LookupWindow window, string name)
     {
         window.Click(Find<Button>(window, name));
     }

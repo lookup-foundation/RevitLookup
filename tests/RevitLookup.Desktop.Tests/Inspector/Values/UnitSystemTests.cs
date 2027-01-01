@@ -284,7 +284,7 @@ internal sealed class UnitSystemTests
         return value.ObjectId;
     }
 
-    private async Task<MainWindow> OpenParametersAsync(ConnectedDesktop desktop, CancellationToken cancellationToken)
+    private async Task<LookupWindow> OpenParametersAsync(ConnectedDesktop desktop, CancellationToken cancellationToken)
     {
         var window = await OpenAsync(desktop, desktop.Walls[0], cancellationToken);
         await ShowHeightAsync(window, cancellationToken);
@@ -292,14 +292,14 @@ internal sealed class UnitSystemTests
         return window;
     }
 
-    private async Task ShowHeightAsync(MainWindow window, CancellationToken cancellationToken)
+    private async Task ShowHeightAsync(LookupWindow window, CancellationToken cancellationToken)
     {
         await window.OpenParametersAsync(cancellationToken);
         window.GetMember(Height).Find();
         await WaitForDetailsAsync(window, cancellationToken);
     }
 
-    private async Task<MainWindow> OpenAsync(ConnectedDesktop desktop, SampleElement element, CancellationToken cancellationToken)
+    private async Task<LookupWindow> OpenAsync(ConnectedDesktop desktop, SampleElement element, CancellationToken cancellationToken)
     {
         var window = await desktop.RequestWindowAsync(cancellationToken, element);
         window.Resize(width: 1400, height: 1000);
@@ -309,7 +309,7 @@ internal sealed class UnitSystemTests
         return window;
     }
 
-    private async Task WaitForDetailsAsync(MainWindow window, CancellationToken cancellationToken)
+    private async Task WaitForDetailsAsync(LookupWindow window, CancellationToken cancellationToken)
     {
         _timeProvider.Advance(DetailsViewModel.RequestDelay);
         await window.WaitForDetailsAsync(cancellationToken);
@@ -334,19 +334,19 @@ internal sealed class UnitSystemTests
         return (text, text, height.InternalValue.ToString(CultureInfo.InvariantCulture));
     }
 
-    private static (string Row, string Value, string InternalValue) ReadHeight(MainWindow window)
+    private static (string Row, string Value, string InternalValue) ReadHeight(LookupWindow window)
     {
         ConnectedDesktop.Settle();
 
         return (window.GetMember(Height).Text!, window.DetailsValues["Value"], window.DetailsValues["Internal units"]);
     }
 
-    private static (string Texts, Type? Picture) ReadDetails(MainWindow window)
+    private static (string Texts, Type? Picture) ReadDetails(LookupWindow window)
     {
         return (string.Join("; ", window.DetailsTexts), DetailsFrame.Create(window).Picture);
     }
 
-    private static string ReadList(MainWindow window)
+    private static string ReadList(LookupWindow window)
     {
         return string.Join("; ", window.RowList.FindVisible<ListBoxItem>().Where(static item => item.Content is MemberRow).SelectMany(static item => item.FindVisible<TextBlock>()).Select(static text => text.VisibleText));
     }

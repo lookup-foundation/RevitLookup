@@ -170,7 +170,7 @@ internal sealed class EventTableTests
         await Assert.That(names).IsEquivalentTo(names.Order(StringComparer.OrdinalIgnoreCase), CollectionOrdering.Matching);
     }
 
-    private static async Task<MainWindow> RecordEventsAsync(ConnectedDesktop desktop, int count, CancellationToken cancellationToken)
+    private static async Task<LookupWindow> RecordEventsAsync(ConnectedDesktop desktop, int count, CancellationToken cancellationToken)
     {
         var window = await desktop.RequestWindowAsync(cancellationToken);
         window.Resize(width: 1200, height: 800);
@@ -189,7 +189,7 @@ internal sealed class EventTableTests
         }
     }
 
-    private static EventRow[] ReadRows(MainWindow window)
+    private static EventRow[] ReadRows(LookupWindow window)
     {
         return window.BottomTable.CollectionView.Cast<EventRow>().ToArray();
     }

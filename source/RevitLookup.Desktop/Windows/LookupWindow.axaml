@@ -1,5 +1,5 @@
 <Window
-    x:Class="RevitLookup.Desktop.Windows.MainWindow"
+    x:Class="RevitLookup.Desktop.Windows.LookupWindow"
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:about="using:RevitLookup.Desktop.Sections.About"
@@ -16,7 +16,7 @@
     xmlns:settings="using:RevitLookup.Desktop.Sections.Settings"
     xmlns:ui="https://github.com/lookup-foundation"
     xmlns:windows="using:RevitLookup.Desktop.Windows"
-    x:DataType="windows:MainViewModel"
+    x:DataType="windows:LookupWindowViewModel"
     MinWidth="{x:Static placement:WindowPlacement.MinimumWidth}"
     MinHeight="{x:Static placement:WindowPlacement.MinimumHeight}"
     Title="{Binding Title.Text}"
@@ -66,7 +66,7 @@
             <Setter Property="ClipToBounds" Value="False" />
         </Style>
         <Style Selector="ui|NavigationMenu.update ListBox#PART_FooterItemsList ListBoxItem:nth-last-child(1)">
-            <Setter Property="ToolTip.Tip" Value="{Binding #Drawer.((windows:MainViewModel)DataContext)?.UpdateTip}" />
+            <Setter Property="ToolTip.Tip" Value="{Binding #Drawer.((windows:LookupWindowViewModel)DataContext)?.UpdateTip}" />
         </Style>
         <Style Selector="ui|NavigationMenu.update ListBox#PART_FooterItemsList ListBoxItem:nth-last-child(1) ui|InfoBadge">
             <Setter Property="IsVisible" Value="True" />
@@ -154,7 +154,7 @@
 
             <Grid
                 x:DataType="bottomPanel:BottomPanelViewModel"
-                DataContext="{Binding #Drawer.((windows:MainViewModel)DataContext)?.BottomPanel}"
+                DataContext="{Binding #Drawer.((windows:LookupWindowViewModel)DataContext)?.BottomPanel}"
                 Margin="0,0,4,0">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="*" />

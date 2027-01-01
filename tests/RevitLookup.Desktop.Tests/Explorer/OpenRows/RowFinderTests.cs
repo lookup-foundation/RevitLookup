@@ -722,7 +722,7 @@ internal sealed class RowFinderTests
         await Assert.That(window.Explorer.Tree.SelectedRows.Single().Parent!.Parent).IsEqualTo(window.Explorer.Tree.Root.Children[1]);
     }
 
-    private static long?[] GetSelectedIds(MainWindow window)
+    private static long?[] GetSelectedIds(LookupWindow window)
     {
         return [..window.Explorer.Tree.SelectedRows.Select(row => row.Object?.Element?.ElementId)];
     }
@@ -732,7 +732,7 @@ internal sealed class RowFinderTests
         return [..elements.Select(element => (long?)element.Id)];
     }
 
-    private Task AdvanceAsync(ConnectedDesktop desktop, MainWindow window, Func<bool> condition, CancellationToken cancellationToken)
+    private Task AdvanceAsync(ConnectedDesktop desktop, LookupWindow window, Func<bool> condition, CancellationToken cancellationToken)
     {
         return window.WaitAsync(() =>
         {
@@ -755,7 +755,7 @@ internal sealed class RowFinderTests
         }
     }
 
-    private static async Task PickAsync(ConnectedDesktop desktop, MainWindow window, PickKind kind, CancellationToken cancellationToken)
+    private static async Task PickAsync(ConnectedDesktop desktop, LookupWindow window, PickKind kind, CancellationToken cancellationToken)
     {
         window.Explorer.PickCommand.Execute(kind);
         await window.WaitAsync(() => desktop.Addin.Selection.ActivePickKind == kind, cancellationToken);

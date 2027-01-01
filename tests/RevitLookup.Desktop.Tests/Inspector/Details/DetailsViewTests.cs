@@ -778,7 +778,7 @@ internal sealed class DetailsViewTests
         await Assert.That(await window.Clipboard!.TryGetTextAsync()).IsEqualTo("Autodesk.Revit.DB.Wall");
     }
 
-    private static async Task<MainWindow> OpenAsync(ConnectedDesktop desktop, object item, CancellationToken cancellationToken)
+    private static async Task<LookupWindow> OpenAsync(ConnectedDesktop desktop, object item, CancellationToken cancellationToken)
     {
         var window = await desktop.RequestWindowAsync(cancellationToken, item);
         window.Resize(width: 1400, height: 860);
@@ -789,7 +789,7 @@ internal sealed class DetailsViewTests
         return window;
     }
 
-    private static Button FindFailure(MainWindow window, string name)
+    private static Button FindFailure(LookupWindow window, string name)
     {
         return window.Details.FindVisible<Button>().Single(button => button.DataContext is MemberRow member && member.Name == name);
     }

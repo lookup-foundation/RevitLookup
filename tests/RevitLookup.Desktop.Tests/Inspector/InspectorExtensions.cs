@@ -28,15 +28,15 @@ using RevitLookup.Playground.Revit.Model.Elements;
 namespace RevitLookup.Desktop.Tests.Inspector;
 
 /// <summary>
-///     Contains extension members for <see cref="MainWindow" /> and <see cref="ConnectedDesktop" /> to use the list of the visible section as a person.
+///     Contains extension members for <see cref="LookupWindow" /> and <see cref="ConnectedDesktop" /> to use the list of the visible section as a person.
 /// </summary>
 internal static class InspectorExtensions
 {
     /// <summary>
-    ///     Defines extensions for <see cref="MainWindow" />.
+    ///     Defines extensions for <see cref="LookupWindow" />.
     /// </summary>
     /// <param name="window">The visible window.</param>
-    extension(MainWindow window)
+    extension(LookupWindow window)
     {
         /// <summary>
         ///     Gets the object that the section shows, or <see langword="null" /> if it shows several objects, none, or the previous one.
@@ -207,7 +207,7 @@ internal static class InspectorExtensions
         ///     LookupEngine measures a member by the clock of the computer.
         ///     The first call of a member can take longer than <see cref="ObjectReader.PortionTime" />, and the window reads this member of the next object after all others.
         /// </remarks>
-        public void RecordFastReadings(MainWindow window)
+        public void RecordFastReadings(LookupWindow window)
         {
             var memberTimes = desktop.GetService<MemberTimes>();
 
@@ -225,7 +225,7 @@ internal static class InspectorExtensions
         /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
         /// <returns>A task that represents the asynchronous operation.</returns>
         /// <remarks>The window measures the time of a response with the same clock, therefore one step of the clock is one response of the emulated Revit.</remarks>
-        public async Task WaitForNextObjectAsync(MainWindow window, FakeTimeProvider timeProvider, CancellationToken cancellationToken)
+        public async Task WaitForNextObjectAsync(LookupWindow window, FakeTimeProvider timeProvider, CancellationToken cancellationToken)
         {
             var step = new[] { desktop.Addin.Revit.Settings.Delay, DirectRequests.Current?.Duration ?? TimeSpan.Zero, InspectorViewModel.ReplacementDelay / 30 }.Max();
             await window.WaitAsync(() =>

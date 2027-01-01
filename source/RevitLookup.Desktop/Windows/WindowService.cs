@@ -78,7 +78,7 @@ internal sealed partial class WindowService(
     }
 
     /// <inheritdoc />
-    public void OpenNewWindow(MainViewModel source)
+    public void OpenNewWindow(LookupWindowViewModel source)
     {
         OpenNewWindow(source, viewModel => viewModel.CopyFrom(source));
     }
@@ -117,7 +117,7 @@ internal sealed partial class WindowService(
         }
     }
 
-    private void OpenNewWindow(MainViewModel source, Action<MainViewModel> open)
+    private void OpenNewWindow(LookupWindowViewModel source, Action<LookupWindowViewModel> open)
     {
         var sourceWindow = _windows.Single(window => window.ViewModel == source);
         var openWindow = CreateWindow();
@@ -132,7 +132,7 @@ internal sealed partial class WindowService(
     private OpenWindow CreateWindow()
     {
         var scope = scopeFactory.CreateScope();
-        var openWindow = new OpenWindow(scope.ServiceProvider.GetRequiredService<MainWindow>(), scope.ServiceProvider.GetRequiredService<MainViewModel>(), scope);
+        var openWindow = new OpenWindow(scope.ServiceProvider.GetRequiredService<LookupWindow>(), scope.ServiceProvider.GetRequiredService<LookupWindowViewModel>(), scope);
         var window = openWindow.Window;
 
         placementService.Attach(window);
@@ -334,7 +334,7 @@ internal sealed partial class WindowService(
 
     private void OnPinnedViewModelPropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)
     {
-        if (eventArgs.PropertyName is nameof(MainViewModel.IsFollowing))
+        if (eventArgs.PropertyName is nameof(LookupWindowViewModel.IsFollowing))
         {
             AssignActiveDocument();
         }
@@ -366,7 +366,7 @@ internal sealed partial class WindowService(
     /// <param name="Window">The window.</param>
     /// <param name="ViewModel">The view model of the window.</param>
     /// <param name="Scope">The scope with the views and the view models of the sections.</param>
-    private sealed record OpenWindow(MainWindow Window, MainViewModel ViewModel, IServiceScope Scope)
+    private sealed record OpenWindow(LookupWindow Window, LookupWindowViewModel ViewModel, IServiceScope Scope)
     {
         /// <summary>
         ///     Gets or sets a value indicating whether the window was never visible.

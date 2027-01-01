@@ -26,7 +26,7 @@ namespace RevitLookup.Desktop.Tests.BottomPanel.Events;
 
 internal static class EventsExtensions
 {
-    extension(MainWindow window)
+    extension(LookupWindow window)
     {
         public BottomPanelViewModel BottomPanel => window.ViewModel.BottomPanel;
 

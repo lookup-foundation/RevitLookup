@@ -320,24 +320,24 @@ internal sealed class ObjectFrameTests
         }
     }
 
-    private static async Task FollowAsync(ConnectedDesktop desktop, MainWindow window, SampleElement element, CancellationToken cancellationToken)
+    private static async Task FollowAsync(ConnectedDesktop desktop, LookupWindow window, SampleElement element, CancellationToken cancellationToken)
     {
         var previousStep = window.Inspector.CurrentStep;
         desktop.Select(element);
         await window.WaitAsync(() => window.IsReplacing || window.Inspector.CurrentStep != previousStep, cancellationToken);
     }
 
-    private static object? FindFirstVisibleRow(MainWindow window)
+    private static object? FindFirstVisibleRow(LookupWindow window)
     {
         return window.BottomTable.FindVisible<DataGridRow>().OrderBy(row => row.Bounds.Y).First().DataContext;
     }
 
-    private FrameRecorder<ObjectFrame> CreateRecorder(MainWindow window, ProfilerViewModel profiler)
+    private FrameRecorder<ObjectFrame> CreateRecorder(LookupWindow window, ProfilerViewModel profiler)
     {
         return new FrameRecorder<ObjectFrame>(_timeProvider, () => ObjectFrame.Create(window, profiler));
     }
 
-    private async Task<MainWindow> OpenWallAsync(ConnectedDesktop desktop, CancellationToken cancellationToken)
+    private async Task<LookupWindow> OpenWallAsync(ConnectedDesktop desktop, CancellationToken cancellationToken)
     {
         var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0]);
         window.Resize(width: 1400, height: 1000);

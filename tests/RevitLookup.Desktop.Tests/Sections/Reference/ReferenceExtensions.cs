@@ -27,15 +27,15 @@ using RevitLookup.Desktop.Windows;
 namespace RevitLookup.Desktop.Tests.Sections.Reference;
 
 /// <summary>
-///     Contains extension members for <see cref="MainWindow" /> to use the section Reference as a person.
+///     Contains extension members for <see cref="LookupWindow" /> to use the section Reference as a person.
 /// </summary>
 internal static class ReferenceExtensions
 {
     /// <summary>
-    ///     Defines extensions for <see cref="MainWindow" />.
+    ///     Defines extensions for <see cref="LookupWindow" />.
     /// </summary>
     /// <param name="window">The visible window.</param>
-    extension(MainWindow window)
+    extension(LookupWindow window)
     {
         /// <summary>
         ///     Gets the section.

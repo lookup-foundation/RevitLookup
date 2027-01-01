@@ -493,7 +493,7 @@ internal sealed class ObjectReplacementTests
         await Assert.That(window.Inspector.Path).Count().IsEqualTo(3);
     }
 
-    private async Task<MainWindow> OpenWallAsync(ConnectedDesktop desktop, CancellationToken cancellationToken)
+    private async Task<LookupWindow> OpenWallAsync(ConnectedDesktop desktop, CancellationToken cancellationToken)
     {
         var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0]);
         window.Resize(width: 1400, height: 860);
@@ -504,7 +504,7 @@ internal sealed class ObjectReplacementTests
         return window;
     }
 
-    private static async Task<MainWindow> OpenItemsAsync(ConnectedDesktop desktop, IReadOnlyList<SampleElement> items, CancellationToken cancellationToken)
+    private static async Task<LookupWindow> OpenItemsAsync(ConnectedDesktop desktop, IReadOnlyList<SampleElement> items, CancellationToken cancellationToken)
     {
         var window = await desktop.RequestWindowAsync(cancellationToken, new ItemSource(() => items));
         await window.WaitForMembersAsync(cancellationToken);

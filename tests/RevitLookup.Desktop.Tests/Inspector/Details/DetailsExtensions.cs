@@ -26,15 +26,15 @@ using RevitLookup.Desktop.Windows;
 namespace RevitLookup.Desktop.Tests.Inspector.Details;
 
 /// <summary>
-///     Contains extension members for <see cref="MainWindow" /> to read the pane at the right of the members.
+///     Contains extension members for <see cref="LookupWindow" /> to read the pane at the right of the members.
 /// </summary>
 internal static class DetailsExtensions
 {
     /// <summary>
-    ///     Defines extensions for <see cref="MainWindow" />.
+    ///     Defines extensions for <see cref="LookupWindow" />.
     /// </summary>
     /// <param name="window">The visible window.</param>
-    extension(MainWindow window)
+    extension(LookupWindow window)
     {
         /// <summary>
         ///     Gets the pane.

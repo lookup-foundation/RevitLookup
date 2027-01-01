@@ -401,19 +401,19 @@ internal sealed class ObjectTableViewTests
         await Assert.That(window.ObjectTable.FindVisible<Skeleton>()).IsEmpty();
     }
 
-    private static async Task AssertTableAsync(MainWindow window)
+    private static async Task AssertTableAsync(LookupWindow window)
     {
         await Assert.That(window.FindVisible<ObjectTableView>().Single().DataContext).IsEqualTo(window.Comparison);
         await Assert.That(window.ObjectTable.Columns.OfType<MemberColumn>().Select(column => column.Member)).IsEquivalentTo(window.Comparison.Table.Columns);
         await Assert.That(window.ObjectTable.FindVisible<DataGridRow>()).IsNotEmpty().And.All(row => row.DataContext == window.Comparison.Objects[row.Index]);
     }
 
-    private static bool HasColumn(MainWindow window, string name)
+    private static bool HasColumn(LookupWindow window, string name)
     {
         return window.ObjectTable.Columns.OfType<MemberColumn>().Any(column => column.Member.Name == name);
     }
 
-    private static async Task<MainWindow> OpenTableAsync(ConnectedDesktop desktop, CancellationToken cancellationToken)
+    private static async Task<LookupWindow> OpenTableAsync(ConnectedDesktop desktop, CancellationToken cancellationToken)
     {
         var window = await desktop.RequestWindowAsync(cancellationToken, [.. desktop.Walls.Take(ObjectCount)]);
         window.Resize(width: 1400, height: 900);

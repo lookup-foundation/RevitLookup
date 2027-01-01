@@ -34,7 +34,7 @@ namespace RevitLookup.Desktop.Tests.Windows;
 
 [NotInParallel("headless")]
 [TestExecutor<HeadlessTestExecutor>]
-internal sealed class MainWindowTests
+internal sealed class LookupWindowTests
 {
     [Test]
     [MethodDataSource(nameof(GetSections))]

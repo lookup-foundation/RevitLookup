@@ -134,7 +134,7 @@ internal sealed class MemberCountTests
         }
     }
 
-    private static async Task<MainWindow> OpenAsync(ConnectedDesktop desktop, int objectCount, CancellationToken cancellationToken)
+    private static async Task<LookupWindow> OpenAsync(ConnectedDesktop desktop, int objectCount, CancellationToken cancellationToken)
     {
         var window = await desktop.RequestWindowAsync(cancellationToken, [.. desktop.Walls.Take(objectCount)]);
         await WaitForListAsync(window, cancellationToken);
@@ -142,30 +142,30 @@ internal sealed class MemberCountTests
         return window;
     }
 
-    private static async Task TryAgainAsync(MainWindow window, CancellationToken cancellationToken)
+    private static async Task TryAgainAsync(LookupWindow window, CancellationToken cancellationToken)
     {
         window.Click(window.FindVisible<EmptyState>().Single().FindVisible<Button>().Single());
         await WaitForListAsync(window, cancellationToken);
     }
 
-    private static async Task WaitForListAsync(MainWindow window, CancellationToken cancellationToken)
+    private static async Task WaitForListAsync(LookupWindow window, CancellationToken cancellationToken)
     {
         await window.WaitAsync(() => window.Inspector.CurrentStep is { Failure: null, IsLoading: false, Rows.Count: > 0 } and not ComparisonStep { IsReading: true }, cancellationToken);
         ConnectedDesktop.Settle();
     }
 
-    private static async Task WaitForMessageAsync(MainWindow window, CancellationToken cancellationToken)
+    private static async Task WaitForMessageAsync(LookupWindow window, CancellationToken cancellationToken)
     {
         await window.WaitAsync(() => window.Inspector.CurrentStep!.Failure is not null, cancellationToken);
         ConnectedDesktop.Settle();
     }
 
-    private static string? GetCountText(MainWindow window)
+    private static string? GetCountText(LookupWindow window)
     {
         return window.FindVisible<ComboBox>().Single().FindVisible<TextBlock>().Single(static textBlock => textBlock.Classes.Contains("count")).VisibleText;
     }
 
-    private static string GetMemberCount(MainWindow window)
+    private static string GetMemberCount(LookupWindow window)
     {
         return $"{window.Inspector.CurrentStep!.Rows.Count(static row => row is DeclaredRow)}";
     }

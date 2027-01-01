@@ -274,7 +274,7 @@ internal sealed partial class ComparisonUnitsTests
         await Assert.That(desktop.Requests.Count("inspection/readMembers")).IsEqualTo(requestCount);
     }
 
-    private static async Task<MainWindow> OpenAsync(ConnectedDesktop desktop, ComparisonLayout layout, CancellationToken cancellationToken, int objectCount = ObjectCount)
+    private static async Task<LookupWindow> OpenAsync(ConnectedDesktop desktop, ComparisonLayout layout, CancellationToken cancellationToken, int objectCount = ObjectCount)
     {
         var walls = desktop.Walls.GroupBy(wall => wall.Parameters.Count).MaxBy(group => group.Count())!.Take(objectCount);
         var window = await desktop.RequestWindowAsync(cancellationToken, [.. walls]);
@@ -289,7 +289,7 @@ internal sealed partial class ComparisonUnitsTests
         return window;
     }
 
-    private static void PinQuantities(MainWindow window)
+    private static void PinQuantities(LookupWindow window)
     {
         foreach (var member in window.Comparison.Rows.OfType<ComparedRow>().Where(static member => member.Name is "Length" or "Area" or "Volume").ToArray())
         {
@@ -299,7 +299,7 @@ internal sealed partial class ComparisonUnitsTests
         ConnectedDesktop.Settle();
     }
 
-    private async Task WaitForSetAsync(MainWindow window, int objectCount, CancellationToken cancellationToken)
+    private async Task WaitForSetAsync(LookupWindow window, int objectCount, CancellationToken cancellationToken)
     {
         await window.WaitAsync(() =>
         {
@@ -323,12 +323,12 @@ internal sealed partial class ComparisonUnitsTests
         desktop.GetService<SettingsFile<GeneralSettings>>().Update(settings => settings with { UnitSystem = unitSystem });
     }
 
-    private static ChartSummary GetChart(MainWindow window, string name)
+    private static ChartSummary GetChart(LookupWindow window, string name)
     {
         return window.Comparison.Rows.OfType<ChartCard>().First(card => card.Name == name).Summary;
     }
 
-    private static string ReadContent(MainWindow window)
+    private static string ReadContent(LookupWindow window)
     {
         return window.Inspector.Comparison.Layout switch
         {
@@ -338,7 +338,7 @@ internal sealed partial class ComparisonUnitsTests
         };
     }
 
-    private static string ReadDetails(MainWindow window)
+    private static string ReadDetails(LookupWindow window)
     {
         var charts = window.FindVisible<DetailsView>().Single().FindVisible<ChartCardView>().SelectMany(view => ReadCard(((ChartCard)view.DataContext!).Summary));
         var chart = window.FindVisible<DetailsView>().Single().FindVisible<DistributionChart>().Select(chart => chart.ChartContent).SelectMany(ReadChart);

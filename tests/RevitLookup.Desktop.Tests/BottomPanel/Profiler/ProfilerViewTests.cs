@@ -237,7 +237,7 @@ internal sealed class ProfilerViewTests
         };
     }
 
-    private static async Task<MainWindow> OpenWallAsync(ConnectedDesktop desktop, CancellationToken cancellationToken)
+    private static async Task<LookupWindow> OpenWallAsync(ConnectedDesktop desktop, CancellationToken cancellationToken)
     {
         var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Addin.Revit.Session.ActiveDocument!.GetElements("Walls")[0]);
         await window.WaitForSummaryAsync(cancellationToken);

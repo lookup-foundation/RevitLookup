@@ -45,11 +45,11 @@ internal sealed class DesktopHostTests
         await using var scope = services.CreateAsyncScope();
 
         // Act
-        var window = scope.ServiceProvider.GetRequiredService<MainWindow>();
+        var window = scope.ServiceProvider.GetRequiredService<LookupWindow>();
         var sections = scope.ServiceProvider.GetServices<SectionViewModel>().Select(section => section.Section);
 
         // Assert
-        await Assert.That(window.DataContext).IsTypeOf<MainViewModel>();
+        await Assert.That(window.DataContext).IsTypeOf<LookupWindowViewModel>();
         await Assert.That(sections).IsEquivalentTo(Enum.GetValues<Section>());
     }
 

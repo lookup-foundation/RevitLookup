@@ -251,7 +251,7 @@ internal sealed class ChartsViewTests
         await Assert.That(window.Comparison.Rows.OfType<ChartCard>().Select(card => card.Name)).Contains("UID");
     }
 
-    private static async Task<MainWindow> OpenChartsAsync(ConnectedDesktop desktop, CancellationToken cancellationToken)
+    private static async Task<LookupWindow> OpenChartsAsync(ConnectedDesktop desktop, CancellationToken cancellationToken)
     {
         var window = await desktop.RequestWindowAsync(cancellationToken);
         window.Resize(width: 1400, height: 1800);

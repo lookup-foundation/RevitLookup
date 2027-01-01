@@ -184,17 +184,17 @@ internal sealed class GeneralPageTests
         await Assert.That(settings.Current).IsEqualTo(new GeneralSettings());
     }
 
-    private static ListBoxItem FindThemeTile(MainWindow window, WindowTheme theme)
+    private static ListBoxItem FindThemeTile(LookupWindow window, WindowTheme theme)
     {
         return window.FindVisible<ListBox>().Single(static list => list.Classes.Contains("tiles")).FindVisible<ListBoxItem>().ElementAt((int)theme);
     }
 
-    private static Segmented FindSegmented(MainWindow window, string name)
+    private static Segmented FindSegmented(LookupWindow window, string name)
     {
         return window.FindVisible<Segmented>().Single(segmented => AutomationProperties.GetName(segmented) == name);
     }
 
-    private static (int ThemeIndex, int BackgroundIndex) GetIndexes(MainWindow window)
+    private static (int ThemeIndex, int BackgroundIndex) GetIndexes(LookupWindow window)
     {
         return (window.FindVisible<ListBox>().Single(list => list.Classes.Contains("tiles")).SelectedIndex, FindSegmented(window, "Background").SelectedIndex);
     }

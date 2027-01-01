@@ -184,7 +184,7 @@ internal sealed class ShapePageTests
         }
     }
 
-    private static async Task AssertPreviewAsync(ConnectedDesktop desktop, MainWindow window, ShapeKind kind, int expectedIndex)
+    private static async Task AssertPreviewAsync(ConnectedDesktop desktop, LookupWindow window, ShapeKind kind, int expectedIndex)
     {
         var expectedColors = desktop.GetOptions(kind).GetColors(ColorSet.All[expectedIndex]);
         var expectedTheme = ColorSet.All[expectedIndex].Theme;
@@ -199,7 +199,7 @@ internal sealed class ShapePageTests
         }
     }
 
-    private static Segmented FindSwitch(MainWindow window)
+    private static Segmented FindSwitch(LookupWindow window)
     {
         return window.FindVisible<Segmented>().Single(static segmented => AutomationProperties.GetName(segmented) is "Background");
     }

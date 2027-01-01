@@ -19,7 +19,7 @@ using RevitLookup.Desktop.BottomPanel;
 
 namespace RevitLookup.Desktop.Windows;
 
-internal sealed partial class MainWindow
+internal sealed partial class LookupWindow
 {
     /// <summary>
     ///     The minimum height of the panel and of the islands above it.
@@ -71,19 +71,19 @@ internal sealed partial class MainWindow
         }
     }
 
-    [UsedImplicitly(Reason = "MainWindow.axaml")]
+    [UsedImplicitly(Reason = "LookupWindow.axaml")]
     private void OnSectionAreaSizeChanged(object? sender, SizeChangedEventArgs eventArgs)
     {
         LimitPanelHeight();
     }
 
-    [UsedImplicitly(Reason = "MainWindow.axaml")]
+    [UsedImplicitly(Reason = "LookupWindow.axaml")]
     private void OnPanelSplitterDragCompleted(object? sender, VectorEventArgs eventArgs)
     {
         RememberPanelHeight();
     }
 
-    [UsedImplicitly(Reason = "MainWindow.axaml")]
+    [UsedImplicitly(Reason = "LookupWindow.axaml")]
     private void OnPanelSplitterKeyUp(object? sender, KeyEventArgs eventArgs)
     {
         RememberPanelHeight();

@@ -140,7 +140,7 @@ internal sealed class ShortcutsPageTests
         ], CollectionOrdering.Matching);
     }
 
-    private static IEnumerable<(string Name, string Keys, Symbol Icon)> ReadMenu(MainWindow window)
+    private static IEnumerable<(string Name, string Keys, Symbol Icon)> ReadMenu(LookupWindow window)
     {
         return window.FindVisible<MenuItem>()
             .Where(static item => item.InputGesture is not null)
@@ -152,7 +152,7 @@ internal sealed class ShortcutsPageTests
         return ToolTip.GetTip(button) is string text && text.EndsWith(')') ? text[(text.LastIndexOf('(') + 1)..^1] : null;
     }
 
-    private static async Task<IReadOnlyCollection<KeyGesture>> PressAsync(Func<ConnectedDesktop, MainWindow, CancellationToken, Task> focusAsync, CancellationToken cancellationToken, params (PhysicalKey Key, RawInputModifiers Modifiers)[] keys)
+    private static async Task<IReadOnlyCollection<KeyGesture>> PressAsync(Func<ConnectedDesktop, LookupWindow, CancellationToken, Task> focusAsync, CancellationToken cancellationToken, params (PhysicalKey Key, RawInputModifiers Modifiers)[] keys)
     {
         var handledKeys = new HashSet<KeyGesture>();
         var remainingKeys = new Queue<(PhysicalKey Key, RawInputModifiers Modifiers)>(keys);
@@ -183,20 +183,20 @@ internal sealed class ShortcutsPageTests
         }
     }
 
-    private static async Task FocusTreeAsync(ConnectedDesktop desktop, MainWindow window, CancellationToken cancellationToken)
+    private static async Task FocusTreeAsync(ConnectedDesktop desktop, LookupWindow window, CancellationToken cancellationToken)
     {
         window.Open(Section.Model);
         await window.WaitForRowsAsync(cancellationToken);
         window.Click(window.FindRow("Materials"));
     }
 
-    private static async Task ExpandRowAsync(ConnectedDesktop desktop, MainWindow window, CancellationToken cancellationToken)
+    private static async Task ExpandRowAsync(ConnectedDesktop desktop, LookupWindow window, CancellationToken cancellationToken)
     {
         await window.WaitForRowsAsync(cancellationToken);
         await window.ExpandAsync(window.FindRow("Materials"), cancellationToken);
     }
 
-    private static async Task FocusMemberAsync(ConnectedDesktop desktop, MainWindow window, CancellationToken cancellationToken)
+    private static async Task FocusMemberAsync(ConnectedDesktop desktop, LookupWindow window, CancellationToken cancellationToken)
     {
         window.Open(Section.Model);
 
@@ -206,7 +206,7 @@ internal sealed class ShortcutsPageTests
         window.Select("WallType");
     }
 
-    private static async Task StartPickAsync(ConnectedDesktop desktop, MainWindow window, CancellationToken cancellationToken)
+    private static async Task StartPickAsync(ConnectedDesktop desktop, LookupWindow window, CancellationToken cancellationToken)
     {
         window.Explorer.PickCommand.Execute(PickKind.Edge);
         await window.WaitAsync(() => desktop.Addin.Selection.ActivePickKind is not null, cancellationToken);

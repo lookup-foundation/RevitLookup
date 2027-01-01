@@ -221,7 +221,7 @@ internal sealed class DetailsFrameTests
         }
     }
 
-    private IReadOnlyList<FrameRecorder<DetailsFrame>.Frame> Record(MainWindow window, Action act)
+    private IReadOnlyList<FrameRecorder<DetailsFrame>.Frame> Record(LookupWindow window, Action act)
     {
         var recorder = new FrameRecorder<DetailsFrame>(_timeProvider, () => DetailsFrame.Create(window));
         recorder.Record(RecordingDuration, act);
@@ -234,13 +234,13 @@ internal sealed class DetailsFrameTests
         return desktop.Walls.First(static wall => wall.PreviewKind is PreviewKind.Shape);
     }
 
-    private async Task OpenAsync(ConnectedDesktop desktop, MainWindow window, InspectedObject inspectedObject, CancellationToken cancellationToken)
+    private async Task OpenAsync(ConnectedDesktop desktop, LookupWindow window, InspectedObject inspectedObject, CancellationToken cancellationToken)
     {
         window.Inspector.Open([inspectedObject.ObjectId]);
         await desktop.WaitForNextObjectAsync(window, _timeProvider, cancellationToken);
     }
 
-    private async Task SelectAsync(MainWindow window, string memberName, CancellationToken cancellationToken)
+    private async Task SelectAsync(LookupWindow window, string memberName, CancellationToken cancellationToken)
     {
         window.Inspector.CurrentStep!.SelectedRow = window.GetMember(memberName);
         _timeProvider.Advance(DetailsViewModel.RequestDelay);
@@ -248,12 +248,12 @@ internal sealed class DetailsFrameTests
         ConnectedDesktop.Settle();
     }
 
-    private Task<MainWindow> OpenWallAsync(ConnectedDesktop desktop, CancellationToken cancellationToken)
+    private Task<LookupWindow> OpenWallAsync(ConnectedDesktop desktop, CancellationToken cancellationToken)
     {
         return OpenAsync(desktop, desktop.Walls[0], cancellationToken);
     }
 
-    private async Task<MainWindow> OpenAsync(ConnectedDesktop desktop, object item, CancellationToken cancellationToken)
+    private async Task<LookupWindow> OpenAsync(ConnectedDesktop desktop, object item, CancellationToken cancellationToken)
     {
         var window = await desktop.RequestWindowAsync(cancellationToken, item);
         window.Resize(width: 1400, height: 1000);

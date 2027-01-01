@@ -346,7 +346,7 @@ internal sealed class ValueEditingTests
         }
     }
 
-    private static async Task<MainWindow> OpenParametersAsync(ConnectedDesktop desktop, CancellationToken cancellationToken)
+    private static async Task<LookupWindow> OpenParametersAsync(ConnectedDesktop desktop, CancellationToken cancellationToken)
     {
         var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0]);
         window.Resize(width: 1400, height: 1000);
@@ -355,7 +355,7 @@ internal sealed class ValueEditingTests
         return window;
     }
 
-    private static async Task EditAsync(MainWindow window, MemberRow member, string text)
+    private static async Task EditAsync(LookupWindow window, MemberRow member, string text)
     {
         await window.Inspector.EditValueCommand.ExecuteAsync(member);
         member.Editor!.Text = text;

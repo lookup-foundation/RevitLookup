@@ -540,7 +540,7 @@ internal sealed class RevitIniViewTests
         await Assert.That(viewModel.Rows).IsEmpty();
     }
 
-    private static async Task<MainWindow> OpenSectionAsync(ConnectedDesktop desktop, CancellationToken cancellationToken)
+    private static async Task<LookupWindow> OpenSectionAsync(ConnectedDesktop desktop, CancellationToken cancellationToken)
     {
         var window = await desktop.RequestWindowAsync(cancellationToken);
         window.Resize(1200, 800);
@@ -550,39 +550,39 @@ internal sealed class RevitIniViewTests
         return window;
     }
 
-    private static RevitIniViewModel GetViewModel(MainWindow window)
+    private static RevitIniViewModel GetViewModel(LookupWindow window)
     {
         return (RevitIniViewModel)window.GetVisualDescendants().OfType<RevitIniView>().Single().DataContext!;
     }
 
-    private static EntryRow FindRow(MainWindow window, string name)
+    private static EntryRow FindRow(LookupWindow window, string name)
     {
         return GetViewModel(window).Rows.Single(row => row.State.Key.Name == name);
     }
 
-    private static CheckBox FindCheckBox(MainWindow window, string name)
+    private static CheckBox FindCheckBox(LookupWindow window, string name)
     {
         return window.FindVisible<CheckBox>().Single(checkBox => checkBox.DataContext is EntryRow row && row.State.Key.Name == name);
     }
 
-    private static Button FindRowButton(MainWindow window, string toolTip)
+    private static Button FindRowButton(LookupWindow window, string toolTip)
     {
         return window.FindVisible<Button>().Single(button => ToolTip.GetTip(button) is string text && text == toolTip);
     }
 
-    private static Button FindNewEntryButton(MainWindow window)
+    private static Button FindNewEntryButton(LookupWindow window)
     {
         return window.FindVisible<Button>().Single(static button => button.Name is "NewEntryButton");
     }
 
-    private static Control OpenForm(MainWindow window)
+    private static Control OpenForm(LookupWindow window)
     {
         Click(window, FindNewEntryButton(window));
 
         return GetForm(window);
     }
 
-    private static Control GetForm(MainWindow window)
+    private static Control GetForm(LookupWindow window)
     {
         return (Control)((Flyout)FindNewEntryButton(window).Flyout!).Content!;
     }
@@ -602,25 +602,25 @@ internal sealed class RevitIniViewTests
         return [..form.GetVisualDescendants().OfType<TextBlock>().Where(static text => text.IsEffectivelyVisible).Select(static text => text.Text)];
     }
 
-    private static Task<string[]> ReadLinesAsync(MainWindow window, CancellationToken cancellationToken)
+    private static Task<string[]> ReadLinesAsync(LookupWindow window, CancellationToken cancellationToken)
     {
         return File.ReadAllLinesAsync(GetViewModel(window).FilePath, cancellationToken);
     }
 
-    private static void BeginEdit(MainWindow window, string name)
+    private static void BeginEdit(LookupWindow window, string name)
     {
         var value = window.FindVisible<TextBlock>().First(text => text.DataContext is EntryRow row && row.State.Key.Name == name && text.Text == row.State.Value && text.Parent is UniformGrid);
         Click(window, value);
         window.Press(PhysicalKey.F2);
     }
 
-    private static void ClickMenu(MainWindow window, string header)
+    private static void ClickMenu(LookupWindow window, string header)
     {
         window.FindVisible<DataGrid>().Single().ContextMenu!.Items.OfType<MenuItem>().Single(item => item.Header as string == header).RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
         ConnectedDesktop.Settle();
     }
 
-    private static void Click(MainWindow window, Control control)
+    private static void Click(LookupWindow window, Control control)
     {
         var point = window.GetPlace(control).Center;
         window.MouseDown(point, MouseButton.Left);
@@ -628,7 +628,7 @@ internal sealed class RevitIniViewTests
         ConnectedDesktop.Settle();
     }
 
-    private static void Activate(MainWindow window)
+    private static void Activate(LookupWindow window)
     {
         window.Activate();
         ConnectedDesktop.Settle();

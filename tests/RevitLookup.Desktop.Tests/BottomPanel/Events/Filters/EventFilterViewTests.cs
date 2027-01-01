@@ -157,7 +157,7 @@ internal sealed class EventFilterViewTests
         }
     }
 
-    private static async Task<EventFilterViewModel> OpenFilterAsync(MainWindow window, ConnectedDesktop desktop, CancellationToken cancellationToken)
+    private static async Task<EventFilterViewModel> OpenFilterAsync(LookupWindow window, ConnectedDesktop desktop, CancellationToken cancellationToken)
     {
         var events = await window.RecordEventsAsync(desktop, cancellationToken);
         window.Click(window.FindVisible<EventsView>().Single().FindVisible<Button>().Single(button => button.Flyout is not null));
@@ -166,7 +166,7 @@ internal sealed class EventFilterViewTests
         return events.Filter;
     }
 
-    private static Button FindAllButton(MainWindow window)
+    private static Button FindAllButton(LookupWindow window)
     {
         return window.FindVisible<EventFilterView>().Single().FindVisible<Button>().Single(static button => button.Content is "All");
     }

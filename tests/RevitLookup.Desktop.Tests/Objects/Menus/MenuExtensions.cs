@@ -23,15 +23,15 @@ using RevitLookup.Desktop.Windows;
 namespace RevitLookup.Desktop.Tests.Objects.Menus;
 
 /// <summary>
-///     Contains extension members for <see cref="MainWindow" /> to use the context menus as a person.
+///     Contains extension members for <see cref="LookupWindow" /> to use the context menus as a person.
 /// </summary>
 internal static class MenuExtensions
 {
     /// <summary>
-    ///     Defines extensions for <see cref="MainWindow" />.
+    ///     Defines extensions for <see cref="LookupWindow" />.
     /// </summary>
     /// <param name="window">The visible window.</param>
-    extension(MainWindow window)
+    extension(LookupWindow window)
     {
         /// <summary>
         ///     Gets the texts of the visible menu with the keys, for example <c>Refresh (F5)</c>. A separator is an empty text.

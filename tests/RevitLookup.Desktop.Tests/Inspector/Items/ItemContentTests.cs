@@ -242,7 +242,7 @@ internal sealed class ItemContentTests
         await Assert.That((window.GetMember("Key").Text, window.GetMember("Value").Text)).IsEqualTo(("Room 001", "12.5"));
     }
 
-    private static async Task<MainWindow> OpenAsync(ConnectedDesktop desktop, object items, int itemCount, CancellationToken cancellationToken)
+    private static async Task<LookupWindow> OpenAsync(ConnectedDesktop desktop, object items, int itemCount, CancellationToken cancellationToken)
     {
         var window = await desktop.RequestWindowAsync(cancellationToken, items);
         window.Resize(width: 1200, height: 3000);
@@ -252,12 +252,12 @@ internal sealed class ItemContentTests
         return window;
     }
 
-    private static Task<MainWindow> OpenVariantsAsync(ConnectedDesktop desktop, IVariant variants, CancellationToken cancellationToken)
+    private static Task<LookupWindow> OpenVariantsAsync(ConnectedDesktop desktop, IVariant variants, CancellationToken cancellationToken)
     {
         return OpenMemberAsync(desktop, new VariantOwner(variants), nameof(VariantOwner.Variants), cancellationToken);
     }
 
-    private static async Task<MainWindow> OpenMemberAsync(ConnectedDesktop desktop, object owner, string memberName, CancellationToken cancellationToken)
+    private static async Task<LookupWindow> OpenMemberAsync(ConnectedDesktop desktop, object owner, string memberName, CancellationToken cancellationToken)
     {
         var window = await desktop.RequestWindowAsync(cancellationToken, owner);
         window.Resize(width: 1200, height: 3000);
@@ -269,7 +269,7 @@ internal sealed class ItemContentTests
         return window;
     }
 
-    private static async Task SearchAsync(MainWindow window, string text, CancellationToken cancellationToken)
+    private static async Task SearchAsync(LookupWindow window, string text, CancellationToken cancellationToken)
     {
         var step = window.Inspector.CurrentStep!;
         step.SearchText = text;
@@ -277,17 +277,17 @@ internal sealed class ItemContentTests
         ConnectedDesktop.Settle();
     }
 
-    private static ItemRow[] GetItems(MainWindow window)
+    private static ItemRow[] GetItems(LookupWindow window)
     {
         return [..window.Inspector.CurrentStep!.Rows.OfType<ItemRow>()];
     }
 
-    private static (string Name, string Value)[] ReadRows(MainWindow window)
+    private static (string Name, string Value)[] ReadRows(LookupWindow window)
     {
         return [..GetItems(window).Select(static row => (row.Name, row.Value!.Text))];
     }
 
-    private static string ReadVisibleTexts(MainWindow window, ItemRow row)
+    private static string ReadVisibleTexts(LookupWindow window, ItemRow row)
     {
         var container = window.RowList.FindVisible<ListBoxItem>().Single(container => container.DataContext == row);
 

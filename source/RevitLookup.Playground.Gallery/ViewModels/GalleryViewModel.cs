@@ -138,7 +138,7 @@ internal sealed class GalleryViewModel(INavigationService navigationService) : P
                 {
                     Header = "RevitLookup window",
                     Description = "The window for each supported version of Revit with an emulated model.",
-                    PageType = typeof(MainWindowPage)
+                    PageType = typeof(LookupWindowPage)
                 },
                 new NavigationItem
                 {

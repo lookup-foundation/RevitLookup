@@ -25,7 +25,7 @@ internal interface IWindowService
     ///     Opens a new window with the content of another one.
     /// </summary>
     /// <param name="source">The window with the content.</param>
-    void OpenNewWindow(MainViewModel source);
+    void OpenNewWindow(LookupWindowViewModel source);
 
     /// <summary>
     ///     Opens a new window with a section.

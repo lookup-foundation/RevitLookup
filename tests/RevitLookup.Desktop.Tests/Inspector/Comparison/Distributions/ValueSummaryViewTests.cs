@@ -190,12 +190,12 @@ internal sealed class ValueSummaryViewTests
         await Assert.That(rows).All(row => window.GetRowTexts(row.Name).Any(text => text.Contains(value, StringComparison.OrdinalIgnoreCase))).Because("each row shows the reason");
     }
 
-    private static ComparedRow GetMember(MainWindow window, string name)
+    private static ComparedRow GetMember(LookupWindow window, string name)
     {
         return window.Comparison.Rows.OfType<ComparedRow>().First(row => row.Name == name);
     }
 
-    private static async Task<MainWindow> OpenListAsync(ConnectedDesktop desktop, CancellationToken cancellationToken)
+    private static async Task<LookupWindow> OpenListAsync(ConnectedDesktop desktop, CancellationToken cancellationToken)
     {
         var window = await desktop.RequestWindowAsync(cancellationToken, [.. desktop.Walls.Take(ObjectCount)]);
         window.Resize(width: 1400, height: 900);

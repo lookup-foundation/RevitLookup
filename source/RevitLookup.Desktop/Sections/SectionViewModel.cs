@@ -99,7 +99,7 @@ internal abstract class SectionViewModel(Section section) : ObservableObject
     /// <summary>
     ///     Discards the choices that a person made until the window closes.
     /// </summary>
-    /// <remarks>The main window only hides when a person closes it, and the sections still exist.</remarks>
+    /// <remarks>The window of a document only hides when a person closes it, and the sections still exist.</remarks>
     public virtual void OnWindowClosed()
     {
     }

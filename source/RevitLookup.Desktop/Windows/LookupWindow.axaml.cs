@@ -27,18 +27,18 @@ namespace RevitLookup.Desktop.Windows;
 /// <summary>
 ///     Represents the window with the section bar, the sections, the panel at the bottom, and the status bar.
 /// </summary>
-internal sealed partial class MainWindow : Window
+internal sealed partial class LookupWindow : Window
 {
     private readonly IReadOnlyDictionary<Section, NavigationItem> _items;
     private readonly INavigationPageFactory? _viewFactory;
-    private readonly MainViewModel? _viewModel;
+    private readonly LookupWindowViewModel? _viewModel;
     private readonly Dictionary<Section, Control> _views = [];
 
     /// <summary>
-    ///     Initializes a new instance of the <see cref="MainWindow" /> class.
+    ///     Initializes a new instance of the <see cref="LookupWindow" /> class.
     /// </summary>
     [UsedImplicitly(Reason = "Avalonia previewer")]
-    public MainWindow()
+    public LookupWindow()
     {
         InitializeComponent();
 
@@ -48,13 +48,13 @@ internal sealed partial class MainWindow : Window
     }
 
     /// <summary>
-    ///     Initializes a new instance of the <see cref="MainWindow" /> class.
+    ///     Initializes a new instance of the <see cref="LookupWindow" /> class.
     /// </summary>
     /// <param name="viewModel">The view model.</param>
     /// <param name="bottomPanel">The view of the panel at the bottom.</param>
     /// <param name="viewFactory">The factory of the sections.</param>
     /// <param name="dialogService">The dialogs of the window.</param>
-    public MainWindow(MainViewModel viewModel, BottomPanelView bottomPanel, INavigationPageFactory viewFactory, IContentDialogService dialogService) : this()
+    public LookupWindow(LookupWindowViewModel viewModel, BottomPanelView bottomPanel, INavigationPageFactory viewFactory, IContentDialogService dialogService) : this()
     {
         PanelIsland.Child = bottomPanel;
         DataContext = viewModel;
@@ -154,7 +154,7 @@ internal sealed partial class MainWindow : Window
 
     private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)
     {
-        if (eventArgs.PropertyName is nameof(MainViewModel.Section))
+        if (eventArgs.PropertyName is nameof(LookupWindowViewModel.Section))
         {
             ShowSection(_viewModel!.Section);
         }
