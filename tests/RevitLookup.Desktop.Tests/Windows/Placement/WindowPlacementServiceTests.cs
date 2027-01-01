@@ -147,7 +147,9 @@ internal sealed class WindowPlacementServiceTests
     }
 
     [Test]
-    public async Task Save_ApplicationShuts_WritesPlaceOfWindowThatWasActiveLast(CancellationToken cancellationToken)
+    [Arguments(true)]
+    [Arguments(false)]
+    public async Task Save_ProcessEnds_WritesPlaceOfWindowThatWasActiveLast(bool isRevitClosed, CancellationToken cancellationToken)
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
@@ -162,18 +164,28 @@ internal sealed class WindowPlacementServiceTests
         window.Activate();
         pinnedWindow.Activate();
         ConnectedDesktop.Settle();
+        var placementFile = desktop.GetService<SettingsFile<WindowPlacement>>();
+        var saveCount = 0;
+        placementFile.Changed += (_, _) => saveCount++;
 
         // Act
-        foreach (var openWindow in new[] { pinnedWindow, window, projectWindow })
+        if (isRevitClosed)
+        {
+            await desktop.StopWindowsAsync(cancellationToken);
+        }
+
+        foreach (var openWindow in new[] { pinnedWindow, window, projectWindow }.Where(static openWindow => openWindow.IsVisible))
         {
             CloseCore(openWindow, WindowCloseReason.ApplicationShutdown, isProgrammatic: true, ignoreCancel: false);
         }
 
         // Assert
-        var placement = desktop.GetService<SettingsFile<WindowPlacement>>().Current;
-
-        await Assert.That(desktop.Windows).All(static openWindow => !openWindow.IsVisible);
-        await Assert.That(new Size(placement.Width, placement.Height)).IsEqualTo(new Size(1000, 700));
+        using (Assert.Multiple())
+        {
+            await Assert.That(desktop.Windows).All(static openWindow => !openWindow.IsVisible);
+            await Assert.That(new Size(placementFile.Current.Width, placementFile.Current.Height)).IsEqualTo(new Size(1000, 700));
+            await Assert.That(saveCount).IsEqualTo(1);
+        }
     }
 
     // Only the lifetime of the application closes a window with this reason

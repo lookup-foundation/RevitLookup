@@ -13,6 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using System.Text;
+using System.Text.RegularExpressions;
 
 namespace RevitLookup.Desktop.Testing.Requests;
 
@@ -20,7 +21,7 @@ namespace RevitLookup.Desktop.Testing.Requests;
 ///     Represents the connection of a window process that records its requests.
 /// </summary>
 /// <param name="stream">The connection to the add-in.</param>
-internal sealed class RequestRecorder(Stream stream) : Stream
+internal sealed partial class RequestRecorder(Stream stream) : Stream
 {
     private readonly StringBuilder _requests = new();
 
@@ -53,6 +54,18 @@ internal sealed class RequestRecorder(Stream stream) : Stream
         lock (_requests)
         {
             return _requests.ToString().Split($"\"{method}\"").Length - 1;
+        }
+    }
+
+    /// <summary>
+    ///     Finds the objects that the window process released.
+    /// </summary>
+    /// <returns>The identifiers in the order of the requests, with a repeated one for each repeated release.</returns>
+    public IReadOnlyList<string> GetReleasedIds()
+    {
+        lock (_requests)
+        {
+            return [..ReleasePattern.Matches(_requests.ToString()).SelectMany(static match => match.Groups["id"].Captures).Select(static capture => capture.Value)];
         }
     }
 
@@ -129,6 +142,11 @@ internal sealed class RequestRecorder(Stream stream) : Stream
 
         base.Dispose(disposing);
     }
+
+    [GeneratedRegex("""
+                    "inspection/release","params":\[\{"objectIds":\[("(?<id>[^"]+)",?)*\]
+                    """)]
+    private static partial Regex ReleasePattern { get; }
 
     private void Record(ReadOnlySpan<byte> bytes)
     {

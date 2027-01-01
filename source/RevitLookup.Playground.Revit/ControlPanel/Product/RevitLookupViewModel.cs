@@ -12,6 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using Autodesk.Revit.DB;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -30,7 +31,6 @@ namespace RevitLookup.Playground.Revit.ControlPanel.Product;
 internal sealed partial class RevitLookupViewModel : ObservableObject, IDisposable
 {
     private readonly DesktopSession _session;
-    private readonly SynchronizationContext _synchronizationContext = SynchronizationContext.Current ?? new SynchronizationContext();
 
     /// <summary>
     ///     Initializes a new instance of the <see cref="RevitLookupViewModel" /> class.
@@ -40,6 +40,7 @@ internal sealed partial class RevitLookupViewModel : ObservableObject, IDisposab
     {
         _session = session;
         SelectedPick = Picks[0];
+        RefreshTitle();
 
         session.Restarted += OnSessionRestarted;
         session.Failed += OnSessionFailed;
@@ -49,7 +50,8 @@ internal sealed partial class RevitLookupViewModel : ObservableObject, IDisposab
     /// <summary>
     ///     Gets the name of RevitLookup with the version that Revit loaded.
     /// </summary>
-    public string Title => $"RevitLookup {_session.Updates.LoadedVersion}";
+    [ObservableProperty]
+    public partial string Title { get; private set; }
 
     /// <summary>
     ///     Gets the commands that open a picked object.
@@ -183,6 +185,12 @@ internal sealed partial class RevitLookupViewModel : ObservableObject, IDisposab
         }
     }
 
+    [MemberNotNull(nameof(Title))]
+    private void RefreshTitle()
+    {
+        Title = $"RevitLookup {_session.Updates.LoadedVersion}";
+    }
+
     private void RefreshProcess()
     {
         ProcessId = _session.IsWindowOpen ? _session.ProcessId : null;
@@ -192,16 +200,16 @@ internal sealed partial class RevitLookupViewModel : ObservableObject, IDisposab
     {
         RefreshProcess();
         FailureMessage = null;
-        OnPropertyChanged(nameof(Title));
+        RefreshTitle();
     }
 
     private void OnSessionFailed(object? sender, DesktopFailedEventArgs eventArgs)
     {
-        _synchronizationContext.Post(_ => FailureMessage = eventArgs.Exception.Message, state: null);
+        FailureMessage = eventArgs.Exception.Message;
     }
 
     private void OnSessionWindowDisconnected(object? sender, EventArgs eventArgs)
     {
-        _synchronizationContext.Post(_ => RefreshProcess(), state: null);
+        RefreshProcess();
     }
 }

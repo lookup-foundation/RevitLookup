@@ -12,6 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using System.Diagnostics.CodeAnalysis;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
@@ -35,8 +36,8 @@ internal sealed partial class UpdatesViewModel : ObservableObject, IDisposable
     private readonly ILogger<UpdatesViewModel> _logger;
     private readonly DesktopSession _session;
     private readonly EmulatedUpdates _updates;
+    private bool _areSettingsChanged;
     private Task _request;
-    private GitHubSettings? _settings;
 
     /// <summary>
     ///     Initializes a new instance of the <see cref="UpdatesViewModel" /> class.
@@ -50,8 +51,12 @@ internal sealed partial class UpdatesViewModel : ObservableObject, IDisposable
         _logger = logger;
         _session = session;
         _updates = session.Updates;
-        _session.Restarted += OnSessionRestarted;
-        _updates.InstalledProductChanged += OnInstalledProductChanged;
+        InstallationTime = _updates.InstallationTime;
+        InstallationError = _updates.InstallationError;
+        RefreshVersions();
+
+        _session.Restarted += OnSessionChanged;
+        _session.InstalledProductChanged += OnSessionChanged;
         _request = ReadSettingsAsync();
     }
 
@@ -154,14 +159,16 @@ internal sealed partial class UpdatesViewModel : ObservableObject, IDisposable
     /// </summary>
     public ReleaseVersion InstalledVersion
     {
-        get => _updates.InstalledProduct.Version;
-        set => _updates.InstalledProduct = _updates.InstalledProduct with { Version = value };
+        get => InstalledProduct.Version;
+        set => ChangeInstalledProduct(_updates.InstalledProduct with { Version = value });
     }
 
     /// <summary>
     ///     Gets the version that the open Revit loaded at its start.
     /// </summary>
-    public ReleaseVersion LoadedVersion => _updates.LoadedVersion;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Title), nameof(IsRestartRequired))]
+    public partial ReleaseVersion LoadedVersion { get; private set; }
 
     /// <summary>
     ///     Gets a value indicating whether <see cref="LatestVersion" /> is later than <see cref="InstalledVersion" />.
@@ -178,22 +185,16 @@ internal sealed partial class UpdatesViewModel : ObservableObject, IDisposable
     /// </summary>
     public InstallationKind InstallationKind
     {
-        get => _updates.InstalledProduct.Kind;
-        set => _updates.InstalledProduct = _updates.InstalledProduct with { Kind = value };
+        get => InstalledProduct.Kind;
+        set => ChangeInstalledProduct(_updates.InstalledProduct with { Kind = value });
     }
 
     /// <summary>
     ///     Gets or sets the time of an installation.
     /// </summary>
-    public TimeSpan InstallationTime
-    {
-        get => _updates.InstallationTime;
-        set
-        {
-            _updates.InstallationTime = value;
-            RaiseDelaysAndErrorsChanged();
-        }
-    }
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasInstallationTime), nameof(StateText), nameof(IsSwitchedOn))]
+    public partial TimeSpan InstallationTime { get; set; }
 
     /// <summary>
     ///     Gets a value indicating whether an installation takes time.
@@ -203,28 +204,38 @@ internal sealed partial class UpdatesViewModel : ObservableObject, IDisposable
     /// <summary>
     ///     Gets or sets the error of the next installation.
     /// </summary>
-    public InstallationError InstallationError
-    {
-        get => _updates.InstallationError;
-        set
-        {
-            _updates.InstallationError = value;
-            RaiseDelaysAndErrorsChanged();
-        }
-    }
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasInstallationError), nameof(StateText), nameof(IsSwitchedOn))]
+    public partial InstallationError InstallationError { get; set; }
 
     /// <summary>
     ///     Gets a value indicating whether the next installation fails.
     /// </summary>
     public bool HasInstallationError => InstallationError is not InstallationError.None;
 
-    private GitHubSettings Settings => _settings ?? new GitHubSettings();
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(LatestVersion), nameof(IsUpdateAvailable), nameof(Title), nameof(Delay), nameof(HasDelay), nameof(Error), nameof(HasError), nameof(StateText), nameof(IsSwitchedOn))]
+    private partial GitHubSettings Settings { get; set; } = new();
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(InstalledVersion), nameof(InstallationKind), nameof(IsUpdateAvailable), nameof(IsRestartRequired), nameof(Title))]
+    private partial InstalledProduct InstalledProduct { get; set; }
 
     /// <inheritdoc />
     public void Dispose()
     {
-        _session.Restarted -= OnSessionRestarted;
-        _updates.InstalledProductChanged -= OnInstalledProductChanged;
+        _session.Restarted -= OnSessionChanged;
+        _session.InstalledProductChanged -= OnSessionChanged;
+    }
+
+    partial void OnInstallationTimeChanged(TimeSpan value)
+    {
+        _updates.InstallationTime = value;
+    }
+
+    partial void OnInstallationErrorChanged(InstallationError value)
+    {
+        _updates.InstallationError = value;
     }
 
     [RelayCommand]
@@ -252,11 +263,9 @@ internal sealed partial class UpdatesViewModel : ObservableObject, IDisposable
         try
         {
             var settings = await _client.ReadAsync(CancellationToken.None);
-            if (_settings is null)
+            if (!_areSettingsChanged)
             {
-                _settings = settings;
-                RaiseDelaysAndErrorsChanged();
-                RaiseVersionsChanged();
+                Settings = settings;
             }
         }
         catch (Exception exception)
@@ -273,11 +282,15 @@ internal sealed partial class UpdatesViewModel : ObservableObject, IDisposable
             return;
         }
 
-        _settings = settings;
-        RaiseDelaysAndErrorsChanged();
-        RaiseVersionsChanged();
-
+        _areSettingsChanged = true;
+        Settings = settings;
         _request = WriteSettingsAsync(_request, settings);
+    }
+
+    private void ChangeInstalledProduct(InstalledProduct product)
+    {
+        _updates.InstalledProduct = product;
+        RefreshVersions();
     }
 
     private async Task WriteSettingsAsync(Task previousRequest, GitHubSettings settings)
@@ -296,39 +309,16 @@ internal sealed partial class UpdatesViewModel : ObservableObject, IDisposable
         }
     }
 
-    private void OnSessionRestarted(object? sender, EventArgs eventArgs)
+    private void OnSessionChanged(object? sender, EventArgs eventArgs)
     {
-        RaiseVersionsChanged();
+        RefreshVersions();
     }
 
-    private void OnInstalledProductChanged(object? sender, EventArgs eventArgs)
+    [MemberNotNull(nameof(InstalledProduct))]
+    private void RefreshVersions()
     {
-        RaiseVersionsChanged();
-    }
-
-    private void RaiseDelaysAndErrorsChanged()
-    {
-        OnPropertyChanged(nameof(StateText));
-        OnPropertyChanged(nameof(IsSwitchedOn));
-        OnPropertyChanged(nameof(Delay));
-        OnPropertyChanged(nameof(HasDelay));
-        OnPropertyChanged(nameof(Error));
-        OnPropertyChanged(nameof(HasError));
-        OnPropertyChanged(nameof(InstallationTime));
-        OnPropertyChanged(nameof(HasInstallationTime));
-        OnPropertyChanged(nameof(InstallationError));
-        OnPropertyChanged(nameof(HasInstallationError));
-    }
-
-    private void RaiseVersionsChanged()
-    {
-        OnPropertyChanged(nameof(Title));
-        OnPropertyChanged(nameof(LatestVersion));
-        OnPropertyChanged(nameof(InstalledVersion));
-        OnPropertyChanged(nameof(LoadedVersion));
-        OnPropertyChanged(nameof(IsUpdateAvailable));
-        OnPropertyChanged(nameof(IsRestartRequired));
-        OnPropertyChanged(nameof(InstallationKind));
+        InstalledProduct = _updates.InstalledProduct;
+        LoadedVersion = _updates.LoadedVersion;
     }
 
     [LoggerMessage(LogLevel.Warning, "Settings of the emulated GitHub could not be read")]

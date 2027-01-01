@@ -51,6 +51,7 @@ namespace RevitLookup.Desktop.Testing.Windows;
 /// </summary>
 internal sealed class ConnectedDesktop : IDisposable
 {
+    private readonly DesktopFolders _folders;
     private readonly IHost _host;
     private readonly IDisposable _firstWindowHandler;
     private readonly IDisposable _openHandler;
@@ -65,8 +66,7 @@ internal sealed class ConnectedDesktop : IDisposable
 
     private ConnectedDesktop(EmulatedAddin addin, TimeProvider timeProvider, ProductFolderOptions? folders, bool isDirect)
     {
-        Folders = folders ?? new ProductFolderOptions { RoamingDataPath = Path.Combine(_path, "Roaming"), LocalDataPath = Path.Combine(_path, "Local") };
-        ClientFolders = AiClientFolders.Create(Path.Combine(_path, "Profile"), Path.Combine(_path, "Roaming"), Path.Combine(_path, "Local"));
+        _folders = new DesktopFolders(_path, folders);
         Addin = addin;
         _timeProvider = timeProvider;
 
@@ -74,14 +74,9 @@ internal sealed class ConnectedDesktop : IDisposable
         _session = (WindowSession<Document>)Contracts.Session;
         Contracts.Session.WindowRequested += (_, _) => Interlocked.Exchange(ref _objectsAction, null)?.Invoke();
         Contracts.Selection!.Changed += (_, _) => Interlocked.Exchange(ref _objectsAction, null)?.Invoke();
-        var builder = Host.CreateBuilder(pipeName: string.Empty, Environments.Production);
-        builder.Services.Replace(ServiceDescriptor.Singleton<Func<CancellationToken, Task<Stream>>>(_ => Task.FromResult<Stream>(Requests = new RequestRecorder(Addin.Connect(Contracts)))));
-        builder.Services.AddSingleton(Microsoft.Extensions.Options.Options.Create(Folders));
+        var builder = _folders.CreateBuilder(() => Requests = new RequestRecorder(Addin.Connect(Contracts)));
         builder.Services.Replace(ServiceDescriptor.Singleton<IRevitMainWindow>(RevitMainWindow));
         builder.Services.Replace(ServiceDescriptor.Singleton(timeProvider));
-        builder.Services.Replace(ServiceDescriptor.Singleton(ClientFolders));
-        builder.Services.Replace(ServiceDescriptor.Singleton(new LauncherFolders([LauncherPath])));
-        builder.Services.Replace(ServiceDescriptor.Singleton(new TerminalFolders(() => [TerminalPath])));
 
         // The product starts the host in a job with the default priority, and a test runs with a higher one
         builder.Services.Replace(ServiceDescriptor.Singleton<SynchronizationContext>(new AvaloniaSynchronizationContext(DispatcherPriority.Default)));
@@ -112,22 +107,22 @@ internal sealed class ConnectedDesktop : IDisposable
     /// <summary>
     ///     Gets the folders with the settings and the logs of the test.
     /// </summary>
-    public ProductFolderOptions Folders { get; }
+    public ProductFolderOptions Folders => _folders.Product;
 
     /// <summary>
     ///     Gets the folders with the settings of the AI clients of the test.
     /// </summary>
-    public AiClientFolders ClientFolders { get; }
+    public AiClientFolders ClientFolders => _folders.Clients;
 
     /// <summary>
     ///     Gets the folder with the launcher of the test.
     /// </summary>
-    public string LauncherPath => Path.Combine(_path, "Launcher");
+    public string LauncherPath => _folders.LauncherPath;
 
     /// <summary>
     ///     Gets the folder in which a new terminal of the test finds programs.
     /// </summary>
-    public string TerminalPath => Path.Combine(_path, "Terminal");
+    public string TerminalPath => _folders.TerminalPath;
 
     /// <summary>
     ///     Gets the fake main window of Revit.
@@ -464,6 +459,18 @@ internal sealed class ConnectedDesktop : IDisposable
     }
 
     /// <summary>
+    ///     Stops the service with the windows as the host does before it closes the connection.
+    /// </summary>
+    /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    public async Task StopWindowsAsync(CancellationToken cancellationToken)
+    {
+        // If the application doesn't stop, the host reports the canceled service as a failed one
+        GetService<IHostApplicationLifetime>().StopApplication();
+        await GetService<WindowService>().StopAsync(cancellationToken);
+    }
+
+    /// <summary>
     ///     Runs the pending jobs, the layout, and the animations of the windows.
     /// </summary>
     public static void Settle()
@@ -490,12 +497,6 @@ internal sealed class ConnectedDesktop : IDisposable
         StopHost();
         _host.Dispose();
         Addin.Dispose();
-
-        // The window of a document cancels its closing, and Avalonia references each open window
-        foreach (var window in _windows.ToArray())
-        {
-            window.PlatformImpl?.Dispose();
-        }
 
         if (Directory.Exists(_path))
         {

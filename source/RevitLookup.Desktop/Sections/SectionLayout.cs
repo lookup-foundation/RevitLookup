@@ -59,14 +59,25 @@ internal sealed partial class SectionLayout : ContentControl
     public const double MinIslandSize = 170;
 
     /// <summary>
+    ///     The width of the content that is sufficient for the names and the values of the members.
+    /// </summary>
+    /// <remarks>A section without space for this width and both panes hides the right pane.</remarks>
+    public const double SufficientContentWidth = 400;
+
+    /// <summary>
     ///     The gap between two islands.
     /// </summary>
     public static readonly GridLength IslandGap = new(4);
 
     /// <summary>
-    ///     The width of the content that is sufficient for the names and the values of the members.
+    ///     The width of the left pane until a person changes it.
     /// </summary>
-    private const double SufficientContentWidth = 400;
+    public static readonly GridLength DefaultLeftPaneWidth = new(328);
+
+    /// <summary>
+    ///     The width of the right pane until a person changes it.
+    /// </summary>
+    public static readonly GridLength DefaultRightPaneWidth = new(312);
 
     private Control?[] _leftPaneParts = [];
     private Island? _leftIsland;
