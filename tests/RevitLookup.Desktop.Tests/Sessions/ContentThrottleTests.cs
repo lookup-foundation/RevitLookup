@@ -21,16 +21,16 @@ namespace RevitLookup.Desktop.Tests.Sessions;
 
 [NotInParallel("headless")]
 [TestExecutor<HeadlessTestExecutor>]
-internal sealed class UpdateThrottleTests
+internal sealed class ContentThrottleTests
 {
     private static readonly TimeSpan Millisecond = TimeSpan.FromMilliseconds(1);
     private readonly FakeTimeProvider _timeProvider = new();
-    private readonly UpdateThrottle _throttle;
+    private readonly ContentThrottle _throttle;
     private int _updateCount;
 
-    public UpdateThrottleTests()
+    public ContentThrottleTests()
     {
-        _throttle = new UpdateThrottle(_timeProvider, () => _updateCount++);
+        _throttle = new ContentThrottle(_timeProvider, () => _updateCount++);
     }
 
     [Test]

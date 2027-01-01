@@ -25,7 +25,7 @@ namespace RevitLookup.Desktop.Sessions;
 ///     The complete content replaces the previous one at once.
 ///     The incomplete content appears after <see cref="InspectorViewModel.ReplacementDelay" />, and the same time passes between its updates.
 /// </remarks>
-internal sealed class UpdateThrottle(TimeProvider timeProvider, Action update)
+internal sealed class ContentThrottle(TimeProvider timeProvider, Action update)
 {
     private bool _isReplacing;
     private long? _startTimestamp;

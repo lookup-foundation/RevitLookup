@@ -58,6 +58,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     private readonly OpenObjects _openObjects;
     private readonly PathReader _pathReader;
     private readonly ExplorerReader _reader;
+    private readonly TreeRefreshSchedule _refreshSchedule;
     private readonly RevitRequests _requests;
     private readonly RowFinder _rowFinder;
     private readonly Section _section;
@@ -65,7 +66,6 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     private readonly RevitSession _session;
     private readonly TerminalProgram _terminalProgram;
     private readonly TimeProvider _timeProvider;
-    private readonly TreeUpdates _updates;
 
     /// <summary>
     ///     The cancellation of the last request for the selected objects.
@@ -199,7 +199,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
         _objectReader = new ObjectReader(inspection, editing, selection, requests, openObjects, descriptions, generalSettings);
         _deletion = new ElementDeletion(deletionDialog, _objectReader);
         _pathReader = new PathReader(_objectReader, openObjects, session, document);
-        _updates = new TreeUpdates(timeProvider, UpdateAsync);
+        _refreshSchedule = new TreeRefreshSchedule(timeProvider, UpdateAsync);
         _documentIds = GetDocumentIds();
 
         Tree = new ExplorerTree(openObjects) { ExpandedDocumentId = document.Id };
@@ -614,7 +614,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
         _session.SelectionChanged -= OnSessionSelectionChanged;
         _requests.IsWaitingChanged -= OnRequestsIsWaitingChanged;
 
-        _updates.Dispose();
+        _refreshSchedule.Dispose();
         LoadCommand.Cancel();
         PickCommand.Cancel();
         OpenPathCommand.Cancel();
@@ -1881,7 +1881,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
 
     private void OnSessionModelChanged(object? sender, EventArgs eventArgs)
     {
-        _updates.Report();
+        _refreshSchedule.Report();
     }
 
     private void UpdateDocuments()

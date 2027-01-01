@@ -71,7 +71,7 @@ internal sealed partial class ComparisonStep : InspectorStep
     private readonly MemberListOptions _options;
     private readonly SettingsFile<PinnedMembers> _pinnedMembers;
     private readonly ComparisonReader _reader;
-    private readonly UpdateThrottle _updates;
+    private readonly ContentThrottle _throttle;
     private readonly ValueObjectReader? _valueReader;
     private TaskCompletionSource? _firstValues;
     private bool _hasOutdatedQuantities;
@@ -123,7 +123,7 @@ internal sealed partial class ComparisonStep : InspectorStep
         _reader = new ComparisonReader(objectReader, timeProvider) { Comparison = new ObjectComparison(0) };
         _reader.RowsRead += OnReaderRowsRead;
         _reader.Failed += OnReaderFailed;
-        _updates = new UpdateThrottle(timeProvider, ShowValues);
+        _throttle = new ContentThrottle(timeProvider, ShowValues);
         _isObjectSearch = Layout is ComparisonLayout.Table;
         Charts = new ChartBoard(this, BarCount);
         _overviewCharts = new ChartBoard(this, ComparedRow.VisibleShareCount);
@@ -330,11 +330,11 @@ internal sealed partial class ComparisonStep : InspectorStep
 
         if (HasContent)
         {
-            _updates.Restart();
+            _throttle.Restart();
         }
         else
         {
-            _updates.Start();
+            _throttle.Start();
         }
 
         base.Start();
@@ -342,7 +342,7 @@ internal sealed partial class ComparisonStep : InspectorStep
 
         if (IsLoaded && CanCancel)
         {
-            _updates.Report(isComplete: false);
+            _throttle.Report(isComplete: false);
         }
     }
 
@@ -354,7 +354,7 @@ internal sealed partial class ComparisonStep : InspectorStep
         if (_reader.Comparison.ReadCount == 0)
         {
             ReadQueue([]);
-            _updates.Stop();
+            _throttle.Stop();
             CancelReading();
             UpdateStatus();
             return;
@@ -362,7 +362,7 @@ internal sealed partial class ComparisonStep : InspectorStep
 
         ReadQueue([.._queue.Where(static row => !row.IsUnread)]);
 
-        _updates.Update();
+        _throttle.Update();
     }
 
     /// <inheritdoc />
@@ -639,7 +639,7 @@ internal sealed partial class ComparisonStep : InspectorStep
     public override void Dispose()
     {
         base.Dispose();
-        _updates.Stop();
+        _throttle.Stop();
         _commands.Dispose();
         _openObjects.Release(_receivedIds);
     }
@@ -680,7 +680,7 @@ internal sealed partial class ComparisonStep : InspectorStep
             if (Failure is not null)
             {
                 ReadQueue([]);
-                _updates.Stop();
+                _throttle.Stop();
             }
 
             UpdateCounts(GetListedMembers());
@@ -707,7 +707,7 @@ internal sealed partial class ComparisonStep : InspectorStep
     /// <inheritdoc />
     protected override void MarkUnread()
     {
-        _updates.Start();
+        _throttle.Start();
         RemoveTargetValues();
         MarkValuesUnread();
     }
@@ -742,7 +742,7 @@ internal sealed partial class ComparisonStep : InspectorStep
 
         if (State is StepState.Open or StepState.Preparing)
         {
-            _updates.Start();
+            _throttle.Start();
             ReadVisibleRows();
             UpdateStatus();
         }
@@ -1102,7 +1102,7 @@ internal sealed partial class ComparisonStep : InspectorStep
     {
         if (IsVisible)
         {
-            _updates.Report(isComplete: !_reader.HasUnreadRows);
+            _throttle.Report(isComplete: !_reader.HasUnreadRows);
         }
         else
         {

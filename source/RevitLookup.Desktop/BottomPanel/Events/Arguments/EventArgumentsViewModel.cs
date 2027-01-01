@@ -32,7 +32,7 @@ internal sealed partial class EventArgumentsViewModel : ObservableObject, IDispo
     private readonly EventArgumentsReader _argumentsReader;
     private readonly ILogger<EventArgumentsViewModel> _logger;
     private readonly SettingsFile<GeneralSettings> _settings;
-    private readonly UpdateThrottle _updates;
+    private readonly ContentThrottle _throttle;
     private int? _decimalDigitCount;
     private IReadOnlyList<InspectedMember>? _items;
     private string? _itemsFailure;
@@ -50,7 +50,7 @@ internal sealed partial class EventArgumentsViewModel : ObservableObject, IDispo
         _argumentsReader = argumentsReader;
         _settings = settings;
         _logger = logger;
-        _updates = new UpdateThrottle(timeProvider, ShowContent);
+        _throttle = new ContentThrottle(timeProvider, ShowContent);
         _decimalDigitCount = settings.Current.DecimalDigitCount;
         settings.Changed += OnSettingsChanged;
     }
@@ -87,12 +87,12 @@ internal sealed partial class EventArgumentsViewModel : ObservableObject, IDispo
         if (newValue is null)
         {
             CancelLoading();
-            _updates.Stop();
+            _throttle.Stop();
             ShowContent();
         }
         else
         {
-            _updates.Start();
+            _throttle.Start();
             Load();
         }
     }
@@ -173,7 +173,7 @@ internal sealed partial class EventArgumentsViewModel : ObservableObject, IDispo
     private void ShowItems(IReadOnlyList<InspectedMember> items)
     {
         _items = items;
-        _updates.Report(isComplete: true);
+        _throttle.Report(isComplete: true);
     }
 
     private void ShowContent()

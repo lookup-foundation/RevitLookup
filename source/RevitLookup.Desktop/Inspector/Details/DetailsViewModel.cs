@@ -62,8 +62,8 @@ internal sealed partial class DetailsViewModel : ObservableObject, IDisposable
     private readonly ILogger<DetailsViewModel> _logger;
     private readonly ObjectReader _objectReader;
     private readonly SettingsFile<DetailsSettings> _settings;
+    private readonly ContentThrottle _throttle;
     private readonly TimeProvider _timeProvider;
-    private readonly UpdateThrottle _updates;
     private int _lastLayerCount;
     private DetailsDescription? _nextDescription;
     private Preparation? _preparation;
@@ -91,7 +91,7 @@ internal sealed partial class DetailsViewModel : ObservableObject, IDisposable
         _geometryOptions = geometryOptions;
         _timeProvider = timeProvider;
         _logger = logger;
-        _updates = new UpdateThrottle(timeProvider, ShowNextDescription);
+        _throttle = new ContentThrottle(timeProvider, ShowNextDescription);
         Shapes = shapes;
 
         settings.Changed += OnSettingsChanged;
@@ -225,7 +225,7 @@ internal sealed partial class DetailsViewModel : ObservableObject, IDisposable
         _settings.Changed -= OnSettingsChanged;
         _generalSettings.Changed -= OnGeneralSettingsChanged;
         Show(null);
-        _updates.Stop();
+        _throttle.Stop();
         CancelPreparation();
         ReadCommand.Cancel();
         (Picture as IDisposable)?.Dispose();
@@ -240,7 +240,7 @@ internal sealed partial class DetailsViewModel : ObservableObject, IDisposable
         {
             var reading = _preparation is { Cancellation.IsCancellationRequested: false } preparation && preparation.Subject == description.Subject ? preparation.Reading.WaitAsync(cancellationToken) : ReadAfterDelayAsync(description, cancellationToken);
             _nextDescription = description with { Supplement = await reading };
-            _updates.Report(isComplete: true);
+            _throttle.Report(isComplete: true);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -361,7 +361,7 @@ internal sealed partial class DetailsViewModel : ObservableObject, IDisposable
 
         if (Content is not null && (_step is null or { Failure: not null } || !canShowPrevious && source != Source))
         {
-            _updates.Update();
+            _throttle.Update();
         }
     }
 
@@ -376,12 +376,12 @@ internal sealed partial class DetailsViewModel : ObservableObject, IDisposable
 
         if (_nextDescription is null or { IsComplete: true } || source != _nextDescription.Source)
         {
-            _updates.Start();
+            _throttle.Start();
         }
 
         _nextDescription = FindDescription(source, subject) ?? new DetailsDescription(source, subject, subject is { HasUnreadData: false } ? DetailsSupplement.Empty : null);
 
-        _updates.Report(_nextDescription.IsComplete);
+        _throttle.Report(_nextDescription.IsComplete);
 
         if (_nextDescription is { Subject: not null, Supplement: null })
         {
@@ -441,11 +441,11 @@ internal sealed partial class DetailsViewModel : ObservableObject, IDisposable
 
         if (isEmpty)
         {
-            _updates.SkipInterval();
+            _throttle.SkipInterval();
         }
         else
         {
-            _updates.Start();
+            _throttle.Start();
         }
     }
 
@@ -491,7 +491,7 @@ internal sealed partial class DetailsViewModel : ObservableObject, IDisposable
             return;
         }
 
-        _updates.Stop();
+        _throttle.Stop();
         CancelPreparation();
 
         if (ReadCommand.IsRunning)

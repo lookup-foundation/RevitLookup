@@ -26,7 +26,7 @@ namespace RevitLookup.Desktop.Explorer.Rows;
 ///     The first change starts an update at once. The changes during this update start the next one after <see cref="InspectorViewModel.ReplacementDelay" />.
 ///     The user interface thread calls the methods.
 /// </remarks>
-internal sealed class TreeUpdates(TimeProvider timeProvider, Func<Task> update) : IDisposable
+internal sealed class TreeRefreshSchedule(TimeProvider timeProvider, Func<Task> update) : IDisposable
 {
     private readonly RequestCancellation _cancellation = new();
     private bool _isActive;

@@ -18,7 +18,7 @@ using RevitLookup.Desktop.Inspector;
 
 namespace RevitLookup.Desktop.Tests.Explorer.Rows;
 
-internal sealed class TreeUpdatesTests
+internal sealed class TreeRefreshScheduleTests
 {
     [Test]
     public async Task Report_ChangesDuringUpdate_StartsOneUpdateAfterDelay()
@@ -27,7 +27,7 @@ internal sealed class TreeUpdatesTests
         var timeProvider = new FakeTimeProvider();
         var update = new TaskCompletionSource();
         var updateCount = 0;
-        using var updates = new TreeUpdates(timeProvider, () =>
+        using var schedule = new TreeRefreshSchedule(timeProvider, () =>
         {
             updateCount++;
 
@@ -35,10 +35,10 @@ internal sealed class TreeUpdatesTests
         });
 
         // Act
-        updates.Report();
+        schedule.Report();
         var firstCount = updateCount;
-        updates.Report();
-        updates.Report();
+        schedule.Report();
+        schedule.Report();
         update.SetResult();
         timeProvider.Advance(InspectorViewModel.ReplacementDelay - TimeSpan.FromMilliseconds(1));
         var countBeforeDelay = updateCount;

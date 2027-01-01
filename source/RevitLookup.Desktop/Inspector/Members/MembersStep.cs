@@ -56,7 +56,7 @@ internal sealed partial class MembersStep : InspectorStep
     private readonly ParametersTarget? _parameters;
     private readonly SettingsFile<PinnedMembers> _pinnedMembers;
     private readonly RevitSession _session;
-    private readonly UpdateThrottle _summaryUpdates;
+    private readonly ContentThrottle _summaryThrottle;
     private readonly TimeProvider _timeProvider;
     private bool _isDisposed;
     private bool _isPreparingHiddenRows;
@@ -96,7 +96,7 @@ internal sealed partial class MembersStep : InspectorStep
         _items = new ItemList(objectReader, openObjects, timeProvider, Open);
         _items.RowsRead += OnItemsRowsRead;
         _items.Failed += OnReaderFailed;
-        _summaryUpdates = new UpdateThrottle(timeProvider, UpdateVisibleSummary);
+        _summaryThrottle = new ContentThrottle(timeProvider, UpdateVisibleSummary);
     }
 
     /// <summary>
@@ -231,11 +231,11 @@ internal sealed partial class MembersStep : InspectorStep
 
         if (HasContent)
         {
-            _summaryUpdates.Restart();
+            _summaryThrottle.Restart();
         }
         else
         {
-            _summaryUpdates.Start();
+            _summaryThrottle.Start();
         }
 
         base.Start();
@@ -287,7 +287,7 @@ internal sealed partial class MembersStep : InspectorStep
 
         if (State is StepState.Open or StepState.Preparing)
         {
-            _summaryUpdates.Start();
+            _summaryThrottle.Start();
             Arrange();
             ReadVisibleRows();
         }
@@ -561,7 +561,7 @@ internal sealed partial class MembersStep : InspectorStep
     {
         base.Dispose();
         _isDisposed = true;
-        _summaryUpdates.Stop();
+        _summaryThrottle.Stop();
         _commands.Dispose();
         _items.Dispose();
         _openObjects.Release(_members.Select(member => member.Member.Value?.ObjectId).OfType<string>());
@@ -616,7 +616,7 @@ internal sealed partial class MembersStep : InspectorStep
     /// <inheritdoc />
     protected override void MarkUnread()
     {
-        _summaryUpdates.Start();
+        _summaryThrottle.Start();
         _openObjects.Release(_members.Select(member => member.MarkUnread()).OfType<string>().ToArray());
         _items.MarkUnread();
         Arrange();
@@ -855,7 +855,7 @@ internal sealed partial class MembersStep : InspectorStep
     {
         if (IsVisible)
         {
-            _summaryUpdates.Report(isComplete: !HasUnreadMembers);
+            _summaryThrottle.Report(isComplete: !HasUnreadMembers);
         }
         else
         {
