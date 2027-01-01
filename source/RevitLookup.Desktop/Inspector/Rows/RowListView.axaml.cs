@@ -367,28 +367,15 @@ internal sealed partial class RowListView : UserControl
             return;
         }
 
-        var row = _step?.SelectedRow;
-        eventArgs.Handled = (eventArgs.KeyModifiers, eventArgs.Key) switch
+        if (_step is { SelectedRow: { } row } step)
         {
-            (KeyModifiers.None, Key.F8) => row?.TryEvaluateAgain(isInTransaction: false) is true,
-            (KeyModifiers.Alt, Key.F8) => row?.TryEvaluateAgain(isInTransaction: true) is true,
-            (KeyModifiers.None, Key.PageUp) => TryScrollPage(direction: -1),
-            (KeyModifiers.None, Key.PageDown) => TryScrollPage(direction: 1),
-            _ => row is not null && (RowShortcuts.TryExecute(this, Inspector!, _step!, eventArgs) || MenuCommand.Evaluate.Gesture.Matches(eventArgs) && row.TryEvaluate())
-        };
-    }
-
-    private bool TryScrollPage(int direction)
-    {
-        if (List is not { Scroll: ScrollViewer scrollViewer, ItemsPanelRoot: StickyGroupPanel { HasStickyHeader: true } })
-        {
-            return false;
+            eventArgs.Handled = (eventArgs.KeyModifiers, eventArgs.Key) switch
+            {
+                (KeyModifiers.None, Key.F8) => row.TryEvaluateAgain(isInTransaction: false),
+                (KeyModifiers.Alt, Key.F8) => row.TryEvaluateAgain(isInTransaction: true),
+                _ => RowShortcuts.TryExecute(this, Inspector!, step, eventArgs) || MenuCommand.Evaluate.Gesture.Matches(eventArgs) && row.TryEvaluate()
+            };
         }
-
-        var pageHeight = scrollViewer.Viewport.Height - RowHeight;
-        scrollViewer.Offset += new Vector(0, direction * pageHeight);
-
-        return true;
     }
 
     private bool TryEdit(InspectorRow row)
