@@ -23,15 +23,15 @@ namespace RevitLookup.Desktop.Inspector.Comparison.Distributions;
 /// <remarks>Equal values occupy the memory only once.</remarks>
 internal sealed class ComparedMember
 {
+    private readonly List<ValueFrequency> _frequencies = [];
     private readonly int _maxObjectCount;
-    private readonly Dictionary<ValueKey, int> _shareIndexes = [];
-    private readonly List<ValueShare> _shares = [];
+    private readonly Dictionary<ValueKey, int> _valueIndexes = [];
     private int _lastObjectIndex = -1;
 
     /// <summary>
     ///     The index of the value of each object, or <see langword="null" /> while all objects have the same value.
     /// </summary>
-    private int[]? _objectShares;
+    private int[]? _objectValueIndexes;
 
     /// <summary>
     ///     Initializes a new instance of the <see cref="ComparedMember" /> class.
@@ -63,18 +63,18 @@ internal sealed class ComparedMember
     /// <summary>
     ///     Gets the different values in the order in which Revit returned them.
     /// </summary>
-    public IReadOnlyList<ValueShare> Shares => _shares;
+    public IReadOnlyList<ValueFrequency> Frequencies => _frequencies;
 
     /// <summary>
     ///     Gets a value indicating whether the texts of the values are different.
     /// </summary>
-    public bool IsDifferent => _shares.Count > 1;
+    public bool IsDifferent => _frequencies.Count > 1;
 
     /// <summary>
     ///     Gets a value indicating whether all objects have the same value.
     /// </summary>
     /// <value><see langword="false" /> if the values are different, or if only their texts are equal.</value>
-    public bool HasOneValue => _shares is [{ IsSame: true }];
+    public bool HasOneValue => _frequencies is [{ IsSame: true }];
 
     /// <summary>
     ///     Gets a value indicating whether a value contains objects of Revit.
@@ -122,23 +122,23 @@ internal sealed class ComparedMember
         }
 
         var key = ValueKey.Create(member);
-        if (!_shareIndexes.TryGetValue(key, out var shareIndex))
+        if (!_valueIndexes.TryGetValue(key, out var valueIndex))
         {
-            shareIndex = AddShare(key, new ValueShare(Declaration with { State = member.State, Value = member.Value, Exception = member.Exception }));
+            valueIndex = AddValue(key, new ValueFrequency(Declaration with { State = member.State, Value = member.Value, Exception = member.Exception }));
         }
 
-        _shares[shareIndex].Add(member);
-        Add(objectIndex, shareIndex);
+        _frequencies[valueIndex].Add(member);
+        Add(objectIndex, valueIndex);
     }
 
     /// <summary>
     ///     Finds the value of an object.
     /// </summary>
     /// <param name="objectIndex">The index of an object that has the member.</param>
-    /// <returns>The index of the value in <see cref="Shares" />.</returns>
-    public int GetShareIndex(int objectIndex)
+    /// <returns>The index of the value in <see cref="Frequencies" />.</returns>
+    public int GetValueIndex(int objectIndex)
     {
-        return _objectShares?[objectIndex] ?? 0;
+        return _objectValueIndexes?[objectIndex] ?? 0;
     }
 
     /// <summary>
@@ -150,28 +150,28 @@ internal sealed class ComparedMember
     public ComparedMember CreateSubset(IReadOnlyList<int> objectIndexes, int[] readPositions)
     {
         var subset = new ComparedMember(Declaration, objectIndexes.Count);
-        if (_objectShares is not { } objectShares)
+        if (_objectValueIndexes is not { } objectValueIndexes)
         {
-            subset.AddShare(_shareIndexes.Keys.Single(), new ValueShare(_shares[0].Member));
+            subset.AddValue(_valueIndexes.Keys.Single(), new ValueFrequency(_frequencies[0].Member));
             subset.ObjectCount = readPositions.Length;
-            subset._shares[0].Add(readPositions.Length);
+            subset._frequencies[0].Add(readPositions.Length);
 
             return subset;
         }
 
-        var keys = new ValueKey[_shares.Count];
-        foreach (var (key, shareIndex) in _shareIndexes)
+        var keys = new ValueKey[_frequencies.Count];
+        foreach (var (key, valueIndex) in _valueIndexes)
         {
-            keys[shareIndex] = key;
+            keys[valueIndex] = key;
         }
 
-        var subsetShares = new int?[_shares.Count];
+        var subsetValueIndexes = new int?[_frequencies.Count];
         foreach (var position in readPositions)
         {
-            var shareIndex = objectShares[objectIndexes[position]];
-            var subsetShare = subsetShares[shareIndex] ??= subset.AddShare(keys[shareIndex], new ValueShare(_shares[shareIndex].Member));
-            subset._shares[subsetShare].Add(1);
-            subset.Add(position, subsetShare);
+            var valueIndex = objectValueIndexes[objectIndexes[position]];
+            var subsetValueIndex = subsetValueIndexes[valueIndex] ??= subset.AddValue(keys[valueIndex], new ValueFrequency(_frequencies[valueIndex].Member));
+            subset._frequencies[subsetValueIndex].Add(1);
+            subset.Add(position, subsetValueIndex);
         }
 
         return subset;
@@ -188,31 +188,31 @@ internal sealed class ComparedMember
         var changed = new ComparedMember(Declaration, _maxObjectCount);
         foreach (var objectIndex in objectIndexes)
         {
-            changed.Add(objectIndex, changedMembers.TryGetValue(objectIndex, out var changedMember) ? changedMember : _shares[GetShareIndex(objectIndex)].Member);
+            changed.Add(objectIndex, changedMembers.TryGetValue(objectIndex, out var changedMember) ? changedMember : _frequencies[GetValueIndex(objectIndex)].Member);
         }
 
         return changed;
     }
 
-    private int AddShare(ValueKey key, ValueShare share)
+    private int AddValue(ValueKey key, ValueFrequency frequency)
     {
-        var shareIndex = _shares.Count;
-        _shares.Add(share);
-        HasObjects |= share.HasObjects;
-        _shareIndexes.Add(key, shareIndex);
+        var valueIndex = _frequencies.Count;
+        _frequencies.Add(frequency);
+        HasObjects |= frequency.HasObjects;
+        _valueIndexes.Add(key, valueIndex);
 
         // The array contains zeros, and the objects before this one have the first value
-        if (shareIndex == 1)
+        if (valueIndex == 1)
         {
-            _objectShares = new int[_maxObjectCount];
+            _objectValueIndexes = new int[_maxObjectCount];
         }
 
-        return shareIndex;
+        return valueIndex;
     }
 
-    private void Add(int objectIndex, int shareIndex)
+    private void Add(int objectIndex, int valueIndex)
     {
-        _objectShares?[objectIndex] = shareIndex;
+        _objectValueIndexes?[objectIndex] = valueIndex;
         _lastObjectIndex = objectIndex;
         ObjectCount++;
     }

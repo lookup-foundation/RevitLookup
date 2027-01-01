@@ -135,6 +135,6 @@ internal sealed class ComparisonClipboardFormatter(ItemsTarget set, ObjectTable 
 
     private static string GetText(ComparedRow member)
     {
-        return !member.Values.IsDifferent ? member.Values.Shares[0].CompleteText ?? member.Distribution.FormatShare(member.Values.Shares[0]) : string.Join(", ", member.Shares.Select(share => share.Text).Append(member.Summary).Where(text => text.Length > 0));
+        return !member.Values.IsDifferent ? member.Values.Frequencies[0].CompleteText ?? member.Distribution.FormatValue(member.Values.Frequencies[0]) : string.Join(", ", member.Segments.Select(segment => segment.Text).Append(member.Summary).Where(text => text.Length > 0));
     }
 }

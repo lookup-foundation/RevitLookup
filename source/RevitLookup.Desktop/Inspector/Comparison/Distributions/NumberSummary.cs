@@ -94,34 +94,34 @@ internal sealed record NumberSummary
         var sum = 0d;
         var digitCount = 0;
 
-        foreach (var share in member.Shares)
+        foreach (var frequency in member.Frequencies)
         {
-            if (share.Number is not { } number)
+            if (frequency.Number is not { } number)
             {
                 continue;
             }
 
-            if (numberCount > 0 && unit != share.Unit)
+            if (numberCount > 0 && unit != frequency.Unit)
             {
                 return null;
             }
 
             if (numberCount == 0)
             {
-                unit = share.Unit;
-                suffix = share.Member.Value is QuantityValue quantity ? quantity.FindUnit(quantity.Text) : string.Empty;
+                unit = frequency.Unit;
+                suffix = frequency.Member.Value is QuantityValue quantity ? quantity.FindUnit(quantity.Text) : string.Empty;
             }
 
-            if (suffix is null && FeetInchText.FindDenominator(share.Text!) is { } denominator)
+            if (suffix is null && FeetInchText.FindDenominator(frequency.Text!) is { } denominator)
             {
                 inchDenominator = Math.Max(denominator, inchDenominator ?? 1);
             }
 
             numberCount++;
-            objectCount += share.ObjectCount;
+            objectCount += frequency.ObjectCount;
             minimum = Math.Min(minimum, number);
             maximum = Math.Max(maximum, number);
-            sum += number * share.ObjectCount;
+            sum += number * frequency.ObjectCount;
             digitCount = Math.Max(digitCount, GetDigitCount(number));
         }
 

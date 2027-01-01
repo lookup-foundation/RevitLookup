@@ -81,7 +81,7 @@ internal static class MemberValues
 
         return
         [
-            .. values.IsDifferent ? CreateSummary(subject.Distribution, decimalDigitCount) : CreateResult(values.Shares[0].Member, DetailsSupplement.Empty, decimalDigitCount),
+            .. values.IsDifferent ? CreateSummary(subject.Distribution, decimalDigitCount) : CreateResult(values.Frequencies[0].Member, DetailsSupplement.Empty, decimalDigitCount),
             .. CreateDeclaration(values.Declaration)
         ];
     }

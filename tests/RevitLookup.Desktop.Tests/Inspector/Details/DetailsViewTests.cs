@@ -538,7 +538,7 @@ internal sealed class DetailsViewTests
         await window.WaitForDetailsAsync(cancellationToken);
 
         // Assert
-        var lengths = window.Comparison.Comparison.Members.Single(member => member.Declaration.Name == "Length").Shares.Select(share => share.Number!.Value).ToArray();
+        var lengths = window.Comparison.Comparison.Members.Single(member => member.Declaration.Name == "Length").Frequencies.Select(frequency => frequency.Number!.Value).ToArray();
         using (Assert.Multiple())
         {
             await Assert.That(window.DetailsValues["Minimum"]).IsEqualTo($"{lengths.Min()} mm");

@@ -31,8 +31,8 @@ internal sealed class ObjectComparisonTests
         using (Assert.Multiple())
         {
             await Assert.That(member.IsDifferent).IsTrue();
-            await Assert.That(member.Shares.Select(share => (share.Text!, share.ObjectCount))).IsEquivalentTo([("1", 2), ("2", 1)], CollectionOrdering.Matching);
-            await Assert.That(Enumerable.Range(0, 3).Select(member.GetShareIndex)).IsEquivalentTo([0, 1, 0], CollectionOrdering.Matching);
+            await Assert.That(member.Frequencies.Select(frequency => (frequency.Text!, frequency.ObjectCount))).IsEquivalentTo([("1", 2), ("2", 1)], CollectionOrdering.Matching);
+            await Assert.That(Enumerable.Range(0, 3).Select(member.GetValueIndex)).IsEquivalentTo([0, 1, 0], CollectionOrdering.Matching);
         }
     }
 
@@ -53,7 +53,7 @@ internal sealed class ObjectComparisonTests
         var member = SampleSet.CreateValues(CreateVector(x: 1, y: 0), CreateVector(x: 1, y: -1e-10), CreateVector(x: 1, y: 1e-8));
 
         // Assert
-        await Assert.That(member.Shares.Select(share => share.ObjectCount)).IsEquivalentTo([2, 1], CollectionOrdering.Matching);
+        await Assert.That(member.Frequencies.Select(frequency => frequency.ObjectCount)).IsEquivalentTo([2, 1], CollectionOrdering.Matching);
     }
 
     [Test]
@@ -63,7 +63,7 @@ internal sealed class ObjectComparisonTests
         var member = SampleSet.CreateValues(new NullValue { Text = "null", Shape = NullShape.Object }, new TextValue { Text = string.Empty }, new TextValue { Text = "null" });
 
         // Assert
-        await Assert.That(member.Shares).Count().IsEqualTo(3);
+        await Assert.That(member.Frequencies).Count().IsEqualTo(3);
     }
 
     [Test]
@@ -115,7 +115,7 @@ internal sealed class ObjectComparisonTests
         comparison.Add(2, SampleSet.CreateObject(2), [failedMember with { Exception = failedMember.Exception with { Message = "Another host" } }]);
 
         // Assert
-        await Assert.That(comparison.Members[0].Shares.Select(share => share.ObjectCount)).IsEquivalentTo([2, 1], CollectionOrdering.Matching);
+        await Assert.That(comparison.Members[0].Frequencies.Select(frequency => frequency.ObjectCount)).IsEquivalentTo([2, 1], CollectionOrdering.Matching);
     }
 
     [Test]
@@ -145,7 +145,7 @@ internal sealed class ObjectComparisonTests
         {
             await Assert.That(subset.ReadCount).IsEqualTo(2);
             await Assert.That(subset.GetObject(1)).IsEqualTo(comparison.GetObject(3));
-            await Assert.That(subset.Members[0].Shares.Select(share => (share.Text!, share.ObjectCount))).IsEquivalentTo([("2", 2)]);
+            await Assert.That(subset.Members[0].Frequencies.Select(frequency => (frequency.Text!, frequency.ObjectCount))).IsEquivalentTo([("2", 2)]);
         }
     }
 
@@ -159,7 +159,7 @@ internal sealed class ObjectComparisonTests
         var subset = comparison.CreateSubset([0, 2]);
 
         // Assert
-        await Assert.That(subset.Members[0].Shares.Select(share => share.ObjectCount)).IsEquivalentTo([2]);
+        await Assert.That(subset.Members[0].Frequencies.Select(frequency => frequency.ObjectCount)).IsEquivalentTo([2]);
     }
 
     [Test]

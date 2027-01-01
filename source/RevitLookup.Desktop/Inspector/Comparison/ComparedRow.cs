@@ -35,7 +35,7 @@ internal sealed partial class ComparedRow : DeclaredRow
     /// <summary>
     ///     The maximum number of the most frequent values that a row shows.
     /// </summary>
-    public const int VisibleShareCount = 4;
+    public const int VisibleValueCount = 4;
 
     private readonly ComparisonStep _step;
     private Distribution? _distribution;
@@ -78,7 +78,7 @@ internal sealed partial class ComparedRow : DeclaredRow
     /// <summary>
     ///     Gets the value of all objects or the field that changes it, or <see langword="null" /> if the objects have different values.
     /// </summary>
-    public MemberContent? CommonValue => HasCommonValue ? new MemberContent(Values.Shares[0].Member, OpenCommand, _step.DecimalDigitCount) { Editor = Editor } : null;
+    public MemberContent? CommonValue => HasCommonValue ? new MemberContent(Values.Frequencies[0].Member, OpenCommand, _step.DecimalDigitCount) { Editor = Editor } : null;
 
     /// <summary>
     ///     Gets a value indicating whether the row shows <see cref="CommonValue" /> in place of the different values.
@@ -87,7 +87,7 @@ internal sealed partial class ComparedRow : DeclaredRow
 
     /// <inheritdoc />
     /// <remarks>Revit rejects the change if the member is read-only for one of the objects.</remarks>
-    public override bool CanEdit => Editor is null && Values.Shares.Any(static share => share.Member.HasEditedText);
+    public override bool CanEdit => Editor is null && Values.Frequencies.Any(static frequency => frequency.Member.HasEditedText);
 
     /// <inheritdoc />
     /// <remarks>In the table, the command acts on the selected objects.</remarks>
@@ -103,22 +103,22 @@ internal sealed partial class ComparedRow : DeclaredRow
     ///     Gets a value indicating whether each object has another value.
     /// </summary>
     /// <remarks>The property returns <see langword="false" /> for a few objects, because a person compares them by their values.</remarks>
-    public bool HasOnlyUniqueValues => Distribution is { IsUnique: true, ValueCount: > VisibleShareCount };
+    public bool HasOnlyUniqueValues => Distribution is { IsUnique: true, ValueCount: > VisibleValueCount };
 
     /// <summary>
     ///     Gets the most frequent values and the group with the other ones, or an empty list if the most frequent values describe less than half of the objects.
     /// </summary>
-    public IReadOnlyList<ShareSegment> Shares => HasShares ? CreateShares() : [];
+    public IReadOnlyList<DistributionSegment> Segments => HasSegments ? CreateSegments() : [];
 
     /// <summary>
-    ///     Gets the smallest and the largest number, or <see langword="null" /> if the row shows <see cref="Shares" /> or the values aren't numbers.
+    ///     Gets the smallest and the largest number, or <see langword="null" /> if the row shows <see cref="Segments" /> or the values aren't numbers.
     /// </summary>
-    public string? Range => Values.IsDifferent && !HasShares && Distribution.Numbers is { NumberCount: > 1 } numbers ? $"{numbers.FormatResult(numbers.Minimum, _step.DecimalDigitCount)} – {numbers.FormatResult(numbers.Maximum, _step.DecimalDigitCount)}" : null;
+    public string? Range => Values.IsDifferent && !HasSegments && Distribution.Numbers is { NumberCount: > 1 } numbers ? $"{numbers.FormatResult(numbers.Minimum, _step.DecimalDigitCount)} – {numbers.FormatResult(numbers.Maximum, _step.DecimalDigitCount)}" : null;
 
     /// <summary>
-    ///     Gets the text with the number of the different values, or an empty text if the row shows <see cref="Shares" />.
+    ///     Gets the text with the number of the different values, or an empty text if the row shows <see cref="Segments" />.
     /// </summary>
-    public string Summary => Values.IsDifferent && !HasShares ? Distribution.CountText : string.Empty;
+    public string Summary => Values.IsDifferent && !HasSegments ? Distribution.CountText : string.Empty;
 
     /// <inheritdoc />
     /// <remarks>The values of the group with the other ones aren't visible.</remarks>
@@ -128,20 +128,20 @@ internal sealed partial class ComparedRow : DeclaredRow
         {
             if (!Values.IsDifferent)
             {
-                return [ValueFormatter.FormatText(Values.Shares[0].Member, _step.DecimalDigitCount)];
+                return [ValueFormatter.FormatText(Values.Frequencies[0].Member, _step.DecimalDigitCount)];
             }
 
-            return HasShares ? FrequentValues.Values.Select(static string? (value) => value.Text) : [Range];
+            return HasSegments ? FrequentValues.Values.Select(static string? (value) => value.Text) : [Range];
         }
     }
 
     /// <inheritdoc />
-    protected override IEnumerable<string?> HiddenTexts => [..base.HiddenTexts, Values.IsDifferent ? null : Values.Shares[0].CompleteText];
+    protected override IEnumerable<string?> HiddenTexts => [..base.HiddenTexts, Values.IsDifferent ? null : Values.Frequencies[0].CompleteText];
 
     /// <summary>
     ///     Gets the chart of the values, or <see langword="null" /> if the objects have one value or most of them have a separate value.
     /// </summary>
-    public ChartContent? Chart => Values.IsDifferent && ChartFactory.HasGroups(this) ? ChartFactory.Create(_step, this, ChartMeasure.ObjectCount, VisibleShareCount) : null;
+    public ChartContent? Chart => Values.IsDifferent && ChartFactory.HasGroups(this) ? ChartFactory.Create(_step, this, ChartMeasure.ObjectCount, VisibleValueCount) : null;
 
     /// <summary>
     ///     Gets the chart in the header of the table, or <see langword="null" /> if the most frequent values describe less than half of the objects.
@@ -151,7 +151,7 @@ internal sealed partial class ComparedRow : DeclaredRow
     /// <summary>
     ///     Gets the text in place of <see cref="HeaderChart" />, or <see langword="null" /> if the header has a chart or the objects have a few values.
     /// </summary>
-    public string? HeaderText => Distribution.ValueCount > VisibleShareCount && HeaderChart is null ? Distribution.CountText : null;
+    public string? HeaderText => Distribution.ValueCount > VisibleValueCount && HeaderChart is null ? Distribution.CountText : null;
 
     /// <summary>
     ///     Gets or sets a value indicating whether the table has a column for the member.
@@ -165,11 +165,11 @@ internal sealed partial class ComparedRow : DeclaredRow
     /// <summary>
     ///     Gets a value indicating whether the values open as an object, a collection, or a set.
     /// </summary>
-    public bool CanOpen => Values.HasObjects || Values.Shares is [{ CanOpen: true }];
+    public bool CanOpen => Values.HasObjects || Values.Frequencies is [{ CanOpen: true }];
 
-    private FrequentValues FrequentValues => _frequentValues ??= Distribution.GetFrequentValues(VisibleShareCount);
+    private FrequentValues FrequentValues => _frequentValues ??= Distribution.GetFrequentValues(VisibleValueCount);
 
-    private bool HasShares => Values.IsDifferent && !HasOnlyUniqueValues && FrequentValues.HasMostObjects;
+    private bool HasSegments => Values.IsDifferent && !HasOnlyUniqueValues && FrequentValues.HasMostObjects;
 
     /// <summary>
     ///     Shows the values after a reading.
@@ -236,7 +236,7 @@ internal sealed partial class ComparedRow : DeclaredRow
         OnPropertyChanged(nameof(CommonValue));
         OnPropertyChanged(nameof(HasCommonValue));
         OnPropertyChanged(nameof(CanEdit));
-        OnPropertyChanged(nameof(Shares));
+        OnPropertyChanged(nameof(Segments));
         OnPropertyChanged(nameof(Range));
         OnPropertyChanged(nameof(Summary));
         OnPropertyChanged(nameof(HeaderChart));
@@ -292,11 +292,11 @@ internal sealed partial class ComparedRow : DeclaredRow
         _step.OpenValues(this, isNewWindow: false);
     }
 
-    private ShareSegment[] CreateShares()
+    private DistributionSegment[] CreateSegments()
     {
         var groups = FrequentValues.All;
-        var widths = ShareSegment.GetWidths(groups);
+        var widths = DistributionSegment.GetWidths(groups);
 
-        return [..groups.Select((values, index) => new ShareSegment { Values = values, Width = widths[index], Index = index, IsRest = values == FrequentValues.Rest, FilterCommand = FilterCommand })];
+        return [..groups.Select((values, index) => new DistributionSegment { Values = values, Width = widths[index], Index = index, IsRest = values == FrequentValues.Rest, FilterCommand = FilterCommand })];
     }
 }

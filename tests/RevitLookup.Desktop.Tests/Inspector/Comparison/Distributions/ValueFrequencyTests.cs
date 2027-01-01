@@ -16,7 +16,7 @@ using RevitLookup.Contracts.Inspection.Values;
 
 namespace RevitLookup.Desktop.Tests.Inspector.Comparison.Distributions;
 
-internal sealed class ValueShareTests
+internal sealed class ValueFrequencyTests
 {
     private const string LevelText = "Level 1, ID311";
 

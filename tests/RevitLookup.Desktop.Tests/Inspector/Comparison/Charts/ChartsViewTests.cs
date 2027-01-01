@@ -52,7 +52,7 @@ internal sealed class ChartsViewTests
         using (Assert.Multiple())
         {
             await Assert.That(filteredStep.Target.Name).IsEqualTo($"Flipped: {bar.Name} ({bar.Value})");
-            await Assert.That(filteredStep.Comparison.Members.Single(member => member.Declaration.Name == "Flipped").Shares.Select(share => share.Text!)).IsEquivalentTo([bar.Name]);
+            await Assert.That(filteredStep.Comparison.Members.Single(member => member.Declaration.Name == "Flipped").Frequencies.Select(frequency => frequency.Text!)).IsEquivalentTo([bar.Name]);
             await Assert.That(window.Comparison).IsEqualTo(step);
             await Assert.That(window.FindCard("Flipped")).IsNotNull();
         }
@@ -125,7 +125,7 @@ internal sealed class ChartsViewTests
         {
             await Assert.That(bars.Sum(bar => bar.Value)).IsEqualTo(desktop.Walls.Count);
             await Assert.That(window.Inspector.Path.Select(step => step.Target.Name)).IsEquivalentTo([$"Walls ({desktop.Walls.Count})", $"{bars[^1].Name} ({bars[^1].Value})"], CollectionOrdering.Matching);
-            await Assert.That(window.Comparison.Comparison.Members.Single(member => member.Declaration.Name == "Name").Shares.Select(share => share.Text)).DoesNotContain(bars[0].Name);
+            await Assert.That(window.Comparison.Comparison.Members.Single(member => member.Declaration.Name == "Name").Frequencies.Select(frequency => frequency.Text)).DoesNotContain(bars[0].Name);
         }
     }
 
@@ -166,7 +166,7 @@ internal sealed class ChartsViewTests
 
         // Assert
         var content = ((ChartCard)window.FindCard("Contents").DataContext!).Summary.Content;
-        var sum = Enumerable.Range(0, step.Comparison.ObjectCount).Sum(index => area.Shares[area.GetShareIndex(index)].Number ?? 0);
+        var sum = Enumerable.Range(0, step.Comparison.ObjectCount).Sum(index => area.Frequencies[area.GetValueIndex(index)].Number ?? 0);
         await Assert.That(content.Maximum!.Value).IsEqualTo(sum).Within(0.001);
         await Assert.That(content.Format(1)).EndsWith(" m²");
     }

@@ -31,7 +31,7 @@ internal sealed class DistributionTests
 
         // Assert
         await Assert.That(values.All.Select(value => (value.Text, value.ObjectCount))).IsEquivalentTo([("4", 4), ("3", 3), ("2 other values", 3)], CollectionOrdering.Matching);
-        await Assert.That(values.Rest!.ShareIndexes).IsEquivalentTo([0, 1]);
+        await Assert.That(values.Rest!.ValueIndexes).IsEquivalentTo([0, 1]);
     }
 
     [Test]
@@ -104,7 +104,7 @@ internal sealed class DistributionTests
 
         // Assert
         await Assert.That(values.Select(value => (value.Text, value.ObjectCount))).IsEquivalentTo([("200 mm", 2), ("300 mm", 1)], CollectionOrdering.Matching);
-        await Assert.That(values[0].ShareIndexes).IsEquivalentTo([0, 2]);
+        await Assert.That(values[0].ValueIndexes).IsEquivalentTo([0, 2]);
     }
 
     [Test]
@@ -185,7 +185,7 @@ internal sealed class DistributionTests
         using (Assert.Multiple())
         {
             await Assert.That(ranges).Count().IsEqualTo(Distribution.RangeCount);
-            await Assert.That(ranges.SelectMany(range => range.ShareIndexes).Distinct()).Count().IsEqualTo(member.Shares.Count);
+            await Assert.That(ranges.SelectMany(range => range.ValueIndexes).Distinct()).Count().IsEqualTo(member.Frequencies.Count);
             await Assert.That(ranges.Sum(range => range.ObjectCount)).IsEqualTo(1000);
         }
     }

@@ -301,7 +301,7 @@ internal sealed class ObjectTableViewTests
 
         // Assert
         await Assert.That(window.Inspector.Path).Count().IsEqualTo(2);
-        await Assert.That(window.Comparison.Comparison.Members.Single(member => member.Declaration.Name == "Orientation").Shares.Select(share => share.Text!)).IsEquivalentTo([value.Text!]);
+        await Assert.That(window.Comparison.Comparison.Members.Single(member => member.Declaration.Name == "Orientation").Frequencies.Select(frequency => frequency.Text!)).IsEquivalentTo([value.Text!]);
     }
 
     [Test]
@@ -333,11 +333,11 @@ internal sealed class ObjectTableViewTests
         window.ObjectTable.ScrollIntoView(window.Comparison.Rows[^1], column: null);
         ConnectedDesktop.Settle();
         var offset = window.ObjectTable.VerticalOffset;
-        var member = window.Comparison.Table.Columns.First(static column => column.Shares is [{ Values.ObjectCount: > 1 }, ..]);
+        var member = window.Comparison.Table.Columns.First(static column => column.Segments is [{ Values.ObjectCount: > 1 }, ..]);
 
         // Act
-        member.Filter(member.Shares[0].Values);
-        await window.WaitForSetAsync(member.Shares[0].Values.ObjectCount, cancellationToken);
+        member.Filter(member.Segments[0].Values);
+        await window.WaitForSetAsync(member.Segments[0].Values.ObjectCount, cancellationToken);
         var subsetOffset = window.ObjectTable.VerticalOffset;
         window.Press(PhysicalKey.Backspace);
         await window.WaitForSetAsync(ObjectCount, cancellationToken);

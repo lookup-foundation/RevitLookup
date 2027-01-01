@@ -23,7 +23,7 @@ namespace RevitLookup.Desktop.Inspector.Comparison.Distributions;
 ///     Represents a value of a member with the number of the objects that have it.
 /// </summary>
 /// <param name="member">The member of the first object with the value.</param>
-internal sealed class ValueShare(InspectedMember member)
+internal sealed class ValueFrequency(InspectedMember member)
 {
     /// <summary>
     ///     Gets the member with the value, the exception, or the state.

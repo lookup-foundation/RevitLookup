@@ -42,7 +42,7 @@ internal static class ChartFactory
     {
         var distribution = member.Distribution;
 
-        return distribution.HasRanges || distribution.ObjectCount > Directions.Length && IsDirection(member.Values) || !distribution.IsUnique && (distribution.ValueCount <= ComparedRow.VisibleShareCount || distribution.ValueCount <= distribution.ObjectCount / 2);
+        return distribution.HasRanges || distribution.ObjectCount > Directions.Length && IsDirection(member.Values) || !distribution.IsUnique && (distribution.ValueCount <= ComparedRow.VisibleValueCount || distribution.ValueCount <= distribution.ObjectCount / 2);
     }
 
     /// <summary>
@@ -52,7 +52,7 @@ internal static class ChartFactory
     /// <returns><see langword="true" /> if the values are horizontal vectors with a length of 1; otherwise, <see langword="false" />.</returns>
     public static bool IsDirection(ComparedMember member)
     {
-        return member.Shares.All(share => share.Member.Value is VectorValue vector && Math.Abs(vector.Z) <= Tolerance && Math.Abs(vector.X * vector.X + vector.Y * vector.Y - 1) <= Tolerance);
+        return member.Frequencies.All(frequency => frequency.Member.Value is VectorValue vector && Math.Abs(vector.Z) <= Tolerance && Math.Abs(vector.X * vector.X + vector.Y * vector.Y - 1) <= Tolerance);
     }
 
     /// <summary>
@@ -125,14 +125,14 @@ internal static class ChartFactory
 
     private static ChartBar CreateBar(ComparisonStep step, ComparedRow member, ValueGroup group, double[] sums)
     {
-        return new ChartBar { Name = group.Text, Value = group.ShareIndexes.Sum(index => sums[index]), Open = step.CreateFilter(member, group) };
+        return new ChartBar { Name = group.Text, Value = group.ValueIndexes.Sum(index => sums[index]), Open = step.CreateFilter(member, group) };
     }
 
     private static ValueGroup[] GetDirections(ComparedMember member)
     {
-        var shares = member.Shares.Index().ToLookup(share => GetDirection((VectorValue)share.Item.Member.Value!));
+        var frequencies = member.Frequencies.Index().ToLookup(frequency => GetDirection((VectorValue)frequency.Item.Member.Value!));
 
-        return [..Directions.Select((name, index) => new ValueGroup { Text = name, ObjectCount = shares[index].Sum(share => share.Item.ObjectCount), ShareIndexes = [..shares[index].Select(share => share.Index)] })];
+        return [..Directions.Select((name, index) => new ValueGroup { Text = name, ObjectCount = frequencies[index].Sum(frequency => frequency.Item.ObjectCount), ValueIndexes = [..frequencies[index].Select(frequency => frequency.Index)] })];
     }
 
     private static int GetDirection(VectorValue vector)

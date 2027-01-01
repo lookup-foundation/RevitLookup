@@ -82,7 +82,7 @@ internal sealed partial class ComparisonUnitsTests
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var window = await OpenAsync(desktop, ComparisonLayout.Charts, cancellationToken, HistogramObjectCount);
         var metricChart = GetChart(window, "Length");
-        var metricSum = window.Comparison.Comparison.Members.Single(static member => member.Declaration.Name == "Length").Shares.Sum(static share => share.Number!.Value * share.ObjectCount);
+        var metricSum = window.Comparison.Comparison.Members.Single(static member => member.Declaration.Name == "Length").Frequencies.Sum(static frequency => frequency.Number!.Value * frequency.ObjectCount);
 
         // Act
         SelectUnits(desktop, QuantityUnits.Imperial);
@@ -147,11 +147,11 @@ internal sealed partial class ComparisonUnitsTests
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(members.Single(static member => member.Declaration.Name == "Id").Shares.Select(static share => share.Text!)).IsEquivalentTo([$"{metricWall.Id}"]);
+            await Assert.That(members.Single(static member => member.Declaration.Name == "Id").Frequencies.Select(static frequency => frequency.Text!)).IsEquivalentTo([$"{metricWall.Id}"]);
 
             foreach (var name in new[] { "Length", "Area", "Volume" })
             {
-                var texts = members.Single(member => member.Declaration.Name == name).Shares.Select(static share => share.Text!).ToArray();
+                var texts = members.Single(member => member.Declaration.Name == name).Frequencies.Select(static frequency => frequency.Text!).ToArray();
                 await Assert.That(texts).Count().IsEqualTo(2);
                 await Assert.That(texts[0]).Matches(MetricNumber);
                 await Assert.That(texts[1]).Matches(ImperialNumber);
@@ -168,11 +168,11 @@ internal sealed partial class ComparisonUnitsTests
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider, isDirect: true);
         var window = await OpenAsync(desktop, ComparisonLayout.List, cancellationToken);
-        var share = window.Comparison.Rows.OfType<ComparedRow>().First(static member => member.Shares is [{ Values.ObjectCount: > 1 }, ..]).Shares[0];
-        share.FilterCommand.Execute(share.Values);
-        await WaitForSetAsync(window, share.Values.ObjectCount, cancellationToken);
+        var segment = window.Comparison.Rows.OfType<ComparedRow>().First(static member => member.Segments is [{ Values.ObjectCount: > 1 }, ..]).Segments[0];
+        segment.FilterCommand.Execute(segment.Values);
+        await WaitForSetAsync(window, segment.Values.ObjectCount, cancellationToken);
         SelectUnits(desktop, QuantityUnits.Imperial);
-        await WaitForSetAsync(window, share.Values.ObjectCount, cancellationToken);
+        await WaitForSetAsync(window, segment.Values.ObjectCount, cancellationToken);
         await desktop.ChangeDelayAsync(TimeSpan.FromMilliseconds(responseMilliseconds), cancellationToken);
         var recorder = new FrameRecorder<(int StepCount, string List)>(_timeProvider, () => (window.Inspector.Path.Count, ReadContent(window)));
 
@@ -195,17 +195,17 @@ internal sealed partial class ComparisonUnitsTests
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var window = await OpenAsync(desktop, ComparisonLayout.List, cancellationToken);
-        var share = window.Comparison.Rows.OfType<ComparedRow>().First(static member => member.Shares is [{ Values.ObjectCount: > 1 }, ..]).Shares[0];
-        share.FilterCommand.Execute(share.Values);
-        await window.WaitForSetAsync(share.Values.ObjectCount, cancellationToken);
+        var segment = window.Comparison.Rows.OfType<ComparedRow>().First(static member => member.Segments is [{ Values.ObjectCount: > 1 }, ..]).Segments[0];
+        segment.FilterCommand.Execute(segment.Values);
+        await window.WaitForSetAsync(segment.Values.ObjectCount, cancellationToken);
         SelectUnits(desktop, QuantityUnits.Imperial);
-        await window.WaitForSetAsync(share.Values.ObjectCount, cancellationToken);
+        await window.WaitForSetAsync(segment.Values.ObjectCount, cancellationToken);
 
         // Act
         window.ViewModel.OpenNewWindowCommand.Execute(null);
         await window.WaitAsync(() => desktop.Windows.Count == 2, cancellationToken);
         var newWindow = desktop.Windows[1];
-        await newWindow.WaitForSetAsync(share.Values.ObjectCount, cancellationToken);
+        await newWindow.WaitForSetAsync(segment.Values.ObjectCount, cancellationToken);
         newWindow.Inspector.GoBackCommand.Execute(null);
         await newWindow.WaitForSetAsync(ObjectCount, cancellationToken);
 

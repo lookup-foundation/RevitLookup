@@ -82,7 +82,7 @@ internal sealed class AdditionalMembersTests
         using (Assert.Multiple())
         {
             await Assert.That(previousMembers).DoesNotContain(field.Key);
-            await Assert.That(field.Values.Shares.Select(static share => share.Text)).IsEquivalentTo(new string?[] { "1", "2" });
+            await Assert.That(field.Values.Frequencies.Select(static frequency => frequency.Text)).IsEquivalentTo(new string?[] { "1", "2" });
             await Assert.That(GetMembers(window)).IsEquivalentTo(previousMembers, CollectionOrdering.Matching);
         }
     }

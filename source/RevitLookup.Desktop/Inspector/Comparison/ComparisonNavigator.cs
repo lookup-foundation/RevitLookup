@@ -97,7 +97,7 @@ internal sealed class ComparisonNavigator(ItemsTarget set, ObjectReader objectRe
             MemberPath = member.Path,
             Name = member.Name,
             Signature = member.Signature,
-            HasItems = member.Values.Shares.Any(share => share.Member.Value is CollectionValue)
+            HasItems = member.Values.Frequencies.Any(frequency => frequency.Member.Value is CollectionValue)
         };
     }
 

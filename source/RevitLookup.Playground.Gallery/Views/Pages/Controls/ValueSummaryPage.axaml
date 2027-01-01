@@ -50,10 +50,10 @@
         <TabItem Header="States">
             <ScrollViewer Classes="page" HorizontalScrollBarVisibility="Disabled">
                 <controls:StateMatrix States="Rest,PointerOver">
-                    <controls:StateMatrixRow Header="Frequent value" StateControlName="Share">
+                    <controls:StateMatrixRow Header="Frequent value" StateControlName="Segment">
                         <DataTemplate>
                             <distributions:ValueSummaryView>
-                                <Button Name="Share" Classes="share">
+                                <Button Name="Segment" Classes="segment">
                                     <TextBlock Text="Exterior (24)" />
                                 </Button>
                             </distributions:ValueSummaryView>

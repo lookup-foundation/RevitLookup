@@ -203,7 +203,7 @@ internal sealed record DetailsContent
         {
             Title = subject.Row.Name,
             Subtitle = subject.Row.Signature,
-            Picture = values.IsDifferent ? subject.Row.Chart is { } chart ? new DistributionPicture(chart) : null : Picture.Create(values.Shares[0].Member, fullText: null, decimalDigitCount),
+            Picture = values.IsDifferent ? subject.Row.Chart is { } chart ? new DistributionPicture(chart) : null : Picture.Create(values.Frequencies[0].Member, fullText: null, decimalDigitCount),
             Values = MemberValues.Create(subject, decimalDigitCount).ToArray()
         };
     }

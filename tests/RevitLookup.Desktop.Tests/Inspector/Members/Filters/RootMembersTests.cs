@@ -117,8 +117,8 @@ internal sealed class RootMembersTests
         {
             await Assert.That(rows[0].Name).IsEqualTo("Object");
             await Assert.That(rows.Skip(1).Take(4).Select(static row => row.Name)).IsEquivalentTo(["GetHashCode()", "GetType()", "ToString()", "Element"], CollectionOrdering.Matching);
-            await Assert.That(window.GetComparedRow("GetType()").Shares.Select(static share => share.Text)).IsEquivalentTo(["Autodesk.Revit.DB.Wall (2)", "Autodesk.Revit.DB.FamilyInstance (1)"], CollectionOrdering.Matching);
-            await Assert.That(window.GetComparedRow("GetType()").Values.Shares).All(static share => share.IsSame);
+            await Assert.That(window.GetComparedRow("GetType()").Segments.Select(static segment => segment.Text)).IsEquivalentTo(["Autodesk.Revit.DB.Wall (2)", "Autodesk.Revit.DB.FamilyInstance (1)"], CollectionOrdering.Matching);
+            await Assert.That(window.GetComparedRow("GetType()").Values.Frequencies).All(static frequency => frequency.IsSame);
         }
     }
 
@@ -131,9 +131,9 @@ internal sealed class RootMembersTests
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var window = await OpenAsync(desktop, SetSize, cancellationToken);
         desktop.Addin.Revit.Settings = new EmulatorSettings { Delay = TimeSpan.FromMilliseconds(delayMilliseconds) };
-        var share = window.GetComparedRow("Orientation").Shares[0];
-        share.FilterCommand.Execute(share.Values);
-        await window.WaitForSetAsync(share.Values.ObjectCount, cancellationToken);
+        var segment = window.GetComparedRow("Orientation").Segments[0];
+        segment.FilterCommand.Execute(segment.Values);
+        await window.WaitForSetAsync(segment.Values.ObjectCount, cancellationToken);
         window.Inspector.Options.HasRootMembers = true;
         await WaitForRootMembersAsync(window, cancellationToken);
         var groupInPart = window.Comparison.Rows[0].Name;

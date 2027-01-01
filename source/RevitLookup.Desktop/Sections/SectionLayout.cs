@@ -338,8 +338,8 @@ internal sealed partial class SectionLayout : ContentControl
 
     private void ShareWidth(Island left, Island right, double width)
     {
-        var share = LayoutHelper.RoundLayoutValue(width * left.ChosenWidth / (left.ChosenWidth + right.ChosenWidth), LayoutHelper.GetLayoutScale(this));
-        var leftWidth = Math.Max(Math.Min(share, width - MinIslandWidth), MinIslandWidth);
+        var frequency = LayoutHelper.RoundLayoutValue(width * left.ChosenWidth / (left.ChosenWidth + right.ChosenWidth), LayoutHelper.GetLayoutScale(this));
+        var leftWidth = Math.Max(Math.Min(frequency, width - MinIslandWidth), MinIslandWidth);
 
         left.SetMaxWidth(leftWidth);
         right.SetMaxWidth(width - leftWidth);

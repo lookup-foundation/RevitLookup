@@ -14,20 +14,20 @@
         <Style Selector="TextBlock.muted">
             <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
         </Style>
-        <Style Selector="Border.share">
+        <Style Selector="Border.segment">
             <Setter Property="Background" Value="{DynamicResource AccentFillColorDefaultBrush}" />
         </Style>
-        <Style Selector="Border.share.rest">
+        <Style Selector="Border.segment.rest">
             <Setter Property="Background" Value="{DynamicResource ControlStrongFillColorDisabledBrush}" />
         </Style>
-        <Style Selector="Button.share">
+        <Style Selector="Button.segment">
             <Setter Property="Padding" Value="0" />
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="BorderThickness" Value="0" />
             <Setter Property="Focusable" Value="False" />
             <Setter Property="VerticalAlignment" Value="Stretch" />
         </Style>
-        <Style Selector="Button.share:pointerover TextBlock">
+        <Style Selector="Button.segment:pointerover TextBlock">
             <Setter Property="Foreground" Value="{DynamicResource AccentTextFillColorPrimaryBrush}" />
         </Style>
     </UserControl.Styles>
@@ -36,17 +36,17 @@
         <ItemsControl
             DockPanel.Dock="Left"
             VerticalAlignment="Center"
-            IsVisible="{Binding Shares.Count}"
-            ItemsSource="{Binding Shares}">
+            IsVisible="{Binding Segments.Count}"
+            ItemsSource="{Binding Segments}">
             <ItemsControl.ItemsPanel>
                 <ItemsPanelTemplate>
-                    <StackPanel Orientation="Horizontal" Spacing="{x:Static distributions:ShareSegment.Spacing}" />
+                    <StackPanel Orientation="Horizontal" Spacing="{x:Static distributions:DistributionSegment.Spacing}" />
                 </ItemsPanelTemplate>
             </ItemsControl.ItemsPanel>
             <ItemsControl.ItemTemplate>
-                <DataTemplate x:DataType="distributions:ShareSegment">
+                <DataTemplate x:DataType="distributions:DistributionSegment">
                     <Border
-                        Classes="share"
+                        Classes="segment"
                         Classes.rest="{Binding IsRest}"
                         Width="{Binding Width}"
                         Height="8"
@@ -56,16 +56,16 @@
                 </DataTemplate>
             </ItemsControl.ItemTemplate>
         </ItemsControl>
-        <ItemsControl IsVisible="{Binding Shares.Count}" ItemsSource="{Binding Shares}">
+        <ItemsControl IsVisible="{Binding Segments.Count}" ItemsSource="{Binding Segments}">
             <ItemsControl.ItemsPanel>
                 <ItemsPanelTemplate>
                     <DockPanel HorizontalSpacing="12" LastChildFill="False" />
                 </ItemsPanelTemplate>
             </ItemsControl.ItemsPanel>
             <ItemsControl.ItemTemplate>
-                <DataTemplate x:DataType="distributions:ShareSegment">
+                <DataTemplate x:DataType="distributions:DistributionSegment">
                     <Button
-                        Classes="share"
+                        Classes="segment"
                         Command="{Binding FilterCommand}"
                         CommandParameter="{Binding Values}">
                         <TextBlock Text="{Binding Text}" ToolTip.Tip="{Binding Text}" />

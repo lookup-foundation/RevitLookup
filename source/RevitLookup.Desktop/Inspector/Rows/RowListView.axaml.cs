@@ -323,8 +323,8 @@ internal sealed partial class RowListView : UserControl
                 case LinkValue or ItemRow:
                     eventArgs.Handled = TryOpenInNewWindow(FindRow(button));
                     break;
-                case ShareSegment share when FindRow(button) is ComparedRow member:
-                    member.FilterInNewWindow(share.Values);
+                case DistributionSegment segment when FindRow(button) is ComparedRow member:
+                    member.FilterInNewWindow(segment.Values);
                     eventArgs.Handled = true;
                     break;
             }

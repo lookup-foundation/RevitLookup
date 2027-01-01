@@ -30,7 +30,7 @@ internal sealed record ValueGroup
     public required int ObjectCount { get; init; }
 
     /// <summary>
-    ///     Gets the indexes of the values in <see cref="ComparedMember.Shares" />.
+    ///     Gets the indexes of the values in <see cref="ComparedMember.Frequencies" />.
     /// </summary>
-    public required IReadOnlyList<int> ShareIndexes { get; init; }
+    public required IReadOnlyList<int> ValueIndexes { get; init; }
 }

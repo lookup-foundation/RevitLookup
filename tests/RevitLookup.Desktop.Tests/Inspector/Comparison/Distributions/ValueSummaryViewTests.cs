@@ -31,37 +31,37 @@ internal sealed class ValueSummaryViewTests
     private const int ObjectCount = 40;
 
     [Test]
-    public async Task Click_Share_OpensObjectsWithValue(CancellationToken cancellationToken)
+    public async Task Click_Segment_OpensObjectsWithValue(CancellationToken cancellationToken)
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var window = await OpenListAsync(desktop, cancellationToken);
-        var share = GetMember(window, "Orientation").Shares[1];
+        var segment = GetMember(window, "Orientation").Segments[1];
 
         // Act
         window.Click(window.FindListRow("Orientation").FindVisible<ValueSummaryView>().Single().FindVisible<Button>().ElementAt(1));
-        await window.WaitForSetAsync(share.Values.ObjectCount, cancellationToken);
+        await window.WaitForSetAsync(segment.Values.ObjectCount, cancellationToken);
         var names = window.Inspector.Path.Select(step => step.Target.Name).ToArray();
         window.Press(PhysicalKey.Backspace);
         await window.WaitForSetAsync(ObjectCount, cancellationToken);
 
         // Assert
-        await Assert.That(names).IsEquivalentTo([$"{ObjectCount} objects", $"Orientation: {share.Text}"], CollectionOrdering.Matching);
+        await Assert.That(names).IsEquivalentTo([$"{ObjectCount} objects", $"Orientation: {segment.Text}"], CollectionOrdering.Matching);
         await Assert.That(window.Inspector.Path).HasSingleItem();
     }
 
     [Test]
-    public async Task Click_ShareWithControl_OpensNewWindow(CancellationToken cancellationToken)
+    public async Task Click_SegmentWithControl_OpensNewWindow(CancellationToken cancellationToken)
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var window = await OpenListAsync(desktop, cancellationToken);
-        var share = GetMember(window, "Orientation").Shares[0];
+        var segment = GetMember(window, "Orientation").Segments[0];
 
         // Act
         window.Click(window.FindListRow("Orientation").FindVisible<ValueSummaryView>().Single().FindVisible<Button>().First(), RawInputModifiers.Control);
         await Polling.WaitUntilAsync(() => desktop.Windows.Count == 2, cancellationToken);
-        await desktop.Windows[1].WaitForSetAsync(share.Values.ObjectCount, cancellationToken);
+        await desktop.Windows[1].WaitForSetAsync(segment.Values.ObjectCount, cancellationToken);
 
         // Assert
         await Assert.That(window.Inspector.Path).HasSingleItem();
@@ -77,12 +77,12 @@ internal sealed class ValueSummaryViewTests
         var window = await OpenListAsync(desktop, cancellationToken);
 
         // Assert
-        await Assert.That(GetMember(window, "UniqueId").Shares).IsEmpty();
+        await Assert.That(GetMember(window, "UniqueId").Segments).IsEmpty();
         await Assert.That(GetMember(window, "UniqueId").Summary).IsEqualTo($"{ObjectCount} unique values");
     }
 
     [Test]
-    public async Task Click_RestOfShares_OpensObjectsWithOtherValues(CancellationToken cancellationToken)
+    public async Task Click_SegmentWithOtherValues_OpensObjectsWithOtherValues(CancellationToken cancellationToken)
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
@@ -96,14 +96,14 @@ internal sealed class ValueSummaryViewTests
 
         // Act
         window.Click(window.FindListRow("Mark").FindVisible<ValueSummaryView>().Single().FindVisible<Button>().Last());
-        await window.WaitForSetAsync(mark.Shares[^1].Values.ObjectCount, cancellationToken);
+        await window.WaitForSetAsync(mark.Segments[^1].Values.ObjectCount, cancellationToken);
 
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(mark.Shares.Select(share => share.IsRest)).IsEquivalentTo([false, true], CollectionOrdering.Matching);
-            await Assert.That(mark.Shares.Sum(share => share.Values.ObjectCount)).IsEqualTo(desktop.Walls.Count);
-            await Assert.That(window.Inspector.Path[^1].Target.Name).IsEqualTo($"Mark: {mark.Shares[^1].Text}");
+            await Assert.That(mark.Segments.Select(segment => segment.IsRest)).IsEquivalentTo([false, true], CollectionOrdering.Matching);
+            await Assert.That(mark.Segments.Sum(segment => segment.Values.ObjectCount)).IsEqualTo(desktop.Walls.Count);
+            await Assert.That(window.Inspector.Path[^1].Target.Name).IsEqualTo($"Mark: {mark.Segments[^1].Text}");
         }
     }
 
@@ -122,10 +122,10 @@ internal sealed class ValueSummaryViewTests
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(area.Shares).IsEmpty();
+            await Assert.That(area.Segments).IsEmpty();
             await Assert.That(area.Range).Contains(" m² – ");
             await Assert.That(area.Summary).EndsWith(" values");
-            await Assert.That(type.Shares).IsEmpty();
+            await Assert.That(type.Segments).IsEmpty();
             await Assert.That(type.Range).IsNull();
             await Assert.That(type.Summary).IsEqualTo(type.Distribution.CountText);
             await Assert.That(type.HeaderText).IsEqualTo(type.Distribution.CountText);
@@ -177,8 +177,8 @@ internal sealed class ValueSummaryViewTests
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var window = await OpenListAsync(desktop, cancellationToken);
-        var member = window.Comparison.Rows.OfType<ComparedRow>().First(static row => row.Shares.Count > 0);
-        var value = member.Shares[0].Values.Text;
+        var member = window.Comparison.Rows.OfType<ComparedRow>().First(static row => row.Segments.Count > 0);
+        var value = member.Segments[0].Values.Text;
 
         // Act
         window.Comparison.SearchText = value;

@@ -53,7 +53,7 @@ internal sealed class ComparedCell : Decorator
     /// <summary>
     ///     Gets the value, or <see langword="null" /> if Revit hasn't returned it.
     /// </summary>
-    public ValueShare? Value => DataContext is ItemRow row ? _column.Step.FindValue(row, Member) : null;
+    public ValueFrequency? Value => DataContext is ItemRow row ? _column.Step.FindValue(row, Member) : null;
 
     /// <summary>
     ///     Shows the value again after a change of the values or of the settings.

@@ -21,4 +21,4 @@ namespace RevitLookup.Desktop.Inspector.Comparison.Table;
 /// </summary>
 /// <param name="Member">The member.</param>
 /// <param name="Value">The value, or <see langword="null" /> if Revit hasn't returned it.</param>
-internal sealed record ValueCell(ComparedRow Member, ValueShare? Value);
+internal sealed record ValueCell(ComparedRow Member, ValueFrequency? Value);

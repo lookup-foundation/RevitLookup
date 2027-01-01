@@ -101,7 +101,7 @@ internal sealed partial class ChartBoard(ComparisonStep step, int barCount) : Ob
 
         foreach (var member in chartMembers)
         {
-            var partition = new Partition(member, member.Values.Shares.Count, member.Values.GetShareIndex);
+            var partition = new Partition(member, member.Values.Frequencies.Count, member.Values.GetValueIndex);
 
             if (!member.Distribution.HasRanges && partitions.Find(other => HasSameGroups(partition, other)) is { } samePartition)
             {
@@ -223,7 +223,7 @@ internal sealed partial class ChartBoard(ComparisonStep step, int barCount) : Ob
         {
             if (step.Comparison.IsRead(index) && groupIndexes[index] < groups.Count)
             {
-                sums[groupIndexes[index]] += member.Shares[member.GetShareIndex(index)].Number ?? 0;
+                sums[groupIndexes[index]] += member.Frequencies[member.GetValueIndex(index)].Number ?? 0;
             }
         }
 
@@ -257,9 +257,9 @@ internal sealed partial class ChartBoard(ComparisonStep step, int barCount) : Ob
 
     private static ValueGroup FindEmptyValues(ComparedMember member)
     {
-        var shares = member.Shares.Index().Where(share => share.Item.Member.Value is NullValue or TextValue { Text.Length: 0 }).ToArray();
+        var frequencies = member.Frequencies.Index().Where(frequency => frequency.Item.Member.Value is NullValue or TextValue { Text.Length: 0 }).ToArray();
 
-        return new ValueGroup { Text = "null", ObjectCount = shares.Sum(share => share.Item.ObjectCount), ShareIndexes = [..shares.Select(share => share.Index)] };
+        return new ValueGroup { Text = "null", ObjectCount = frequencies.Sum(frequency => frequency.Item.ObjectCount), ValueIndexes = [..frequencies.Select(frequency => frequency.Index)] };
     }
 
     private ChartCard ShowSummary(string name, ChartSummary summary)

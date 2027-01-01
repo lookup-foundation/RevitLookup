@@ -60,7 +60,7 @@ internal sealed class Distribution
     /// <summary>
     ///     Gets the number of the different values.
     /// </summary>
-    public int ValueCount => _member.Shares.Count;
+    public int ValueCount => _member.Frequencies.Count;
 
     /// <summary>
     ///     Gets a value indicating whether each of several objects has another value.
@@ -96,21 +96,21 @@ internal sealed class Distribution
     public FrequentValues GetFrequentValues(int maxCount, Func<int, double>? getWeight = null)
     {
         var groups = GroupEqualTexts();
-        var frequentGroups = groups.OrderByDescending(group => GetSum(group.ShareIndexes, getWeight));
+        var frequentGroups = groups.OrderByDescending(group => GetSum(group.ValueIndexes, getWeight));
 
         if (groups.Length - 1 <= maxCount)
         {
-            return new FrequentValues { Values = [..frequentGroups.Select(group => CreateGroup(group.Text, group.ShareIndexes))] };
+            return new FrequentValues { Values = [..frequentGroups.Select(group => CreateGroup(group.Text, group.ValueIndexes))] };
         }
 
-        ValueGroup[] values = [..frequentGroups.Take(maxCount).Select(group => CreateGroup(group.Text, group.ShareIndexes)).Where(group => getWeight is not null || group.ObjectCount > 1)];
-        var firstIndexes = values.Select(group => group.ShareIndexes[0]).ToHashSet();
+        ValueGroup[] values = [..frequentGroups.Take(maxCount).Select(group => CreateGroup(group.Text, group.ValueIndexes)).Where(group => getWeight is not null || group.ObjectCount > 1)];
+        var firstIndexes = values.Select(group => group.ValueIndexes[0]).ToHashSet();
         var otherIndexes = new List<int>(ValueCount);
         foreach (var group in groups)
         {
-            if (!firstIndexes.Contains(group.ShareIndexes[0]))
+            if (!firstIndexes.Contains(group.ValueIndexes[0]))
             {
-                otherIndexes.AddRange(group.ShareIndexes.AsSpan());
+                otherIndexes.AddRange(group.ValueIndexes.AsSpan());
             }
         }
 
@@ -131,7 +131,7 @@ internal sealed class Distribution
         var step = GetSmallestDifference();
         var stepCount = Math.Round((numbers.Maximum - numbers.Minimum) / step) + 1;
         var size = Math.Ceiling(stepCount / RangeCount) * step;
-        var ranges = _member.Shares.Index().Where(item => item.Item.Number is not null).ToLookup(item => Math.Min((int)((item.Item.Number!.Value - numbers.Minimum) / size + RangeTolerance), RangeCount - 1));
+        var ranges = _member.Frequencies.Index().Where(item => item.Item.Number is not null).ToLookup(item => Math.Min((int)((item.Item.Number!.Value - numbers.Minimum) / size + RangeTolerance), RangeCount - 1));
 
         return [..Enumerable.Range(0, ranges.Max(range => range.Key) + 1).Select(index => CreateGroup($"{numbers.FormatResult(numbers.Minimum + index * size, _decimalDigitCount)} – {numbers.FormatResult(numbers.Minimum + (index + 1) * size, _decimalDigitCount)}", [..ranges[index].Select(item => item.Index)]))];
     }
@@ -139,48 +139,48 @@ internal sealed class Distribution
     /// <summary>
     ///     Creates the text of a value.
     /// </summary>
-    /// <param name="share">The value.</param>
+    /// <param name="frequency">The value.</param>
     /// <returns>The text that the list of one object also shows.</returns>
-    public string FormatShare(ValueShare share)
+    public string FormatValue(ValueFrequency frequency)
     {
-        var text = ValueFormatter.FormatText(share.Member, _decimalDigitCount);
+        var text = ValueFormatter.FormatText(frequency.Member, _decimalDigitCount);
 
         return text.Length == 0 ? EmptyText : text;
     }
 
     private double GetSmallestDifference()
     {
-        var numbers = _member.Shares.Select(share => share.Number).OfType<double>().Distinct().Order().ToArray();
+        var numbers = _member.Frequencies.Select(frequency => frequency.Number).OfType<double>().Distinct().Order().ToArray();
 
         return numbers.Zip(numbers.Skip(1), (number, nextNumber) => nextNumber - number).Min();
     }
 
-    private (string? Text, ArraySegment<int> ShareIndexes)[] GroupEqualTexts()
+    private (string? Text, ArraySegment<int> ValueIndexes)[] GroupEqualTexts()
     {
-        if (_decimalDigitCount is null && Numbers?.InchDenominator is null || !_member.Shares.Any(share => share.HasDigits))
+        if (_decimalDigitCount is null && Numbers?.InchDenominator is null || !_member.Frequencies.Any(frequency => frequency.HasDigits))
         {
             int[] indexes = [..Enumerable.Range(0, ValueCount)];
 
             return [..indexes.Select(index => ((string?)null, new ArraySegment<int>(indexes, index, count: 1)))];
         }
 
-        return [.._member.Shares.Index().GroupBy(share => FormatShare(share.Item), share => share.Index).Select(group => ((string?)group.Key, new ArraySegment<int>(group.ToArray())))];
+        return [.._member.Frequencies.Index().GroupBy(frequency => FormatValue(frequency.Item), frequency => frequency.Index).Select(group => ((string?)group.Key, new ArraySegment<int>(group.ToArray())))];
     }
 
-    private double GetSum(ArraySegment<int> shareIndexes, Func<int, double>? getWeight)
+    private double GetSum(ArraySegment<int> valueIndexes, Func<int, double>? getWeight)
     {
         var sum = 0d;
-        foreach (var index in shareIndexes)
+        foreach (var index in valueIndexes)
         {
-            sum += getWeight?.Invoke(index) ?? _member.Shares[index].ObjectCount;
+            sum += getWeight?.Invoke(index) ?? _member.Frequencies[index].ObjectCount;
         }
 
         return sum;
     }
 
-    private ValueGroup CreateGroup(string? text, IReadOnlyList<int> shareIndexes)
+    private ValueGroup CreateGroup(string? text, IReadOnlyList<int> valueIndexes)
     {
-        return new ValueGroup { Text = text ?? FormatShare(_member.Shares[shareIndexes[0]]), ObjectCount = shareIndexes.Sum(index => _member.Shares[index].ObjectCount), ShareIndexes = shareIndexes };
+        return new ValueGroup { Text = text ?? FormatValue(_member.Frequencies[valueIndexes[0]]), ObjectCount = valueIndexes.Sum(index => _member.Frequencies[index].ObjectCount), ValueIndexes = valueIndexes };
     }
 
     private static string FormatCount(int count, string name)

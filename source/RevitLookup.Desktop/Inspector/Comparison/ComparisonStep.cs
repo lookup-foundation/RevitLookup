@@ -126,7 +126,7 @@ internal sealed partial class ComparisonStep : InspectorStep
         _throttle = new ContentThrottle(timeProvider, ShowValues);
         _isObjectSearch = Layout is ComparisonLayout.Table;
         Charts = new ChartBoard(this, BarCount);
-        _overviewCharts = new ChartBoard(this, ComparedRow.VisibleShareCount);
+        _overviewCharts = new ChartBoard(this, ComparedRow.VisibleValueCount);
         Table = new ObjectTable(this, comparisonOptions);
         _clipboardFormatter = new ComparisonClipboardFormatter(target, Table, _reader, objectReader, session);
         _valueReader = target is ValuesTarget values ? new ValueObjectReader(values, objectReader, openObjects, timeProvider) : null;
@@ -445,7 +445,7 @@ internal sealed partial class ComparisonStep : InspectorStep
     /// <param name="member">The member.</param>
     /// <returns>The value, or <see langword="null" /> if Revit hasn't returned it.</returns>
     /// <remarks>After a refresh, an object has its previous values until Revit returns the current ones.</remarks>
-    public ValueShare? FindValue(ItemRow row, ComparedRow member)
+    public ValueFrequency? FindValue(ItemRow row, ComparedRow member)
     {
         var comparison = Comparison.IsRead(row.Index) ? Comparison : _previousComparison;
 
@@ -496,7 +496,7 @@ internal sealed partial class ComparisonStep : InspectorStep
 
         try
         {
-            var firstMember = values.Shares[0].Member;
+            var firstMember = values.Frequencies[0].Member;
             var text = values.HasOneValue ? await ReadTextAsync(readRows[0], firstMember, cancellationToken) : null;
             var placeholder = values.IsDifferent ? new Distribution(values, DecimalDigitCount).CountText : firstMember.Value?.Text;
 
@@ -567,12 +567,12 @@ internal sealed partial class ComparisonStep : InspectorStep
     /// </summary>
     /// <param name="member">The member with the value.</param>
     /// <param name="value">The value.</param>
-    public void FilterByValue(ComparedRow member, ValueShare value)
+    public void FilterByValue(ComparedRow member, ValueFrequency value)
     {
-        var comparison = Comparison.Find(member.Values.Key)!.Shares.Contains(value) ? Comparison : _previousComparison!;
-        var shareIndex = comparison.Find(member.Values.Key)!.Shares.Index().First(share => share.Item == value).Index;
+        var comparison = Comparison.Find(member.Values.Key)!.Frequencies.Contains(value) ? Comparison : _previousComparison!;
+        var valueIndex = comparison.Find(member.Values.Key)!.Frequencies.Index().First(frequency => frequency.Item == value).Index;
 
-        Filter(member, comparison, new ValueGroup { Text = member.Distribution.FormatShare(value), ObjectCount = value.ObjectCount, ShareIndexes = [shareIndex] }, isNewWindow: false);
+        Filter(member, comparison, new ValueGroup { Text = member.Distribution.FormatValue(value), ObjectCount = value.ObjectCount, ValueIndexes = [valueIndex] }, isNewWindow: false);
     }
 
     /// <summary>
@@ -589,11 +589,11 @@ internal sealed partial class ComparisonStep : InspectorStep
         SelectedRow = member;
 
         var values = member.Values;
-        ItemRow[] owners = [.._rows.Where(row => Comparison.IsRead(row.Index) && values.Shares[values.GetShareIndex(row.Index)] is var value && (values.HasObjects ? value.HasObjects : value.CanOpen))];
+        ItemRow[] owners = [.._rows.Where(row => Comparison.IsRead(row.Index) && values.Frequencies[values.GetValueIndex(row.Index)] is var value && (values.HasObjects ? value.HasObjects : value.CanOpen))];
 
         if (owners.Length > 0)
         {
-            var isSame = owners.Select(row => values.GetShareIndex(row.Index)).Distinct().ToArray() is [var shareIndex] && values.Shares[shareIndex].IsSame;
+            var isSame = owners.Select(row => values.GetValueIndex(row.Index)).Distinct().ToArray() is [var valueIndex] && values.Frequencies[valueIndex].IsSame;
             _ = isSame ? OpenValueAsync(owners[0], member, hasObject: false, isNewWindow) : OpenValuesAsync(owners, member, isNewWindow);
         }
     }
@@ -826,8 +826,8 @@ internal sealed partial class ComparisonStep : InspectorStep
     private void Filter(ComparedRow member, ObjectComparison comparison, ValueGroup values, bool isNewWindow)
     {
         var comparedMember = comparison.Find(member.Values.Key)!;
-        var shareIndexes = values.ShareIndexes.ToHashSet();
-        var rows = _rows.Where(row => comparison.IsRead(row.Index) && shareIndexes.Contains(comparedMember.GetShareIndex(row.Index))).ToArray();
+        var valueIndexes = values.ValueIndexes.ToHashSet();
+        var rows = _rows.Where(row => comparison.IsRead(row.Index) && valueIndexes.Contains(comparedMember.GetValueIndex(row.Index))).ToArray();
 
         OpenPart(rows, string.Create(CultureInfo.InvariantCulture, $"{member.Name}: {values.Text} ({rows.Length:N0})"), comparison, isNewWindow);
     }

@@ -82,31 +82,31 @@ internal sealed record RowOrder(MemberKey? Member, bool IsDescending)
             return ranks;
         }
 
-        var shareRanks = new int?[member.Shares.Count];
-        var sortedShares = Enumerable.Range(0, member.Shares.Count).Where(index => HasText(member.Shares[index])).OrderBy(index => GetNumber(member.Shares[index])).ThenBy(index => GetText(member.Shares[index]), StringComparer.OrdinalIgnoreCase);
+        var valueRanks = new int?[member.Frequencies.Count];
+        var sortedIndexes = Enumerable.Range(0, member.Frequencies.Count).Where(index => HasText(member.Frequencies[index])).OrderBy(index => GetNumber(member.Frequencies[index])).ThenBy(index => GetText(member.Frequencies[index]), StringComparer.OrdinalIgnoreCase);
 
-        foreach (var (rank, shareIndex) in sortedShares.Index())
+        foreach (var (rank, valueIndex) in sortedIndexes.Index())
         {
-            shareRanks[shareIndex] = rank;
+            valueRanks[valueIndex] = rank;
         }
 
         for (var position = 0; position < rows.Count; position++)
         {
             var objectIndex = rows[position].Index;
-            ranks[position] = comparison.IsRead(objectIndex) ? shareRanks[member.GetShareIndex(objectIndex)] : null;
+            ranks[position] = comparison.IsRead(objectIndex) ? valueRanks[member.GetValueIndex(objectIndex)] : null;
         }
 
         return ranks;
     }
 
-    private static bool HasText(ValueShare share)
+    private static bool HasText(ValueFrequency frequency)
     {
-        return share.Member.Value is not (null or NullValue or VoidValue or InvalidElementIdValue);
+        return frequency.Member.Value is not (null or NullValue or VoidValue or InvalidElementIdValue);
     }
 
-    private static double GetNumber(ValueShare share)
+    private static double GetNumber(ValueFrequency frequency)
     {
-        return share.Member.Value switch
+        return frequency.Member.Value switch
         {
             NumberValue number => number.Value,
             QuantityValue quantity => quantity.InternalValue,
@@ -116,8 +116,8 @@ internal sealed record RowOrder(MemberKey? Member, bool IsDescending)
         };
     }
 
-    private static string? GetText(ValueShare share)
+    private static string? GetText(ValueFrequency frequency)
     {
-        return share.Member.Value?.Text;
+        return frequency.Member.Value?.Text;
     }
 }

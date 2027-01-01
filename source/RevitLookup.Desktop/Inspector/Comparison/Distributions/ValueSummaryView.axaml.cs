@@ -17,7 +17,7 @@ using Avalonia.Controls;
 namespace RevitLookup.Desktop.Inspector.Comparison.Distributions;
 
 /// <summary>
-///     Represents the view of the different values of a member with their shares.
+///     Represents the view of the different values of a member with the numbers of their objects.
 /// </summary>
 internal sealed partial class ValueSummaryView : UserControl
 {

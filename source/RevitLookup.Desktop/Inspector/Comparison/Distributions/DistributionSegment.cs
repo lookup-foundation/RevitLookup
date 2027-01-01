@@ -18,9 +18,9 @@ using System.Windows.Input;
 namespace RevitLookup.Desktop.Inspector.Comparison.Distributions;
 
 /// <summary>
-///     Represents a value in the row of a member with its share among the objects.
+///     Represents one value or the group of the other values in the row of a member, with a bar for the number of their objects.
 /// </summary>
-internal sealed record ShareSegment
+internal sealed record DistributionSegment
 {
     /// <summary>
     ///     The space between two bars.

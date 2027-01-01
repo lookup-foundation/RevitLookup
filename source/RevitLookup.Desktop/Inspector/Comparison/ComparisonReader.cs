@@ -50,7 +50,7 @@ internal sealed class ComparisonReader(ObjectReader objectReader, TimeProvider t
     /// <param name="rows">The objects in the order of the set.</param>
     /// <returns>The same objects. The first of them represent the whole set, because their distances are almost equal.</returns>
     /// <remarks>
-    ///     The objects of one type often follow each other, and the first shares would describe only this type.
+    ///     The objects of one type often follow each other, and the first objects would represent only this type.
     ///     The <see href="https://en.wikipedia.org/wiki/Low-discrepancy_sequence#Additive_recurrence">additive recurrence</see> with the golden ratio distributes the objects.
     /// </remarks>
     public static IEnumerable<ItemRow> Spread(IReadOnlyList<ItemRow> rows)

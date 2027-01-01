@@ -63,7 +63,7 @@ internal sealed class ObjectComparison(int objectCount)
     /// <summary>
     ///     Gets a value indicating whether the text of an object or of a value depends on the units.
     /// </summary>
-    public bool HasQuantities => _members.Exists(static member => member.Shares.Any(static share => share.Member.Value?.HasUnits is true)) || Array.Exists(_objects, static inspectedObject => inspectedObject?.Quantity is not null);
+    public bool HasQuantities => _members.Exists(static member => member.Frequencies.Any(static frequency => frequency.Member.Value?.HasUnits is true)) || Array.Exists(_objects, static inspectedObject => inspectedObject?.Quantity is not null);
 
     /// <summary>
     ///     Gets the members that each read object has, in the order of the first object.
@@ -120,9 +120,9 @@ internal sealed class ObjectComparison(int objectCount)
     /// <param name="objectIndex">The index of the object in the set.</param>
     /// <param name="key">The identifier of the member in the set.</param>
     /// <returns>The value, or <see langword="null" /> if Revit hasn't returned it.</returns>
-    public ValueShare? Find(int objectIndex, MemberKey key)
+    public ValueFrequency? Find(int objectIndex, MemberKey key)
     {
-        return IsRead(objectIndex) && Find(key) is { } member ? member.Shares[member.GetShareIndex(objectIndex)] : null;
+        return IsRead(objectIndex) && Find(key) is { } member ? member.Frequencies[member.GetValueIndex(objectIndex)] : null;
     }
 
     /// <summary>
