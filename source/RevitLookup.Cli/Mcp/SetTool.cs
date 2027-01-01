@@ -23,7 +23,7 @@ namespace RevitLookup.Cli.Mcp;
 /// </summary>
 /// <param name="model">The open model.</param>
 /// <remarks>The client asks the person for the confirmation because the hints of the tool declare a change of the model.</remarks>
-internal sealed class SetTool(OpenModel model) : ModelTool(Definition)
+internal sealed class SetTool(ModelOperations model) : ModelTool(Definition)
 {
     /// <summary>
     ///     The name of the tool.
@@ -49,7 +49,7 @@ internal sealed class SetTool(OpenModel model) : ModelTool(Definition)
     };
 
     /// <inheritdoc />
-    protected override string RestAction => $"Read the remaining values with '{GetTool.Name}'.";
+    protected override string ContinuationHint => $"Read the remaining values with '{GetTool.Name}'.";
 
     /// <inheritdoc />
     protected override Task<ModelResponse> RunAsync(ToolArguments arguments, CancellationToken cancellationToken)

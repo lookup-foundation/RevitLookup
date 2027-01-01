@@ -70,7 +70,7 @@ internal abstract class ModelTool : McpServerTool
     /// <summary>
     ///     Gets the action that returns the rest of a cut response.
     /// </summary>
-    protected abstract string RestAction { get; }
+    protected abstract string ContinuationHint { get; }
 
     /// <inheritdoc />
     /// <remarks>If the command fails, the result has the error flag and the message with the next action.</remarks>
@@ -81,11 +81,11 @@ internal abstract class ModelTool : McpServerTool
             var arguments = new ToolArguments(request.Params.Arguments, ProtocolTool.InputSchema);
             var response = await RunAsync(arguments, cancellationToken);
 
-            return new CallToolResult { IsError = response.IsFailed, Content = [..ResponseText.Create(response, RestAction).Select(static text => new TextContentBlock { Text = text })] };
+            return new CallToolResult { IsError = response.IsFailed, Content = [..ResponseText.Create(response, ContinuationHint).Select(static text => new TextContentBlock { Text = text })] };
         }
         catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
         {
-            return new CallToolResult { IsError = true, Content = [new TextContentBlock { Text = ErrorMessage.Create(exception, ModelServer.Style) }] };
+            return new CallToolResult { IsError = true, Content = [new TextContentBlock { Text = ErrorMessage.Create(exception, ModelServer.Syntax) }] };
         }
     }
 

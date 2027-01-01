@@ -17,7 +17,7 @@ namespace RevitLookup.Cli.Output;
 /// <summary>
 ///     Represents the differences between the output of the command line and the responses of the MCP server.
 /// </summary>
-internal sealed record ResponseStyle
+internal sealed record CommandSyntax
 {
     /// <summary>
     ///     Gets or initializes the name of the command that finds elements.
@@ -47,7 +47,7 @@ internal sealed record ResponseStyle
     /// <summary>
     ///     Gets or initializes the action that lists the available fields.
     /// </summary>
-    public required string ListFields { get; init; }
+    public required string FieldsHint { get; init; }
 
     /// <summary>
     ///     Gets or initializes the name of the option that commits the changes of a script.

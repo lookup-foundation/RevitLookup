@@ -18,7 +18,7 @@ using TUnit.Assertions.Enums;
 
 namespace RevitLookup.Cli.Tests.Sessions;
 
-internal sealed class RevitVersionsTests
+internal sealed class RunningVersionsTests
 {
     [Test]
     public async Task Find_TwoBackgroundProcesses_ReturnsLatestVersionFirst(CancellationToken cancellationToken)
@@ -31,7 +31,7 @@ internal sealed class RevitVersionsTests
         string[] versions = [firstRegistry.RevitVersion, secondRegistry.RevitVersion];
 
         // Act
-        var runningVersions = RevitVersions.Find().Where(versions.Contains);
+        var runningVersions = RunningVersions.Find().Where(versions.Contains);
 
         // Assert
         await Assert.That(runningVersions).IsEquivalentTo(versions.OrderDescending(StringComparer.Ordinal), CollectionOrdering.Matching);
@@ -46,7 +46,7 @@ internal sealed class RevitVersionsTests
         await using var otherUser = PipeServer.Create($"RevitLookup.{version}.{version}");
 
         // Act
-        var versions = RevitVersions.Find();
+        var versions = RunningVersions.Find();
 
         // Assert
         await Assert.That(versions).DoesNotContain(version);

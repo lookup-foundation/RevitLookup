@@ -36,7 +36,7 @@ internal sealed class SessionRegistrationTests
     {
         // Arrange
         var revitVersion = TestRegistry.CreateVersion();
-        using var revit = new TestRevit(revitVersion, processId: 100, CliExecutable.Path, _timeProvider, NullLogger.Instance);
+        using var revit = new RegisteredRevit(revitVersion, processId: 100, CliExecutable.Path, _timeProvider, NullLogger.Instance);
         await TestRegistry.WaitForSessionsAsync(revitVersion, static sessions => sessions.Count == 1, cancellationToken);
         var firstProcessId = revit.Registration.BackgroundProcessId!.Value;
 
@@ -61,7 +61,7 @@ internal sealed class SessionRegistrationTests
         // Arrange
         var logger = new FakeLogger();
         var revitVersion = TestRegistry.CreateVersion();
-        using var revit = new TestRevit(revitVersion, processId: 100, "RevitLookup.Missing", _timeProvider, logger);
+        using var revit = new RegisteredRevit(revitVersion, processId: 100, "RevitLookup.Missing", _timeProvider, logger);
 
         // Act
         await Polling.WaitUntilAsync(() =>
@@ -92,7 +92,7 @@ internal sealed class SessionRegistrationTests
         await using var background = new TestBackground(revitVersion, new IncompatibleRegistry("2.0", "2028.0.0"));
 
         // Act
-        using var revit = new TestRevit(revitVersion, processId: 100, CliExecutable.Path, _timeProvider, logger);
+        using var revit = new RegisteredRevit(revitVersion, processId: 100, CliExecutable.Path, _timeProvider, logger);
         await revit.Completion.WaitAsync(cancellationToken);
 
         // Assert
@@ -117,7 +117,7 @@ internal sealed class SessionRegistrationTests
         await completion.WaitAsync(cancellationToken);
     }
 
-    private bool IsRestarted(TestRevit revit, int previousProcessId)
+    private bool IsRestarted(RegisteredRevit revit, int previousProcessId)
     {
         _timeProvider.Advance(TimeSpan.FromSeconds(5));
 

@@ -17,11 +17,11 @@ namespace RevitLookup.Cli.Scripts;
 /// <summary>
 ///     Represents a temporary file with the code of a script.
 /// </summary>
-internal sealed class CodeFile : IDisposable
+internal sealed class TemporaryScript : IDisposable
 {
     private readonly DirectoryInfo _folder;
 
-    private CodeFile(DirectoryInfo folder)
+    private TemporaryScript(DirectoryInfo folder)
     {
         _folder = folder;
         Path = System.IO.Path.Combine(folder.FullName, "Script.cs");
@@ -41,9 +41,9 @@ internal sealed class CodeFile : IDisposable
     ///     A task that represents the asynchronous write operation.
     ///     The task result contains the file that the caller deletes after the run.
     /// </returns>
-    public static async Task<CodeFile> CreateAsync(string code, CancellationToken cancellationToken)
+    public static async Task<TemporaryScript> CreateAsync(string code, CancellationToken cancellationToken)
     {
-        var file = new CodeFile(Directory.CreateTempSubdirectory("RevitLookup-"));
+        var file = new TemporaryScript(Directory.CreateTempSubdirectory("RevitLookup-"));
 
         try
         {

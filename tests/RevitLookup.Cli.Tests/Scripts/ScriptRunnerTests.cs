@@ -34,7 +34,7 @@ internal sealed class ScriptRunnerTests
         var scripts = new FakeScripts("""{"kind":"text","text":"42 walls"}""", """{"kind":"hologram","text":"Tower"}""", """{"kind":"exit","exitCode":3,"hasUndoneChanges":false}""");
 
         // Act
-        var result = await new ScriptRunner(scripts, ModelServer.Style, output, error).RunAsync(Request, cancellationToken);
+        var result = await new ScriptRunner(scripts, ModelServer.Syntax, output, error).RunAsync(Request, cancellationToken);
 
         // Assert
         using (Assert.Multiple())

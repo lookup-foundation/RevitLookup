@@ -100,7 +100,7 @@ internal sealed class BackgroundUpdateTests : ISignatureVerifier, IRevitProcesse
         // Arrange
         var revitVersion = TestRegistry.CreateVersion();
         using var installation = UpdateInstallation.TryBegin(revitVersion);
-        using var revit = new TestRevit(revitVersion, processId: 100, CliExecutable.Path, new FakeTimeProvider(), NullLogger.Instance);
+        using var revit = new RegisteredRevit(revitVersion, processId: 100, CliExecutable.Path, new FakeTimeProvider(), NullLogger.Instance);
 
         // Act
         var state = await WaitForStageAsync(revit.Registration.Updates, UpdateStage.Installing, cancellationToken);

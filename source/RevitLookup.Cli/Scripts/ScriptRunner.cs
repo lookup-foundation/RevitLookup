@@ -24,10 +24,10 @@ namespace RevitLookup.Cli.Scripts;
 ///     Runs a compiled script and writes its output.
 /// </summary>
 /// <param name="scripts">The contract of the add-in.</param>
-/// <param name="style">The names in the messages and the form of the tables.</param>
+/// <param name="syntax">The names in the messages and the form of the tables.</param>
 /// <param name="output">The writer of the standard output and the printed objects.</param>
 /// <param name="error">The writer of the standard error, the messages of Revit, and the messages about the printed objects.</param>
-internal sealed class ScriptRunner(IScripts scripts, ResponseStyle style, TextWriter output, TextWriter error)
+internal sealed class ScriptRunner(IScripts scripts, CommandSyntax syntax, TextWriter output, TextWriter error)
 {
     /// <summary>
     ///     Runs a script.
@@ -80,7 +80,7 @@ internal sealed class ScriptRunner(IScripts scripts, ResponseStyle style, TextWr
         await output.WriteAsync(target switch
         {
             { MemberPaths: { } memberPaths } => MemberText.FormatJson(target.Objects.Select(static item => (item.Path, (int?)null, (MemberException?)null, item.Members)), memberPaths),
-            { Objects: [var onlyObject] } => MemberText.FormatTable(onlyObject.Members, style.HasAlignedColumns),
+            { Objects: [var onlyObject] } => MemberText.FormatTable(onlyObject.Members, syntax.HasAlignedColumns),
             { Value: CollectionValue collection } => string.Concat(collection.FirstItems.Select(static item => $"{item}{Environment.NewLine}")),
             _ => $"{target.Value.Text}{Environment.NewLine}"
         });
@@ -107,7 +107,7 @@ internal sealed class ScriptRunner(IScripts scripts, ResponseStyle style, TextWr
 
         if (exit.HasUndoneChanges)
         {
-            yield return exit.Exception is null ? $"The changes are undone. Run the script with {style.Commit} to change the model." : "The changes are undone.";
+            yield return exit.Exception is null ? $"The changes are undone. Run the script with {syntax.Commit} to change the model." : "The changes are undone.";
         }
     }
 }

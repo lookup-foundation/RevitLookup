@@ -29,10 +29,10 @@ namespace RevitLookup.Cli.Tests;
 /// <summary>
 ///     Represents an emulated Revit with its registration in the registry.
 /// </summary>
-internal sealed class TestRevit : IDisposable
+internal sealed class RegisteredRevit : IDisposable
 {
     /// <summary>
-    ///     Initializes a new instance of the <see cref="TestRevit" /> class.
+    ///     Initializes a new instance of the <see cref="RegisteredRevit" /> class.
     /// </summary>
     /// <param name="revitVersion">The version, which is a part of the name of the pipe.</param>
     /// <param name="processId">The identifier of the process in the registry.</param>
@@ -41,7 +41,7 @@ internal sealed class TestRevit : IDisposable
     /// <param name="logger">The logger of the registration.</param>
     /// <param name="year">The year of the emulated Revit, or <see langword="null" /> for the latest one.</param>
     /// <param name="revitClock">The clock of the emulated Revit, or <see langword="null" /> for the clock of the operating system.</param>
-    public TestRevit(string revitVersion, int processId, string executablePath, TimeProvider timeProvider, ILogger logger, int? year = null, TimeProvider? revitClock = null)
+    public RegisteredRevit(string revitVersion, int processId, string executablePath, TimeProvider timeProvider, ILogger logger, int? year = null, TimeProvider? revitClock = null)
     {
         Addin = new EmulatedAddin(year ?? EmulatedAddin.RevitVersions[^1], ModelSize.Medium, revitClock ?? TimeProvider.System, NullLoggerFactory.Instance);
         Registration = new SessionRegistration(executablePath, ProductFolderOptions.FromEnvironment(BuildEnvironment.Name).Name, new TestSession(Addin.Session, revitVersion), Addin.CreateCommandContracts, timeProvider, logger) { ProcessId = processId };

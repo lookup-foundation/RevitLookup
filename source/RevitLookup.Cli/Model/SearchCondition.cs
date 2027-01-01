@@ -26,7 +26,7 @@ internal static partial class SearchCondition
     /// </summary>
     /// <param name="condition">The text of the condition.</param>
     /// <returns>The message about the wrong condition, or <see langword="null" /> if the condition is correct.</returns>
-    public static string? GetError(string condition)
+    public static string? Validate(string condition)
     {
         return ConditionPattern.IsMatch(condition) ? null : $"The condition '{condition}' requires a parameter, a sign (= != > >= < <=), and a value, for example \"Length > 5000\".";
     }

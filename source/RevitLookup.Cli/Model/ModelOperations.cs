@@ -31,8 +31,8 @@ namespace RevitLookup.Cli.Model;
 ///     Reads and changes the model that is open in Revit.
 /// </summary>
 /// <param name="connector">The connector to the open Revit processes.</param>
-/// <param name="style">The names in the messages and the form of the tables.</param>
-internal sealed class OpenModel(RevitConnector connector, ResponseStyle style)
+/// <param name="syntax">The names in the messages and the form of the tables.</param>
+internal sealed class ModelOperations(RevitConnector connector, CommandSyntax syntax)
 {
     /// <summary>
     ///     Lists the open Revit processes and their documents.
@@ -86,11 +86,11 @@ internal sealed class OpenModel(RevitConnector connector, ResponseStyle style)
         var text = string.Empty;
         if (query.Fields is { } fields)
         {
-            text = await new MemberReader(revit.Client, query.Limit, style).FormatJsonAsync(result.Objects, fields, cancellationToken);
+            text = await new PathValueReader(revit.Client, query.Limit, syntax).FormatJsonAsync(result.Objects, fields, cancellationToken);
         }
         else if (result.Objects.Count > 0)
         {
-            text = TextTable.Format(["ID", "NAME", "CLASS"], result.Objects.Select(static element => new[] { element.Path, element.Name, TypeName.Shorten(element.Type) }), style.HasAlignedColumns);
+            text = TextTable.Format(["ID", "NAME", "CLASS"], result.Objects.Select(static element => new[] { element.Path, element.Name, TypeName.Shorten(element.Type) }), syntax.HasAlignedColumns);
         }
 
         return new ModelResponse(text, [..revit.Messages, ..GetCountMessages(result.Objects.Count, result.TotalCount, "elements")]);
@@ -110,7 +110,7 @@ internal sealed class OpenModel(RevitConnector connector, ResponseStyle style)
     {
         using var revit = await ConnectAsync(query.Selection, cancellationToken);
         var documentId = revit.DocumentId;
-        var members = new MemberReader(revit.Client, query.Limit, style);
+        var members = new PathValueReader(revit.Client, query.Limit, syntax);
         var values = await Task.WhenAll(query.Paths.Select(path => members.ReadPathAsync(InspectionPath.Normalize(path), documentId, cancellationToken)));
         var messages = values.SelectMany(value => value.Value is CollectionValue { ItemCount: var itemCount } ? GetCountMessages(Math.Min(itemCount, query.Limit), itemCount, "items").Select(message => $"{value.Path}: {message}") : []);
 
@@ -152,7 +152,7 @@ internal sealed class OpenModel(RevitConnector connector, ResponseStyle style)
         var paths = elements.ToDictionary(static element => element.ObjectId, static element => element.Path);
         var rows = result.Objects.SelectMany(static element => element.Members, (element, member) => new[] { paths[element.ObjectId], member.Name, MemberText.GetCell(member) });
 
-        return new ModelResponse(TextTable.Format(["ID", "PARAMETER", "VALUE"], rows, style.HasAlignedColumns), [..revit.Messages, ..result.Warnings.Select(static warning => $"Warning: {warning}")]);
+        return new ModelResponse(TextTable.Format(["ID", "PARAMETER", "VALUE"], rows, syntax.HasAlignedColumns), [..revit.Messages, ..result.Warnings.Select(static warning => $"Warning: {warning}")]);
     }
 
     /// <summary>
@@ -190,7 +190,7 @@ internal sealed class OpenModel(RevitConnector connector, ResponseStyle style)
         var references = await revit.Client.Scripts.GetReferencesAsync(cancellationToken);
         await progress.WriteLineAsync($"Compiling {script.Name}…");
         using var build = await ScriptBuild.CreateAsync(script, references, cancellationToken);
-        var runner = new ScriptRunner(revit.Client.Scripts, style, output, error);
+        var runner = new ScriptRunner(revit.Client.Scripts, syntax, output, error);
 
         var result = await runner.RunAsync(new RunScriptRequest
         {
@@ -242,7 +242,7 @@ internal sealed class OpenModel(RevitConnector connector, ResponseStyle style)
 
     private string FormatSessions(IEnumerable<OpenSession> sessions)
     {
-        return TextTable.Format(["ID", "REVIT", "DOCUMENTS"], sessions.Select(static session => new[] { $"{session.ProcessId}", session.RevitVersion, string.Join(", ", session.Documents.Select(static document => document.IsActive ? $"{document.Name} (active)" : document.Name)) }), style.HasAlignedColumns);
+        return TextTable.Format(["ID", "REVIT", "DOCUMENTS"], sessions.Select(static session => new[] { $"{session.ProcessId}", session.RevitVersion, string.Join(", ", session.Documents.Select(static document => document.IsActive ? $"{document.Name} (active)" : document.Name)) }), syntax.HasAlignedColumns);
     }
 
     private async Task<(IReadOnlyList<OpenSession> Sessions, IReadOnlyList<string> Failures)> GetSessionsAsync(string? selectedVersion, CancellationToken cancellationToken)
@@ -251,7 +251,7 @@ internal sealed class OpenModel(RevitConnector connector, ResponseStyle style)
         var sessions = versions.SelectMany(static version => version.Sessions).ToArray();
         var failures = versions
             .Where(static version => version.Failure is not null)
-            .Select(version => $"Revit {version.RevitVersion}: {ErrorMessage.Create(version.Failure!, style)}")
+            .Select(version => $"Revit {version.RevitVersion}: {ErrorMessage.Create(version.Failure!, syntax)}")
             .ToArray();
 
         return sessions.Length == 0 && failures.Length > 0 ? throw new CommandException(string.Join(Environment.NewLine, failures)) : (sessions, failures);
@@ -261,7 +261,7 @@ internal sealed class OpenModel(RevitConnector connector, ResponseStyle style)
     {
         if (id is null)
         {
-            return sessions is [var onlySession] ? onlySession : throw CreateException($"Several Revit sessions are open. Select one with {style.Session}.");
+            return sessions is [var onlySession] ? onlySession : throw CreateException($"Several Revit sessions are open. Select one with {syntax.Session}.");
         }
 
         if (sessions.FirstOrDefault(session => $"{session.ProcessId}" == id) is { } selectedSession)
@@ -272,8 +272,8 @@ internal sealed class OpenModel(RevitConnector connector, ResponseStyle style)
         return sessions.Where(openSession => openSession.RevitVersion == id).ToArray() switch
         {
             [var onlySession] => onlySession,
-            [] => throw CreateException($"The session '{id}' is closed. Select an open one with {style.Session}."),
-            _ => throw CreateException($"Several sessions of Revit {id} are open. Select one with {style.Session}.")
+            [] => throw CreateException($"The session '{id}' is closed. Select an open one with {syntax.Session}."),
+            _ => throw CreateException($"Several sessions of Revit {id} are open. Select one with {syntax.Session}.")
         };
 
         CommandException CreateException(string message)
@@ -290,7 +290,7 @@ internal sealed class OpenModel(RevitConnector connector, ResponseStyle style)
         }
         else if (count < totalCount)
         {
-            yield return $"Showing {count:N0} of {totalCount:N0} {results}. Set {style.Limit} to see more.";
+            yield return $"Showing {count:N0} of {totalCount:N0} {results}. Set {syntax.Limit} to see more.";
         }
     }
 }

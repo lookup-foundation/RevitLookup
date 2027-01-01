@@ -23,7 +23,7 @@ namespace RevitLookup.Cli.Mcp;
 ///     Represents the tool that reads objects and values.
 /// </summary>
 /// <param name="model">The open model.</param>
-internal sealed class GetTool(OpenModel model) : ModelTool(Definition)
+internal sealed class GetTool(ModelOperations model) : ModelTool(Definition)
 {
     /// <summary>
     ///     The name of the tool.
@@ -54,7 +54,7 @@ internal sealed class GetTool(OpenModel model) : ModelTool(Definition)
     };
 
     /// <inheritdoc />
-    protected override string RestAction => $"Read fewer paths in one call, or select the members with '{FieldsArgument}'.";
+    protected override string ContinuationHint => $"Read fewer paths in one call, or select the members with '{FieldsArgument}'.";
 
     /// <inheritdoc />
     protected override Task<ModelResponse> RunAsync(ToolArguments arguments, CancellationToken cancellationToken)

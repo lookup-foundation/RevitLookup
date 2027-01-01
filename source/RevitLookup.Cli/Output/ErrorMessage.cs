@@ -27,15 +27,15 @@ internal static class ErrorMessage
     ///     Creates the message for an exception.
     /// </summary>
     /// <param name="exception">The exception of the command.</param>
-    /// <param name="style">The names of the commands.</param>
+    /// <param name="syntax">The names of the commands.</param>
     /// <returns>The cause and the next action.</returns>
-    public static string Create(Exception exception, ResponseStyle style)
+    public static string Create(Exception exception, CommandSyntax syntax)
     {
         return exception switch
         {
-            RemoteInvocationException { DeserializedErrorData: NotFoundError missing } => $"'{missing.MissingPart}' is not found. List the elements with {style.Find} and the members of an element with {style.Get}.",
+            RemoteInvocationException { DeserializedErrorData: NotFoundError missing } => $"'{missing.MissingPart}' is not found. List the elements with {syntax.Find} and the members of an element with {syntax.Get}.",
             RemoteInvocationException { DeserializedErrorData: DocumentClosedError } => "The document is closed. Open it in Revit and repeat the command.",
-            RemoteInvocationException { DeserializedErrorData: ObjectDeletedError } => $"The element is deleted. Find the current elements with {style.Find}.",
+            RemoteInvocationException { DeserializedErrorData: ObjectDeletedError } => $"The element is deleted. Find the current elements with {syntax.Find}.",
             RemoteInvocationException { DeserializedErrorData: ProtocolMismatchError mismatch } => CreateMismatchMessage(mismatch),
             RemoteMethodNotFoundException => "This command requires a later version of the add-in. Update RevitLookup and restart Revit.",
             ConnectionLostException or IOException or ObjectDisposedException => "Revit closed the connection. Open Revit and repeat the command.",

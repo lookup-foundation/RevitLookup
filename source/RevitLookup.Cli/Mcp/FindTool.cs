@@ -23,7 +23,7 @@ namespace RevitLookup.Cli.Mcp;
 ///     Represents the tool that finds elements.
 /// </summary>
 /// <param name="model">The open model.</param>
-internal sealed class FindTool(OpenModel model) : ModelTool(Definition)
+internal sealed class FindTool(ModelOperations model) : ModelTool(Definition)
 {
     /// <summary>
     ///     The name of the tool.
@@ -53,13 +53,13 @@ internal sealed class FindTool(OpenModel model) : ModelTool(Definition)
     };
 
     /// <inheritdoc />
-    protected override string RestAction => "Add conditions to find the remaining elements.";
+    protected override string ContinuationHint => "Add conditions to find the remaining elements.";
 
     /// <inheritdoc />
     protected override Task<ModelResponse> RunAsync(ToolArguments arguments, CancellationToken cancellationToken)
     {
         var conditions = arguments.GetTexts("where") ?? [];
-        if (conditions.Select(SearchCondition.GetError).OfType<string>().FirstOrDefault() is { } error)
+        if (conditions.Select(SearchCondition.Validate).OfType<string>().FirstOrDefault() is { } error)
         {
             throw new CommandException(error);
         }

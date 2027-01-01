@@ -27,8 +27,8 @@ namespace RevitLookup.Cli.Inspection;
 /// </summary>
 /// <param name="client">The connection to the add-in.</param>
 /// <param name="maxItemCount">The maximum number of items of a list.</param>
-/// <param name="style">The names in the messages and the form of the tables.</param>
-internal sealed class MemberReader(AddinClient client, int maxItemCount, ResponseStyle style)
+/// <param name="syntax">The names in the messages and the form of the tables.</param>
+internal sealed class PathValueReader(AddinClient client, int maxItemCount, CommandSyntax syntax)
 {
     /// <summary>
     ///     Reads the value at a path.
@@ -78,7 +78,7 @@ internal sealed class MemberReader(AddinClient client, int maxItemCount, Respons
         {
             var target = value.Value is ImageValue || value.Value?.OpensByPath is true ? await FindObjectAsync(value.Path, documentId, cancellationToken) : null;
 
-            return [target ?? throw new CommandException($"'{value.Path}' is a single value. Remove {style.Fields} to read it.")];
+            return [target ?? throw new CommandException($"'{value.Path}' is a single value. Remove {syntax.Fields} to read it.")];
         }
 
         if (value.Value is CollectionValue)
@@ -118,7 +118,7 @@ internal sealed class MemberReader(AddinClient client, int maxItemCount, Respons
         {
             if (existingObjects.Length > 0 && existingObjects.All(target => IsMissing(target.Members[i])))
             {
-                throw new CommandException($"The field '{fields[i]}' is unknown. {style.ListFields} to see the fields.");
+                throw new CommandException($"The field '{fields[i]}' is unknown. {syntax.FieldsHint} to see the fields.");
             }
         }
 
@@ -138,7 +138,7 @@ internal sealed class MemberReader(AddinClient client, int maxItemCount, Respons
     {
         if (value.Items is { } objects)
         {
-            return MemberText.FormatItems(objects, style.HasAlignedColumns);
+            return MemberText.FormatItems(objects, syntax.HasAlignedColumns);
         }
 
         if (value.Value is CollectionValue { FirstItems: var items })
@@ -153,7 +153,7 @@ internal sealed class MemberReader(AddinClient client, int maxItemCount, Respons
 
         var result = await ReadAsync([value.ObjectId], memberPaths: null, MemberText.MaxCellLength, cancellationToken);
 
-        return MemberText.FormatTable(result[0].Members, style.HasAlignedColumns);
+        return MemberText.FormatTable(result[0].Members, syntax.HasAlignedColumns);
     }
 
     private static PathValue CreateValue(string path, InspectedMember member)

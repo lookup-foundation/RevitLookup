@@ -24,7 +24,7 @@ internal sealed class GetCommand : DocumentedCommand
 {
     private readonly JsonOption _json = new();
     private readonly LimitOption _limit = new("Maximum number of items of a list");
-    private readonly OpenModel _model;
+    private readonly ModelOperations _model;
     private readonly Argument<string[]> _paths = new("path") { Arity = ArgumentArity.OneOrMore, Description = "The ID of an element or Selection for the selected objects, and the members after it. Parentheses of a method are optional" };
     private readonly ModelOptions _selection = new();
 
@@ -32,7 +32,7 @@ internal sealed class GetCommand : DocumentedCommand
     ///     Initializes a new instance of the <see cref="GetCommand" /> class.
     /// </summary>
     /// <param name="model">The open model.</param>
-    public GetCommand(OpenModel model) : base("get", "Read members of elements by their IDs")
+    public GetCommand(ModelOperations model) : base("get", "Read members of elements by their IDs")
     {
         _model = model;
 

@@ -20,7 +20,7 @@ namespace RevitLookup.Cli.Tests.Mcp;
 internal sealed class ResponseTextTests
 {
     private const int MaxLength = 18_000;
-    private const string RestAction = "Add conditions.";
+    private const string ContinuationHint = "Add conditions.";
 
     [Test]
     public async Task Create_LongestText_ReturnsWholeText()
@@ -29,7 +29,7 @@ internal sealed class ResponseTextTests
         var text = new string('a', MaxLength);
 
         // Act
-        var texts = ResponseText.Create(new ModelResponse($"{text}{Environment.NewLine}", []), RestAction);
+        var texts = ResponseText.Create(new ModelResponse($"{text}{Environment.NewLine}", []), ContinuationHint);
 
         // Assert
         await Assert.That(texts).IsEquivalentTo([text]);
@@ -43,7 +43,7 @@ internal sealed class ResponseTextTests
         var response = new ModelResponse($"{firstLine}{Environment.NewLine}bb{Environment.NewLine}", ["Showing 1 of 2 elements."]);
 
         // Act
-        var texts = ResponseText.Create(response, RestAction);
+        var texts = ResponseText.Create(response, ContinuationHint);
 
         // Assert
         await Assert.That(texts).IsEquivalentTo(
@@ -61,7 +61,7 @@ internal sealed class ResponseTextTests
         var text = new string('a', MaxLength * 2);
 
         // Act
-        var texts = ResponseText.Create(new ModelResponse(text, []), RestAction).ToArray();
+        var texts = ResponseText.Create(new ModelResponse(text, []), ContinuationHint).ToArray();
 
         // Assert
         await Assert.That(texts[0].Length).IsEqualTo(MaxLength);

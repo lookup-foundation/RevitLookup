@@ -19,7 +19,7 @@ namespace RevitLookup.Cli.Sessions;
 /// <summary>
 ///     Finds the versions of Revit whose background process has a pipe.
 /// </summary>
-internal static class RevitVersions
+internal static class RunningVersions
 {
     /// <summary>
     ///     Finds the versions by the names of the pipes.

@@ -41,14 +41,14 @@ internal static class CommandLine
     /// </summary>
     public const int WrongCommand = 2;
 
-    private static readonly ResponseStyle Style = new()
+    private static readonly CommandSyntax Syntax = new()
     {
         Find = $"'{HelpAction.ProgramName} find'",
         Get = $"'{HelpAction.ProgramName} get <id>'",
         Session = "'--session <id>'",
         Limit = "'--limit'",
         Fields = "'--json'",
-        ListFields = "Run the command with '--json' and no value",
+        FieldsHint = "Run the command with '--json' and no value",
         Commit = "'--commit'",
         HasAlignedColumns = true
     };
@@ -93,7 +93,7 @@ internal static class CommandLine
         }
         catch (Exception exception)
         {
-            await error.WriteLineAsync(ErrorMessage.Create(exception, Style));
+            await error.WriteLineAsync(ErrorMessage.Create(exception, Syntax));
 
             return Failure;
         }
@@ -128,7 +128,7 @@ internal static class CommandLine
     /// <returns>The root command.</returns>
     public static RootCommand CreateRootCommand(RevitConnector connector, TextWriter progress)
     {
-        var model = new OpenModel(connector, Style);
+        var model = new ModelOperations(connector, Syntax);
         var help = new HelpAction([ModelOptions.CreateSessionOption(), ModelOptions.CreateDocumentOption()]);
         var session = new Command("session", "List the open Revit sessions") { new SessionListCommand(model) };
         session.Action = help;

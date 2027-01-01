@@ -28,7 +28,7 @@ internal sealed class FindCommand : DocumentedCommand
     private readonly JsonOption _json = new();
     private readonly Option<string?> _level = new("--level") { HelpName = "name", Description = "Find the elements on this level" };
     private readonly LimitOption _limit = new("Maximum number of elements");
-    private readonly OpenModel _model;
+    private readonly ModelOperations _model;
     private readonly ModelOptions _selection = new();
     private readonly Argument<string?> _text = new("text") { Arity = ArgumentArity.ZeroOrOne, Description = "The text that the name of the element contains" };
 
@@ -36,13 +36,13 @@ internal sealed class FindCommand : DocumentedCommand
     ///     Initializes a new instance of the <see cref="FindCommand" /> class.
     /// </summary>
     /// <param name="model">The open model.</param>
-    public FindCommand(OpenModel model) : base("find", "Find elements in the open document")
+    public FindCommand(ModelOperations model) : base("find", "Find elements in the open document")
     {
         _model = model;
 
         _conditions.Validators.Add(static result =>
         {
-            foreach (var error in result.Tokens.Select(static token => SearchCondition.GetError(token.Value)).OfType<string>())
+            foreach (var error in result.Tokens.Select(static token => SearchCondition.Validate(token.Value)).OfType<string>())
             {
                 result.AddError(error);
             }
