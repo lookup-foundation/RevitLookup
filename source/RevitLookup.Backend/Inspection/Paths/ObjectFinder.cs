@@ -54,12 +54,9 @@ internal sealed class ObjectFinder<TDocument>(OpenObjects<TDocument> objects, IR
         var reader = new PathReader<TDocument>(revitObjects, elements, paths, objects.Composer, new MemberList<TDocument>(objects.Composer, source), [..steps.Skip(nameLength)]);
         batch.Use(source);
 
-        reader.ReadNext();
-
-        while (reader.HasNextStep)
+        foreach (var _ in reader.ReadToEnd())
         {
             yield return null;
-            reader.ReadNext();
         }
 
         if (reader.MissingStep is { } missingStep)

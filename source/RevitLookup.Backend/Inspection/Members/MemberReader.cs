@@ -60,36 +60,33 @@ internal sealed class MemberReader<TDocument>(IRevitObjects<TDocument> revitObje
     /// <remarks>The steps read at least one member, regardless of the time limit.</remarks>
     public IEnumerable<ReadMembersResult?> Read(ReadMembersRequest request, ObjectBatch<TDocument> batch)
     {
-        var start = timeProvider.GetTimestamp();
-        var timeLimit = TimeSpan.FromMilliseconds(request.TimeLimitMilliseconds);
+        var timeLimit = new TimeLimit(timeProvider, TimeSpan.FromMilliseconds(request.TimeLimitMilliseconds));
         var format = new ValueFormat(request.MaxItemCount, request.MaxTextLength, request.Units);
         var paths = request.MemberPaths?.Select(PathStep.Parse).ToList();
         var objects = new List<InspectedMembers>(request.ObjectIds.Count);
-        var isMemberRead = false;
 
         foreach (var objectId in request.ObjectIds)
         {
             var members = new List<InspectedMember>();
             objects.Add(new InspectedMembers { ObjectId = objectId, Members = members });
 
-            if (IsTimeOver())
+            if (timeLimit.IsReached)
             {
-                var type = registry.GetObjectType(objectId);
-                var parameters = registry.GetParameters(objectId);
-                members.AddRange(paths?.Select(path => CreatePendingMember(type, parameters, path)) ?? catalog.GetMembers(type, new MemberFilter()).Concat(parameters));
+                members.AddRange(CreatePendingMembers(objectId, paths));
                 yield return null;
                 continue;
             }
 
             var source = batch.Resolve(objectId);
+
             if (source.Exception is { } exception)
             {
-                members.AddRange(paths?.Select(path => CreateUnknownMember(typeof(object), path[^1].ToString()) with { State = MemberState.Failed, Exception = exception.ToMemberException() }) ?? []);
+                members.AddRange(CreateFailedMembers(exception, paths));
                 yield return null;
                 continue;
             }
 
-            var steps = paths is null ? ReadMembers(source) : ReadPaths(objectId, source, paths);
+            var steps = paths is null ? ReadMembers(source, format, timeLimit, batch) : ReadPaths(objectId, source, paths, format, timeLimit, batch);
 
             foreach (var member in steps)
             {
@@ -103,91 +100,92 @@ internal sealed class MemberReader<TDocument>(IRevitObjects<TDocument> revitObje
         }
 
         yield return new ReadMembersResult { Objects = objects };
-        yield break;
+    }
 
-        IEnumerable<InspectedMember?> ReadMembers(InspectedSource<TDocument> source)
+    private IEnumerable<InspectedMember?> ReadMembers(InspectedSource<TDocument> source, ValueFormat format, TimeLimit timeLimit, ObjectBatch<TDocument> batch)
+    {
+        var type = source.Type;
+
+        foreach (var member in new MemberList<TDocument>(composer, source).Members)
         {
-            var type = source.Type;
-
-            foreach (var member in new MemberList<TDocument>(composer, source).Members)
+            if (member.State is EngineState.Pending && !timeLimit.IsReached)
             {
-                if (member.State is EngineState.Pending && !IsTimeOver())
-                {
-                    composer.Evaluate(member);
-                    isMemberRead = true;
-                }
-
-                yield return converter.ConvertMember(member, catalog.Describe(member, type), member.PathStep, source, format, batch);
+                composer.Evaluate(member);
+                timeLimit.IsMemberRead = true;
             }
 
-            foreach (var parameter in elementParameters.GetParameters(source.Value))
-            {
-                if (IsTimeOver())
-                {
-                    yield return elementParameters.Describe(parameter, source.Value);
-                    continue;
-                }
-
-                isMemberRead = true;
-                yield return ReadParameter(parameter, source, format, batch);
-            }
+            yield return converter.ConvertMember(member, catalog.Describe(member, type), member.PathStep, source, format, batch);
         }
 
-        IEnumerable<InspectedMember?> ReadPaths(string objectId, InspectedSource<TDocument> source, List<IReadOnlyList<PathStep>> selectedPaths)
+        foreach (var parameter in elementParameters.GetParameters(source.Value))
         {
-            var type = source.Type;
-            var members = new MemberList<TDocument>(composer, source);
-
-            foreach (var path in selectedPaths)
+            if (timeLimit.IsReached)
             {
-                if (IsTimeOver())
-                {
-                    yield return CreatePendingMember(type, registry.GetParameters(objectId), path);
-                    continue;
-                }
+                yield return elementParameters.Describe(parameter, source.Value);
+                continue;
+            }
 
-                var parameterKey = PathStep.FindParameterKey(path);
-                var reader = new PathReader<TDocument>(revitObjects, elements, objectPaths, composer, members, parameterKey is null ? path : [..path.Take(path.Count - 2)]);
+            timeLimit.IsMemberRead = true;
+            yield return ReadParameter(parameter, source, format, batch);
+        }
+    }
 
-                reader.ReadNext();
+    private IEnumerable<InspectedMember?> ReadPaths(string objectId, InspectedSource<TDocument> source, List<IReadOnlyList<PathStep>> paths, ValueFormat format, TimeLimit timeLimit, ObjectBatch<TDocument> batch)
+    {
+        var type = source.Type;
+        var members = new MemberList<TDocument>(composer, source);
 
-                while (reader.HasNextStep)
-                {
-                    yield return null;
-                    reader.ReadNext();
-                }
+        foreach (var path in paths)
+        {
+            if (timeLimit.IsReached)
+            {
+                yield return CreatePendingMember(type, registry.GetParameters(objectId), path);
+                continue;
+            }
 
-                isMemberRead = true;
+            foreach (var member in ReadPath(path, members, format, batch))
+            {
+                yield return member;
+            }
 
-                if (parameterKey is not null && reader.MissingStep is null)
-                {
-                    if (elementParameters.FindParameter(reader.Source.Value, parameterKey) is { } parameter)
-                    {
-                        yield return ReadParameter(parameter, reader.Source, format, batch);
-                        continue;
-                    }
+            timeLimit.IsMemberRead = true;
+        }
+    }
 
-                    reader = new PathReader<TDocument>(revitObjects, elements, objectPaths, composer, members, path);
+    private IEnumerable<InspectedMember?> ReadPath(IReadOnlyList<PathStep> path, MemberList<TDocument> members, ValueFormat format, ObjectBatch<TDocument> batch)
+    {
+        var parameterKey = PathStep.FindParameterKey(path);
+        var reader = CreatePathReader(members, parameterKey is null ? path : [..path.Take(path.Count - 2)]);
 
-                    reader.ReadNext();
+        foreach (var _ in reader.ReadToEnd())
+        {
+            yield return null;
+        }
 
-                    while (reader.HasNextStep)
-                    {
-                        yield return null;
-                        reader.ReadNext();
-                    }
-                }
+        if (parameterKey is not null && reader.MissingStep is null)
+        {
+            if (elementParameters.FindParameter(reader.Source.Value, parameterKey) is { } parameter)
+            {
+                yield return ReadParameter(parameter, reader.Source, format, batch);
+                yield break;
+            }
 
-                yield return reader.Member is { } member
-                    ? converter.ConvertMember(member, catalog.Describe(member, reader.Owner.Type), reader.StepText, reader.Owner, format, batch)
-                    : CreateMissingMember(reader.Owner.Type, reader.MissingStep!);
+            reader = CreatePathReader(members, path);
+
+            foreach (var _ in reader.ReadToEnd())
+            {
+                yield return null;
             }
         }
 
-        bool IsTimeOver()
-        {
-            return isMemberRead && timeProvider.GetElapsedTime(start) >= timeLimit;
-        }
+        yield return reader.Member is { } member
+            ? converter.ConvertMember(member, catalog.Describe(member, reader.Owner.Type), reader.StepText, reader.Owner, format, batch)
+            : CreateMissingMember(reader.Owner.Type, reader.MissingStep!);
+    }
+
+    private PathReader<TDocument> CreatePathReader(MemberList<TDocument> members, IReadOnlyList<PathStep> steps)
+    {
+        return new PathReader<TDocument>(revitObjects, elements, objectPaths, composer, members, steps);
     }
 
     private InspectedMember ReadParameter(object parameter, InspectedSource<TDocument> owner, ValueFormat format, ObjectBatch<TDocument> batch)
@@ -230,6 +228,14 @@ internal sealed class MemberReader<TDocument>(IRevitObjects<TDocument> revitObje
         return $"{step}.AsElementId()";
     }
 
+    private IEnumerable<InspectedMember> CreatePendingMembers(string objectId, List<IReadOnlyList<PathStep>>? paths)
+    {
+        var type = registry.GetObjectType(objectId);
+        var parameters = registry.GetParameters(objectId);
+
+        return paths?.Select(path => CreatePendingMember(type, parameters, path)) ?? catalog.GetMembers(type, new MemberFilter()).Concat(parameters);
+    }
+
     private InspectedMember CreatePendingMember(ObjectType type, IReadOnlyList<InspectedMember> parameters, IReadOnlyList<PathStep> path)
     {
         if (PathStep.FindParameterKey(path) is { } key)
@@ -245,6 +251,11 @@ internal sealed class MemberReader<TDocument>(IRevitObjects<TDocument> revitObje
         var name = path[^1].ToString();
 
         return (path.Count == 1 ? catalog.FindMember(type, name) : null) ?? CreateUnknownMember(typeof(object), name);
+    }
+
+    private static IEnumerable<InspectedMember> CreateFailedMembers(Exception exception, List<IReadOnlyList<PathStep>>? paths)
+    {
+        return paths?.Select(path => CreateUnknownMember(typeof(object), path[^1].ToString()) with { State = MemberState.Failed, Exception = exception.ToMemberException() }) ?? [];
     }
 
     private static InspectedMember CreateMissingMember(ObjectType type, PathStep step)
