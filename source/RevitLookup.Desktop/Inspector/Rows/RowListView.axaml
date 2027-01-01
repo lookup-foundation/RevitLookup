@@ -269,7 +269,7 @@
             SelectionChanged="OnListSelectionChanged">
             <ListBox.ItemsPanel>
                 <ItemsPanelTemplate>
-                    <rows:StickyGroupPanel />
+                    <ui:ItemsStackPanel GroupHeaderType="rows:GroupRow" AreStickyGroupHeadersEnabled="{Binding $self.(ui:StickyRows.IsEnabled)}" />
                 </ItemsPanelTemplate>
             </ListBox.ItemsPanel>
         </ListBox>

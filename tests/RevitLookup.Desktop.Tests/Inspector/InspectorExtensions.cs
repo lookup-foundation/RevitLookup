@@ -15,7 +15,6 @@
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Input;
-using Avalonia.VisualTree;
 using Microsoft.Extensions.Time.Testing;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Desktop.Inspector.Members;
@@ -105,7 +104,7 @@ internal static class InspectorExtensions
         /// <returns>The container of the header, or <see langword="null" /> if each visible header is in its own place.</returns>
         public ListBoxItem? FindStickyHeader()
         {
-            return window.RowList.FindVisible<ListBoxItem>().SingleOrDefault(row => row.GetVisualParent() != window.RowList.ItemsPanelRoot);
+            return window.RowList.FindVisible<ListBoxItem>().SingleOrDefault(row => !window.IsInOwnPlace(row));
         }
 
         /// <summary>
@@ -118,12 +117,17 @@ internal static class InspectorExtensions
             var top = window.FindStickyHeader() is { } header ? window.GetPlace(header).Bottom : list.Top;
 
             return window.RowList.FindVisible<ListBoxItem>()
-                .Where(row => row.GetVisualParent() == window.RowList.ItemsPanelRoot)
+                .Where(window.IsInOwnPlace)
                 .Select(row => (Row: (InspectorRow)row.Content!, window.GetPlace(row).Center.Y))
                 .Where(row => row.Y >= top && row.Y < list.Bottom)
                 .OrderBy(static row => row.Y)
                 .Select(static row => row.Row)
                 .ToArray();
+        }
+
+        private bool IsInOwnPlace(ListBoxItem row)
+        {
+            return window.RowList.ContainerFromIndex(window.RowList.IndexFromContainer(row)) == row;
         }
 
         /// <summary>
