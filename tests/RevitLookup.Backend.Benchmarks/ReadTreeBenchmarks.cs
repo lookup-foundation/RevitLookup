@@ -77,7 +77,7 @@ public class ReadTreeBenchmarks
         var categories = await ReadGroupsAsync(_tree, TreeGrouping.Category);
         var types = await _tree.GetChildrenAsync(new GetChildrenRequest { RowId = categories.Rows[0].RowId, Skip = 0, Take = 1 }, CancellationToken.None);
         _typeRowId = types.Rows[0].RowId;
-        var elements = await _tree.GetChildrenAsync(new GetChildrenRequest { RowId = _typeRowId, Skip = types.Rows[0].ChildCount - 1, Take = 1 }, CancellationToken.None);
+        var elements = await _tree.GetChildrenAsync(new GetChildrenRequest { RowId = _typeRowId, Skip = types.Rows[0].ChildCount!.Value - 1, Take = 1 }, CancellationToken.None);
         _elementId = elements.Rows[0].ObjectId!;
         elements = await _tree.GetChildrenAsync(new GetChildrenRequest { RowId = _typeRowId, Skip = 0, Take = 1_000 }, CancellationToken.None);
         _elementIds = [..elements.Rows.Select(static row => row.ObjectId!)];

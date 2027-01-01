@@ -325,7 +325,7 @@ internal sealed class ExplorerReader(Section section, WindowDocument document, I
     /// </summary>
     private async Task<IReadOnlyList<TreeRow>> SelectRowsAsync(IReadOnlyList<TreeRow> rows, CancellationToken cancellationToken)
     {
-        var branches = rows.Where(row => row is { ObjectId: not null, ChildCount: > 0 }).ToArray();
+        var branches = rows.Where(row => row is { ObjectId: not null, HasChildren: true }).ToArray();
         IReadOnlyList<TreeRow> selectedRows = [];
 
         try

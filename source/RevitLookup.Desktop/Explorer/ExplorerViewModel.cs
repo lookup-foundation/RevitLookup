@@ -772,7 +772,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
             return null;
         }
 
-        Tree.Expand(rows.Rows.Where(row => row is { ObjectId: not null, ChildCount: > 0 }));
+        Tree.Expand(rows.Rows.Where(row => row is { ObjectId: not null, HasChildren: true }));
 
         return rows.TotalCount <= 1 ? await FindPathAsync(searchText, rows, cancellationToken) : null;
     }
@@ -1085,7 +1085,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
         return ChangeObjectsAsync(async token =>
         {
             IsFindingObjects = true;
-            await OpenBranchAsync([new TreeRow { RowId = group.RowId, Name = group.Name, ChildCount = group.ObjectCount }], isSelected: false, token);
+            await OpenBranchAsync([new TreeRow { RowId = group.RowId, Name = group.Name, HasChildren = group.ObjectCount > 0 }], isSelected: false, token);
             await FindRowsAsync(() => FindOpenRowsAsync(() => ReadSelectedObjectsAsync(token), shouldReveal: true, token));
         });
     }

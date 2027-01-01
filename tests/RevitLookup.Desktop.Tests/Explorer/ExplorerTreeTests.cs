@@ -156,7 +156,7 @@ internal sealed class ExplorerTreeTests : IDisposable
     {
         return new TreeRows
         {
-            Rows = [..names.Skip(skip).Take(ExplorerReader.PageSize).Select(static name => new TreeRow { RowId = name, Name = name, ChildCount = 0 })],
+            Rows = [..names.Skip(skip).Take(ExplorerReader.PageSize).Select(static name => new TreeRow { RowId = name, Name = name, HasChildren = false })],
             Skip = skip,
             TotalCount = names.Length
         };

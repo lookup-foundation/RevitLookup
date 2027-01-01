@@ -35,11 +35,6 @@ namespace RevitLookup.Backend.Tree;
 internal sealed class RowFactory<TDocument>(OpenObjects<TDocument> objects, ObjectDescriber<TDocument> describer, IRevitDocuments<TDocument> documents, IRevitObjects<TDocument> revitObjects, IRevitElements<TDocument> elements) where TDocument : class
 {
     /// <summary>
-    ///     The number of children of a row whose children require a pass over the elements.
-    /// </summary>
-    private const int UncountedChildren = 1;
-
-    /// <summary>
     ///     Creates the row of a document.
     /// </summary>
     /// <param name="document">The document.</param>
@@ -55,7 +50,8 @@ internal sealed class RowFactory<TDocument>(OpenObjects<TDocument> objects, Obje
             Name = documents.GetDocumentName(document),
             ObjectId = batch.Add(objects.CreateSource(document, document)),
             DocumentId = documents.GetDocumentId(document),
-            ChildCount = childCount ?? UncountedChildren
+            HasChildren = childCount is null or > 0,
+            ChildCount = childCount
         };
     }
 
@@ -69,13 +65,16 @@ internal sealed class RowFactory<TDocument>(OpenObjects<TDocument> objects, Obje
     /// <returns>The row.</returns>
     public TreeRow CreateActiveView(object view, long viewId, TDocument document, ObjectBatch<TDocument> batch)
     {
+        var hasChildren = elements.HasVisibleElements(document, viewId);
+
         return new TreeRow
         {
             RowId = TreeRowId.Create(TreeRowId.View, documents.GetDocumentId(document), ValueText.Format(viewId)),
             Name = elements.GetElementName(view),
             Description = "Active view",
             ObjectId = batch.Add(objects.CreateSource(view, document)),
-            ChildCount = elements.HasVisibleElements(document, viewId) ? UncountedChildren : 0
+            HasChildren = hasChildren,
+            ChildCount = hasChildren ? null : 0
         };
     }
 
@@ -105,6 +104,7 @@ internal sealed class RowFactory<TDocument>(OpenObjects<TDocument> objects, Obje
             RowId = rowId,
             Name = name,
             Description = FormatCount(objectCount),
+            HasChildren = childCount > 0,
             ChildCount = childCount
         };
     }
@@ -138,6 +138,7 @@ internal sealed class RowFactory<TDocument>(OpenObjects<TDocument> objects, Obje
             Name = hasDistinctName ? name : id,
             Description = hasDistinctName ? id : elements.GetMark(element) is { Length: > 0 } mark ? mark : null,
             ObjectId = batch.Add(objects.CreateSource(element, index.Document)),
+            HasChildren = false,
             ChildCount = 0
         };
     }
@@ -164,6 +165,7 @@ internal sealed class RowFactory<TDocument>(OpenObjects<TDocument> objects, Obje
             Name = entryPoint.Name,
             Description = entryPoint.ChildLabel is { } childLabel ? FormatCount(childCount, childLabel) : GetDescription(value, ObjectType.FromValue(value), entryPoint.Name, level),
             ObjectId = Open(entryPoint, batch),
+            HasChildren = childCount > 0,
             ChildCount = childCount
         };
     }
@@ -183,6 +185,7 @@ internal sealed class RowFactory<TDocument>(OpenObjects<TDocument> objects, Obje
             RowId = rowId,
             Name = root.Name,
             ObjectId = Open(root, batch),
+            HasChildren = childCount > 0,
             ChildCount = childCount
         };
     }
@@ -204,6 +207,7 @@ internal sealed class RowFactory<TDocument>(OpenObjects<TDocument> objects, Obje
             Name = description.Name,
             Description = description.Element is { } element ? ValueText.Format(element.ElementId) : GetDescription(source.Value, source.Type, description.Name, level: []),
             ObjectId = description.ObjectId,
+            HasChildren = false,
             ChildCount = 0
         };
     }

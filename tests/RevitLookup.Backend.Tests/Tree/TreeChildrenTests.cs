@@ -159,7 +159,7 @@ internal sealed class TreeChildrenTests : IDisposable
         SampleBuilding.AddTo(_client.Document);
 
         // Act
-        var response = _client.GetChildrenAsync(new TreeRow { RowId = rowId, Name = "Unknown", ChildCount = 0 }, cancellationToken);
+        var response = _client.GetChildrenAsync(new TreeRow { RowId = rowId, Name = "Unknown", HasChildren = false }, cancellationToken);
 
         // Assert
         var exception = await Assert.That(async () => await response).Throws<ContractException>();

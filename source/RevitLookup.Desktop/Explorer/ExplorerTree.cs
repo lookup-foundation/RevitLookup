@@ -360,7 +360,7 @@ internal sealed class ExplorerTree : IDisposable
     {
         var loadedIds = Root.Children.Where(row => row is { IsLoaded: true, TotalCount: not null }).Select(row => row.Content!.RowId).ToHashSet();
 
-        return [..roots.Where(root => root.ChildCount > 0 && IsExpanded(root, roots.Count) && !loadedIds.Contains(root.RowId))];
+        return [..roots.Where(root => root.HasChildren && IsExpanded(root, roots.Count) && !loadedIds.Contains(root.RowId))];
     }
 
     /// <summary>
@@ -655,7 +655,7 @@ internal sealed class ExplorerTree : IDisposable
 
         foreach (var row in parent.Children)
         {
-            if (row.Content is { ChildCount: > 0 } && IsExpanded(row))
+            if (row.Content is { HasChildren: true } && IsExpanded(row))
             {
                 Source.Expand(GetPath(row));
             }

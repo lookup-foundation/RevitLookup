@@ -41,7 +41,7 @@ internal sealed class TreeDocumentTests : IDisposable
         using (Assert.Multiple())
         {
             await Assert.That(groups.GetTexts()).IsEquivalentTo(["Doors | 1", "Levels | 2", "Walls | 4", "No category | 1"], CollectionOrdering.Matching).Because("a group shows the number of its elements without their types");
-            await Assert.That(groups.Select(static row => row.ChildCount)).IsEquivalentTo([1, 2, 2, 1], CollectionOrdering.Matching).Because("the walls have two types");
+            await Assert.That(groups.Select(static row => row.ChildCount)).IsEquivalentTo(new int?[] { 1, 2, 2, 1 }, CollectionOrdering.Matching).Because("the walls have two types");
             await Assert.That(groups.Select(static row => row.ObjectId)).ContainsOnly(static objectId => objectId is null);
         }
     }
@@ -109,7 +109,7 @@ internal sealed class TreeDocumentTests : IDisposable
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(groups[0]).IsEqualTo(new TreeRow { RowId = groups[0].RowId, Name = "Floor Plan: Level 1", Description = "Active view", ObjectId = groups[0].ObjectId, ChildCount = 1 });
+            await Assert.That(groups[0]).IsEqualTo(new TreeRow { RowId = groups[0].RowId, Name = "Floor Plan: Level 1", Description = "Active view", ObjectId = groups[0].ObjectId, HasChildren = true });
             await Assert.That(view.Rows.GetTexts()).IsEquivalentTo(["Doors | 1", "Walls | 1"], CollectionOrdering.Matching).Because("the view shows one door and one wall");
             await Assert.That(walls.Rows.GetTexts()).IsEquivalentTo([$"{SampleBuilding.BrickTypeName} | 1"]);
         }
@@ -129,7 +129,7 @@ internal sealed class TreeDocumentTests : IDisposable
         var rows = new List<TreeRow>(await _client.GetRootsAsync(grouping, cancellationToken));
         for (var index = 0; index < rows.Count; index++)
         {
-            if (rows[index].ChildCount > 0)
+            if (rows[index].HasChildren)
             {
                 rows.AddRange((await _client.GetChildrenAsync(rows[index], cancellationToken)).Rows);
             }
@@ -138,6 +138,25 @@ internal sealed class TreeDocumentTests : IDisposable
         // Assert
         await Assert.That(rows.Select(static row => row.RowId)).HasDistinctItems();
         await Assert.That(rows.Count(static row => row.Name == "Door 1")).IsEqualTo(2).Because("the active view and its group contain the door");
+    }
+
+    [Test]
+    public async Task GetChildren_GroupWithOneElement_HasNumberOfChildrenUnlikeActiveView(CancellationToken cancellationToken)
+    {
+        // Arrange
+        SampleBuilding.AddTo(_client.Document);
+        _client.Document.ActiveView = _client.Document.Add(new SampleView { Id = 501, Name = "Level 1", Category = "Views", VisibleElements = [202, 301] });
+
+        // Act
+        var groups = await _client.GetGroupsAsync(TreeGrouping.Category, cancellationToken);
+        var doors = groups.Single(static row => row.Name == "Doors");
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That((doors.HasChildren, doors.ChildCount)).IsEqualTo((true, 1));
+            await Assert.That((groups[0].HasChildren, groups[0].ChildCount)).IsEqualTo((true, null)).Because("the number of the groups requires a pass over the visible elements");
+        }
     }
 
     [Test]
@@ -150,7 +169,7 @@ internal sealed class TreeDocumentTests : IDisposable
         var groups = await _client.GetGroupsAsync(TreeGrouping.Category, cancellationToken);
 
         // Assert
-        await Assert.That(groups[0].ChildCount).IsEqualTo(0);
+        await Assert.That((groups[0].HasChildren, groups[0].ChildCount)).IsEqualTo((false, 0));
     }
 
     [Test]
