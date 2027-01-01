@@ -15,6 +15,7 @@
 using RevitLookup.Playground.Revit.Model.Documents;
 using RevitLookup.Playground.Revit.Model.Elements;
 using RevitLookup.Playground.Revit.Model.Sessions;
+using RevitLookup.Playground.Revit.Model.Views;
 using TUnit.Assertions.Enums;
 
 namespace RevitLookup.Playground.Tests.Revit.Documents;

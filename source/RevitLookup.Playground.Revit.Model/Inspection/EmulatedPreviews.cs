@@ -26,6 +26,7 @@ using RevitLookup.Playground.Revit.Model.Documents;
 using RevitLookup.Playground.Revit.Model.Elements;
 using RevitLookup.Playground.Revit.Model.Geometry;
 using RevitLookup.Playground.Revit.Model.Units;
+using RevitLookup.Playground.Revit.Model.Views;
 using DrawingColor = System.Drawing.Color;
 
 namespace RevitLookup.Playground.Revit.Model.Inspection;

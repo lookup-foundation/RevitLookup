@@ -14,6 +14,7 @@
 
 using Bogus;
 using RevitLookup.Playground.Revit.Model.Documents;
+using RevitLookup.Playground.Revit.Model.Views;
 
 namespace RevitLookup.Playground.Revit.Model.Elements;
 

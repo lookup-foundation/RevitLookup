@@ -14,7 +14,7 @@
 
 using RevitLookup.Playground.Revit.Model.Building;
 
-namespace RevitLookup.Playground.Revit.Model.Elements.Members;
+namespace RevitLookup.Playground.Revit.Model.Views;
 
 /// <summary>
 ///     Creates the names of the views and the schedules.

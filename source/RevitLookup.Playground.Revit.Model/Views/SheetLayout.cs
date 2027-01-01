@@ -13,9 +13,9 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using Bogus;
-using RevitLookup.Playground.Revit.Model.Elements.Members;
+using RevitLookup.Playground.Revit.Model.Elements;
 
-namespace RevitLookup.Playground.Revit.Model.Elements;
+namespace RevitLookup.Playground.Revit.Model.Views;
 
 /// <summary>
 ///     Defines the formats of the sheets and the places of the views on them.

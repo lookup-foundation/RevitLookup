@@ -13,9 +13,10 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using RevitLookup.Playground.Revit.Model.Building;
+using RevitLookup.Playground.Revit.Model.Elements;
 using RevitLookup.Playground.Revit.Model.Geometry;
 
-namespace RevitLookup.Playground.Revit.Model.Elements.Members;
+namespace RevitLookup.Playground.Revit.Model.Views;
 
 /// <summary>
 ///     Finds the level and the elevation of a view.
