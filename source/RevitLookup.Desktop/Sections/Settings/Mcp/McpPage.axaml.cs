@@ -83,19 +83,12 @@ internal sealed partial class McpPage : UserControl
 
     private async void OnOpenSettingsFileClick(object? sender, RoutedEventArgs eventArgs)
     {
-        var file = new FileInfo(GetClient(sender).SettingsPath);
-        if (file.Exists && await _window!.Launcher.LaunchFileInfoAsync(file))
+        var client = GetClient(sender);
+        var file = new FileInfo(client.SettingsPath);
+        if (!file.Exists || !await _window!.Launcher.LaunchFileInfoAsync(file))
         {
-            return;
+            await _window!.Launcher.LaunchDirectoryInfoAsync(client.FindSettingsFolder());
         }
-
-        var folder = file.Directory!;
-        while (!folder.Exists)
-        {
-            folder = folder.Parent!;
-        }
-
-        await _window!.Launcher.LaunchDirectoryInfoAsync(folder);
     }
 
     private static AiClientViewModel GetClient(object? menuItem)
