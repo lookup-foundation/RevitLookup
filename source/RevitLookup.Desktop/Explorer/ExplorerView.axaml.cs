@@ -106,11 +106,11 @@ internal sealed partial class ExplorerView : UserControl, ITreeView
     {
         base.OnDataContextChanged(eventArgs);
 
-        _viewModel?.RowRevealed -= OnViewModelRowRevealed;
+        _viewModel?.RowSelection.RowRevealed -= OnRowSelectionRowRevealed;
         _viewModel?.SearchShown -= OnViewModelSearchShown;
         _viewModel?.Tree.LevelReplacing -= OnTreeLevelReplacing;
         _viewModel = DataContext as ExplorerViewModel;
-        _viewModel?.RowRevealed += OnViewModelRowRevealed;
+        _viewModel?.RowSelection.RowRevealed += OnRowSelectionRowRevealed;
         _viewModel?.SearchShown += OnViewModelSearchShown;
         _viewModel?.Tree.LevelReplacing += OnTreeLevelReplacing;
         UpdateIsWindowVisible();
@@ -160,7 +160,7 @@ internal sealed partial class ExplorerView : UserControl, ITreeView
         };
     }
 
-    private void OnViewModelRowRevealed(object? sender, RowRevealedEventArgs eventArgs)
+    private void OnRowSelectionRowRevealed(object? sender, RowRevealedEventArgs eventArgs)
     {
         Dispatcher.UIThread.Post(() => Tree.RowsPresenter?.BringIntoView(eventArgs.RowIndex), DispatcherPriority.Loaded);
     }

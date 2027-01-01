@@ -107,7 +107,7 @@ internal static class ExplorerExtensions
         {
             await window.WaitForMembersAsync(cancellationToken);
             await window.WaitForRowsAsync(cancellationToken);
-            await window.WaitAsync(() => !window.Explorer.IsFindingRows, cancellationToken);
+            await window.WaitAsync(() => !window.Explorer.RowSelection.IsFindingRows, cancellationToken);
             ConnectedDesktop.Settle();
         }
 

@@ -402,7 +402,7 @@ internal sealed class RowFinderTests
             AdvanceToResponse(desktop);
             ConnectedDesktop.Settle();
 
-            return desktop.Windows is [{ ViewModel.Explorer: { IsFindingRows: true, Tree.HasFirstLevel: true } }];
+            return desktop.Windows is [{ ViewModel.Explorer: { RowSelection.IsFindingRows: true, Tree.HasFirstLevel: true } }];
         }, cancellationToken);
 
         var window = desktop.Windows[0];
@@ -434,7 +434,7 @@ internal sealed class RowFinderTests
         await window.ExpandAsync(window.FindRow("Levels"), cancellationToken);
         desktop.AfterNextObjects(() => desktop.Addin.Revit.IsDialogOpen = true);
         desktop.Addin.Selection.Select([levels[1], levels[2]]);
-        await window.WaitAsync(() => window.Explorer.IsFindingRows, cancellationToken);
+        await window.WaitAsync(() => window.Explorer.RowSelection.IsFindingRows, cancellationToken);
 
         // Act
         ModelCommands.Delete(desktop.Addin.Revit, [levels[0]]);
@@ -515,7 +515,7 @@ internal sealed class RowFinderTests
 
         // Act
         desktop.Addin.Selection.Select([desktop.Walls[0]]);
-        await AdvanceAsync(desktop, window, () => window.OpenedObject?.Element?.ElementId == desktop.Walls[0].Id && !window.Explorer.IsFindingRows, cancellationToken);
+        await AdvanceAsync(desktop, window, () => window.OpenedObject?.Element?.ElementId == desktop.Walls[0].Id && !window.Explorer.RowSelection.IsFindingRows, cancellationToken);
 
         // Assert
         await Assert.That(_timeProvider.GetUtcNow() - startTime).IsLessThan(SlowMemberDuration).Because("the member ends after the requests of the tree");

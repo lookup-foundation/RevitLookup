@@ -163,7 +163,7 @@ internal sealed class StickyRowTests
         window.ClickMenu("Copy");
         var text = await window.CopyAsync(() => window.ClickMenu("Object Name"), cancellationToken);
         await window.Explorer.OpenSelectedRowsCommand.ExecutionTask!.WaitAsync(cancellationToken);
-        await window.WaitAsync(() => !window.Explorer.IsFindingRows, cancellationToken);
+        await window.WaitAsync(() => !window.Explorer.RowSelection.IsFindingRows, cancellationToken);
 
         // Assert
         using (Assert.Multiple())

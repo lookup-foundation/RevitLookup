@@ -52,7 +52,6 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     private readonly ExplorerReader _reader;
     private readonly TreeRefreshSchedule _refreshSchedule;
     private readonly RevitRequests _requests;
-    private readonly RowFinder _rowFinder;
     private readonly ExplorerSection _section;
     private readonly ISelection _selection;
     private readonly RevitSession _session;
@@ -64,16 +63,6 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     private Task<DeletedPlace?>? _deletionCheck;
 
     private IReadOnlyList<string> _documentIds;
-
-    /// <summary>
-    ///     The rows that the tree selects when the list shows their objects, or <see langword="null" />.
-    /// </summary>
-    private FoundRows? _foundRows;
-
-    /// <summary>
-    ///     A value indicating whether another page of the tree can contain a row of the open objects.
-    /// </summary>
-    private bool _hasMissingRows;
 
     private bool _isLoadPending = true;
 
@@ -93,21 +82,6 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     private bool _canRemoveError;
 
     /// <summary>
-    ///     The objects of the selected rows.
-    /// </summary>
-    private IReadOnlyList<string> _markedIds = [];
-
-    /// <summary>
-    ///     The number of the selected rows that mark an open object.
-    /// </summary>
-    private int _markedRowCount;
-
-    /// <summary>
-    ///     The place whose row the tree selects when it has the content after a deletion, or <see langword="null" />.
-    /// </summary>
-    private DeletedPlace? _nextPlace;
-
-    /// <summary>
     ///     The steps of <see cref="ObjectPath" /> before the search.
     /// </summary>
     private IReadOnlyList<IReadOnlyList<string>> _suspendedPath = [];
@@ -123,11 +97,6 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     private Task _objectChange = Task.CompletedTask;
 
     /// <summary>
-    ///     The number of the active searches for the rows of the open objects.
-    /// </summary>
-    private int _rowSearchCount;
-
-    /// <summary>
     ///     Initializes a new instance of the <see cref="ExplorerViewModel" /> class.
     /// </summary>
     /// <param name="section">The section with the tree.</param>
@@ -138,12 +107,12 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     /// <param name="reader">The reader of the rows.</param>
     /// <param name="tree">The rows of the tree.</param>
     /// <param name="objectPath">The open objects.</param>
-    /// <param name="rowFinder">The search for the rows of the open objects.</param>
+    /// <param name="rowSelection">The rows that mark the open objects.</param>
     /// <param name="objectReader">The reader of the objects.</param>
     /// <param name="commands">The commands on the selected objects.</param>
     /// <param name="openObjects">The objects that the windows opened.</param>
     /// <param name="timeProvider">The clock of the search delay and the updates.</param>
-    public ExplorerViewModel([FromKeyedServices] ExplorerSection section, ISelection selection, WindowDocument document, RevitSession session, [FromKeyedServices] RevitRequests requests, [FromKeyedServices] ExplorerReader reader, [FromKeyedServices] ExplorerTree tree, [FromKeyedServices] OpenObjectPath objectPath, [FromKeyedServices] RowFinder rowFinder, [FromKeyedServices] ObjectReader objectReader, [FromKeyedServices] ObjectCommands commands, OpenObjects openObjects, TimeProvider timeProvider)
+    public ExplorerViewModel([FromKeyedServices] ExplorerSection section, ISelection selection, WindowDocument document, RevitSession session, [FromKeyedServices] RevitRequests requests, [FromKeyedServices] ExplorerReader reader, [FromKeyedServices] ExplorerTree tree, [FromKeyedServices] OpenObjectPath objectPath, [FromKeyedServices] OpenRowSelection rowSelection, [FromKeyedServices] ObjectReader objectReader, [FromKeyedServices] ObjectCommands commands, OpenObjects openObjects, TimeProvider timeProvider)
     {
         _section = section;
         _selection = selection;
@@ -161,10 +130,10 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
 
         Tree = tree;
         ObjectPath = objectPath;
-        _rowFinder = rowFinder;
+        RowSelection = rowSelection;
         tree.ExpandedDocumentId = document.Id;
         tree.SelectionChanged += OnTreeSelectionChanged;
-        objectPath.PropertyChanged += OnObjectPathPropertyChanged;
+        rowSelection.NextRowSelected += OnRowSelectionNextRowSelected;
         document.PropertyChanged += OnDocumentPropertyChanged;
         requests.IsWaitingChanged += OnRequestsIsWaitingChanged;
         session.StateChanged += OnSessionStateChanged;
@@ -181,20 +150,9 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     }
 
     /// <summary>
-    ///     An event that is raised when the control scrolls to a row.
-    /// </summary>
-    public event EventHandler<RowRevealedEventArgs>? RowRevealed;
-
-    /// <summary>
     ///     An event that is raised when the tree shows the result of another search, or its own rows after a search.
     /// </summary>
     public event EventHandler<SearchShownEventArgs>? SearchShown;
-
-    /// <summary>
-    ///     An event that is raised when the tree has only the row of the element or the document that contains the open object.
-    /// </summary>
-    /// <remarks>The handlers retain the object of the row, because the row can disappear.</remarks>
-    public event EventHandler<OwnerFoundEventArgs>? OwnerFound;
 
     /// <summary>
     ///     An event that is raised when a person opens the path in the search.
@@ -219,6 +177,11 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     public OpenObjectPath ObjectPath { get; }
 
     /// <summary>
+    ///     Gets the rows that mark the open objects.
+    /// </summary>
+    public OpenRowSelection RowSelection { get; }
+
+    /// <summary>
     ///     Gets the runner with the message about the last failed request.
     /// </summary>
     public RequestRunner Runner => _commands.Runner;
@@ -229,20 +192,6 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     /// <remarks>The section reads the open objects after these requests.</remarks>
     [ObservableProperty]
     public partial bool IsFindingObjects { get; private set; }
-
-    /// <summary>
-    ///     Gets a value indicating whether the view model requests the rows of the open objects.
-    /// </summary>
-    /// <remarks>The section shows the objects together with their rows.</remarks>
-    [ObservableProperty]
-    public partial bool IsFindingRows { get; private set; }
-
-    /// <summary>
-    ///     Gets or sets a value indicating whether the section shows the previous objects in place of <see cref="OpenObjectPath.ObjectIds" />.
-    /// </summary>
-    /// <remarks>The tree marks the previous objects until the value is <see langword="false" />.</remarks>
-    [ObservableProperty]
-    public partial bool IsReplacingObjects { get; set; }
 
     /// <summary>
     ///     Gets or sets the property that groups the elements.
@@ -351,11 +300,6 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     /// </summary>
     /// <remarks>The list excludes the rows whose objects aren't described.</remarks>
     private IReadOnlyList<InspectedObject> RowObjects => Tree.SelectedRows is { Count: > 0 } rows ? [..rows.Select(row => row.Object).OfType<InspectedObject>()] : ObjectPath.SelectedObjects;
-
-    /// <summary>
-    ///     Gets a value indicating whether the tree has the grouping and the search of the place whose row it selects after a deletion.
-    /// </summary>
-    private bool HasNextPlace => _nextPlace is { } place && place.Grouping == Tree.Content.Grouping && place.SearchText == Tree.Content.SearchText;
 
     /// <summary>
     ///     Loads the page of a row that the control draws.
@@ -538,7 +482,6 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
         OpenPathCommand.Cancel();
         _commands.TryCancelCopying();
         _pageCancellation?.Dispose();
-        DiscardFoundRows();
     }
 
     [RelayCommand(AllowConcurrentExecutions = true)]
@@ -548,7 +491,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
 
         if (!cancellationToken.IsCancellationRequested)
         {
-            await FindRowsAsync(() => LoadRowsAsync(cancellationToken));
+            await RowSelection.SearchAsync(() => LoadRowsAsync(cancellationToken));
         }
     }
 
@@ -567,7 +510,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
         {
             _pageCancellation ??= new RequestCancellation();
             LoadVisiblePages();
-            await Runner.RunAsync(token => SelectAppearedRowsAsync(shouldReveal: isReplaced, token), cancellationToken);
+            await Runner.RunAsync(token => RowSelection.SelectAppearedRowsAsync(shouldReveal: isReplaced, token), cancellationToken);
         }
     }
 
@@ -586,7 +529,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
         var isReplaced = content.IsSearch || hasOtherRoots;
         FoundRows? foundRows = null;
 
-        using var pages = new PendingPages(_reader, _openObjects);
+        using var pages = _reader.CreatePages();
         var reading = ReadFirstLevelAsync(content, pages, cancellationToken);
 
         if (Tree.HasFirstLevel)
@@ -651,15 +594,14 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
 
         if (foundRows is not null)
         {
-            ShowFoundRows(foundRows with { ShouldReveal = !hasPreviousObjects });
+            RowSelection.Show(foundRows with { ShouldReveal = !hasPreviousObjects });
         }
         else
         {
-            _rowFinder.Forget();
-            _hasMissingRows |= isReplaced || hasOtherDocuments || _markedRowCount == 0;
+            RowSelection.Forget(hasOtherRows: isReplaced || hasOtherDocuments);
         }
 
-        SelectNextRow();
+        RowSelection.SelectNextRow();
 
         return isReplaced && !content.IsSearch && !hasPreviousObjects;
     }
@@ -704,15 +646,14 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
         var path = ObjectPath.Steps;
         var reading = Task.WhenAll(Tree.SelectUnloadedBranches(pages.Roots!).Select(root => pages.ReadAsync(root.RowId, index: 0, cancellationToken)));
 
-        if (grouping is null || path.Count == 0)
+        if (grouping is not { } newGrouping || path.Count == 0)
         {
             await reading;
 
             return null;
         }
 
-        _rowFinder.Forget();
-        var search = _rowFinder.FindAsync(() => ObjectPath.ReadSelectedObjectsAsync(cancellationToken), grouping, pages, cancellationToken);
+        var search = RowSelection.FindNewRowsAsync(newGrouping, pages, cancellationToken);
         await Task.WhenAll(reading, search);
 
         return ReferenceEquals(path, ObjectPath.Steps) ? await search : null;
@@ -765,7 +706,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
             }
             else if (Tree.FindPendingRow() is null)
             {
-                await Runner.RunAsync(token => SelectAppearedRowsAsync(shouldReveal: false, token), cancellationToken);
+                await Runner.RunAsync(token => RowSelection.SelectAppearedRowsAsync(shouldReveal: false, token), cancellationToken);
             }
         }
     }
@@ -778,8 +719,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
         var page = parent == Tree.Root ? await _reader.FindAsync(Tree.Content.SearchText, skip, cancellationToken) : await _reader.ReadChildrenAsync(parent.Content!.RowId, skip, cancellationToken);
 
         Tree.Apply(parent, page);
-        _rowFinder.Describe(ObjectPath.SelectedObjects);
-        SelectNextRow();
+        RowSelection.Update();
     }
 
     /// <summary>
@@ -790,7 +730,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     {
         _openObjects.Add(objectIds);
 
-        var change = ChangeObjectsAsync(token => SelectRowsAsync(() => SetPath([objectIds]), shouldReveal: true, token));
+        var change = ChangeObjectsAsync(token => SelectRowsAsync(() => RowSelection.Open([objectIds]), shouldReveal: true, token));
 
         _openObjects.Release(objectIds);
 
@@ -806,7 +746,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     {
         _openObjects.Add(objectIds);
 
-        await ChangeObjectsAsync(token => FindRowsAsync(async () =>
+        await ChangeObjectsAsync(token => RowSelection.SearchAsync(async () =>
         {
             var section = _section.Section;
             IReadOnlyList<InspectedObject> objects = [];
@@ -842,7 +782,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     {
         if (section == _section.Section)
         {
-            SetPath([objectIds]);
+            RowSelection.Open([objectIds]);
 
             if (objects.Count == objectIds.Count)
             {
@@ -862,7 +802,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     {
         var isOther = !ObjectPath.ObjectIds.SequenceEqual(path.LastOrDefault() ?? []);
 
-        return ChangeObjectsAsync(token => SelectRowsAsync(() => SetPath(path), isOther, token));
+        return ChangeObjectsAsync(token => SelectRowsAsync(() => RowSelection.Open(path), isOther, token));
     }
 
     /// <summary>
@@ -883,12 +823,12 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
 
         if (!ObjectPath.HasDescriptions || ObjectPath.ObjectIds.Count != objectIds.Count)
         {
-            await ChangeObjectsAsync(token => SelectRowsAsync(() => SetPath([objectIds]), shouldReveal: true, token));
+            await ChangeObjectsAsync(token => SelectRowsAsync(() => RowSelection.Open([objectIds]), shouldReveal: true, token));
 
             return;
         }
 
-        await ChangeObjectsAsync(token => FindRowsAsync(async () =>
+        await ChangeObjectsAsync(token => RowSelection.SearchAsync(async () =>
         {
             var previousPath = ObjectPath.Steps;
             var previousObjects = ObjectPath.SelectedObjects;
@@ -898,21 +838,21 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
             {
                 IsFindingObjects = true;
                 var reading = ObjectPath.ReadObjectsAsync(objectIds, token);
-                SetPath([objectIds]);
+                RowSelection.Open([objectIds]);
                 var objects = await reading;
 
                 if (HasSameObjects(objects, previousObjects))
                 {
-                    SetPath(previousPath);
+                    RowSelection.Open(previousPath);
                 }
                 else
                 {
-                    SetPath([GetObjectIds(objects)]);
+                    RowSelection.Open([GetObjectIds(objects)]);
                     ObjectPath.SelectedObjects = objects;
                 }
 
                 IsFindingObjects = false;
-                await FindOpenRowsAsync(() => ObjectPath.ReadSelectedObjectsAsync(token), shouldReveal: true, token);
+                await RowSelection.SelectRowsAsync(() => ObjectPath.ReadSelectedObjectsAsync(token), shouldReveal: true, token);
             }
             finally
             {
@@ -928,27 +868,16 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
 
         if (isSelected)
         {
-            OpenMarkedObjects(branch.ObjectIds, Tree.SelectedRows.Count);
+            RowSelection.OpenMarked(branch.ObjectIds, Tree.SelectedRows.Count);
         }
         else
         {
-            SetPath(branch.ObjectIds.Count == 0 ? [] : [branch.ObjectIds]);
+            RowSelection.Open(branch.ObjectIds.Count == 0 ? [] : [branch.ObjectIds]);
         }
 
         ObjectPath.SelectedObjects = [];
         IsFindingObjects = false;
         _openObjects.Release(branch.ObjectIds);
-    }
-
-    /// <summary>
-    ///     Opens the objects of the rows that are already selected.
-    /// </summary>
-    private void OpenMarkedObjects(IReadOnlyList<string> objectIds, int rowCount)
-    {
-        _markedIds = objectIds;
-        SetPath(objectIds.Count == 0 ? [] : [objectIds]);
-        _markedRowCount = rowCount;
-        _hasMissingRows = false;
     }
 
     private static bool HasSelectedParent(ExplorerRow row, IReadOnlyList<ExplorerRow> selectedRows)
@@ -997,7 +926,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
         {
             IsFindingObjects = true;
             await OpenBranchAsync([new TreeRow { RowId = group.RowId, Name = group.Name, HasChildren = group.ObjectCount > 0 }], isSelected: false, token);
-            await FindRowsAsync(() => FindOpenRowsAsync(() => ObjectPath.ReadSelectedObjectsAsync(token), shouldReveal: true, token));
+            await RowSelection.SearchAsync(() => RowSelection.SelectRowsAsync(() => ObjectPath.ReadSelectedObjectsAsync(token), shouldReveal: true, token));
         });
     }
 
@@ -1028,14 +957,10 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
             }
 
             var objectRows = rows.Where(row => row.Content?.ObjectId is not null).ToArray();
-            OpenMarkedObjects([..objectRows.Select(row => row.Content!.ObjectId!)], objectRows.Length);
+            RowSelection.OpenMarked([..objectRows.Select(row => row.Content!.ObjectId!)], objectRows.Length);
             IsFindingObjects = false;
 
-            foreach (var row in objectRows)
-            {
-                _rowFinder.Remember(row.Content!.ObjectId!, row.Content.RowId);
-            }
-
+            RowSelection.Remember(objectRows);
             var objects = await ObjectPath.ReadObjectsAsync(ObjectPath.ObjectIds, token);
             SetObjects(objectRows, objects);
             ObjectPath.SelectedObjects = objects;
@@ -1127,14 +1052,14 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
 
         await WaitForRowsAsync();
         Tree.Invalidate();
-        _nextPlace = objectToken.IsCancellationRequested ? null : deletedPlace;
+        RowSelection.NextPlace = objectToken.IsCancellationRequested ? null : deletedPlace;
         await LoadCommand.ExecuteAsync(TimeSpan.Zero);
         await WaitForRowsAsync();
         await Runner.RunAsync(LoadNextRowAsync, ObjectPath.RequestToken);
 
-        if (_nextPlace is not null)
+        if (RowSelection.NextPlace is not null)
         {
-            _nextPlace = null;
+            RowSelection.NextPlace = null;
             RefreshObjects();
         }
     }
@@ -1212,42 +1137,16 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     }
 
     /// <summary>
-    ///     Loads the rows that <see cref="SelectNextRow" /> requires and that can be outside the visible part of the tree.
+    ///     Loads the rows that <see cref="OpenRowSelection.SelectNextRow" /> requires and that can be outside the visible part of the tree.
     /// </summary>
     private async Task LoadNextRowAsync(CancellationToken cancellationToken)
     {
-        while (HasNextPlace && FindOutdatedRow() is { } row && (row.Parent != Tree.Root || Tree.Content.IsSearch))
+        while (RowSelection.FindOutdatedRow() is { } row && (row.Parent != Tree.Root || Tree.Content.IsSearch))
         {
             await LoadPageAsync(row, cancellationToken);
         }
 
-        SelectNextRow();
-    }
-
-    /// <summary>
-    ///     Selects the row at the place of the deleted one when the tree has the content after the deletion.
-    /// </summary>
-    private void SelectNextRow()
-    {
-        if (!HasNextPlace || FindOutdatedRow() is not null)
-        {
-            return;
-        }
-
-        if (Tree.SelectedRows.Count == 0 && Tree.FindRow(_nextPlace!.Path) is { } row)
-        {
-            Tree.Select([row]);
-        }
-
-        OpenSelectedRowsCommand.Execute(null);
-    }
-
-    /// <summary>
-    ///     Finds a selected row or the next row whose content was read before the deletion.
-    /// </summary>
-    private ExplorerRow? FindOutdatedRow()
-    {
-        return Tree.SelectedRows.Append(Tree.FindRow(_nextPlace!.Path)).FirstOrDefault(static row => row is { IsLoaded: false } or { IsOutdated: true });
+        RowSelection.SelectNextRow();
     }
 
     /// <summary>
@@ -1267,7 +1166,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
             if (await HasOtherObjectsAsync(token))
             {
                 ObjectPath.SelectedObjects = await ObjectPath.ReadObjectsAsync(ObjectPath.ObjectIds, token);
-                _hasMissingRows = true;
+                RowSelection.RepeatSearch();
             }
         }, ObjectPath.RequestToken);
     }
@@ -1418,8 +1317,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     {
         ObjectPath.CancelRequests();
         _deletionCheck = null;
-        _nextPlace = null;
-        DiscardFoundRows();
+        RowSelection.Cancel();
         _objectChange = ChangeObjectsAsync(change, ObjectPath.RequestToken);
 
         return _objectChange;
@@ -1446,31 +1344,6 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
         }
     }
 
-    private void SetPath(IReadOnlyList<IReadOnlyList<string>> path)
-    {
-        _hasMissingRows = path.Count > 0;
-        ObjectPath.Open(path);
-    }
-
-    /// <summary>
-    ///     Runs a search for the rows of the open objects.
-    /// </summary>
-    private async Task FindRowsAsync(Func<Task> find)
-    {
-        _rowSearchCount++;
-        IsFindingRows = true;
-
-        try
-        {
-            await find.Invoke();
-        }
-        finally
-        {
-            _rowSearchCount--;
-            IsFindingRows = _rowSearchCount > 0;
-        }
-    }
-
     /// <summary>
     ///     Opens objects, describes them, and selects their rows.
     /// </summary>
@@ -1482,13 +1355,13 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     {
         var description = Task.CompletedTask;
 
-        await FindRowsAsync(() =>
+        await RowSelection.SearchAsync(() =>
         {
             open.Invoke();
 
             var reading = ObjectPath.ReadSelectedObjectsAsync(cancellationToken);
             description = ShowDescriptionsAsync(reading);
-            var search = FindOpenRowsAsync(() => reading, shouldReveal, cancellationToken);
+            var search = RowSelection.SelectRowsAsync(() => reading, shouldReveal, cancellationToken);
 
             return ObjectPath.ObjectIds.Count == 1 ? Task.WhenAll(description, search) : search;
         });
@@ -1499,134 +1372,6 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     private async Task ShowDescriptionsAsync(Task<IReadOnlyList<InspectedObject>> reading)
     {
         ObjectPath.SelectedObjects = await reading;
-    }
-
-    private async Task FindOpenRowsAsync(Func<Task<IReadOnlyList<InspectedObject>>> describe, bool shouldReveal, CancellationToken cancellationToken)
-    {
-        if (!Tree.HasFirstLevel || ObjectPath.Steps.Count == 0)
-        {
-            return;
-        }
-
-        var pages = new PendingPages(_reader, _openObjects);
-
-        try
-        {
-            var finding = _rowFinder.FindAsync(describe, Tree.RowGrouping, pages, cancellationToken);
-
-            if (!finding.IsCompleted && !IsReplacingObjects)
-            {
-                ClearClosedRows();
-            }
-
-            var foundRows = await finding;
-            cancellationToken.ThrowIfCancellationRequested();
-            ShowFoundRows(foundRows with { ShouldReveal = shouldReveal });
-        }
-        catch
-        {
-            pages.Dispose();
-            throw;
-        }
-    }
-
-    /// <summary>
-    ///     Selects the rows of the open objects after a change of the tree.
-    /// </summary>
-    /// <remarks>
-    ///     A change of the objects cancels the requests, because it finds the rows of the next objects itself.
-    ///     After a deletion from this window, <see cref="SelectNextRow" /> replaces the open objects.
-    /// </remarks>
-    private async Task SelectAppearedRowsAsync(bool shouldReveal, CancellationToken cancellationToken)
-    {
-        if (HasNextPlace || (!_hasMissingRows && Tree.SelectedRows.Count >= _markedRowCount))
-        {
-            return;
-        }
-
-        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, ObjectPath.RequestToken);
-
-        try
-        {
-            await FindOpenRowsAsync(() => ObjectPath.ReadSelectedObjectsAsync(cancellation.Token), shouldReveal, cancellation.Token);
-        }
-        catch (OperationCanceledException) when (cancellation.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
-        {
-        }
-    }
-
-    /// <summary>
-    ///     Selects the rows of the open objects when the section shows the objects.
-    /// </summary>
-    private void ShowFoundRows(FoundRows foundRows)
-    {
-        DiscardFoundRows();
-        _foundRows = foundRows;
-
-        if (foundRows.Owner is { } owner && ObjectPath.Steps.Count == 1)
-        {
-            OwnerFound?.Invoke(this, new OwnerFoundEventArgs(owner));
-        }
-
-        if (!IsReplacingObjects)
-        {
-            SelectFoundRows();
-        }
-    }
-
-    private void SelectFoundRows()
-    {
-        if (_foundRows is not { } foundRows)
-        {
-            ClearClosedRows();
-            return;
-        }
-
-        _foundRows = null;
-        Tree.Apply(foundRows.Pages.Take(), hasOtherRoots: false);
-
-        var rows = Tree.FindRows([..foundRows.Rows.Select(foundRow => foundRow.RowId)]);
-
-        if (rows.Count < foundRows.Rows.Count || foundRows.Grouping != Tree.RowGrouping)
-        {
-            ClearClosedRows();
-            return;
-        }
-
-        foreach (var (row, foundRow) in rows.Zip(foundRows.Rows))
-        {
-            row.Object = foundRow.Object ?? row.Object;
-        }
-
-        _rowFinder.Describe(ObjectPath.SelectedObjects);
-        Tree.Select(rows);
-        _markedIds = foundRows.ObjectIds;
-        _markedRowCount = rows.Count;
-        _hasMissingRows = foundRows.HasMissingRows;
-
-        if (foundRows.ShouldReveal && rows.Count > 0)
-        {
-            RowRevealed?.Invoke(this, new RowRevealedEventArgs(Tree.Reveal(rows)));
-        }
-    }
-
-    /// <summary>
-    ///     Clears the selection if its rows mark no object of the open path.
-    /// </summary>
-    private void ClearClosedRows()
-    {
-        if (ObjectPath.Steps.Count > 0 && !ObjectPath.Steps.Any(objectIds => objectIds.SequenceEqual(_markedIds)))
-        {
-            Tree.Select([]);
-            _markedIds = [];
-            _markedRowCount = 0;
-        }
-    }
-
-    private void DiscardFoundRows()
-    {
-        _foundRows?.Pages.Dispose();
-        _foundRows = null;
     }
 
     private static void SetObjects(IReadOnlyList<ExplorerRow> rows, IReadOnlyList<InspectedObject> objects)
@@ -1664,12 +1409,9 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
         OpenSelectedRowsCommand.Execute(null);
     }
 
-    private void OnObjectPathPropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)
+    private void OnRowSelectionNextRowSelected(object? sender, EventArgs eventArgs)
     {
-        if (eventArgs.PropertyName is nameof(OpenObjectPath.SelectedObjects))
-        {
-            _rowFinder.Describe(ObjectPath.SelectedObjects);
-        }
+        OpenSelectedRowsCommand.Execute(null);
     }
 
     private void OnRequestsIsWaitingChanged(object? sender, EventArgs eventArgs)
@@ -1750,14 +1492,6 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
         if (IsFollowing && IsWindowVisible && _document.Id is { } documentId && _session.GetSelection(documentId) is { Count: > 0 } objectIds)
         {
             FollowCommand.Execute(objectIds);
-        }
-    }
-
-    partial void OnIsReplacingObjectsChanged(bool value)
-    {
-        if (!value)
-        {
-            SelectFoundRows();
         }
     }
 

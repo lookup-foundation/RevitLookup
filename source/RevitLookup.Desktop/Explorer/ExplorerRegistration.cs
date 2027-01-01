@@ -60,6 +60,7 @@ internal static class ExplorerRegistration
             services.AddKeyedScoped<ExplorerTree>(section.Section);
             services.AddKeyedScoped<OpenObjectPath>(section.Section);
             services.AddKeyedScoped<RowFinder>(section.Section);
+            services.AddKeyedScoped<OpenRowSelection>(section.Section);
             services.AddKeyedScoped<ExplorerViewModel>(section.Section);
         }
     }

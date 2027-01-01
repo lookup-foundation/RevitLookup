@@ -16,6 +16,7 @@ using Microsoft.Extensions.DependencyInjection;
 using RevitLookup.Contracts.Errors;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Tree;
+using RevitLookup.Desktop.Explorer.Rows;
 using RevitLookup.Desktop.Inspector.Paths;
 using RevitLookup.Desktop.Objects;
 using RevitLookup.Desktop.Sections;
@@ -56,6 +57,15 @@ internal sealed class ExplorerReader([FromKeyedServices] ExplorerSection section
     public static int GetPageStart(int index)
     {
         return index / PageSize * PageSize;
+    }
+
+    /// <summary>
+    ///     Creates the instance that collects pages before the tree shows them.
+    /// </summary>
+    /// <returns>The empty instance. The caller disposes it.</returns>
+    public PendingPages CreatePages()
+    {
+        return new PendingPages(this, openObjects);
     }
 
     /// <summary>

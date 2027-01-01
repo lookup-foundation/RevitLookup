@@ -14,10 +14,10 @@
 
 using RevitLookup.Contracts.Inspection;
 
-namespace RevitLookup.Desktop.Explorer;
+namespace RevitLookup.Desktop.Explorer.OpenRows;
 
 /// <summary>
-///     Represents the data of the <see cref="ExplorerViewModel.OwnerFound" /> event.
+///     Represents the data of the <see cref="OpenRowSelection.OwnerFound" /> event.
 /// </summary>
 /// <param name="owner">The element or the document that contains the open object.</param>
 internal sealed class OwnerFoundEventArgs(InspectedObject owner) : EventArgs

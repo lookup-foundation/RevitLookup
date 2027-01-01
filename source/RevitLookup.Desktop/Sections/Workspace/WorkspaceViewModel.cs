@@ -45,7 +45,8 @@ internal abstract class WorkspaceViewModel : SectionViewModel
 
         explorer.PropertyChanged += OnExplorerPropertyChanged;
         explorer.ObjectPath.PropertyChanged += OnObjectPathPropertyChanged;
-        explorer.OwnerFound += OnExplorerOwnerFound;
+        explorer.RowSelection.PropertyChanged += OnRowSelectionPropertyChanged;
+        explorer.RowSelection.OwnerFound += OnRowSelectionOwnerFound;
         explorer.PathOpened += OnExplorerPathOpened;
         inspector.PropertyChanged += OnInspectorPropertyChanged;
         inspector.Navigated += OnInspectorNavigated;
@@ -185,9 +186,6 @@ internal abstract class WorkspaceViewModel : SectionViewModel
             case nameof(ExplorerViewModel.IsFindingObjects):
                 Inspector.Resume();
                 break;
-            case nameof(ExplorerViewModel.IsFindingRows):
-                Inspector.IsFindingRows = Explorer.IsFindingRows;
-                break;
             case nameof(ExplorerViewModel.IsWaiting):
                 OnPropertyChanged(nameof(IsWaiting));
                 break;
@@ -229,7 +227,15 @@ internal abstract class WorkspaceViewModel : SectionViewModel
         }
     }
 
-    private void OnExplorerOwnerFound(object? sender, OwnerFoundEventArgs eventArgs)
+    private void OnRowSelectionPropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)
+    {
+        if (eventArgs.PropertyName is nameof(OpenRowSelection.IsFindingRows))
+        {
+            Inspector.IsFindingRows = Explorer.RowSelection.IsFindingRows;
+        }
+    }
+
+    private void OnRowSelectionOwnerFound(object? sender, OwnerFoundEventArgs eventArgs)
     {
         Inspector.ShowOwner(eventArgs.Owner);
     }
@@ -247,7 +253,7 @@ internal abstract class WorkspaceViewModel : SectionViewModel
                 OnPropertyChanged(nameof(IsWaiting));
                 break;
             case nameof(InspectorViewModel.Path) or nameof(InspectorViewModel.RequestedPath):
-                Explorer.IsReplacingObjects = Inspector.IsReplacing;
+                Explorer.RowSelection.IsReplacingObjects = Inspector.IsReplacing;
                 break;
         }
     }
