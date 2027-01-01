@@ -12,6 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+#if NET
 using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using System.Runtime.InteropServices;
@@ -105,3 +106,4 @@ internal sealed class ScriptLoadContext : AssemblyLoadContext, IServiceProvider
         return LoadFromStream(assembly, symbols);
     }
 }
+#endif

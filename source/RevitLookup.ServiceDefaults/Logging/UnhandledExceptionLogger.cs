@@ -12,6 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+#if NET11_0_OR_GREATER
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 
@@ -57,3 +58,4 @@ internal sealed partial class UnhandledExceptionLogger(ILogger<UnhandledExceptio
     [LoggerMessage(LogLevel.Error, "Task failed with an unobserved exception")]
     private static partial void LogUnobservedTaskException(ILogger logger, AggregateException exception);
 }
+#endif

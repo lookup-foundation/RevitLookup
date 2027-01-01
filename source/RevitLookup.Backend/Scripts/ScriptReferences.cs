@@ -12,6 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+#if NET
 using System.Reflection;
 
 namespace RevitLookup.Backend.Scripts;
@@ -22,3 +23,4 @@ namespace RevitLookup.Backend.Scripts;
 /// <param name="RevitVersion">The year in the name of the Revit version.</param>
 /// <param name="Assemblies">The assemblies of the Revit API in this process.</param>
 public sealed record ScriptReferences(string RevitVersion, params IReadOnlyList<Assembly> Assemblies);
+#endif

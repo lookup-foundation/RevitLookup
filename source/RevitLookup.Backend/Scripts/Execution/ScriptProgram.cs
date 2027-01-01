@@ -12,6 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+#if NET
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
@@ -37,17 +38,32 @@ internal sealed class ScriptProgram(ScriptOutputBuffer output, Func<object?, IRe
     public const int FailureExitCode = 1;
 
     /// <summary>
-    ///     Gets the C# source that declares <c>Dump</c>.
+    ///     The C# source that declares <c>Dump</c>.
     /// </summary>
-    public static string DumpSource
-    {
-        get
-        {
-            using var reader = new StreamReader(typeof(ScriptProgram).Assembly.GetManifestResourceStream("Dump.cs")!);
+    public const string DumpSource = """
+                                       #line hidden
+                                       #nullable enable
 
-            return reader.ReadToEnd();
-        }
-    }
+                                       internal static class ObjectDumpExtensions
+                                       {
+                                           extension<T>(T value)
+                                           {
+                                               /// <summary>
+                                               ///     Prints the object with the values of its members.
+                                               /// </summary>
+                                               /// <param name="memberPaths">The paths from the object to the values, for example <c>WallType.Name</c>. Without a path, the output is a table with the first members.</param>
+                                               /// <returns>The object.</returns>
+                                               internal T Dump(params string[] memberPaths)
+                                               {
+                                                   var loadContext = (global::System.IServiceProvider)global::System.Runtime.Loader.AssemblyLoadContext.GetLoadContext(typeof(ObjectDumpExtensions).Assembly)!;
+                                                   var print = (global::System.Action<object?, string[]>)loadContext.GetService(typeof(global::System.Action<object?, string[]>))!;
+                                                   print.Invoke(value, memberPaths);
+
+                                                   return value;
+                                               }
+                                           }
+                                       }
+                                       """;
 
     /// <summary>
     ///     Runs a script on this thread and unloads it.
@@ -172,3 +188,4 @@ internal sealed class ScriptProgram(ScriptOutputBuffer output, Func<object?, IRe
             .FirstOrDefault(method => method.Name is "<Main>$" or "Main" && typeof(Task).IsAssignableFrom(method.ReturnType) && method.GetParameters().Select(static parameter => parameter.ParameterType).SequenceEqual(parameterTypes));
     }
 }
+#endif

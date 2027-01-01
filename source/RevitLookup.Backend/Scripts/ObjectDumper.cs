@@ -12,6 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+#if NET
 using RevitLookup.Backend.Inspection.Documents;
 using RevitLookup.Backend.Inspection.Members;
 using RevitLookup.Backend.Inspection.Objects;
@@ -133,3 +134,4 @@ internal sealed class ObjectDumper<TDocument>(OpenObjects<TDocument> objects, Me
         ];
     }
 }
+#endif

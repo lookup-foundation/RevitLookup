@@ -12,6 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+#if NET11_0_OR_GREATER
 using Microsoft.Extensions.Options;
 
 namespace RevitLookup.ServiceDefaults.Folders;
@@ -21,3 +22,4 @@ namespace RevitLookup.ServiceDefaults.Folders;
 /// </summary>
 [OptionsValidator]
 internal sealed partial class ProductFolderOptionsValidator : IValidateOptions<ProductFolderOptions>;
+#endif

@@ -18,7 +18,9 @@
 
     <ItemGroup>
         <Compile Include="..\RevitLookup.Testing\Revit\*.cs" Exclude="..\RevitLookup.Testing\Revit\RevitTestBase.cs" LinkBase="Revit"/>
-        <Compile Remove="..\RevitLookup.Testing\Revit\ScriptTransactionsTestBase.cs" Condition="'$(RevitVersion)' &lt; '2025'"/>
+    </ItemGroup>
+
+    <ItemGroup>
         <Using Include="RevitLookup.Descriptors.Tests"/>
     </ItemGroup>
 

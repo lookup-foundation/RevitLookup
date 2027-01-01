@@ -12,6 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+#if NET
 using RevitLookup.Contracts.Scripts;
 
 namespace RevitLookup.Backend.Scripts;
@@ -77,3 +78,4 @@ public interface ITransactionGroup : IDisposable
     /// <exception cref="InvalidOperationException">The script didn't end its transaction or its transaction group.</exception>
     void RollBack();
 }
+#endif

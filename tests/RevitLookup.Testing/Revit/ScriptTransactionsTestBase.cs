@@ -12,6 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+#if NET
 using RevitLookup.Backend.Scripts;
 using RevitLookup.Contracts.Scripts;
 
@@ -126,3 +127,4 @@ internal abstract class ScriptTransactionsTestBase<TDocument> : RevitTestBase wh
     /// <returns>The object that ends the transaction.</returns>
     protected abstract IDisposable OpenTransaction();
 }
+#endif

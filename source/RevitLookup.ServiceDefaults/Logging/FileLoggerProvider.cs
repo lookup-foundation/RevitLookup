@@ -12,6 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+#if NET11_0_OR_GREATER
 using System.Globalization;
 using Microsoft.Extensions.Logging;
 using RevitLookup.ServiceDefaults.Folders;
@@ -187,3 +188,4 @@ internal sealed class FileLoggerProvider : ILoggerProvider
         }
     }
 }
+#endif

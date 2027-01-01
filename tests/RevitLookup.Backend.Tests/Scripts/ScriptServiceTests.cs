@@ -12,6 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+#if NET
 using Microsoft.Extensions.DependencyInjection;
 using RevitLookup.Backend.Scripts;
 using RevitLookup.Backend.Tests.Inspection;
@@ -289,3 +290,4 @@ internal sealed class ScriptServiceTests : IDisposable
         return new RunScriptRequest { AssemblyPath = script.AssemblyPath, Arguments = [], ShouldCommit = shouldCommit, MaxItemCount = 30, MaxTextLength = 80 };
     }
 }
+#endif

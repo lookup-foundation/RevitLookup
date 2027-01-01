@@ -12,6 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+#if NET
 using Microsoft.Extensions.DependencyInjection;
 using RevitLookup.Backend.Inspection.Members;
 using RevitLookup.Backend.Inspection.Paths;
@@ -168,3 +169,4 @@ internal sealed class ObjectDumperTests : IDisposable
         await Assert.That(_client.Objects.Registry.Count).IsEqualTo(0);
     }
 }
+#endif

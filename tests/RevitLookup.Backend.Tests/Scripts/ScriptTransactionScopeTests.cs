@@ -12,6 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+#if NET
 using Microsoft.Extensions.Time.Testing;
 using RevitLookup.Backend.Scripts;
 using RevitLookup.Backend.Tests.Inspection.Model;
@@ -114,3 +115,4 @@ internal sealed class ScriptTransactionScopeTests : IDisposable
         await Assert.That(exception!.Message).Contains("Commit the transaction");
     }
 }
+#endif

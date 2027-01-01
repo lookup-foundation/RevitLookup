@@ -12,6 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+#if NET
 using System.Runtime.CompilerServices;
 using RevitLookup.Contracts.Scripts;
 
@@ -64,3 +65,4 @@ internal static class ScriptRun
         }
     }
 }
+#endif

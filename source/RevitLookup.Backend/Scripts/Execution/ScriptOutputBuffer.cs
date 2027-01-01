@@ -12,6 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+#if NET
 using System.Text;
 using RevitLookup.Contracts.Scripts;
 
@@ -189,3 +190,4 @@ internal sealed class ScriptOutputBuffer
         _text.Clear();
     }
 }
+#endif

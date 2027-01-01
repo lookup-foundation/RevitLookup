@@ -12,6 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+#if NET
 using System.Collections.Concurrent;
 
 namespace RevitLookup.Backend.Scripts.Execution;
@@ -52,3 +53,4 @@ internal sealed class ScriptSynchronizationContext : SynchronizationContext
         }
     }
 }
+#endif

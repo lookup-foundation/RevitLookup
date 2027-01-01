@@ -16,10 +16,6 @@
     </ItemGroup>
 
     <ItemGroup>
-        <Compile Remove="Mcp\**" Condition="!$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net10.0'))"/>
-    </ItemGroup>
-
-    <ItemGroup>
         <ProjectReference Include="..\RevitLookup.Contracts\RevitLookup.Contracts.csproj"/>
     </ItemGroup>
 

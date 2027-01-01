@@ -12,6 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+#if NET
 using Microsoft.Extensions.DependencyInjection;
 using RevitLookup.Contracts.Scripts;
 
@@ -44,3 +45,4 @@ public static class ScriptsRegistration
         }
     }
 }
+#endif
