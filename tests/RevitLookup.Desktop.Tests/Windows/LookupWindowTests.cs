@@ -220,7 +220,7 @@ internal sealed class LookupWindowTests
         var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0]);
         await window.WaitForMembersAsync(cancellationToken);
         window.Inspector.CurrentStep!.SelectedRow = null;
-        var control = isMenu ? window.FindVisible<ListBoxItem>().Single(static item => item.DataContext is NavigationItem { Parameter: Section.Model }) : (Control)window.RowList;
+        Control control = isMenu ? window.FindVisible<ListBoxItem>().Single(static item => item.DataContext is NavigationItem { Parameter: Section.Model }) : window.RowList;
         control.Focus(NavigationMethod.Tab);
 
         // Act
