@@ -26,12 +26,12 @@ internal sealed class SessionListCommandTests
     public async Task SessionList_TwoOpenSessions_ListsBoth(CancellationToken cancellationToken)
     {
         // Arrange
-        using var table = new TestTable();
-        await table.OpenRevitAsync(processId: 200, cancellationToken);
-        await table.OpenRevitAsync(processId: 100, cancellationToken);
+        using var registry = new TestRegistry();
+        await registry.OpenRevitAsync(processId: 200, cancellationToken);
+        await registry.OpenRevitAsync(processId: 100, cancellationToken);
 
         // Act
-        var result = await table.RunAsync(["session", "list"], cancellationToken);
+        var result = await registry.RunAsync(["session", "list"], cancellationToken);
 
         // Assert
         var lines = result.Output.Split(Environment.NewLine);
@@ -41,8 +41,8 @@ internal sealed class SessionListCommandTests
             await Assert.That(result.ExitCode).IsEqualTo(0);
             await Assert.That(result.Error).IsEmpty();
             await Assert.That(lines[0]).Matches("^ID +REVIT +DOCUMENTS$");
-            await Assert.That(lines[1]).IsEqualTo($"100  {table.RevitVersion}  Snowdon Towers Sample Architectural.rvt (active)");
-            await Assert.That(lines[2]).IsEqualTo($"200  {table.RevitVersion}  Snowdon Towers Sample Architectural.rvt (active)");
+            await Assert.That(lines[1]).IsEqualTo($"100  {registry.RevitVersion}  Snowdon Towers Sample Architectural.rvt (active)");
+            await Assert.That(lines[2]).IsEqualTo($"200  {registry.RevitVersion}  Snowdon Towers Sample Architectural.rvt (active)");
         }
     }
 
@@ -50,23 +50,23 @@ internal sealed class SessionListCommandTests
     public async Task SessionList_TwoVersions_ListsBoth(CancellationToken cancellationToken)
     {
         // Arrange
-        using var firstTable = new TestTable();
-        using var secondTable = new TestTable();
-        await firstTable.OpenRevitAsync(processId: 100, cancellationToken);
-        await secondTable.OpenRevitAsync(processId: 200, cancellationToken);
-        string[] versions = [secondTable.RevitVersion, TestTable.CreateVersion(), firstTable.RevitVersion];
+        using var firstRegistry = new TestRegistry();
+        using var secondRegistry = new TestRegistry();
+        await firstRegistry.OpenRevitAsync(processId: 100, cancellationToken);
+        await secondRegistry.OpenRevitAsync(processId: 200, cancellationToken);
+        string[] versions = [secondRegistry.RevitVersion, TestRegistry.CreateVersion(), firstRegistry.RevitVersion];
 
         // Act
-        var table = await TestTable.RunAsync(versions, ["session", "list"], cancellationToken);
-        var json = await TestTable.RunAsync(versions, ["session", "list", "--json", "documents,id"], cancellationToken);
+        var table = await TestRegistry.RunAsync(versions, ["session", "list"], cancellationToken);
+        var json = await TestRegistry.RunAsync(versions, ["session", "list", "--json", "documents,id"], cancellationToken);
 
         // Assert
         using (Assert.Multiple())
         {
             await Assert.That(table).IsEqualTo(new CommandResult(ExitCode: 0, $"""
                 ID   REVIT                             DOCUMENTS
-                200  {secondTable.RevitVersion}  Snowdon Towers Sample Architectural.rvt (active)
-                100  {firstTable.RevitVersion}  Snowdon Towers Sample Architectural.rvt (active)
+                200  {secondRegistry.RevitVersion}  Snowdon Towers Sample Architectural.rvt (active)
+                100  {firstRegistry.RevitVersion}  Snowdon Towers Sample Architectural.rvt (active)
 
                 """.ReplaceLineEndings(), Error: string.Empty));
 
@@ -86,18 +86,18 @@ internal sealed class SessionListCommandTests
     public async Task SessionList_VersionWithOtherProtocol_NamesOlderVersionAndListsOther(string protocolVersion, string productVersion, string? olderVersion, CancellationToken cancellationToken)
     {
         // Arrange
-        using var table = new TestTable();
-        var revit = await table.OpenRevitAsync(processId: 100, cancellationToken);
-        var otherVersion = TestTable.CreateVersion();
-        await using var background = new TestBackground(otherVersion, new IncompatibleTable(protocolVersion, productVersion));
-        string[] versions = [otherVersion, table.RevitVersion];
+        using var registry = new TestRegistry();
+        var revit = await registry.OpenRevitAsync(processId: 100, cancellationToken);
+        var otherVersion = TestRegistry.CreateVersion();
+        await using var background = new TestBackground(otherVersion, new IncompatibleRegistry(protocolVersion, productVersion));
+        string[] versions = [otherVersion, registry.RevitVersion];
         var error = $"Revit {otherVersion}: RevitLookup {productVersion} and {ProductVersion.Current} use different versions of the protocol. Update RevitLookup {olderVersion ?? ProductVersion.Current} and restart Revit.{Environment.NewLine}";
 
         // Act
-        var list = await TestTable.RunAsync(versions, ["session", "list", "--json", "id"], cancellationToken);
-        var width = await TestTable.RunAsync(versions, ["get", "875267.Width"], cancellationToken);
-        var selectedWidth = await TestTable.RunAsync(versions, ["get", "875267.Width", "--session", otherVersion], cancellationToken);
-        var onlyList = await TestTable.RunAsync([otherVersion], ["session", "list"], cancellationToken);
+        var list = await TestRegistry.RunAsync(versions, ["session", "list", "--json", "id"], cancellationToken);
+        var width = await TestRegistry.RunAsync(versions, ["get", "875267.Width"], cancellationToken);
+        var selectedWidth = await TestRegistry.RunAsync(versions, ["get", "875267.Width", "--session", otherVersion], cancellationToken);
+        var onlyList = await TestRegistry.RunAsync([otherVersion], ["session", "list"], cancellationToken);
 
         // Assert
         using (Assert.Multiple())
@@ -113,14 +113,14 @@ internal sealed class SessionListCommandTests
     public async Task SessionList_CrashedRevit_ListsOnlyOpenRevit(CancellationToken cancellationToken)
     {
         // Arrange
-        using var table = new TestTable();
-        await table.OpenRevitAsync(processId: 100, cancellationToken);
-        var crashedRevit = await table.OpenRevitAsync(processId: 200, cancellationToken);
+        using var registry = new TestRegistry();
+        await registry.OpenRevitAsync(processId: 100, cancellationToken);
+        var crashedRevit = await registry.OpenRevitAsync(processId: 200, cancellationToken);
 
         // Act
         crashedRevit.Dispose();
-        await TestTable.WaitForSessionsAsync(table.RevitVersion, static sessions => sessions.Count == 1, cancellationToken);
-        var result = await table.RunAsync(["session", "list", "--json", "id"], cancellationToken);
+        await TestRegistry.WaitForSessionsAsync(registry.RevitVersion, static sessions => sessions.Count == 1, cancellationToken);
+        var result = await registry.RunAsync(["session", "list", "--json", "id"], cancellationToken);
 
         // Assert
         await Assert.That(result.Output).IsEqualTo("""
@@ -135,14 +135,14 @@ internal sealed class SessionListCommandTests
     public async Task SessionList_TwoDocuments_MarksActivatedOne(CancellationToken cancellationToken)
     {
         // Arrange
-        using var table = new TestTable();
-        var revit = await table.OpenRevitAsync(processId: 100, cancellationToken);
+        using var registry = new TestRegistry();
+        var revit = await registry.OpenRevitAsync(processId: 100, cancellationToken);
         revit.Addin.Revit.OpenDocument(ModelSize.Empty);
 
         // Act
-        await TestTable.WaitForSessionsAsync(table.RevitVersion, static sessions => sessions[0].Documents is [_, { IsActive: true }], cancellationToken);
-        var result = await table.RunAsync(["session", "list"], cancellationToken);
-        var json = await table.RunAsync(["session", "list", "--json", "documents"], cancellationToken);
+        await TestRegistry.WaitForSessionsAsync(registry.RevitVersion, static sessions => sessions[0].Documents is [_, { IsActive: true }], cancellationToken);
+        var result = await registry.RunAsync(["session", "list"], cancellationToken);
+        var json = await registry.RunAsync(["session", "list", "--json", "documents"], cancellationToken);
 
         // Assert
         using (Assert.Multiple())
@@ -156,13 +156,13 @@ internal sealed class SessionListCommandTests
     public async Task SessionList_ClosedDocument_ListsNoDocument(CancellationToken cancellationToken)
     {
         // Arrange
-        using var table = new TestTable();
-        var revit = await table.OpenRevitAsync(processId: 100, cancellationToken);
+        using var registry = new TestRegistry();
+        var revit = await registry.OpenRevitAsync(processId: 100, cancellationToken);
 
         // Act
         revit.Addin.Revit.CloseDocument(revit.Addin.Revit.Session.ActiveDocument!);
-        await TestTable.WaitForSessionsAsync(table.RevitVersion, static sessions => sessions[0].Documents.Count == 0, cancellationToken);
-        var result = await table.RunAsync(["session", "list", "--json", "documents"], cancellationToken);
+        await TestRegistry.WaitForSessionsAsync(registry.RevitVersion, static sessions => sessions[0].Documents.Count == 0, cancellationToken);
+        var result = await registry.RunAsync(["session", "list", "--json", "documents"], cancellationToken);
 
         // Assert
         using var json = JsonDocument.Parse(result.Output);
@@ -175,7 +175,7 @@ internal sealed class SessionListCommandTests
     public async Task SessionList_ClosedRevit_PrintsMessage(string commandLine, string expectedOutput, CancellationToken cancellationToken)
     {
         // Act
-        var result = await TestTable.RunAsync(["2027-closed", "2026-closed"], commandLine.Split(' '), cancellationToken);
+        var result = await TestRegistry.RunAsync(["2027-closed", "2026-closed"], commandLine.Split(' '), cancellationToken);
 
         // Assert
         await Assert.That(result).IsEqualTo(new CommandResult(ExitCode: 0, expectedOutput.ReplaceLineEndings(), $"Revit is closed. Open Revit and repeat the command.{Environment.NewLine}"));
@@ -186,8 +186,8 @@ internal sealed class SessionListCommandTests
     {
         // Arrange
         var requested = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var version = TestTable.CreateVersion();
-        await using var background = new TestBackground(version, new TestSessionTable(() =>
+        var version = TestRegistry.CreateVersion();
+        await using var background = new TestBackground(version, new TestSessionRegistry(() =>
         {
             requested.TrySetResult();
             return new TaskCompletionSource<ListSessionsResult>().Task;
@@ -196,7 +196,7 @@ internal sealed class SessionListCommandTests
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
 
         // Act
-        var command = TestTable.RunAsync([version, "2026-closed"], ["session", "list"], cancellation.Token);
+        var command = TestRegistry.RunAsync([version, "2026-closed"], ["session", "list"], cancellation.Token);
         await requested.Task.WaitAsync(cancellationToken);
         await cancellation.CancelAsync();
 
@@ -208,7 +208,7 @@ internal sealed class SessionListCommandTests
     public async Task SessionList_JsonWithoutFields_ListsFields(CancellationToken cancellationToken)
     {
         // Act
-        var result = await TestTable.RunAsync(["2027-closed"], ["session", "list", "--json"], cancellationToken);
+        var result = await TestRegistry.RunAsync(["2027-closed"], ["session", "list", "--json"], cancellationToken);
 
         // Assert
         await Assert.That(result).IsEqualTo(new CommandResult(ExitCode: 0, string.Join(Environment.NewLine, "id", "revitVersion", "documents", string.Empty), Error: string.Empty));

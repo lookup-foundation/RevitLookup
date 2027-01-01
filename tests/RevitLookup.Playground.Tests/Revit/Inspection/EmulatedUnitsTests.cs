@@ -21,9 +21,9 @@ namespace RevitLookup.Playground.Tests.Revit.Inspection;
 internal sealed class EmulatedUnitsTests
 {
     [Test]
-    [Arguments(UnitSystem.Project, new[] { "304.8 mm", "0.09290304 m²", "0.028316846592 m³", "57.2957795130823°" })]
-    [Arguments(UnitSystem.Imperial, new[] { "1' - 0\"", "1 SF", "1 CF", "57.2957795130823°" })]
-    public async Task Convert_Number_HasTextInUnitsOfRequest(UnitSystem units, string[] expectedTexts, CancellationToken cancellationToken)
+    [Arguments(QuantityUnits.Project, new[] { "304.8 mm", "0.09290304 m²", "0.028316846592 m³", "57.2957795130823°" })]
+    [Arguments(QuantityUnits.Imperial, new[] { "1' - 0\"", "1 SF", "1 CF", "57.2957795130823°" })]
+    public async Task Convert_Number_HasTextInUnitsOfRequest(QuantityUnits units, string[] expectedTexts, CancellationToken cancellationToken)
     {
         // Arrange
         using var connection = await EmulatedConnection.OpenAsync(cancellationToken);

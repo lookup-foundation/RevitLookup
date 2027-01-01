@@ -79,4 +79,10 @@ internal sealed class HandshakeSession(ISession session) : ISession
             throw;
         }
     }
+
+    /// <inheritdoc />
+    public Task<RevitConfiguration> GetConfigurationAsync(CancellationToken cancellationToken)
+    {
+        return session.GetConfigurationAsync(cancellationToken);
+    }
 }

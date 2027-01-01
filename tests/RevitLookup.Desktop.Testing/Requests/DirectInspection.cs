@@ -122,6 +122,12 @@ internal sealed class DirectInspection(IInspection inspection, DirectRequests re
     }
 
     /// <inheritdoc />
+    public Task<RunActionResult> RunActionAsync(RunActionRequest request, CancellationToken cancellationToken)
+    {
+        return requests.SendAsync(() => inspection.RunActionAsync(request, cancellationToken), cancellationToken);
+    }
+
+    /// <inheritdoc />
     public Task ReleaseAsync(ReleaseObjectsRequest request, CancellationToken cancellationToken)
     {
         return inspection.ReleaseAsync(request, cancellationToken);

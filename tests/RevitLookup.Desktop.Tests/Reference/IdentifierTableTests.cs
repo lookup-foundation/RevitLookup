@@ -276,7 +276,7 @@ internal sealed class IdentifierTableTests
         await Assert.That(newWindow.TableNames).IsEquivalentTo(window.TableNames, CollectionOrdering.Matching);
         await Assert.That(newWindow.Reference.SelectedRow).IsEqualTo(window.Reference.SelectedRow);
         await Assert.That(newWindow.Reference.Tree.Tree.SelectedNode!.Name).IsEqualTo("BuiltInCategory");
-        await Assert.That(desktop.Requests!.Count("tools/getIdentifiers")).IsEqualTo(1).Because("all windows share the identifiers");
+        await Assert.That(desktop.Requests!.Count("identifiers/getClasses")).IsEqualTo(1).Because("all windows share the identifiers");
     }
 
     [Test]

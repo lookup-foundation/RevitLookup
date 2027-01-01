@@ -20,7 +20,7 @@ internal sealed class CommandLineTests
     public async Task Run_WithoutCommand_PrintsHelp(CancellationToken cancellationToken)
     {
         // Act
-        var result = await TestTable.RunAsync(["2027-closed"], [], cancellationToken);
+        var result = await TestRegistry.RunAsync(["2027-closed"], [], cancellationToken);
 
         // Assert
         await Assert.That(result).IsEqualTo(new CommandResult(ExitCode: 0, """
@@ -58,7 +58,7 @@ internal sealed class CommandLineTests
     public async Task Run_Help_PrintsUsage(string command, string expectedUsage, CancellationToken cancellationToken)
     {
         // Act
-        var result = await TestTable.RunAsync(["2027-closed"], [command, "--help"], cancellationToken);
+        var result = await TestRegistry.RunAsync(["2027-closed"], [command, "--help"], cancellationToken);
 
         // Assert
         await Assert.That(result.ExitCode).IsEqualTo(0);
@@ -82,7 +82,7 @@ internal sealed class CommandLineTests
     public async Task Run_WrongCommand_ReturnsTwo(string commandLine, string expectedError, CancellationToken cancellationToken)
     {
         // Act
-        var result = await TestTable.RunAsync(["2027-closed"], commandLine.Split(' '), cancellationToken);
+        var result = await TestRegistry.RunAsync(["2027-closed"], commandLine.Split(' '), cancellationToken);
 
         // Assert
         using (Assert.Multiple())
@@ -100,11 +100,11 @@ internal sealed class CommandLineTests
     public async Task Run_TextWithMinus_SearchesText(string text, CancellationToken cancellationToken)
     {
         // Arrange
-        using var table = new TestTable();
-        await table.OpenRevitAsync(processId: 100, cancellationToken);
+        using var registry = new TestRegistry();
+        await registry.OpenRevitAsync(processId: 100, cancellationToken);
 
         // Act
-        var result = await table.RunAsync(["find", ..text.Split(' ')], cancellationToken);
+        var result = await registry.RunAsync(["find", ..text.Split(' ')], cancellationToken);
 
         // Assert
         await Assert.That(result.ExitCode).IsEqualTo(0);
@@ -114,17 +114,17 @@ internal sealed class CommandLineTests
     public async Task Run_SessionOfVersion_SelectsRevit(CancellationToken cancellationToken)
     {
         // Arrange
-        using var firstTable = new TestTable();
-        using var secondTable = new TestTable();
-        await firstTable.OpenRevitAsync(processId: 100, cancellationToken);
-        await secondTable.OpenRevitAsync(processId: 200, cancellationToken);
-        string[] versions = [firstTable.RevitVersion, secondTable.RevitVersion];
+        using var firstRegistry = new TestRegistry();
+        using var secondRegistry = new TestRegistry();
+        await firstRegistry.OpenRevitAsync(processId: 100, cancellationToken);
+        await secondRegistry.OpenRevitAsync(processId: 200, cancellationToken);
+        string[] versions = [firstRegistry.RevitVersion, secondRegistry.RevitVersion];
 
         // Act
-        await TestTable.RunAsync(versions, ["set", "875267", "--parameter", "Mark=First", "--session", "100"], cancellationToken);
-        await TestTable.RunAsync(versions, ["set", "875267", "--parameter", "Mark=Second", "-s", secondTable.RevitVersion], cancellationToken);
-        var firstMark = await TestTable.RunAsync(versions, ["get", "875267.Parameters['Mark']", $"--session={firstTable.RevitVersion}"], cancellationToken);
-        var secondMark = await TestTable.RunAsync(versions, ["get", "875267.Parameters['Mark']", "-s200"], cancellationToken);
+        await TestRegistry.RunAsync(versions, ["set", "875267", "--parameter", "Mark=First", "--session", "100"], cancellationToken);
+        await TestRegistry.RunAsync(versions, ["set", "875267", "--parameter", "Mark=Second", "-s", secondRegistry.RevitVersion], cancellationToken);
+        var firstMark = await TestRegistry.RunAsync(versions, ["get", "875267.Parameters['Mark']", $"--session={firstRegistry.RevitVersion}"], cancellationToken);
+        var secondMark = await TestRegistry.RunAsync(versions, ["get", "875267.Parameters['Mark']", "-s200"], cancellationToken);
 
         // Assert
         using (Assert.Multiple())
@@ -142,15 +142,15 @@ internal sealed class CommandLineTests
     public async Task Run_NoUniqueSession_ListsSessionsAndReturnsOne(string commandLine, string expectedCause, CancellationToken cancellationToken)
     {
         // Arrange
-        using var firstTable = new TestTable();
-        using var secondTable = new TestTable();
-        await firstTable.OpenRevitAsync(processId: 100, cancellationToken);
-        await secondTable.OpenRevitAsync(processId: 200, cancellationToken);
-        string[] versions = [secondTable.RevitVersion, firstTable.RevitVersion];
+        using var firstRegistry = new TestRegistry();
+        using var secondRegistry = new TestRegistry();
+        await firstRegistry.OpenRevitAsync(processId: 100, cancellationToken);
+        await secondRegistry.OpenRevitAsync(processId: 200, cancellationToken);
+        string[] versions = [secondRegistry.RevitVersion, firstRegistry.RevitVersion];
 
         // Act
-        var list = await TestTable.RunAsync(versions, ["session", "list"], cancellationToken);
-        var result = await TestTable.RunAsync(versions, commandLine.Split(' '), cancellationToken);
+        var list = await TestRegistry.RunAsync(versions, ["session", "list"], cancellationToken);
+        var result = await TestRegistry.RunAsync(versions, commandLine.Split(' '), cancellationToken);
 
         // Assert
         await Assert.That(result.ExitCode).IsEqualTo(1);
@@ -162,26 +162,26 @@ internal sealed class CommandLineTests
     public async Task Run_YearWithoutOpenRevit_ListsOtherVersions(CancellationToken cancellationToken)
     {
         // Arrange
-        using var table = new TestTable();
-        using var closedTable = new TestTable();
-        await table.OpenRevitAsync(processId: 100, cancellationToken);
-        var revit = await closedTable.OpenRevitAsync(processId: 200, cancellationToken);
+        using var registry = new TestRegistry();
+        using var closedRegistry = new TestRegistry();
+        await registry.OpenRevitAsync(processId: 100, cancellationToken);
+        var revit = await closedRegistry.OpenRevitAsync(processId: 200, cancellationToken);
         revit.Dispose();
-        await TestTable.WaitForSessionsAsync(closedTable.RevitVersion, static sessions => sessions.Count == 0, cancellationToken);
+        await TestRegistry.WaitForSessionsAsync(closedRegistry.RevitVersion, static sessions => sessions.Count == 0, cancellationToken);
 
         // Act
-        var result = await TestTable.RunAsync([closedTable.RevitVersion, table.RevitVersion], ["get", "875267", "--session", closedTable.RevitVersion], cancellationToken);
+        var result = await TestRegistry.RunAsync([closedRegistry.RevitVersion, registry.RevitVersion], ["get", "875267", "--session", closedRegistry.RevitVersion], cancellationToken);
 
         // Assert
         await Assert.That(result.ExitCode).IsEqualTo(1);
-        await Assert.That(result.Error).Contains($"100  {table.RevitVersion}").And.Contains($"The session '{closedTable.RevitVersion}' is closed.");
+        await Assert.That(result.Error).Contains($"100  {registry.RevitVersion}").And.Contains($"The session '{closedRegistry.RevitVersion}' is closed.");
     }
 
     [Test]
     public async Task Run_ClosedRevit_ReturnsOne(CancellationToken cancellationToken)
     {
         // Act
-        var result = await TestTable.RunAsync(["2027-closed"], ["get", "850211"], cancellationToken);
+        var result = await TestRegistry.RunAsync(["2027-closed"], ["get", "850211"], cancellationToken);
 
         // Assert
         await Assert.That(result).IsEqualTo(new CommandResult(ExitCode: 1, Output: string.Empty, $"Revit is closed. Open Revit and repeat the command.{Environment.NewLine}"));

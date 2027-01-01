@@ -20,13 +20,13 @@ internal sealed class SetCommandTests
     public async Task Set_SeveralElementsAndParameters_WritesOneTransaction(CancellationToken cancellationToken)
     {
         // Arrange
-        using var table = new TestTable();
-        var revit = await table.OpenRevitAsync(processId: 100, cancellationToken);
+        using var registry = new TestRegistry();
+        var revit = await registry.OpenRevitAsync(processId: 100, cancellationToken);
         var transactionCount = 0;
         revit.Addin.Revit.TransactionCommitted += (_, _) => transactionCount++;
 
         // Act
-        var result = await table.RunAsync(["set", "875267", "875344", "--parameter", "Mark=W-12", "--parameter", "Comments=a=b"], cancellationToken);
+        var result = await registry.RunAsync(["set", "875267", "875344", "--parameter", "Mark=W-12", "--parameter", "Comments=a=b"], cancellationToken);
 
         // Assert
         using (Assert.Multiple())
@@ -50,13 +50,13 @@ internal sealed class SetCommandTests
     public async Task Set_RejectedValue_ChangesNothing(CancellationToken cancellationToken)
     {
         // Arrange
-        using var table = new TestTable();
-        await table.OpenRevitAsync(processId: 100, cancellationToken);
-        await table.RunAsync(["set", "875267", "--parameter", "Mark=W-1"], cancellationToken);
+        using var registry = new TestRegistry();
+        await registry.OpenRevitAsync(processId: 100, cancellationToken);
+        await registry.RunAsync(["set", "875267", "--parameter", "Mark=W-1"], cancellationToken);
 
         // Act
-        var result = await table.RunAsync(["set", "875267", "--parameter", "Mark=W-2", "--parameter", "Length=1000"], cancellationToken);
-        var mark = await table.RunAsync(["get", "875267.Parameters['Mark']"], cancellationToken);
+        var result = await registry.RunAsync(["set", "875267", "--parameter", "Mark=W-2", "--parameter", "Length=1000"], cancellationToken);
+        var mark = await registry.RunAsync(["get", "875267.Parameters['Mark']"], cancellationToken);
 
         // Assert
         using (Assert.Multiple())
@@ -76,13 +76,13 @@ internal sealed class SetCommandTests
     public async Task Set_SpecialText_WritesText(string parameter, string expectedText, CancellationToken cancellationToken)
     {
         // Arrange
-        using var table = new TestTable();
-        await table.OpenRevitAsync(processId: 100, cancellationToken);
-        await table.RunAsync(["set", "875267", "--parameter", "Comments=Checked"], cancellationToken);
+        using var registry = new TestRegistry();
+        await registry.OpenRevitAsync(processId: 100, cancellationToken);
+        await registry.RunAsync(["set", "875267", "--parameter", "Comments=Checked"], cancellationToken);
 
         // Act
-        await table.RunAsync(["set", "875267", "--parameter", parameter], cancellationToken);
-        var result = await table.RunAsync(["get", "875267.Parameters['Comments']"], cancellationToken);
+        await registry.RunAsync(["set", "875267", "--parameter", parameter], cancellationToken);
+        var result = await registry.RunAsync(["get", "875267.Parameters['Comments']"], cancellationToken);
 
         // Assert
         await Assert.That(result.Output).IsEqualTo($"{expectedText}{Environment.NewLine}");
@@ -92,13 +92,13 @@ internal sealed class SetCommandTests
     public async Task Set_LongText_PrintsItsStartAndLength(CancellationToken cancellationToken)
     {
         // Arrange
-        using var table = new TestTable();
-        await table.OpenRevitAsync(processId: 100, cancellationToken);
+        using var registry = new TestRegistry();
+        await registry.OpenRevitAsync(processId: 100, cancellationToken);
         var text = new string('a', 2000);
 
         // Act
-        var result = await table.RunAsync(["set", "875267", "--parameter", $"Comments={text}"], cancellationToken);
-        var comments = await table.RunAsync(["get", "875267.Parameters['Comments']"], cancellationToken);
+        var result = await registry.RunAsync(["set", "875267", "--parameter", $"Comments={text}"], cancellationToken);
+        var comments = await registry.RunAsync(["get", "875267.Parameters['Comments']"], cancellationToken);
 
         // Assert
         using (Assert.Multiple())

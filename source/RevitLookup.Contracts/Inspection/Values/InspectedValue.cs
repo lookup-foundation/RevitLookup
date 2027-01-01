@@ -13,6 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using System.Text.Json.Serialization;
+using RevitLookup.Contracts.Serialization;
 
 namespace RevitLookup.Contracts.Inspection.Values;
 
@@ -20,7 +21,7 @@ namespace RevitLookup.Contracts.Inspection.Values;
 ///     Represents a value of a member.
 /// </summary>
 /// <remarks>The text of a value doesn't depend on the language of Windows: a number has a decimal point, and a date has the format ISO 8601.</remarks>
-[JsonPolymorphic(TypeDiscriminatorPropertyName = "kind", TypeClassifier = typeof(InspectedValueClassifier))]
+[JsonPolymorphic(TypeDiscriminatorPropertyName = "kind", TypeClassifier = typeof(UnknownKindClassifier<InspectedValue, UnknownValue>))]
 [JsonDerivedType(typeof(NullValue), "null")]
 [JsonDerivedType(typeof(VoidValue), "void")]
 [JsonDerivedType(typeof(TextValue), "text")]

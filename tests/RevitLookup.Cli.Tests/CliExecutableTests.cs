@@ -27,15 +27,15 @@ internal sealed class CliExecutableTests
     public async Task Run_SeparateProcess_PrintsDataAndMessagesSeparately(CancellationToken cancellationToken)
     {
         // Arrange
-        using var table = new TestTable();
-        var revit = await table.OpenRevitAsync(processId: 100, cancellationToken);
+        using var registry = new TestRegistry();
+        var revit = await registry.OpenRevitAsync(processId: 100, cancellationToken);
         var brickWalls = revit.Walls.Where(static wall => wall.Name.Contains("Brick", StringComparison.Ordinal)).ToArray();
 
         // Act
-        var width = await CliExecutable.RunAsync(["get", "875267.Width", "--session", table.RevitVersion], cancellationToken);
-        var walls = await CliExecutable.RunAsync(["find", "Brick", "--category", "Walls", "--limit", "1", "--json", "Name", "--session", table.RevitVersion], cancellationToken);
+        var width = await CliExecutable.RunAsync(["get", "875267.Width", "--session", registry.RevitVersion], cancellationToken);
+        var walls = await CliExecutable.RunAsync(["find", "Brick", "--category", "Walls", "--limit", "1", "--json", "Name", "--session", registry.RevitVersion], cancellationToken);
         var wrongCommand = await CliExecutable.RunAsync(["get"], cancellationToken);
-        var missingElement = await CliExecutable.RunAsync(["get", "1", "--session", table.RevitVersion], cancellationToken);
+        var missingElement = await CliExecutable.RunAsync(["get", "1", "--session", registry.RevitVersion], cancellationToken);
 
         // Assert
         using (Assert.Multiple())
@@ -60,13 +60,13 @@ internal sealed class CliExecutableTests
     public async Task Mcp_SeparateProcess_ReadsAndChangesModel(CancellationToken cancellationToken)
     {
         // Arrange
-        using var table = new TestTable();
-        await table.OpenRevitAsync(processId: 100, cancellationToken);
+        using var registry = new TestRegistry();
+        await registry.OpenRevitAsync(processId: 100, cancellationToken);
         await using var agent = await TestAgent.StartAsync(cancellationToken);
 
         // Act
-        var change = await agent.CallForTextsAsync("set", $$"""{ "ids": [875267], "parameters": { "Mark": "W-12" }, "session": "{{table.RevitVersion}}" }""", cancellationToken);
-        var mark = await agent.CallForTextsAsync("get", $$"""{ "paths": ["875267.Parameters[\"Mark\"]"], "session": "{{table.RevitVersion}}" }""", cancellationToken);
+        var change = await agent.CallForTextsAsync("set", $$"""{ "ids": [875267], "parameters": { "Mark": "W-12" }, "session": "{{registry.RevitVersion}}" }""", cancellationToken);
+        var mark = await agent.CallForTextsAsync("get", $$"""{ "paths": ["875267.Parameters[\"Mark\"]"], "session": "{{registry.RevitVersion}}" }""", cancellationToken);
 
         // Assert
         using (Assert.Multiple())
@@ -142,7 +142,7 @@ internal sealed class CliExecutableTests
     {
         // Arrange
         using var telemetry = new TelemetryEndpoint();
-        var revitVersion = TestTable.CreateVersion();
+        var revitVersion = TestRegistry.CreateVersion();
         var startInfo = new ProcessStartInfo(CliExecutable.Path, ["background", revitVersion]);
         telemetry.AddTo(startInfo.Environment, "revit-addin-2027");
 

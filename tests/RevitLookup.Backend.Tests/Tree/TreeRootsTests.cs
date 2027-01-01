@@ -43,7 +43,7 @@ internal sealed class TreeRootsTests : IDisposable
         using (Assert.Multiple())
         {
             await Assert.That(roots.Select(static row => row.Name)).IsEquivalentTo(["d:1.rvt", "Autodesk Revit 2027"], CollectionOrdering.Matching);
-            await Assert.That(roots.Select(static row => row.ChildCount)).IsEquivalentTo([1, 9], CollectionOrdering.Matching).Because("the number of the groups requires a pass over the elements");
+            await Assert.That(roots.Select(static row => (row.HasChildren, row.ChildCount))).IsEquivalentTo(new (bool, int?)[] { (true, null), (true, 9) }, CollectionOrdering.Matching).Because("the number of the groups requires a pass over the elements");
             await Assert.That(description.Objects[0].Path).IsEqualTo("Document");
             await Assert.That(_client.Elements.ReadElements).IsEmpty();
         }

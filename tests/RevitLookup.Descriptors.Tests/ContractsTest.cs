@@ -17,7 +17,6 @@ using Nice3point.TUnit.Revit;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Search;
 using RevitLookup.Contracts.Selection;
-using RevitLookup.Contracts.Tools;
 using RevitLookup.Contracts.Tree;
 
 namespace RevitLookup.Descriptors.Tests;
@@ -53,11 +52,6 @@ internal abstract class ContractsTest : RevitApiUiTest
     ///     Gets the selection of the client.
     /// </summary>
     protected ISelection Selection => _project.Services.GetRequiredService<ISelection>();
-
-    /// <summary>
-    ///     Gets the identifiers, the files with the settings, and the commands of the objects of the client.
-    /// </summary>
-    protected ITools Tools => _project.Services.GetRequiredService<ITools>();
 
     /// <summary>
     ///     Gets the tree of the client.

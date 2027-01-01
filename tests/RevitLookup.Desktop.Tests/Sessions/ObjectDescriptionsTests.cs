@@ -217,6 +217,12 @@ internal sealed class ObjectDescriptionsTests
         }
 
         /// <inheritdoc />
+        public Task<RunActionResult> RunActionAsync(RunActionRequest request, CancellationToken cancellationToken)
+        {
+            throw new NotSupportedException();
+        }
+
+        /// <inheritdoc />
         public Task ReleaseAsync(ReleaseObjectsRequest request, CancellationToken cancellationToken)
         {
             throw new NotSupportedException();

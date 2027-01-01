@@ -77,7 +77,7 @@ internal sealed class ExplorerRow(ExplorerRow? parent, int index) : ObservableOb
     ///     Gets the rows of the next level.
     /// </summary>
     /// <remarks>Until the level loads, it has one row without content.</remarks>
-    public ExplorerRow[] Children => _children ??= Parent is null || Content is { ChildCount: > 0 } ? [new ExplorerRow(this, index: 0)] : [];
+    public ExplorerRow[] Children => _children ??= Parent is null || Content is { HasChildren: true } ? [new ExplorerRow(this, index: 0)] : [];
 
     /// <summary>
     ///     Sets the content that Revit returned.
@@ -90,7 +90,7 @@ internal sealed class ExplorerRow(ExplorerRow? parent, int index) : ObservableOb
             Object = null;
         }
 
-        if (TotalCount is null or 0 || content.ChildCount == 0)
+        if (TotalCount is null or 0 || !content.HasChildren)
         {
             _children = null;
             TotalCount = null;

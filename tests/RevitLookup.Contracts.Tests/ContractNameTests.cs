@@ -17,12 +17,13 @@ using RevitLookup.Contracts.Background;
 using RevitLookup.Contracts.Editing;
 using RevitLookup.Contracts.Events;
 using RevitLookup.Contracts.Geometry;
+using RevitLookup.Contracts.Identifiers;
 using RevitLookup.Contracts.Inspection;
+using RevitLookup.Contracts.Modules;
 using RevitLookup.Contracts.Scripts;
 using RevitLookup.Contracts.Search;
 using RevitLookup.Contracts.Selection;
 using RevitLookup.Contracts.Sessions;
-using RevitLookup.Contracts.Tools;
 using RevitLookup.Contracts.Tree;
 using RevitLookup.Contracts.Updates;
 using StreamJsonRpc;
@@ -32,18 +33,19 @@ namespace RevitLookup.Contracts.Tests;
 internal sealed class ContractNameTests
 {
     [Test]
-    [Arguments(typeof(ISession), "initialize", "session/stateChanged", "session/unitsChanged", "session/windowRequested")]
+    [Arguments(typeof(ISession), "initialize", "session/getConfiguration", "session/stateChanged", "session/unitsChanged", "session/windowRequested")]
     [Arguments(typeof(ITree), "tree/getRoots", "tree/getChildren", "tree/getObjects", "tree/getBranches", "tree/find")]
-    [Arguments(typeof(IInspection), "inspection/open", "inspection/describe", "inspection/getItems", "inspection/getMembers", "inspection/readMembers", "inspection/evaluate", "inspection/getPreview", "inspection/convert", "inspection/release")]
+    [Arguments(typeof(IInspection), "inspection/open", "inspection/describe", "inspection/getItems", "inspection/getMembers", "inspection/readMembers", "inspection/evaluate", "inspection/getPreview", "inspection/convert", "inspection/runAction", "inspection/release")]
     [Arguments(typeof(ISearch), "search/find")]
     [Arguments(typeof(IEditing), "editing/write", "editing/delete")]
     [Arguments(typeof(ISelection), "selection/select", "selection/show", "selection/pick", "selection/changed")]
     [Arguments(typeof(IGeometry), "geometry/draw", "geometry/hide", "geometry/changed")]
     [Arguments(typeof(IEvents), "events/getNames", "events/subscribe", "events/raised")]
-    [Arguments(typeof(ITools), "tools/getModules", "tools/getIdentifiers", "tools/readIdentifiers", "tools/getConfiguration", "tools/runAction")]
+    [Arguments(typeof(IModules), "modules/get")]
+    [Arguments(typeof(IIdentifiers), "identifiers/getClasses", "identifiers/read")]
     [Arguments(typeof(IScripts), "scripts/getReferences", "scripts/run")]
     [Arguments(typeof(IUpdates), "updates/getState", "updates/check", "updates/download", "updates/install", "updates/cancel", "updates/stateChanged")]
-    [Arguments(typeof(ISessionTable), "sessionTable/register", "sessionTable/list", "sessionTable/connect")]
+    [Arguments(typeof(ISessionRegistry), "sessions/register", "sessions/list", "sessions/connect")]
     [Arguments(typeof(IClientConnector), "client/connect")]
     public async Task Names_Contract_MatchProtocol(Type contract, params string[] names)
     {

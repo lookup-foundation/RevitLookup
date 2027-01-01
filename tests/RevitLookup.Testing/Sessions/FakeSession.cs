@@ -40,6 +40,11 @@ internal sealed class FakeSession : ISession
     /// </summary>
     public string RevitVersion { get; init; } = "2027";
 
+    /// <summary>
+    ///     Gets the paths of the files with the settings.
+    /// </summary>
+    public RevitConfiguration Configuration { get; init; } = new() { Path = "Revit.ini", DefaultPath = "UserDataCache/Revit.ini", JournalPath = "Journals/journal.0042.txt" };
+
     /// <inheritdoc />
     public Task<InitializeResult> InitializeAsync(InitializeRequest request, CancellationToken cancellationToken)
     {
@@ -58,6 +63,12 @@ internal sealed class FakeSession : ISession
             Documents = [new OpenDocument { Id = "d:1", Name = "Tower.rvt", IsActive = true }],
             BackgroundColor = "#FFFFFF"
         });
+    }
+
+    /// <inheritdoc />
+    public Task<RevitConfiguration> GetConfigurationAsync(CancellationToken cancellationToken)
+    {
+        return Task.FromResult(Configuration);
     }
 
     /// <summary>

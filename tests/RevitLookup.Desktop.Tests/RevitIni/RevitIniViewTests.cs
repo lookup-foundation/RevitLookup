@@ -416,8 +416,8 @@ internal sealed class RevitIniViewTests
     public async Task Section_ErrorOfAddin_ShowsReasonUntilNextAttempt(CancellationToken cancellationToken)
     {
         // Arrange
-        FailingTools? tools = null;
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, prepare: desktop => desktop.Contracts = desktop.Contracts with { Tools = tools = new FailingTools(desktop.Contracts.Tools!) });
+        FailingSession? session = null;
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, prepare: desktop => desktop.Contracts = desktop.Contracts with { Session = session = new FailingSession(desktop.Contracts.Session) });
         var window = await desktop.RequestWindowAsync(cancellationToken);
         window.Resize(1200, 800);
         window.Open(Section.RevitIni);
@@ -427,12 +427,12 @@ internal sealed class RevitIniViewTests
         var message = window.FindVisible<EmptyState>().Single();
         var description = message.Description;
         var canCreateEntry = FindNewEntryButton(window).IsEffectivelyEnabled;
-        tools!.IsFailing = false;
+        session!.IsFailing = false;
         Click(window, message.FindVisible<Button>().Single());
         await window.WaitAsync(() => window.FindVisible<DataGridRow>().Any(), cancellationToken);
 
         // Assert
-        await Assert.That(description).IsEqualTo(FailingTools.Message);
+        await Assert.That(description).IsEqualTo(FailingSession.Message);
         await Assert.That(canCreateEntry).IsFalse();
         await Assert.That(FindNewEntryButton(window).IsEffectivelyEnabled).IsTrue();
         await Assert.That(window.FindVisible<EmptyState>()).IsEmpty();

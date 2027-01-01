@@ -37,13 +37,13 @@ internal sealed class RunCommandTests
     public async Task Run_ChangedParameterWithoutCommit_DoesNotChangeModel(CancellationToken cancellationToken)
     {
         // Arrange
-        using var table = new TestTable();
-        await table.OpenRevitAsync(processId: 100, cancellationToken);
+        using var registry = new TestRegistry();
+        await registry.OpenRevitAsync(processId: 100, cancellationToken);
         using var script = new ScriptFile(WriteSource);
 
         // Act
-        var result = await table.RunAsync(["run", script.Path], cancellationToken);
-        var comments = await table.RunAsync(["get", "875267.Parameters['Comments']"], cancellationToken);
+        var result = await registry.RunAsync(["run", script.Path], cancellationToken);
+        var comments = await registry.RunAsync(["get", "875267.Parameters['Comments']"], cancellationToken);
 
         // Assert
         using (Assert.Multiple())
@@ -58,13 +58,13 @@ internal sealed class RunCommandTests
     public async Task Run_ArgumentWithSpacesAndCommit_ChangesModel(CancellationToken cancellationToken)
     {
         // Arrange
-        using var table = new TestTable();
-        await table.OpenRevitAsync(processId: 100, cancellationToken);
+        using var registry = new TestRegistry();
+        await registry.OpenRevitAsync(processId: 100, cancellationToken);
         using var script = new ScriptFile(WriteSource);
 
         // Act
-        var result = await table.RunAsync(["run", script.Path, "--commit", "--", "Level 1 \"east\"", "--commit"], cancellationToken);
-        var comments = await table.RunAsync(["get", "875267.Parameters['Comments']"], cancellationToken);
+        var result = await registry.RunAsync(["run", script.Path, "--commit", "--", "Level 1 \"east\"", "--commit"], cancellationToken);
+        var comments = await registry.RunAsync(["get", "875267.Parameters['Comments']"], cancellationToken);
 
         // Assert
         using (Assert.Multiple())
@@ -79,10 +79,10 @@ internal sealed class RunCommandTests
     public async Task Run_LongScript_IsReasonForFailureOfOtherCommands(CancellationToken cancellationToken)
     {
         // Arrange
-        using var table = new TestTable();
+        using var registry = new TestRegistry();
         var clock = new FakeTimeProvider();
-        await table.OpenRevitAsync(processId: 100, cancellationToken, revitClock: clock);
-        await using var agent = await TestAgent.ConnectAsync([table.RevitVersion], TimeProvider.System, cancellationToken);
+        await registry.OpenRevitAsync(processId: 100, cancellationToken, revitClock: clock);
+        await using var agent = await TestAgent.ConnectAsync([registry.RevitVersion], TimeProvider.System, cancellationToken);
         using var script = new ScriptFile("""
                                           File.WriteAllText(args[0], "");
                                           while (!File.Exists(args[1])) Thread.Sleep(10);
@@ -90,11 +90,11 @@ internal sealed class RunCommandTests
 
         var startedPath = script.GetPath("started");
         var endPath = script.GetPath("end");
-        var run = table.RunAsync(["run", script.Path, "--", startedPath, endPath], cancellationToken);
+        var run = registry.RunAsync(["run", script.Path, "--", startedPath, endPath], cancellationToken);
         await Polling.WaitUntilAsync(() => File.Exists(startedPath) || run.IsCompleted, cancellationToken);
 
         // Act
-        var command = table.RunAsync(["get", "875267.Width"], cancellationToken);
+        var command = registry.RunAsync(["get", "875267.Width"], cancellationToken);
         var call = agent.CallForTextsAsync("get", """{ "paths": ["875267.Width"] }""", cancellationToken);
         await Polling.WaitUntilAsync(() =>
         {
@@ -122,8 +122,8 @@ internal sealed class RunCommandTests
     public async Task Run_CompilationErrors_PrintsLinesAndRunsNothing(CancellationToken cancellationToken)
     {
         // Arrange
-        using var table = new TestTable();
-        await table.OpenRevitAsync(processId: 100, cancellationToken);
+        using var registry = new TestRegistry();
+        await registry.OpenRevitAsync(processId: 100, cancellationToken);
         using var script = new ScriptFile("""
                                           Console.WriteLine("Started");
                                           int width = "wide";
@@ -131,7 +131,7 @@ internal sealed class RunCommandTests
                                           """);
 
         // Act
-        var result = await table.RunAsync(["run", script.Path], cancellationToken);
+        var result = await registry.RunAsync(["run", script.Path], cancellationToken);
 
         // Assert
         await Assert.That(result).IsEqualTo(new CommandResult(ExitCode: 1, Output: string.Empty, $"""
@@ -146,12 +146,12 @@ internal sealed class RunCommandTests
     public async Task Run_CompilationErrorInFileWithUmlauts_PrintsPath(CancellationToken cancellationToken)
     {
         // Arrange
-        using var table = new TestTable();
-        await table.OpenRevitAsync(processId: 100, cancellationToken);
+        using var registry = new TestRegistry();
+        await registry.OpenRevitAsync(processId: 100, cancellationToken);
         using var script = new ScriptFile("Größe();", "Wände prüfen.cs");
 
         // Act
-        var result = await CliExecutable.RunAsync(["run", script.Path, "--session", table.RevitVersion], cancellationToken);
+        var result = await CliExecutable.RunAsync(["run", script.Path, "--session", registry.RevitVersion], cancellationToken);
 
         // Assert
         await Assert.That(result).IsEqualTo(new CommandResult(ExitCode: 1, Output: string.Empty, $"{script.Path}(1,1): error CS0103: The name 'Größe' does not exist in the current context{Environment.NewLine}"));
@@ -162,14 +162,14 @@ internal sealed class RunCommandTests
     public async Task Run_ChangedFile_RunsNewCode(CancellationToken cancellationToken)
     {
         // Arrange
-        using var table = new TestTable();
-        await table.OpenRevitAsync(processId: 100, cancellationToken);
+        using var registry = new TestRegistry();
+        await registry.OpenRevitAsync(processId: 100, cancellationToken);
         using var script = new ScriptFile("""Console.WriteLine("First");""");
-        var firstResult = await table.RunAsync(["run", script.Path], cancellationToken);
+        var firstResult = await registry.RunAsync(["run", script.Path], cancellationToken);
         script.Write("""Console.WriteLine("Second");""");
 
         // Act
-        var result = await table.RunAsync(["run", script.Path], cancellationToken);
+        var result = await registry.RunAsync(["run", script.Path], cancellationToken);
 
         // Assert
         using (Assert.Multiple())
@@ -184,8 +184,8 @@ internal sealed class RunCommandTests
     public async Task Run_ScriptWithExitCode_PrintsOutputAndReturnsCode(CancellationToken cancellationToken)
     {
         // Arrange
-        using var table = new TestTable();
-        await table.OpenRevitAsync(processId: 100, cancellationToken);
+        using var registry = new TestRegistry();
+        await registry.OpenRevitAsync(processId: 100, cancellationToken);
         using var script = new ScriptFile("""
                                           Console.WriteLine("Walls");
                                           Console.Error.WriteLine("No level");
@@ -193,7 +193,7 @@ internal sealed class RunCommandTests
                                           """);
 
         // Act
-        var result = await table.RunAsync(["run", script.Path], cancellationToken);
+        var result = await registry.RunAsync(["run", script.Path], cancellationToken);
 
         // Assert
         await Assert.That(result).IsEqualTo(new CommandResult(ExitCode: 7, $"Walls{Environment.NewLine}", $"No level{Environment.NewLine}"));
@@ -204,8 +204,8 @@ internal sealed class RunCommandTests
     public async Task Run_ExceptionOfScript_PrintsLineAndUndoesChanges(CancellationToken cancellationToken)
     {
         // Arrange
-        using var table = new TestTable();
-        await table.OpenRevitAsync(processId: 100, cancellationToken);
+        using var registry = new TestRegistry();
+        await registry.OpenRevitAsync(processId: 100, cancellationToken);
         using var script = new ScriptFile("""
                                           using RevitLookup.Playground.Revit.Model.Scripts;
                                           EmulatedModel.SetParameter(875267, "Comments", "Checked");
@@ -213,8 +213,8 @@ internal sealed class RunCommandTests
                                           """);
 
         // Act
-        var result = await table.RunAsync(["run", script.Path, "--commit"], cancellationToken);
-        var comments = await table.RunAsync(["get", "875267.Parameters['Comments']"], cancellationToken);
+        var result = await registry.RunAsync(["run", script.Path, "--commit"], cancellationToken);
+        var comments = await registry.RunAsync(["get", "875267.Parameters['Comments']"], cancellationToken);
 
         // Assert
         using (Assert.Multiple())
@@ -234,13 +234,13 @@ internal sealed class RunCommandTests
     public async Task Run_RejectedTransaction_PrintsMessageOfRevit(CancellationToken cancellationToken)
     {
         // Arrange
-        using var table = new TestTable();
-        var revit = await table.OpenRevitAsync(processId: 100, cancellationToken);
+        using var registry = new TestRegistry();
+        var revit = await registry.OpenRevitAsync(processId: 100, cancellationToken);
         revit.Addin.Revit.Settings = new EmulatorSettings { ShouldRejectTransactions = true };
         using var script = new ScriptFile(WriteSource);
 
         // Act
-        var result = await table.RunAsync(["run", script.Path, "--commit"], cancellationToken);
+        var result = await registry.RunAsync(["run", script.Path, "--commit"], cancellationToken);
 
         // Assert
         using (Assert.Multiple())
@@ -255,8 +255,8 @@ internal sealed class RunCommandTests
     public async Task Run_DumpOfElement_PrintsOutputOfGet(CancellationToken cancellationToken)
     {
         // Arrange
-        using var table = new TestTable();
-        await table.OpenRevitAsync(processId: 100, cancellationToken);
+        using var registry = new TestRegistry();
+        await registry.OpenRevitAsync(processId: 100, cancellationToken);
         using var script = new ScriptFile("""
                                           using RevitLookup.Playground.Revit.Model.Scripts;
                                           var wall = EmulatedModel.GetElement(875267);
@@ -265,9 +265,9 @@ internal sealed class RunCommandTests
                                           """);
 
         // Act
-        var result = await table.RunAsync(["run", script.Path], cancellationToken);
-        var json = await table.RunAsync(["get", "875267", "--json", "WallType.Name,Width,Parameters['Length']"], cancellationToken);
-        var members = await table.RunAsync(["get", "875267"], cancellationToken);
+        var result = await registry.RunAsync(["run", script.Path], cancellationToken);
+        var json = await registry.RunAsync(["get", "875267", "--json", "WallType.Name,Width,Parameters['Length']"], cancellationToken);
+        var members = await registry.RunAsync(["get", "875267"], cancellationToken);
 
         // Assert
         var lines = result.Output[json.Output.Length..].Split(Environment.NewLine);
@@ -287,15 +287,15 @@ internal sealed class RunCommandTests
     public async Task Run_DumpOfCollection_PrintsItemsAndCount(CancellationToken cancellationToken)
     {
         // Arrange
-        using var table = new TestTable();
-        await table.OpenRevitAsync(processId: 100, cancellationToken);
+        using var registry = new TestRegistry();
+        await registry.OpenRevitAsync(processId: 100, cancellationToken);
         using var script = new ScriptFile("""
                                           Enumerable.Range(1, 10_000).Dump();
                                           1.5.Dump();
                                           """);
 
         // Act
-        var result = await table.RunAsync(["run", script.Path], cancellationToken);
+        var result = await registry.RunAsync(["run", script.Path], cancellationToken);
 
         // Assert
         await Assert.That(result).IsEqualTo(new CommandResult(ExitCode: 0, string.Concat(Enumerable.Range(1, 30).Select(static number => $"{number}{Environment.NewLine}")) + $"1.5{Environment.NewLine}", $"Showing 30 of 10,000 items.{Environment.NewLine}"));
@@ -306,8 +306,8 @@ internal sealed class RunCommandTests
     public async Task Run_ScriptWithPackage_LoadsPackage(CancellationToken cancellationToken)
     {
         // Arrange
-        using var table = new TestTable();
-        await table.OpenRevitAsync(processId: 100, cancellationToken);
+        using var registry = new TestRegistry();
+        await registry.OpenRevitAsync(processId: 100, cancellationToken);
         using var script = new ScriptFile("""
                                           #:package Humanizer.Core@2.14.1
                                           using Humanizer;
@@ -317,7 +317,7 @@ internal sealed class RunCommandTests
         await script.WriteNuGetSettingsAsync(cancellationToken);
 
         // Act
-        var result = await table.RunAsync(["run", script.Path], cancellationToken);
+        var result = await registry.RunAsync(["run", script.Path], cancellationToken);
 
         // Assert
         await Assert.That(result).IsEqualTo(new CommandResult(ExitCode: 0, $"3 walls{Environment.NewLine}", Error: string.Empty));
@@ -328,8 +328,8 @@ internal sealed class RunCommandTests
     public async Task Run_TwoScriptsAtOnce_SeparateOutputs(CancellationToken cancellationToken)
     {
         // Arrange
-        using var table = new TestTable();
-        await table.OpenRevitAsync(processId: 100, cancellationToken);
+        using var registry = new TestRegistry();
+        await registry.OpenRevitAsync(processId: 100, cancellationToken);
         using var script = new ScriptFile("""
                                           for (var index = 0; index < 100; index++)
                                           {
@@ -338,7 +338,7 @@ internal sealed class RunCommandTests
                                           """);
 
         // Act
-        var results = await Task.WhenAll(new[] { "first", "second" }.Select(name => table.RunAsync(["run", script.Path, "--", name], cancellationToken)));
+        var results = await Task.WhenAll(new[] { "first", "second" }.Select(name => registry.RunAsync(["run", script.Path, "--", name], cancellationToken)));
 
         // Assert
         using (Assert.Multiple())
@@ -353,13 +353,13 @@ internal sealed class RunCommandTests
     public async Task Run_Terminal_PrintsFileNameBeforeOutput(CancellationToken cancellationToken)
     {
         // Arrange
-        using var table = new TestTable();
-        await table.OpenRevitAsync(processId: 100, cancellationToken);
+        using var registry = new TestRegistry();
+        await registry.OpenRevitAsync(processId: 100, cancellationToken);
         using var script = new ScriptFile("""Console.WriteLine("Started");""");
         await using var terminal = new StringWriter();
 
         // Act
-        var exitCode = await CommandLine.RunAsync(["run", script.Path], new RevitConnector(() => [table.RevitVersion], TimeProvider.System), terminal, terminal, terminal, cancellationToken);
+        var exitCode = await CommandLine.RunAsync(["run", script.Path], new RevitConnector(() => [registry.RevitVersion], TimeProvider.System), terminal, terminal, terminal, cancellationToken);
 
         // Assert
         using (Assert.Multiple())
@@ -387,8 +387,8 @@ internal sealed class RunCommandTests
     public async Task Run_CanceledCommand_EndsScriptAndUndoesChanges(CancellationToken cancellationToken)
     {
         // Arrange
-        using var table = new TestTable();
-        await table.OpenRevitAsync(processId: 100, cancellationToken);
+        using var registry = new TestRegistry();
+        await registry.OpenRevitAsync(processId: 100, cancellationToken);
         using var script = new ScriptFile("""
                                           using RevitLookup.Playground.Revit.Model.Scripts;
                                           EmulatedModel.SetParameter(875267, "Comments", "Checked");
@@ -403,11 +403,11 @@ internal sealed class RunCommandTests
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
 
         // Act
-        var command = CommandLine.RunAsync(["run", script.Path, "--commit"], new RevitConnector(() => [table.RevitVersion], TimeProvider.System), output, error, TextWriter.Null, cancellation.Token);
+        var command = CommandLine.RunAsync(["run", script.Path, "--commit"], new RevitConnector(() => [registry.RevitVersion], TimeProvider.System), output, error, TextWriter.Null, cancellation.Token);
         await output.Printed.WaitAsync(cancellationToken);
         await cancellation.CancelAsync();
         var exitCode = await command;
-        var comments = await table.RunAsync(["get", "875267.Parameters['Comments']"], cancellationToken);
+        var comments = await registry.RunAsync(["get", "875267.Parameters['Comments']"], cancellationToken);
 
         // Assert
         using (Assert.Multiple())
@@ -422,12 +422,12 @@ internal sealed class RunCommandTests
     public async Task Run_ComputerWithoutDotNet_PrintsInstallCommand(CancellationToken cancellationToken)
     {
         // Arrange
-        using var table = new TestTable();
-        await table.OpenRevitAsync(processId: 100, cancellationToken);
+        using var registry = new TestRegistry();
+        await registry.OpenRevitAsync(processId: 100, cancellationToken);
         using var script = new ScriptFile("""Console.WriteLine("Started");""");
 
         // Act
-        var result = await CliExecutable.RunAsync(["run", script.Path, "--session", table.RevitVersion], cancellationToken, searchPath: string.Empty);
+        var result = await CliExecutable.RunAsync(["run", script.Path, "--session", registry.RevitVersion], cancellationToken, searchPath: string.Empty);
 
         // Assert
         await Assert.That(result).IsEqualTo(new CommandResult(ExitCode: 1, Output: string.Empty, $"A script requires the .NET SDK 10 or later. Install it with 'winget install Microsoft.DotNet.SDK.10'.{Environment.NewLine}"));
@@ -437,13 +437,13 @@ internal sealed class RunCommandTests
     public async Task Run_SdkOfGlobalJsonIsMissing_PrintsMessageOfDotNet(CancellationToken cancellationToken)
     {
         // Arrange
-        using var table = new TestTable();
-        await table.OpenRevitAsync(processId: 100, cancellationToken);
+        using var registry = new TestRegistry();
+        await registry.OpenRevitAsync(processId: 100, cancellationToken);
         using var script = new ScriptFile("""Console.WriteLine("Started");""");
         await File.WriteAllTextAsync(script.GetPath("global.json"), """{ "sdk": { "version": "99.0.100" } }""", cancellationToken);
 
         // Act
-        var result = await table.RunAsync(["run", script.Path], cancellationToken);
+        var result = await registry.RunAsync(["run", script.Path], cancellationToken);
 
         // Assert
         using (Assert.Multiple())
@@ -458,12 +458,12 @@ internal sealed class RunCommandTests
     public async Task Run_RevitWithoutScripts_PrintsFirstVersion(CancellationToken cancellationToken)
     {
         // Arrange
-        using var table = new TestTable();
-        await table.OpenRevitAsync(processId: 100, cancellationToken, year: 2024);
+        using var registry = new TestRegistry();
+        await registry.OpenRevitAsync(processId: 100, cancellationToken, year: 2024);
         using var script = new ScriptFile("""Console.WriteLine("Started");""");
 
         // Act
-        var result = await table.RunAsync(["run", script.Path], cancellationToken);
+        var result = await registry.RunAsync(["run", script.Path], cancellationToken);
 
         // Assert
         await Assert.That(result).IsEqualTo(new CommandResult(ExitCode: 1, Output: string.Empty, $"A script requires Revit 2025 or later. The session is Revit 2024.{Environment.NewLine}"));
@@ -476,8 +476,8 @@ internal sealed class RunCommandTests
         using var project = new ScriptFile("<Project/>", "Walls.csproj");
 
         // Act
-        var missingFile = await TestTable.RunAsync(["2027-closed"], ["run", "missing.cs"], cancellationToken);
-        var projectFile = await TestTable.RunAsync(["2027-closed"], ["run", project.Path], cancellationToken);
+        var missingFile = await TestRegistry.RunAsync(["2027-closed"], ["run", "missing.cs"], cancellationToken);
+        var projectFile = await TestRegistry.RunAsync(["2027-closed"], ["run", project.Path], cancellationToken);
 
         // Assert
         using (Assert.Multiple())

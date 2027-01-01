@@ -84,6 +84,12 @@ internal sealed class SampleInspection(int memberCount) : IInspection
     }
 
     /// <inheritdoc />
+    public Task<RunActionResult> RunActionAsync(RunActionRequest request, CancellationToken cancellationToken)
+    {
+        throw new NotSupportedException();
+    }
+
+    /// <inheritdoc />
     public Task ReleaseAsync(ReleaseObjectsRequest request, CancellationToken cancellationToken)
     {
         return Task.CompletedTask;

@@ -19,7 +19,6 @@ using RevitLookup.Descriptors.Previews;
 using RevitLookup.Inspection.Objects;
 using RevitLookup.Inspection.Previews;
 using RevitLookup.Inspection.Values;
-using UnitSystem = RevitLookup.Contracts.Inspection.UnitSystem;
 
 namespace RevitLookup.Descriptors.Tests.Inspection;
 
@@ -30,7 +29,7 @@ internal sealed class PreviewSourceExtensionsTests : DocumentTest
     /// </summary>
     private const double Tolerance = 1e-6;
 
-    private readonly QuantityConverter<Document> _converter = new(new RevitUnits(), document: null, UnitSystem.Metric);
+    private readonly QuantityConverter<Document> _converter = new(new RevitUnits(), document: null, QuantityUnits.Metric);
 
     [Test]
     public async Task ToContract_Wall_ReturnsLayersInMillimeters()

@@ -74,8 +74,8 @@ internal sealed record GeneralSettings
     /// <summary>
     ///     Gets or initializes the units of the lengths, the areas, the volumes, and the angles.
     /// </summary>
-    /// <remarks>The property returns <see cref="UnitSystem.Project" /> for the name of an unknown system in the file.</remarks>
-    public UnitSystem UnitSystem { get; init => field = value is UnitSystem.UnknownFutureValue ? UnitSystem.Project : value; }
+    /// <remarks>The property returns <see cref="QuantityUnits.Project" /> for the name of an unknown system in the file.</remarks>
+    public QuantityUnits UnitSystem { get; init => field = value is QuantityUnits.UnknownFutureValue ? QuantityUnits.Project : value; }
 
     /// <summary>
     ///     Gets or initializes the number of digits after the point, or <see langword="null" /> for all digits.

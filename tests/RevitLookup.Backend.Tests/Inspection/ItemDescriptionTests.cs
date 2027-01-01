@@ -18,7 +18,6 @@ using RevitLookup.Backend.Tests.Inspection.Model;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Values;
 using TUnit.Assertions.Enums;
-using UnitSystem = RevitLookup.Contracts.Inspection.UnitSystem;
 
 namespace RevitLookup.Backend.Tests.Inspection;
 
@@ -191,9 +190,9 @@ internal sealed class ItemDescriptionTests
     }
 
     [Test]
-    [Arguments(UnitSystem.Metric, "SampleEdge, 3048 mm")]
-    [Arguments(UnitSystem.Imperial, "SampleEdge, 10 ft")]
-    public async Task Describe_ItemWithQuantity_HasUnitsOfRequest(UnitSystem units, string expectedText, CancellationToken cancellationToken)
+    [Arguments(QuantityUnits.Metric, "SampleEdge, 3048 mm")]
+    [Arguments(QuantityUnits.Imperial, "SampleEdge, 10 ft")]
+    public async Task Describe_ItemWithQuantity_HasUnitsOfRequest(QuantityUnits units, string expectedText, CancellationToken cancellationToken)
     {
         // Arrange
         using var client = CreateClient(new List<SampleEdge> { new(10) });
@@ -212,7 +211,7 @@ internal sealed class ItemDescriptionTests
         return await DescribeItemsAsync(client, cancellationToken);
     }
 
-    private static async Task<(bool AreVariants, IReadOnlyList<InspectedObject> Items)> DescribeItemsAsync(InspectionClient client, CancellationToken cancellationToken, UnitSystem units = UnitSystem.Project)
+    private static async Task<(bool AreVariants, IReadOnlyList<InspectedObject> Items)> DescribeItemsAsync(InspectionClient client, CancellationToken cancellationToken, QuantityUnits units = QuantityUnits.Project)
     {
         var collection = await client.OpenAsync(CollectionName, cancellationToken);
         var items = await client.SendAsync(inspection => inspection.GetItemsAsync(new GetItemsRequest { ObjectId = collection.ObjectId }, cancellationToken));

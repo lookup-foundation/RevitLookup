@@ -21,10 +21,11 @@ using RevitLookup.Playground.Revit.Model.Elements;
 namespace RevitLookup.Playground.Revit.Model.Sessions;
 
 /// <summary>
-///     Represents the versions, the capabilities, and the state of the emulated Revit.
+///     Represents the versions, the capabilities, the state, and the files with the settings of the emulated Revit.
 /// </summary>
 internal sealed class EmulatedSession : ISession, IHostedService
 {
+    private readonly RevitFolders _folders;
     private readonly string _productVersion;
     private readonly EmulatedRevit _revit;
     private readonly RevitState _state;
@@ -34,9 +35,11 @@ internal sealed class EmulatedSession : ISession, IHostedService
     /// </summary>
     /// <param name="revit">The Revit with the state.</param>
     /// <param name="queue">The queue that reports the reason for the wait of the requests.</param>
+    /// <param name="folders">The folders with the settings.</param>
     /// <param name="productVersion">The version of the installed RevitLookup.</param>
-    public EmulatedSession(EmulatedRevit revit, RevitQueue queue, string productVersion)
+    public EmulatedSession(EmulatedRevit revit, RevitQueue queue, RevitFolders folders, string productVersion)
     {
+        _folders = folders;
         _productVersion = productVersion;
         _revit = revit;
         _state = new RevitState(queue, revit.Run(ReadState));
@@ -95,6 +98,13 @@ internal sealed class EmulatedSession : ISession, IHostedService
             Theme = state.Theme,
             BackgroundColor = state.BackgroundColor
         });
+    }
+
+    /// <inheritdoc />
+    /// <remarks>The first call creates the files.</remarks>
+    public Task<RevitConfiguration> GetConfigurationAsync(CancellationToken cancellationToken)
+    {
+        return Task.FromResult(_folders.GetConfiguration());
     }
 
     /// <summary>

@@ -68,11 +68,11 @@ internal sealed class EditedMemberExtensionsTests
     }
 
     [Test]
-    [Arguments(UnitSystem.Imperial, "3000 mm", "2700", "2700 mm")]
-    [Arguments(UnitSystem.Imperial, "9' - 10\"", "10", "10'")]
-    [Arguments(UnitSystem.Imperial, "9' - 10\"", "3000 mm", "3000 mm")]
-    [Arguments(UnitSystem.Project, "3000 mm", "2700", "2700")]
-    public async Task AddUnit_TextOfPerson_AddsUnitOfWindow(UnitSystem unitSystem, string shownText, string text, string expectedText)
+    [Arguments(QuantityUnits.Imperial, "3000 mm", "2700", "2700 mm")]
+    [Arguments(QuantityUnits.Imperial, "9' - 10\"", "10", "10'")]
+    [Arguments(QuantityUnits.Imperial, "9' - 10\"", "3000 mm", "3000 mm")]
+    [Arguments(QuantityUnits.Project, "3000 mm", "2700", "2700")]
+    public async Task AddUnit_TextOfPerson_AddsUnitOfWindow(QuantityUnits unitSystem, string shownText, string text, string expectedText)
     {
         var member = CreateMember("System.Double", new QuantityValue { Text = shownText, Value = 1, Unit = shownText.EndsWith("mm", StringComparison.Ordinal) ? "mm" : "Feet and fractional inches", InternalValue = 1 });
 

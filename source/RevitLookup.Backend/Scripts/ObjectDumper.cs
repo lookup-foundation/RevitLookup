@@ -18,10 +18,10 @@ using RevitLookup.Backend.Inspection.Objects;
 using RevitLookup.Backend.Inspection.Paths;
 using RevitLookup.Backend.Inspection.Values;
 using RevitLookup.Contracts.Errors;
+using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Contracts.Scripts;
-using UnitSystem = RevitLookup.Contracts.Inspection.UnitSystem;
 
 namespace RevitLookup.Backend.Scripts;
 
@@ -68,7 +68,7 @@ internal sealed class ObjectDumper<TDocument>(OpenObjects<TDocument> objects, Me
 
     private ObjectOutput Read(object? value, IReadOnlyList<string> memberPaths, ObjectBatch<TDocument> batch)
     {
-        var format = new ValueFormat(maxItemCount, memberPaths.Count > 0 ? int.MaxValue : maxTextLength, UnitSystem.Project);
+        var format = new ValueFormat(maxItemCount, memberPaths.Count > 0 ? int.MaxValue : maxTextLength, QuantityUnits.Project);
         var source = CreateSource(value ?? objects.NullItem);
         var convertedValue = objects.Converter.Convert(objects.Composer.ReadValue(value, source.Document), member: null, step: string.Empty, source, format, batch);
 

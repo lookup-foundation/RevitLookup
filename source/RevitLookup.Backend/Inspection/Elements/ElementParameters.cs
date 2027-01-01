@@ -15,9 +15,9 @@
 using System.Globalization;
 using RevitLookup.Backend.Inspection.Objects;
 using RevitLookup.Backend.Inspection.Values;
+using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Contracts.Inspection.Values;
-using UnitSystem = RevitLookup.Contracts.Inspection.UnitSystem;
 
 namespace RevitLookup.Backend.Inspection.Elements;
 
@@ -100,16 +100,16 @@ internal sealed class ElementParameters<TDocument>(IRevitParameters parameters, 
     ///     Reads the value of a parameter.
     /// </summary>
     /// <param name="parameter">The parameter.</param>
-    /// <param name="unitSystem">The units of a quantity.</param>
+    /// <param name="quantityUnits">The units of a quantity.</param>
     /// <returns>The value as an <see cref="InspectedValue" />, or the text, the number, or the ID that Revit stores.</returns>
-    public object Read(object parameter, UnitSystem unitSystem)
+    public object Read(object parameter, QuantityUnits quantityUnits)
     {
         var content = parameters.ReadContent(parameter);
 
         return content.Value switch
         {
             null => new NullValue { Shape = content.Storage is ParameterStorage.Text ? NullShape.Text : NullShape.Object, Text = ValueText.Null },
-            double number => new QuantityConverter<TDocument>(units, objects.GetDocument(parameter), unitSystem).Convert(number, content.Specification) ?? content.Value,
+            double number => new QuantityConverter<TDocument>(units, objects.GetDocument(parameter), quantityUnits).Convert(number, content.Specification) ?? content.Value,
             int number when content.Storage is ParameterStorage.YesNo => ReadYesNo(parameter, number),
             int when parameters.GetText(parameter) is { Length: > 0 } text && ParseInteger(text) is null => new EnumValue { Name = text, Text = text },
             _ => content.Value
@@ -203,7 +203,7 @@ internal sealed class ElementParameters<TDocument>(IRevitParameters parameters, 
             case double number when content.Specification is { } specification:
                 if (!formats.TryGetValue(specification, out var format))
                 {
-                    formats[specification] = format = units.GetFormat(specification, objects.GetDocument(parameter), UnitSystem.Project);
+                    formats[specification] = format = units.GetFormat(specification, objects.GetDocument(parameter), QuantityUnits.Project);
                 }
 
                 return new ProjectValue(string.Empty) { Number = format.Convert.Invoke(number), Accuracy = format.Accuracy };

@@ -148,7 +148,7 @@ internal sealed class RevitSearchTests : IDisposable
 
         async Task<IEnumerable<long>> ReadElementIdsAsync(TreeRow row)
         {
-            if (row.ChildCount == 0)
+            if (!row.HasChildren)
             {
                 var description = await treeClient.Connection.SendAsync(inspection => inspection.DescribeAsync(new DescribeObjectsRequest { ObjectIds = [row.ObjectId!] }, cancellationToken));
 

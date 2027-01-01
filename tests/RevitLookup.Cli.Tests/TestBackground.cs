@@ -22,7 +22,7 @@ using RevitLookup.Ipc.Pipes;
 namespace RevitLookup.Cli.Tests;
 
 /// <summary>
-///     Represents a background process with a table that the test selects.
+///     Represents a background process with a registry that the test selects.
 /// </summary>
 internal sealed class TestBackground : IAsyncDisposable
 {
@@ -35,12 +35,12 @@ internal sealed class TestBackground : IAsyncDisposable
     ///     Initializes a new instance of the <see cref="TestBackground" /> class.
     /// </summary>
     /// <param name="revitVersion">The version of Revit.</param>
-    /// <param name="table">The table of each connection.</param>
-    public TestBackground(string revitVersion, ISessionTable table)
+    /// <param name="registry">The registry of each connection.</param>
+    public TestBackground(string revitVersion, ISessionRegistry registry)
     {
         var pipeName = BackgroundPipeName.Create(revitVersion);
         _instance = BackgroundInstance.Acquire(pipeName, TimeSpan.Zero)!;
-        _connections = AcceptAsync(pipeName, table);
+        _connections = AcceptAsync(pipeName, registry);
     }
 
     /// <summary>
@@ -56,7 +56,7 @@ internal sealed class TestBackground : IAsyncDisposable
         _instance.Dispose();
     }
 
-    private async Task AcceptAsync(string pipeName, ISessionTable table)
+    private async Task AcceptAsync(string pipeName, ISessionRegistry registry)
     {
         var nextPipe = PipeServer.Create(pipeName, NamedPipeServerStream.MaxAllowedServerInstances);
 
@@ -69,7 +69,7 @@ internal sealed class TestBackground : IAsyncDisposable
                 nextPipe = PipeServer.Create(pipeName, NamedPipeServerStream.MaxAllowedServerInstances);
                 await pipe.WaitForConnectionAsync(_stop.Token);
 
-                using var connection = TableServer.Open(pipe, _ => table, updates: null, NullLogger.Instance);
+                using var connection = SessionRegistryServer.Open(pipe, _ => registry, updates: null, NullLogger.Instance);
                 await connection.Completion.WaitAsync(_stop.Token);
                 _isServed.TrySetResult();
             }

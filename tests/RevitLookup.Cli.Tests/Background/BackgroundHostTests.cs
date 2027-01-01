@@ -104,13 +104,13 @@ internal sealed class BackgroundHostTests
     public async Task Run_FiveMinutesAfterLastConnection_Ends(CancellationToken cancellationToken)
     {
         // Arrange
-        using var table = new TestTable();
-        var revit = await table.OpenRevitAsync(processId: 100, cancellationToken);
+        using var registry = new TestRegistry();
+        var revit = await registry.OpenRevitAsync(processId: 100, cancellationToken);
 
         // Act
-        var isEndedWithConnection = table.EndsWithin(TimeSpan.FromMinutes(10));
+        var isEndedWithConnection = registry.EndsWithin(TimeSpan.FromMinutes(10));
         revit.Dispose();
-        await Polling.WaitUntilAsync(() => table.EndsWithin(TimeSpan.FromMinutes(5)), cancellationToken);
+        await Polling.WaitUntilAsync(() => registry.EndsWithin(TimeSpan.FromMinutes(5)), cancellationToken);
 
         // Assert
         await Assert.That(isEndedWithConnection).IsFalse();
@@ -120,11 +120,11 @@ internal sealed class BackgroundHostTests
     public async Task Run_LessThanFiveMinutesAfterLastConnection_Continues(CancellationToken cancellationToken)
     {
         // Arrange
-        using var table = new TestTable();
-        await TestTable.WaitForSessionsAsync(table.RevitVersion, static sessions => sessions.Count == 0, cancellationToken);
+        using var registry = new TestRegistry();
+        await TestRegistry.WaitForSessionsAsync(registry.RevitVersion, static sessions => sessions.Count == 0, cancellationToken);
 
         // Act
-        var isEnded = table.EndsWithin(TimeSpan.FromSeconds(299));
+        var isEnded = registry.EndsWithin(TimeSpan.FromSeconds(299));
 
         // Assert
         await Assert.That(isEnded).IsFalse();
@@ -135,22 +135,22 @@ internal sealed class BackgroundHostTests
     {
         // Arrange
         var connectionCount = 0;
-        using var table = new TestTable(configure: services => services.Replace(ServiceDescriptor.Singleton<Func<IClientConnector, ISessionTable>>(provider => connector => ++connectionCount == 1
-            ? throw new InvalidOperationException("The connection has no table.")
-            : new TableConnection(provider.GetRequiredService<SessionTable>(), updates: null, connector))));
+        using var registry = new TestRegistry(configure: services => services.Replace(ServiceDescriptor.Singleton<Func<IClientConnector, ISessionRegistry>>(provider => connector => ++connectionCount == 1
+            ? throw new InvalidOperationException("The connection has no registry.")
+            : new BackgroundConnection(provider.GetRequiredService<SessionRegistry>(), updates: null, connector))));
 
-        await using var pipe = await PipeClient.ConnectAsync(BackgroundPipeName.Create(table.RevitVersion), TimeSpan.FromSeconds(30), cancellationToken);
+        await using var pipe = await PipeClient.ConnectAsync(BackgroundPipeName.Create(registry.RevitVersion), TimeSpan.FromSeconds(30), cancellationToken);
 
         // Act
         var readByteCount = await pipe.ReadAsync(new byte[1], cancellationToken);
-        await table.OpenRevitAsync(processId: 100, cancellationToken);
-        table.Stop();
+        await registry.OpenRevitAsync(processId: 100, cancellationToken);
+        registry.Stop();
 
         // Assert
         using (Assert.Multiple())
         {
             await Assert.That(readByteCount).IsEqualTo(0).Because("the background process closes the pipe");
-            await Assert.That(await table.ReadLogAsync(cancellationToken)).Contains("System.InvalidOperationException: The connection has no table.");
+            await Assert.That(await registry.ReadLogAsync(cancellationToken)).Contains("System.InvalidOperationException: The connection has no registry.");
         }
     }
 
@@ -158,13 +158,13 @@ internal sealed class BackgroundHostTests
     public async Task Run_StopWithOpenConnection_WaitsForItsEnd(CancellationToken cancellationToken)
     {
         // Arrange
-        var sessions = new SlowSessionTable();
-        using var table = new TestTable(configure: services => services.Replace(ServiceDescriptor.Singleton<Func<IClientConnector, ISessionTable>>(_ => _ => sessions.Open())));
-        await using var pipe = await PipeClient.ConnectAsync(BackgroundPipeName.Create(table.RevitVersion), TimeSpan.FromSeconds(30), cancellationToken);
+        var sessions = new SlowSessionRegistry();
+        using var registry = new TestRegistry(configure: services => services.Replace(ServiceDescriptor.Singleton<Func<IClientConnector, ISessionRegistry>>(_ => _ => sessions.Open())));
+        await using var pipe = await PipeClient.ConnectAsync(BackgroundPipeName.Create(registry.RevitVersion), TimeSpan.FromSeconds(30), cancellationToken);
         await sessions.Opened.WaitAsync(cancellationToken);
 
         // Act
-        table.Stop();
+        registry.Stop();
 
         // Assert
         await Assert.That(sessions.IsClosed).IsTrue();
@@ -174,17 +174,17 @@ internal sealed class BackgroundHostTests
     public async Task Run_RunningProcess_WaitsForItsEnd(CancellationToken cancellationToken)
     {
         // Arrange
-        var firstTable = new TestTable();
-        await firstTable.OpenRevitAsync(processId: 100, cancellationToken);
+        var firstRegistry = new TestRegistry();
+        await firstRegistry.OpenRevitAsync(processId: 100, cancellationToken);
 
         // Act
-        using var secondTable = new TestTable(revitVersion: firstTable.RevitVersion);
-        var result = await firstTable.RunAsync(["session", "list"], cancellationToken);
-        firstTable.Dispose();
-        await secondTable.OpenRevitAsync(processId: 200, cancellationToken);
+        using var secondRegistry = new TestRegistry(revitVersion: firstRegistry.RevitVersion);
+        var result = await firstRegistry.RunAsync(["session", "list"], cancellationToken);
+        firstRegistry.Dispose();
+        await secondRegistry.OpenRevitAsync(processId: 200, cancellationToken);
 
         // Assert
         await Assert.That(result.ExitCode).IsEqualTo(CommandLine.Success);
-        await Assert.That(secondTable.IsRunning).IsTrue();
+        await Assert.That(secondRegistry.IsRunning).IsTrue();
     }
 }

@@ -13,7 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using Microsoft.Extensions.Logging;
-using RevitLookup.Contracts.Tools;
+using RevitLookup.Contracts.Sessions;
 using RevitLookup.Desktop.RevitIni.Defaults;
 using RevitLookup.Desktop.RevitIni.Format;
 
@@ -22,14 +22,14 @@ namespace RevitLookup.Desktop.RevitIni;
 /// <summary>
 ///     Represents <c>Revit.ini</c> with the changes of this session.
 /// </summary>
-/// <param name="tools">The contract that returns the paths.</param>
+/// <param name="session">The contract that returns the paths.</param>
 /// <param name="timeProvider">The clock of the copies.</param>
 /// <param name="logger">The logger of the changes.</param>
 /// <remarks>
 ///     <para>All windows show the same instance. The user interface thread reads and changes it.</para>
 ///     <para>Each change reads the file again. The changes of Revit and of other programs remain in the file.</para>
 /// </remarks>
-internal sealed partial class RevitIniEditor(ITools tools, TimeProvider timeProvider, ILogger<RevitIniEditor> logger)
+internal sealed partial class RevitIniEditor(ISession session, TimeProvider timeProvider, ILogger<RevitIniEditor> logger)
 {
     private readonly Dictionary<EntryKey, IniEntry?> _originalEntries = [];
     private readonly Dictionary<EntryKey, EntryKey> _originalKeys = [];
@@ -169,7 +169,7 @@ internal sealed partial class RevitIniEditor(ITools tools, TimeProvider timeProv
 
     private async Task LoadFilesAsync()
     {
-        var configuration = await tools.GetConfigurationAsync(CancellationToken.None);
+        var configuration = await session.GetConfigurationAsync(CancellationToken.None);
         _file = new IniFile(configuration.Path);
 
         try

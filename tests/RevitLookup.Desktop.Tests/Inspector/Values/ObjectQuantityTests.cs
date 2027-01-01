@@ -39,10 +39,10 @@ internal sealed class ObjectQuantityTests
     private readonly FakeTimeProvider _timeProvider = new();
 
     [Test]
-    [Arguments(UnitSystem.Project, UnitSystem.Metric)]
-    [Arguments(UnitSystem.Metric, UnitSystem.Metric)]
-    [Arguments(UnitSystem.Imperial, UnitSystem.Imperial)]
-    public async Task Open_Faces_ShowsAreasInSelectedUnits(UnitSystem unitSystem, UnitSystem expectedUnits, CancellationToken cancellationToken)
+    [Arguments(QuantityUnits.Project, QuantityUnits.Metric)]
+    [Arguments(QuantityUnits.Metric, QuantityUnits.Metric)]
+    [Arguments(QuantityUnits.Imperial, QuantityUnits.Imperial)]
+    public async Task Open_Faces_ShowsAreasInSelectedUnits(QuantityUnits unitSystem, QuantityUnits expectedUnits, CancellationToken cancellationToken)
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
@@ -72,13 +72,13 @@ internal sealed class ObjectQuantityTests
         var window = await OpenFacesAsync(desktop, cancellationToken);
         window.Inspector.CurrentStep!.SelectedRow = window.Inspector.CurrentStep!.Rows[1];
         await WaitAsync(desktop, window, cancellationToken);
-        var metricAreas = FormatAreas(desktop, UnitSystem.Metric);
-        var imperialAreas = FormatAreas(desktop, UnitSystem.Imperial);
+        var metricAreas = FormatAreas(desktop, QuantityUnits.Metric);
+        var imperialAreas = FormatAreas(desktop, QuantityUnits.Imperial);
         desktop.Addin.Revit.Settings = new EmulatorSettings { Delay = TimeSpan.FromMilliseconds(responseMilliseconds) };
         var recorder = new FrameRecorder<(string List, string Details)>(_timeProvider, () => (ReadList(window), window.DetailsValues.GetValueOrDefault("Value", string.Empty)));
 
         // Act
-        recorder.Record(TimeSpan.FromSeconds(1), () => SelectSettings(desktop, UnitSystem.Imperial));
+        recorder.Record(TimeSpan.FromSeconds(1), () => SelectSettings(desktop, QuantityUnits.Imperial));
 
         // Assert
         using (Assert.Multiple())
@@ -100,7 +100,7 @@ internal sealed class ObjectQuantityTests
         var window = await OpenFacesAsync(desktop, cancellationToken);
         ((ItemRow)window.Inspector.CurrentStep!.Rows[0]).OpenCommand.Execute(null);
         await WaitAsync(desktop, window, cancellationToken);
-        SelectSettings(desktop, UnitSystem.Imperial);
+        SelectSettings(desktop, QuantityUnits.Imperial);
         await WaitAsync(desktop, window, cancellationToken);
         desktop.Addin.Revit.Settings = new EmulatorSettings { Delay = TimeSpan.FromMilliseconds(responseMilliseconds) };
         var recorder = new FrameRecorder<string>(_timeProvider, () => window.Inspector.CurrentStep is ItemsStep ? ReadList(window) : string.Empty);
@@ -129,13 +129,13 @@ internal sealed class ObjectQuantityTests
         var areaBefore = window.DetailsValues["Value"];
 
         // Act
-        SelectSettings(desktop, UnitSystem.Imperial);
+        SelectSettings(desktop, QuantityUnits.Imperial);
         await window.WaitForMembersAsync(cancellationToken);
         await window.WaitForDetailsAsync(cancellationToken);
 
         // Assert
-        var metricAreas = FormatAreas(desktop, UnitSystem.Metric);
-        var imperialAreas = FormatAreas(desktop, UnitSystem.Imperial);
+        var metricAreas = FormatAreas(desktop, QuantityUnits.Metric);
+        var imperialAreas = FormatAreas(desktop, QuantityUnits.Imperial);
         await Assert.That((areaBefore, window.DetailsValues["Value"])).IsEqualTo((metricAreas[0], imperialAreas[0]));
     }
 
@@ -150,13 +150,13 @@ internal sealed class ObjectQuantityTests
         var itemsBefore = window.DetailsValues["Contains"];
 
         // Act
-        SelectSettings(desktop, UnitSystem.Imperial);
+        SelectSettings(desktop, QuantityUnits.Imperial);
         await window.WaitForMembersAsync(cancellationToken);
         await window.WaitForDetailsAsync(cancellationToken);
 
         // Assert
-        var metricAreas = FormatAreas(desktop, UnitSystem.Metric);
-        var imperialAreas = FormatAreas(desktop, UnitSystem.Imperial);
+        var metricAreas = FormatAreas(desktop, QuantityUnits.Metric);
+        var imperialAreas = FormatAreas(desktop, QuantityUnits.Imperial);
         using (Assert.Multiple())
         {
             await Assert.That(itemsBefore).StartsWith($"PlanarFace, {metricAreas[0]}, PlanarFace, {metricAreas[1]}");
@@ -165,9 +165,9 @@ internal sealed class ObjectQuantityTests
     }
 
     [Test]
-    [Arguments(UnitSystem.Metric, UnitSystem.Imperial)]
-    [Arguments(UnitSystem.Imperial, UnitSystem.Metric)]
-    public async Task Search_VisibleArea_FindsOnlyItsFaces(UnitSystem unitSystem, UnitSystem otherUnitSystem, CancellationToken cancellationToken)
+    [Arguments(QuantityUnits.Metric, QuantityUnits.Imperial)]
+    [Arguments(QuantityUnits.Imperial, QuantityUnits.Metric)]
+    public async Task Search_VisibleArea_FindsOnlyItsFaces(QuantityUnits unitSystem, QuantityUnits otherUnitSystem, CancellationToken cancellationToken)
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
@@ -201,10 +201,10 @@ internal sealed class ObjectQuantityTests
     }
 
     [Test]
-    [Arguments(UnitSystem.Project, UnitSystem.Metric)]
-    [Arguments(UnitSystem.Metric, UnitSystem.Metric)]
-    [Arguments(UnitSystem.Imperial, UnitSystem.Imperial)]
-    public async Task Copy_Faces_CopiesAllDigitsOfSelectedUnits(UnitSystem unitSystem, UnitSystem expectedUnits, CancellationToken cancellationToken)
+    [Arguments(QuantityUnits.Project, QuantityUnits.Metric)]
+    [Arguments(QuantityUnits.Metric, QuantityUnits.Metric)]
+    [Arguments(QuantityUnits.Imperial, QuantityUnits.Imperial)]
+    public async Task Copy_Faces_CopiesAllDigitsOfSelectedUnits(QuantityUnits unitSystem, QuantityUnits expectedUnits, CancellationToken cancellationToken)
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
@@ -227,17 +227,17 @@ internal sealed class ObjectQuantityTests
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var window = await OpenFacesAsync(desktop, cancellationToken);
-        var areas = FormatAreas(desktop, UnitSystem.Metric);
+        var areas = FormatAreas(desktop, QuantityUnits.Metric);
         var requestCount = desktop.Requests!.Count("inspection/describe");
 
         // Act
-        SelectSettings(desktop, UnitSystem.Project, decimalDigitCount: 2);
+        SelectSettings(desktop, QuantityUnits.Project, decimalDigitCount: 2);
         ConnectedDesktop.Settle();
         var openAreas = ReadAreas(window);
         var requestCountAfterChange = desktop.Requests.Count("inspection/describe");
         ((ItemRow)window.Inspector.CurrentStep!.Rows[0]).OpenCommand.Execute(null);
         await window.WaitForMembersAsync(cancellationToken);
-        SelectSettings(desktop, UnitSystem.Project, decimalDigitCount: 1);
+        SelectSettings(desktop, QuantityUnits.Project, decimalDigitCount: 1);
         window.Inspector.GoBackCommand.Execute(null);
         ConnectedDesktop.Settle();
 
@@ -257,7 +257,7 @@ internal sealed class ObjectQuantityTests
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-        SelectSettings(desktop, UnitSystem.Imperial, decimalDigitCount);
+        SelectSettings(desktop, QuantityUnits.Imperial, decimalDigitCount);
         var window = await OpenAsync(desktop, $"{desktop.Walls[0].Id}.Location", cancellationToken);
         window.GetMember("Curve").Find();
         await window.WaitForDetailsAsync(cancellationToken);
@@ -276,14 +276,14 @@ internal sealed class ObjectQuantityTests
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var window = await OpenFacesAsync(desktop, cancellationToken);
-        var metricAreas = FormatAreas(desktop, UnitSystem.Metric);
-        var imperialAreas = FormatAreas(desktop, UnitSystem.Imperial);
+        var metricAreas = FormatAreas(desktop, QuantityUnits.Metric);
+        var imperialAreas = FormatAreas(desktop, QuantityUnits.Imperial);
         window.Inspector.Comparison.Layout = ComparisonLayout.Table;
         await window.WaitForSetAsync(metricAreas.Length, cancellationToken);
         var textsBefore = ReadTable();
 
         // Act
-        SelectSettings(desktop, UnitSystem.Imperial);
+        SelectSettings(desktop, QuantityUnits.Imperial);
         await window.WaitForSetAsync(metricAreas.Length, cancellationToken);
         window.ObjectTable.SelectAll();
         ConnectedDesktop.Settle();
@@ -337,7 +337,7 @@ internal sealed class ObjectQuantityTests
         return desktop.WaitForNextObjectAsync(window, _timeProvider, cancellationToken);
     }
 
-    private static void SelectSettings(ConnectedDesktop desktop, UnitSystem unitSystem, int? decimalDigitCount = null)
+    private static void SelectSettings(ConnectedDesktop desktop, QuantityUnits unitSystem, int? decimalDigitCount = null)
     {
         desktop.GetService<SettingsFile<GeneralSettings>>().Update(settings => settings with { UnitSystem = unitSystem, DecimalDigitCount = decimalDigitCount });
     }
@@ -352,7 +352,7 @@ internal sealed class ObjectQuantityTests
         return string.Join("; ", window.RowList.FindVisible<TextBlock>().Select(static text => text.VisibleText));
     }
 
-    private static string[] FormatAreas(ConnectedDesktop desktop, UnitSystem unitSystem)
+    private static string[] FormatAreas(ConnectedDesktop desktop, QuantityUnits unitSystem)
     {
         var units = ProjectUnits.Get(unitSystem);
 

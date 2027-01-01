@@ -45,11 +45,13 @@ public sealed record TreeRow
     public string? DocumentId { get; init; }
 
     /// <summary>
-    ///     Gets or initializes the number of children.
+    ///     Gets or initializes a value indicating whether the row has children.
     /// </summary>
-    /// <remarks>
-    ///     If the count requires a pass over the elements of a document, the value is 1.
-    ///     The response with the children contains the number in <see cref="TreeRows.TotalCount" />.
-    /// </remarks>
-    public required int ChildCount { get; init; }
+    public required bool HasChildren { get; init; }
+
+    /// <summary>
+    ///     Gets or initializes the number of children, or <see langword="null" /> if the count requires a pass over the elements of a document.
+    /// </summary>
+    /// <remarks>The response with the children contains the number in <see cref="TreeRows.TotalCount" />.</remarks>
+    public int? ChildCount { get; init; }
 }

@@ -13,8 +13,8 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using RevitLookup.Backend.Inspection.Values;
+using RevitLookup.Contracts.Inspection;
 using RevitLookup.Inspection.Values;
-using UnitSystem = RevitLookup.Contracts.Inspection.UnitSystem;
 
 namespace RevitLookup.Descriptors.Tests.Inspection;
 
@@ -23,16 +23,16 @@ internal sealed class RevitUnitsTests : DocumentTest
     private readonly RevitUnits _units = new();
 
     [Test]
-    [Arguments(UnitSystem.UnknownFutureValue)]
-    [Arguments(UnitSystem.Project)]
-    [Arguments(UnitSystem.Metric)]
-    public async Task Convert_ParameterOfMetricProject_HasMillimeters(UnitSystem unitSystem)
+    [Arguments(QuantityUnits.UnknownFutureValue)]
+    [Arguments(QuantityUnits.Project)]
+    [Arguments(QuantityUnits.Metric)]
+    public async Task Convert_ParameterOfMetricProject_HasMillimeters(QuantityUnits quantityUnits)
     {
         // Arrange
         var parameter = CreateWall().get_Parameter(BuiltInParameter.CURVE_ELEM_LENGTH);
 
         // Act
-        var quantity = CreateConverter(unitSystem).Convert(parameter.AsDouble(), RevitValues.GetMeasurableSpec(parameter.Definition))!;
+        var quantity = CreateConverter(quantityUnits).Convert(parameter.AsDouble(), RevitValues.GetMeasurableSpec(parameter.Definition))!;
 
         // Assert
         using (Assert.Multiple())
@@ -50,7 +50,7 @@ internal sealed class RevitUnitsTests : DocumentTest
     public async Task Convert_LengthInImperialUnits_HasFeetAndFractionalInches(double feet, string expectedText)
     {
         // Act
-        var quantity = CreateConverter(UnitSystem.Imperial).Convert(feet, QuantityKind.Length);
+        var quantity = CreateConverter(QuantityUnits.Imperial).Convert(feet, QuantityKind.Length);
 
         // Assert
         using (Assert.Multiple())
@@ -67,8 +67,8 @@ internal sealed class RevitUnitsTests : DocumentTest
         QuantityKind[] kinds = [QuantityKind.Area, QuantityKind.Volume, QuantityKind.Angle];
 
         // Act
-        var metricValues = kinds.Select(kind => Math.Round(CreateConverter(UnitSystem.Metric).Convert(1, kind).Value, 9));
-        var imperialValues = kinds.Select(kind => Math.Round(CreateConverter(UnitSystem.Imperial).Convert(1, kind).Value, 9));
+        var metricValues = kinds.Select(kind => Math.Round(CreateConverter(QuantityUnits.Metric).Convert(1, kind).Value, 9));
+        var imperialValues = kinds.Select(kind => Math.Round(CreateConverter(QuantityUnits.Imperial).Convert(1, kind).Value, 9));
 
         // Assert
         using (Assert.Multiple())
@@ -82,7 +82,7 @@ internal sealed class RevitUnitsTests : DocumentTest
     public async Task Update_NewUnitOfUsedQuantity_ReturnsTrueOnce()
     {
         // Arrange
-        CreateConverter(UnitSystem.Project).Convert(1, QuantityKind.Length);
+        CreateConverter(QuantityUnits.Project).Convert(1, QuantityKind.Length);
 
         // Act
         var isChangedBefore = _units.Update(Document);
@@ -96,9 +96,9 @@ internal sealed class RevitUnitsTests : DocumentTest
         await Assert.That((isChangedBefore, isChangedByArea, isChangedByLength, isChangedAfter)).IsEqualTo((false, false, true, false));
     }
 
-    private QuantityConverter<Document> CreateConverter(UnitSystem unitSystem)
+    private QuantityConverter<Document> CreateConverter(QuantityUnits quantityUnits)
     {
-        return new QuantityConverter<Document>(_units, Document, unitSystem);
+        return new QuantityConverter<Document>(_units, Document, quantityUnits);
     }
 
     private void SetUnit(ForgeTypeId specTypeId, ForgeTypeId unitTypeId)

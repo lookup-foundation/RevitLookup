@@ -15,7 +15,7 @@
 namespace RevitLookup.Contracts.Background;
 
 /// <summary>
-///     Represents a request for the rows of the table.
+///     Represents a request for the open Revit processes.
 /// </summary>
 public sealed record ListSessionsRequest
 {

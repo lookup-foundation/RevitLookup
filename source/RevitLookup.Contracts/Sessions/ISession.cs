@@ -57,4 +57,16 @@ public partial interface ISession
     /// </remarks>
     [JsonRpcMethod("initialize")]
     Task<InitializeResult> InitializeAsync(InitializeRequest request, CancellationToken cancellationToken);
+
+    /// <summary>
+    ///     Finds the files that contain the settings of the running Revit.
+    /// </summary>
+    /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
+    /// <returns>
+    ///     A task that represents the asynchronous operation.
+    ///     The task result contains the paths.
+    /// </returns>
+    /// <remarks>The client reads and changes the files itself.</remarks>
+    [JsonRpcMethod("session/getConfiguration")]
+    Task<RevitConfiguration> GetConfigurationAsync(CancellationToken cancellationToken);
 }

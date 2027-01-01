@@ -38,7 +38,7 @@ public sealed record GetPreviewRequest
     ///     Gets or initializes the units of the quantities.
     /// </summary>
     /// <value>
-    ///     Defaults to <see cref="UnitSystem.Project" />.
+    ///     Defaults to <see cref="QuantityUnits.Project" />.
     /// </value>
-    public UnitSystem Units { get; init; }
+    public QuantityUnits Units { get; init; }
 }

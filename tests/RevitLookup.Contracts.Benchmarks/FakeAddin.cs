@@ -63,6 +63,12 @@ internal sealed class FakeAddin(ReadMembersResult members) : ISession, IInspecti
     }
 
     /// <inheritdoc />
+    public Task<RevitConfiguration> GetConfigurationAsync(CancellationToken cancellationToken)
+    {
+        throw new NotSupportedException();
+    }
+
+    /// <inheritdoc />
     public Task<ReadMembersResult> ReadMembersAsync(ReadMembersRequest request, CancellationToken cancellationToken)
     {
         return Task.FromResult(members);
@@ -106,6 +112,12 @@ internal sealed class FakeAddin(ReadMembersResult members) : ISession, IInspecti
 
     /// <inheritdoc />
     public Task<ConvertNumberResult> ConvertAsync(ConvertNumberRequest request, CancellationToken cancellationToken)
+    {
+        throw new NotSupportedException();
+    }
+
+    /// <inheritdoc />
+    public Task<RunActionResult> RunActionAsync(RunActionRequest request, CancellationToken cancellationToken)
     {
         throw new NotSupportedException();
     }

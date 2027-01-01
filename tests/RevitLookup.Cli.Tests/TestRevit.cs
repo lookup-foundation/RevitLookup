@@ -26,7 +26,7 @@ using RevitLookup.Testing.Sessions;
 namespace RevitLookup.Cli.Tests;
 
 /// <summary>
-///     Represents an emulated Revit with its registration in the table.
+///     Represents an emulated Revit with its registration in the registry.
 /// </summary>
 internal sealed class TestRevit : IDisposable
 {
@@ -34,7 +34,7 @@ internal sealed class TestRevit : IDisposable
     ///     Initializes a new instance of the <see cref="TestRevit" /> class.
     /// </summary>
     /// <param name="revitVersion">The version, which is a part of the name of the pipe.</param>
-    /// <param name="processId">The identifier of the process in the table.</param>
+    /// <param name="processId">The identifier of the process in the registry.</param>
     /// <param name="executablePath">The path of the background process.</param>
     /// <param name="timeProvider">The clock of the attempts.</param>
     /// <param name="logger">The logger of the registration.</param>

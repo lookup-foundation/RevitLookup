@@ -27,11 +27,11 @@ namespace RevitLookup.Cli.Background;
 ///     Accepts the add-ins and the commands on the pipe of the background process.
 /// </summary>
 /// <param name="options">The options with the Revit version.</param>
-/// <param name="createTable">The function that creates the table for a connection.</param>
+/// <param name="createRegistry">The function that creates the registry for a connection.</param>
 /// <param name="timeProvider">The clock of the attempts.</param>
 /// <param name="logger">The logger of the connections.</param>
 /// <param name="updates">The update of RevitLookup, or <see langword="null" /> if the program is outside an installation.</param>
-internal sealed partial class BackgroundServer(IOptions<BackgroundOptions> options, Func<IClientConnector, ISessionTable> createTable, TimeProvider timeProvider, ILogger<BackgroundServer> logger, UpdateService? updates = null) : BackgroundService
+internal sealed partial class BackgroundServer(IOptions<BackgroundOptions> options, Func<IClientConnector, ISessionRegistry> createRegistry, TimeProvider timeProvider, ILogger<BackgroundServer> logger, UpdateService? updates = null) : BackgroundService
 {
     private static readonly TimeSpan AcceptRetryDelay = TimeSpan.FromSeconds(1);
 
@@ -109,7 +109,7 @@ internal sealed partial class BackgroundServer(IOptions<BackgroundOptions> optio
         {
             await using (pipe)
             {
-                using var connection = TableServer.Open(pipe, createTable, updates, logger);
+                using var connection = SessionRegistryServer.Open(pipe, createRegistry, updates, logger);
                 await using var stop = stoppingToken.Register(connection.Dispose);
                 await connection.Completion;
             }

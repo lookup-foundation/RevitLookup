@@ -24,11 +24,11 @@ internal sealed class RevitVersionsTests
     public async Task Find_TwoBackgroundProcesses_ReturnsLatestVersionFirst(CancellationToken cancellationToken)
     {
         // Arrange
-        using var firstTable = new TestTable();
-        using var secondTable = new TestTable();
-        await firstTable.OpenRevitAsync(processId: 100, cancellationToken);
-        await secondTable.OpenRevitAsync(processId: 200, cancellationToken);
-        string[] versions = [firstTable.RevitVersion, secondTable.RevitVersion];
+        using var firstRegistry = new TestRegistry();
+        using var secondRegistry = new TestRegistry();
+        await firstRegistry.OpenRevitAsync(processId: 100, cancellationToken);
+        await secondRegistry.OpenRevitAsync(processId: 200, cancellationToken);
+        string[] versions = [firstRegistry.RevitVersion, secondRegistry.RevitVersion];
 
         // Act
         var runningVersions = RevitVersions.Find().Where(versions.Contains);
@@ -41,7 +41,7 @@ internal sealed class RevitVersionsTests
     public async Task Find_OtherPipes_SkipsThem()
     {
         // Arrange
-        var version = TestTable.CreateVersion();
+        var version = TestRegistry.CreateVersion();
         await using var client = PipeServer.Create($"RevitLookup.{version}");
         await using var otherUser = PipeServer.Create($"RevitLookup.{version}.{version}");
 

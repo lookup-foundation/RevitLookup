@@ -19,12 +19,13 @@ using RevitLookup.Contracts;
 using RevitLookup.Contracts.Editing;
 using RevitLookup.Contracts.Events;
 using RevitLookup.Contracts.Geometry;
+using RevitLookup.Contracts.Identifiers;
 using RevitLookup.Contracts.Inspection;
+using RevitLookup.Contracts.Modules;
 using RevitLookup.Contracts.Scripts;
 using RevitLookup.Contracts.Search;
 using RevitLookup.Contracts.Selection;
 using RevitLookup.Contracts.Sessions;
-using RevitLookup.Contracts.Tools;
 using RevitLookup.Contracts.Tree;
 using RevitLookup.Contracts.Updates;
 
@@ -80,7 +81,8 @@ internal sealed class AddinContractsFactory<TDocument>(IServiceScopeFactory scop
             Selection = scope.ServiceProvider.GetRequiredService<ISelection>(),
             Editing = scope.ServiceProvider.GetRequiredService<IEditing>(),
             Events = scope.ServiceProvider.GetRequiredService<IEvents>(),
-            Tools = scope.ServiceProvider.GetRequiredService<ITools>(),
+            Modules = scope.ServiceProvider.GetRequiredService<IModules>(),
+            Identifiers = scope.ServiceProvider.GetRequiredService<IIdentifiers>(),
             Scripts = scope.ServiceProvider.GetService<IScripts>(),
             Owner = scope
         };

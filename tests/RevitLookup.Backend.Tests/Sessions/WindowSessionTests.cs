@@ -68,6 +68,16 @@ internal sealed class WindowSessionTests : IDisposable
     }
 
     [Test]
+    public async Task GetConfiguration_FromAnotherProcess_ReturnsPathsOfRevit(CancellationToken cancellationToken)
+    {
+        // Act
+        var configuration = await _client.Session.GetConfigurationAsync(cancellationToken);
+
+        // Assert
+        await Assert.That(configuration).IsEqualTo(_revitSession.Configuration);
+    }
+
+    [Test]
     public async Task UnitsChanged_RaisedByRevit_IsRaisedInWindow(CancellationToken cancellationToken)
     {
         // Arrange

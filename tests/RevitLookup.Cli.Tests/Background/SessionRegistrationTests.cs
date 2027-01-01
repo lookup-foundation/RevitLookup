@@ -35,15 +35,15 @@ internal sealed class SessionRegistrationTests
     public async Task Run_CrashedBackgroundProcess_StartsItAgain(CancellationToken cancellationToken)
     {
         // Arrange
-        var revitVersion = TestTable.CreateVersion();
+        var revitVersion = TestRegistry.CreateVersion();
         using var revit = new TestRevit(revitVersion, processId: 100, CliExecutable.Path, _timeProvider, NullLogger.Instance);
-        await TestTable.WaitForSessionsAsync(revitVersion, static sessions => sessions.Count == 1, cancellationToken);
+        await TestRegistry.WaitForSessionsAsync(revitVersion, static sessions => sessions.Count == 1, cancellationToken);
         var firstProcessId = revit.Registration.BackgroundProcessId!.Value;
 
         // Act
         await KillAsync(firstProcessId, cancellationToken);
         await Polling.WaitUntilAsync(() => IsRestarted(revit, firstProcessId), cancellationToken);
-        await TestTable.WaitForSessionsAsync(revitVersion, sessions =>
+        await TestRegistry.WaitForSessionsAsync(revitVersion, sessions =>
         {
             _timeProvider.Advance(TimeSpan.FromSeconds(5));
 
@@ -60,7 +60,7 @@ internal sealed class SessionRegistrationTests
     {
         // Arrange
         var logger = new FakeLogger();
-        var revitVersion = TestTable.CreateVersion();
+        var revitVersion = TestRegistry.CreateVersion();
         using var revit = new TestRevit(revitVersion, processId: 100, "RevitLookup.Missing", _timeProvider, logger);
 
         // Act
@@ -71,8 +71,8 @@ internal sealed class SessionRegistrationTests
             return logger.Collector.GetSnapshot().Any(static record => record.Level is LogLevel.Error);
         }, cancellationToken);
 
-        using var table = new TestTable(revitVersion: revitVersion);
-        await TestTable.WaitForSessionsAsync(revitVersion, sessions =>
+        using var registry = new TestRegistry(revitVersion: revitVersion);
+        await TestRegistry.WaitForSessionsAsync(revitVersion, sessions =>
         {
             _timeProvider.Advance(TimeSpan.FromSeconds(5));
 
@@ -87,9 +87,9 @@ internal sealed class SessionRegistrationTests
     public async Task Run_DifferentMajorVersion_Ends(CancellationToken cancellationToken)
     {
         // Arrange
-        var revitVersion = TestTable.CreateVersion();
+        var revitVersion = TestRegistry.CreateVersion();
         var logger = new FakeLogger();
-        await using var background = new TestBackground(revitVersion, new IncompatibleTable("2.0", "2028.0.0"));
+        await using var background = new TestBackground(revitVersion, new IncompatibleRegistry("2.0", "2028.0.0"));
 
         // Act
         using var revit = new TestRevit(revitVersion, processId: 100, CliExecutable.Path, _timeProvider, logger);
@@ -105,7 +105,7 @@ internal sealed class SessionRegistrationTests
         // Arrange
         var logger = new FakeLogger();
         using var addin = new EmulatedAddin(EmulatedAddin.RevitVersions[^1], ModelSize.Medium, TimeProvider.System, NullLoggerFactory.Instance);
-        using var registration = new SessionRegistration("RevitLookup.Missing", ProductFolderOptions.DefaultName, new TestSession(addin.Session, TestTable.CreateVersion()), addin.CreateCommandContracts, _timeProvider, logger);
+        using var registration = new SessionRegistration("RevitLookup.Missing", ProductFolderOptions.DefaultName, new TestSession(addin.Session, TestRegistry.CreateVersion()), addin.CreateCommandContracts, _timeProvider, logger);
         using var stop = new CancellationTokenSource();
         var completion = registration.RunAsync(stop.Token);
         await Polling.WaitUntilAsync(() => logger.Collector.GetSnapshot().Any(static record => record.Level is LogLevel.Warning), cancellationToken);

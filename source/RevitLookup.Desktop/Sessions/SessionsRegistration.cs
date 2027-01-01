@@ -52,13 +52,15 @@ internal static class SessionsRegistration
             services.AddSingleton<AddinConnection>();
             services.AddSingleton<IHostLifetime>(static provider => provider.GetRequiredService<AddinConnection>());
 
+            services.AddContract(client => client.Session);
             services.AddContract(client => client.Tree);
             services.AddContract(client => client.Inspection);
             services.AddContract(client => client.Editing);
             services.AddContract(client => client.Selection);
             services.AddContract(client => client.Events);
             services.AddContract(client => client.Geometry);
-            services.AddContract(client => client.Tools);
+            services.AddContract(client => client.Modules);
+            services.AddContract(client => client.Identifiers);
             services.AddContract(client => client.Search);
             services.AddContract(client => client.Updates);
 

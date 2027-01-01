@@ -33,12 +33,12 @@ internal sealed class EmulatedUnits(SampleSession session) : IRevitUnits<Documen
     }
 
     /// <inheritdoc />
-    public QuantityFormat GetFormat(object specification, Document? document, UnitSystem unitSystem)
+    public QuantityFormat GetFormat(object specification, Document? document, QuantityUnits quantityUnits)
     {
-        var units = unitSystem switch
+        var units = quantityUnits switch
         {
-            UnitSystem.Metric => ProjectUnits.Metric,
-            UnitSystem.Imperial => ProjectUnits.Imperial,
+            QuantityUnits.Metric => ProjectUnits.Metric,
+            QuantityUnits.Imperial => ProjectUnits.Imperial,
             _ => (document?.m_proxy ?? session.ActiveDocument)?.Units ?? ProjectUnits.Metric
         };
 

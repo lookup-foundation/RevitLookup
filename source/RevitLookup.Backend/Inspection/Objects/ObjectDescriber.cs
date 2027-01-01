@@ -22,7 +22,6 @@ using RevitLookup.Backend.Inspection.Previews;
 using RevitLookup.Backend.Inspection.Values;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Values;
-using UnitSystem = RevitLookup.Contracts.Inspection.UnitSystem;
 
 namespace RevitLookup.Backend.Inspection.Objects;
 
@@ -46,7 +45,7 @@ internal sealed class ObjectDescriber<TDocument>(OpenObjects<TDocument> objects,
     /// <returns>The description without the commands of the object.</returns>
     public InspectedObject Describe(string objectId, InspectedSource<TDocument> source)
     {
-        return Describe(objectId, source, UnitSystem.Project, hasValue: false);
+        return Describe(objectId, source, QuantityUnits.Project, hasValue: false);
     }
 
     /// <summary>
@@ -56,12 +55,12 @@ internal sealed class ObjectDescriber<TDocument>(OpenObjects<TDocument> objects,
     /// <param name="source">The object.</param>
     /// <param name="units">The units of the quantities.</param>
     /// <returns>The description without the commands of the object.</returns>
-    public InspectedObject DescribeValue(string objectId, InspectedSource<TDocument> source, UnitSystem units)
+    public InspectedObject DescribeValue(string objectId, InspectedSource<TDocument> source, QuantityUnits units)
     {
         return Describe(objectId, source, units, hasValue: true);
     }
 
-    private InspectedObject Describe(string objectId, InspectedSource<TDocument> source, UnitSystem units, bool hasValue)
+    private InspectedObject Describe(string objectId, InspectedSource<TDocument> source, QuantityUnits units, bool hasValue)
     {
         var type = source.Type;
         var decomposedObject = objects.Composer.ReadObject(source.Value, source.Document);
@@ -107,7 +106,7 @@ internal sealed class ObjectDescriber<TDocument>(OpenObjects<TDocument> objects,
         };
     }
 
-    private InspectedValue ConvertValue(string objectId, InspectedSource<TDocument> source, DecomposedObject decomposedObject, DictionaryItem? dictionaryItem, UnitSystem units)
+    private InspectedValue ConvertValue(string objectId, InspectedSource<TDocument> source, DecomposedObject decomposedObject, DictionaryItem? dictionaryItem, QuantityUnits units)
     {
         if (source.Value == objects.NullItem || dictionaryItem is { Value: null })
         {

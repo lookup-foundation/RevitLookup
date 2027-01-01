@@ -50,10 +50,10 @@ internal sealed class ExposedToolsTests
     public async Task Call_ToolOfPreviousList_ReturnsErrorWithoutChange(CancellationToken cancellationToken)
     {
         // Arrange
-        using var table = new TestTable();
-        await table.OpenRevitAsync(processId: 100, cancellationToken);
-        await table.RunAsync(["set", "875267", "--parameter", "Mark=W-1"], cancellationToken);
-        await using var agent = await TestAgent.ConnectAsync(table.RevitVersion, cancellationToken);
+        using var registry = new TestRegistry();
+        await registry.OpenRevitAsync(processId: 100, cancellationToken);
+        await registry.RunAsync(["set", "875267", "--parameter", "Mark=W-1"], cancellationToken);
+        await using var agent = await TestAgent.ConnectAsync(registry.RevitVersion, cancellationToken);
         await agent.ListToolsAsync(cancellationToken);
         var arguments = new Dictionary<string, JsonElement> { ["ids"] = JsonElement.Parse("[875267]"), ["parameters"] = JsonElement.Parse("""{ "Mark": "W-2" }""") };
 

@@ -339,7 +339,7 @@ The first command prints the process of the playground and its document.
 The second one prints the identifiers of the walls, which you can pass to `get` and `set`.
 
 The playground and the add-in start `RevitLookup.Cli` as a background process.
-It contains the table of the open Revit processes and ends five minutes after the last connection.
+It contains the registry of the open Revit processes and ends five minutes after the last connection.
 Each version of Revit and each product folder have a separate background process.
 By default, a development build of the command line finds the playground and your build of the add-in.
 To find the Revit processes of an installed RevitLookup, set `ProductFolder__Name` to `RevitLookup`.
@@ -666,7 +666,7 @@ To add a version of Revit:
 2. Add the same configurations to `Configurations` in [RevitLookup.csproj](source/RevitLookup/RevitLookup.csproj), [RevitLookup.Descriptors.csproj](source/RevitLookup.Descriptors/RevitLookup.Descriptors.csproj), [RevitLookup.Tests.csproj](tests/RevitLookup.Tests/RevitLookup.Tests.csproj), [RevitLookup.Descriptors.Tests.csproj](tests/RevitLookup.Descriptors.Tests/RevitLookup.Descriptors.Tests.csproj), and [RevitLookup.Descriptors.Sample.csproj](tests/RevitLookup.Descriptors.Sample/RevitLookup.Descriptors.Sample.csproj).
 3. Add the versions of `Nice3point.Revit.Toolkit` and `Nice3point.TUnit.Revit` to [Directory.Packages.props](Directory.Packages.props), and the version of the Revit API to `RevitApi` in [RevitLookup.Backend.Tests.csproj](tests/RevitLookup.Backend.Tests/RevitLookup.Backend.Tests.csproj) and [RevitLookup.Desktop.Tests.csproj](tests/RevitLookup.Desktop.Tests/RevitLookup.Desktop.Tests.csproj).
 4. Add the version of the add-in to `Build:Versions` and a new GUID to `Installer:UpgradeCodes` in [build/appsettings.json](build/appsettings.json).
-5. Add the version to `RevitVersions` in [EmulatedAddin.cs](source/RevitLookup.Playground.Revit.Model/EmulatedAddin.cs) and to `GetRevitVersions` in [RevitModules.cs](source/RevitLookup.Playground.Revit.Model/Tools/RevitModules.cs).
+5. Add the version to `RevitVersions` in [EmulatedAddin.cs](source/RevitLookup.Playground.Revit.Model/EmulatedAddin.cs) and to `GetRevitVersions` in [RevitModules.cs](source/RevitLookup.Playground.Revit.Model/Modules/RevitModules.cs).
 6. Change `lastVersion` in [ExportRevitIdentifiers.cs](source/RevitLookup.Playground.Revit.Model/RevitApi/ExportRevitIdentifiers.cs), compile the solution for each version of Revit, and write the parameters, the categories, the units, and the specifications of the playground again:
 
    ```shell

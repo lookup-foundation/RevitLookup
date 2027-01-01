@@ -54,6 +54,7 @@ internal sealed class ConnectedDesktop : IDisposable
     private readonly IDisposable _openHandler;
     private readonly IDisposable _requestHandler;
     private readonly string _path = Path.Combine(Path.GetTempPath(), "RevitLookup.Desktop.Tests", Guid.NewGuid().ToString("N"));
+    private readonly WindowSession<Document> _session;
     private readonly TimeProvider _timeProvider;
     private readonly List<MainWindow> _windows = [];
 
@@ -68,6 +69,7 @@ internal sealed class ConnectedDesktop : IDisposable
         _timeProvider = timeProvider;
 
         Contracts = Addin.CreateWindowContracts();
+        _session = (WindowSession<Document>)Contracts.Session;
         Contracts.Session.WindowRequested += (_, _) => Interlocked.Exchange(ref _objectsAction, null)?.Invoke();
         Contracts.Selection!.Changed += (_, _) => Interlocked.Exchange(ref _objectsAction, null)?.Invoke();
         var builder = DesktopHost.CreateBuilder(pipeName: string.Empty, Environments.Production);
@@ -248,7 +250,7 @@ internal sealed class ConnectedDesktop : IDisposable
     /// <param name="documentId">The identifier of the document, or <see langword="null" /> for a command without an open document.</param>
     public void RequestWindow(string? documentId)
     {
-        ((WindowSession<Document>)Contracts.Session).RequestWindow(documentId, []);
+        _session.RequestWindow(documentId, []);
     }
 
     /// <summary>

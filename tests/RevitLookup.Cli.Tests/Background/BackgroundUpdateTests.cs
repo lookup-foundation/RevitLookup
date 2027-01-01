@@ -48,10 +48,10 @@ internal sealed class BackgroundUpdateTests : ISignatureVerifier, IRevitProcesse
     public async Task Run_FirstRegistration_ReportsUpdateToAddin(CancellationToken cancellationToken)
     {
         // Arrange
-        using var table = new TestTable(CreateService());
+        using var registry = new TestRegistry(CreateService());
 
         // Act
-        var revit = await table.OpenRevitAsync(processId: 100, cancellationToken);
+        var revit = await registry.OpenRevitAsync(processId: 100, cancellationToken);
         var state = await WaitForStageAsync(revit.Registration.Updates, UpdateStage.Available, cancellationToken);
 
         // Assert
@@ -62,12 +62,12 @@ internal sealed class BackgroundUpdateTests : ISignatureVerifier, IRevitProcesse
     public async Task Run_RequestedInstallation_InstallsOnceAfterClosedWindows(CancellationToken cancellationToken)
     {
         // Arrange
-        using var table = new TestTable(CreateService());
-        var firstRevit = await table.OpenRevitAsync(processId: 100, cancellationToken);
+        using var registry = new TestRegistry(CreateService());
+        var firstRevit = await registry.OpenRevitAsync(processId: 100, cancellationToken);
         var updates = firstRevit.Registration.Updates;
         var firstSearch = await WaitForStageAsync(updates, UpdateStage.Available, cancellationToken);
 
-        var secondRevit = await table.OpenRevitAsync(processId: 200, cancellationToken);
+        var secondRevit = await registry.OpenRevitAsync(processId: 200, cancellationToken);
         await WaitForStageAsync(updates, UpdateStage.Available, cancellationToken, firstSearch.CheckedAt);
         await updates.DownloadAsync(cancellationToken);
         await WaitForStageAsync(updates, UpdateStage.Ready, cancellationToken);
@@ -78,11 +78,11 @@ internal sealed class BackgroundUpdateTests : ISignatureVerifier, IRevitProcesse
         // Act
         firstRevit.Dispose();
         secondRevit.Dispose();
-        await TestTable.WaitForSessionsAsync(table.RevitVersion, static sessions => sessions.Count == 0, cancellationToken);
-        var isEndedDuringWait = table.EndsWithin(TimeSpan.FromMinutes(10));
+        await TestRegistry.WaitForSessionsAsync(registry.RevitVersion, static sessions => sessions.Count == 0, cancellationToken);
+        var isEndedDuringWait = registry.EndsWithin(TimeSpan.FromMinutes(10));
         var startCountDuringWait = _startCount;
         _exit.SetResult();
-        await Polling.WaitUntilAsync(() => !table.IsRunning, cancellationToken);
+        await Polling.WaitUntilAsync(() => !registry.IsRunning, cancellationToken);
 
         // Assert
         using (Assert.Multiple())
@@ -98,7 +98,7 @@ internal sealed class BackgroundUpdateTests : ISignatureVerifier, IRevitProcesse
     public async Task Register_RunningInstallation_StartsNoBackgroundProcess(CancellationToken cancellationToken)
     {
         // Arrange
-        var revitVersion = TestTable.CreateVersion();
+        var revitVersion = TestRegistry.CreateVersion();
         using var installation = UpdateInstallation.TryBegin(revitVersion);
         using var revit = new TestRevit(revitVersion, processId: 100, CliExecutable.Path, new FakeTimeProvider(), NullLogger.Instance);
 

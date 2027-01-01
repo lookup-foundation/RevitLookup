@@ -23,7 +23,6 @@ using RevitLookup.Contracts.Editing;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Selection;
 using RevitLookup.Contracts.Sessions;
-using RevitLookup.Contracts.Tools;
 using RevitLookup.Contracts.Tree;
 using RevitLookup.Desktop.Copying;
 using RevitLookup.Desktop.Deletion;
@@ -171,9 +170,8 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     /// </summary>
     /// <param name="section">The section with the tree.</param>
     /// <param name="tree">The contract that reads the rows.</param>
-    /// <param name="inspection">The contract that describes the objects.</param>
+    /// <param name="inspection">The contract that describes the objects and runs their commands.</param>
     /// <param name="editing">The contract that changes the model.</param>
-    /// <param name="tools">The contract that runs the commands of the objects.</param>
     /// <param name="selection">The contract that changes the selection in Revit.</param>
     /// <param name="document">The document of the window.</param>
     /// <param name="session">The session with the documents and the selection of Revit.</param>
@@ -185,7 +183,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     /// <param name="deletionDialog">The dialog before the deletion of elements.</param>
     /// <param name="timeProvider">The clock of the search delay and the updates.</param>
     /// <param name="logger">The logger of the failed requests.</param>
-    public ExplorerViewModel([ServiceKey] Section section, ITree tree, IInspection inspection, IEditing editing, ITools tools, ISelection selection, WindowDocument document, RevitSession session, RevitRequests requests, OpenObjects openObjects, ObjectDescriptions descriptions, SettingsFile<GeneralSettings> generalSettings, TerminalProgram terminalProgram, IDeletionDialog deletionDialog, TimeProvider timeProvider, ILogger<ExplorerViewModel> logger)
+    public ExplorerViewModel([ServiceKey] Section section, ITree tree, IInspection inspection, IEditing editing, ISelection selection, WindowDocument document, RevitSession session, RevitRequests requests, OpenObjects openObjects, ObjectDescriptions descriptions, SettingsFile<GeneralSettings> generalSettings, TerminalProgram terminalProgram, IDeletionDialog deletionDialog, TimeProvider timeProvider, ILogger<ExplorerViewModel> logger)
     {
         _section = section;
         _selection = selection;
@@ -197,7 +195,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
         _timeProvider = timeProvider;
         _logger = logger;
         _reader = new ExplorerReader(section, document, tree, descriptions, requests, openObjects);
-        _objectReader = new ObjectReader(inspection, editing, tools, selection, requests, openObjects, descriptions, generalSettings);
+        _objectReader = new ObjectReader(inspection, editing, selection, requests, openObjects, descriptions, generalSettings);
         _deletion = new ElementDeletion(deletionDialog, _objectReader);
         _pathReader = new PathReader(_objectReader, openObjects, session, document);
         _updates = new TreeUpdates(timeProvider, UpdateAsync);
@@ -774,7 +772,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
             return null;
         }
 
-        Tree.Expand(rows.Rows.Where(row => row is { ObjectId: not null, ChildCount: > 0 }));
+        Tree.Expand(rows.Rows.Where(row => row is { ObjectId: not null, HasChildren: true }));
 
         return rows.TotalCount <= 1 ? await FindPathAsync(searchText, rows, cancellationToken) : null;
     }
@@ -1087,7 +1085,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
         return ChangeObjectsAsync(async token =>
         {
             IsFindingObjects = true;
-            await OpenBranchAsync([new TreeRow { RowId = group.RowId, Name = group.Name, ChildCount = group.ObjectCount }], isSelected: false, token);
+            await OpenBranchAsync([new TreeRow { RowId = group.RowId, Name = group.Name, HasChildren = group.ObjectCount > 0 }], isSelected: false, token);
             await FindRowsAsync(() => FindOpenRowsAsync(() => ReadSelectedObjectsAsync(token), shouldReveal: true, token));
         });
     }

@@ -104,7 +104,7 @@ public class TreeBenchmarks
             StickyRows.SetIsEnabled(_tree, HasStickyRows);
             ShowPages();
 
-            while (_explorer.Tree.LoadedRows.FirstOrDefault(static row => row is { Content.ChildCount: > 0, TotalCount: null }) is { } branch)
+            while (_explorer.Tree.LoadedRows.FirstOrDefault(static row => row is { Content.HasChildren: true, TotalCount: null }) is { } branch)
             {
                 ScrollTo(_explorer.Tree.Reveal([branch.Children[0]]));
                 ShowPages();

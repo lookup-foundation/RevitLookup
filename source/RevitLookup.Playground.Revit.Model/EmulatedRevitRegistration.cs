@@ -29,18 +29,18 @@ using RevitLookup.Backend.Inspection.Values;
 using RevitLookup.Backend.Scripts;
 using RevitLookup.Backend.Selection;
 using RevitLookup.Backend.Threading;
+using RevitLookup.Contracts.Modules;
 using RevitLookup.Contracts.Sessions;
-using RevitLookup.Contracts.Tools;
 using RevitLookup.Playground.Revit.Model.Descriptors;
 using RevitLookup.Playground.Revit.Model.Editing;
 using RevitLookup.Playground.Revit.Model.Events;
 using RevitLookup.Playground.Revit.Model.Geometry.Rendering;
 using RevitLookup.Playground.Revit.Model.Inspection;
+using RevitLookup.Playground.Revit.Model.Modules;
 using RevitLookup.Playground.Revit.Model.Samples;
 using RevitLookup.Playground.Revit.Model.Scripts;
 using RevitLookup.Playground.Revit.Model.Selection;
 using RevitLookup.Playground.Revit.Model.Sessions;
-using RevitLookup.Playground.Revit.Model.Tools;
 
 namespace RevitLookup.Playground.Revit.Model;
 
@@ -61,7 +61,7 @@ internal static class EmulatedRevitRegistration
         /// <param name="revitVersion">The year in the name of the version.</param>
         /// <param name="productVersion">The version of the installed RevitLookup.</param>
         /// <returns>The <see cref="IServiceCollection" /> for chaining.</returns>
-        /// <remarks>The method replaces three services of <see cref="Backend.BackendRegistration" />: the tools with the modules of the emulated version, the reader of the objects with the delay of the members, and the entry points with the samples.</remarks>
+        /// <remarks>The method replaces three services of <see cref="Backend.BackendRegistration" />: the modules of the emulated version, the reader of the objects with the delay of the members, and the entry points with the samples.</remarks>
         public IServiceCollection AddEmulatedRevit(int revitVersion, string productVersion)
         {
             services.AddSingleton(provider => new EmulatedRevit(revitVersion, provider.GetRequiredService<TimeProvider>()));
@@ -69,6 +69,7 @@ internal static class EmulatedRevitRegistration
             services.AddSingleton<EmulatedThread>();
             services.AddSingleton<IRevitThread>(static provider => provider.GetRequiredService<EmulatedThread>());
 
+            services.AddSingleton(_ => new RevitFolders(revitVersion));
             services.AddSingleton(provider => ActivatorUtilities.CreateInstance<EmulatedSession>(provider, productVersion));
             services.AddSingleton<ISession>(static provider => provider.GetRequiredService<EmulatedSession>());
             services.AddHostedService(static provider => provider.GetRequiredService<EmulatedSession>());
@@ -103,8 +104,7 @@ internal static class EmulatedRevitRegistration
             services.AddSingleton<IRevitViews<Document>, EmulatedViews>();
             services.Replace(ServiceDescriptor.Singleton(static provider => new ObjectComposer<Document>(provider.GetRequiredService<DescriptorMap>(), provider.GetRequiredService<SampleSession>().WaitForMember)));
 
-            services.AddSingleton(_ => new RevitFolders(revitVersion));
-            services.Replace(ServiceDescriptor.Scoped<ITools>(provider => ActivatorUtilities.CreateInstance<EmulatedTools>(provider, productVersion)));
+            services.Replace(ServiceDescriptor.Singleton<IModules>(provider => ActivatorUtilities.CreateInstance<EmulatedModules>(provider, productVersion)));
 
             if (EmulatedSession.GetCapabilities(revitVersion).Contains(RevitCapability.Scripts))
             {

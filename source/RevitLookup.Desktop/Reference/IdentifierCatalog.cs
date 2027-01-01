@@ -13,7 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using Microsoft.Extensions.Logging;
-using RevitLookup.Contracts.Tools;
+using RevitLookup.Contracts.Identifiers;
 using RevitLookup.Desktop.Sessions;
 using StreamJsonRpc;
 
@@ -22,14 +22,14 @@ namespace RevitLookup.Desktop.Reference;
 /// <summary>
 ///     Represents the identifiers of the running Revit, which all windows share.
 /// </summary>
-/// <param name="tools">The contract that reads the identifiers.</param>
+/// <param name="identifiers">The contract that reads the identifiers.</param>
 /// <param name="requests">The requests that wait for the end of a dialog or a command in Revit.</param>
 /// <param name="logger">The logger of the failures.</param>
 /// <remarks>
 ///     <para>The names appear first, because Revit returns them at any time. The labels follow, one class after another.</para>
 ///     <para>The user interface thread calls the methods and receives the events.</para>
 /// </remarks>
-internal sealed partial class IdentifierCatalog(ITools tools, RevitRequests requests, ILogger<IdentifierCatalog> logger)
+internal sealed partial class IdentifierCatalog(IIdentifiers identifiers, RevitRequests requests, ILogger<IdentifierCatalog> logger)
 {
     private Task? _loading;
 
@@ -85,7 +85,7 @@ internal sealed partial class IdentifierCatalog(ITools tools, RevitRequests requ
         {
             await SendAsync(async () =>
             {
-                var result = await tools.GetIdentifiersAsync(CancellationToken.None);
+                var result = await identifiers.GetClassesAsync(CancellationToken.None);
                 Classes = [..result.Classes.Select(static item => new IdentifierGroup(item.Name, [..item.Identifiers.Select(identifier => new IdentifierRow(item.Name, identifier))]))];
             });
         }
@@ -94,7 +94,7 @@ internal sealed partial class IdentifierCatalog(ITools tools, RevitRequests requ
         {
             await SendAsync(async () =>
             {
-                var result = await requests.SendAsync(token => tools.ReadIdentifiersAsync(new ReadIdentifiersRequest { Class = group.Name }, token), CancellationToken.None);
+                var result = await requests.SendAsync(token => identifiers.ReadAsync(new ReadIdentifiersRequest { Class = group.Name }, token), CancellationToken.None);
 
                 foreach (var (row, identifier) in group.Identifiers.Zip(result.Identifiers))
                 {

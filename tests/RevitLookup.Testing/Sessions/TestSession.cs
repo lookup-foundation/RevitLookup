@@ -59,4 +59,10 @@ internal sealed class TestSession(ISession session, string revitVersion) : ISess
 
         return result;
     }
+
+    /// <inheritdoc />
+    public Task<RevitConfiguration> GetConfigurationAsync(CancellationToken cancellationToken)
+    {
+        return session.GetConfigurationAsync(cancellationToken);
+    }
 }

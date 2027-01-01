@@ -36,24 +36,24 @@ internal sealed class RevitConnectorTests
     public async Task Sessions_TwoVersions_SelectsEachById(CancellationToken cancellationToken)
     {
         // Arrange
-        using var firstTable = new TestTable();
-        using var secondTable = new TestTable();
-        await firstTable.OpenRevitAsync(processId: 200, cancellationToken);
-        await secondTable.OpenRevitAsync(processId: 100, cancellationToken);
-        await using var agent = await TestAgent.ConnectAsync([firstTable.RevitVersion, secondTable.RevitVersion], TimeProvider.System, cancellationToken);
+        using var firstRegistry = new TestRegistry();
+        using var secondRegistry = new TestRegistry();
+        await firstRegistry.OpenRevitAsync(processId: 200, cancellationToken);
+        await secondRegistry.OpenRevitAsync(processId: 100, cancellationToken);
+        await using var agent = await TestAgent.ConnectAsync([firstRegistry.RevitVersion, secondRegistry.RevitVersion], TimeProvider.System, cancellationToken);
 
         // Act
         var sessions = await agent.CallForTextsAsync("sessions", "{}", cancellationToken);
         await agent.CallAsync("set", """{ "ids": [875267], "parameters": { "Mark": "W-1" }, "session": "200" }""", cancellationToken);
         await agent.CallAsync("set", """{ "ids": [875267], "parameters": { "Mark": "W-2" }, "session": "100" }""", cancellationToken);
-        var firstMark = await firstTable.RunAsync(["get", "875267.Parameters['Mark']"], cancellationToken);
-        var secondMark = await secondTable.RunAsync(["get", "875267.Parameters['Mark']"], cancellationToken);
+        var firstMark = await firstRegistry.RunAsync(["get", "875267.Parameters['Mark']"], cancellationToken);
+        var secondMark = await secondRegistry.RunAsync(["get", "875267.Parameters['Mark']"], cancellationToken);
         var withoutSession = await agent.CallForTextsAsync("get", WidthArguments, cancellationToken);
 
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(sessions.Texts).IsEquivalentTo([$"{Header}\n200\t{firstTable.RevitVersion}\t{Document}\n100\t{secondTable.RevitVersion}\t{Document}"]);
+            await Assert.That(sessions.Texts).IsEquivalentTo([$"{Header}\n200\t{firstRegistry.RevitVersion}\t{Document}\n100\t{secondRegistry.RevitVersion}\t{Document}"]);
             await Assert.That(firstMark.Output).IsEqualTo($"W-1{Environment.NewLine}");
             await Assert.That(secondMark.Output).IsEqualTo($"W-2{Environment.NewLine}");
             await Assert.That(withoutSession.IsError).IsTrue();
@@ -65,24 +65,24 @@ internal sealed class RevitConnectorTests
     public async Task Sessions_RevitOfOtherVersionOpensAndCloses_ChangesNextList(CancellationToken cancellationToken)
     {
         // Arrange
-        using var firstTable = new TestTable();
-        using var secondTable = new TestTable();
-        await firstTable.OpenRevitAsync(processId: 100, cancellationToken);
-        await using var agent = await TestAgent.ConnectAsync([firstTable.RevitVersion, secondTable.RevitVersion], TimeProvider.System, cancellationToken);
+        using var firstRegistry = new TestRegistry();
+        using var secondRegistry = new TestRegistry();
+        await firstRegistry.OpenRevitAsync(processId: 100, cancellationToken);
+        await using var agent = await TestAgent.ConnectAsync([firstRegistry.RevitVersion, secondRegistry.RevitVersion], TimeProvider.System, cancellationToken);
 
         // Act
         var before = await agent.CallForTextsAsync("sessions", "{}", cancellationToken);
-        var revit = await secondTable.OpenRevitAsync(processId: 200, cancellationToken);
+        var revit = await secondRegistry.OpenRevitAsync(processId: 200, cancellationToken);
         var opened = await agent.CallForTextsAsync("sessions", "{}", cancellationToken);
         revit.Dispose();
-        await TestTable.WaitForSessionsAsync(secondTable.RevitVersion, static sessions => sessions.Count == 0, cancellationToken);
+        await TestRegistry.WaitForSessionsAsync(secondRegistry.RevitVersion, static sessions => sessions.Count == 0, cancellationToken);
         var closed = await agent.CallForTextsAsync("sessions", "{}", cancellationToken);
 
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(before.Texts).IsEquivalentTo([$"{Header}\n100\t{firstTable.RevitVersion}\t{Document}"]);
-            await Assert.That(opened.Texts).IsEquivalentTo([$"{before.Texts[0]}\n200\t{secondTable.RevitVersion}\t{Document}"]);
+            await Assert.That(before.Texts).IsEquivalentTo([$"{Header}\n100\t{firstRegistry.RevitVersion}\t{Document}"]);
+            await Assert.That(opened.Texts).IsEquivalentTo([$"{before.Texts[0]}\n200\t{secondRegistry.RevitVersion}\t{Document}"]);
             await Assert.That(closed.Texts).IsEquivalentTo(before.Texts);
         }
     }
@@ -92,11 +92,11 @@ internal sealed class RevitConnectorTests
     public async Task Connect_RevitClosesDuringCall_FailsAndOtherVersionContinues(CancellationToken cancellationToken)
     {
         // Arrange
-        using var firstTable = new TestTable();
-        using var secondTable = new TestTable();
-        await firstTable.OpenRevitAsync(processId: 100, cancellationToken);
-        var revit = await secondTable.OpenRevitAsync(processId: 200, cancellationToken);
-        string[] versions = [firstTable.RevitVersion, secondTable.RevitVersion];
+        using var firstRegistry = new TestRegistry();
+        using var secondRegistry = new TestRegistry();
+        await firstRegistry.OpenRevitAsync(processId: 100, cancellationToken);
+        var revit = await secondRegistry.OpenRevitAsync(processId: 200, cancellationToken);
+        string[] versions = [firstRegistry.RevitVersion, secondRegistry.RevitVersion];
         using var script = new ScriptFile("""
                                           while (true)
                                           {
@@ -112,8 +112,8 @@ internal sealed class RevitConnectorTests
         await output.Printed.WaitAsync(cancellationToken);
         revit.Dispose();
         var exitCode = await command;
-        await TestTable.WaitForSessionsAsync(secondTable.RevitVersion, static sessions => sessions.Count == 0, cancellationToken);
-        var otherVersion = await TestTable.RunAsync(versions, ["get", "875267.Width"], cancellationToken);
+        await TestRegistry.WaitForSessionsAsync(secondRegistry.RevitVersion, static sessions => sessions.Count == 0, cancellationToken);
+        var otherVersion = await TestRegistry.RunAsync(versions, ["get", "875267.Width"], cancellationToken);
 
         // Assert
         using (Assert.Multiple())
@@ -128,11 +128,11 @@ internal sealed class RevitConnectorTests
     public async Task Sessions_DifferentMajorVersion_NamesReasonAndListsOtherVersion(CancellationToken cancellationToken)
     {
         // Arrange
-        using var table = new TestTable();
-        await table.OpenRevitAsync(processId: 100, cancellationToken);
-        var newerVersion = TestTable.CreateVersion();
-        await using var background = new TestBackground(newerVersion, new IncompatibleTable("2.0", "2028.0.0"));
-        await using var agent = await TestAgent.ConnectAsync([newerVersion, table.RevitVersion], TimeProvider.System, cancellationToken);
+        using var registry = new TestRegistry();
+        await registry.OpenRevitAsync(processId: 100, cancellationToken);
+        var newerVersion = TestRegistry.CreateVersion();
+        await using var background = new TestBackground(newerVersion, new IncompatibleRegistry("2.0", "2028.0.0"));
+        await using var agent = await TestAgent.ConnectAsync([newerVersion, registry.RevitVersion], TimeProvider.System, cancellationToken);
         var reason = $"Revit {newerVersion}: RevitLookup 2028.0.0 and {ProductVersion.Current} use different versions of the protocol. Update RevitLookup {ProductVersion.Current} and restart Revit.";
 
         // Act
@@ -143,7 +143,7 @@ internal sealed class RevitConnectorTests
         using (Assert.Multiple())
         {
             await Assert.That(sessions.IsError).IsFalse();
-            await Assert.That(sessions.Texts).IsEquivalentTo([$"{Header}\n100\t{table.RevitVersion}\t{Document}", reason]);
+            await Assert.That(sessions.Texts).IsEquivalentTo([$"{Header}\n100\t{registry.RevitVersion}\t{Document}", reason]);
             await Assert.That(selectedVersion.IsError).IsTrue();
             await Assert.That(selectedVersion.Texts).IsEquivalentTo([reason]);
         }
@@ -154,11 +154,11 @@ internal sealed class RevitConnectorTests
     {
         // Arrange
         var timeProvider = new FakeTimeProvider();
-        var openVersion = TestTable.CreateVersion();
-        var silentVersion = TestTable.CreateVersion();
+        var openVersion = TestRegistry.CreateVersion();
+        var silentVersion = TestRegistry.CreateVersion();
         var session = new OpenSession { ProcessId = 100, RevitVersion = openVersion, Documents = [] };
-        await using var silentBackground = new TestBackground(silentVersion, new TestSessionTable(static () => new TaskCompletionSource<ListSessionsResult>().Task));
-        await using var background = new TestBackground(openVersion, new TestSessionTable(() => Task.FromResult(new ListSessionsResult { Sessions = [session] })));
+        await using var silentBackground = new TestBackground(silentVersion, new TestSessionRegistry(static () => new TaskCompletionSource<ListSessionsResult>().Task));
+        await using var background = new TestBackground(openVersion, new TestSessionRegistry(() => Task.FromResult(new ListSessionsResult { Sessions = [session] })));
         await using var agent = await TestAgent.ConnectAsync([openVersion, silentVersion], timeProvider, cancellationToken);
 
         // Act
@@ -181,17 +181,17 @@ internal sealed class RevitConnectorTests
     public async Task GetSessions_SelectedVersion_DoesNotWaitForOtherVersion(CancellationToken cancellationToken)
     {
         // Arrange
-        using var table = new TestTable();
-        await table.OpenRevitAsync(processId: 100, cancellationToken);
-        var silentVersion = TestTable.CreateVersion();
-        await using var silentBackground = new TestBackground(silentVersion, new TestSessionTable(static () => new TaskCompletionSource<ListSessionsResult>().Task));
-        var connector = new RevitConnector(() => [silentVersion, table.RevitVersion], new FakeTimeProvider());
+        using var registry = new TestRegistry();
+        await registry.OpenRevitAsync(processId: 100, cancellationToken);
+        var silentVersion = TestRegistry.CreateVersion();
+        await using var silentBackground = new TestBackground(silentVersion, new TestSessionRegistry(static () => new TaskCompletionSource<ListSessionsResult>().Task));
+        var connector = new RevitConnector(() => [silentVersion, registry.RevitVersion], new FakeTimeProvider());
 
         // Act
-        var versions = await connector.GetSessionsAsync(table.RevitVersion, cancellationToken);
+        var versions = await connector.GetSessionsAsync(registry.RevitVersion, cancellationToken);
 
         // Assert
-        await Assert.That(versions.Select(static version => (version.RevitVersion, version.Sessions.Count))).IsEquivalentTo([(table.RevitVersion, 1)]);
+        await Assert.That(versions.Select(static version => (version.RevitVersion, version.Sessions.Count))).IsEquivalentTo([(registry.RevitVersion, 1)]);
     }
 
     [Test]
@@ -204,12 +204,12 @@ internal sealed class RevitConnectorTests
     public async Task Run_ClosedOtherVersions_ChangeNoOutput(string commandLine, CancellationToken cancellationToken)
     {
         // Arrange
-        using var table = new TestTable();
-        await table.OpenRevitAsync(processId: 100, cancellationToken);
+        using var registry = new TestRegistry();
+        await registry.OpenRevitAsync(processId: 100, cancellationToken);
 
         // Act
-        var expectedResult = await TestTable.RunAsync([table.RevitVersion], commandLine.Split(' '), cancellationToken);
-        var result = await TestTable.RunAsync(["2027-closed", table.RevitVersion, "2026-closed"], commandLine.Split(' '), cancellationToken);
+        var expectedResult = await TestRegistry.RunAsync([registry.RevitVersion], commandLine.Split(' '), cancellationToken);
+        var result = await TestRegistry.RunAsync(["2027-closed", registry.RevitVersion, "2026-closed"], commandLine.Split(' '), cancellationToken);
 
         // Assert
         await Assert.That(result).IsEqualTo(expectedResult);
@@ -219,10 +219,10 @@ internal sealed class RevitConnectorTests
     public async Task Sessions_ClosedVersions_StartsNoBackgroundProcess(CancellationToken cancellationToken)
     {
         // Arrange
-        string[] versions = [TestTable.CreateVersion(), TestTable.CreateVersion()];
+        string[] versions = [TestRegistry.CreateVersion(), TestRegistry.CreateVersion()];
 
         // Act
-        var result = await TestTable.RunAsync(versions, ["session", "list"], cancellationToken);
+        var result = await TestRegistry.RunAsync(versions, ["session", "list"], cancellationToken);
 
         // Assert
         await Assert.That(result).IsEqualTo(new CommandResult(ExitCode: 0, Output: string.Empty, $"Revit is closed. Open Revit and repeat the command.{Environment.NewLine}"));

@@ -21,7 +21,7 @@ using StreamJsonRpc;
 namespace RevitLookup.Contracts.Inspection;
 
 /// <summary>
-///     Defines a contract that opens objects and reads their members.
+///     Defines a contract that opens objects, reads their members, and runs their commands.
 /// </summary>
 [JsonRpcContract]
 [GenerateShape(IncludeMethods = MethodShapeFlags.PublicInstance)]
@@ -131,6 +131,22 @@ public partial interface IInspection
     /// </returns>
     [JsonRpcMethod("inspection/convert")]
     Task<ConvertNumberResult> ConvertAsync(ConvertNumberRequest request, CancellationToken cancellationToken);
+
+    /// <summary>
+    ///     Runs a command of an object.
+    /// </summary>
+    /// <param name="request">The object and its command.</param>
+    /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
+    /// <returns>
+    ///     A task that represents the asynchronous run.
+    ///     The task result contains the objects that the command returned.
+    /// </returns>
+    /// <remarks>
+    ///     If the object has no such command or the command isn't available at this moment, the call fails with <see cref="Errors.NotFoundError" />.
+    ///     If a person cancels the command in Revit, the call fails with <see cref="Errors.RevitRejectedError" />.
+    /// </remarks>
+    [JsonRpcMethod("inspection/runAction")]
+    Task<RunActionResult> RunActionAsync(RunActionRequest request, CancellationToken cancellationToken);
 
     /// <summary>
     ///     Releases objects that the client doesn't show.

@@ -24,7 +24,6 @@ using RevitLookup.Backend.Inspection.Paths;
 using RevitLookup.Backend.Inspection.Previews;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Values;
-using UnitSystem = RevitLookup.Contracts.Inspection.UnitSystem;
 
 namespace RevitLookup.Backend.Inspection.Values;
 
@@ -101,7 +100,7 @@ internal sealed class ValueConverter<TDocument>(ObjectPaths<TDocument> paths, IR
     ///     A collection with a quantity, for example a curve loop with its length, has the value of another object.
     ///     A collection whose enumeration fails has this value too, because the request of its items returns the exception.
     /// </remarks>
-    public InspectedValue Convert(string objectId, DecomposedValue value, InspectedSource<TDocument> source, UnitSystem units)
+    public InspectedValue Convert(string objectId, DecomposedValue value, InspectedSource<TDocument> source, QuantityUnits units)
     {
         var format = new ValueFormat(DescribedItemCount, int.MaxValue, units);
 
@@ -134,7 +133,7 @@ internal sealed class ValueConverter<TDocument>(ObjectPaths<TDocument> paths, IR
     /// <param name="document">The document of the object, or <see langword="null" /> if the object has none.</param>
     /// <param name="units">The units of the quantity.</param>
     /// <returns>The quantity, or <see langword="null" /> if the descriptor defines none.</returns>
-    public QuantityValue? ReadQuantity(Descriptor? descriptor, TDocument? document, UnitSystem units)
+    public QuantityValue? ReadQuantity(Descriptor? descriptor, TDocument? document, QuantityUnits units)
     {
         return values.GetQuantity(descriptor) is var (value, specification) ? CreateQuantityConverter(document, units).Convert(value, specification) : null;
     }
@@ -146,7 +145,7 @@ internal sealed class ValueConverter<TDocument>(ObjectPaths<TDocument> paths, IR
     /// <param name="document">The document of the object that returned the number, or <see langword="null" /> if the object has none.</param>
     /// <param name="units">The units of the quantities.</param>
     /// <returns>The number as a length, an area, a volume, and an angle.</returns>
-    public ConvertNumberResult ConvertNumber(double value, TDocument? document, UnitSystem units)
+    public ConvertNumberResult ConvertNumber(double value, TDocument? document, QuantityUnits units)
     {
         var converter = CreateQuantityConverter(document, units);
 
@@ -166,7 +165,7 @@ internal sealed class ValueConverter<TDocument>(ObjectPaths<TDocument> paths, IR
     /// <param name="document">The document that the descriptors receive.</param>
     /// <param name="units">The units of the quantities.</param>
     /// <returns>A text in quotation marks, another value without them, or the name of an object.</returns>
-    public string FormatKey(object? key, TDocument? document, UnitSystem units)
+    public string FormatKey(object? key, TDocument? document, QuantityUnits units)
     {
         return key is string text ? ItemStep.FormatKey(text)[1..^1] : ReadItem(key, document, new ValueFormat(DescribedItemCount, int.MaxValue, units)).Text;
     }
@@ -221,7 +220,7 @@ internal sealed class ValueConverter<TDocument>(ObjectPaths<TDocument> paths, IR
         return descriptor is IDescriptorEnumerator enumerator ? EnumerateItems(enumerator) : [];
     }
 
-    private QuantityConverter<TDocument> CreateQuantityConverter(TDocument? document, UnitSystem units)
+    private QuantityConverter<TDocument> CreateQuantityConverter(TDocument? document, QuantityUnits units)
     {
         return new QuantityConverter<TDocument>(revitUnits, document, units);
     }

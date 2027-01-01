@@ -84,8 +84,8 @@ internal sealed class ModulesViewTests
     public async Task Section_ErrorOfAddin_ShowsReasonUntilNextAttempt(CancellationToken cancellationToken)
     {
         // Arrange
-        FailingTools? tools = null;
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, prepare: desktop => desktop.Contracts = desktop.Contracts with { Tools = tools = new FailingTools(desktop.Contracts.Tools!) });
+        FailingModules? modules = null;
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, prepare: desktop => desktop.Contracts = desktop.Contracts with { Modules = modules = new FailingModules(desktop.Contracts.Modules!) });
         var window = await desktop.RequestWindowAsync(cancellationToken);
         window.Open(Section.Modules);
 
@@ -93,12 +93,12 @@ internal sealed class ModulesViewTests
         await window.WaitAsync(() => window.FindVisible<InfoBar>().Any(), cancellationToken);
         var message = window.FindVisible<InfoBar>().Single();
         var texts = (message.Title, message.Message);
-        tools!.IsFailing = false;
+        modules!.IsFailing = false;
         window.Click(message.FindVisible<Button>().Single());
         await window.WaitAsync(() => window.FindVisible<DataGridRow>().Any(), cancellationToken);
 
         // Assert
-        await Assert.That(texts).IsEqualTo(("Reading the modules failed", FailingTools.Message));
+        await Assert.That(texts).IsEqualTo(("Reading the modules failed", FailingModules.Message));
         await Assert.That(window.FindVisible<InfoBar>()).IsEmpty();
     }
 

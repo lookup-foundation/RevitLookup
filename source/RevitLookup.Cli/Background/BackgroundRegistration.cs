@@ -31,7 +31,7 @@ internal static class BackgroundRegistration
     extension(IServiceCollection services)
     {
         /// <summary>
-        ///     Adds the table of the open Revit processes, the server of the pipe, and the end of the idle process to the specified <see cref="IServiceCollection" />.
+        ///     Adds the registry of the open Revit processes, the server of the pipe, and the end of the idle process to the specified <see cref="IServiceCollection" />.
         /// </summary>
         /// <param name="revitVersion">The year in the name of the Revit version.</param>
         /// <returns>The <see cref="IServiceCollection" /> for chaining.</returns>
@@ -40,13 +40,13 @@ internal static class BackgroundRegistration
             services.TryAddSingleton(TimeProvider.System);
             services.Configure<BackgroundOptions>(options => options.RevitVersion = revitVersion);
 
-            services.AddSingleton<SessionTable>();
-            services.AddSingleton<Func<IClientConnector, ISessionTable>>(static provider =>
+            services.AddSingleton<SessionRegistry>();
+            services.AddSingleton<Func<IClientConnector, ISessionRegistry>>(static provider =>
             {
-                var table = provider.GetRequiredService<SessionTable>();
+                var registry = provider.GetRequiredService<SessionRegistry>();
                 var updates = provider.GetService<UpdateService>();
 
-                return connector => new TableConnection(table, updates, connector);
+                return connector => new BackgroundConnection(registry, updates, connector);
             });
 
             services.AddSingleton<BackgroundServer>();

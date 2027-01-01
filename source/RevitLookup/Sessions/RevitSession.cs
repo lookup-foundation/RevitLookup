@@ -27,13 +27,14 @@ using RevitLookup.Inspection.Values;
 namespace RevitLookup.Sessions;
 
 /// <summary>
-///     Represents the versions, the language, the theme, and the open documents of this Revit.
+///     Represents the versions, the language, the theme, the open documents, and the files with the settings of this Revit.
 /// </summary>
 /// <remarks>The events of Revit update the state on the Revit thread. A handshake reads it on another thread without a wait for Revit.</remarks>
 internal sealed class RevitSession : ISession, IHostedService
 {
     private readonly UIControlledApplication _application;
     private readonly Dictionary<int, string> _closingDocuments = [];
+    private readonly RevitConfiguration _configuration;
     private readonly string _language;
     private readonly List<(string Id, Document Document)> _nestedDocuments = [];
     private readonly List<(string Id, Document Document)> _openDocuments = [];
@@ -55,6 +56,7 @@ internal sealed class RevitSession : ISession, IHostedService
         var controlledApplication = application.ControlledApplication;
 
         _application = application;
+        _configuration = controlledApplication.FindConfiguration();
         _units = units;
         _revitVersion = controlledApplication.VersionNumber;
         _revitBuild = GetRevitBuild();
@@ -157,6 +159,12 @@ internal sealed class RevitSession : ISession, IHostedService
             Theme = state.Theme,
             BackgroundColor = state.BackgroundColor
         });
+    }
+
+    /// <inheritdoc />
+    public Task<RevitConfiguration> GetConfigurationAsync(CancellationToken cancellationToken)
+    {
+        return Task.FromResult(_configuration);
     }
 
     /// <summary>
