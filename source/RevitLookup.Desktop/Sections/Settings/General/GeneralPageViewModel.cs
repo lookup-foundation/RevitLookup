@@ -83,28 +83,21 @@ internal sealed partial class GeneralPageViewModel : SettingsPageViewModel, IDis
     }
 
     /// <summary>
-    ///     Gets the background of the windows.
+    ///     Gets or sets the background of the windows.
     /// </summary>
-    public WindowBackground Background => _settings.Current.Background;
-
-    /// <summary>
-    ///     Gets or sets the index of the background in the order solid, blur, acrylic, Mica.
-    /// </summary>
-    /// <remarks>A control without a selected item sends -1, and the background is unchanged.</remarks>
-    public int BackgroundIndex
+    public WindowBackground Background
     {
-        get => (int)_settings.Current.Background;
-        set => _settings.Update(settings => value < 0 ? settings : settings with { Background = (WindowBackground)value });
+        get => _settings.Current.Background;
+        set => _settings.Update(settings => settings with { Background = value });
     }
 
     /// <summary>
-    ///     Gets or sets the index of the accent color in the order RevitLookup, Windows.
+    ///     Gets or sets a value indicating whether the windows have the accent color of Windows.
     /// </summary>
-    /// <remarks>A control without a selected item sends -1, and the color is unchanged.</remarks>
-    public int AccentColorIndex
+    public bool HasWindowsAccentColor
     {
-        get => _settings.Current.HasWindowsAccentColor ? 1 : 0;
-        set => _settings.Update(settings => value < 0 ? settings : settings with { HasWindowsAccentColor = value is 1 });
+        get => _settings.Current.HasWindowsAccentColor;
+        set => _settings.Update(settings => settings with { HasWindowsAccentColor = value });
     }
 
     /// <summary>
@@ -153,13 +146,12 @@ internal sealed partial class GeneralPageViewModel : SettingsPageViewModel, IDis
     }
 
     /// <summary>
-    ///     Gets or sets the index of the unit system in the order project units, metric, imperial.
+    ///     Gets or sets the unit system of the values.
     /// </summary>
-    /// <remarks>A control without a selected item sends -1, and the unit system is unchanged.</remarks>
-    public int UnitSystemIndex
+    public QuantityUnits UnitSystem
     {
-        get => (int)_settings.Current.UnitSystem;
-        set => _settings.Update(settings => value < 0 ? settings : settings with { UnitSystem = (QuantityUnits)value });
+        get => _settings.Current.UnitSystem;
+        set => _settings.Update(settings => settings with { UnitSystem = value });
     }
 
     /// <summary>

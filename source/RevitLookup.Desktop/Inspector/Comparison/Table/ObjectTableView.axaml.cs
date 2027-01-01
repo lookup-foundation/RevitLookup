@@ -19,7 +19,6 @@ using Avalonia.Controls.DataGridSorting;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.VisualTree;
-using LookupFoundation.UI.Avalonia.Inspection;
 using RevitLookup.Desktop.Inspector.Comparison.Table.Columns;
 using RevitLookup.Desktop.Inspector.Editing;
 using RevitLookup.Desktop.Inspector.Items;

@@ -42,8 +42,6 @@ internal sealed partial class DocumentsViewModel : ObservableObject, IDisposable
         new("Doors of a level", static document => document.GetElements("Doors") is [var firstDoor, ..] doors ? doors.Where(door => door.Level == firstDoor.Level) : [])
     ];
 
-    private static readonly ProjectUnits[] UnitOptions = [ProjectUnits.Metric, ProjectUnits.Imperial];
-
     private readonly DesktopSession _session;
 
     /// <summary>
@@ -98,20 +96,13 @@ internal sealed partial class DocumentsViewModel : ObservableObject, IDisposable
     public IReadOnlyList<ModelSize> ModelSizes { get; } = Enum.GetValues<ModelSize>();
 
     /// <summary>
-    ///     Gets or sets the index of the units of the active document in the order metric, imperial.
+    ///     Gets or sets the units of the active document.
     /// </summary>
-    /// <value>The value is the index of the metric units of a new project if no document is open.</value>
-    /// <remarks>A control without a selected item sends -1. This value doesn't change the units.</remarks>
-    public int UnitsIndex
+    /// <value>Defaults to the metric units of a new project if no document is open.</value>
+    public ProjectUnits Units
     {
-        get => UnitOptions.IndexOf(Addin.Revit.Session.ActiveDocument?.Units ?? ProjectUnits.Metric);
-        set
-        {
-            if (value >= 0)
-            {
-                Addin.Revit.ChangeUnits(UnitOptions[value]);
-            }
-        }
+        get => Addin.Revit.Session.ActiveDocument?.Units ?? ProjectUnits.Metric;
+        set => Addin.Revit.ChangeUnits(value);
     }
 
     /// <summary>
@@ -305,7 +296,7 @@ internal sealed partial class DocumentsViewModel : ObservableObject, IDisposable
             _ => $"Active document, {activeProject.SizeText}"
         };
 
-        OnPropertyChanged(nameof(UnitsIndex));
+        OnPropertyChanged(nameof(Units));
         HasDoors = activeProject is { Size: not ModelSize.Empty };
         RefreshSelection();
         LastChangeName = Addin.Revit.LastTransactionName;

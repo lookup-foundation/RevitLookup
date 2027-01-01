@@ -25,7 +25,7 @@ internal sealed record MemberListSettings
     public const string FileName = "MemberList.json";
 
     /// <summary>
-    ///     Gets a value indicating whether the names set the order in place of the classes.
+    ///     Gets a value indicating whether the order of the members is alphabetical.
     /// </summary>
     public bool IsAlphabetical { get; init; }
 

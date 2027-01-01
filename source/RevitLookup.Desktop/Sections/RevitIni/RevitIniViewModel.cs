@@ -82,10 +82,10 @@ internal sealed partial class RevitIniViewModel : SectionViewModel, IDisposable
     public partial IniSectionFilter? SelectedFilter { get; set; }
 
     /// <summary>
-    ///     Gets or sets the index of the <see cref="ShownEntries" /> value.
+    ///     Gets or sets the entries that the list contains.
     /// </summary>
     [ObservableProperty]
-    public partial int ShownIndex { get; set; }
+    public partial ShownEntries ShownEntries { get; set; }
 
     /// <summary>
     ///     Gets the visible entries.
@@ -148,7 +148,7 @@ internal sealed partial class RevitIniViewModel : SectionViewModel, IDisposable
 
         ShowEntries();
         SelectedFilter = SectionFilters.FirstOrDefault(filter => filter.Section == section.SelectedFilter?.Section) ?? SectionFilters[0];
-        ShownIndex = section.ShownIndex;
+        ShownEntries = section.ShownEntries;
         SearchText = section.SearchText;
         SelectedRow = Rows.FirstOrDefault(row => row.State.Key == section.SelectedRow?.State.Key);
     }
@@ -283,7 +283,7 @@ internal sealed partial class RevitIniViewModel : SectionViewModel, IDisposable
     {
         SearchText = string.Empty;
         SelectedFilter = SectionFilters[0];
-        ShownIndex = (int)ShownEntries.All;
+        ShownEntries = ShownEntries.All;
     }
 
     partial void OnSearchTextChanged(string value)
@@ -296,7 +296,7 @@ internal sealed partial class RevitIniViewModel : SectionViewModel, IDisposable
         ApplyFilters([]);
     }
 
-    partial void OnShownIndexChanged(int value)
+    partial void OnShownEntriesChanged(ShownEntries value)
     {
         ApplyFilters([]);
     }
@@ -381,7 +381,7 @@ internal sealed partial class RevitIniViewModel : SectionViewModel, IDisposable
 
     private bool IsShown(EntryRow row)
     {
-        var isShown = (ShownEntries)ShownIndex switch
+        var isShown = ShownEntries switch
         {
             ShownEntries.Enabled => row.State.IsEnabled,
             ShownEntries.Modified => row.State.IsModified,

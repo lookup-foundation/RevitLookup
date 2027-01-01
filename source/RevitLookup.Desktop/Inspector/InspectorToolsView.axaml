@@ -2,6 +2,7 @@
     x:Class="RevitLookup.Desktop.Inspector.InspectorToolsView"
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:comparison="using:RevitLookup.Desktop.Inspector.Comparison"
     xmlns:inspector="using:RevitLookup.Desktop.Inspector"
     xmlns:steps="using:RevitLookup.Desktop.Inspector.Steps"
     xmlns:members="using:RevitLookup.Desktop.Inspector.Members"
@@ -34,18 +35,28 @@
                     VerticalAlignment="Center"
                     AutomationProperties.Name="Layout"
                     IsVisible="{Binding HasLayouts}"
-                    SelectedIndex="{Binding Comparison.LayoutIndex}">
-                    <ui:SegmentedItem AutomationProperties.Name="List" ToolTip.Tip="List">
+                    SelectedValue="{Binding Comparison.Layout}"
+                    SelectedValueBinding="{Binding (Control.Tag)}">
+                    <ui:SegmentedItem
+                        AutomationProperties.Name="List"
+                        Tag="{x:Static comparison:ComparisonLayout.List}"
+                        ToolTip.Tip="List">
                         <ui:SegmentedItem.Icon>
                             <ui:SymbolIcon Symbol="TextAlignLeft" />
                         </ui:SegmentedItem.Icon>
                     </ui:SegmentedItem>
-                    <ui:SegmentedItem AutomationProperties.Name="Table" ToolTip.Tip="Table">
+                    <ui:SegmentedItem
+                        AutomationProperties.Name="Table"
+                        Tag="{x:Static comparison:ComparisonLayout.Table}"
+                        ToolTip.Tip="Table">
                         <ui:SegmentedItem.Icon>
                             <ui:SymbolIcon Symbol="Table" />
                         </ui:SegmentedItem.Icon>
                     </ui:SegmentedItem>
-                    <ui:SegmentedItem AutomationProperties.Name="Charts" ToolTip.Tip="Charts">
+                    <ui:SegmentedItem
+                        AutomationProperties.Name="Charts"
+                        Tag="{x:Static comparison:ComparisonLayout.Charts}"
+                        ToolTip.Tip="Charts">
                         <ui:SegmentedItem.Icon>
                             <ui:SymbolIcon Symbol="DataHistogram" />
                         </ui:SegmentedItem.Icon>

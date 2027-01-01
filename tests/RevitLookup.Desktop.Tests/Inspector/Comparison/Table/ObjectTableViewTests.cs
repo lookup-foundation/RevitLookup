@@ -143,6 +143,25 @@ internal sealed class ObjectTableViewTests
     }
 
     [Test]
+    public async Task Click_TableAndAllValues_ShowsColumnsWithCommonValues(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken, [.. desktop.Walls.Take(2)]);
+        window.Resize(width: 1400, height: 900);
+        await window.WaitForSetAsync(objectCount: 2, cancellationToken);
+
+        // Act
+        window.Click(window.FindVisible<SegmentedItem>().Single(static segment => AutomationProperties.GetName(segment) is "Table"));
+        window.Click(window.FindVisible<Button>().Single(static button => button.Flyout is Flyout { Content: MemberFilterView }));
+        window.Click(window.FindVisible<MemberFilterView>().Single().FindVisible<SegmentedItem>().Single(static segment => segment.Content is "All"));
+
+        // Assert
+        await Assert.That(window.Inspector.Comparison.Layout).IsEqualTo(ComparisonLayout.Table);
+        await Assert.That(window.ObjectTable.Columns.OfType<MemberColumn>().Select(static column => column.Member)).Contains(static member => member is { Name: "IsStackedWall", Values.IsDifferent: false });
+    }
+
+    [Test]
     public async Task ClickMenu_HideColumnAndShowAll_ChangesColumnsOfNextSet(CancellationToken cancellationToken)
     {
         // Arrange

@@ -4,6 +4,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:explorer="using:RevitLookup.Desktop.Explorer"
     xmlns:rows="using:RevitLookup.Desktop.Explorer.Rows"
+    xmlns:tree="using:RevitLookup.Contracts.Tree"
     xmlns:ui="https://github.com/lookup-foundation"
     x:DataType="explorer:ExplorerViewModel">
 
@@ -40,15 +41,16 @@
             HorizontalAlignment="Stretch"
             AutomationProperties.Name="Grouping"
             IsVisible="{Binding HasGrouping}"
-            SelectedIndex="{Binding GroupingIndex}">
+            SelectedValue="{Binding Grouping}"
+            SelectedValueBinding="{Binding (Control.Tag)}">
             <ui:Segmented.Styles>
                 <Style Selector="ui|SegmentedItem">
                     <Setter Property="Padding" Value="3,0" />
                 </Style>
             </ui:Segmented.Styles>
-            <ui:SegmentedItem Content="Category" />
-            <ui:SegmentedItem Content="Level" />
-            <ui:SegmentedItem Content="Class" />
+            <ui:SegmentedItem Content="Category" Tag="{x:Static tree:TreeGrouping.Category}" />
+            <ui:SegmentedItem Content="Level" Tag="{x:Static tree:TreeGrouping.Level}" />
+            <ui:SegmentedItem Content="Class" Tag="{x:Static tree:TreeGrouping.Class}" />
         </ui:Segmented>
 
         <ui:InfoBar

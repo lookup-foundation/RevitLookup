@@ -6,6 +6,7 @@
     xmlns:documents="using:RevitLookup.Playground.Revit.ControlPanel.Documents"
     xmlns:modelDocuments="using:RevitLookup.Playground.Revit.Model.Documents"
     xmlns:ui="https://github.com/lookup-foundation"
+    xmlns:units="using:RevitLookup.Playground.Revit.Model.Units"
     x:DataType="documents:DocumentsViewModel">
 
     <Grid RowDefinitions="Auto,Auto,*,Auto">
@@ -98,9 +99,10 @@
                         <ui:Segmented
                             AutomationProperties.Name="Units"
                             IsEnabled="{Binding HasActiveDocument}"
-                            SelectedIndex="{Binding UnitsIndex}">
-                            <ui:SegmentedItem Content="Metric" />
-                            <ui:SegmentedItem Content="Imperial" />
+                            SelectedValue="{Binding Units}"
+                            SelectedValueBinding="{Binding (Control.Tag)}">
+                            <ui:SegmentedItem Content="Metric" Tag="{x:Static units:ProjectUnits.Metric}" />
+                            <ui:SegmentedItem Content="Imperial" Tag="{x:Static units:ProjectUnits.Imperial}" />
                         </ui:Segmented>
                     </ui:SettingsCard>
                     <ui:SettingsCard Header="Selection" Description="Elements selected in the model">

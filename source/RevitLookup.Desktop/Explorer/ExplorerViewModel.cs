@@ -133,7 +133,6 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     ///     Gets or sets the property that groups the elements.
     /// </summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(GroupingIndex))]
     public partial TreeGrouping Grouping { get; set; }
 
     /// <summary>
@@ -154,16 +153,6 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     /// <remarks>Only a visible window sends requests. A hidden window reads the last state of Revit when it becomes visible.</remarks>
     [ObservableProperty]
     public partial bool IsWindowVisible { get; set; }
-
-    /// <summary>
-    ///     Gets or sets the index of the grouping in the order category, level, class.
-    /// </summary>
-    /// <remarks>A control without a selected item sends -1, and the grouping is unchanged.</remarks>
-    public int GroupingIndex
-    {
-        get => (int)Grouping;
-        set => Grouping = value < 0 ? Grouping : (TreeGrouping)value;
-    }
 
     /// <summary>
     ///     Gets the text of the empty search, which names what the search finds.

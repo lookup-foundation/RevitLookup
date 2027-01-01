@@ -29,9 +29,10 @@
                 Grid.Column="1"
                 HorizontalAlignment="Stretch"
                 AutomationProperties.Name="Sort by"
-                SelectedIndex="{Binding MemberList.IsAlphabetical, Converter={x:Static ui:BooleanConverters.ToIndex}}">
-                <ui:SegmentedItem Content="Original" />
-                <ui:SegmentedItem Content="Alphabetical" />
+                SelectedValue="{Binding MemberList.IsAlphabetical}"
+                SelectedValueBinding="{Binding (Control.Tag)}">
+                <ui:SegmentedItem Content="Original" Tag="{x:False}" />
+                <ui:SegmentedItem Content="Alphabetical" Tag="{x:True}" />
             </ui:Segmented>
             <TextBlock
                 Grid.Row="1"
@@ -44,13 +45,20 @@
                 Margin="0,12,0,0"
                 HorizontalAlignment="Stretch"
                 AutomationProperties.Name="Order"
-                SelectedIndex="{Binding MemberList.IsReversed, Converter={x:Static ui:BooleanConverters.ToIndex}}">
-                <ui:SegmentedItem AutomationProperties.Name="Ascending" ToolTip.Tip="Ascending">
+                SelectedValue="{Binding MemberList.IsReversed}"
+                SelectedValueBinding="{Binding (Control.Tag)}">
+                <ui:SegmentedItem
+                    AutomationProperties.Name="Ascending"
+                    Tag="{x:False}"
+                    ToolTip.Tip="Ascending">
                     <ui:SegmentedItem.Icon>
                         <ui:SymbolIcon Symbol="ArrowDown" />
                     </ui:SegmentedItem.Icon>
                 </ui:SegmentedItem>
-                <ui:SegmentedItem AutomationProperties.Name="Descending" ToolTip.Tip="Descending">
+                <ui:SegmentedItem
+                    AutomationProperties.Name="Descending"
+                    Tag="{x:True}"
+                    ToolTip.Tip="Descending">
                     <ui:SegmentedItem.Icon>
                         <ui:SymbolIcon Symbol="ArrowUp" />
                     </ui:SegmentedItem.Icon>
@@ -69,9 +77,10 @@
                 HorizontalAlignment="Stretch"
                 AutomationProperties.Name="Values"
                 IsVisible="{Binding CanHideCommonValues}"
-                SelectedIndex="{Binding Comparison.ValuesIndex}">
-                <ui:SegmentedItem Content="All" />
-                <ui:SegmentedItem Content="Differences" />
+                SelectedValue="{Binding Comparison.HasCommonValues}"
+                SelectedValueBinding="{Binding (Control.Tag)}">
+                <ui:SegmentedItem Content="All" Tag="{x:True}" />
+                <ui:SegmentedItem Content="Differences" Tag="{x:False}" />
             </ui:Segmented>
         </Grid>
         <StackPanel IsVisible="{Binding HasKinds}">

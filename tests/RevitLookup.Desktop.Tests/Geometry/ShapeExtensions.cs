@@ -18,6 +18,7 @@ using RevitLookup.Backend.Geometry.Shapes;
 using RevitLookup.Contracts.Geometry;
 using RevitLookup.Desktop.Geometry;
 using RevitLookup.Desktop.Geometry.Styles;
+using RevitLookup.Desktop.Geometry.Styles.Definitions;
 using RevitLookup.Desktop.Tests.Inspector;
 using RevitLookup.Desktop.Tests.Inspector.Details;
 using RevitLookup.Desktop.Windows;
@@ -65,6 +66,11 @@ internal static class ShapeExtensions
             await Polling.WaitUntilAsync(() => desktop.VisibleShapes.Count == count && shapes.Shapes.Count(static shape => shape.ErrorMessage is null) == count && desktop.Windows.All(static window => window.Inspector.Details.Picture is not GeometryPreviewViewModel { ApplyCommand.IsRunning: true }), cancellationToken);
             ConnectedDesktop.Settle();
         }
+    }
+
+    extension(ColorSet)
+    {
+        public static IReadOnlyList<ColorSet> All => [ColorSet.Light, ColorSet.Dark];
     }
 
     extension(LookupWindow window)

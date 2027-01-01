@@ -12,6 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using Avalonia.Input;
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Desktop.Inspector.Members.Filters;
 using RevitLookup.Desktop.Settings;
@@ -67,6 +68,42 @@ internal sealed class MemberListStateTests
     }
 
     [Test]
+    public async Task ChangeOption_OtherOptionInOtherWindow_StoresBoth(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var firstWindow = await desktop.RequestWindowAsync(cancellationToken);
+        firstWindow.Press(PhysicalKey.Enter, RawInputModifiers.Shift);
+        var secondWindow = desktop.Windows[1];
+
+        // Act
+        firstWindow.Inspector.MemberList.HasFields = true;
+        secondWindow.Inspector.MemberList.IsReversed = true;
+
+        // Assert
+        await Assert.That(secondWindow.Inspector.MemberList.HasFields).IsFalse();
+        await Assert.That(desktop.GetService<SettingsFile<MemberListSettings>>().Current).IsEqualTo(new MemberListSettings { HasFields = true, IsReversed = true });
+    }
+
+    [Test]
+    public async Task Reset_OptionOfOtherWindow_StoresDefaults(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var firstWindow = await desktop.RequestWindowAsync(cancellationToken);
+        firstWindow.Press(PhysicalKey.Enter, RawInputModifiers.Shift);
+        var secondWindow = desktop.Windows[1];
+        firstWindow.Inspector.MemberList.HasFields = true;
+
+        // Act
+        secondWindow.Inspector.MemberList.ResetCommand.Execute(null);
+
+        // Assert
+        await Assert.That(firstWindow.Inspector.MemberList.HasFields).IsTrue();
+        await Assert.That(desktop.GetService<SettingsFile<MemberListSettings>>().Current).IsEqualTo(new MemberListSettings());
+    }
+
+    [Test]
     public async Task Include_HiddenMember_PreservesSettings(CancellationToken cancellationToken)
     {
         // Arrange
@@ -80,5 +117,24 @@ internal sealed class MemberListStateTests
 
         // Assert
         await Assert.That(desktop.GetService<SettingsFile<MemberListSettings>>().Current.HasMethodsWithParameters).IsFalse();
+    }
+
+    [Test]
+    public async Task OpenNewWindow_IncludedMember_HasSameOptions(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0]);
+        await window.WaitForMembersAsync(cancellationToken);
+        await window.SearchAsync($"{desktop.Walls[0].Id}.IsWrappingAtLocationAllowed", cancellationToken);
+        await window.WaitAsync(() => window.Inspector.MemberList.HasMethodsWithParameters, cancellationToken);
+        window.RowList.SelectedItem = null;
+        window.RowList.Focus();
+
+        // Act
+        window.Press(PhysicalKey.Enter, RawInputModifiers.Shift);
+
+        // Assert
+        await Assert.That(desktop.Windows[1].Inspector.MemberList.HasMethodsWithParameters).IsTrue();
     }
 }

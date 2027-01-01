@@ -112,10 +112,19 @@
                         </DataTemplate>
                     </ComboBox.ItemTemplate>
                 </ComboBox>
-                <ui:Segmented Grid.Column="2" SelectedIndex="{Binding ShownIndex}">
-                    <ui:SegmentedItem Content="All" />
-                    <ui:SegmentedItem Content="Enabled" ToolTip.Tip="Only the entries that Revit reads from your file" />
-                    <ui:SegmentedItem Content="Modified" ToolTip.Tip="Only the values that differ from a new installation" />
+                <ui:Segmented
+                    Grid.Column="2"
+                    SelectedValue="{Binding ShownEntries}"
+                    SelectedValueBinding="{Binding (Control.Tag)}">
+                    <ui:SegmentedItem Content="All" Tag="{x:Static entries:ShownEntries.All}" />
+                    <ui:SegmentedItem
+                        Content="Enabled"
+                        Tag="{x:Static entries:ShownEntries.Enabled}"
+                        ToolTip.Tip="Only the entries that Revit reads from your file" />
+                    <ui:SegmentedItem
+                        Content="Modified"
+                        Tag="{x:Static entries:ShownEntries.Modified}"
+                        ToolTip.Tip="Only the values that differ from a new installation" />
                 </ui:Segmented>
             </Grid>
 

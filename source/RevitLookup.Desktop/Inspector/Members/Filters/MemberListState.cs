@@ -28,11 +28,6 @@ internal sealed partial class MemberListState : ObservableObject
     private readonly SettingsFile<MemberListSettings> _settings;
 
     /// <summary>
-    ///     A value indicating whether a change of an option belongs only to this window.
-    /// </summary>
-    private bool _isTemporary;
-
-    /// <summary>
     ///     Initializes a new instance of the <see cref="MemberListState" /> class.
     /// </summary>
     /// <param name="settings">The settings with the options for the next windows.</param>
@@ -40,7 +35,7 @@ internal sealed partial class MemberListState : ObservableObject
     {
         _settings = settings;
         SelectedKind = Kinds[0];
-        Select(settings.Current);
+        Settings = settings.Current;
     }
 
     /// <summary>
@@ -62,53 +57,74 @@ internal sealed partial class MemberListState : ObservableObject
     public partial MemberKindFilter SelectedKind { get; set; }
 
     /// <summary>
-    ///     Gets or sets a value indicating whether the names set the order in place of the classes.
+    ///     Gets the options of this window.
     /// </summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsChanged))]
-    public partial bool IsAlphabetical { get; set; }
+    [NotifyPropertyChangedFor(nameof(IsAlphabetical), nameof(IsReversed), nameof(HasStaticMembers), nameof(HasMethodsWithParameters), nameof(HasPrivateMembers), nameof(HasFields), nameof(HasRootMembers), nameof(IsChanged))]
+    public partial MemberListSettings Settings { get; private set; }
+
+    /// <summary>
+    ///     Gets or sets a value indicating whether the order of the members is alphabetical.
+    /// </summary>
+    public bool IsAlphabetical
+    {
+        get => Settings.IsAlphabetical;
+        set => Update(settings => settings with { IsAlphabetical = value });
+    }
 
     /// <summary>
     ///     Gets or sets a value indicating whether the order is reversed.
     /// </summary>
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsChanged))]
-    public partial bool IsReversed { get; set; }
+    public bool IsReversed
+    {
+        get => Settings.IsReversed;
+        set => Update(settings => settings with { IsReversed = value });
+    }
 
     /// <summary>
     ///     Gets or sets a value indicating whether the list contains static members.
     /// </summary>
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsChanged))]
-    public partial bool HasStaticMembers { get; set; }
+    public bool HasStaticMembers
+    {
+        get => Settings.HasStaticMembers;
+        set => Update(settings => settings with { HasStaticMembers = value });
+    }
 
     /// <summary>
     ///     Gets or sets a value indicating whether the list contains methods that require arguments.
     /// </summary>
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsChanged))]
-    public partial bool HasMethodsWithParameters { get; set; }
+    public bool HasMethodsWithParameters
+    {
+        get => Settings.HasMethodsWithParameters;
+        set => Update(settings => settings with { HasMethodsWithParameters = value });
+    }
 
     /// <summary>
     ///     Gets or sets a value indicating whether the list contains non-public members.
     /// </summary>
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsChanged))]
-    public partial bool HasPrivateMembers { get; set; }
+    public bool HasPrivateMembers
+    {
+        get => Settings.HasPrivateMembers;
+        set => Update(settings => settings with { HasPrivateMembers = value });
+    }
 
     /// <summary>
     ///     Gets or sets a value indicating whether the list contains fields.
     /// </summary>
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsChanged))]
-    public partial bool HasFields { get; set; }
+    public bool HasFields
+    {
+        get => Settings.HasFields;
+        set => Update(settings => settings with { HasFields = value });
+    }
 
     /// <summary>
     ///     Gets or sets a value indicating whether the list contains the members of <see cref="object" />.
     /// </summary>
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsChanged))]
-    public partial bool HasRootMembers { get; set; }
+    public bool HasRootMembers
+    {
+        get => Settings.HasRootMembers;
+        set => Update(settings => settings with { HasRootMembers = value });
+    }
 
     /// <summary>
     ///     Gets a value indicating whether an option differs from its default.
@@ -169,13 +185,14 @@ internal sealed partial class MemberListState : ObservableObject
     {
         var member = row.Declaration;
 
-        _isTemporary = true;
-        HasStaticMembers |= member.Has(MemberAttribute.Static);
-        HasMethodsWithParameters |= member.State is MemberState.ArgumentsRequired;
-        HasPrivateMembers |= member.Kind is not MemberKind.Field && member.Has(MemberAttribute.Private);
-        HasFields |= member.Kind is MemberKind.Field;
-        HasRootMembers |= member.DeclaringType is CSharpTypeName.Root;
-        _isTemporary = false;
+        Settings = Settings with
+        {
+            HasStaticMembers = HasStaticMembers || member.Has(MemberAttribute.Static),
+            HasMethodsWithParameters = HasMethodsWithParameters || member.State is MemberState.ArgumentsRequired,
+            HasPrivateMembers = HasPrivateMembers || member.Kind is not MemberKind.Field && member.Has(MemberAttribute.Private),
+            HasFields = HasFields || member.Kind is MemberKind.Field,
+            HasRootMembers = HasRootMembers || member.DeclaringType is CSharpTypeName.Root
+        };
 
         if (!SelectedKind.Contains(row))
         {
@@ -191,78 +208,24 @@ internal sealed partial class MemberListState : ObservableObject
     public void CopyFrom(MemberListState source)
     {
         SelectedKind = Kinds.Single(kind => kind.Kind == source.SelectedKind.Kind);
-
-        _isTemporary = true;
-        IsAlphabetical = source.IsAlphabetical;
-        IsReversed = source.IsReversed;
-        HasStaticMembers = source.HasStaticMembers;
-        HasMethodsWithParameters = source.HasMethodsWithParameters;
-        HasPrivateMembers = source.HasPrivateMembers;
-        HasFields = source.HasFields;
-        HasRootMembers = source.HasRootMembers;
-        _isTemporary = false;
+        Settings = source.Settings;
     }
 
     /// <summary>
     ///     Returns the options to their defaults.
     /// </summary>
+    /// <remarks>The defaults also replace the options that another window stored in the settings.</remarks>
     [RelayCommand]
     private void Reset()
     {
-        Select(new MemberListSettings());
+        _settings.Update(static _ => new MemberListSettings());
+        Settings = new MemberListSettings();
     }
 
-    private void Select(MemberListSettings settings)
+    private void Update(Func<MemberListSettings, MemberListSettings> change)
     {
-        IsAlphabetical = settings.IsAlphabetical;
-        IsReversed = settings.IsReversed;
-        HasStaticMembers = settings.HasStaticMembers;
-        HasMethodsWithParameters = settings.HasMethodsWithParameters;
-        HasPrivateMembers = settings.HasPrivateMembers;
-        HasFields = settings.HasFields;
-        HasRootMembers = settings.HasRootMembers;
-    }
-
-    partial void OnIsAlphabeticalChanged(bool value)
-    {
-        Store(settings => settings with { IsAlphabetical = value });
-    }
-
-    partial void OnIsReversedChanged(bool value)
-    {
-        Store(settings => settings with { IsReversed = value });
-    }
-
-    partial void OnHasStaticMembersChanged(bool value)
-    {
-        Store(settings => settings with { HasStaticMembers = value });
-    }
-
-    partial void OnHasMethodsWithParametersChanged(bool value)
-    {
-        Store(settings => settings with { HasMethodsWithParameters = value });
-    }
-
-    partial void OnHasPrivateMembersChanged(bool value)
-    {
-        Store(settings => settings with { HasPrivateMembers = value });
-    }
-
-    partial void OnHasFieldsChanged(bool value)
-    {
-        Store(settings => settings with { HasFields = value });
-    }
-
-    partial void OnHasRootMembersChanged(bool value)
-    {
-        Store(settings => settings with { HasRootMembers = value });
-    }
-
-    private void Store(Func<MemberListSettings, MemberListSettings> change)
-    {
-        if (!_isTemporary)
-        {
-            _settings.Update(change);
-        }
+        // The file can contain the other options of another window
+        _settings.Update(change);
+        Settings = change(Settings);
     }
 }
