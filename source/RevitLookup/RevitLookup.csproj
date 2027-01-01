@@ -14,15 +14,6 @@
     </PropertyGroup>
 
     <PropertyGroup>
-        <ImplicitRevitUsings>false</ImplicitRevitUsings>
-    </PropertyGroup>
-
-    <ItemGroup>
-        <Using Include="Autodesk.Revit.DB"/>
-        <Using Include="Nice3point.Revit.Toolkit"/>
-    </ItemGroup>
-
-    <PropertyGroup>
         <IsRepackable Condition="'$(RevitVersion)' &lt; '2027'">true</IsRepackable>
     </PropertyGroup>
 

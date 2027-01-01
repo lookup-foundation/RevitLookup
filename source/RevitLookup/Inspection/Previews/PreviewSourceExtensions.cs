@@ -17,7 +17,6 @@ using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Previews;
 using RevitLookup.Descriptors.Appearance;
 using RevitLookup.Descriptors.Previews;
-using RevitLookup.Inspection.Objects;
 using BoundarySegment = RevitLookup.Contracts.Inspection.Previews.BoundarySegment;
 using CompoundStructureLayer = RevitLookup.Contracts.Inspection.Previews.CompoundStructureLayer;
 
@@ -86,7 +85,7 @@ internal static class PreviewSourceExtensions
         {
             Function = layer.Function.ToString(),
             Material = material?.Name,
-            MaterialElement = material is null ? null : new ElementReference { DocumentId = documentId, ElementId = material.Id.ToInt64() },
+            MaterialElement = material is null ? null : new ElementReference { DocumentId = documentId, ElementId = material.Id.ToLong() },
             Color = material?.Color is { IsValid: true } color ? ValueText.FormatColor(color.ToDrawingColor()) : null,
             WidthMillimeters = ConvertToMillimeters(layer.Width),
             Width = converter.Convert(layer.Width, QuantityKind.Length)

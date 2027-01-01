@@ -73,6 +73,6 @@ internal sealed class RevitArguments : IRevitArguments<Document>
 
     private static ElementId? ParseElementId(string text)
     {
-        return ArgumentText.ParseId(text)?.ToElementId();
+        return ArgumentText.ParseId(text)?.ToElementIdOrDefault();
     }
 }

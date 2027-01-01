@@ -42,8 +42,8 @@ internal sealed class RevitObjects : IRevitObjects<Document>
         return value switch
         {
             Element element => element.FindId(),
-            Category category => category.Id.ToInt64(),
-            ElementId elementId => elementId.ToInt64(),
+            Category category => category.Id.ToLong(),
+            ElementId elementId => elementId.ToLong(),
             WorksetId worksetId => worksetId.IntegerValue,
             _ => null
         };

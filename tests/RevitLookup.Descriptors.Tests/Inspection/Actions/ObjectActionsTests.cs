@@ -14,7 +14,6 @@
 
 using Autodesk.Revit.UI;
 using RevitLookup.Contracts.Inspection;
-using RevitLookup.Inspection.Objects;
 
 namespace RevitLookup.Descriptors.Tests.Inspection.Actions;
 
@@ -24,7 +23,7 @@ internal sealed class ObjectActionsTests : ActiveDocumentTest
     public async Task RunAction_SelectWall_SelectsItInRevit(CancellationToken cancellationToken)
     {
         // Arrange
-        var wall = await OpenAsync($"{Wall.Id.ToInt64()}", cancellationToken);
+        var wall = await OpenAsync($"{Wall.Id.ToLong()}", cancellationToken);
 
         // Act
         var result = await Task.Run(() => Inspection.RunActionAsync(new RunActionRequest { ObjectId = wall.ObjectId, ActionId = "select" }, cancellationToken), cancellationToken);
@@ -39,7 +38,7 @@ internal sealed class ObjectActionsTests : ActiveDocumentTest
     {
         // Arrange
         var wallId = Wall.Id;
-        var wall = await OpenAsync($"{wallId.ToInt64()}", cancellationToken);
+        var wall = await OpenAsync($"{wallId.ToLong()}", cancellationToken);
 
         // Act
         await Task.Run(() => Inspection.RunActionAsync(new RunActionRequest { ObjectId = wall.ObjectId, ActionId = "delete" }, cancellationToken), cancellationToken);
@@ -52,9 +51,9 @@ internal sealed class ObjectActionsTests : ActiveDocumentTest
     public async Task Open_Element_ContainsCommandsThatRevitPermits(CancellationToken cancellationToken)
     {
         // Act
-        var wall = await OpenAsync($"{Wall.Id.ToInt64()}", cancellationToken);
-        var wallType = await OpenAsync($"{Wall.WallType.Id.ToInt64()}", cancellationToken);
-        var projectInformation = await OpenAsync($"{Document.ProjectInformation.Id.ToInt64()}", cancellationToken);
+        var wall = await OpenAsync($"{Wall.Id.ToLong()}", cancellationToken);
+        var wallType = await OpenAsync($"{Wall.WallType.Id.ToLong()}", cancellationToken);
+        var projectInformation = await OpenAsync($"{Document.ProjectInformation.Id.ToLong()}", cancellationToken);
         var command = await OpenAsync("Commands[\"ArchitecturalWall\"]", cancellationToken);
 
         // Assert

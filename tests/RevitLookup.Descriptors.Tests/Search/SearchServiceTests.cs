@@ -13,7 +13,6 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using RevitLookup.Contracts.Search;
-using RevitLookup.Inspection.Objects;
 
 namespace RevitLookup.Descriptors.Tests.Search;
 
@@ -43,7 +42,7 @@ internal sealed class SearchServiceTests : ActiveDocumentTest
         var result = await FindAsync(new FindElementsRequest { Class = className, Category = Wall.Category.Name, Conditions = [], Skip = 0, Take = 10 }, cancellationToken);
 
         // Assert
-        await Assert.That(result.Objects.Select(static foundObject => foundObject.Element!.ElementId)).IsEquivalentTo([Wall.Id.ToInt64()]);
+        await Assert.That(result.Objects.Select(static foundObject => foundObject.Element!.ElementId)).IsEquivalentTo([Wall.Id.ToLong()]);
     }
 
     private Task<FindElementsResult> FindAsync(FindElementsRequest request, CancellationToken cancellationToken)

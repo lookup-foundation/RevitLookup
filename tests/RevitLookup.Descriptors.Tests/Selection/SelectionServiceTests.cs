@@ -15,7 +15,6 @@
 using Autodesk.Revit.UI;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Selection;
-using RevitLookup.Inspection.Objects;
 
 namespace RevitLookup.Descriptors.Tests.Selection;
 
@@ -27,7 +26,7 @@ internal sealed class SelectionServiceTests : ActiveDocumentTest
         // Arrange
         var completion = new TaskCompletionSource<SelectionState>(TaskCreationOptions.RunContinuationsAsynchronously);
         Selection.Changed += (_, state) => completion.TrySetResult(state);
-        var wall = await OpenAsync($"{Wall.Id.ToInt64()}", cancellationToken);
+        var wall = await OpenAsync($"{Wall.Id.ToLong()}", cancellationToken);
 
         // Act
         await Task.Run(() => Selection.SelectAsync(new SelectObjectsRequest { ObjectIds = [wall.ObjectId] }, cancellationToken), cancellationToken);
@@ -46,7 +45,7 @@ internal sealed class SelectionServiceTests : ActiveDocumentTest
     public async Task Show_Wall_SelectsIt(CancellationToken cancellationToken)
     {
         // Arrange
-        var wall = await OpenAsync($"{Wall.Id.ToInt64()}", cancellationToken);
+        var wall = await OpenAsync($"{Wall.Id.ToLong()}", cancellationToken);
 
         // Act
         await Task.Run(() => Selection.ShowAsync(new ShowObjectsRequest { ObjectIds = [wall.ObjectId] }, cancellationToken), cancellationToken);

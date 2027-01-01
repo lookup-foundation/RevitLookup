@@ -12,8 +12,6 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using RevitLookup.Inspection.Objects;
-
 namespace RevitLookup.Descriptors.Tests.Inspection.Documents;
 
 internal sealed class LinkedDocumentTests : ActiveDocumentTest
@@ -23,8 +21,8 @@ internal sealed class LinkedDocumentTests : ActiveDocumentTest
     {
         // Arrange
         var link = CreateLink();
-        var informationId = link.GetLinkDocument().ProjectInformation.Id.ToInt64();
-        var linkPath = $"{link.Id.ToInt64()}.GetLinkDocument()";
+        var informationId = link.GetLinkDocument().ProjectInformation.Id.ToLong();
+        var linkPath = $"{link.Id.ToLong()}.GetLinkDocument()";
 
         // Act
         var document = await OpenAsync(linkPath, cancellationToken);
