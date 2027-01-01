@@ -26,8 +26,12 @@ namespace RevitLookup.Backend.Inspection.EntryPoints;
 /// <param name="revitObjects">The finder of the parts of the ribbon.</param>
 internal sealed class RevitEntryPoints<TDocument>(IRevitRegistries registries, IRevitObjects<TDocument> revitObjects) : IRevitEntryPoints where TDocument : class
 {
+    /// <summary>
+    ///     The first step of a path to the application.
+    /// </summary>
+    public const string ApplicationStart = "Application";
+
     private const string RootStart = "Revit";
-    private const string ApplicationStart = "Application";
     private const string UIApplicationStart = "UIApplication";
     private const string UIControlledApplicationStart = "UIControlledApplication";
     private const string RibbonStart = "Ribbon";
