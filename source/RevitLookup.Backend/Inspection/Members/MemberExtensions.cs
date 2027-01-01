@@ -81,8 +81,8 @@ internal static class MemberExtensions
             return declaringType.Namespace switch
             {
                 null => true,
-                { } name when name.StartsWith("System.Windows", StringComparison.Ordinal) => false,
-                { } name => name.StartsWith("System", StringComparison.Ordinal) || name.StartsWith("Autodesk.Revit", StringComparison.Ordinal)
+                { } name when IsWithin(name, "System.Windows") => false,
+                { } name => IsWithin(name, "System") || IsWithin(name, "Autodesk.Revit")
             };
         }
     }
@@ -122,5 +122,10 @@ internal static class MemberExtensions
                 _ => typeof(object)
             };
         }
+    }
+
+    private static bool IsWithin(string name, string parentName)
+    {
+        return name == parentName || name.StartsWith($"{parentName}.", StringComparison.Ordinal);
     }
 }

@@ -32,6 +32,28 @@ internal sealed class MemberExtensionsTests
         await Assert.That(isRead).IsEqualTo(isExpected);
     }
 
+    [Test]
+    [Arguments("System", true)]
+    [Arguments("System.Collections.Generic", true)]
+    [Arguments("System.Windows", false)]
+    [Arguments("System.Windows.Input", false)]
+    [Arguments("SystemTools", false)]
+    [Arguments("Autodesk.Revit", true)]
+    [Arguments("Autodesk.Revit.DB", true)]
+    [Arguments("Autodesk.RevitAddIns", false)]
+    public async Task IsRead_NamespaceOfDeclaringType_IsTrueOnlyForDotNetAndRevit(string typeNamespace, bool isExpected)
+    {
+        // Arrange
+        var method = typeof(Version).GetMethod(nameof(Version.GetHashCode))!;
+        var declaringType = new NamespaceType(typeNamespace);
+
+        // Act
+        var isRead = method.IsRead(declaringType);
+
+        // Assert
+        await Assert.That(isRead).IsEqualTo(isExpected);
+    }
+
     public static IEnumerable<(MethodInfo Method, bool IsExpected)> GetMethods()
     {
         var script = new { Name = "Check walls" };
@@ -40,5 +62,10 @@ internal sealed class MemberExtensionsTests
         yield return (script.GetType().GetMethod(nameof(GetHashCode))!, true);
         yield return (typeof(ICommand).GetMethod(nameof(ICommand.CanExecute))!, false);
         yield return (typeof(SampleWall).GetMethod(nameof(SampleWall.DescribeRepair))!, false);
+    }
+
+    private sealed class NamespaceType(string typeNamespace) : TypeDelegator(typeof(object))
+    {
+        public override string Namespace => typeNamespace;
     }
 }
