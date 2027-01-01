@@ -14,6 +14,7 @@
 
 using System.Net.Mime;
 using Microsoft.AspNetCore.Mvc;
+using RevitLookup.Contracts.Sessions;
 using RevitLookup.Playground.GitHub.Settings;
 using RevitLookup.Updates.Releases;
 
@@ -45,7 +46,7 @@ internal static class ReleaseEndpoints
         /// </summary>
         public void MapReleases()
         {
-            builder.MapGet("/repos/lookup-foundation/RevitLookup/releases", ListReleasesAsync);
+            builder.MapGet($"/repos/{ProductRepository.FullName}/releases", ListReleasesAsync);
             builder.MapGet($"{ReleaseCatalog.PagePath}/download/{{tag}}/{{fileName}}", DownloadAsync);
         }
     }

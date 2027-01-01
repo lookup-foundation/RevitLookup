@@ -17,8 +17,8 @@
         <PackageIcon>icon.png</PackageIcon>
         <PackageLicenseFile>LICENSE.md</PackageLicenseFile>
         <PackageReadmeFile>README.md</PackageReadmeFile>
-        <PackageProjectUrl>https://github.com/lookup-foundation/RevitLookup</PackageProjectUrl>
         <RepositoryUrl>https://github.com/lookup-foundation/RevitLookup</RepositoryUrl>
+        <PackageProjectUrl>$(RepositoryUrl)</PackageProjectUrl>
         <RepositoryType>git</RepositoryType>
         <PublishRepositoryUrl>true</PublishRepositoryUrl>
         <CentralPackageTransitivePinningEnabled>false</CentralPackageTransitivePinningEnabled>

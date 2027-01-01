@@ -7,6 +7,10 @@
     </PropertyGroup>
 
     <ItemGroup>
+        <Compile Include="..\..\source\RevitLookup.Contracts\Sessions\ProductRepository.cs" Link="ProductRepository.cs"/>
+    </ItemGroup>
+
+    <ItemGroup>
         <None Update="Resources\**" CopyToOutputDirectory="PreserveNewest"/>
         <None Include="..\..\brand\ProductIcon.ico" LinkBase="Resources\Icons" CopyToOutputDirectory="PreserveNewest"/>
     </ItemGroup>

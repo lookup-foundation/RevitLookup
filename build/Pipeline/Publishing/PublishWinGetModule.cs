@@ -51,14 +51,14 @@ public sealed partial class PublishWinGetModule(IOptions<PublishOptions> publish
     {
         var versioningResult = await context.GetModule<ResolveVersioningModule>();
         var packagesResult = await context.GetModule<CreateInstallersModule>();
-        var releaseUrl = $"https://github.com/{context.Tools.GitHub.RepositoryInfo.Identifier}/releases/download/{versioningResult.Value.Version}";
+        var repositoryUrl = $"https://github.com/{context.Tools.GitHub.RepositoryInfo.Identifier}";
 
         var toolFolder = FolderPath.CreateTemporaryFolder();
         try
         {
             var tool = await DownloadKomacAsync(context, toolFolder, cancellationToken);
             await SyncForkAsync(context, tool, cancellationToken);
-            await SubmitPackagesAsync(context, tool, packagesResult.Value, releaseUrl, cancellationToken);
+            await SubmitPackagesAsync(context, tool, packagesResult.Value, repositoryUrl, versioningResult.Value.Version, cancellationToken);
         }
         finally
         {
@@ -92,11 +92,11 @@ public sealed partial class PublishWinGetModule(IOptions<PublishOptions> publish
     /// <summary>
     ///     Submits the installers for each version of Revit whose package is registered.
     /// </summary>
-    private async Task SubmitPackagesAsync(IModuleContext context, FilePath tool, InstallerPackage[] installerPackages, string releaseUrl, CancellationToken cancellationToken)
+    private async Task SubmitPackagesAsync(IModuleContext context, FilePath tool, InstallerPackage[] installerPackages, string repositoryUrl, string releaseVersion, CancellationToken cancellationToken)
     {
         foreach (var packages in installerPackages.GroupBy(package => package.Addin))
         {
-            var updateOptions = CreateUpdateOptions(packages.Key, packages.Select(package => package.File.Name), releaseUrl) with
+            var updateOptions = CreateUpdateOptions(packages.Key, packages.Select(package => package.File.Name), repositoryUrl, releaseVersion) with
             {
                 Tool = tool.Path,
                 Token = publishOptions.Value.WinGetToken
@@ -118,15 +118,16 @@ public sealed partial class PublishWinGetModule(IOptions<PublishOptions> publish
     /// </summary>
     /// <param name="addin">The version of the add-in.</param>
     /// <param name="fileNames">The file names of the installers.</param>
-    /// <param name="releaseUrl">The address of the assets of the GitHub release.</param>
-    private static KomacUpdateOptions CreateUpdateOptions(AddinVersion addin, IEnumerable<string> fileNames, string releaseUrl)
+    /// <param name="repositoryUrl">The address of the repository on GitHub.</param>
+    /// <param name="releaseVersion">The version of the GitHub release with the installers.</param>
+    private static KomacUpdateOptions CreateUpdateOptions(AddinVersion addin, IEnumerable<string> fileNames, string repositoryUrl, string releaseVersion)
     {
         return new KomacUpdateOptions($"{PackageIdentifierPrefix}.{addin.RevitVersion.ToString(CultureInfo.InvariantCulture)}")
         {
             Version = addin.Version,
-            Urls = [.. fileNames.Select(fileName => $"{releaseUrl}/{fileName}")],
+            Urls = [.. fileNames.Select(fileName => $"{repositoryUrl}/releases/download/{releaseVersion}/{fileName}")],
             CreatedWith = "RevitLookup CI/CD",
-            CreatedWithUrl = "https://github.com/lookup-foundation/RevitLookup",
+            CreatedWithUrl = repositoryUrl,
             Submit = true
         };
     }
