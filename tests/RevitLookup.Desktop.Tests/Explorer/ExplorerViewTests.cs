@@ -98,7 +98,7 @@ internal sealed class ExplorerViewTests
         await window.WaitAsync(() => session.GetSelection(window.ViewModel.Document.Id!).Count > 0, cancellationToken);
         var elementIdsWhileHidden = window.SelectedElementIds.ToArray();
         await desktop.RequestWindowAsync(cancellationToken);
-        await window.Explorer.FollowCommand.ExecutionTask!.WaitAsync(cancellationToken);
+        await window.Explorer.SelectionTracker.Following!.WaitAsync(cancellationToken);
 
         // Assert
         await Assert.That(elementIdsWhileHidden).IsEquivalentTo(new long?[] { walls[0].Id });
@@ -232,7 +232,7 @@ internal sealed class ExplorerViewTests
 
         // Assert
         await Assert.That(prompts).Contains("Pick a face in Revit");
-        await Assert.That(window.Explorer.ActivePick).IsNull();
+        await Assert.That(window.Explorer.SelectionTracker.ActivePick).IsNull();
         await Assert.That(window.SelectedElementIds).IsEquivalentTo(new long?[] { wall.Id });
     }
 
@@ -269,7 +269,7 @@ internal sealed class ExplorerViewTests
 
         // Act
         window.Press(PhysicalKey.Escape);
-        await window.WaitAsync(() => desktop.Addin.Selection.ActivePickKind is null && window.Explorer.ActivePick is null, cancellationToken);
+        await window.WaitAsync(() => desktop.Addin.Selection.ActivePickKind is null && window.Explorer.SelectionTracker.ActivePick is null, cancellationToken);
 
         // Assert
         await Assert.That(window.Explorer.Runner.ErrorMessage).IsNull();
@@ -452,7 +452,7 @@ internal sealed class ExplorerViewTests
         await window.WaitAsync(() => session.GetSelection(window.ViewModel.Document.Id!).Count > 0, cancellationToken);
         var elementIdsWithoutFollowing = window.SelectedElementIds.ToArray();
         followButton.IsChecked = true;
-        await window.Explorer.FollowCommand.ExecutionTask!.WaitAsync(cancellationToken);
+        await window.Explorer.SelectionTracker.Following!.WaitAsync(cancellationToken);
 
         // Assert
         await Assert.That(elementIdsWithoutFollowing).IsEquivalentTo(new long?[] { walls[0].Id });
@@ -489,7 +489,7 @@ internal sealed class ExplorerViewTests
         var wall = desktop.Addin.Revit.Session.ActiveDocument!.GetElements("Walls")[0];
         var window = await desktop.RequestWindowAsync(cancellationToken);
         await window.WaitForRowsAsync(cancellationToken);
-        window.Explorer.IsFollowing = false;
+        window.Explorer.SelectionTracker.IsFollowing = false;
         desktop.Addin.Selection.Select([wall]);
         await window.SelectAsync(window.FindRow("Materials"), cancellationToken);
 
@@ -789,7 +789,7 @@ internal sealed class ExplorerViewTests
 
         // Assert
         await Assert.That(newWindow.SelectedElementIds).IsEquivalentTo(window.SelectedElementIds);
-        await Assert.That(newWindow.Explorer.IsFollowing).IsFalse();
+        await Assert.That(newWindow.Explorer.SelectionTracker.IsFollowing).IsFalse();
         await Assert.That(newWindow.Explorer.Tree.SelectedRows.Single().Name).IsEqualTo(window.Explorer.Tree.SelectedRows.Single().Name);
     }
 

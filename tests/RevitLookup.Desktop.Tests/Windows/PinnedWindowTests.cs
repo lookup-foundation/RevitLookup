@@ -51,7 +51,7 @@ internal sealed class PinnedWindowTests
         {
             await Assert.That(requestedWindow).IsSameReferenceAs(window);
             await Assert.That(desktop.Windows).Count().IsEqualTo(2);
-            await Assert.That(pinnedWindow.Explorer.IsFollowing).IsFalse();
+            await Assert.That(pinnedWindow.Explorer.SelectionTracker.IsFollowing).IsFalse();
             await Assert.That(pinnedWindow.SelectedElementIds).IsEquivalentTo(new long?[] { walls[0].Id });
         }
     }
@@ -104,7 +104,7 @@ internal sealed class PinnedWindowTests
         var document = desktop.Addin.Revit.Session.Documents[0];
         var (window, projectWindow) = await desktop.OpenTwoWindowsAsync(cancellationToken);
         var pinnedWindow = OpenPinnedWindow(desktop, window);
-        pinnedWindow.Explorer.IsFollowing = isFollowing;
+        pinnedWindow.Explorer.SelectionTracker.IsFollowing = isFollowing;
 
         // Act
         await desktop.CloseDocumentAsync(document, cancellationToken);
@@ -128,7 +128,7 @@ internal sealed class PinnedWindowTests
         await desktop.CloseDocumentAsync(desktop.Addin.Revit.Session.Documents[0], cancellationToken);
 
         // Act
-        pinnedWindow.Explorer.IsFollowing = true;
+        pinnedWindow.Explorer.SelectionTracker.IsFollowing = true;
         await pinnedWindow.WaitAsync(() => pinnedWindow.SelectedElementIds.Any(), cancellationToken);
 
         // Assert
@@ -144,7 +144,7 @@ internal sealed class PinnedWindowTests
         var walls = desktop.Addin.Revit.Session.Documents[0].Walls;
         var (window, projectWindow) = await desktop.OpenTwoWindowsAsync(cancellationToken);
         var pinnedWindow = OpenPinnedWindow(desktop, window);
-        pinnedWindow.Explorer.IsFollowing = true;
+        pinnedWindow.Explorer.SelectionTracker.IsFollowing = true;
 
         // Act
         desktop.Select(desktop.Addin.Revit.Session.ActiveDocument!.GetElements("Levels")[0]);

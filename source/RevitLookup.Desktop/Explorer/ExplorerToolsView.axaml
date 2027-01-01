@@ -11,7 +11,7 @@
         Padding="2"
         Background="{DynamicResource SegmentedBackground}"
         CornerRadius="{DynamicResource ControlCornerRadius}"
-        IsVisible="{Binding HasRevitSelection}">
+        IsVisible="{Binding SelectionTracker.HasSelection}">
         <Border.Resources>
             <x:Double x:Key="IconButtonSize">28</x:Double>
         </Border.Resources>
@@ -19,7 +19,7 @@
             <ToggleButton
                 Classes="subtle icon"
                 AutomationProperties.Name="Follow the selection in the document"
-                IsChecked="{Binding IsFollowing}"
+                IsChecked="{Binding SelectionTracker.IsFollowing}"
                 ToolTip.Tip="Follow the selection in the document">
                 <ui:SymbolIcon Symbol="Target" />
             </ToggleButton>

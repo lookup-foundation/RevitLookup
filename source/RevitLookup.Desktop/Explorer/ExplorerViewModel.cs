@@ -48,9 +48,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     private readonly ObjectReader _objectReader;
     private readonly ExplorerReader _reader;
     private readonly TreeRefreshSchedule _refreshSchedule;
-    private readonly RevitRequests _requests;
     private readonly ExplorerSection _section;
-    private readonly ISelection _selection;
     private readonly RevitSession _session;
 
     /// <summary>
@@ -61,39 +59,26 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     private IReadOnlyList<string> _documentIds;
 
     /// <summary>
-    ///     A value indicating whether the section reads the selection when the window becomes visible or receives a document.
-    /// </summary>
-    private bool _isSelectionPending;
-
-    /// <summary>
-    ///     The objects of the last selection that this window sent to Revit.
-    /// </summary>
-    private IReadOnlyList<InspectedObject> _sentObjects = [];
-
-    /// <summary>
     ///     Initializes a new instance of the <see cref="ExplorerViewModel" /> class.
     /// </summary>
     /// <param name="section">The section with the tree.</param>
-    /// <param name="selection">The contract that picks an object in Revit.</param>
     /// <param name="document">The document of the window.</param>
-    /// <param name="session">The session with the documents and the selection of Revit.</param>
-    /// <param name="requests">The requests of the tree.</param>
+    /// <param name="session">The session with the documents of Revit.</param>
     /// <param name="reader">The reader of the rows.</param>
     /// <param name="tree">The rows of the tree.</param>
     /// <param name="objectPath">The open objects.</param>
     /// <param name="rowSelection">The rows that mark the open objects.</param>
     /// <param name="loader">The loading of the rows.</param>
     /// <param name="navigator">The navigator that replaces the open objects.</param>
+    /// <param name="selectionTracker">The tracker of the selection in Revit.</param>
     /// <param name="objectReader">The reader of the objects.</param>
     /// <param name="commands">The commands on the selected objects.</param>
     /// <param name="timeProvider">The clock of the updates.</param>
-    public ExplorerViewModel([FromKeyedServices] ExplorerSection section, ISelection selection, WindowDocument document, RevitSession session, [FromKeyedServices] RevitRequests requests, [FromKeyedServices] ExplorerReader reader, [FromKeyedServices] ExplorerTree tree, [FromKeyedServices] OpenObjectPath objectPath, [FromKeyedServices] OpenRowSelection rowSelection, [FromKeyedServices] LevelLoader loader, [FromKeyedServices] ObjectNavigator navigator, [FromKeyedServices] ObjectReader objectReader, [FromKeyedServices] ObjectCommands commands, TimeProvider timeProvider)
+    public ExplorerViewModel([FromKeyedServices] ExplorerSection section, WindowDocument document, RevitSession session, [FromKeyedServices] ExplorerReader reader, [FromKeyedServices] ExplorerTree tree, [FromKeyedServices] OpenObjectPath objectPath, [FromKeyedServices] OpenRowSelection rowSelection, [FromKeyedServices] LevelLoader loader, [FromKeyedServices] ObjectNavigator navigator, [FromKeyedServices] RevitSelectionTracker selectionTracker, [FromKeyedServices] ObjectReader objectReader, [FromKeyedServices] ObjectCommands commands, TimeProvider timeProvider)
     {
         _section = section;
-        _selection = selection;
         _document = document;
         _session = session;
-        _requests = requests;
         _reader = reader;
         _objectReader = objectReader;
         _commands = commands;
@@ -105,21 +90,18 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
         RowSelection = rowSelection;
         Loader = loader;
         Navigator = navigator;
+        SelectionTracker = selectionTracker;
         tree.ExpandedDocumentId = document.Id;
         navigator.ObjectsChanging += OnNavigatorObjectsChanging;
         navigator.PathShown += OnNavigatorPathShown;
         document.PropertyChanged += OnDocumentPropertyChanged;
-        requests.IsWaitingChanged += OnRequestsIsWaitingChanged;
+        selectionTracker.PropertyChanged += OnSelectionTrackerPropertyChanged;
+        commands.IsWaitingChanged += OnCommandsIsWaitingChanged;
         session.StateChanged += OnSessionStateChanged;
 
         if (section.HasDocuments)
         {
             session.ModelChanged += OnSessionModelChanged;
-        }
-
-        if (HasRevitSelection)
-        {
-            session.SelectionChanged += OnSessionSelectionChanged;
         }
     }
 
@@ -149,6 +131,11 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     public ObjectNavigator Navigator { get; }
 
     /// <summary>
+    ///     Gets the tracker of the selection in Revit.
+    /// </summary>
+    public RevitSelectionTracker SelectionTracker { get; }
+
+    /// <summary>
     ///     Gets the runner with the message about the last failed request.
     /// </summary>
     public RequestRunner Runner => _commands.Runner;
@@ -173,24 +160,11 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     public partial bool IsSearchOpen { get; set; }
 
     /// <summary>
-    ///     Gets or sets a value indicating whether the section shows each new selection in the document of the window.
-    /// </summary>
-    [ObservableProperty]
-    public partial bool IsFollowing { get; set; } = true;
-
-    /// <summary>
     ///     Gets or sets a value indicating whether a person sees the window.
     /// </summary>
     /// <remarks>Only a visible window sends requests. A hidden window reads the last state of Revit when it becomes visible.</remarks>
     [ObservableProperty]
     public partial bool IsWindowVisible { get; set; }
-
-    /// <summary>
-    ///     Gets the kind of the object that a person picks in Revit, or <see langword="null" /> if no pick is active.
-    /// </summary>
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsWaiting))]
-    public partial PickKind? ActivePick { get; private set; }
 
     /// <summary>
     ///     Gets or sets the index of the grouping in the order category, level, class.
@@ -215,11 +189,6 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     public bool HasGrouping => _section.HasDocuments;
 
     /// <summary>
-    ///     Gets a value indicating whether the section follows the selection of Revit and starts a pick.
-    /// </summary>
-    public bool HasRevitSelection => _section.HasDocuments && _session.HasCapability(RevitCapability.UserInterface);
-
-    /// <summary>
     ///     Gets a value indicating whether the section has an open document.
     /// </summary>
     /// <value>Always <see langword="true" /> in the section Application, whose tree requires no document.</value>
@@ -229,7 +198,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     ///     Gets a value indicating whether a request waits for Revit.
     /// </summary>
     /// <remarks>During a pick of this window, only an open dialog makes a request wait.</remarks>
-    public bool IsWaiting => _requests.IsWaiting && (ActivePick is null || _session.State.WaitReason is WaitReason.DialogOpen);
+    public bool IsWaiting => _commands.IsWaiting && (SelectionTracker.ActivePick is null || _session.State.WaitReason is WaitReason.DialogOpen);
 
     /// <summary>
     ///     Gets the objects of the selected rows. If no row is selected, gets the objects that the section shows.
@@ -254,15 +223,6 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     public void HideRow(ExplorerRow row)
     {
         Tree.Hide(row);
-    }
-
-    /// <summary>
-    ///     Preserves the open path when Revit reports a selection that this window sends.
-    /// </summary>
-    /// <param name="objects">The objects of the selection. Revit reports the elements of another open document as the selection of that document.</param>
-    public void SkipNextSelection(IReadOnlyList<InspectedObject> objects)
-    {
-        _sentObjects = [..objects.Where(sentObject => sentObject.Element?.DocumentId is not { } documentId || documentId == _document.Id || !_documentIds.Contains(documentId))];
     }
 
     /// <summary>
@@ -396,43 +356,12 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
         _document.PropertyChanged -= OnDocumentPropertyChanged;
         _session.StateChanged -= OnSessionStateChanged;
         _session.ModelChanged -= OnSessionModelChanged;
-        _session.SelectionChanged -= OnSessionSelectionChanged;
-        _requests.IsWaitingChanged -= OnRequestsIsWaitingChanged;
+        _commands.IsWaitingChanged -= OnCommandsIsWaitingChanged;
 
         _refreshSchedule.Dispose();
         PickCommand.Cancel();
         OpenPathCommand.Cancel();
         _commands.TryCancelCopying();
-    }
-
-    /// <summary>
-    ///     Opens the selection of the document.
-    /// </summary>
-    /// <remarks>Revit also reports the selection that this window sent. The section ignores it, because the person continues in the open list.</remarks>
-    [RelayCommand(AllowConcurrentExecutions = true)]
-    private async Task FollowAsync(IReadOnlyList<string> objectIds)
-    {
-        if (!await IsSentSelectionAsync(objectIds) && _document.Id is { } documentId && ReferenceEquals(_session.GetSelection(documentId), objectIds))
-        {
-            await Navigator.OpenSelectionAsync(objectIds);
-        }
-    }
-
-    /// <summary>
-    ///     Determines whether Revit reports the selection that this window sent.
-    /// </summary>
-    private async Task<bool> IsSentSelectionAsync(IReadOnlyList<string> objectIds)
-    {
-        var sentObjects = _sentObjects;
-        _sentObjects = [];
-        var isSent = false;
-
-        if (objectIds.Count <= sentObjects.Count)
-        {
-            await Runner.RunAsync(async token => isSent = (await ObjectPath.ReadObjectsAsync(objectIds, token)).HasSameObjects(sentObjects), CancellationToken.None);
-        }
-
-        return isSent;
     }
 
     /// <summary>
@@ -618,21 +547,9 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     ///     Waits until a person picks an object in Revit and opens it. A canceled pick preserves the open objects.
     /// </summary>
     [RelayCommand(IncludeCancelCommand = true)]
-    private async Task PickAsync(PickKind pickKind, CancellationToken cancellationToken)
+    private Task PickAsync(PickKind pickKind, CancellationToken cancellationToken)
     {
-        ActivePick = pickKind;
-
-        await Runner.RunAsync(async token =>
-        {
-            var result = await _requests.SendAsync(requestToken => _selection.PickAsync(new PickObjectRequest { PickKind = pickKind }, requestToken), token);
-
-            if (result.ObjectId is { } objectId)
-            {
-                _ = Navigator.OpenAsync([objectId]);
-            }
-        }, cancellationToken);
-
-        ActivePick = null;
+        return SelectionTracker.PickAsync(pickKind, cancellationToken);
     }
 
     /// <summary>
@@ -665,13 +582,13 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     [RelayCommand]
     private Task SelectInRevitAsync(CancellationToken cancellationToken)
     {
-        return _commands.SelectAsync(DescribeSelectionAsync, SkipNextSelection, cancellationToken);
+        return _commands.SelectAsync(DescribeSelectionAsync, SelectionTracker.SkipNextSelection, cancellationToken);
     }
 
     [RelayCommand]
     private Task ShowInRevitAsync(CancellationToken cancellationToken)
     {
-        return _commands.ShowAsync(DescribeSelectionAsync, SkipNextSelection, cancellationToken);
+        return _commands.ShowAsync(DescribeSelectionAsync, SelectionTracker.SkipNextSelection, cancellationToken);
     }
 
     private ExplorerRow[] GetRowsWithoutDescription()
@@ -704,7 +621,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
         IsSearchOpen = false;
     }
 
-    private void OnRequestsIsWaitingChanged(object? sender, EventArgs eventArgs)
+    private void OnCommandsIsWaitingChanged(object? sender, EventArgs eventArgs)
     {
         OnPropertyChanged(nameof(IsWaiting));
     }
@@ -714,34 +631,24 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
         UpdateDocuments();
     }
 
-    private void OnSessionSelectionChanged(object? sender, DocumentSelectionChangedEventArgs eventArgs)
+    private void OnSelectionTrackerPropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)
     {
-        if (eventArgs.DocumentId == _document.Id)
+        if (eventArgs.PropertyName is nameof(RevitSelectionTracker.ActivePick))
         {
-            FollowRevit();
+            OnPropertyChanged(nameof(IsWaiting));
         }
     }
 
     private void OnDocumentPropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)
     {
-        _sentObjects = [];
         Tree.ExpandedDocumentId = _document.Id;
 
-        if (!_section.HasDocuments || _document.Id is null)
+        if (_section.HasDocuments && _document.Id is not null)
         {
-            return;
+            Load(TimeSpan.Zero);
         }
 
-        Load(TimeSpan.Zero);
-
-        if (!IsWindowVisible)
-        {
-            _isSelectionPending = HasRevitSelection;
-        }
-        else if (_isSelectionPending)
-        {
-            FollowRevit();
-        }
+        SelectionTracker.UpdateDocument();
     }
 
     private void OnSessionModelChanged(object? sender, EventArgs eventArgs)
@@ -773,22 +680,6 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
             Load(TimeSpan.Zero);
             Navigator.ReloadObjects();
         }
-    }
-
-    private void FollowRevit()
-    {
-        _isSelectionPending = !IsWindowVisible || _document.Id is null;
-
-        if (IsFollowing && IsWindowVisible && _document.Id is { } documentId && _session.GetSelection(documentId) is { Count: > 0 } objectIds)
-        {
-            FollowCommand.Execute(objectIds);
-        }
-    }
-
-    partial void OnIsFollowingChanged(bool value)
-    {
-        _sentObjects = [];
-        FollowRevit();
     }
 
     partial void OnGroupingChanged(TreeGrouping value)
@@ -825,12 +716,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
             Navigator.ReloadObjects();
         }
 
-        if (_isSelectionPending && !Navigator.IsOpening)
-        {
-            FollowRevit();
-        }
-
-        _isSelectionPending = false;
+        SelectionTracker.Resume();
     }
 
     private void Load(TimeSpan delay)

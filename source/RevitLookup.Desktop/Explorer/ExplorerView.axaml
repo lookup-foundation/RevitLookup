@@ -120,7 +120,7 @@
             Grid.Row="3"
             Padding="16,8,12,8"
             Background="{DynamicResource SystemFillColorAttentionBackgroundBrush}"
-            IsVisible="{Binding ActivePick, Converter={x:Static ObjectConverters.IsNotNull}}">
+            IsVisible="{Binding SelectionTracker.ActivePick, Converter={x:Static ObjectConverters.IsNotNull}}">
             <DockPanel>
                 <Button
                     Classes="subtle"
@@ -129,7 +129,7 @@
                     Content="Cancel" />
                 <TextBlock
                     VerticalAlignment="Center"
-                    Text="{Binding ActivePick, Converter={x:Static explorer:ExplorerView.ToPickPrompt}}"
+                    Text="{Binding SelectionTracker.ActivePick, Converter={x:Static explorer:ExplorerView.ToPickPrompt}}"
                     TextTrimming="CharacterEllipsis" />
             </DockPanel>
         </Border>

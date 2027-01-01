@@ -65,6 +65,7 @@ internal static class ExplorerRegistration
             services.AddKeyedScoped<PathReader>(section.Section);
             services.AddKeyedScoped<LevelLoader>(section.Section);
             services.AddKeyedScoped<ObjectNavigator>(section.Section);
+            services.AddKeyedScoped<RevitSelectionTracker>(section.Section);
             services.AddKeyedScoped<ExplorerViewModel>(section.Section);
         }
     }

@@ -63,7 +63,7 @@ internal sealed partial class LookupWindowViewModel : ObservableObject, IDisposa
         BottomPanel = bottomPanel;
         UpdateInspector();
         WaitTimer = waitTimer;
-        GetWorkspace(Section.Model).Explorer.PropertyChanged += OnModelExplorerPropertyChanged;
+        GetWorkspace(Section.Model).Explorer.SelectionTracker.PropertyChanged += OnSelectionTrackerPropertyChanged;
         GetWorkspace(Section.Model).Explorer.Navigator.SectionFound += OnNavigatorSectionFound;
         GetWorkspace(Section.Application).Explorer.Navigator.SectionFound += OnNavigatorSectionFound;
         bottomPanel.Events.TargetsOpened += OnTargetsOpened;
@@ -102,7 +102,7 @@ internal sealed partial class LookupWindowViewModel : ObservableObject, IDisposa
     /// <summary>
     ///     Gets a value indicating whether the section Model shows each new selection in the document of the window.
     /// </summary>
-    public bool IsFollowing => GetWorkspace(Section.Model).Explorer.IsFollowing;
+    public bool IsFollowing => GetWorkspace(Section.Model).Explorer.SelectionTracker.IsFollowing;
 
     /// <summary>
     ///     Gets a value indicating whether an update of RevitLookup waits for a decision of a person.
@@ -164,7 +164,7 @@ internal sealed partial class LookupWindowViewModel : ObservableObject, IDisposa
     {
         IsPinned = true;
         Title.HasObjectName = true;
-        GetWorkspace(Section.Model).Explorer.IsFollowing = false;
+        GetWorkspace(Section.Model).Explorer.SelectionTracker.IsFollowing = false;
     }
 
     /// <summary>
@@ -270,9 +270,9 @@ internal sealed partial class LookupWindowViewModel : ObservableObject, IDisposa
         }
     }
 
-    private void OnModelExplorerPropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)
+    private void OnSelectionTrackerPropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)
     {
-        if (eventArgs.PropertyName is nameof(ExplorerViewModel.IsFollowing))
+        if (eventArgs.PropertyName is nameof(RevitSelectionTracker.IsFollowing))
         {
             OnPropertyChanged(nameof(IsFollowing));
         }

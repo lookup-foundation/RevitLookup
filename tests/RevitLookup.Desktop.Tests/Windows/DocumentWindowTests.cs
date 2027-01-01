@@ -70,7 +70,7 @@ internal sealed class DocumentWindowTests
         var document = desktop.Addin.Revit.Session.Documents[0];
         var (window, projectWindow) = await desktop.OpenTwoWindowsAsync(cancellationToken);
         var projectObjectIds = projectWindow.Explorer.ObjectPath.ObjectIds;
-        window.Explorer.IsFollowing = false;
+        window.Explorer.SelectionTracker.IsFollowing = false;
         await desktop.ActivateDocumentAsync(document, cancellationToken);
         window.WindowState = WindowState.Minimized;
         var isWindowActivated = false;
@@ -220,7 +220,7 @@ internal sealed class DocumentWindowTests
         desktop.Select(wall);
         await window.WaitAsync(() => window.SelectedElementIds.SequenceEqual([wall.Id]), cancellationToken);
         var objectIds = window.Explorer.ObjectPath.ObjectIds;
-        var following = window.Explorer.FollowCommand.ExecutionTask;
+        var following = window.Explorer.SelectionTracker.Following;
 
         // Act
         var project = await desktop.OpenDocumentAsync(cancellationToken);
@@ -234,7 +234,7 @@ internal sealed class DocumentWindowTests
             await Assert.That(desktop.Windows).HasSingleItem();
             await Assert.That(window.ViewModel.Document.Id).IsEqualTo(wall.Document.Id);
             await Assert.That(window.Explorer.ObjectPath.ObjectIds).IsSameReferenceAs(objectIds);
-            await Assert.That(window.Explorer.FollowCommand.ExecutionTask == following).IsTrue().Because("the section opens a selection once");
+            await Assert.That(window.Explorer.SelectionTracker.Following == following).IsTrue().Because("the section opens a selection once");
         }
     }
 
@@ -448,7 +448,7 @@ internal sealed class DocumentWindowTests
 
         // Act
         window.Press(PhysicalKey.F6);
-        await window.WaitAsync(() => wall.Document.Selection is [{ m_proxy.Element: var element }] && element != wall && window.Explorer.FollowCommand.ExecutionTask is { IsCompleted: true }, cancellationToken);
+        await window.WaitAsync(() => wall.Document.Selection is [{ m_proxy.Element: var element }] && element != wall && window.Explorer.SelectionTracker.Following is { IsCompleted: true }, cancellationToken);
         ConnectedDesktop.Settle();
 
         // Assert

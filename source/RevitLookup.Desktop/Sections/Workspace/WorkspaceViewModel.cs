@@ -78,7 +78,7 @@ internal abstract class WorkspaceViewModel : SectionViewModel
     ///     Gets a value indicating whether a request of the section waits for Revit.
     /// </summary>
     /// <remarks>During a pick, the requests of the list wait for the person, and the tree shows the pick.</remarks>
-    public bool IsWaiting => Explorer.IsWaiting || (Inspector.IsWaiting && Explorer.ActivePick is null);
+    public bool IsWaiting => Explorer.IsWaiting || (Inspector.IsWaiting && Explorer.SelectionTracker.ActivePick is null);
 
     private bool IsReadingList => Inspector.CurrentStep is { IsLoading: true } or ComparisonStep { IsReading: true };
 
@@ -127,7 +127,7 @@ internal abstract class WorkspaceViewModel : SectionViewModel
             return true;
         }
 
-        if (Explorer.ActivePick is not null && (part is SectionPart.LeftPane || !Inspector.CanCancel))
+        if (Explorer.SelectionTracker.ActivePick is not null && (part is SectionPart.LeftPane || !Inspector.CanCancel))
         {
             Explorer.PickCommand.Cancel();
 
@@ -285,7 +285,7 @@ internal abstract class WorkspaceViewModel : SectionViewModel
 
     private void OnInspectorSelectionSending(object? sender, SelectionSendingEventArgs eventArgs)
     {
-        Explorer.SkipNextSelection(eventArgs.Objects);
+        Explorer.SelectionTracker.SkipNextSelection(eventArgs.Objects);
     }
 
     private void OnInspectorDeletionStarted(object? sender, DeletionStartedEventArgs eventArgs)
