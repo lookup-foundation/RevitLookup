@@ -79,7 +79,7 @@ internal abstract class MemberListStep : InspectorStep
 
     /// <inheritdoc />
     /// <remarks>The list of the kinds shows the number of the members.</remarks>
-    public override string CountText => !HasKinds && HasList ? RowNoun.Parameter.Format(Members.Count) : string.Empty;
+    public override string CountText => !HasKinds && HasList ? RowCountFormat.Parameter.Format(Members.Count) : string.Empty;
 
     /// <inheritdoc />
     public override MemberRowBase? EditableMember => SelectedRow is MemberRowBase { CanEdit: true } member ? member : null;
@@ -196,7 +196,7 @@ internal abstract class MemberListStep : InspectorStep
     /// <returns>The groups with their names and members. The pinned members are the first group.</returns>
     protected IEnumerable<(string Name, IReadOnlyList<TRow> Members)> CreateGroups<TRow>(IReadOnlyList<TRow> members) where TRow : MemberRowBase
     {
-        return new MemberArrangement(_memberListState, SelectedKind, _pinnedMembers.Current).CreateGroups(members);
+        return new MemberGroupFactory(_memberListState, SelectedKind, _pinnedMembers.Current).CreateGroups(members);
     }
 
     /// <summary>

@@ -136,7 +136,7 @@ internal static class OpeningLayout
     private static ElementGeometry Create(PlanPoint center, double angle, double width, double depth, double bottom, double height)
     {
         var frame = SolidFrame.CreateHorizontal(bottom);
-        var region = PlanRegion.CreateRectangle(width, depth).Move(new PlanMotion(0, -width / 2, -depth / 2)).Move(new PlanMotion(angle, center.X, center.Y));
+        var region = PlanRegion.CreateRectangle(width, depth).Move(new PlanTransform(0, -width / 2, -depth / 2)).Move(new PlanTransform(angle, center.X, center.Y));
 
         return ElementGeometry.Create(new SampleSolid(region, frame, height)) with { Position = frame.Place(center), Angle = angle };
     }

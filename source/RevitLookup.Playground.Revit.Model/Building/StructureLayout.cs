@@ -57,13 +57,13 @@ internal static class StructureLayout
         var part = BuildingPart.Select(random);
         var (lineCount, rowCount) = (GetBayCount(part.Width) + 1, GetBayCount(part.Depth) + 1);
         var (line, row) = (column.Index % lineCount, column.Index / lineCount % rowCount);
-        var motion = new PlanMotion(random.Int(0, 1) * PlanMotion.QuarterTurn, BuildingLayout.Bay * line, BuildingLayout.Bay * row).Then(part.Motion);
+        var transform = new PlanTransform(random.Int(0, 1) * PlanTransform.RightAngle, BuildingLayout.Bay * line, BuildingLayout.Bay * row).Then(part.Transform);
         var frame = SolidFrame.CreateHorizontal(column.Level!.ElevationMeters);
 
-        return ElementGeometry.Create(new SampleSolid(CreateSection(column.Name).Move(motion), frame, BuildingLayout.StoreyHeight)) with
+        return ElementGeometry.Create(new SampleSolid(CreateSection(column.Name).Move(transform), frame, BuildingLayout.StoreyHeight)) with
         {
-            Position = frame.Place(new PlanPoint(motion.X, motion.Y)),
-            Angle = motion.Angle
+            Position = frame.Place(new PlanPoint(transform.X, transform.Y)),
+            Angle = transform.Angle
         };
     }
 
@@ -84,13 +84,13 @@ internal static class StructureLayout
 
         var section = CreateSection(beam.Name);
         var top = beam.Level!.ElevationMeters + BuildingLayout.StoreyHeight - SlabThickness;
-        var corner = part.Motion.Apply(isAlongPart ? new PlanPoint(BuildingLayout.Bay * bay, BuildingLayout.Bay * line) : new PlanPoint(BuildingLayout.Bay * line, BuildingLayout.Bay * bay));
+        var corner = part.Transform.Apply(isAlongPart ? new PlanPoint(BuildingLayout.Bay * bay, BuildingLayout.Bay * line) : new PlanPoint(BuildingLayout.Bay * line, BuildingLayout.Bay * bay));
         var start = new SpacePoint(corner.X, corner.Y, top);
-        var angle = part.Motion.Angle + (isAlongPart ? 0 : PlanMotion.QuarterTurn);
+        var angle = part.Transform.Angle + (isAlongPart ? 0 : PlanTransform.RightAngle);
         var frame = SolidFrame.CreateVertical(start, angle);
         var height = section.Outline.Max(static curve => curve.Start.Y);
 
-        return ElementGeometry.Create(new SampleSolid(section.Move(new PlanMotion(0, 0, -height)), frame, length)) with
+        return ElementGeometry.Create(new SampleSolid(section.Move(new PlanTransform(0, 0, -height)), frame, length)) with
         {
             Axis = SpaceCurve.CreateLine(start, start + frame.Direction * length, length),
             Angle = angle
@@ -104,7 +104,7 @@ internal static class StructureLayout
 
     private static PlanRegion CreateCenteredRectangle(double width, double height)
     {
-        return PlanRegion.CreateRectangle(width, height).Move(new PlanMotion(0, -width / 2, -height / 2));
+        return PlanRegion.CreateRectangle(width, height).Move(new PlanTransform(0, -width / 2, -height / 2));
     }
 
     private static PlanRegion CreateWideFlange(double flangeWidth, double height, double webThickness, double flangeThickness)

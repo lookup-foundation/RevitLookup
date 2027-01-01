@@ -22,10 +22,10 @@ namespace RevitLookup.Desktop.Inspector.Rows;
 /// </summary>
 /// <param name="name">The name of the group.</param>
 /// <param name="count">The number of the rows in the group.</param>
-/// <param name="noun">The noun that counts the rows.</param>
+/// <param name="countFormat">The format of the number of the rows.</param>
 /// <param name="isExpanded">A value indicating whether the rows of the group are visible.</param>
 /// <param name="toggle">The action that shows or hides the rows of the group.</param>
-internal sealed partial class GroupRow(string name, int count, RowNoun noun, bool isExpanded, Action<GroupRow> toggle) : InspectorRow
+internal sealed partial class GroupRow(string name, int count, RowCountFormat countFormat, bool isExpanded, Action<GroupRow> toggle) : InspectorRow
 {
     /// <inheritdoc />
     public override string Name { get; } = name;
@@ -38,8 +38,8 @@ internal sealed partial class GroupRow(string name, int count, RowNoun noun, boo
     /// <summary>
     ///     Gets the number with the kind of the rows, for example <c>23 members</c>.
     /// </summary>
-    /// <value>Only the number if the name of the group is the noun, for example <c>Items</c>.</value>
-    public string CountText { get; } = name.EndsWith(noun.Plural, StringComparison.OrdinalIgnoreCase) ? count.ToString("N0", CultureInfo.InvariantCulture) : noun.Format(count);
+    /// <value>Only the number if the name of the group is the noun of the rows, for example <c>Items</c>.</value>
+    public string CountText { get; } = name.EndsWith(countFormat.Plural, StringComparison.OrdinalIgnoreCase) ? count.ToString("N0", CultureInfo.InvariantCulture) : countFormat.Format(count);
 
     /// <summary>
     ///     Gets a value indicating whether the rows of the group are visible.

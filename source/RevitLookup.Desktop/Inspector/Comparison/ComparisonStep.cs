@@ -49,7 +49,7 @@ internal sealed partial class ComparisonStep : MemberListStep
     private readonly ComparisonState _comparisonState;
     private readonly ComparisonEditor _editor;
     private readonly OpenObjects _openObjects;
-    private readonly ChartBoard _overviewCharts;
+    private readonly ComparisonCharts _overviewCharts;
     private readonly MemberListState _memberListState;
     private readonly ItemsTargetReader _targetReader;
     private readonly ContentThrottle _throttle;
@@ -90,8 +90,8 @@ internal sealed partial class ComparisonStep : MemberListStep
         _editor = new ComparisonEditor(ComparedObjects, objectReader, memberWriter, openObjects, generalSettings);
         _throttle = new ContentThrottle(timeProvider, ShowValues);
         _isObjectSearch = Layout is ComparisonLayout.Table;
-        Charts = new ChartBoard(this, BarCount);
-        _overviewCharts = new ChartBoard(this, ComparedMemberRow.VisibleValueCount);
+        Charts = new ComparisonCharts(this, BarCount);
+        _overviewCharts = new ComparisonCharts(this, ComparedMemberRow.VisibleValueCount);
         Table = new ObjectTable(this, comparisonState);
         _clipboardFormatter = new ComparisonClipboardFormatter(target, Table, ComparedObjects, objectReader, session);
         _targetReader = new ItemsTargetReader(target, objectReader, openObjects, timeProvider);
@@ -141,7 +141,7 @@ internal sealed partial class ComparisonStep : MemberListStep
     /// <summary>
     ///     Gets the charts of the set.
     /// </summary>
-    public ChartBoard Charts { get; }
+    public ComparisonCharts Charts { get; }
 
     /// <summary>
     ///     Gets the description of the set for the pane at the right of the members.
@@ -514,13 +514,13 @@ internal sealed partial class ComparisonStep : MemberListStep
     }
 
     /// <inheritdoc />
-    public override CopyChoices GetCopyChoices(IReadOnlyList<InspectedObject> objects)
+    public override CopyFormats GetCopyFormats(IReadOnlyList<InspectedObject> objects)
     {
         return SelectedRow switch
         {
-            ItemRow => _clipboardFormatter.GetChoices(GetSelectedRows<ItemRow>()),
-            ComparedMemberRow => ComparisonClipboardFormatter.GetMemberChoices(SelectedRows.Count),
-            _ => CopyChoices.Empty
+            ItemRow => _clipboardFormatter.GetFormats(GetSelectedRows<ItemRow>()),
+            ComparedMemberRow => ComparisonClipboardFormatter.GetMemberFormats(SelectedRows.Count),
+            _ => CopyFormats.Empty
         };
     }
 
@@ -531,9 +531,9 @@ internal sealed partial class ComparisonStep : MemberListStep
     }
 
     /// <inheritdoc />
-    public override Task<IReadOnlyList<InspectedObject>> DescribeSelectionAsync(bool includesUnread, CancellationToken cancellationToken)
+    public override Task<IReadOnlyList<InspectedObject>> DescribeSelectionAsync(bool includeUnread, CancellationToken cancellationToken)
     {
-        return ComparedObjects.DescribeAsync(GetSelectedRows<ItemRow>(), includesUnread, cancellationToken);
+        return ComparedObjects.DescribeAsync(GetSelectedRows<ItemRow>(), includeUnread, cancellationToken);
     }
 
     /// <inheritdoc />

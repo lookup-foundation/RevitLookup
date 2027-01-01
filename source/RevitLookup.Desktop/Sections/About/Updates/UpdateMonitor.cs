@@ -43,7 +43,7 @@ internal sealed partial class UpdateMonitor(IUpdates updates, SynchronizationCon
     ///     Gets the release that waits for a decision of a person, or <see langword="null" /> if there is none.
     /// </summary>
     /// <remarks>A repeated search preserves the release until its end.</remarks>
-    public UpdateRelease? OfferedRelease { get; private set; }
+    public UpdateRelease? AvailableRelease { get; private set; }
 
     /// <inheritdoc />
     public override Task StartAsync(CancellationToken cancellationToken)
@@ -145,9 +145,9 @@ internal sealed partial class UpdateMonitor(IUpdates updates, SynchronizationCon
     {
         _hasState = true;
         State = state;
-        OfferedRelease = state switch
+        AvailableRelease = state switch
         {
-            { Stage: UpdateStage.Checking } => OfferedRelease,
+            { Stage: UpdateStage.Checking } => AvailableRelease,
             { Stage: UpdateStage.Available or UpdateStage.Ready } or { Failure.Step: UpdateStep.Download or UpdateStep.Installation } => state.Release,
             _ => null
         };

@@ -129,14 +129,14 @@ internal static class SheetLayout
         var firstWidth = views.Count == 1 ? areaWidth : Math.Round(areaWidth * random.Double(0.5, 0.7));
         var secondHeight = views.Count == MaximumViewCount ? Math.Round(areaHeight * random.Double(0.4, 0.6)) : areaHeight;
 
-        (double X, double Y, double Width, double Height)[] places =
+        (double X, double Y, double Width, double Height)[] placements =
         [
             (FilingMargin, Margin, firstWidth, areaHeight),
             (FilingMargin + firstWidth + Margin, Margin, areaWidth - firstWidth - Margin, secondHeight),
             (FilingMargin + firstWidth + Margin, 2 * Margin + secondHeight, areaWidth - firstWidth - Margin, areaHeight - secondHeight - Margin)
         ];
 
-        return [.. views.Zip(places, (view, place) => new SheetPlace(sheet, view, place.X, place.Y, place.Width, place.Height)).Select(ProjectElement.GetViewport)];
+        return [.. views.Zip(placements, (view, placement) => new ViewportPlacement(sheet, view, placement.X, placement.Y, placement.Width, placement.Height)).Select(ProjectElement.GetViewport)];
     }
 
     private static Randomizer CreateRandom(SampleElement sheet)
@@ -169,7 +169,7 @@ internal static class SheetLayout
 }
 
 /// <summary>
-///     Represents the place of a view on a sheet.
+///     Represents the position and the size of a view on a sheet.
 /// </summary>
 /// <param name="Sheet">The sheet.</param>
 /// <param name="View">The view.</param>
@@ -177,4 +177,4 @@ internal static class SheetLayout
 /// <param name="Y">The distance from the bottom of the sheet in millimeters.</param>
 /// <param name="Width">The width in millimeters.</param>
 /// <param name="Height">The height in millimeters.</param>
-public sealed record SheetPlace(SampleElement Sheet, SampleElement View, double X, double Y, double Width, double Height);
+public sealed record ViewportPlacement(SampleElement Sheet, SampleElement View, double X, double Y, double Width, double Height);

@@ -134,7 +134,7 @@ internal sealed partial class ObjectNavigator : ObservableObject
     {
         _openObjects.Add(objectIds);
 
-        _opening = ChangeAsync(token => SelectRowsAsync(() => _rowSelection.Open([objectIds]), shouldReveal: true, token));
+        _opening = ChangeAsync(token => SelectRowsAsync(() => _rowSelection.Open([objectIds]), shouldBringIntoView: true, token));
 
         _openObjects.Release(objectIds);
 
@@ -181,7 +181,7 @@ internal sealed partial class ObjectNavigator : ObservableObject
     {
         if (!_objectPath.HasDescriptions || _objectPath.ObjectIds.Count != objectIds.Count)
         {
-            return ChangeAsync(token => SelectRowsAsync(() => _rowSelection.Open([objectIds]), shouldReveal: true, token));
+            return ChangeAsync(token => SelectRowsAsync(() => _rowSelection.Open([objectIds]), shouldBringIntoView: true, token));
         }
 
         return ChangeAsync(token => _rowSelection.SearchAsync(async () =>
@@ -208,7 +208,7 @@ internal sealed partial class ObjectNavigator : ObservableObject
                 }
 
                 IsFindingObjects = false;
-                await _rowSelection.SelectRowsAsync(() => _objectPath.ReadSelectedObjectsAsync(token), shouldReveal: true, token);
+                await _rowSelection.SelectRowsAsync(() => _objectPath.ReadSelectedObjectsAsync(token), shouldBringIntoView: true, token);
             }
             finally
             {
@@ -228,7 +228,7 @@ internal sealed partial class ObjectNavigator : ObservableObject
         {
             IsFindingObjects = true;
             await OpenBranchAsync([new TreeRow { RowId = group.RowId, Name = group.Name, HasChildren = group.ObjectCount > 0 }], isSelected: false, token);
-            await _rowSelection.SearchAsync(() => _rowSelection.SelectRowsAsync(() => _objectPath.ReadSelectedObjectsAsync(token), shouldReveal: true, token));
+            await _rowSelection.SearchAsync(() => _rowSelection.SelectRowsAsync(() => _objectPath.ReadSelectedObjectsAsync(token), shouldBringIntoView: true, token));
         });
     }
 
@@ -262,7 +262,7 @@ internal sealed partial class ObjectNavigator : ObservableObject
             _rowSelection.OpenMarked([..objectRows.Select(row => row.Content!.ObjectId!)], objectRows.Length);
             IsFindingObjects = false;
 
-            _rowSelection.Remember(objectRows);
+            _rowSelection.AddRows(objectRows);
             var objects = await _objectPath.ReadObjectsAsync(_objectPath.ObjectIds, token);
             ExplorerTree.Describe(objectRows, objects);
             _objectPath.SelectedObjects = objects;
@@ -294,24 +294,24 @@ internal sealed partial class ObjectNavigator : ObservableObject
 
         await _runner.RunAsync(async token =>
         {
-            using var openedPath = await _pathReader.ReadAsync(path, token);
+            using var resolvedPath = await _pathReader.ReadAsync(path, token);
 
-            if (openedPath is null)
+            if (resolvedPath is null)
             {
                 _runner.ShowError("Only a part of the path exists in this model.");
                 return;
             }
 
-            var section = await _reader.FindSectionAsync(openedPath.Start, token);
+            var section = await _reader.FindSectionAsync(resolvedPath.Start, token);
             token.ThrowIfCancellationRequested();
 
             if (section == _section.Section)
             {
-                PathOpened?.Invoke(this, new PathOpenedEventArgs(openedPath));
+                PathOpened?.Invoke(this, new PathOpenedEventArgs(resolvedPath));
             }
             else
             {
-                SectionFound?.Invoke(this, new SectionFoundEventArgs(section) { Path = openedPath });
+                SectionFound?.Invoke(this, new SectionFoundEventArgs(section) { Path = resolvedPath });
             }
 
             PathShown?.Invoke(this, EventArgs.Empty);
@@ -414,7 +414,7 @@ internal sealed partial class ObjectNavigator : ObservableObject
             }
 
             IsFindingObjects = false;
-            await SelectRowsAsync(static () => { }, shouldReveal: section == _section.Section, token);
+            await SelectRowsAsync(static () => { }, shouldBringIntoView: section == _section.Section, token);
         }));
 
         _openObjects.Release(objectIds);
@@ -438,7 +438,7 @@ internal sealed partial class ObjectNavigator : ObservableObject
     private async Task OpenBranchAsync(IReadOnlyList<TreeRow> rows, bool isSelected, CancellationToken cancellationToken)
     {
         var branch = await _reader.ReadBranchAsync(rows, cancellationToken);
-        _objectPath.Remember(branch);
+        _objectPath.SetBranch(branch);
 
         if (isSelected)
         {
@@ -474,7 +474,7 @@ internal sealed partial class ObjectNavigator : ObservableObject
     ///     If the tree isn't loaded, its loading selects the rows.
     ///     Several objects open together with their rows before Revit describes all of them.
     /// </remarks>
-    private async Task SelectRowsAsync(Action open, bool shouldReveal, CancellationToken cancellationToken)
+    private async Task SelectRowsAsync(Action open, bool shouldBringIntoView, CancellationToken cancellationToken)
     {
         var description = Task.CompletedTask;
 
@@ -484,7 +484,7 @@ internal sealed partial class ObjectNavigator : ObservableObject
 
             var reading = _objectPath.ReadSelectedObjectsAsync(cancellationToken);
             description = ShowDescriptionsAsync(reading);
-            var search = _rowSelection.SelectRowsAsync(() => reading, shouldReveal, cancellationToken);
+            var search = _rowSelection.SelectRowsAsync(() => reading, shouldBringIntoView, cancellationToken);
 
             return _objectPath.ObjectIds.Count == 1 ? Task.WhenAll(description, search) : search;
         });

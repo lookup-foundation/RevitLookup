@@ -53,9 +53,9 @@ internal sealed partial class IdentifierTreeViewModel : ObservableObject, ITreeS
     public event EventHandler<NodeSelectedEventArgs>? NodeSelected;
 
     /// <summary>
-    ///     An event that is raised when the control scrolls to a row.
+    ///     An event that is raised when the control must scroll to a row.
     /// </summary>
-    public event EventHandler<RowRevealedEventArgs>? RowRevealed;
+    public event EventHandler<BringIntoViewRequestedEventArgs>? BringIntoViewRequested;
 
     /// <summary>
     ///     Gets the visible rows.
@@ -177,7 +177,7 @@ internal sealed partial class IdentifierTreeViewModel : ObservableObject, ITreeS
     partial void OnIdentifierChanged(IdentifierRow? value)
     {
         // A scroll during a click cancels the menu of the row
-        MarkRow(shouldReveal: FindMarkedNode() != Tree.SelectedNode);
+        MarkRow(shouldBringIntoView: FindMarkedNode() != Tree.SelectedNode);
     }
 
     private IdentifierTree CreateCompleteTree()
@@ -207,7 +207,7 @@ internal sealed partial class IdentifierTreeViewModel : ObservableObject, ITreeS
         HasNoMatches = !search.IsEmpty && Tree.Nodes.Count == 0;
         Branch = Tree.FindBranch(_branchName) ?? _completeTree.FindBranch(_branchName);
 
-        MarkRow(shouldReveal: search.IsEmpty);
+        MarkRow(shouldBringIntoView: search.IsEmpty);
 
         if (previousTree != _completeTree)
         {
@@ -230,15 +230,15 @@ internal sealed partial class IdentifierTreeViewModel : ObservableObject, ITreeS
         return Identifier is { } identifier ? Tree.Find(identifier) : Tree.FindBranch(_branchName);
     }
 
-    private void MarkRow(bool shouldReveal)
+    private void MarkRow(bool shouldBringIntoView)
     {
         var node = FindMarkedNode();
-        var row = node is not null && shouldReveal ? Tree.Reveal(node) : -1;
+        var row = node is not null && shouldBringIntoView ? Tree.ExpandParents(node) : -1;
         Tree.Select(node);
 
         if (row >= 0)
         {
-            RowRevealed?.Invoke(this, new RowRevealedEventArgs(row));
+            BringIntoViewRequested?.Invoke(this, new BringIntoViewRequestedEventArgs(row));
         }
     }
 

@@ -20,10 +20,10 @@ namespace RevitLookup.Desktop.Explorer;
 ///     Represents the data of the <see cref="ObjectNavigator.PathOpened" /> event.
 /// </summary>
 /// <param name="path">The path with its first object.</param>
-internal sealed class PathOpenedEventArgs(OpenedPath path) : EventArgs
+internal sealed class PathOpenedEventArgs(ResolvedPath path) : EventArgs
 {
     /// <summary>
     ///     Gets the path with its first object.
     /// </summary>
-    public OpenedPath Path { get; } = path;
+    public ResolvedPath Path { get; } = path;
 }

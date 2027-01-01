@@ -28,7 +28,7 @@ internal sealed class GroupRowTests
     public async Task CountText_Rows_NamesThemOnce(string name, int count, bool areParameters, string expectedText)
     {
         // Act
-        var group = CreateGroup(name, count, areParameters ? RowNoun.Parameter : RowNoun.Member);
+        var group = CreateGroup(name, count, areParameters ? RowCountFormat.Parameter : RowCountFormat.Member);
 
         // Assert
         await Assert.That(group.CountText).IsEqualTo(expectedText);
@@ -38,15 +38,15 @@ internal sealed class GroupRowTests
     public async Task IsSame_OtherKindOfRows_ReturnsFalse()
     {
         // Arrange
-        var group = CreateGroup("Structural", count: 5, RowNoun.Parameter);
+        var group = CreateGroup("Structural", count: 5, RowCountFormat.Parameter);
 
         // Assert
-        await Assert.That(group.IsSame(CreateGroup("Structural", count: 5, RowNoun.Parameter))).IsTrue();
-        await Assert.That(group.IsSame(CreateGroup("Structural", count: 5, RowNoun.Member))).IsFalse();
+        await Assert.That(group.IsSame(CreateGroup("Structural", count: 5, RowCountFormat.Parameter))).IsTrue();
+        await Assert.That(group.IsSame(CreateGroup("Structural", count: 5, RowCountFormat.Member))).IsFalse();
     }
 
-    private static GroupRow CreateGroup(string name, int count, RowNoun noun)
+    private static GroupRow CreateGroup(string name, int count, RowCountFormat countFormat)
     {
-        return new GroupRow(name, count, noun, isExpanded: true, static _ => { });
+        return new GroupRow(name, count, countFormat, isExpanded: true, static _ => { });
     }
 }

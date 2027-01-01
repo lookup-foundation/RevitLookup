@@ -25,7 +25,7 @@ namespace RevitLookup.Playground.Revit.Model.Selection;
 /// <param name="revit">The Revit with the documents.</param>
 public sealed class EmulatedSelection(EmulatedRevit revit) : IHostedService
 {
-    private volatile PendingPick? _pick;
+    private volatile PickRequest? _pick;
 
     /// <summary>
     ///     An event that is raised after a change of the selection.
@@ -98,7 +98,7 @@ public sealed class EmulatedSelection(EmulatedRevit revit) : IHostedService
     /// <remarks>Only a function that <see cref="EmulatedRevit.Run(Action)" />, <see cref="EmulatedRevit.Run{TResult}" />, or <see cref="EmulatedRevit.TryRun" /> runs can call the method.</remarks>
     public Reference? Pick(PickKind kind)
     {
-        var pick = new PendingPick(kind, new TaskCompletionSource<Reference?>());
+        var pick = new PickRequest(kind, new TaskCompletionSource<Reference?>());
         _pick = pick;
         revit.IsCommandActive = true;
         PickChanged?.Invoke(this, EventArgs.Empty);
@@ -114,7 +114,7 @@ public sealed class EmulatedSelection(EmulatedRevit revit) : IHostedService
         }
     }
 
-    private void EndPick(PendingPick pick, Reference? pickedObject)
+    private void EndPick(PickRequest pick, Reference? pickedObject)
     {
         if (Interlocked.CompareExchange(ref _pick, null, pick) == pick)
         {
@@ -147,5 +147,5 @@ public sealed class EmulatedSelection(EmulatedRevit revit) : IHostedService
         };
     }
 
-    private sealed record PendingPick(PickKind Kind, TaskCompletionSource<Reference?> Completion);
+    private sealed record PickRequest(PickKind Kind, TaskCompletionSource<Reference?> Completion);
 }

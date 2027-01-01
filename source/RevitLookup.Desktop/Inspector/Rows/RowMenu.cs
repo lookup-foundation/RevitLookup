@@ -67,7 +67,7 @@ internal sealed class RowMenu(InspectorViewModel inspector, InspectorStep step, 
                 ..row is MemberRowBase pinnedMember ? [CommandMenu.CreateItem(pinnedMember.PinCommandName, gesture: null, () => pinnedMember.TogglePinCommand.Execute(null), pinnedMember.IsPinned ? Symbol.PinOff : Symbol.Pin)] : Array.Empty<Control>(),
                 CommandMenu.CreateItem(MenuCommand.Refresh, () => inspector.RefreshCommand.Execute(null))
             ],
-            CommandMenu.CreateCopyItems(step.GetCopyChoices(objects), copy),
+            CommandMenu.CreateCopyItems(step.GetCopyFormats(objects), copy),
             CommandMenu.CreateDocumentationItems(row is null ? null : inspector.FindDocumentation(), openPage)
         ];
     }

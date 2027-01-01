@@ -35,6 +35,6 @@ internal sealed class SampleDocumentTests
 
     private static string Describe(SampleElement element)
     {
-        return $"{element.Title} {element.Object.GetType()} {element.UniqueId} {element.Level?.Name} {element.Geometry?.Box} {(element.Category.Name == "Sheets" ? string.Join(';', SheetLayout.GetViewports(element).Select(static viewport => viewport.Place! with { Sheet = null!, View = null! })) : null)} {string.Join(';', element.Parameters.Select(static parameter => $"{parameter.Name}={parameter.ValueText}"))}";
+        return $"{element.Title} {element.Object.GetType()} {element.UniqueId} {element.Level?.Name} {element.Geometry?.Box} {(element.Category.Name == "Sheets" ? string.Join(';', SheetLayout.GetViewports(element).Select(static viewport => viewport.Placement! with { Sheet = null!, View = null! })) : null)} {string.Join(';', element.Parameters.Select(static parameter => $"{parameter.Name}={parameter.ValueText}"))}";
     }
 }

@@ -159,7 +159,7 @@ internal sealed partial class ComparedMemberRow : MemberRowBase
     public bool IsColumn
     {
         get => _step.Table.IsColumn(this);
-        set => _step.Table.ChooseColumn(this, value);
+        set => _step.Table.SetColumnVisibility(this, value);
     }
 
     /// <inheritdoc />

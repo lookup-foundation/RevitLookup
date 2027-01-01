@@ -17,9 +17,9 @@ using RevitLookup.Contracts.Tree;
 namespace RevitLookup.Desktop.Explorer.Rows;
 
 /// <summary>
-///     Represents the place that a row had in the tree before its deletion.
+///     Represents the position that a row had in the tree before its deletion.
 /// </summary>
 /// <param name="Path">The rows from the first level to the deleted one.</param>
 /// <param name="Grouping">The grouping of the tree.</param>
 /// <param name="SearchText">The text of the search, or an empty text for the whole tree.</param>
-internal sealed record DeletedPlace(IReadOnlyList<RowPlace> Path, TreeGrouping Grouping, string SearchText);
+internal sealed record DeletedRowPosition(IReadOnlyList<RowPosition> Path, TreeGrouping Grouping, string SearchText);

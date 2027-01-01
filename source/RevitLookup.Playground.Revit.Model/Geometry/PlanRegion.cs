@@ -93,15 +93,15 @@ public sealed record PlanRegion(IReadOnlyList<PlanCurve> Outline)
     /// <summary>
     ///     Moves the figure.
     /// </summary>
-    /// <param name="motion">The motion.</param>
+    /// <param name="transform">The transformation.</param>
     /// <returns>The moved figure.</returns>
-    public PlanRegion Move(PlanMotion motion)
+    public PlanRegion Move(PlanTransform transform)
     {
         return new PlanRegion(MoveLoop(Outline)) { Openings = [.. Openings.Select(MoveLoop)] };
 
         IReadOnlyList<PlanCurve> MoveLoop(IReadOnlyList<PlanCurve> loop)
         {
-            return [.. loop.Select(curve => curve.Move(motion))];
+            return [.. loop.Select(curve => curve.Move(transform))];
         }
     }
 
@@ -130,8 +130,8 @@ public sealed record PlanRegion(IReadOnlyList<PlanCurve> Outline)
     public IReadOnlyList<PlanPoint> Triangulate()
     {
         var angle = Outline.OfType<PlanLine>().FirstOrDefault() is { } side ? Math.Atan2(side.End.Y - side.Start.Y, side.End.X - side.Start.X) : 0;
-        var rotation = new PlanMotion(-angle, 0, 0);
-        var inverseRotation = new PlanMotion(angle, 0, 0);
+        var rotation = new PlanTransform(-angle, 0, 0);
+        var inverseRotation = new PlanTransform(angle, 0, 0);
         var corners = new Dictionary<PlanPoint, PlanPoint>();
 
         var lines = Loops.SelectMany(static loop => loop)

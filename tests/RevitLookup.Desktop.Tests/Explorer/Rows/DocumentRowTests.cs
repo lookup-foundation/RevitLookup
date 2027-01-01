@@ -47,7 +47,7 @@ internal sealed class DocumentRowTests
     }
 
     [Test]
-    public async Task Refresh_ChangedExpansions_PreservesOrderAndExpansions(CancellationToken cancellationToken)
+    public async Task Refresh_ChangedExpandedStates_PreservesOrderAndExpandedStates(CancellationToken cancellationToken)
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);

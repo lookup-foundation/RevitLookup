@@ -34,7 +34,7 @@ internal sealed class RowGroups(InspectorStep step)
     {
         var isExpanded = step.SearchText.Length > 0 || !_collapsedGroups.Contains(name);
 
-        return [new GroupRow(name, rows.Count, RowNoun.Find(rows), isExpanded, Toggle), ..isExpanded ? rows : []];
+        return [new GroupRow(name, rows.Count, RowCountFormat.Find(rows), isExpanded, Toggle), ..isExpanded ? rows : []];
     }
 
     /// <summary>

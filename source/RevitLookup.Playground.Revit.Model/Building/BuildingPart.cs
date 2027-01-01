@@ -22,8 +22,8 @@ namespace RevitLookup.Playground.Revit.Model.Building;
 /// </summary>
 /// <param name="Width">The size along the X axis of the part in meters.</param>
 /// <param name="Depth">The size along the Y axis of the part in meters.</param>
-/// <param name="Motion">The place of the part in the coordinates of the building.</param>
-internal sealed record BuildingPart(double Width, double Depth, PlanMotion Motion)
+/// <param name="Transform">The position of the part in the coordinates of the building.</param>
+internal sealed record BuildingPart(double Width, double Depth, PlanTransform Transform)
 {
     /// <summary>
     ///     The angle between the wing and the main part in radians. It is 23 degrees.
@@ -33,20 +33,20 @@ internal sealed record BuildingPart(double Width, double Depth, PlanMotion Motio
     private const double WingDepth = 2 * BuildingLayout.Bay;
 
     /// <summary>
-    ///     The share of the elements in the wing. The wing has a quarter of the area of the building.
+    ///     The probability that an element is in the wing. The wing has a quarter of the area of the building.
     /// </summary>
-    private const float WingShare = 0.26f;
+    private const float WingProbability = 0.26f;
 
     /// <summary>
     ///     Gets the part with the axes of the building.
     /// </summary>
-    public static BuildingPart Main { get; } = new(BuildingLayout.Width, BuildingLayout.Depth, new PlanMotion(0, 0, 0));
+    public static BuildingPart Main { get; } = new(BuildingLayout.Width, BuildingLayout.Depth, new PlanTransform(0, 0, 0));
 
     /// <summary>
     ///     Gets the wing at the east facade of the main part.
     /// </summary>
     /// <remarks>The corner of the wing touches the facade.</remarks>
-    public static BuildingPart Wing { get; } = new(5 * BuildingLayout.Bay, WingDepth, new PlanMotion(WingAngle, BuildingLayout.Width + WingDepth * Math.Sin(WingAngle), BuildingLayout.Bay / 2));
+    public static BuildingPart Wing { get; } = new(5 * BuildingLayout.Bay, WingDepth, new PlanTransform(WingAngle, BuildingLayout.Width + WingDepth * Math.Sin(WingAngle), BuildingLayout.Bay / 2));
 
     /// <summary>
     ///     Selects the part of an element.
@@ -55,6 +55,6 @@ internal sealed record BuildingPart(double Width, double Depth, PlanMotion Motio
     /// <returns>The part.</returns>
     public static BuildingPart Select(Randomizer random)
     {
-        return random.Bool(WingShare) ? Wing : Main;
+        return random.Bool(WingProbability) ? Wing : Main;
     }
 }

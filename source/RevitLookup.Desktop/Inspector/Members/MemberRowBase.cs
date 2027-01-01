@@ -72,7 +72,7 @@ internal abstract partial class MemberRowBase(MemberListStep step, InspectedMemb
     public string Path => Declaration.Path;
 
     /// <inheritdoc />
-    public override RowNoun Noun => IsParameter ? RowNoun.Parameter : RowNoun.Member;
+    public override RowCountFormat CountFormat => IsParameter ? RowCountFormat.Parameter : RowCountFormat.Member;
 
     /// <inheritdoc />
     protected override IEnumerable<string?> HiddenTexts => [Declaration.Identifier];

@@ -37,7 +37,7 @@ internal sealed class MemberClipboardFormatter(CopiedObject owner, IReadOnlyList
     /// <param name="rows">The members.</param>
     /// <param name="objects">The objects that the members returned, or an empty list if Revit hasn't described them.</param>
     /// <returns>The texts.</returns>
-    public CopyChoices GetChoices(IReadOnlyList<MemberRow> rows, IReadOnlyList<InspectedObject> objects)
+    public CopyFormats GetFormats(IReadOnlyList<MemberRow> rows, IReadOnlyList<InspectedObject> objects)
     {
         var hasText = rows.Any(row => row.Text is not null);
         var objectCount = MemberRow.GetObjectIds(rows).Count;
@@ -54,7 +54,7 @@ internal sealed class MemberClipboardFormatter(CopiedObject owner, IReadOnlyList
             (CopyFormat.Json, true)
         ];
 
-        return new CopyChoices
+        return new CopyFormats
         {
             Formats = [..formats.Where(item => item.IsAvailable).Select(item => item.Format)],
             RowCount = rows.Count,

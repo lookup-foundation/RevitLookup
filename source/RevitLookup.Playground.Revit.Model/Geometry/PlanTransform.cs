@@ -20,12 +20,12 @@ namespace RevitLookup.Playground.Revit.Model.Geometry;
 /// <param name="Angle">The counterclockwise angle of the rotation in radians.</param>
 /// <param name="X">The shift along the X axis in meters.</param>
 /// <param name="Y">The shift along the Y axis in meters.</param>
-public readonly record struct PlanMotion(double Angle, double X, double Y)
+public readonly record struct PlanTransform(double Angle, double X, double Y)
 {
     /// <summary>
-    ///     The angle of a turn by 90 degrees in radians.
+    ///     The angle of 90 degrees in radians.
     /// </summary>
-    public const double QuarterTurn = Math.PI / 2;
+    public const double RightAngle = Math.PI / 2;
 
     /// <summary>
     ///     The number of the digits after the point of a sine and a cosine. A turn by 90 degrees moves the points without a remainder.
@@ -50,14 +50,14 @@ public readonly record struct PlanMotion(double Angle, double X, double Y)
     }
 
     /// <summary>
-    ///     Combines the motion with the next one.
+    ///     Combines the transformation with the next one.
     /// </summary>
-    /// <param name="next">The motion that follows this one.</param>
-    /// <returns>The motion with the result of both.</returns>
-    public PlanMotion Then(PlanMotion next)
+    /// <param name="next">The transformation that follows this one.</param>
+    /// <returns>The transformation with the result of both.</returns>
+    public PlanTransform Then(PlanTransform next)
     {
         var shift = next.Apply(new PlanPoint(X, Y));
 
-        return new PlanMotion(Angle + next.Angle, shift.X, shift.Y);
+        return new PlanTransform(Angle + next.Angle, shift.X, shift.Y);
     }
 }

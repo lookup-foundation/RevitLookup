@@ -75,9 +75,9 @@ internal sealed partial class OpenRowSelection : ObservableObject, IDisposable
     }
 
     /// <summary>
-    ///     An event that is raised when the control scrolls to a row.
+    ///     An event that is raised when the control must scroll to a row.
     /// </summary>
-    public event EventHandler<RowRevealedEventArgs>? RowRevealed;
+    public event EventHandler<BringIntoViewRequestedEventArgs>? BringIntoViewRequested;
 
     /// <summary>
     ///     An event that is raised when the tree has only the row of the element or the document that contains the open object.
@@ -105,14 +105,14 @@ internal sealed partial class OpenRowSelection : ObservableObject, IDisposable
     public partial bool IsReplacingObjects { get; set; }
 
     /// <summary>
-    ///     Gets or sets the place whose row the tree selects when it has the content after a deletion, or <see langword="null" />.
+    ///     Gets or sets the position whose row the tree selects when it has the content after a deletion, or <see langword="null" />.
     /// </summary>
-    public DeletedPlace? NextPlace { get; set; }
+    public DeletedRowPosition? NextPosition { get; set; }
 
     /// <summary>
-    ///     Gets a value indicating whether the tree has the grouping and the search of <see cref="NextPlace" />.
+    ///     Gets a value indicating whether the tree has the grouping and the search of <see cref="NextPosition" />.
     /// </summary>
-    private bool HasNextPlace => NextPlace is { } place && place.Grouping == _tree.Content.Grouping && place.SearchText == _tree.Content.SearchText;
+    private bool HasNextPosition => NextPosition is { } position && position.Grouping == _tree.Content.Grouping && position.SearchText == _tree.Content.SearchText;
 
     /// <summary>
     ///     Opens the objects of a path. A search selects their rows later.
@@ -138,24 +138,24 @@ internal sealed partial class OpenRowSelection : ObservableObject, IDisposable
     }
 
     /// <summary>
-    ///     Records the rows of the open objects.
+    ///     Adds the rows of the open objects.
     /// </summary>
     /// <param name="rows">The rows with objects.</param>
-    public void Remember(IReadOnlyList<ExplorerRow> rows)
+    public void AddRows(IReadOnlyList<ExplorerRow> rows)
     {
         foreach (var row in rows)
         {
-            _rowFinder.Remember(row.Content!.ObjectId!, row.Content.RowId);
+            _rowFinder.Add(row.Content!.ObjectId!, row.Content.RowId);
         }
     }
 
     /// <summary>
-    ///     Removes the recorded rows after a change of the first level.
+    ///     Removes the added rows after a change of the first level.
     /// </summary>
     /// <param name="hasOtherRows"><see langword="true" /> if the level can contain the rows that the previous one didn't have; otherwise, <see langword="false" />.</param>
-    public void Forget(bool hasOtherRows)
+    public void ClearRows(bool hasOtherRows)
     {
-        _rowFinder.Forget();
+        _rowFinder.Clear();
         _hasMissingRows |= hasOtherRows || _markedRowCount == 0;
     }
 
@@ -172,8 +172,8 @@ internal sealed partial class OpenRowSelection : ObservableObject, IDisposable
     /// </summary>
     public void Cancel()
     {
-        NextPlace = null;
-        DiscardFoundRows();
+        NextPosition = null;
+        ClearFoundRows();
     }
 
     /// <summary>
@@ -209,7 +209,7 @@ internal sealed partial class OpenRowSelection : ObservableObject, IDisposable
     /// </returns>
     public Task<FoundRows> FindNewRowsAsync(TreeGrouping grouping, PendingPages pages, CancellationToken cancellationToken)
     {
-        _rowFinder.Forget();
+        _rowFinder.Clear();
 
         return _rowFinder.FindAsync(() => _path.ReadSelectedObjectsAsync(cancellationToken), grouping, pages, cancellationToken);
     }
@@ -218,11 +218,11 @@ internal sealed partial class OpenRowSelection : ObservableObject, IDisposable
     ///     Finds and selects the rows of the open objects.
     /// </summary>
     /// <param name="describe">A function that returns the open objects.</param>
-    /// <param name="shouldReveal"><see langword="true" /> if the control scrolls to the first row; otherwise, <see langword="false" />.</param>
+    /// <param name="shouldBringIntoView"><see langword="true" /> if the control scrolls to the first row; otherwise, <see langword="false" />.</param>
     /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
     /// <returns>A task that represents the asynchronous search operation.</returns>
     /// <remarks>If the tree isn't loaded, its loading selects the rows.</remarks>
-    public async Task SelectRowsAsync(Func<Task<IReadOnlyList<InspectedObject>>> describe, bool shouldReveal, CancellationToken cancellationToken)
+    public async Task SelectRowsAsync(Func<Task<IReadOnlyList<InspectedObject>>> describe, bool shouldBringIntoView, CancellationToken cancellationToken)
     {
         if (!_tree.HasFirstLevel || _path.Steps.Count == 0)
         {
@@ -242,7 +242,7 @@ internal sealed partial class OpenRowSelection : ObservableObject, IDisposable
 
             var foundRows = await finding;
             cancellationToken.ThrowIfCancellationRequested();
-            Show(foundRows with { ShouldReveal = shouldReveal });
+            Show(foundRows with { ShouldBringIntoView = shouldBringIntoView });
         }
         catch
         {
@@ -254,16 +254,16 @@ internal sealed partial class OpenRowSelection : ObservableObject, IDisposable
     /// <summary>
     ///     Selects the rows of the open objects after a change of the tree.
     /// </summary>
-    /// <param name="shouldReveal"><see langword="true" /> if the control scrolls to the first row; otherwise, <see langword="false" />.</param>
+    /// <param name="shouldBringIntoView"><see langword="true" /> if the control scrolls to the first row; otherwise, <see langword="false" />.</param>
     /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
     /// <returns>A task that represents the asynchronous search operation.</returns>
     /// <remarks>
     ///     A change of the objects cancels the requests, because it finds the rows of the next objects itself.
     ///     After a deletion from this window, <see cref="SelectNextRow" /> replaces the open objects.
     /// </remarks>
-    public async Task SelectAppearedRowsAsync(bool shouldReveal, CancellationToken cancellationToken)
+    public async Task SelectAppearedRowsAsync(bool shouldBringIntoView, CancellationToken cancellationToken)
     {
-        if (HasNextPlace || (!_hasMissingRows && _tree.SelectedRows.Count >= _markedRowCount))
+        if (HasNextPosition || (!_hasMissingRows && _tree.SelectedRows.Count >= _markedRowCount))
         {
             return;
         }
@@ -272,7 +272,7 @@ internal sealed partial class OpenRowSelection : ObservableObject, IDisposable
 
         try
         {
-            await SelectRowsAsync(() => _path.ReadSelectedObjectsAsync(cancellation.Token), shouldReveal, cancellation.Token);
+            await SelectRowsAsync(() => _path.ReadSelectedObjectsAsync(cancellation.Token), shouldBringIntoView, cancellation.Token);
         }
         catch (OperationCanceledException) when (cancellation.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
         {
@@ -285,7 +285,7 @@ internal sealed partial class OpenRowSelection : ObservableObject, IDisposable
     /// <param name="foundRows">The rows. The instance becomes the owner of their pages.</param>
     public void Show(FoundRows foundRows)
     {
-        DiscardFoundRows();
+        ClearFoundRows();
         _foundRows = foundRows;
 
         if (foundRows.Owner is { } owner && _path.Steps.Count == 1)
@@ -309,16 +309,16 @@ internal sealed partial class OpenRowSelection : ObservableObject, IDisposable
     }
 
     /// <summary>
-    ///     Selects the row at the place of the deleted one when the tree has the content after the deletion.
+    ///     Selects the row at the position of the deleted one when the tree has the content after the deletion.
     /// </summary>
     public void SelectNextRow()
     {
-        if (!HasNextPlace || FindOutdatedRow() is not null)
+        if (!HasNextPosition || FindOutdatedRow() is not null)
         {
             return;
         }
 
-        if (_tree.SelectedRows.Count == 0 && _tree.FindRow(NextPlace!.Path) is { } row)
+        if (_tree.SelectedRows.Count == 0 && _tree.FindRow(NextPosition!.Path) is { } row)
         {
             _tree.Select([row]);
         }
@@ -332,13 +332,13 @@ internal sealed partial class OpenRowSelection : ObservableObject, IDisposable
     /// <returns>The row, or <see langword="null" /> if <see cref="SelectNextRow" /> requires no other content.</returns>
     public ExplorerRow? FindOutdatedRow()
     {
-        return HasNextPlace ? _tree.SelectedRows.Append(_tree.FindRow(NextPlace!.Path)).FirstOrDefault(static row => row is { IsLoaded: false } or { IsOutdated: true }) : null;
+        return HasNextPosition ? _tree.SelectedRows.Append(_tree.FindRow(NextPosition!.Path)).FirstOrDefault(static row => row is { IsLoaded: false } or { IsOutdated: true }) : null;
     }
 
     /// <inheritdoc />
     public void Dispose()
     {
-        DiscardFoundRows();
+        ClearFoundRows();
     }
 
     private void SelectFoundRows()
@@ -371,9 +371,9 @@ internal sealed partial class OpenRowSelection : ObservableObject, IDisposable
         _markedRowCount = rows.Count;
         _hasMissingRows = foundRows.HasMissingRows;
 
-        if (foundRows.ShouldReveal && rows.Count > 0)
+        if (foundRows.ShouldBringIntoView && rows.Count > 0)
         {
-            RowRevealed?.Invoke(this, new RowRevealedEventArgs(_tree.Reveal(rows)));
+            BringIntoViewRequested?.Invoke(this, new BringIntoViewRequestedEventArgs(_tree.ExpandParents(rows)));
         }
     }
 
@@ -390,7 +390,7 @@ internal sealed partial class OpenRowSelection : ObservableObject, IDisposable
         }
     }
 
-    private void DiscardFoundRows()
+    private void ClearFoundRows()
     {
         _foundRows?.Pages.Dispose();
         _foundRows = null;

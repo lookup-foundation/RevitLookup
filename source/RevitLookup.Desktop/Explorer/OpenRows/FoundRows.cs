@@ -57,5 +57,5 @@ internal sealed record FoundRows
     /// <summary>
     ///     Gets or initializes a value indicating whether the control scrolls to the first row.
     /// </summary>
-    public bool ShouldReveal { get; init; }
+    public bool ShouldBringIntoView { get; init; }
 }

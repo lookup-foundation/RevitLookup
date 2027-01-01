@@ -309,13 +309,13 @@ internal sealed partial class MembersStep : MemberListStep
     }
 
     /// <inheritdoc />
-    public override CopyChoices GetCopyChoices(IReadOnlyList<InspectedObject> objects)
+    public override CopyFormats GetCopyFormats(IReadOnlyList<InspectedObject> objects)
     {
         return SelectedRow switch
         {
-            ItemRow => ObjectClipboardFormatter.GetChoices(CreateCopiedItems()),
-            MemberRow when CreateClipboardFormatter() is { } formatter => formatter.GetChoices(GetSelectedRows<MemberRow>(), objects),
-            _ => CopyChoices.Empty
+            ItemRow => ObjectClipboardFormatter.GetFormats(CreateCopiedItems()),
+            MemberRow when CreateClipboardFormatter() is { } formatter => formatter.GetFormats(GetSelectedRows<MemberRow>(), objects),
+            _ => CopyFormats.Empty
         };
     }
 
@@ -339,11 +339,11 @@ internal sealed partial class MembersStep : MemberListStep
     }
 
     /// <inheritdoc />
-    public override async Task<IReadOnlyList<InspectedObject>> DescribeSelectionAsync(bool includesUnread, CancellationToken cancellationToken)
+    public override async Task<IReadOnlyList<InspectedObject>> DescribeSelectionAsync(bool includeUnread, CancellationToken cancellationToken)
     {
         if (SelectedRow is ItemRow)
         {
-            return await _items.DescribeAsync(GetSelectedRows<ItemRow>(), includesUnread, cancellationToken);
+            return await _items.DescribeAsync(GetSelectedRows<ItemRow>(), includeUnread, cancellationToken);
         }
 
         var valueIds = MemberRow.GetObjectIds(GetSelectedRows<MemberRow>());

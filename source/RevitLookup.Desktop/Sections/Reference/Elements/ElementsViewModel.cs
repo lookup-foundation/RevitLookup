@@ -293,10 +293,10 @@ internal sealed partial class ElementsViewModel : ObservableObject, IDisposable
         }
 
         _documentIds = documentIds;
-        ForgetCounts();
+        ResetCounts();
     }
 
-    private void ForgetCounts()
+    private void ResetCounts()
     {
         _counts.Clear();
         StopCounting();
@@ -306,7 +306,7 @@ internal sealed partial class ElementsViewModel : ObservableObject, IDisposable
 
     private void OnDocumentPropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)
     {
-        ForgetCounts();
+        ResetCounts();
     }
 
     private void OnSessionModelChanged(object? sender, EventArgs eventArgs)

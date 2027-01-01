@@ -131,12 +131,12 @@ internal static class ValueFormatter
     }
 
     /// <summary>
-    ///     Explains why a member has no value.
+    ///     Formats the state of a member without a value.
     /// </summary>
     /// <param name="member">The member.</param>
     /// <param name="isTransactionRequired"><see langword="true" /> if Revit rejected the last evaluation outside a transaction; otherwise, <see langword="false" />.</param>
     /// <returns>The explanation, or <see langword="null" /> if the member has a value or an exception.</returns>
-    public static string? Explain(InspectedMember member, bool isTransactionRequired)
+    public static string? FormatState(InspectedMember member, bool isTransactionRequired)
     {
         var state = member.State switch
         {

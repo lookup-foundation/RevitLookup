@@ -70,7 +70,7 @@ internal sealed class WindowPlacementServiceTests
     [Test]
     [Arguments(true)]
     [Arguments(false)]
-    public async Task PlaceBeside_ResizedWindow_UsesItsSizeByChoice(bool isWindowSizeRemembered, CancellationToken cancellationToken)
+    public async Task Place_ResizedWindow_UsesItsSizeByChoice(bool isWindowSizeRemembered, CancellationToken cancellationToken)
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
@@ -88,7 +88,7 @@ internal sealed class WindowPlacementServiceTests
     }
 
     [Test]
-    public async Task PlaceBeside_WindowAtEdge_FitsIntoDisplay(CancellationToken cancellationToken)
+    public async Task Place_WindowAtEdge_FitsIntoDisplay(CancellationToken cancellationToken)
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
@@ -109,7 +109,7 @@ internal sealed class WindowPlacementServiceTests
     [Test]
     [Arguments(true, WindowState.Maximized)]
     [Arguments(false, WindowState.Normal)]
-    public async Task PlaceBeside_MaximizedWindow_OpensMaximizedWindowByChoice(bool isWindowSizeRemembered, WindowState expectedState, CancellationToken cancellationToken)
+    public async Task Place_MaximizedWindow_OpensMaximizedWindowByChoice(bool isWindowSizeRemembered, WindowState expectedState, CancellationToken cancellationToken)
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);

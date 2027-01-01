@@ -635,7 +635,7 @@ internal sealed class RowFinderTests
         var selectedIds = GetSelectedIds(window);
         var firstRow = window.Explorer.Tree.SelectedRows[0];
 
-        window.FindVisible<TreeDataGrid>().Single().RowsPresenter!.BringIntoView(window.Explorer.Tree.Reveal([firstRow]) + 2 * ExplorerReader.PageSize);
+        window.FindVisible<TreeDataGrid>().Single().RowsPresenter!.BringIntoView(window.Explorer.Tree.ExpandParents([firstRow]) + 2 * ExplorerReader.PageSize);
         await window.WaitAsync(() => GetSelectedIds(window).Contains(elements[2 * selectedRowCount].Id), cancellationToken);
 
         // Assert

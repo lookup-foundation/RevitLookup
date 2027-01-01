@@ -74,7 +74,7 @@ internal sealed partial class RevitViewModel : ObservableObject, IDisposable
     /// <summary>
     ///     Gets the text about the open dialog, the active command, the delays, and the errors, or <see langword="null" /> if all of them are off.
     /// </summary>
-    public string? StateText => SwitchedOnText.Create(
+    public string? StateText => EnabledSettingsText.Create(
         [HasDelay, HasMemberDelay],
         [ShouldRejectTransactions, ShouldFailReading, ShouldFailDrawing, ShouldCancelSaves, ShouldFailExports],
         IsDialogOpen ? "open dialog" : null,

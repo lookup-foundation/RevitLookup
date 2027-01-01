@@ -281,7 +281,7 @@ internal sealed class SearchPositionTests
 
         var tree = window.Explorer.Tree;
         var row = tree.SelectedRows.Single().Parent!.Children[DistantIndex];
-        window.FindVisible<TreeDataGrid>().Single().RowsPresenter!.BringIntoView(tree.Reveal([row]));
+        window.FindVisible<TreeDataGrid>().Single().RowsPresenter!.BringIntoView(tree.ExpandParents([row]));
         await window.WaitForRowsAsync(cancellationToken);
 
         return window;

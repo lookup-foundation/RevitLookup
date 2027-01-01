@@ -32,13 +32,13 @@ internal static class SamplePerformanceRules
         new("Overlapping walls", "Two walls overlap, and Revit counts their area and volume twice.", "Walls", 0.015f),
         new("Duplicate instances in the same place", "Identical instances in one place give wrong quantities in schedules.", "Furniture", 0.02f),
         new("Rooms that are not enclosed", "The area of the room is zero because its boundary is open.", "Rooms", 0.04f),
-        new("Rooms with the same number", "A schedule can't tell such rooms apart.", "Rooms", Share: 0),
+        new("Rooms with the same number", "A schedule can't tell such rooms apart.", "Rooms", Probability: 0),
         new("Views that hide too many elements", "Hiding elements one by one slows down the regeneration of the view.", "Views", 0.08f) { IsEnabled = false },
         new("Views with shadows", "Shadows slow down every change of the view.", "Views", 0.05f),
-        new("Views that are not on a sheet", "Unused views make the file larger.", "Views", Share: 1) { IsSuitable = static view => SheetLayout.FindSheetIndex(view.Index) is null },
-        new("Off-axis elements", "The element is slightly off axis and may cause inaccuracies.", "Walls", Share: 0),
-        new("Large imported CAD files", "Imported lines slow down each view that shows them.", "Generic Models", Share: 0) { IsEnabled = false },
-        new("Unused materials", "No element uses the material.", "Materials", Share: 1) { IsSuitable = static material => !MaterialSelection.IsUsed(material.Name) }
+        new("Views that are not on a sheet", "Unused views make the file larger.", "Views", Probability: 1) { Filter = static view => SheetLayout.FindSheetIndex(view.Index) is null },
+        new("Off-axis elements", "The element is slightly off axis and may cause inaccuracies.", "Walls", Probability: 0),
+        new("Large imported CAD files", "Imported lines slow down each view that shows them.", "Generic Models", Probability: 0) { IsEnabled = false },
+        new("Unused materials", "No element uses the material.", "Materials", Probability: 1) { Filter = static material => !MaterialSelection.IsUsed(material.Name) }
     ];
 
     /// <summary>
@@ -58,8 +58,8 @@ internal static class SamplePerformanceRules
 /// <param name="Name">The name of the rule.</param>
 /// <param name="Description">The result of the problem.</param>
 /// <param name="Category">The category of the elements that the rule checks.</param>
-/// <param name="Share">The share of the elements with the problem.</param>
-internal sealed record PerformanceRule(string Name, string Description, string Category, float Share)
+/// <param name="Probability">The probability that an element has the problem.</param>
+internal sealed record PerformanceRule(string Name, string Description, string Category, float Probability)
 {
     /// <summary>
     ///     Gets the GUID of the rule.
@@ -74,7 +74,7 @@ internal sealed record PerformanceRule(string Name, string Description, string C
     /// <summary>
     ///     Gets the function that selects the elements that can have the problem.
     /// </summary>
-    public Func<SampleElement, bool> IsSuitable { get; init; } = static _ => true;
+    public Func<SampleElement, bool> Filter { get; init; } = static _ => true;
 
     /// <summary>
     ///     Checks a document.
@@ -83,6 +83,6 @@ internal sealed record PerformanceRule(string Name, string Description, string C
     /// <returns>A message for each element with the problem.</returns>
     public IEnumerable<FailureMessage> Check(SampleDocument document)
     {
-        return document.GetElements(Category).Where(element => IsSuitable(element) && element.CreateRandom(Name).Bool(Share)).Select(element => new FailureMessage(Description, FailureSeverity.Warning, element));
+        return document.GetElements(Category).Where(element => Filter(element) && element.CreateRandom(Name).Bool(Probability)).Select(element => new FailureMessage(Description, FailureSeverity.Warning, element));
     }
 }

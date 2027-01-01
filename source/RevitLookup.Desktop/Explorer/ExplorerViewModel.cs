@@ -213,23 +213,23 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
         SearchText = source.SearchText;
         IsSearchOpen = source.IsSearchOpen;
         ObjectPath.CopyBranch(source.ObjectPath);
-        Tree.CopyExpansions(source.Tree);
+        Tree.CopyExpandedStates(source.Tree);
     }
 
     /// <summary>
     ///     Selects the texts that a person can copy from the selected rows.
     /// </summary>
     /// <returns>The texts. A group has only a name.</returns>
-    public CopyChoices GetCopyChoices()
+    public CopyFormats GetCopyFormats()
     {
-        var choices = ObjectClipboardFormatter.GetChoices(CreateCopiedObjects());
+        var copyFormats = ObjectClipboardFormatter.GetFormats(CreateCopiedObjects());
         var rowCount = Tree.SelectedRows.Count;
 
-        return choices with
+        return copyFormats with
         {
-            Formats = choices.ObjectCount == 0 && rowCount > 0 ? [CopyFormat.ObjectName] : choices.Formats,
-            ObjectCount = Math.Max(choices.ObjectCount, rowCount),
-            MainFormat = choices.Formats.Contains(CopyFormat.Id) ? CopyFormat.Id : CopyFormat.ObjectName
+            Formats = copyFormats.ObjectCount == 0 && rowCount > 0 ? [CopyFormat.ObjectName] : copyFormats.Formats,
+            ObjectCount = Math.Max(copyFormats.ObjectCount, rowCount),
+            MainFormat = copyFormats.Formats.Contains(CopyFormat.Id) ? CopyFormat.Id : CopyFormat.ObjectName
         };
     }
 
@@ -258,7 +258,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
         {
             await DescribeSelectionAsync();
 
-            return (format ?? GetCopyChoices().MainFormat) switch
+            return (format ?? GetCopyFormats().MainFormat) switch
             {
                 CopyFormat.Id when Tree.SelectedRows is { Count: > 0 } rows => CopyText.Join(rows.Select(row => row.Object?.Element?.ElementId.ToString(CultureInfo.InvariantCulture) ?? row.Name)),
                 CopyFormat.ObjectName when Tree.SelectedRows is { Count: > 0 } rows => CopyText.Join(rows.Select(row => row.Object?.CompleteName ?? row.Name)),
@@ -482,7 +482,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
             if (!HasDocument)
             {
                 Tree.Clear();
-                Tree.DiscardSuspendedRows();
+                Tree.ClearSuspendedRows();
             }
 
             Load(TimeSpan.Zero);
@@ -518,7 +518,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
             return;
         }
 
-        if (Loader.IsPostponed)
+        if (Loader.IsLoadingDeferred)
         {
             Tree.Invalidate();
             Load(TimeSpan.Zero);

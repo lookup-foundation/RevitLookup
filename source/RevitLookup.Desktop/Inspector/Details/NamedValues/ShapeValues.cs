@@ -32,13 +32,13 @@ internal static class ShapeValues
     ///     Creates the sizes of an element, a room, or a sheet.
     /// </summary>
     /// <param name="inspectedObject">The object.</param>
-    /// <param name="supplement">The data that the list doesn't contain, or <see langword="null" /> if Revit hasn't returned it.</param>
+    /// <param name="additionalDetails">The data that the list doesn't contain, or <see langword="null" /> if Revit hasn't returned it.</param>
     /// <param name="numberFormat">The format of the numbers.</param>
     /// <returns>The sizes, or an empty list for an object without them.</returns>
     /// <remarks>While Revit reads the geometry, the named values have no text.</remarks>
-    public static IEnumerable<NamedValue> Create(InspectedObject inspectedObject, DetailsSupplement? supplement, NumberFormat numberFormat)
+    public static IEnumerable<NamedValue> Create(InspectedObject inspectedObject, AdditionalDetails? additionalDetails, NumberFormat numberFormat)
     {
-        return (inspectedObject.PreviewKind, supplement) switch
+        return (inspectedObject.PreviewKind, additionalDetails) switch
         {
             (PreviewKind.Shape, _) when inspectedObject.Element is null => [],
             (PreviewKind.Shape, null) => CreatePending("Bounding box"),

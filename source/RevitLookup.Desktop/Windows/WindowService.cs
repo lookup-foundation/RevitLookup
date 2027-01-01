@@ -196,7 +196,7 @@ internal sealed partial class WindowService(
         }
         else
         {
-            placementService.PlaceBeside(entry.Window, neighbor.Window);
+            placementService.Place(entry.Window, neighbor.Window);
         }
 
         entry.IsNew = false;

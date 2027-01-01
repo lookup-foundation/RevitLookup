@@ -30,9 +30,9 @@ namespace RevitLookup.Playground.Revit.Model.Elements;
 public sealed class SampleWall(SampleDocument document, SampleCategory category, int index, long id) : SampleElement(document, category, index, id)
 {
     /// <summary>
-    ///     The share of the walls whose sides a person exchanged.
+    ///     The probability that a person exchanged the sides of a wall.
     /// </summary>
-    private const float FlippedShare = 0.15f;
+    private const float FlippedProbability = 0.15f;
 
     /// <inheritdoc />
     /// <remarks>The panels of a curtain wall read the level of their wall.</remarks>
@@ -94,7 +94,7 @@ public sealed class SampleWall(SampleDocument document, SampleCategory category,
     /// <summary>
     ///     Gets a value indicating whether the sides of the wall are exchanged before the first change of the model.
     /// </summary>
-    public bool IsOriginallyFlipped => StackedOwner?.IsOriginallyFlipped ?? CreateRandom("Flipped").Bool(FlippedShare);
+    public bool IsOriginallyFlipped => StackedOwner?.IsOriginallyFlipped ?? CreateRandom("Flipped").Bool(FlippedProbability);
 
     /// <summary>
     ///     Gets the level that limits the wall at the top, or <see langword="null" /> if the wall has its own height.

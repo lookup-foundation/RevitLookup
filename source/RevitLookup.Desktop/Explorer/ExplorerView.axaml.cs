@@ -75,7 +75,7 @@ internal sealed partial class ExplorerView : UserControl, ITreeView
     /// <inheritdoc />
     public void FocusRow()
     {
-        var row = _viewModel?.Tree.SelectedRows is [var selectedRow, ..] ? _viewModel.Tree.Reveal([selectedRow]) : 0;
+        var row = _viewModel?.Tree.SelectedRows is [var selectedRow, ..] ? _viewModel.Tree.ExpandParents([selectedRow]) : 0;
 
         Tree.RowsPresenter?.BringIntoView(row);
         Tree.TryGetCell(columnIndex: 0, row)?.Focus(NavigationMethod.Directional);
@@ -92,11 +92,11 @@ internal sealed partial class ExplorerView : UserControl, ITreeView
     {
         base.OnDataContextChanged(eventArgs);
 
-        _viewModel?.RowSelection.RowRevealed -= OnRowSelectionRowRevealed;
+        _viewModel?.RowSelection.BringIntoViewRequested -= OnRowSelectionBringIntoViewRequested;
         _viewModel?.Loader.SearchShown -= OnLoaderSearchShown;
         _viewModel?.Tree.LevelReplacing -= OnTreeLevelReplacing;
         _viewModel = DataContext as ExplorerViewModel;
-        _viewModel?.RowSelection.RowRevealed += OnRowSelectionRowRevealed;
+        _viewModel?.RowSelection.BringIntoViewRequested += OnRowSelectionBringIntoViewRequested;
         _viewModel?.Loader.SearchShown += OnLoaderSearchShown;
         _viewModel?.Tree.LevelReplacing += OnTreeLevelReplacing;
         UpdateIsWindowVisible();
@@ -146,7 +146,7 @@ internal sealed partial class ExplorerView : UserControl, ITreeView
         };
     }
 
-    private void OnRowSelectionRowRevealed(object? sender, RowRevealedEventArgs eventArgs)
+    private void OnRowSelectionBringIntoViewRequested(object? sender, BringIntoViewRequestedEventArgs eventArgs)
     {
         Dispatcher.UIThread.Post(() => Tree.RowsPresenter?.BringIntoView(eventArgs.RowIndex), DispatcherPriority.Loaded);
     }
@@ -269,7 +269,7 @@ internal sealed partial class ExplorerView : UserControl, ITreeView
         [
             [CommandMenu.CreateItem(MenuCommand.OpenInNewWindow, () => OpenNewWindowCommand?.Execute(null))],
             CommandMenu.CreateObjectItems(objects, viewModel),
-            CommandMenu.CreateCopyItems(viewModel.GetCopyChoices(), format => this.Copy(viewModel, format)),
+            CommandMenu.CreateCopyItems(viewModel.GetCopyFormats(), format => this.Copy(viewModel, format)),
             CommandMenu.CreateDocumentationItems(viewModel.FindDocumentation(), this.OpenPage)
         ];
     }

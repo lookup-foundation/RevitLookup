@@ -137,7 +137,7 @@ internal sealed partial class GeometryPreviewViewModel : ObservableObject, IDisp
 
     private void OnShapesPropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)
     {
-        Style.Choice.Follow(_shapes.ColorSet);
+        Style.Choice.UpdateDefaultSet(_shapes.ColorSet);
         OnPropertyChanged(string.Empty);
     }
 

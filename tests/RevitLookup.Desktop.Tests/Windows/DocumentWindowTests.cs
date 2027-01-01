@@ -220,7 +220,7 @@ internal sealed class DocumentWindowTests
         desktop.Select(wall);
         await window.WaitAsync(() => window.SelectedElementIds.SequenceEqual([wall.Id]), cancellationToken);
         var objectIds = window.Explorer.ObjectPath.ObjectIds;
-        var following = window.Explorer.SelectionTracker.Following;
+        var openSelectionTask = window.Explorer.SelectionTracker.OpenSelectionTask;
 
         // Act
         var project = await desktop.OpenDocumentAsync(cancellationToken);
@@ -234,7 +234,7 @@ internal sealed class DocumentWindowTests
             await Assert.That(desktop.Windows).HasSingleItem();
             await Assert.That(window.ViewModel.Document.Id).IsEqualTo(wall.Document.Id);
             await Assert.That(window.Explorer.ObjectPath.ObjectIds).IsSameReferenceAs(objectIds);
-            await Assert.That(window.Explorer.SelectionTracker.Following == following).IsTrue().Because("the section opens a selection once");
+            await Assert.That(window.Explorer.SelectionTracker.OpenSelectionTask == openSelectionTask).IsTrue().Because("the section opens a selection once");
         }
     }
 
@@ -448,7 +448,7 @@ internal sealed class DocumentWindowTests
 
         // Act
         window.Press(PhysicalKey.F6);
-        await window.WaitAsync(() => wall.Document.Selection is [{ m_proxy.Element: var element }] && element != wall && window.Explorer.SelectionTracker.Following is { IsCompleted: true }, cancellationToken);
+        await window.WaitAsync(() => wall.Document.Selection is [{ m_proxy.Element: var element }] && element != wall && window.Explorer.SelectionTracker.OpenSelectionTask is { IsCompleted: true }, cancellationToken);
         ConnectedDesktop.Settle();
 
         // Assert

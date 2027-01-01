@@ -87,7 +87,7 @@ internal sealed partial class ItemRow : InspectorRow
     };
 
     /// <inheritdoc />
-    public override RowNoun Noun => Kind is ItemKind.Variant ? RowNoun.Variant : RowNoun.Item;
+    public override RowCountFormat CountFormat => Kind is ItemKind.Variant ? RowCountFormat.Variant : RowCountFormat.Item;
 
     /// <summary>
     ///     Gets the object, or <see langword="null" /> if Revit hasn't returned it.

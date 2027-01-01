@@ -15,10 +15,10 @@
 namespace RevitLookup.Desktop.Trees;
 
 /// <summary>
-///     Represents the data of the event that a tree scrolls to a row.
+///     Represents the data of the request to scroll a tree to a row.
 /// </summary>
 /// <param name="rowIndex">The index of the row among the rows of the expanded branches.</param>
-internal sealed class RowRevealedEventArgs(int rowIndex) : EventArgs
+internal sealed class BringIntoViewRequestedEventArgs(int rowIndex) : EventArgs
 {
     /// <summary>
     ///     Gets the index of the row among the rows of the expanded branches.

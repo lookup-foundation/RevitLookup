@@ -109,19 +109,19 @@ internal sealed class RowFinder([FromKeyedServices] ExplorerTree tree, [FromKeye
     }
 
     /// <summary>
-    ///     Records the row of an open object.
+    ///     Adds the row of an open object.
     /// </summary>
     /// <param name="objectId">The identifier of the object.</param>
     /// <param name="rowId">The identifier of the row.</param>
-    public void Remember(string objectId, string rowId)
+    public void Add(string objectId, string rowId)
     {
         _rowIds[objectId] = rowId;
     }
 
     /// <summary>
-    ///     Removes the recorded rows.
+    ///     Removes the added rows.
     /// </summary>
-    public void Forget()
+    public void Clear()
     {
         _isLimited = false;
         _rowIds.Clear();
@@ -218,7 +218,7 @@ internal sealed class RowFinder([FromKeyedServices] ExplorerTree tree, [FromKeye
 
         foreach (var (objectId, rows) in visibleBranches)
         {
-            Remember(objectId, rows[^1].RowId);
+            Add(objectId, rows[^1].RowId);
         }
 
         var loadedIds = tree.LoadedRows.Select(row => row.Content!.RowId).ToHashSet();
@@ -304,7 +304,7 @@ internal sealed class RowFinder([FromKeyedServices] ExplorerTree tree, [FromKeye
         {
             if (rowObject is not null && missingObjects.Remove(rowObject.Identity, out var openObject))
             {
-                Remember(openObject.ObjectId, row.RowId);
+                Add(openObject.ObjectId, row.RowId);
                 rowsByObject[openObject.ObjectId] = new FoundRow(row.RowId, openObject with { ObjectId = row.ObjectId! });
             }
         }

@@ -103,7 +103,7 @@ internal sealed class DetailsContentFactoryTests
     {
         // Arrange
         var units = ProjectUnits.Get(unitSystem);
-        var supplement = new DetailsSupplement
+        var additionalDetails = new AdditionalDetails
         {
             Conversions = new ConvertNumberResult
             {
@@ -115,7 +115,7 @@ internal sealed class DetailsContentFactoryTests
         };
 
         // Act
-        var content = new DetailsContentFactory(supplement, new NumberFormat(decimalDigitCount)).Create(CreateNumber(1, DoubleType));
+        var content = new DetailsContentFactory(additionalDetails, new NumberFormat(decimalDigitCount)).Create(CreateNumber(1, DoubleType));
 
         // Assert
         await Assert.That(content.Conversions.Select(FormatRounded)).IsEquivalentTo(conversions, CollectionOrdering.Matching);
@@ -131,7 +131,7 @@ internal sealed class DetailsContentFactoryTests
         var subject = CreateSubject(CreateVector(x: 100, y: -9.6875, z: 0, ProjectUnits.Get(unitSystem)));
 
         // Act
-        var content = new DetailsContentFactory(supplement: null, new NumberFormat(decimalDigitCount)).Create(subject);
+        var content = new DetailsContentFactory(additionalDetails: null, new NumberFormat(decimalDigitCount)).Create(subject);
 
         // Assert
         using (Assert.Multiple())
@@ -158,8 +158,8 @@ internal sealed class DetailsContentFactoryTests
     public async Task Create_NumberBeforeResponse_HasPlacesForItsMeanings()
     {
         // Act
-        var pendingContent = new DetailsContentFactory(supplement: null, NumberFormat.AllDigits).Create(CreateNumber(1, DoubleType));
-        var failedContent = new DetailsContentFactory(DetailsSupplement.Empty, NumberFormat.AllDigits).Create(CreateNumber(1, DoubleType));
+        var pendingContent = new DetailsContentFactory(additionalDetails: null, NumberFormat.AllDigits).Create(CreateNumber(1, DoubleType));
+        var failedContent = new DetailsContentFactory(AdditionalDetails.Empty, NumberFormat.AllDigits).Create(CreateNumber(1, DoubleType));
 
         // Assert
         await Assert.That(pendingContent.Conversions.Select(static namedValue => (namedValue.Name, namedValue.Text))).IsEquivalentTo([("Length", null), ("Area", null), ("Volume", null), ("Angle", (string?)null)], CollectionOrdering.Matching);
@@ -177,7 +177,7 @@ internal sealed class DetailsContentFactoryTests
         var subject = CreateNumber(number, type);
 
         // Act
-        var content = new DetailsContentFactory(supplement: null, NumberFormat.AllDigits).Create(subject);
+        var content = new DetailsContentFactory(additionalDetails: null, NumberFormat.AllDigits).Create(subject);
 
         // Assert
         await Assert.That(subject.HasUnreadData).IsFalse();
@@ -217,7 +217,7 @@ internal sealed class DetailsContentFactoryTests
         var member = CreateMember(new NumberValue { Value = 2, Text = "2" });
 
         // Act
-        var content = new DetailsContentFactory(DetailsSupplement.Empty, NumberFormat.AllDigits).Create(new MemberSubject { ObjectId = "1", Member = member, Declaration = member, PreviousText = "1" });
+        var content = new DetailsContentFactory(AdditionalDetails.Empty, NumberFormat.AllDigits).Create(new MemberSubject { ObjectId = "1", Member = member, Declaration = member, PreviousText = "1" });
 
         // Assert
         await Assert.That(FormatValues(content)).Contains("Previous value: 1");
@@ -253,7 +253,7 @@ internal sealed class DetailsContentFactoryTests
     public async Task Create_Point_HasRoundedCoordinatesInUnitsOfValue(VectorValue point, int? decimalDigitCount, string[] expectedCoordinates)
     {
         // Act
-        var content = new DetailsContentFactory(DetailsSupplement.Empty, new NumberFormat(decimalDigitCount)).Create(CreateSubject(point));
+        var content = new DetailsContentFactory(AdditionalDetails.Empty, new NumberFormat(decimalDigitCount)).Create(CreateSubject(point));
 
         // Assert
         var picture = (PointPicture)content.Picture!;
@@ -268,7 +268,7 @@ internal sealed class DetailsContentFactoryTests
         var item = InspectedObject with { Value = CreateVector(x: 100, y: -9.6875, z: 0, ProjectUnits.Metric) };
 
         // Act
-        var content = new DetailsContentFactory(DetailsSupplement.Empty, new NumberFormat(1)).Create(new ObjectSubject { Object = item, ItemName = "[0]" });
+        var content = new DetailsContentFactory(AdditionalDetails.Empty, new NumberFormat(1)).Create(new ObjectSubject { Object = item, ItemName = "[0]" });
 
         // Assert
         await Assert.That(((PointPicture)content.Picture!).YText).IsEqualTo("-2952.8 mm");
@@ -334,9 +334,9 @@ internal sealed class DetailsContentFactoryTests
         ];
 
         var inspectedObject = CreateObject(PreviewKind.CompoundStructure);
-        var supplement = new DetailsSupplement { Object = inspectedObject, Preview = new CompoundStructurePreview { Layers = layers, Width = units.Convert(SampleQuantity.FromMillimeters(212.95)) } };
+        var additionalDetails = new AdditionalDetails { Object = inspectedObject, Preview = new CompoundStructurePreview { Layers = layers, Width = units.Convert(SampleQuantity.FromMillimeters(212.95)) } };
         var member = CreateMember(new ObjectValue { ObjectId = "1", Text = "CompoundStructure" });
-        var factory = new DetailsContentFactory(supplement, new NumberFormat(decimalDigitCount));
+        var factory = new DetailsContentFactory(additionalDetails, new NumberFormat(decimalDigitCount));
 
         // Act
         LayersPicture[] pictures =
@@ -379,7 +379,7 @@ internal sealed class DetailsContentFactoryTests
     public async Task Create_ObjectWithoutElement_ShowsDescriptionAsValue()
     {
         // Act
-        var content = new DetailsContentFactory(DetailsSupplement.Empty, NumberFormat.AllDigits).Create(new ObjectSubject { Object = InspectedObject });
+        var content = new DetailsContentFactory(AdditionalDetails.Empty, NumberFormat.AllDigits).Create(new ObjectSubject { Object = InspectedObject });
 
         // Assert
         using (Assert.Multiple())
@@ -394,7 +394,7 @@ internal sealed class DetailsContentFactoryTests
     {
         // Arrange
         var area = new QuantityValue { Value = 12.4567, Unit = "m²", InternalValue = 134.08, Text = "12.4567 m²" };
-        var factory = new DetailsContentFactory(DetailsSupplement.Empty, new NumberFormat(2));
+        var factory = new DetailsContentFactory(AdditionalDetails.Empty, new NumberFormat(2));
 
         // Act
         var faceContent = factory.Create(new ObjectSubject { Object = InspectedObject with { Description = "PlanarFace, 12.4567 m²", Value = new ObjectValue { ObjectId = "1", Text = "PlanarFace, 12.4567 m²", Quantity = area } } });
@@ -409,7 +409,7 @@ internal sealed class DetailsContentFactoryTests
     public async Task Create_ElementBeforeResponse_HasPlaceForSizeOfBox()
     {
         // Act
-        var content = new DetailsContentFactory(supplement: null, NumberFormat.AllDigits).Create(new ObjectSubject { Object = CreateElement() });
+        var content = new DetailsContentFactory(additionalDetails: null, NumberFormat.AllDigits).Create(new ObjectSubject { Object = CreateElement() });
 
         // Assert
         await Assert.That(content.Values).Contains(new NamedValue { Name = "Bounding box", Text = null });
@@ -419,7 +419,7 @@ internal sealed class DetailsContentFactoryTests
     public async Task Create_ElementWithoutBox_HasNoSizeOfBox()
     {
         // Act
-        var content = new DetailsContentFactory(DetailsSupplement.Empty, NumberFormat.AllDigits).Create(new ObjectSubject { Object = CreateElement() });
+        var content = new DetailsContentFactory(AdditionalDetails.Empty, NumberFormat.AllDigits).Create(new ObjectSubject { Object = CreateElement() });
 
         // Assert
         await Assert.That(content.Values.Select(static namedValue => namedValue.Name)).DoesNotContain("Bounding box");
@@ -443,7 +443,7 @@ internal sealed class DetailsContentFactoryTests
     public async Task Create_ObjectWithSize_RoundsNumbers(ObjectPreview preview, PreviewKind previewKind, int? decimalDigitCount, string[] namedValues)
     {
         // Act
-        var content = new DetailsContentFactory(new DetailsSupplement { Preview = preview }, new NumberFormat(decimalDigitCount)).Create(new ObjectSubject { Object = CreateObject(previewKind) });
+        var content = new DetailsContentFactory(new AdditionalDetails { Preview = preview }, new NumberFormat(decimalDigitCount)).Create(new ObjectSubject { Object = CreateObject(previewKind) });
 
         // Assert
         await Assert.That(content.Values.Select(FormatRounded)).IsEquivalentTo(namedValues, CollectionOrdering.Matching);
@@ -457,10 +457,10 @@ internal sealed class DetailsContentFactoryTests
         var preview = JsonSerializer.Deserialize("""{"kind":"hologram","projector":3}""", ContractJsonContext.Default.ObjectPreview);
 
         // Act
-        var content = new DetailsContentFactory(new DetailsSupplement { Preview = preview }, NumberFormat.AllDigits).Create(subject);
+        var content = new DetailsContentFactory(new AdditionalDetails { Preview = preview }, NumberFormat.AllDigits).Create(subject);
 
         // Assert
-        var contentWithoutPreview = new DetailsContentFactory(DetailsSupplement.Empty, NumberFormat.AllDigits).Create(subject);
+        var contentWithoutPreview = new DetailsContentFactory(AdditionalDetails.Empty, NumberFormat.AllDigits).Create(subject);
 
         using (Assert.Multiple())
         {
@@ -478,8 +478,8 @@ internal sealed class DetailsContentFactoryTests
         var subject = new ObjectSubject { Object = CreateObject(previewKind) };
 
         // Act
-        var pendingContent = new DetailsContentFactory(supplement: null, NumberFormat.AllDigits).Create(subject);
-        var failedContent = new DetailsContentFactory(DetailsSupplement.Empty, NumberFormat.AllDigits).Create(subject);
+        var pendingContent = new DetailsContentFactory(additionalDetails: null, NumberFormat.AllDigits).Create(subject);
+        var failedContent = new DetailsContentFactory(AdditionalDetails.Empty, NumberFormat.AllDigits).Create(subject);
 
         // Assert
         using (Assert.Multiple())
@@ -505,7 +505,7 @@ internal sealed class DetailsContentFactoryTests
 
     private static DetailsContent Create(InspectedMember member)
     {
-        return new DetailsContentFactory(DetailsSupplement.Empty, NumberFormat.AllDigits).Create(new MemberSubject { ObjectId = "1", Member = member, Declaration = member with { State = MemberState.Pending, Value = null } });
+        return new DetailsContentFactory(AdditionalDetails.Empty, NumberFormat.AllDigits).Create(new MemberSubject { ObjectId = "1", Member = member, Declaration = member with { State = MemberState.Pending, Value = null } });
     }
 
     private static InspectedMember CreateMember(InspectedValue? value)

@@ -19,7 +19,7 @@ namespace RevitLookup.Playground.Revit.ControlPanel;
 /// <summary>
 ///     Creates the text about the delays and the errors that a person switched on.
 /// </summary>
-internal static class SwitchedOnText
+internal static class EnabledSettingsText
 {
     /// <summary>
     ///     Creates the text for the header of a tab.

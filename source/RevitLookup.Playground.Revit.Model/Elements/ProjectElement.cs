@@ -33,21 +33,21 @@ public sealed class ProjectElement : SampleElement
     }
 
     /// <summary>
-    ///     Gets the place of the view on the sheet, or <see langword="null" /> if the element is not a viewport.
+    ///     Gets the position and the size of the view on the sheet, or <see langword="null" /> if the element is not a viewport.
     /// </summary>
-    public SheetPlace? Place { get; private init; }
+    public ViewportPlacement? Placement { get; private init; }
 
     /// <summary>
     ///     Returns a view on a sheet.
     /// </summary>
-    /// <param name="place">The place of the view.</param>
+    /// <param name="placement">The position and the size of the view.</param>
     /// <param name="number">The position of the view in the sheet.</param>
     /// <returns>The viewport.</returns>
-    public static ProjectElement GetViewport(SheetPlace place, int number)
+    public static ProjectElement GetViewport(ViewportPlacement placement, int number)
     {
-        var id = FirstViewportId + place.Sheet.Index * 100 + number;
+        var id = FirstViewportId + placement.Sheet.Index * 100 + number;
 
-        return place.Sheet.Document.GetProjectElement(id, () => new ProjectElement(place.Sheet.Document, number, id, place.View.Name, static element => new Viewport(element)) { Place = place });
+        return placement.Sheet.Document.GetProjectElement(id, () => new ProjectElement(placement.Sheet.Document, number, id, placement.View.Name, static element => new Viewport(element)) { Placement = placement });
     }
 
     /// <summary>

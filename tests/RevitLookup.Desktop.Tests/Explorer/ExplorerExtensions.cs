@@ -158,7 +158,7 @@ internal static class ExplorerExtensions
         /// <returns>A task that represents the asynchronous operation.</returns>
         public async Task ScrollToAsync(ExplorerRow row, CancellationToken cancellationToken)
         {
-            var place = window.Explorer.Tree.Reveal([row]);
+            var place = window.Explorer.Tree.ExpandParents([row]);
             ConnectedDesktop.Settle();
             window.FindVisible<TreeDataGrid>().Single().RowsPresenter!.BringIntoView(place);
             await window.WaitForRowsAsync(cancellationToken);

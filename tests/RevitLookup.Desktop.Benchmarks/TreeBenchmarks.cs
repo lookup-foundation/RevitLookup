@@ -106,7 +106,7 @@ public class TreeBenchmarks
 
             while (_explorer.Tree.LoadedRows.FirstOrDefault(static row => row is { Content.HasChildren: true, TotalCount: null }) is { } branch)
             {
-                ScrollTo(_explorer.Tree.Reveal([branch.Children[0]]));
+                ScrollTo(_explorer.Tree.ExpandParents([branch.Children[0]]));
                 ShowPages();
             }
 
@@ -114,7 +114,7 @@ public class TreeBenchmarks
 
             for (var page = 0; page <= PageCount; page++)
             {
-                ScrollTo(_explorer.Tree.Reveal([_branch.Children[page * ExplorerReader.PageSize]]));
+                ScrollTo(_explorer.Tree.ExpandParents([_branch.Children[page * ExplorerReader.PageSize]]));
                 ShowPages();
             }
 

@@ -50,7 +50,7 @@ internal sealed class ItemReader(ObjectReader objectReader, TimeProvider timePro
         var timer = new ResponseTimer(timeProvider);
         await ReadAvailableAsync(rows, portion => ReadContentAsync(portion, timer, cancellationToken));
 
-        _portionSize = timer.Elapsed > ObjectReader.PortionTime ? Math.Max(rows.Count / 2, 1) : Math.Max(rows.Count * 2, _portionSize);
+        _portionSize = timer.Elapsed > ObjectReader.TimeSlice ? Math.Max(rows.Count / 2, 1) : Math.Max(rows.Count * 2, _portionSize);
     }
 
     /// <inheritdoc />

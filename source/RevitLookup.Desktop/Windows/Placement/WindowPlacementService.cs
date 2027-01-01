@@ -43,8 +43,8 @@ internal sealed class WindowPlacementService(SettingsFile<GeneralSettings> gener
     /// <param name="window">The window.</param>
     public void Attach(Window window)
     {
-        window.PositionChanged += (_, _) => RememberLater(window);
-        window.SizeChanged += (_, _) => RememberLater(window);
+        window.PositionChanged += (_, _) => PostRestoredPlacementUpdate(window);
+        window.SizeChanged += (_, _) => PostRestoredPlacementUpdate(window);
         window.Closed += (_, _) => _restoredPlacements.Remove(window);
     }
 
@@ -65,7 +65,7 @@ internal sealed class WindowPlacementService(SettingsFile<GeneralSettings> gener
     /// <param name="window">The hidden window.</param>
     /// <param name="source">The visible window, which isn't minimized.</param>
     /// <remarks>The hidden window receives the size of the visible one only if the settings request to remember the size.</remarks>
-    public void PlaceBeside(Window window, Window source)
+    public void Place(Window window, Window source)
     {
         var requestedPlacement = new WindowPlacement();
         if (source.WindowState is not WindowState.Maximized)
@@ -95,7 +95,7 @@ internal sealed class WindowPlacementService(SettingsFile<GeneralSettings> gener
             return;
         }
 
-        Remember(window);
+        UpdateRestoredPlacement(window);
         savedPlacement.Update(_ => _restoredPlacements[window] with { IsMaximized = window.WindowState is WindowState.Maximized });
     }
 
@@ -106,7 +106,7 @@ internal sealed class WindowPlacementService(SettingsFile<GeneralSettings> gener
             .Select(screen => new DisplayArea(screen.WorkingArea, screen.Scaling))
             .ToArray();
 
-        var placement = DisplayArea.Fit(requestedPlacement, displays, displayCenter);
+        var placement = DisplayArea.Constrain(requestedPlacement, displays, displayCenter);
 
         window.WindowStartupLocation = WindowStartupLocation.Manual;
         window.WindowState = WindowState.Normal;
@@ -118,12 +118,12 @@ internal sealed class WindowPlacementService(SettingsFile<GeneralSettings> gener
     }
 
     // Windows reports the size of a maximized window before its state
-    private void RememberLater(Window window)
+    private void PostRestoredPlacementUpdate(Window window)
     {
-        Dispatcher.UIThread.Post(() => Remember(window), DispatcherPriority.Background);
+        Dispatcher.UIThread.Post(() => UpdateRestoredPlacement(window), DispatcherPriority.Background);
     }
 
-    private void Remember(Window window)
+    private void UpdateRestoredPlacement(Window window)
     {
         if (!window.IsVisible || window.WindowState is not WindowState.Normal)
         {

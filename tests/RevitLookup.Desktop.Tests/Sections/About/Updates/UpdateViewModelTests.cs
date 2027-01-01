@@ -259,12 +259,12 @@ internal sealed class UpdateViewModelTests : IDisposable
 
         // Act
         _updates.Report(new UpdateState { Stage = UpdateStage.Checking });
-        var releaseDuringCheck = _monitor.OfferedRelease;
+        var releaseDuringCheck = _monitor.AvailableRelease;
         _updates.Report(new UpdateState { Stage = UpdateStage.Latest, Releases = [Release] });
 
         // Assert
         await Assert.That(releaseDuringCheck).IsEqualTo(Release);
-        await Assert.That(_monitor.OfferedRelease).IsNull();
+        await Assert.That(_monitor.AvailableRelease).IsNull();
     }
 
     public static IEnumerable<Func<(UpdateState State, string Title, string? Description, string? ActionText)>> GetStates()

@@ -174,9 +174,9 @@ internal sealed partial class ObjectTable(ComparisonStep step, ComparisonState c
     /// </summary>
     /// <param name="member">The member.</param>
     /// <param name="isVisible"><see langword="true" /> to show the member; <see langword="false" /> to hide it.</param>
-    public void ChooseColumn(ComparedMemberRow member, bool isVisible)
+    public void SetColumnVisibility(ComparedMemberRow member, bool isVisible)
     {
-        comparisonState.ChooseColumn(member.Values.Key, isVisible);
+        comparisonState.SetColumnVisibility(member.Values.Key, isVisible);
     }
 
     /// <summary>

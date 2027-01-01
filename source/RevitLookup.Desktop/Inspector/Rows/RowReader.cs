@@ -24,9 +24,9 @@ namespace RevitLookup.Desktop.Inspector.Rows;
 /// </remarks>
 internal abstract class RowReader<TRow> where TRow : InspectorRow
 {
+    private ReadOperation? _operation;
     private int _position;
     private TRow[] _queue = [];
-    private Run? _run;
     private TaskCompletionSource? _sequence;
     private IReadOnlyList<TRow>? _visibleRows;
 
@@ -97,7 +97,7 @@ internal abstract class RowReader<TRow> where TRow : InspectorRow
     public void SetVisibleRows(IReadOnlyList<TRow> rows)
     {
         _visibleRows = rows;
-        _run?.CancelHiddenRows(rows);
+        _operation?.CancelHiddenRows(rows);
 
         Read();
     }
@@ -108,14 +108,14 @@ internal abstract class RowReader<TRow> where TRow : InspectorRow
     /// <remarks>If <see cref="IsSequential" /> is <see langword="true" />, the first request remains, because a new one would follow the requests of the other parts of the window.</remarks>
     public void ReduceRequests()
     {
-        if (_run is not { } run)
+        if (_operation is not { } operation)
         {
             return;
         }
 
-        var requests = run.Requests.Skip(IsSequential ? 1 : 0).ToArray();
+        var requests = operation.Requests.Skip(IsSequential ? 1 : 0).ToArray();
         var rows = requests.SelectMany(request => request.Rows).Where(row => row.IsUnread && VisibleRows.Contains(row)).ToArray();
-        if (SplitVisibleRows(rows, EnumerateQueue(run)).Count() >= requests.Length)
+        if (SplitVisibleRows(rows, EnumerateQueue(operation)).Count() >= requests.Length)
         {
             return;
         }
@@ -123,10 +123,10 @@ internal abstract class RowReader<TRow> where TRow : InspectorRow
         foreach (var request in requests.Reverse())
         {
             request.Cancel();
-            run.End(request);
+            operation.End(request);
         }
 
-        ReadVisibleRows(run);
+        ReadVisibleRows(operation);
     }
 
     /// <summary>
@@ -135,8 +135,8 @@ internal abstract class RowReader<TRow> where TRow : InspectorRow
     /// <remarks>The next call of <see cref="SetVisibleRows" /> continues the reading.</remarks>
     public void Stop()
     {
-        _run?.Cancel();
-        _run = null;
+        _operation?.Cancel();
+        _operation = null;
         _visibleRows = null;
     }
 
@@ -180,29 +180,29 @@ internal abstract class RowReader<TRow> where TRow : InspectorRow
             return;
         }
 
-        var run = _run ??= new Run();
-        ReadVisibleRows(run);
+        var operation = _operation ??= new ReadOperation();
+        ReadVisibleRows(operation);
 
-        if (!run.IsReadingQueue)
+        if (!operation.IsReadingQueue)
         {
-            _ = ReadQueueAsync(run);
+            _ = ReadQueueAsync(operation);
         }
     }
 
-    private void ReadVisibleRows(Run run)
+    private void ReadVisibleRows(ReadOperation operation)
     {
-        var rows = VisibleRows.Where(run.IsWaiting).ToArray();
-        foreach (var part in SplitVisibleRows(rows, EnumerateQueue(run).Except(rows)).ToArray())
+        var rows = VisibleRows.Where(operation.IsWaiting).ToArray();
+        foreach (var part in SplitVisibleRows(rows, EnumerateQueue(operation).Except(rows)).ToArray())
         {
-            _ = ReadPartAsync(run, part);
+            _ = ReadPartAsync(operation, part);
         }
     }
 
-    private async Task ReadPartAsync(Run run, TRow[] rows)
+    private async Task ReadPartAsync(ReadOperation operation, TRow[] rows)
     {
-        var turn = _sequence is { } sequence && run.LastRequest is { } previousRequest ? Task.WhenAny(previousRequest.Completion, sequence.Task) : Task.CompletedTask;
+        var turn = _sequence is { } sequence && operation.LastRequest is { } previousRequest ? Task.WhenAny(previousRequest.Completion, sequence.Task) : Task.CompletedTask;
 
-        using var request = run.Start(rows);
+        using var request = operation.Start(rows);
         int unreadCount;
 
         await turn.WaitAsync(request.Token).ConfigureAwait(ConfigureAwaitOptions.ContinueOnCapturedContext | ConfigureAwaitOptions.SuppressThrowing);
@@ -215,38 +215,38 @@ internal abstract class RowReader<TRow> where TRow : InspectorRow
         do
         {
             unreadCount = rows.Length;
-            await ReadAsync(run, rows, request.Token);
+            await ReadAsync(operation, rows, request.Token);
             rows = rows.Where(row => row.IsUnread).ToArray();
         } while (rows.Length < unreadCount && rows.Any(VisibleRows.Contains) && !request.Token.IsCancellationRequested);
     }
 
-    private async Task ReadQueueAsync(Run run)
+    private async Task ReadQueueAsync(ReadOperation operation)
     {
-        run.IsReadingQueue = true;
+        operation.IsReadingQueue = true;
 
-        while (await WaitForVisibleRowsAsync(run) && SelectNextRows(EnumerateQueue(run)) is { Length: > 0 } rows)
+        while (await WaitForVisibleRowsAsync(operation) && SelectNextRows(EnumerateQueue(operation)) is { Length: > 0 } rows)
         {
-            run.Reserve(rows);
-            await ReadAsync(run, rows, run.Token);
-            run.Free(rows);
+            operation.Reserve(rows);
+            await ReadAsync(operation, rows, operation.Token);
+            operation.Release(rows);
 
-            if (!run.IsCanceled)
+            if (!operation.IsCanceled)
             {
-                ReadVisibleRows(run);
+                ReadVisibleRows(operation);
             }
         }
 
-        run.IsReadingQueue = false;
+        operation.IsReadingQueue = false;
     }
 
-    private async Task<bool> WaitForVisibleRowsAsync(Run run)
+    private async Task<bool> WaitForVisibleRowsAsync(ReadOperation operation)
     {
         await PrepareSelectionAsync();
 
-        return await run.WaitForVisibleRowsAsync();
+        return await operation.WaitForVisibleRowsAsync();
     }
 
-    private async Task ReadAsync(Run run, TRow[] rows, CancellationToken cancellationToken)
+    private async Task ReadAsync(ReadOperation operation, TRow[] rows, CancellationToken cancellationToken)
     {
         try
         {
@@ -258,7 +258,7 @@ internal abstract class RowReader<TRow> where TRow : InspectorRow
         }
         catch (Exception exception)
         {
-            if (!run.IsCanceled)
+            if (!operation.IsCanceled)
             {
                 Stop();
                 Failed?.Invoke(this, new RequestFailedEventArgs(exception));
@@ -267,26 +267,26 @@ internal abstract class RowReader<TRow> where TRow : InspectorRow
             return;
         }
 
-        if (!run.IsCanceled)
+        if (!operation.IsCanceled)
         {
             RowsRead?.Invoke(this, EventArgs.Empty);
         }
     }
 
-    private IEnumerable<TRow> EnumerateQueue(Run run)
+    private IEnumerable<TRow> EnumerateQueue(ReadOperation operation)
     {
         while (_position < _queue.Length && !_queue[_position].IsUnread)
         {
             _position++;
         }
 
-        return _queue.Skip(_position).Where(run.IsWaiting);
+        return _queue.Skip(_position).Where(operation.IsWaiting);
     }
 
     /// <summary>
     ///     Represents the requests between two calls of <see cref="Stop" />.
     /// </summary>
-    private sealed class Run
+    private sealed class ReadOperation
     {
         private readonly CancellationTokenSource _cancellation = new();
         private readonly List<Request> _requests = [];
@@ -340,7 +340,7 @@ internal abstract class RowReader<TRow> where TRow : InspectorRow
         ///     Returns rows to the other requests.
         /// </summary>
         /// <param name="rows">The rows.</param>
-        public void Free(TRow[] rows)
+        public void Release(TRow[] rows)
         {
             _reservedRows.ExceptWith(rows);
         }
@@ -385,7 +385,7 @@ internal abstract class RowReader<TRow> where TRow : InspectorRow
             // Another request can already contain the rows of a canceled one
             if (_requests.Remove(request))
             {
-                Free(request.Rows);
+                Release(request.Rows);
             }
         }
 
@@ -414,11 +414,11 @@ internal abstract class RowReader<TRow> where TRow : InspectorRow
     /// <summary>
     ///     Represents a request for visible rows.
     /// </summary>
-    /// <param name="run">The reading with the request.</param>
+    /// <param name="operation">The operation with the request.</param>
     /// <param name="rows">The rows.</param>
-    private sealed class Request(Run run, TRow[] rows) : IDisposable
+    private sealed class Request(ReadOperation operation, TRow[] rows) : IDisposable
     {
-        private readonly CancellationTokenSource _cancellation = CancellationTokenSource.CreateLinkedTokenSource(run.Token);
+        private readonly CancellationTokenSource _cancellation = CancellationTokenSource.CreateLinkedTokenSource(operation.Token);
         private readonly TaskCompletionSource _completion = new();
 
         /// <summary>
@@ -447,7 +447,7 @@ internal abstract class RowReader<TRow> where TRow : InspectorRow
         /// <inheritdoc />
         public void Dispose()
         {
-            run.End(this);
+            operation.End(this);
             _cancellation.Dispose();
             _completion.SetResult();
         }

@@ -52,7 +52,7 @@ internal sealed record ColumnSelection
     /// <param name="member">The member.</param>
     /// <param name="isVisible"><see langword="true" /> to show the member; <see langword="false" /> to hide it.</param>
     /// <returns>The <see cref="ColumnSelection" /> with the choice.</returns>
-    public ColumnSelection Choose(MemberKey member, bool isVisible)
+    public ColumnSelection SetVisibility(MemberKey member, bool isVisible)
     {
         return this with { _choices = _choices.SetItem(member, isVisible) };
     }

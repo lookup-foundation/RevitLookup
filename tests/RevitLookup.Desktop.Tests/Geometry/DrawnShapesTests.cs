@@ -27,7 +27,7 @@ namespace RevitLookup.Desktop.Tests.Geometry;
 internal sealed class DrawnShapesTests
 {
     [Test]
-    public async Task Look_VisibleShape_ChangesInRevitWithoutCommand(CancellationToken cancellationToken)
+    public async Task Style_VisibleShape_ChangesInRevitWithoutCommand(CancellationToken cancellationToken)
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
@@ -37,7 +37,7 @@ internal sealed class DrawnShapesTests
         // Act
         kindStyle.GetColors(ColorSet.Light).Parts[0].Color = Color.Parse("#112233");
         kindStyle.GetColors(ColorSet.Light).Parts[2].IsVisible = false;
-        await WaitForLookAsync(desktop, cancellationToken);
+        await WaitForStylesAsync(desktop, cancellationToken);
 
         // Assert
         var layers = desktop.VisibleShapes.Single();
@@ -47,7 +47,7 @@ internal sealed class DrawnShapesTests
     }
 
     [Test]
-    public async Task Look_SliderMovesDuringRequest_SendsOnlyLastValue(CancellationToken cancellationToken)
+    public async Task Style_SliderMovesDuringRequest_SendsOnlyLastValue(CancellationToken cancellationToken)
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
@@ -65,7 +65,7 @@ internal sealed class DrawnShapesTests
 
         var countDuringMove = desktop.Requests.Count("geometry/draw") - countBefore;
         desktop.Addin.Revit.IsDialogOpen = false;
-        await WaitForLookAsync(desktop, cancellationToken);
+        await WaitForStylesAsync(desktop, cancellationToken);
 
         // Assert
         using (Assert.Multiple())
@@ -79,7 +79,7 @@ internal sealed class DrawnShapesTests
     [Test]
     [Arguments(ShapeKind.Solid, 0)]
     [Arguments(ShapeKind.BoundingBox, 1)]
-    public async Task Look_OtherKindOrBackground_SendsNoRequest(ShapeKind kind, int setIndex, CancellationToken cancellationToken)
+    public async Task Style_OtherKindOrBackground_SendsNoRequest(ShapeKind kind, int setIndex, CancellationToken cancellationToken)
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
@@ -95,7 +95,7 @@ internal sealed class DrawnShapesTests
     }
 
     [Test]
-    public async Task Look_BackgroundOfRevitChanges_HasColorsForBackground(CancellationToken cancellationToken)
+    public async Task Style_BackgroundOfRevitChanges_HasColorsForBackground(CancellationToken cancellationToken)
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, prepare: static desktop => desktop.Addin.Revit.Settings = new EmulatorSettings { ThemeOption = ThemeOption.Light });
@@ -105,11 +105,11 @@ internal sealed class DrawnShapesTests
         var lightColors = ReadColors(desktop);
         desktop.Addin.Revit.Settings = new EmulatorSettings { ThemeOption = ThemeOption.Dark };
         await Polling.WaitUntilAsync(() => ReadColors(desktop) != lightColors, cancellationToken);
-        await WaitForLookAsync(desktop, cancellationToken);
+        await WaitForStylesAsync(desktop, cancellationToken);
         var darkColors = ReadColors(desktop);
         desktop.Addin.Revit.Settings = new EmulatorSettings { ThemeOption = ThemeOption.Light };
         await Polling.WaitUntilAsync(() => ReadColors(desktop) != darkColors, cancellationToken);
-        await WaitForLookAsync(desktop, cancellationToken);
+        await WaitForStylesAsync(desktop, cancellationToken);
 
         // Assert
         using (Assert.Multiple())
@@ -122,7 +122,7 @@ internal sealed class DrawnShapesTests
     }
 
     [Test]
-    public async Task Look_HiddenShape_AddsNoShape(CancellationToken cancellationToken)
+    public async Task Style_HiddenShape_AddsNoShape(CancellationToken cancellationToken)
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
@@ -133,7 +133,7 @@ internal sealed class DrawnShapesTests
         shapes.HideAllCommand.Execute(null);
         desktop.GetKindStyle(ShapeKind.BoundingBox).GetColors(ColorSet.Light).Parts[0].Color = Color.Parse("#112233");
         await desktop.WaitForShapesAsync(0, cancellationToken);
-        await Polling.WaitUntilAsync(() => !shapes.UpdateLooksCommand.IsRunning, cancellationToken);
+        await Polling.WaitUntilAsync(() => !shapes.UpdateStylesCommand.IsRunning, cancellationToken);
         ConnectedDesktop.Settle();
 
         // Assert
@@ -142,7 +142,7 @@ internal sealed class DrawnShapesTests
     }
 
     [Test]
-    public async Task Look_FailedShape_IsNotDrawnAgain(CancellationToken cancellationToken)
+    public async Task Style_FailedShape_IsNotDrawnAgain(CancellationToken cancellationToken)
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
@@ -179,9 +179,9 @@ internal sealed class DrawnShapesTests
         }
     }
 
-    private static async Task WaitForLookAsync(ConnectedDesktop desktop, CancellationToken cancellationToken)
+    private static async Task WaitForStylesAsync(ConnectedDesktop desktop, CancellationToken cancellationToken)
     {
         var shapes = desktop.GetService<DrawnShapes>();
-        await Polling.WaitUntilAsync(() => !shapes.UpdateLooksCommand.IsRunning, cancellationToken);
+        await Polling.WaitUntilAsync(() => !shapes.UpdateStylesCommand.IsRunning, cancellationToken);
     }
 }

@@ -63,7 +63,7 @@ internal sealed partial class UpdateViewModel : ObservableObject, IDisposable
     ///     Gets the visible state.
     /// </summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(Title), nameof(Description), nameof(IsChecking), nameof(IsInProgress), nameof(IsIndeterminate), nameof(Progress), nameof(ActionText), nameof(IsOffer), nameof(LinkText), nameof(Link))]
+    [NotifyPropertyChangedFor(nameof(Title), nameof(Description), nameof(IsChecking), nameof(IsInProgress), nameof(IsIndeterminate), nameof(Progress), nameof(ActionText), nameof(HasAvailableUpdate), nameof(LinkText), nameof(Link))]
     [NotifyCanExecuteChangedFor(nameof(RunCommand))]
     public partial UpdateState State { get; private set; }
 
@@ -148,7 +148,7 @@ internal sealed partial class UpdateViewModel : ObservableObject, IDisposable
     /// <summary>
     ///     Gets a value indicating whether the command downloads or installs a later version.
     /// </summary>
-    public bool IsOffer => State.Stage is UpdateStage.Available or UpdateStage.Ready;
+    public bool HasAvailableUpdate => State.Stage is UpdateStage.Available or UpdateStage.Ready;
 
     /// <summary>
     ///     Gets the name of the page in the browser that replaces the command, or <see langword="null" /> if the state has no page.

@@ -35,7 +35,7 @@ internal sealed class ExplorerTree : IDisposable
     /// </summary>
     public const string RowPresentationKey = "ExplorerRow";
 
-    private readonly Dictionary<string, bool> _expansions = [];
+    private readonly Dictionary<string, bool> _expandedStates = [];
     private readonly OpenObjects _openObjects;
     private readonly List<ExplorerRow> _visibleRows = [];
     private bool _isUpdating;
@@ -121,11 +121,11 @@ internal sealed class ExplorerTree : IDisposable
     ///     Gets the state of the rows of the documents that the tree or a person expanded or collapsed.
     /// </summary>
     /// <value>The identifiers of the documents, with <see langword="true" /> for an expanded row.</value>
-    public IReadOnlyDictionary<string, bool> DocumentExpansions => Root.Children
+    public IReadOnlyDictionary<string, bool> DocumentExpandedStates => Root.Children
         .Select(row => row.Content)
         .OfType<TreeRow>()
-        .Where(row => row.DocumentId is not null && _expansions.ContainsKey(row.RowId))
-        .ToDictionary(row => row.DocumentId!, row => _expansions[row.RowId]);
+        .Where(row => row.DocumentId is not null && _expandedStates.ContainsKey(row.RowId))
+        .ToDictionary(row => row.DocumentId!, row => _expandedStates[row.RowId]);
 
     /// <summary>
     ///     Gets the loaded rows of the expanded and the collapsed branches.
@@ -193,7 +193,7 @@ internal sealed class ExplorerTree : IDisposable
                 ReplaceChildren(parent, [..parent.Children.Except(places.Skip(page.Rows.Count))], page.TotalCount);
             }
 
-            RestoreExpansions(parent);
+            RestoreExpandedStates(parent);
             RestoreSelection(selectedRows);
             Release(previousContent.Except<TreeRow>(GetContent(parent.Children), ReferenceEqualityComparer.Instance));
         });
@@ -223,7 +223,7 @@ internal sealed class ExplorerTree : IDisposable
     {
         if (Root.TotalCount is { } totalCount)
         {
-            _suspendedLevel = new SuspendedLevel(Root.Children, totalCount, _expansions.ToArray());
+            _suspendedLevel = new SuspendedLevel(Root.Children, totalCount, _expandedStates.ToArray());
             Root.Unload();
         }
     }
@@ -241,17 +241,17 @@ internal sealed class ExplorerTree : IDisposable
 
         var previousContent = GetContent(Root.Children);
         _suspendedLevel = null;
-        _expansions.Clear();
+        _expandedStates.Clear();
 
-        foreach (var (rowId, isExpanded) in level.Expansions)
+        foreach (var (rowId, isExpanded) in level.ExpandedStates)
         {
-            _expansions[rowId] = isExpanded;
+            _expandedStates[rowId] = isExpanded;
         }
 
         Update(() =>
         {
             ReplaceChildren(Root, level.Rows, level.TotalCount);
-            RestoreExpansions(Root);
+            RestoreExpandedStates(Root);
         });
 
         Release(previousContent);
@@ -262,7 +262,7 @@ internal sealed class ExplorerTree : IDisposable
     /// <summary>
     ///     Removes the rows that the tree had before a search.
     /// </summary>
-    public void DiscardSuspendedRows()
+    public void ClearSuspendedRows()
     {
         if (_suspendedLevel is { } level)
         {
@@ -428,30 +428,30 @@ internal sealed class ExplorerTree : IDisposable
     }
 
     /// <summary>
-    ///     Gets the place of the first selected row.
+    ///     Gets the position of the first selected row.
     /// </summary>
     /// <returns>The rows from the first level to the selected one, or an empty list if no row is selected.</returns>
-    public IReadOnlyList<RowPlace> GetSelectedPath()
+    public IReadOnlyList<RowPosition> GetSelectedPath()
     {
-        var path = new Stack<RowPlace>();
+        var path = new Stack<RowPosition>();
 
         for (var row = SelectedRows.FirstOrDefault(); row?.Parent is { } parent; row = parent)
         {
-            path.Push(new RowPlace(row, Array.IndexOf(parent.Children, row)));
+            path.Push(new RowPosition(row, Array.IndexOf(parent.Children, row)));
         }
 
         return [..path];
     }
 
     /// <summary>
-    ///     Finds the row that a person sees at a place after a change of the tree.
+    ///     Finds the row that a person sees at a position after a change of the tree.
     /// </summary>
-    /// <param name="path">The rows from the first level to the place.</param>
+    /// <param name="path">The rows from the first level to the position.</param>
     /// <returns>
-    ///     The last row of the path if the tree contains it; otherwise, the row at the same place of the first changed level or the last row of this level.
+    ///     The last row of the path if the tree contains it; otherwise, the row at the same position of the first changed level or the last row of this level.
     ///     If the level has no rows, the method returns the row above it, or <see langword="null" /> for an empty tree.
     /// </returns>
-    public ExplorerRow? FindRow(IReadOnlyList<RowPlace> path)
+    public ExplorerRow? FindRow(IReadOnlyList<RowPosition> path)
     {
         var parent = Root;
 
@@ -473,7 +473,7 @@ internal sealed class ExplorerTree : IDisposable
     /// </summary>
     /// <param name="rows">At least one row.</param>
     /// <returns>The place of the first row among the rows of the expanded branches.</returns>
-    public int Reveal(IReadOnlyList<ExplorerRow> rows)
+    public int ExpandParents(IReadOnlyList<ExplorerRow> rows)
     {
         foreach (var parent in rows.Select(row => row.Parent!).Where(parent => parent != Root).Distinct())
         {
@@ -491,7 +491,7 @@ internal sealed class ExplorerTree : IDisposable
     {
         foreach (var root in roots)
         {
-            _expansions[root.RowId] = true;
+            _expandedStates[root.RowId] = true;
         }
     }
 
@@ -499,14 +499,14 @@ internal sealed class ExplorerTree : IDisposable
     ///     Expands or collapses the rows of the documents in a new first level.
     /// </summary>
     /// <param name="roots">The rows of the first level.</param>
-    /// <param name="documentExpansions">The states from <see cref="DocumentExpansions" />. The other rows are unchanged.</param>
-    public void SetExpansions(IEnumerable<TreeRow> roots, IReadOnlyDictionary<string, bool> documentExpansions)
+    /// <param name="documentExpandedStates">The states from <see cref="DocumentExpandedStates" />. The other rows are unchanged.</param>
+    public void SetExpandedStates(IEnumerable<TreeRow> roots, IReadOnlyDictionary<string, bool> documentExpandedStates)
     {
         foreach (var root in roots)
         {
-            if (root.DocumentId is { } documentId && documentExpansions.TryGetValue(documentId, out var isExpanded))
+            if (root.DocumentId is { } documentId && documentExpandedStates.TryGetValue(documentId, out var isExpanded))
             {
-                _expansions[root.RowId] = isExpanded;
+                _expandedStates[root.RowId] = isExpanded;
             }
         }
     }
@@ -515,11 +515,11 @@ internal sealed class ExplorerTree : IDisposable
     ///     Expands the branches that are expanded in another tree.
     /// </summary>
     /// <param name="source">The tree of another window.</param>
-    public void CopyExpansions(ExplorerTree source)
+    public void CopyExpandedStates(ExplorerTree source)
     {
-        foreach (var (rowId, isExpanded) in source._expansions)
+        foreach (var (rowId, isExpanded) in source._expandedStates)
         {
-            _expansions[rowId] = isExpanded;
+            _expandedStates[rowId] = isExpanded;
         }
     }
 
@@ -542,7 +542,7 @@ internal sealed class ExplorerTree : IDisposable
     public void Dispose()
     {
         Release(GetContent(Root.Children));
-        DiscardSuspendedRows();
+        ClearSuspendedRows();
         Source.Dispose();
     }
 
@@ -554,13 +554,13 @@ internal sealed class ExplorerTree : IDisposable
     private void OnSourceRowExpanded(object? sender, RowEventArgs<HierarchicalRow<ExplorerRow>> eventArgs)
     {
         var row = eventArgs.Row.Model;
-        RememberExpansion(row, isExpanded: true);
-        Update(() => RestoreExpansions(row));
+        SaveExpandedState(row, isExpanded: true);
+        Update(() => RestoreExpandedStates(row));
     }
 
     private void OnSourceRowCollapsed(object? sender, RowEventArgs<HierarchicalRow<ExplorerRow>> eventArgs)
     {
-        RememberExpansion(eventArgs.Row.Model, isExpanded: false);
+        SaveExpandedState(eventArgs.Row.Model, isExpanded: false);
     }
 
     private void OnSelectionChanged(object? sender, TreeSelectionModelSelectionChangedEventArgs<ExplorerRow> eventArgs)
@@ -661,18 +661,18 @@ internal sealed class ExplorerTree : IDisposable
         }
     }
 
-    private void RememberExpansion(ExplorerRow row, bool isExpanded)
+    private void SaveExpandedState(ExplorerRow row, bool isExpanded)
     {
         if (row.Content is { } content)
         {
-            _expansions[content.RowId] = isExpanded;
+            _expandedStates[content.RowId] = isExpanded;
         }
     }
 
     /// <summary>
     ///     Expands the rows of a level whose branches were expanded before.
     /// </summary>
-    private void RestoreExpansions(ExplorerRow parent)
+    private void RestoreExpandedStates(ExplorerRow parent)
     {
         if (!HasVisibleChildren(parent))
         {
@@ -716,7 +716,7 @@ internal sealed class ExplorerTree : IDisposable
 
     private bool IsExpanded(ExplorerRow row)
     {
-        return row.Content is { } content && (row.Parent == Root ? IsExpanded(content, Root.Children.Length) : _expansions.GetValueOrDefault(content.RowId));
+        return row.Content is { } content && (row.Parent == Root ? IsExpanded(content, Root.Children.Length) : _expandedStates.GetValueOrDefault(content.RowId));
     }
 
     /// <summary>
@@ -724,7 +724,7 @@ internal sealed class ExplorerTree : IDisposable
     /// </summary>
     private bool IsExpanded(TreeRow root, int rootCount)
     {
-        return _expansions.GetValueOrDefault(root.RowId, rootCount == 1 || (root.DocumentId is not null && root.DocumentId == ExpandedDocumentId));
+        return _expandedStates.GetValueOrDefault(root.RowId, rootCount == 1 || (root.DocumentId is not null && root.DocumentId == ExpandedDocumentId));
     }
 
     private static IndexPath GetPath(ExplorerRow row)
@@ -771,6 +771,6 @@ internal sealed class ExplorerTree : IDisposable
     /// </summary>
     /// <param name="Rows">The rows with the levels below them.</param>
     /// <param name="TotalCount">The number of rows that Revit has in the level.</param>
-    /// <param name="Expansions">The identifiers of the branches with their states.</param>
-    private sealed record SuspendedLevel(ExplorerRow[] Rows, int TotalCount, IReadOnlyList<KeyValuePair<string, bool>> Expansions);
+    /// <param name="ExpandedStates">The identifiers of the branches with their states.</param>
+    private sealed record SuspendedLevel(ExplorerRow[] Rows, int TotalCount, IReadOnlyList<KeyValuePair<string, bool>> ExpandedStates);
 }

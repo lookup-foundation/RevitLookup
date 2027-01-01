@@ -25,28 +25,28 @@ internal sealed class ComparisonReaderTests
     [Arguments(2)]
     [Arguments(144)]
     [Arguments(5000)]
-    public async Task Spread_AnyCount_ReturnsEachRowOnce(int rowCount)
+    public async Task DistributeEvenly_AnyCount_ReturnsEachRowOnce(int rowCount)
     {
         // Arrange
         var rows = CreateRows(rowCount);
 
         // Act
-        var spreadRows = ComparisonReader.Spread(rows).ToArray();
+        var distributedRows = ComparisonReader.DistributeEvenly(rows).ToArray();
 
         // Assert
-        await Assert.That(spreadRows).Count().IsEqualTo(rowCount);
-        await Assert.That(spreadRows.Select(row => row.Index).Order().SequenceEqual(rows.Select(row => row.Index))).IsTrue();
+        await Assert.That(distributedRows).Count().IsEqualTo(rowCount);
+        await Assert.That(distributedRows.Select(row => row.Index).Order().SequenceEqual(rows.Select(row => row.Index))).IsTrue();
     }
 
     [Test]
-    public async Task Spread_FirstRows_DescribeEachPartOfSet()
+    public async Task DistributeEvenly_FirstRows_DescribeEachPartOfSet()
     {
         // Arrange
         const int partCount = 10;
         var rows = CreateRows(300_000);
 
         // Act
-        var firstRows = ComparisonReader.Spread(rows).Take(100);
+        var firstRows = ComparisonReader.DistributeEvenly(rows).Take(100);
         var partCounts = firstRows.CountBy(row => row.Index * partCount / rows.Length).Select(part => part.Value).ToArray();
 
         // Assert

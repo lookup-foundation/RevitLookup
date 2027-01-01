@@ -53,7 +53,7 @@ internal sealed class ComparisonReader(ObjectReader objectReader, TimeProvider t
     ///     The objects of one type often follow each other, and the first objects would represent only this type.
     ///     The <see href="https://en.wikipedia.org/wiki/Low-discrepancy_sequence#Additive_recurrence">additive recurrence</see> with the golden ratio distributes the objects.
     /// </remarks>
-    public static IEnumerable<ItemRow> Spread(IReadOnlyList<ItemRow> rows)
+    public static IEnumerable<ItemRow> DistributeEvenly(IReadOnlyList<ItemRow> rows)
     {
         var step = Math.Max((int)(rows.Count * (double.Sqrt(5) - 1) / 2), 1);
         while (GetGreatestCommonDivisor(step, rows.Count) > 1)
@@ -88,15 +88,15 @@ internal sealed class ComparisonReader(ObjectReader objectReader, TimeProvider t
     ///     Reads the descriptions of objects without their values.
     /// </summary>
     /// <param name="rows">The rows.</param>
-    /// <param name="includesUnread"><see langword="true" /> to read each object; <see langword="false" /> to use the objects that Revit already returned.</param>
+    /// <param name="includeUnread"><see langword="true" /> to read each object; <see langword="false" /> to use the objects that Revit already returned.</param>
     /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
     /// <returns>
     ///     A task that represents the asynchronous reading.
     ///     The task result contains the objects that Revit returned.
     /// </returns>
-    public async Task<IReadOnlyList<InspectedObject>> DescribeAsync(IReadOnlyList<ItemRow> rows, bool includesUnread, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<InspectedObject>> DescribeAsync(IReadOnlyList<ItemRow> rows, bool includeUnread, CancellationToken cancellationToken)
     {
-        var unreadRows = includesUnread ? rows.Where(row => row.Item is null).Select(row => new ItemRow(row.Index, row.ObjectId, content: null, static (_, _) => { })).ToArray() : [];
+        var unreadRows = includeUnread ? rows.Where(row => row.Item is null).Select(row => new ItemRow(row.Index, row.ObjectId, content: null, static (_, _) => { })).ToArray() : [];
         await new ItemReader(objectReader, timeProvider).ReadMissingAsync(unreadRows, cancellationToken);
         var descriptions = unreadRows.Where(row => row.Item is not null).ToDictionary(row => row.Index, row => row.Item!);
 
@@ -110,7 +110,7 @@ internal sealed class ComparisonReader(ObjectReader objectReader, TimeProvider t
         await ReadAvailableAsync(rows, portion => ReadContentAsync(portion, timer, cancellationToken));
 
         var readCount = rows.Count(row => !row.IsUnread);
-        _portionSize = readCount < rows.Count || timer.Elapsed > ObjectReader.PortionTime ? Math.Max(readCount, 1) : Math.Max(rows.Count * 2, _portionSize);
+        _portionSize = readCount < rows.Count || timer.Elapsed > ObjectReader.TimeSlice ? Math.Max(readCount, 1) : Math.Max(rows.Count * 2, _portionSize);
     }
 
     /// <inheritdoc />

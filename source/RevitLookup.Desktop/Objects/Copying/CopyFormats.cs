@@ -15,14 +15,14 @@
 namespace RevitLookup.Desktop.Objects.Copying;
 
 /// <summary>
-///     Represents the texts that a person can copy from the selected rows.
+///     Represents the formats in which a person can copy the selected rows.
 /// </summary>
-internal sealed record CopyChoices
+internal sealed record CopyFormats
 {
     /// <summary>
-    ///     Gets the choices of a list without a selected row.
+    ///     Gets the formats of a list without a selected row.
     /// </summary>
-    public static CopyChoices Empty { get; } = new() { Formats = [], RowCount = 0, ObjectCount = 0 };
+    public static CopyFormats Empty { get; } = new() { Formats = [], RowCount = 0, ObjectCount = 0 };
 
     /// <summary>
     ///     Gets the formats that at least one row has.

@@ -52,7 +52,7 @@ internal sealed class ValueFormatterTests
 
         // Assert
         await Assert.That(formattedValue).IsEqualTo(expectedValue);
-        await Assert.That(ValueFormatter.Explain(member, isTransactionRequired: false)).IsEqualTo((formattedValue as StateValue)?.Reason ?? ((AbsentValue)formattedValue).Detail);
+        await Assert.That(ValueFormatter.FormatState(member, isTransactionRequired: false)).IsEqualTo((formattedValue as StateValue)?.Reason ?? ((AbsentValue)formattedValue).Detail);
     }
 
     [Test]

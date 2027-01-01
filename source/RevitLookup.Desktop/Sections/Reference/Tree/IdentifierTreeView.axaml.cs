@@ -52,7 +52,7 @@ internal sealed partial class IdentifierTreeView : UserControl, ITreeView
     /// <inheritdoc />
     public void FocusRow()
     {
-        var row = _viewModel?.Tree.SelectedNode is { } node ? _viewModel.Tree.Reveal(node) : 0;
+        var row = _viewModel?.Tree.SelectedNode is { } node ? _viewModel.Tree.ExpandParents(node) : 0;
 
         Tree.RowsPresenter?.BringIntoView(row);
         Tree.TryGetCell(columnIndex: 0, row)?.Focus(NavigationMethod.Directional);
@@ -69,9 +69,9 @@ internal sealed partial class IdentifierTreeView : UserControl, ITreeView
     {
         base.OnDataContextChanged(eventArgs);
 
-        _viewModel?.RowRevealed -= OnViewModelRowRevealed;
+        _viewModel?.BringIntoViewRequested -= OnViewModelBringIntoViewRequested;
         _viewModel = DataContext as IdentifierTreeViewModel;
-        _viewModel?.RowRevealed += OnViewModelRowRevealed;
+        _viewModel?.BringIntoViewRequested += OnViewModelBringIntoViewRequested;
     }
 
     private static TreeDataGridPresentationOptions<IdentifierNode> CreatePresentation()
@@ -85,7 +85,7 @@ internal sealed partial class IdentifierTreeView : UserControl, ITreeView
         };
     }
 
-    private void OnViewModelRowRevealed(object? sender, RowRevealedEventArgs eventArgs)
+    private void OnViewModelBringIntoViewRequested(object? sender, BringIntoViewRequestedEventArgs eventArgs)
     {
         Dispatcher.UIThread.Post(() => Tree.RowsPresenter?.BringIntoView(eventArgs.RowIndex), DispatcherPriority.Loaded);
     }

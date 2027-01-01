@@ -21,12 +21,12 @@ namespace RevitLookup.Desktop.Inspector.Details;
 /// <summary>
 ///     Represents the data of the pane that the list doesn't contain.
 /// </summary>
-internal sealed record DetailsSupplement
+internal sealed record AdditionalDetails
 {
     /// <summary>
-    ///     Gets the supplement of a request that failed.
+    ///     Gets the details of a request that failed.
     /// </summary>
-    public static DetailsSupplement Empty { get; } = new();
+    public static AdditionalDetails Empty { get; } = new();
 
     /// <summary>
     ///     Gets the description of the object, the collection, or the value of the member, or <see langword="null" />.

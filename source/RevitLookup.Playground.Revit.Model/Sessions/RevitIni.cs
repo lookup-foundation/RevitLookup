@@ -35,52 +35,52 @@ internal static class RevitIni
 
         return
         [
-            Unused("AutoCam", "GlobeInitialVisibility", "0"),
-            Unused("AutoCam", "ShowCompass", "0"),
-            Unused("AutoCam", "ViewCubeOrientation", "TopRight"),
-            Unused("AutoCam", "ViewCubeSize", "0"),
-            Unused("AutoCam", "SteeringWheelsOpacity", "50"),
-            Used("Colors", "BackgroundColor", "0", "16777215"),
-            Used("Colors", "SelectionColor", "15132390", "15132390"),
-            Unused("Colors", "PreselectionColor", "15132390"),
-            Unused("Colors", "AlertColor", "39423"),
-            Used("Directories", "ProjectPath", @"D:\Projects", @"%USERPROFILE%\Documents"),
-            Used("Directories", "DWGExportPath", @"D:\Projects\Export", string.Empty),
-            Used("Directories", "FamilyTemplatePath", $@"{sharedFolder}\Family Templates\English", $@"{sharedFolder}\Family Templates\English"),
+            CreateUnusedSetting("AutoCam", "GlobeInitialVisibility", "0"),
+            CreateUnusedSetting("AutoCam", "ShowCompass", "0"),
+            CreateUnusedSetting("AutoCam", "ViewCubeOrientation", "TopRight"),
+            CreateUnusedSetting("AutoCam", "ViewCubeSize", "0"),
+            CreateUnusedSetting("AutoCam", "SteeringWheelsOpacity", "50"),
+            CreateSetting("Colors", "BackgroundColor", "0", "16777215"),
+            CreateSetting("Colors", "SelectionColor", "15132390", "15132390"),
+            CreateUnusedSetting("Colors", "PreselectionColor", "15132390"),
+            CreateUnusedSetting("Colors", "AlertColor", "39423"),
+            CreateSetting("Directories", "ProjectPath", @"D:\Projects", @"%USERPROFILE%\Documents"),
+            CreateSetting("Directories", "DWGExportPath", @"D:\Projects\Export", string.Empty),
+            CreateSetting("Directories", "FamilyTemplatePath", $@"{sharedFolder}\Family Templates\English", $@"{sharedFolder}\Family Templates\English"),
             Disabled("Directories", "PointCloudsRootPath", @"\\office\clouds", string.Empty),
-            Used("DirectoriesENU", "DefaultTemplate", defaultTemplates, defaultTemplates),
-            Used("DirectoriesENU", "DataLibraryLocations", $@"Imperial Library={sharedFolder}\Libraries\English-Imperial", $@"Imperial Library={sharedFolder}\Libraries\English-Imperial"),
-            Used("Documentation", "NewsOnStartup", "0", "1"),
-            Used("Documentation", "UseHelpServer", "1", "1"),
-            Unused("Documentation", "HelpFileLocation", string.Empty),
-            Unused("Export", "DWGExportLayersCategories", "exportlayers-dwg-AIA.txt"),
-            Unused("Export", "ExportCoordinateSystemType", "0"),
-            Used("Graphics", "UseGraphicsHardware", "1", "1"),
-            Used("Graphics", "AntiAliasing", "1", "0"),
-            Used("Graphics", "TemporaryDimTextSize", "10", "8"),
+            CreateSetting("DirectoriesENU", "DefaultTemplate", defaultTemplates, defaultTemplates),
+            CreateSetting("DirectoriesENU", "DataLibraryLocations", $@"Imperial Library={sharedFolder}\Libraries\English-Imperial", $@"Imperial Library={sharedFolder}\Libraries\English-Imperial"),
+            CreateSetting("Documentation", "NewsOnStartup", "0", "1"),
+            CreateSetting("Documentation", "UseHelpServer", "1", "1"),
+            CreateUnusedSetting("Documentation", "HelpFileLocation", string.Empty),
+            CreateUnusedSetting("Export", "DWGExportLayersCategories", "exportlayers-dwg-AIA.txt"),
+            CreateUnusedSetting("Export", "ExportCoordinateSystemType", "0"),
+            CreateSetting("Graphics", "UseGraphicsHardware", "1", "1"),
+            CreateSetting("Graphics", "AntiAliasing", "1", "0"),
+            CreateSetting("Graphics", "TemporaryDimTextSize", "10", "8"),
             Disabled("Graphics", "EnableWindowDpiScaling", "0", "1"),
-            Unused("Graphics", "AllowNavigationDuringRedraw", "1"),
-            Unused("Graphics", "SimplifyDisplayDuringNavigation", "1"),
-            Unused("Graphics", "AutoHideInCanvasToolbar", "0"),
-            Unused("Journal", "CompressJournals", "0"),
-            Unused("Journal", "JournalFileCount", "10"),
-            Unused("Journal", "DaysToKeep", "10"),
-            Unused("Macros", "SecuritySettings", "2"),
-            Used("Recent File List", "File1", @"D:\Projects\Riverside Library\Riverside Library.rvt", defaultValue: null),
-            Used("Recent File List", "File2", @"D:\Projects\Harbor Office\Harbor Office_Structure.rvt", defaultValue: null),
-            Used("Selection", "AllowPressAndDrag", "0", "1"),
-            Used("Selection", "AllowLinkSelection", "0", "1"),
-            Used("Selection", "AllowUnderlaySelection", "0", "1"),
-            Unused("Selection", "AllowFaceSelection", "1"),
-            Unused("Selection", "AllowPinnedSelection", "1"),
-            Used("Snaps", "LengthIncrements", "1000;100;20;5;", "1000;100;20;5;"),
-            Used("Snaps", "AngularIncrements", "90;45;15;5;1;", "90;45;15;5;1;"),
-            Unused("Spelling", "MainDictionary", "1033"),
-            ..hasTheme ? [Used("UserInterface", "UIThemeSwitch", "1", "0"), Used("UserInterface", "CanvasTheme", "1", "0")] : Array.Empty<SampleSetting>(),
-            Unused("UserInterface", "DisableCommandTooltips", "0"),
-            Unused("UserInterface", "TabSwitchingAfterSelection", "0"),
-            Used("Windows", "Maximized", "1", defaultValue: null),
-            Unused("Worksharing", "UpdateFrequency", "5")
+            CreateUnusedSetting("Graphics", "AllowNavigationDuringRedraw", "1"),
+            CreateUnusedSetting("Graphics", "SimplifyDisplayDuringNavigation", "1"),
+            CreateUnusedSetting("Graphics", "AutoHideInCanvasToolbar", "0"),
+            CreateUnusedSetting("Journal", "CompressJournals", "0"),
+            CreateUnusedSetting("Journal", "JournalFileCount", "10"),
+            CreateUnusedSetting("Journal", "DaysToKeep", "10"),
+            CreateUnusedSetting("Macros", "SecuritySettings", "2"),
+            CreateSetting("Recent File List", "File1", @"D:\Projects\Riverside Library\Riverside Library.rvt", defaultValue: null),
+            CreateSetting("Recent File List", "File2", @"D:\Projects\Harbor Office\Harbor Office_Structure.rvt", defaultValue: null),
+            CreateSetting("Selection", "AllowPressAndDrag", "0", "1"),
+            CreateSetting("Selection", "AllowLinkSelection", "0", "1"),
+            CreateSetting("Selection", "AllowUnderlaySelection", "0", "1"),
+            CreateUnusedSetting("Selection", "AllowFaceSelection", "1"),
+            CreateUnusedSetting("Selection", "AllowPinnedSelection", "1"),
+            CreateSetting("Snaps", "LengthIncrements", "1000;100;20;5;", "1000;100;20;5;"),
+            CreateSetting("Snaps", "AngularIncrements", "90;45;15;5;1;", "90;45;15;5;1;"),
+            CreateUnusedSetting("Spelling", "MainDictionary", "1033"),
+            ..hasTheme ? [CreateSetting("UserInterface", "UIThemeSwitch", "1", "0"), CreateSetting("UserInterface", "CanvasTheme", "1", "0")] : Array.Empty<SampleSetting>(),
+            CreateUnusedSetting("UserInterface", "DisableCommandTooltips", "0"),
+            CreateUnusedSetting("UserInterface", "TabSwitchingAfterSelection", "0"),
+            CreateSetting("Windows", "Maximized", "1", defaultValue: null),
+            CreateUnusedSetting("Worksharing", "UpdateFrequency", "5")
         ];
     }
 
@@ -133,7 +133,7 @@ internal static class RevitIni
         return text.ToString();
     }
 
-    private static SampleSetting Used(string section, string name, string value, string? defaultValue)
+    private static SampleSetting CreateSetting(string section, string name, string value, string? defaultValue)
     {
         return new SampleSetting(section, name) { Value = value, DefaultValue = defaultValue };
     }
@@ -143,7 +143,7 @@ internal static class RevitIni
         return new SampleSetting(section, name) { Value = value, DefaultValue = defaultValue, IsDisabled = true };
     }
 
-    private static SampleSetting Unused(string section, string name, string defaultValue)
+    private static SampleSetting CreateUnusedSetting(string section, string name, string defaultValue)
     {
         return new SampleSetting(section, name) { DefaultValue = defaultValue };
     }

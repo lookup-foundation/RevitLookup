@@ -41,15 +41,15 @@ internal sealed class MemberValues(NumberFormat numberFormat)
     ///     Creates the named values that describe a member.
     /// </summary>
     /// <param name="subject">The member.</param>
-    /// <param name="supplement">The data that the list doesn't contain, or <see langword="null" /> if Revit hasn't returned it.</param>
+    /// <param name="additionalDetails">The data that the list doesn't contain, or <see langword="null" /> if Revit hasn't returned it.</param>
     /// <returns>The named values.</returns>
-    public IEnumerable<NamedValue> Create(MemberSubject subject, DetailsSupplement? supplement)
+    public IEnumerable<NamedValue> Create(MemberSubject subject, AdditionalDetails? additionalDetails)
     {
         var member = subject.Member;
 
         return
         [
-            .. CreateResult(member, supplement),
+            .. CreateResult(member, additionalDetails),
             .. CreatePreviousValue(member, subject.PreviousText),
             .. CreateDeclaration(member)
         ];
@@ -80,7 +80,7 @@ internal sealed class MemberValues(NumberFormat numberFormat)
 
         return
         [
-            .. values.IsDifferent ? CreateSummary(subject.Distribution) : CreateResult(values.Frequencies[0].Member, DetailsSupplement.Empty),
+            .. values.IsDifferent ? CreateSummary(subject.Distribution) : CreateResult(values.Frequencies[0].Member, AdditionalDetails.Empty),
             .. CreateDeclaration(values.Declaration)
         ];
     }
@@ -90,15 +90,15 @@ internal sealed class MemberValues(NumberFormat numberFormat)
     /// </summary>
     /// <param name="value">The value of the member or the item, or <see langword="null" />.</param>
     /// <param name="convertibleNumber">The number whose unit the Revit API doesn't return, or <see langword="null" />.</param>
-    /// <param name="supplement">The data that the list doesn't contain, or <see langword="null" /> if Revit hasn't returned it.</param>
+    /// <param name="additionalDetails">The data that the list doesn't contain, or <see langword="null" /> if Revit hasn't returned it.</param>
     /// <returns>The number as a length, an area, a volume, and an angle, the coordinates as lengths, or an empty list for another value.</returns>
     /// <remarks>
     ///     The Revit API returns a length and an angle as the same <see cref="double" />, and only a person knows which of them it is.
     ///     While Revit converts the number, the named values have no text. The value of a point contains its lengths.
     /// </remarks>
-    public IEnumerable<NamedValue> CreateConversions(InspectedValue? value, double? convertibleNumber, DetailsSupplement? supplement)
+    public IEnumerable<NamedValue> CreateConversions(InspectedValue? value, double? convertibleNumber, AdditionalDetails? additionalDetails)
     {
-        return (value, convertibleNumber, supplement) switch
+        return (value, convertibleNumber, additionalDetails) switch
         {
             (VectorValue { Quantities: { } coordinates }, _, _) => [NamedValue.CreateQuantities(Length, coordinates, NumberFormat.Separator, numberFormat)],
             (_, null, _) => [],
@@ -122,9 +122,9 @@ internal sealed class MemberValues(NumberFormat numberFormat)
     ///     Creates the named values that describe a value.
     /// </summary>
     /// <param name="value">The value.</param>
-    /// <param name="supplement">The data that the list doesn't contain, or <see langword="null" /> if Revit hasn't returned it.</param>
+    /// <param name="additionalDetails">The data that the list doesn't contain, or <see langword="null" /> if Revit hasn't returned it.</param>
     /// <returns>The named values.</returns>
-    public IEnumerable<NamedValue> CreateValue(InspectedValue value, DetailsSupplement? supplement)
+    public IEnumerable<NamedValue> CreateValue(InspectedValue value, AdditionalDetails? additionalDetails)
     {
         return value switch
         {
@@ -134,9 +134,9 @@ internal sealed class MemberValues(NumberFormat numberFormat)
             ColorValue color when Color.TryParse(color.Hex, out var parsedColor) => CreateColor(color.Hex, parsedColor),
             FileValue file => CreatePath(new PathValue(file.Path)),
             ForgeTypeIdValue typeId => [.. CreateText("Label", typeId.Label), .. CreateText("TypeId", typeId.Id)],
-            ImageValue image => [CreateNumber("Size", $"{image.WidthPixels} × {image.HeightPixels} px"), .. CreateClass(supplement)],
+            ImageValue image => [CreateNumber("Size", $"{image.WidthPixels} × {image.HeightPixels} px"), .. CreateClass(additionalDetails)],
             TextValue { IsLong: true } text => [CreateNumber("Length", $"{text.FullLength:N0} characters")],
-            ObjectValue => [NamedValue.CreateRounded("Value", value.Text, numberFormat.Format(value)), .. CreateClass(supplement)],
+            ObjectValue => [NamedValue.CreateRounded("Value", value.Text, numberFormat.Format(value)), .. CreateClass(additionalDetails)],
             CollectionValue collection => [.. CreateText("Value", collection.Text), .. CreateItems(collection)],
             _ => [new NamedValue { Name = "Value", Text = value.Text }]
         };
@@ -183,23 +183,23 @@ internal sealed class MemberValues(NumberFormat numberFormat)
         yield return NamedValue.CreateRounded("Sum", numbers.Format(numbers.Sum, NumberFormat.AllDigits), numbers.FormatResult(numbers.Sum, numberFormat));
     }
 
-    private IEnumerable<NamedValue> CreateResult(InspectedMember member, DetailsSupplement? supplement)
+    private IEnumerable<NamedValue> CreateResult(InspectedMember member, AdditionalDetails? additionalDetails)
     {
         return member switch
         {
             { State: MemberState.Pending } => [new NamedValue { Name = "Value", Text = null }],
             { State: MemberState.Failed, Exception: { } exception } => CreateException(exception),
-            { State: MemberState.Evaluated, Value: { } value } => CreateValue(value, supplement),
+            { State: MemberState.Evaluated, Value: { } value } => CreateValue(value, additionalDetails),
             _ => []
         };
     }
 
-    private IEnumerable<NamedValue> CreateClass(DetailsSupplement? supplement)
+    private IEnumerable<NamedValue> CreateClass(AdditionalDetails? additionalDetails)
     {
-        return supplement switch
+        return additionalDetails switch
         {
             null => [new NamedValue { Name = "Class", Text = null }],
-            { Object: { } inspectedObject } => [.. CreateText("Class", CSharpTypeName.Format(inspectedObject.Type)), .. ShapeValues.Create(inspectedObject, supplement, numberFormat)],
+            { Object: { } inspectedObject } => [.. CreateText("Class", CSharpTypeName.Format(inspectedObject.Type)), .. ShapeValues.Create(inspectedObject, additionalDetails, numberFormat)],
             _ => []
         };
     }

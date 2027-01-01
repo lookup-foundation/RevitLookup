@@ -33,11 +33,11 @@ internal sealed partial class LookupWindow
             bottom.MinHeight = panel.IsOpen ? SectionLayout.MinIslandSize : 0;
             bottom.Height = new GridLength(panel.IsOpen ? panel.Height : 0);
 
-            LimitPanelHeight();
+            UpdatePanelMaxHeight();
         }
     }
 
-    private void LimitPanelHeight()
+    private void UpdatePanelMaxHeight()
     {
         if (SectionArea.Bounds.Height > 0)
         {
@@ -45,7 +45,7 @@ internal sealed partial class LookupWindow
         }
     }
 
-    private void RememberPanelHeight()
+    private void SavePanelHeight()
     {
         _viewModel!.BottomPanel.Height = SectionArea.RowDefinitions[2].ActualHeight;
     }
@@ -61,18 +61,18 @@ internal sealed partial class LookupWindow
     [UsedImplicitly(Reason = "LookupWindow.axaml")]
     private void OnSectionAreaSizeChanged(object? sender, SizeChangedEventArgs eventArgs)
     {
-        LimitPanelHeight();
+        UpdatePanelMaxHeight();
     }
 
     [UsedImplicitly(Reason = "LookupWindow.axaml")]
     private void OnPanelSplitterDragCompleted(object? sender, VectorEventArgs eventArgs)
     {
-        RememberPanelHeight();
+        SavePanelHeight();
     }
 
     [UsedImplicitly(Reason = "LookupWindow.axaml")]
     private void OnPanelSplitterKeyUp(object? sender, KeyEventArgs eventArgs)
     {
-        RememberPanelHeight();
+        SavePanelHeight();
     }
 }

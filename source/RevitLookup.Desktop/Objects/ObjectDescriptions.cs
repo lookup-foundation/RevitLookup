@@ -73,12 +73,12 @@ internal sealed class ObjectDescriptions(IInspection inspection, SettingsFile<Ge
         var cancellation = new CancellationTokenSource();
         var request = new SharedRequest(objectIds, inspection.DescribeAsync(new DescribeObjectsRequest { ObjectIds = objectIds, Units = generalSettings.Current.UnitSystem }, cancellation.Token), cancellation);
         _request = request;
-        _ = ForgetAsync(request);
+        _ = ClearRequestAsync(request);
 
         return request;
     }
 
-    private async Task ForgetAsync(SharedRequest request)
+    private async Task ClearRequestAsync(SharedRequest request)
     {
         await Task.Yield();
 

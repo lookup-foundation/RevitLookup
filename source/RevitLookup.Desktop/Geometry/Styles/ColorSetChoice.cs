@@ -46,8 +46,8 @@ internal sealed partial class ColorSetChoice(ColorSet colorSet) : ObservableObje
     /// <summary>
     ///     Replaces the default set. Another set also replaces the choice.
     /// </summary>
-    /// <param name="defaultSet">The set that the choice follows, for example the one for the theme of the window.</param>
-    public void Follow(ColorSet defaultSet)
+    /// <param name="defaultSet">The next default set, for example the one for the theme of the window.</param>
+    public void UpdateDefaultSet(ColorSet defaultSet)
     {
         if (DefaultSet != defaultSet)
         {

@@ -55,12 +55,12 @@ internal static class DuctLayout
     public static ElementGeometry Create(SampleElement duct, Randomizer random)
     {
         var isAlongBuilding = random.Bool(0.6f);
-        var angle = isAlongBuilding ? 0 : PlanMotion.QuarterTurn;
+        var angle = isAlongBuilding ? 0 : PlanTransform.RightAngle;
         var length = random.Length(MinimumLength, 2 * BuildingLayout.Bay);
         var size = random.ArrayElement(Sizes);
         var section = duct.Name == RoundType
             ? PlanRegion.CreateCircle(random.ArrayElement(Diameters))
-            : PlanRegion.CreateRectangle(size.Width, size.Height).Move(new PlanMotion(0, -size.Width / 2, -size.Height / 2));
+            : PlanRegion.CreateRectangle(size.Width, size.Height).Move(new PlanTransform(0, -size.Width / 2, -size.Height / 2));
 
         var x = random.Length(MinimumLength, BuildingLayout.Width - (isAlongBuilding ? length : 0) - MinimumLength);
         var y = random.Length(MinimumLength, BuildingLayout.Depth - (isAlongBuilding ? 0 : length) - MinimumLength);

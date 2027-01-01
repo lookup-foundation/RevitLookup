@@ -25,7 +25,7 @@ namespace RevitLookup.Desktop.Inspector.Paths;
 /// <param name="start">The first object of the path.</param>
 /// <param name="openObjects">The objects that the windows opened.</param>
 /// <remarks>The disposal releases the objects. The steps of the breadcrumbs retain them before it.</remarks>
-internal sealed class OpenedPath(InspectedObject start, OpenObjects openObjects) : IDisposable
+internal sealed class ResolvedPath(InspectedObject start, OpenObjects openObjects) : IDisposable
 {
     private readonly List<string> _objectIds = [start.ObjectId];
     private readonly List<InspectorTarget> _targets = [];
@@ -63,7 +63,7 @@ internal sealed class OpenedPath(InspectedObject start, OpenObjects openObjects)
     ///     Adds an object that the disposal releases.
     /// </summary>
     /// <param name="objectId">The identifier that Revit returned.</param>
-    public void Own(string objectId)
+    public void RegisterForDispose(string objectId)
     {
         _objectIds.Add(objectId);
     }

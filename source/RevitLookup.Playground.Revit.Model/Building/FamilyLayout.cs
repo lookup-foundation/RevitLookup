@@ -48,10 +48,10 @@ internal static class FamilyLayout
             _ => (new PlanPoint(BuildingLayout.Snap(0.5 + first * (BuildingLayout.Width - 4)), BuildingLayout.Snap(0.5 + second * (BuildingLayout.Depth - 4))), GetAngle(instance, random))
         };
 
-        var points = region.Move(new PlanMotion(angle, 0, 0)).Outline.SelectMany(static curve => curve.Points).ToArray();
-        var motion = new PlanMotion(angle, corner.X - points.Min(static point => point.X), corner.Y - points.Min(static point => point.Y));
+        var points = region.Move(new PlanTransform(angle, 0, 0)).Outline.SelectMany(static curve => curve.Points).ToArray();
+        var transform = new PlanTransform(angle, corner.X - points.Min(static point => point.X), corner.Y - points.Min(static point => point.Y));
 
-        return Create(region.Move(motion), elevation + bottom, height, angle);
+        return Create(region.Move(transform), elevation + bottom, height, angle);
     }
 
     /// <summary>
@@ -69,10 +69,10 @@ internal static class FamilyLayout
     /// </summary>
     private static double GetAngle(SampleElement instance, Randomizer random)
     {
-        var quarterTurns = random.Int(0, 3);
+        var rightAngleCount = random.Int(0, 3);
         var stepCount = instance.Category.Name == "Furniture" && random.Bool(0.3f) ? random.Int(1, 5) : 0;
 
-        return quarterTurns * PlanMotion.QuarterTurn + stepCount * Math.PI / 12;
+        return rightAngleCount * PlanTransform.RightAngle + stepCount * Math.PI / 12;
     }
 
     /// <summary>
@@ -128,6 +128,6 @@ internal static class FamilyLayout
 
     private static PlanRegion CreateCircle(double diameter)
     {
-        return PlanRegion.CreateCircle(diameter).Move(new PlanMotion(0, diameter / 2, diameter / 2));
+        return PlanRegion.CreateCircle(diameter).Move(new PlanTransform(0, diameter / 2, diameter / 2));
     }
 }

@@ -35,9 +35,9 @@ internal sealed class ModelChangeTracker : IDisposable
     private readonly ExplorerTree _tree;
 
     /// <summary>
-    ///     The search for the open objects after a deletion from this window. The task result contains the place of their row if Revit deleted all of them.
+    ///     The search for the open objects after a deletion from this window. The task result contains the position of their row if Revit deleted all of them.
     /// </summary>
-    private Task<DeletedPlace?>? _deletionCheck;
+    private Task<DeletedRowPosition?>? _deletionCheck;
 
     /// <summary>
     ///     Initializes a new instance of the <see cref="ModelChangeTracker" /> class.
@@ -102,28 +102,28 @@ internal sealed class ModelChangeTracker : IDisposable
     {
         if (!_loader.IsWindowVisible)
         {
-            _loader.Postpone();
+            _loader.DeferLoading();
             return;
         }
 
         var objectToken = _objectPath.RequestToken;
-        var deletedPlace = await FindDeletedPlaceAsync();
+        var deletedRowPosition = await FindDeletedRowPositionAsync();
 
-        if (deletedPlace is null)
+        if (deletedRowPosition is null)
         {
             await CheckObjectsAsync();
         }
 
         await _loader.WaitAsync();
         _tree.Invalidate();
-        _rowSelection.NextPlace = objectToken.IsCancellationRequested ? null : deletedPlace;
+        _rowSelection.NextPosition = objectToken.IsCancellationRequested ? null : deletedRowPosition;
         await _loader.ReloadAsync();
         await _loader.WaitAsync();
         await _runner.RunAsync(_loader.LoadNextRowAsync, _objectPath.RequestToken);
 
-        if (_rowSelection.NextPlace is not null)
+        if (_rowSelection.NextPosition is not null)
         {
-            _rowSelection.NextPlace = null;
+            _rowSelection.NextPosition = null;
             _navigator.Refresh();
         }
     }
@@ -133,19 +133,19 @@ internal sealed class ModelChangeTracker : IDisposable
     /// </summary>
     /// <returns>
     ///     A task that represents the asynchronous operation.
-    ///     The task result contains the place of the deleted row once for each deletion, or <see langword="null" />.
+    ///     The task result contains the position of the deleted row once for each deletion, or <see langword="null" />.
     /// </returns>
-    private async Task<DeletedPlace?> FindDeletedPlaceAsync()
+    private async Task<DeletedRowPosition?> FindDeletedRowPositionAsync()
     {
-        DeletedPlace? place = null;
+        DeletedRowPosition? position = null;
 
         while (_deletionCheck is { } check)
         {
-            place = await check;
+            position = await check;
             _deletionCheck = _deletionCheck == check ? null : _deletionCheck;
         }
 
-        return place;
+        return position;
     }
 
     /// <summary>
@@ -153,22 +153,22 @@ internal sealed class ModelChangeTracker : IDisposable
     /// </summary>
     /// <returns>
     ///     A task that represents the asynchronous operation.
-    ///     The task result contains the place of the first selected row before the deletion, or <see langword="null" /> if the tree doesn't select the next row.
+    ///     The task result contains the position of the first selected row before the deletion, or <see langword="null" /> if the tree doesn't select the next row.
     /// </returns>
-    private async Task<DeletedPlace?> CheckDeletionAsync(Task deletion)
+    private async Task<DeletedRowPosition?> CheckDeletionAsync(Task deletion)
     {
-        var place = new DeletedPlace(_tree.GetSelectedPath(), _tree.Content.Grouping, _tree.Content.SearchText);
+        var position = new DeletedRowPosition(_tree.GetSelectedPath(), _tree.Content.Grouping, _tree.Content.SearchText);
         var objectToken = _objectPath.RequestToken;
         var hasObjects = true;
 
         await Task.WhenAny(deletion);
 
-        if (deletion.IsCompletedSuccessfully && place.Path.Count > 0 && _section.HasDocuments && _loader.IsWindowVisible)
+        if (deletion.IsCompletedSuccessfully && position.Path.Count > 0 && _section.HasDocuments && _loader.IsWindowVisible)
         {
             await _runner.RunAsync(async token => hasObjects = await _objectPath.HasRemainingObjectsAsync(_loader.Content.Grouping, token), objectToken);
         }
 
-        return hasObjects ? null : place;
+        return hasObjects ? null : position;
     }
 
     /// <summary>

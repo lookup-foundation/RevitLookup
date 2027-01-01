@@ -67,5 +67,5 @@ public class Viewport : Element
         m_proxy = element;
     }
 
-    public ElementId ViewId => m_proxy.Place!.View.ObjectId;
+    public ElementId ViewId => m_proxy.Placement!.View.ObjectId;
 }

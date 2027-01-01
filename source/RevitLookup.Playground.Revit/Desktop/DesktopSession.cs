@@ -162,7 +162,7 @@ internal sealed class DesktopSession : IAsyncDisposable
     /// <remarks>The change replaces the theme that a developer selected in the settings of the window.</remarks>
     public void ChangeTheme(ThemeOption theme)
     {
-        _windowSettings.FollowTheme();
+        _windowSettings.ResetTheme();
         Addin.Revit.Settings = Addin.Revit.Settings with { ThemeOption = theme };
     }
 
@@ -170,8 +170,8 @@ internal sealed class DesktopSession : IAsyncDisposable
     ///     Ends the window process as a crash does.
     /// </summary>
     /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
-    /// <returns>A task that represents the asynchronous crash.</returns>
-    public Task CrashWindowAsync(CancellationToken cancellationToken)
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    public Task KillWindowAsync(CancellationToken cancellationToken)
     {
         return _launcher.KillProcessAsync(cancellationToken);
     }
@@ -228,7 +228,7 @@ internal sealed class DesktopSession : IAsyncDisposable
 
         AddinContracts CreateContracts()
         {
-            _windowSettings.FollowTheme();
+            _windowSettings.ResetTheme();
 
             return contractsFactory.CreateWindowContracts();
         }

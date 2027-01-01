@@ -33,9 +33,9 @@ internal static class WallLayout
     private const double MinimumThickness = 0.06;
 
     /// <summary>
-    ///     The share of the partitions that follow no grid.
+    ///     The probability that a partition follows no grid.
     /// </summary>
-    private const float AngledShare = 0.12f;
+    private const float AngledProbability = 0.12f;
 
     private const double Degree = Math.PI / 180;
 
@@ -83,8 +83,8 @@ internal static class WallLayout
         var thickness = GetThickness(wall) / Math.Cos(wall.SlantAngle);
         var height = wall.TopMeters - wall.BaseMeters;
 
-        var tilt = wall is { IsExterior: false, IsArc: false } && random.Bool(AngledShare) ? random.Int(1, 17) * 5 * Degree : 0;
-        var rotation = new PlanMotion(side * PlanMotion.QuarterTurn + tilt, 0, 0);
+        var tilt = wall is { IsExterior: false, IsArc: false } && random.Bool(AngledProbability) ? random.Int(1, 17) * 5 * Degree : 0;
+        var rotation = new PlanTransform(side * PlanTransform.RightAngle + tilt, 0, 0);
         var (region, axis) = wall.IsArc ? CreateArc(random, thickness) : CreateLine(length, thickness);
 
         var frame = SolidFrame.CreateHorizontal(wall.BaseMeters);
@@ -93,9 +93,9 @@ internal static class WallLayout
             : tilt > 0 ? GetFreeCorner(part, size, random)
             : GetPartitionCorner(part, size, side, random);
 
-        var motion = (rotation with { X = corner.X - size.Minimum.X, Y = corner.Y - size.Minimum.Y }).Then(part.Motion);
+        var transform = (rotation with { X = corner.X - size.Minimum.X, Y = corner.Y - size.Minimum.Y }).Then(part.Transform);
 
-        return CreateGeometry(wall, region, axis, thickness, height, motion);
+        return CreateGeometry(wall, region, axis, thickness, height, transform);
     }
 
     /// <summary>
@@ -110,33 +110,33 @@ internal static class WallLayout
         var corner = owner.IsOriginallyFlipped ? ownerAxis.Start : ownerAxis.End;
         var thickness = GetThickness(member);
         var (region, axis) = CreateLine(ownerAxis.Length, thickness);
-        var motion = new PlanMotion(0, 0, -thickness / 2).Then(new PlanMotion(owner.Geometry.Angle, corner.X, corner.Y));
+        var transform = new PlanTransform(0, 0, -thickness / 2).Then(new PlanTransform(owner.Geometry.Angle, corner.X, corner.Y));
 
-        return CreateGeometry(member, region, axis, thickness, member.TopMeters - member.BaseMeters, motion);
+        return CreateGeometry(member, region, axis, thickness, member.TopMeters - member.BaseMeters, transform);
     }
 
-    private static ElementGeometry CreateGeometry(SampleWall wall, PlanRegion region, PlanCurve axis, double thickness, double height, PlanMotion motion)
+    private static ElementGeometry CreateGeometry(SampleWall wall, PlanRegion region, PlanCurve axis, double thickness, double height, PlanTransform transform)
     {
         // Revit draws the exterior side of a wall at the left side of its location line, and a flip exchanges the sides
         var direction = wall.IsOriginallyFlipped ? axis : axis.Reverse();
         var frame = SolidFrame.CreateHorizontal(wall.BaseMeters);
         var (start, end) = wall.IsOriginallyFlipped ? ("Start", "End") : ("End", "Start");
         var solid = wall.SlantAngle == 0
-            ? new SampleSolid(region.Move(motion), frame, height) { SideNames = ["Exterior", end, "Interior", start] }
-            : CreateSlantedSolid(axis.Length, thickness, height, wall, motion) with { SideNames = ["Exterior", "Bottom", "Interior", "Top"], EndNames = (start, end) };
+            ? new SampleSolid(region.Move(transform), frame, height) { SideNames = ["Exterior", end, "Interior", start] }
+            : CreateSlantedSolid(axis.Length, thickness, height, wall, transform) with { SideNames = ["Exterior", "Bottom", "Interior", "Top"], EndNames = (start, end) };
 
-        return ElementGeometry.Create(solid) with { Axis = frame.Place(direction.Move(motion)), Angle = motion.Angle };
+        return ElementGeometry.Create(solid) with { Axis = frame.Place(direction.Move(transform)), Angle = transform.Angle };
     }
 
     /// <summary>
     ///     Creates a solid with an inclined section.
     /// </summary>
-    private static SampleSolid CreateSlantedSolid(double length, double width, double height, SampleWall wall, PlanMotion motion)
+    private static SampleSolid CreateSlantedSolid(double length, double width, double height, SampleWall wall, PlanTransform transform)
     {
         var shift = height * Math.Tan(wall.SlantAngle);
         var section = PlanRegion.CreatePolygon(new PlanPoint(shift, height), new PlanPoint(0, 0), new PlanPoint(width, 0), new PlanPoint(width + shift, height));
-        var origin = motion.Apply(new PlanPoint(0, 0));
-        var inside = (motion with { Angle = motion.Angle + PlanMotion.QuarterTurn }).Direction;
+        var origin = transform.Apply(new PlanPoint(0, 0));
+        var inside = (transform with { Angle = transform.Angle + PlanTransform.RightAngle }).Direction;
 
         return new SampleSolid(section, new SolidFrame(new SpacePoint(origin.X, origin.Y, wall.BaseMeters), new SpacePoint(inside.X, inside.Y, 0), new SpacePoint(0, 0, 1)), length);
     }

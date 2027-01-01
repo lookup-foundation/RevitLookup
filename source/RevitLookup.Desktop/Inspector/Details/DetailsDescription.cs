@@ -21,11 +21,11 @@ namespace RevitLookup.Desktop.Inspector.Details;
 /// </summary>
 /// <param name="Source">The row or the step, or <see langword="null" /> if the window has no object.</param>
 /// <param name="Subject">The data of the list, or <see langword="null" /> if Revit hasn't returned it.</param>
-/// <param name="Supplement">The data that the list doesn't contain, or <see langword="null" /> if Revit hasn't returned it.</param>
-internal sealed record DetailsDescription(object? Source, DetailsSubject? Subject, DetailsSupplement? Supplement)
+/// <param name="AdditionalDetails">The data that the list doesn't contain, or <see langword="null" /> if Revit hasn't returned it.</param>
+internal sealed record DetailsDescription(object? Source, DetailsSubject? Subject, AdditionalDetails? AdditionalDetails)
 {
     /// <summary>
     ///     Gets a value indicating whether Revit returned all data.
     /// </summary>
-    public bool IsComplete => Supplement is not null && Subject is not MemberSubject { Member.State: MemberState.Pending };
+    public bool IsComplete => AdditionalDetails is not null && Subject is not MemberSubject { Member.State: MemberState.Pending };
 }

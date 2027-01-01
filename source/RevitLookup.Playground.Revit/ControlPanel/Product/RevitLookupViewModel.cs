@@ -76,7 +76,7 @@ internal sealed partial class RevitLookupViewModel : ObservableObject, IDisposab
     /// </summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsRunning), nameof(StateText), nameof(ProcessText))]
-    [NotifyCanExecuteChangedFor(nameof(CrashWindowCommand))]
+    [NotifyCanExecuteChangedFor(nameof(KillWindowCommand))]
     public partial int? ProcessId { get; private set; }
 
     /// <summary>
@@ -166,9 +166,9 @@ internal sealed partial class RevitLookupViewModel : ObservableObject, IDisposab
     }
 
     [RelayCommand(CanExecute = nameof(IsRunning))]
-    private async Task CrashWindowAsync(CancellationToken cancellationToken)
+    private async Task KillWindowAsync(CancellationToken cancellationToken)
     {
-        await _session.CrashWindowAsync(cancellationToken);
+        await _session.KillWindowAsync(cancellationToken);
         RefreshProcess();
     }
 

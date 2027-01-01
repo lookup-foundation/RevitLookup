@@ -68,7 +68,7 @@ internal sealed class ItemsStep : InspectorStep
     public override bool CanCancel => IsLoading || _items.HasUnreadRows;
 
     /// <inheritdoc />
-    public override string CountText => HasList ? (_items.Kind is ItemKind.Variant ? RowNoun.Variant : RowNoun.Item).Format(_items.Rows.Count) : string.Empty;
+    public override string CountText => HasList ? (_items.Kind is ItemKind.Variant ? RowCountFormat.Variant : RowCountFormat.Item).Format(_items.Rows.Count) : string.Empty;
 
     /// <inheritdoc />
     public override bool HasOutdatedQuantities => _items.HasOutdatedQuantities;
@@ -144,9 +144,9 @@ internal sealed class ItemsStep : InspectorStep
     }
 
     /// <inheritdoc />
-    public override CopyChoices GetCopyChoices(IReadOnlyList<InspectedObject> objects)
+    public override CopyFormats GetCopyFormats(IReadOnlyList<InspectedObject> objects)
     {
-        return ObjectClipboardFormatter.GetChoices(CreateCopiedItems());
+        return ObjectClipboardFormatter.GetFormats(CreateCopiedItems());
     }
 
     /// <inheritdoc />
@@ -158,9 +158,9 @@ internal sealed class ItemsStep : InspectorStep
     }
 
     /// <inheritdoc />
-    public override Task<IReadOnlyList<InspectedObject>> DescribeSelectionAsync(bool includesUnread, CancellationToken cancellationToken)
+    public override Task<IReadOnlyList<InspectedObject>> DescribeSelectionAsync(bool includeUnread, CancellationToken cancellationToken)
     {
-        return _items.DescribeAsync(GetSelectedRows<ItemRow>(), includesUnread, cancellationToken);
+        return _items.DescribeAsync(GetSelectedRows<ItemRow>(), includeUnread, cancellationToken);
     }
 
     /// <inheritdoc />

@@ -41,7 +41,7 @@ internal sealed class ResponseTimeTests
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider, isDirect: true);
         var rows = await CreateRowsAsync(desktop, cancellationToken);
         var inspection = (DirectInspection)desktop.GetService<IInspection>();
-        inspection.BusyTime = 2 * ObjectReader.PortionTime;
+        inspection.BusyTime = 2 * ObjectReader.TimeSlice;
 
         // Act
         var objectReader = desktop.GetService<ObjectReader>();

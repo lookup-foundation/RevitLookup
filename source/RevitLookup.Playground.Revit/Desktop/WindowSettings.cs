@@ -36,7 +36,7 @@ internal sealed class WindowSettings(ProductFolderOptions productFolder)
     ///     The method preserves the write time of a file, because this time determines the version whose settings the window copies.
     ///     The window follows Revit without a file. It also replaces a damaged file with the defaults.
     /// </remarks>
-    public void FollowTheme()
+    public void ResetTheme()
     {
         if (!Directory.Exists(productFolder.RoamingDataPath))
         {

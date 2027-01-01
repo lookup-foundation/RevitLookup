@@ -17,12 +17,12 @@ using RevitLookup.Contracts.Inspection.Members;
 namespace RevitLookup.Desktop.Inspector.Members.Filters;
 
 /// <summary>
-///     Arranges members into groups.
+///     Creates the groups of a list of members.
 /// </summary>
 /// <param name="memberListState">The order of the members.</param>
 /// <param name="kind">The kind of the members.</param>
 /// <param name="pinnedMembers">The members of the first group.</param>
-internal sealed class MemberArrangement(MemberListState memberListState, MemberKindFilter kind, PinnedMembers pinnedMembers)
+internal sealed class MemberGroupFactory(MemberListState memberListState, MemberKindFilter kind, PinnedMembers pinnedMembers)
 {
     private const string PinnedGroupName = "Pinned";
 

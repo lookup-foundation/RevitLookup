@@ -78,15 +78,15 @@ internal sealed class StepReplacement(DetailsViewModel details, TimeProvider tim
     /// <param name="previousStep">The visible step.</param>
     /// <param name="nextStep">The step that replaces it.</param>
     /// <param name="visibleRowCount">The number of the rows that fit into the list.</param>
-    /// <param name="waitsForPause"><see langword="true" /> to show the next step after <see cref="Resume" />; <see langword="false" /> to ignore the pause.</param>
+    /// <param name="shouldWaitForResume"><see langword="true" /> to show the next step after <see cref="Resume" />; <see langword="false" /> to ignore the pause.</param>
     /// <param name="start">The result of <see cref="Cancel" /> to continue the canceled waiting with another step, or <see langword="null" /> for a new one.</param>
     /// <remarks>
     ///     The waiting ends at most <see cref="ContentDelays.Replacement" /> after its start.
     ///     The next step receives the search text that a person changes during the waiting.
     /// </remarks>
-    public void Start(InspectorStep previousStep, InspectorStep nextStep, int visibleRowCount, bool waitsForPause, ReplacementStart? start)
+    public void Start(InspectorStep previousStep, InspectorStep nextStep, int visibleRowCount, bool shouldWaitForResume, ReplacementStart? start)
     {
-        _ = WaitAsync(previousStep, nextStep, visibleRowCount, waitsForPause ? _pause?.Task ?? Task.CompletedTask : Task.CompletedTask, start ?? new ReplacementStart(timeProvider.GetTimestamp(), previousStep.SearchText));
+        _ = WaitAsync(previousStep, nextStep, visibleRowCount, shouldWaitForResume ? _pause?.Task ?? Task.CompletedTask : Task.CompletedTask, start ?? new ReplacementStart(timeProvider.GetTimestamp(), previousStep.SearchText));
     }
 
     /// <summary>

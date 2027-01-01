@@ -17,31 +17,31 @@ using System.Globalization;
 namespace RevitLookup.Desktop.Inspector.Rows;
 
 /// <summary>
-///     Represents the noun after the number of the rows of one kind.
+///     Represents the format of the number of the rows of one kind, for example <c>23 members</c>.
 /// </summary>
 /// <param name="singular">The noun for one row.</param>
 /// <param name="plural">The noun for several rows.</param>
-internal sealed class RowNoun(string singular, string plural)
+internal sealed class RowCountFormat(string singular, string plural)
 {
     /// <summary>
-    ///     The noun for the objects of a collection.
+    ///     The format for the objects of a collection.
     /// </summary>
-    public static readonly RowNoun Item = new("item", "items");
+    public static readonly RowCountFormat Item = new("item", "items");
 
     /// <summary>
-    ///     The noun for the values of a member for several arguments.
+    ///     The format for the values of a member for several arguments.
     /// </summary>
-    public static readonly RowNoun Variant = new("variant", "variants");
+    public static readonly RowCountFormat Variant = new("variant", "variants");
 
     /// <summary>
-    ///     The noun for the members of a class, and for members together with parameters.
+    ///     The format for the members of a class, and for members together with parameters.
     /// </summary>
-    public static readonly RowNoun Member = new("member", "members");
+    public static readonly RowCountFormat Member = new("member", "members");
 
     /// <summary>
-    ///     The noun for parameters.
+    ///     The format for parameters.
     /// </summary>
-    public static readonly RowNoun Parameter = new("parameter", "parameters");
+    public static readonly RowCountFormat Parameter = new("parameter", "parameters");
 
     /// <summary>
     ///     Gets the noun for several rows.
@@ -49,13 +49,13 @@ internal sealed class RowNoun(string singular, string plural)
     public string Plural => plural;
 
     /// <summary>
-    ///     Finds the noun for rows.
+    ///     Finds the format for rows.
     /// </summary>
     /// <param name="rows">The rows.</param>
-    /// <returns>The noun of all rows, or <see cref="Member" /> if the rows have different nouns.</returns>
-    public static RowNoun Find(IEnumerable<InspectorRow> rows)
+    /// <returns>The format of all rows, or <see cref="Member" /> if the rows have different formats.</returns>
+    public static RowCountFormat Find(IEnumerable<InspectorRow> rows)
     {
-        return rows.Select(static row => row.Noun).Distinct().ToArray() is [var noun] ? noun : Member;
+        return rows.Select(static row => row.CountFormat).Distinct().ToArray() is [var countFormat] ? countFormat : Member;
     }
 
     /// <summary>

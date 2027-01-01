@@ -322,7 +322,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, ISelectionC
             nextStep.SearchText = _searchText;
         }
 
-        Show(path, waitsForPause: true);
+        Show(path, shouldWaitForResume: true);
     }
 
     /// <summary>
@@ -338,7 +338,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, ISelectionC
     ///     Opens the objects on a path that a person entered and selects its last member or its variant with an exception.
     /// </summary>
     /// <param name="path">The objects that Revit returned.</param>
-    public void Open(OpenedPath path)
+    public void Open(ResolvedPath path)
     {
         OpenPath(path.Targets);
 
@@ -388,7 +388,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, ISelectionC
 
         Runner.CloseError();
 
-        return await _commands.CreateCopyTextAsync(format, token => step.CreateCopyTextAsync(format ?? step.GetCopyChoices([]).MainFormat, token));
+        return await _commands.CreateCopyTextAsync(format, token => step.CreateCopyTextAsync(format ?? step.GetCopyFormats([]).MainFormat, token));
     }
 
     /// <summary>
@@ -404,7 +404,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, ISelectionC
 
         if (CurrentStep is { } step)
         {
-            await Runner.RunAsync(async token => objects = await step.DescribeSelectionAsync(includesUnread: false, token), CancellationToken.None);
+            await Runner.RunAsync(async token => objects = await step.DescribeSelectionAsync(includeUnread: false, token), CancellationToken.None);
         }
 
         return objects;
@@ -646,7 +646,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, ISelectionC
 
     private async Task<IReadOnlyList<InspectedObject>> DescribeRowsAsync()
     {
-        return RequestedPath is [.., var step] ? await step.DescribeSelectionAsync(includesUnread: true, CancellationToken.None) : [];
+        return RequestedPath is [.., var step] ? await step.DescribeSelectionAsync(includeUnread: true, CancellationToken.None) : [];
     }
 
     /// <summary>
@@ -735,7 +735,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, ISelectionC
     /// <summary>
     ///     Opens a path. The visible step remains until the last step of the path has its first content and the pause is over.
     /// </summary>
-    private void Show(IReadOnlyList<InspectorStep> path, bool waitsForPause = false, bool isNavigation = false, bool continuesReplacement = false)
+    private void Show(IReadOnlyList<InspectorStep> path, bool shouldWaitForResume = false, bool isNavigation = false, bool shouldContinueReplacement = false)
     {
         var canceledStart = _replacement.Cancel();
 
@@ -760,7 +760,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, ISelectionC
         {
             step.Stop(StepState.Replaced);
             (nextStep as MembersStep)?.IsLowPriority = IsFindingRows;
-            _replacement.Start(step, nextStep, VisibleRowCount, waitsForPause, continuesReplacement ? canceledStart : null);
+            _replacement.Start(step, nextStep, VisibleRowCount, shouldWaitForResume, shouldContinueReplacement ? canceledStart : null);
         }
         else
         {
@@ -820,7 +820,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, ISelectionC
         var parameters = CreateStep(eventArgs.Target);
         parameters.SearchText = ((InspectorStep)sender!).SearchText;
 
-        Show(RequestedPath.Select(step => step == sender ? parameters : step).ToArray(), continuesReplacement: true);
+        Show(RequestedPath.Select(step => step == sender ? parameters : step).ToArray(), shouldContinueReplacement: true);
     }
 
     private void OnComparisonStepBranchOpened(object? sender, BranchOpenedEventArgs eventArgs)

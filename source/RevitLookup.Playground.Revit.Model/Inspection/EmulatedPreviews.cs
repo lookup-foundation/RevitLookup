@@ -138,13 +138,13 @@ internal sealed class EmulatedPreviews : IRevitPreviews<Document>
             HeightMillimeters = height,
             Width = ConvertLength(width, quantities),
             Height = ConvertLength(height, quantities),
-            Viewports = [..SheetLayout.GetViewports(sheet).Select(static viewport => ReadViewport(viewport.Place!))]
+            Viewports = [..SheetLayout.GetViewports(sheet).Select(static viewport => ReadViewport(viewport.Placement!))]
         };
     }
 
-    private static SheetViewport ReadViewport(SheetPlace place)
+    private static SheetViewport ReadViewport(ViewportPlacement placement)
     {
-        return new SheetViewport { Name = place.View.DisplayName, XMillimeters = place.X, YMillimeters = place.Y, WidthMillimeters = place.Width, HeightMillimeters = place.Height };
+        return new SheetViewport { Name = placement.View.DisplayName, XMillimeters = placement.X, YMillimeters = placement.Y, WidthMillimeters = placement.Width, HeightMillimeters = placement.Height };
     }
 
     private static QuantityValue ConvertLength(double millimeters, QuantityConverter<Document> quantities)

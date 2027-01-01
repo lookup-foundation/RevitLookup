@@ -227,7 +227,7 @@ internal sealed class OpenedValuesTests
         var walls = desktop.Walls.Take(10).ToArray();
         var window = await desktop.RequestWindowAsync(cancellationToken, walls);
         await window.WaitForSetAsync(walls.Length, cancellationToken);
-        desktop.Addin.Revit.Settings = new EmulatorSettings { MemberDelay = new SlowMembers(ObjectReader.PortionTime, "FindInserts") };
+        desktop.Addin.Revit.Settings = new EmulatorSettings { MemberDelay = new SlowMembers(ObjectReader.TimeSlice, "FindInserts") };
         var statuses = new List<string>();
 
         // Act

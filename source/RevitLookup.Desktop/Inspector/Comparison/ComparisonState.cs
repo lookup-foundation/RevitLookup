@@ -131,9 +131,9 @@ internal sealed partial class ComparisonState : ObservableObject
     /// </summary>
     /// <param name="member">The member.</param>
     /// <param name="isVisible"><see langword="true" /> to show the column; <see langword="false" /> to hide it.</param>
-    public void ChooseColumn(MemberKey member, bool isVisible)
+    public void SetColumnVisibility(MemberKey member, bool isVisible)
     {
-        Columns = Columns.Choose(member, isVisible);
+        Columns = Columns.SetVisibility(member, isVisible);
     }
 
     /// <summary>

@@ -185,20 +185,20 @@ internal sealed class ItemList : IDisposable
     ///     Reads the descriptions of objects.
     /// </summary>
     /// <param name="rows">The rows.</param>
-    /// <param name="includesUnread"><see langword="true" /> to read each object; <see langword="false" /> to use the objects that Revit already returned.</param>
+    /// <param name="includeUnread"><see langword="true" /> to read each object; <see langword="false" /> to use the objects that Revit already returned.</param>
     /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
     /// <returns>
     ///     A task that represents the asynchronous reading.
     ///     The task result contains the objects without the deleted ones. The description of a single object contains its commands.
     /// </returns>
-    public async Task<IReadOnlyList<InspectedObject>> DescribeAsync(IReadOnlyList<ItemRow> rows, bool includesUnread, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<InspectedObject>> DescribeAsync(IReadOnlyList<ItemRow> rows, bool includeUnread, CancellationToken cancellationToken)
     {
         if (rows is [{ CanOpen: true } row])
         {
             return await _objectReader.DescribeAsync([row.ObjectId], cancellationToken);
         }
 
-        if (includesUnread)
+        if (includeUnread)
         {
             await ReadAsync(rows, cancellationToken);
         }

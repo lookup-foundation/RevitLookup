@@ -75,12 +75,12 @@ internal static class RoomLayout
         var outline = PlanOutline.Create(random.ArrayElement(Shapes), width, depth, MinimumPart, random);
 
         var left = BuildingLayout.Bay * (room.Index % BayCount);
-        var motion = room.Index / BayCount % 2 == 0 ? new PlanMotion(0, left, 0) : new PlanMotion(Math.PI, left + width, BuildingLayout.Depth);
+        var transform = room.Index / BayCount % 2 == 0 ? new PlanTransform(0, left, 0) : new PlanTransform(Math.PI, left + width, BuildingLayout.Depth);
         var frame = SolidFrame.CreateHorizontal(room.Level!.ElevationMeters);
 
-        return ElementGeometry.Create(new SampleSolid(outline.Region.Move(motion), frame, height)) with
+        return ElementGeometry.Create(new SampleSolid(outline.Region.Move(transform), frame, height)) with
         {
-            Position = frame.Place(motion.Apply(new PlanPoint(outline.BaseWidth / 2, outline.BaseDepth / 2)))
+            Position = frame.Place(transform.Apply(new PlanPoint(outline.BaseWidth / 2, outline.BaseDepth / 2)))
         };
     }
 }

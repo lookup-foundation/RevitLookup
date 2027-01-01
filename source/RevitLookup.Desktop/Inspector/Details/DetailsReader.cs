@@ -41,7 +41,7 @@ internal sealed class DetailsReader(ObjectReader objectReader)
     ///     The task result contains the data.
     /// </returns>
     /// <remarks>The requests read only the object, the collection, or the value of the member.</remarks>
-    public Task<DetailsSupplement> ReadAsync(DetailsSubject subject, CancellationToken cancellationToken)
+    public Task<AdditionalDetails> ReadAsync(DetailsSubject subject, CancellationToken cancellationToken)
     {
         return subject switch
         {
@@ -50,35 +50,35 @@ internal sealed class DetailsReader(ObjectReader objectReader)
             ObjectSubject { ConvertibleNumber: { } number } item => ReadNumberAsync(item.Object.ObjectId, number, cancellationToken),
             ObjectSubject { IsListItem: true } item => ReadObjectAsync(item.Object.ObjectId, cancellationToken),
             ObjectSubject { Object.Value.HasUnits: true, UnitsRevision: > 0 } item => ReadObjectAsync(item.Object.ObjectId, cancellationToken),
-            ObjectSubject item => ReadPreviewAsync(new DetailsSupplement { Object = item.Object }, cancellationToken),
+            ObjectSubject item => ReadPreviewAsync(new AdditionalDetails { Object = item.Object }, cancellationToken),
             CollectionSubject collection => ReadObjectAsync(collection.Target.ObjectIds[0], cancellationToken),
-            _ => Task.FromResult(DetailsSupplement.Empty)
+            _ => Task.FromResult(AdditionalDetails.Empty)
         };
     }
 
-    private async Task<DetailsSupplement> ReadObjectAsync(string objectId, CancellationToken cancellationToken)
+    private async Task<AdditionalDetails> ReadObjectAsync(string objectId, CancellationToken cancellationToken)
     {
         var inspectedObject = (await objectReader.DescribeAsync([objectId], cancellationToken))[0];
 
-        return await ReadPreviewAsync(new DetailsSupplement { Object = inspectedObject }, cancellationToken);
+        return await ReadPreviewAsync(new AdditionalDetails { Object = inspectedObject }, cancellationToken);
     }
 
-    private async Task<DetailsSupplement> ReadNumberAsync(string objectId, double number, CancellationToken cancellationToken)
+    private async Task<AdditionalDetails> ReadNumberAsync(string objectId, double number, CancellationToken cancellationToken)
     {
-        var supplement = await ReadObjectAsync(objectId, cancellationToken);
+        var additionalDetails = await ReadObjectAsync(objectId, cancellationToken);
 
-        return supplement with { Conversions = await objectReader.ConvertAsync(objectId, number, cancellationToken) };
+        return additionalDetails with { Conversions = await objectReader.ConvertAsync(objectId, number, cancellationToken) };
     }
 
-    private async Task<DetailsSupplement> ReadConversionsAsync(string objectId, double number, CancellationToken cancellationToken)
+    private async Task<AdditionalDetails> ReadConversionsAsync(string objectId, double number, CancellationToken cancellationToken)
     {
-        return new DetailsSupplement { Conversions = await objectReader.ConvertAsync(objectId, number, cancellationToken) };
+        return new AdditionalDetails { Conversions = await objectReader.ConvertAsync(objectId, number, cancellationToken) };
     }
 
-    private async Task<DetailsSupplement> ReadPreviewAsync(DetailsSupplement supplement, CancellationToken cancellationToken)
+    private async Task<AdditionalDetails> ReadPreviewAsync(AdditionalDetails additionalDetails, CancellationToken cancellationToken)
     {
-        return supplement.Object is { PreviewKind: not (null or PreviewKind.UnknownFutureValue) } inspectedObject
-            ? supplement with { Preview = await objectReader.GetPreviewAsync(inspectedObject.ObjectId, MaxImageSize, cancellationToken) }
-            : supplement;
+        return additionalDetails.Object is { PreviewKind: not (null or PreviewKind.UnknownFutureValue) } inspectedObject
+            ? additionalDetails with { Preview = await objectReader.GetPreviewAsync(inspectedObject.ObjectId, MaxImageSize, cancellationToken) }
+            : additionalDetails;
     }
 }

@@ -209,7 +209,7 @@ internal static class InspectorExtensions
         /// <param name="window">The window with the object.</param>
         /// <remarks>
         ///     LookupEngine measures a member by the clock of the computer.
-        ///     The first call of a member can take longer than <see cref="ObjectReader.PortionTime" />, and the window reads this member of the next object after all others.
+        ///     The first call of a member can take longer than <see cref="ObjectReader.TimeSlice" />, and the window reads this member of the next object after all others.
         /// </remarks>
         public void RecordFastReadings(LookupWindow window)
         {

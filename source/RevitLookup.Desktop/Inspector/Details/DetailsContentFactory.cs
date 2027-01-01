@@ -30,9 +30,9 @@ namespace RevitLookup.Desktop.Inspector.Details;
 /// <summary>
 ///     Creates the texts and the picture of the pane.
 /// </summary>
-/// <param name="supplement">The data that the list doesn't contain, or <see langword="null" /> if Revit hasn't returned it.</param>
+/// <param name="additionalDetails">The data that the list doesn't contain, or <see langword="null" /> if Revit hasn't returned it.</param>
 /// <param name="numberFormat">The format of the numbers.</param>
-internal sealed class DetailsContentFactory(DetailsSupplement? supplement, NumberFormat numberFormat)
+internal sealed class DetailsContentFactory(AdditionalDetails? additionalDetails, NumberFormat numberFormat)
 {
     private readonly MemberValues _memberValues = new(numberFormat);
 
@@ -46,8 +46,8 @@ internal sealed class DetailsContentFactory(DetailsSupplement? supplement, Numbe
         return subject switch
         {
             MemberSubject member => Create(member),
-            ObjectSubject { ItemName: { } name } item => Create(name, supplement?.Object ?? item.Object, item.ConvertibleNumber),
-            ObjectSubject item => Create(supplement?.Object ?? item.Object),
+            ObjectSubject { ItemName: { } name } item => Create(name, additionalDetails?.Object ?? item.Object, item.ConvertibleNumber),
+            ObjectSubject item => Create(additionalDetails?.Object ?? item.Object),
             CollectionSubject collection => Create(collection.Target),
             SetSubject set => Create(set.Overview),
             ComparedMemberSubject member => Create(member)
@@ -60,10 +60,10 @@ internal sealed class DetailsContentFactory(DetailsSupplement? supplement, Numbe
         {
             Title = subject.Declaration.DisplayName,
             Subtitle = subject.Member.Signature,
-            Explanation = ValueFormatter.Explain(subject.Member, subject.IsTransactionRequired),
+            Explanation = ValueFormatter.FormatState(subject.Member, subject.IsTransactionRequired),
             Picture = CreatePicture(subject.Member),
-            Values = _memberValues.Create(subject, supplement).ToArray(),
-            Conversions = _memberValues.CreateConversions(subject.Member.Value, subject.ConvertibleNumber, supplement).ToArray(),
+            Values = _memberValues.Create(subject, additionalDetails).ToArray(),
+            Conversions = _memberValues.CreateConversions(subject.Member.Value, subject.ConvertibleNumber, additionalDetails).ToArray(),
             Performance = MemberValues.CreatePerformance(subject.Member).ToArray()
         };
     }
@@ -81,12 +81,12 @@ internal sealed class DetailsContentFactory(DetailsSupplement? supplement, Numbe
             Picture = CreatePicture(item) ?? Picture.Create(item.Value, fullText: null, numberFormat),
             Values =
             [
-                .. item.Value is { } value ? _memberValues.CreateValue(value, DetailsSupplement.Empty) : [],
+                .. item.Value is { } value ? _memberValues.CreateValue(value, AdditionalDetails.Empty) : [],
                 .. item.Value is CollectionValue ? [] : CreateCount(item),
                 .. CreateBaseTypes(item),
-                .. ShapeValues.Create(item, supplement, numberFormat)
+                .. ShapeValues.Create(item, additionalDetails, numberFormat)
             ],
-            Conversions = _memberValues.CreateConversions(item.Value, convertibleNumber, supplement).ToArray()
+            Conversions = _memberValues.CreateConversions(item.Value, convertibleNumber, additionalDetails).ToArray()
         };
     }
 
@@ -105,14 +105,14 @@ internal sealed class DetailsContentFactory(DetailsSupplement? supplement, Numbe
                 .. CreateDescription(inspectedObject),
                 .. CreateCount(inspectedObject),
                 .. CreateBaseTypes(inspectedObject),
-                .. ShapeValues.Create(inspectedObject, supplement, numberFormat)
+                .. ShapeValues.Create(inspectedObject, additionalDetails, numberFormat)
             ]
         };
     }
 
     private DetailsContent Create(InspectorTarget target)
     {
-        return supplement?.Object is { } collection
+        return additionalDetails?.Object is { } collection
             ? Create(collection) with { Title = target.Name }
             : new DetailsContent { Title = target.Name, Subtitle = (target as ItemsTarget)?.Signature ?? string.Empty };
     }
@@ -145,17 +145,17 @@ internal sealed class DetailsContentFactory(DetailsSupplement? supplement, Numbe
 
     private Picture? CreatePicture(InspectedMember member)
     {
-        return supplement switch
+        return additionalDetails switch
         {
             { Preview: { } preview, Object: { } value } => Picture.Create(preview, value, numberFormat),
             null when member.Value is ImageValue => new PendingPicture(PreviewKind.Image),
-            _ => Picture.Create(member, supplement?.Text, numberFormat)
+            _ => Picture.Create(member, additionalDetails?.Text, numberFormat)
         };
     }
 
     private Picture? CreatePicture(InspectedObject inspectedObject)
     {
-        return supplement switch
+        return additionalDetails switch
         {
             { Preview: { } preview } => Picture.Create(preview, inspectedObject, numberFormat),
             null when inspectedObject.PreviewKind is { } kind and not PreviewKind.UnknownFutureValue => new PendingPicture(kind),
@@ -168,7 +168,7 @@ internal sealed class DetailsContentFactory(DetailsSupplement? supplement, Numbe
         return inspectedObject switch
         {
             { Element: not null } => [],
-            { Key: not null, Value: { } value } => value is CollectionValue ? [] : _memberValues.CreateValue(value, DetailsSupplement.Empty),
+            { Key: not null, Value: { } value } => value is CollectionValue ? [] : _memberValues.CreateValue(value, AdditionalDetails.Empty),
             { Description: { Length: > 0 } description } => [NamedValue.CreateRounded("Value", description, numberFormat.RoundEnd(inspectedObject.Quantity, description))],
             _ => []
         };

@@ -106,7 +106,7 @@
                                 Value="{Binding Update.Progress, Mode=OneWay}" />
                             <Button
                                 x:Name="UpdateButton"
-                                Classes.accent="{Binding Update.IsOffer}"
+                                Classes.accent="{Binding Update.HasAvailableUpdate}"
                                 HorizontalAlignment="Stretch"
                                 HorizontalContentAlignment="Center"
                                 Command="{Binding Update.RunCommand}"

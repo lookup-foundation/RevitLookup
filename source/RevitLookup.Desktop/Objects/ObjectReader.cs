@@ -59,7 +59,7 @@ internal sealed class ObjectReader(IInspection inspection, [FromKeyedServices] R
     ///     The time that one request can occupy the thread of Revit.
     /// </summary>
     /// <remarks>An application that works for 50 milliseconds at most responds to an input within <see href="https://web.dev/articles/rail">100 milliseconds</see>.</remarks>
-    public static TimeSpan PortionTime { get; } = TimeSpan.FromMilliseconds(50);
+    public static TimeSpan TimeSlice { get; } = TimeSpan.FromMilliseconds(50);
 
     /// <summary>
     ///     An event that is raised when <see cref="IsWaiting" /> changes.
@@ -165,7 +165,7 @@ internal sealed class ObjectReader(IInspection inspection, [FromKeyedServices] R
     }
 
     /// <summary>
-    ///     Reads the values of members within <see cref="PortionTime" />.
+    ///     Reads the values of members within <see cref="TimeSlice" />.
     /// </summary>
     /// <param name="objectId">The identifier of the object.</param>
     /// <param name="memberPaths">The paths from the object to the members.</param>
@@ -189,7 +189,7 @@ internal sealed class ObjectReader(IInspection inspection, [FromKeyedServices] R
     ///     A task that represents the asynchronous reading.
     ///     The task result contains the public members with their complete texts. If several members have the same path, it contains the first one.
     /// </returns>
-    /// <remarks>Each request takes <see cref="PortionTime" /> at most. The values in the result don't open.</remarks>
+    /// <remarks>Each request takes <see cref="TimeSlice" /> at most. The values in the result don't open.</remarks>
     public async Task<IReadOnlyList<InspectedMember>> ReadAllAsync(string objectId, CancellationToken cancellationToken)
     {
         var members = new Dictionary<string, InspectedMember>();
@@ -220,7 +220,7 @@ internal sealed class ObjectReader(IInspection inspection, [FromKeyedServices] R
     /// <param name="timer">The timer of the response, or <see langword="null" />.</param>
     /// <returns>
     ///     A task that represents the asynchronous reading.
-    ///     The task result contains the members of each object. The members of the last objects have no values if Revit reads the first ones longer than <see cref="PortionTime" />.
+    ///     The task result contains the members of each object. The members of the last objects have no values if Revit reads the first ones longer than <see cref="TimeSlice" />.
     /// </returns>
     /// <remarks>The window releases the objects of the values at once, because a comparison contains only their texts.</remarks>
     public async Task<IReadOnlyList<InspectedMembers>> CompareAsync(IReadOnlyList<string> objectIds, IReadOnlyList<string>? memberPaths, CancellationToken cancellationToken, ResponseTimer? timer = null)
@@ -248,7 +248,7 @@ internal sealed class ObjectReader(IInspection inspection, [FromKeyedServices] R
     }
 
     /// <summary>
-    ///     Reads the values of one member of several objects within <see cref="PortionTime" />.
+    ///     Reads the values of one member of several objects within <see cref="TimeSlice" />.
     /// </summary>
     /// <param name="objectIds">The identifiers of the objects.</param>
     /// <param name="memberPath">The path from each object to the member.</param>
@@ -359,7 +359,7 @@ internal sealed class ObjectReader(IInspection inspection, [FromKeyedServices] R
     ///     A task that represents the asynchronous reading.
     ///     The task result contains the member of each object.
     /// </returns>
-    /// <remarks>Each request takes <see cref="PortionTime" /> at most.</remarks>
+    /// <remarks>Each request takes <see cref="TimeSlice" /> at most.</remarks>
     public async Task<IReadOnlyList<InspectedMembers>> ReadQuantitiesAsync(IReadOnlyList<string> objectIds, string memberPath, CancellationToken cancellationToken)
     {
         var objects = new List<InspectedMembers>(objectIds.Count);
@@ -386,7 +386,7 @@ internal sealed class ObjectReader(IInspection inspection, [FromKeyedServices] R
             MemberPaths = memberPaths,
             MaxItemCount = 0,
             MaxTextLength = MaxTextLength,
-            TimeLimitMilliseconds = (int)PortionTime.TotalMilliseconds,
+            TimeLimitMilliseconds = (int)TimeSlice.TotalMilliseconds,
             Units = generalSettings.Current.UnitSystem
         };
 
@@ -415,7 +415,7 @@ internal sealed class ObjectReader(IInspection inspection, [FromKeyedServices] R
             MemberPaths = memberPaths,
             MaxItemCount = MaxItemCount,
             MaxTextLength = maxTextLength,
-            TimeLimitMilliseconds = (int)PortionTime.TotalMilliseconds,
+            TimeLimitMilliseconds = (int)TimeSlice.TotalMilliseconds,
             Units = generalSettings.Current.UnitSystem
         };
 

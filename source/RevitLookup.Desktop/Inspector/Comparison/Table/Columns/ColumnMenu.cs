@@ -35,7 +35,7 @@ internal static class ColumnMenu
 
         yield return
         [
-            CommandMenu.CreateItem("Hide Column", gesture: null, () => comparisonState.ChooseColumn(member.Values.Key, isVisible: false)),
+            CommandMenu.CreateItem("Hide Column", gesture: null, () => comparisonState.SetColumnVisibility(member.Values.Key, isVisible: false)),
             ..comparisonState.Columns.HasHiddenColumns ? [CommandMenu.CreateItem("Show All Columns", gesture: null, comparisonState.ShowAllColumns)] : Array.Empty<Control>()
         ];
     }

@@ -92,10 +92,10 @@ internal sealed partial class OpenObjectPath([FromKeyedServices] ExplorerReader 
     }
 
     /// <summary>
-    ///     Records the branch whose objects the section opens next.
+    ///     Sets the branch whose objects the section opens next.
     /// </summary>
     /// <param name="branch">The branch.</param>
-    public void Remember(ExplorerBranch branch)
+    public void SetBranch(ExplorerBranch branch)
     {
         _branch = branch;
     }

@@ -145,7 +145,7 @@ internal sealed class WorkspaceViewTests
         desktop.Addin.Selection.Select([walls[1]]);
         await window.WaitAsync(() => window.SelectedElementIds.SequenceEqual([walls[1].Id]), cancellationToken);
         await window.WaitForMembersAsync(cancellationToken);
-        await window.Explorer.SelectionTracker.Following!.WaitAsync(cancellationToken);
+        await window.Explorer.SelectionTracker.OpenSelectionTask!.WaitAsync(cancellationToken);
         ConnectedDesktop.Settle();
 
         // Assert
@@ -165,7 +165,7 @@ internal sealed class WorkspaceViewTests
 
         // Act
         window.Press(PhysicalKey.F6);
-        await window.WaitAsync(() => window.Explorer.SelectionTracker.Following is { IsCompleted: true }, cancellationToken);
+        await window.WaitAsync(() => window.Explorer.SelectionTracker.OpenSelectionTask is { IsCompleted: true }, cancellationToken);
 
         // Assert
         await Assert.That(window.Inspector.CurrentStep).IsEqualTo(step);
@@ -185,7 +185,7 @@ internal sealed class WorkspaceViewTests
 
         // Act
         window.Press(PhysicalKey.F6);
-        await window.WaitAsync(() => window.Explorer.SelectionTracker.Following is { IsCompleted: true }, cancellationToken);
+        await window.WaitAsync(() => window.Explorer.SelectionTracker.OpenSelectionTask is { IsCompleted: true }, cancellationToken);
         var stepAfterRequest = window.Inspector.CurrentStep;
         var selectedRow = step.SelectedRow;
         desktop.Addin.Selection.Select([walls[1]]);
@@ -216,7 +216,7 @@ internal sealed class WorkspaceViewTests
 
         // Act
         window.Press(PhysicalKey.F6);
-        await window.WaitAsync(() => window.Explorer.SelectionTracker.Following is { IsCompleted: true }, cancellationToken);
+        await window.WaitAsync(() => window.Explorer.SelectionTracker.OpenSelectionTask is { IsCompleted: true }, cancellationToken);
         var stepAfterSelection = window.Inspector.CurrentStep;
         window.Press(PhysicalKey.F7);
         await window.WaitAsync(() => desktop.Requests!.Count("selection/show") == 1, cancellationToken);

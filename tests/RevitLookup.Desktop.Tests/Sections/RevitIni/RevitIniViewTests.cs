@@ -164,15 +164,15 @@ internal sealed class RevitIniViewTests
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var window = await OpenSectionAsync(desktop, cancellationToken);
         var viewModel = GetViewModel(window);
-        viewModel.ShownEntries = ShownEntries.Modified;
+        viewModel.EntryFilter = EntryFilter.Modified;
         var row = FindRow(window, "BackgroundColor");
 
         // Act
         viewModel.RevertToDefault([row]);
         ConnectedDesktop.Settle();
         var rowsAfterChange = viewModel.Rows;
-        viewModel.ShownEntries = ShownEntries.Enabled;
-        viewModel.ShownEntries = ShownEntries.Modified;
+        viewModel.EntryFilter = EntryFilter.Enabled;
+        viewModel.EntryFilter = EntryFilter.Modified;
 
         // Assert
         await Assert.That(row.State.Value).IsEqualTo(row.State.DefaultValue);

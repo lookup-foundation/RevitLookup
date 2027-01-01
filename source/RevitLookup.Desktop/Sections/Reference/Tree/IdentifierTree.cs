@@ -156,7 +156,7 @@ internal sealed class IdentifierTree : IDisposable
     /// </summary>
     /// <param name="node">The row.</param>
     /// <returns>The place of the row among the rows of the expanded classes.</returns>
-    public int Reveal(IdentifierNode node)
+    public int ExpandParents(IdentifierNode node)
     {
         if (node.Parent is { } parent)
         {

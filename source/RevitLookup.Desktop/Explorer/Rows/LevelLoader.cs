@@ -78,7 +78,7 @@ internal sealed partial class LevelLoader([FromKeyedServices] ExplorerSection se
     /// <summary>
     ///     Gets a value indicating whether the tree loads when the window becomes visible.
     /// </summary>
-    public bool IsPostponed { get; private set; } = true;
+    public bool IsLoadingDeferred { get; private set; } = true;
 
     /// <summary>
     ///     Gets or sets a value indicating whether a person sees the window.
@@ -112,7 +112,7 @@ internal sealed partial class LevelLoader([FromKeyedServices] ExplorerSection se
     public void Load(TreeContent content, TimeSpan delay)
     {
         Content = content;
-        IsPostponed = !IsWindowVisible;
+        IsLoadingDeferred = !IsWindowVisible;
         _canRemoveError = true;
 
         if (IsWindowVisible)
@@ -145,9 +145,9 @@ internal sealed partial class LevelLoader([FromKeyedServices] ExplorerSection se
     /// <summary>
     ///     Loads the rows when the window becomes visible.
     /// </summary>
-    public void Postpone()
+    public void DeferLoading()
     {
-        IsPostponed = true;
+        IsLoadingDeferred = true;
     }
 
     /// <summary>
@@ -245,7 +245,7 @@ internal sealed partial class LevelLoader([FromKeyedServices] ExplorerSection se
         {
             _pageCancellation ??= new RequestCancellation();
             LoadVisiblePages();
-            await runner.RunAsync(token => rowSelection.SelectAppearedRowsAsync(shouldReveal: isReplaced, token), cancellationToken);
+            await runner.RunAsync(token => rowSelection.SelectAppearedRowsAsync(shouldBringIntoView: isReplaced, token), cancellationToken);
         }
     }
 
@@ -268,11 +268,11 @@ internal sealed partial class LevelLoader([FromKeyedServices] ExplorerSection se
 
         if (foundRows is not null)
         {
-            rowSelection.Show(foundRows with { ShouldReveal = !hasPreviousObjects });
+            rowSelection.Show(foundRows with { ShouldBringIntoView = !hasPreviousObjects });
         }
         else
         {
-            rowSelection.Forget(hasOtherRows: isReplaced || hasOtherDocuments);
+            rowSelection.ClearRows(hasOtherRows: isReplaced || hasOtherDocuments);
         }
 
         rowSelection.SelectNextRow();
@@ -332,7 +332,7 @@ internal sealed partial class LevelLoader([FromKeyedServices] ExplorerSection se
 
         if (content.Grouping != tree.Content.Grouping)
         {
-            tree.DiscardSuspendedRows();
+            tree.ClearSuspendedRows();
         }
         else if (!content.IsSearch)
         {
@@ -373,13 +373,13 @@ internal sealed partial class LevelLoader([FromKeyedServices] ExplorerSection se
     /// </returns>
     private async Task<ValuePath?> ReadFirstLevelAsync(TreeContent content, PendingPages pages, CancellationToken cancellationToken)
     {
-        var documentExpansions = content.IsSearch || tree.Content.IsSearch ? ReadOnlyDictionary<string, bool>.Empty : tree.DocumentExpansions;
+        var documentExpandedStates = content.IsSearch || tree.Content.IsSearch ? ReadOnlyDictionary<string, bool>.Empty : tree.DocumentExpandedStates;
         var rows = content.IsSearch ? await reader.FindAsync(content.SearchText, skip: 0, cancellationToken) : await reader.ReadRootsAsync(content.Grouping, cancellationToken);
         pages.Add(new LevelPage(ParentId: null, rows));
 
         if (!content.IsSearch)
         {
-            tree.SetExpansions(rows.Rows, documentExpansions);
+            tree.SetExpandedStates(rows.Rows, documentExpandedStates);
 
             return null;
         }
@@ -455,7 +455,7 @@ internal sealed partial class LevelLoader([FromKeyedServices] ExplorerSection se
             }
             else if (tree.FindPendingRow() is null)
             {
-                await runner.RunAsync(token => rowSelection.SelectAppearedRowsAsync(shouldReveal: false, token), cancellationToken);
+                await runner.RunAsync(token => rowSelection.SelectAppearedRowsAsync(shouldBringIntoView: false, token), cancellationToken);
             }
         }
     }

@@ -72,22 +72,22 @@ internal sealed class PathReader([FromKeyedServices] ObjectReader objectReader, 
     ///     The task result contains the objects, or <see langword="null" /> if a step has no value.
     /// </returns>
     /// <remarks>The caller disposes the result.</remarks>
-    public async Task<OpenedPath?> ReadAsync(ValuePath path, CancellationToken cancellationToken)
+    public async Task<ResolvedPath?> ReadAsync(ValuePath path, CancellationToken cancellationToken)
     {
-        OpenedPath? openedPath = null;
+        ResolvedPath? resolvedPath = null;
 
         try
         {
-            openedPath = new OpenedPath(await objectReader.OpenAsync(path.Start, document.Id, cancellationToken), openObjects);
+            resolvedPath = new ResolvedPath(await objectReader.OpenAsync(path.Start, document.Id, cancellationToken), openObjects);
 
-            if (await ReadAsync(path, openedPath, cancellationToken))
+            if (await ReadAsync(path, resolvedPath, cancellationToken))
             {
-                return openedPath;
+                return resolvedPath;
             }
         }
         catch (Exception exception)
         {
-            openedPath?.Dispose();
+            resolvedPath?.Dispose();
 
             if (exception is RemoteRpcException { DeserializedErrorData: NotFoundError })
             {
@@ -97,32 +97,32 @@ internal sealed class PathReader([FromKeyedServices] ObjectReader objectReader, 
             throw;
         }
 
-        openedPath.Dispose();
+        resolvedPath.Dispose();
 
         return null;
     }
 
-    private async Task<bool> ReadAsync(ValuePath path, OpenedPath openedPath, CancellationToken cancellationToken)
+    private async Task<bool> ReadAsync(ValuePath path, ResolvedPath resolvedPath, CancellationToken cancellationToken)
     {
-        var owner = openedPath.Start;
+        var owner = resolvedPath.Start;
         var code = CodeExpression.CreateStart(owner, session.RevitVersion);
-        openedPath.Add(new ObjectTarget { ObjectId = owner.ObjectId, Name = InspectorTarget.GetName(owner), DocumentId = owner.Element?.DocumentId, Code = code, Path = owner.Path });
+        resolvedPath.Add(new ObjectTarget { ObjectId = owner.ObjectId, Name = InspectorTarget.GetName(owner), DocumentId = owner.Element?.DocumentId, Code = code, Path = owner.Path });
 
         for (var position = 0; position < path.Steps.Count; position++)
         {
             var step = path.Steps[position];
             var stepPath = ValuePath.IsItem(step) ? $"{owner.Path}{step}" : $"{owner.Path}.{step}";
-            var documentId = owner.Element?.DocumentId ?? openedPath.Targets[^1].DocumentId;
+            var documentId = owner.Element?.DocumentId ?? resolvedPath.Targets[^1].DocumentId;
             InspectorTarget? target;
 
             if (ValuePath.IsItem(step))
             {
                 var itemCode = int.TryParse(step.AsSpan(1..^1), out var index) ? code?.CreateItem(index, owner) : null;
-                var item = await OpenAsync(stepPath, openedPath, documentId, cancellationToken);
+                var item = await OpenAsync(stepPath, resolvedPath, documentId, cancellationToken);
 
                 if (item.Exception is not null)
                 {
-                    openedPath.FailedVariant = item;
+                    resolvedPath.FailedVariant = item;
 
                     return position == path.Steps.Count - 1;
                 }
@@ -131,7 +131,7 @@ internal sealed class PathReader([FromKeyedServices] ObjectReader objectReader, 
             }
             else if (ValuePath.IsElementId(step))
             {
-                target = CreateTarget(await OpenAsync(stepPath, openedPath, documentId, cancellationToken), code: null);
+                target = CreateTarget(await OpenAsync(stepPath, resolvedPath, documentId, cancellationToken), code: null);
             }
             else
             {
@@ -143,28 +143,28 @@ internal sealed class PathReader([FromKeyedServices] ObjectReader objectReader, 
 
                 if (member.Value?.ObjectId is { } valueId)
                 {
-                    openedPath.Own(valueId);
+                    resolvedPath.RegisterForDispose(valueId);
                 }
 
                 var source = CopiedObject.Create(owner, session, documentId, hasPath: true, code);
-                if (member.Kind is MemberKind.Parameter && await OpenParametersAsync(source, step[..step.IndexOf('[')], openedPath, cancellationToken) is { } parameters)
+                if (member.Kind is MemberKind.Parameter && await OpenParametersAsync(source, step[..step.IndexOf('[')], resolvedPath, cancellationToken) is { } parameters)
                 {
-                    openedPath.Add(parameters with { DocumentId = documentId, Path = stepPath[..stepPath.LastIndexOf('[')] });
+                    resolvedPath.Add(parameters with { DocumentId = documentId, Path = stepPath[..stepPath.LastIndexOf('[')] });
                 }
 
                 var memberCode = CodeExpression.CreateMember(code, owner, member, isHidden: false);
                 var opensByPath = member.Value?.CanOpenByPath is true || member.Kind is MemberKind.Parameter && position < path.Steps.Count - 1;
-                target = opensByPath ? CreateTarget(await OpenAsync(stepPath, openedPath, documentId, cancellationToken), memberCode) with { Name = member.DisplayName } : InspectorTarget.Create(member, memberCode, source);
+                target = opensByPath ? CreateTarget(await OpenAsync(stepPath, resolvedPath, documentId, cancellationToken), memberCode) with { Name = member.DisplayName } : InspectorTarget.Create(member, memberCode, source);
 
                 if (target is null)
                 {
-                    openedPath.Member = member;
+                    resolvedPath.Member = member;
 
                     return position == path.Steps.Count - 1;
                 }
             }
 
-            openedPath.Add(target with { DocumentId = documentId, Path = stepPath });
+            resolvedPath.Add(target with { DocumentId = documentId, Path = stepPath });
 
             if (position < path.Steps.Count - 1)
             {
@@ -179,12 +179,12 @@ internal sealed class PathReader([FromKeyedServices] ObjectReader objectReader, 
     /// <summary>
     ///     Opens the list from which a person selects a parameter.
     /// </summary>
-    private async Task<InspectorTarget?> OpenParametersAsync(CopiedObject element, string memberName, OpenedPath openedPath, CancellationToken cancellationToken)
+    private async Task<InspectorTarget?> OpenParametersAsync(CopiedObject element, string memberName, ResolvedPath resolvedPath, CancellationToken cancellationToken)
     {
         var member = (await objectReader.ReadAsync(element.Content.ObjectId, [memberName], cancellationToken))[0];
         if (member.Value?.ObjectId is { } valueId)
         {
-            openedPath.Own(valueId);
+            resolvedPath.RegisterForDispose(valueId);
         }
 
         if (InspectorTarget.Create(member, CodeExpression.CreateMember(element.Code, element.Content, member, isHidden: false), element) is not CollectionTarget collection)
@@ -198,10 +198,10 @@ internal sealed class PathReader([FromKeyedServices] ObjectReader objectReader, 
         return collection.CreateParameters(parameters) ?? (InspectorTarget)collection;
     }
 
-    private async Task<InspectedObject> OpenAsync(string path, OpenedPath openedPath, string? documentId, CancellationToken cancellationToken)
+    private async Task<InspectedObject> OpenAsync(string path, ResolvedPath resolvedPath, string? documentId, CancellationToken cancellationToken)
     {
         var inspectedObject = await objectReader.OpenAsync(path, documentId, cancellationToken);
-        openedPath.Own(inspectedObject.ObjectId);
+        resolvedPath.RegisterForDispose(inspectedObject.ObjectId);
 
         return inspectedObject;
     }

@@ -15,8 +15,8 @@
 namespace RevitLookup.Desktop.Explorer.Rows;
 
 /// <summary>
-///     Represents the place of a row in its level at the time of its creation.
+///     Represents the position of a row in its level at the time of its creation.
 /// </summary>
 /// <param name="Row">The row.</param>
 /// <param name="Index">The number of the rows before it in the level.</param>
-internal sealed record RowPlace(ExplorerRow Row, int Index);
+internal sealed record RowPosition(ExplorerRow Row, int Index);

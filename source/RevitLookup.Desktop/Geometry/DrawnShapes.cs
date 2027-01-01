@@ -31,7 +31,7 @@ namespace RevitLookup.Desktop.Geometry;
 ///     Represents the shapes in the views of Revit that all windows show.
 /// </summary>
 /// <remarks>
-///     <para>The add-in determines the list. A change of the settings changes the look of the visible shapes.</para>
+///     <para>The add-in determines the list. A change of the settings changes the style of the visible shapes.</para>
 ///     <para>The user interface thread calls the methods and receives the events. Revit receives the requests one after another.</para>
 /// </remarks>
 internal sealed partial class DrawnShapes : ObservableObject, IDisposable
@@ -137,7 +137,7 @@ internal sealed partial class DrawnShapes : ObservableObject, IDisposable
             }
         });
 
-        UpdateLooks();
+        UpdateStyles();
     }
 
     /// <summary>
@@ -189,24 +189,24 @@ internal sealed partial class DrawnShapes : ObservableObject, IDisposable
         });
     }
 
-    private void UpdateLooks()
+    private void UpdateStyles()
     {
-        if (!UpdateLooksCommand.IsRunning)
+        if (!UpdateStylesCommand.IsRunning)
         {
-            UpdateLooksCommand.Execute(null);
+            UpdateStylesCommand.Execute(null);
         }
     }
 
     [RelayCommand]
-    private async Task UpdateLooksAsync()
+    private async Task UpdateStylesAsync()
     {
         try
         {
-            while (Shapes.Where(HasPreviousLook).Select(static shape => shape.ShapeId).ToArray() is { Length: > 0 } shapeIds)
+            while (Shapes.Where(HasOutdatedStyle).Select(static shape => shape.ShapeId).ToArray() is { Length: > 0 } shapeIds)
             {
                 foreach (var shapeId in shapeIds)
                 {
-                    await RunInOrderAsync(() => UpdateLookAsync(shapeId));
+                    await RunInOrderAsync(() => UpdateStyleAsync(shapeId));
                 }
             }
         }
@@ -215,9 +215,9 @@ internal sealed partial class DrawnShapes : ObservableObject, IDisposable
         }
     }
 
-    private async Task UpdateLookAsync(string shapeId)
+    private async Task UpdateStyleAsync(string shapeId)
     {
-        if (Shapes.FirstOrDefault(drawnShape => drawnShape.ShapeId == shapeId) is not { } shape || !HasPreviousLook(shape) || _styles.Find(shape.ShapeKind) is not { } kindStyle)
+        if (Shapes.FirstOrDefault(drawnShape => drawnShape.ShapeId == shapeId) is not { } shape || !HasOutdatedStyle(shape) || _styles.Find(shape.ShapeKind) is not { } kindStyle)
         {
             return;
         }
@@ -233,7 +233,7 @@ internal sealed partial class DrawnShapes : ObservableObject, IDisposable
         }
     }
 
-    private bool HasPreviousLook(DrawnShape shape)
+    private bool HasOutdatedStyle(DrawnShape shape)
     {
         return shape.ErrorMessage is null && _styles.Find(shape.ShapeKind) is { } kindStyle && _sentStyles.GetValueOrDefault(shape.ShapeId) != GetStyle(kindStyle);
     }
@@ -298,12 +298,12 @@ internal sealed partial class DrawnShapes : ObservableObject, IDisposable
 
     private void OnStylesChanged(object? sender, EventArgs eventArgs)
     {
-        UpdateLooks();
+        UpdateStyles();
     }
 
     partial void OnColorSetChanged(ColorSet value)
     {
-        UpdateLooks();
+        UpdateStyles();
     }
 
     [LoggerMessage(LogLevel.Warning, "Revit rejected a change of the shapes in its views")]

@@ -98,7 +98,7 @@ internal sealed class ExplorerViewTests
         await window.WaitAsync(() => session.GetSelection(window.ViewModel.Document.Id!).Count > 0, cancellationToken);
         var elementIdsWhileHidden = window.SelectedElementIds.ToArray();
         await desktop.RequestWindowAsync(cancellationToken);
-        await window.Explorer.SelectionTracker.Following!.WaitAsync(cancellationToken);
+        await window.Explorer.SelectionTracker.OpenSelectionTask!.WaitAsync(cancellationToken);
 
         // Assert
         await Assert.That(elementIdsWhileHidden).IsEquivalentTo(new long?[] { walls[0].Id });
@@ -164,7 +164,7 @@ internal sealed class ExplorerViewTests
         window.Close();
         var requestCount = CountTreeRequests(desktop);
         ModelCommands.Delete(desktop.Addin.Revit, [walls[1]]);
-        await window.WaitAsync(() => window.Explorer.Loader.IsPostponed, cancellationToken);
+        await window.WaitAsync(() => window.Explorer.Loader.IsLoadingDeferred, cancellationToken);
         var requestCountWhileHidden = CountTreeRequests(desktop);
 
         // Act
@@ -190,7 +190,7 @@ internal sealed class ExplorerViewTests
         window.Close();
         var rowCount = branch.Children.Length;
         desktop.Addin.Revit.Undo();
-        await window.WaitAsync(() => window.Explorer.Loader.IsPostponed, cancellationToken);
+        await window.WaitAsync(() => window.Explorer.Loader.IsLoadingDeferred, cancellationToken);
 
         // Act
         await desktop.RequestWindowAsync(cancellationToken);
@@ -502,7 +502,7 @@ internal sealed class ExplorerViewTests
         await window.WaitAsync(() => session.GetSelection(window.ViewModel.Document.Id!).Count > 0, cancellationToken);
         var elementIdsWithoutFollowing = window.SelectedElementIds.ToArray();
         followButton.IsChecked = true;
-        await window.Explorer.SelectionTracker.Following!.WaitAsync(cancellationToken);
+        await window.Explorer.SelectionTracker.OpenSelectionTask!.WaitAsync(cancellationToken);
 
         // Assert
         await Assert.That(elementIdsWithoutFollowing).IsEquivalentTo(new long?[] { walls[0].Id });

@@ -35,7 +35,7 @@ internal sealed class MemberTimes
     /// <returns><see langword="true" /> if the last reading was fast; <see langword="false" /> if it was slow or if Revit hasn't read the member.</returns>
     public bool IsFast(MemberKey member)
     {
-        return _times.TryGetValue(member, out var milliseconds) && milliseconds <= ObjectReader.PortionTime.TotalMilliseconds;
+        return _times.TryGetValue(member, out var milliseconds) && milliseconds <= ObjectReader.TimeSlice.TotalMilliseconds;
     }
 
     /// <summary>
@@ -46,7 +46,7 @@ internal sealed class MemberTimes
     /// <remarks>The windows read the slow members after all others.</remarks>
     public bool IsSlow(MemberKey member)
     {
-        return _times.TryGetValue(member, out var milliseconds) && milliseconds > ObjectReader.PortionTime.TotalMilliseconds;
+        return _times.TryGetValue(member, out var milliseconds) && milliseconds > ObjectReader.TimeSlice.TotalMilliseconds;
     }
 
     /// <summary>

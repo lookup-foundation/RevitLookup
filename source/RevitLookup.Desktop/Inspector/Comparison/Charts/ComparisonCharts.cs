@@ -33,7 +33,7 @@ namespace RevitLookup.Desktop.Inspector.Comparison.Charts;
 ///     A member has no chart if all objects have the same value or if most of them have a separate value.
 ///     Two members that divide the objects into the same groups have one chart.
 /// </remarks>
-internal sealed partial class ChartBoard(ComparisonStep step, int barCount) : ObservableObject
+internal sealed partial class ComparisonCharts(ComparisonStep step, int barCount) : ObservableObject
 {
     private readonly Dictionary<string, ChartCard> _summaryCards = [];
     private readonly Dictionary<MemberKey, ChartCard> _memberCards = [];
@@ -91,7 +91,7 @@ internal sealed partial class ChartBoard(ComparisonStep step, int barCount) : Ob
         var measure = SelectedMeasure ?? ChartMeasure.ObjectCount;
         var chartMembers = members.Where(member => member.Values.IsDifferent && ChartFactory.HasGroups(member)).ToArray();
         ComparedMemberRow[] commonMembers = [..members.Where(member => member.Values.HasOneValue)];
-        CommonMembers = commonMembers.Length > 0 ? RowNoun.Find(commonMembers).Format(commonMembers.Length) : string.Empty;
+        CommonMembers = commonMembers.Length > 0 ? RowCountFormat.Find(commonMembers).Format(commonMembers.Length) : string.Empty;
         UniqueMembers = [..members.Where(member => member.HasOnlyUniqueValues && !ChartFactory.HasGroups(member)).Select(member => member.Name).Distinct()];
 
         var partitions = new List<Partition>();

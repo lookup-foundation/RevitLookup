@@ -75,6 +75,6 @@ internal sealed class GeometryPageViewModel : SettingsPageViewModel, IDisposable
 
     private void OnThemeChanged(object? sender, EventArgs eventArgs)
     {
-        _choice.Follow(GetWindowSet());
+        _choice.UpdateDefaultSet(GetWindowSet());
     }
 }

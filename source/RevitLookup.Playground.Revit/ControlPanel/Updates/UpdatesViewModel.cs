@@ -110,7 +110,7 @@ internal sealed partial class UpdatesViewModel : ObservableObject, IDisposable
     /// <summary>
     ///     Gets the text about the delays and the errors, or <see langword="null" /> if all of them are off.
     /// </summary>
-    public string? StateText => SwitchedOnText.Create([HasDelay, HasInstallationTime], [HasError, HasInstallationError]);
+    public string? StateText => EnabledSettingsText.Create([HasDelay, HasInstallationTime], [HasError, HasInstallationError]);
 
     /// <summary>
     ///     Gets a value indicating whether a delay or an error is on.

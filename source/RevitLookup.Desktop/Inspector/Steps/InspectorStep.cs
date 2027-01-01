@@ -437,7 +437,7 @@ internal abstract partial class InspectorStep : ObservableObject, IDisposable
     /// </summary>
     /// <param name="objects">The result of <see cref="DescribeSelectionAsync" />, or an empty list if Revit hasn't returned it.</param>
     /// <returns>The texts.</returns>
-    public abstract CopyChoices GetCopyChoices(IReadOnlyList<InspectedObject> objects);
+    public abstract CopyFormats GetCopyFormats(IReadOnlyList<InspectedObject> objects);
 
     /// <summary>
     ///     Creates the text of the selected rows for the clipboard.
@@ -453,13 +453,13 @@ internal abstract partial class InspectorStep : ObservableObject, IDisposable
     /// <summary>
     ///     Reads the descriptions of the objects in the selected rows, on which the commands of Revit act.
     /// </summary>
-    /// <param name="includesUnread"><see langword="true" /> to read each selected item of a collection; <see langword="false" /> to use the items that the list already shows.</param>
+    /// <param name="includeUnread"><see langword="true" /> to read each selected item of a collection; <see langword="false" /> to use the items that the list already shows.</param>
     /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
     /// <returns>
     ///     A task that represents the asynchronous reading.
     ///     The task result contains the objects, or an empty list if the rows contain only plain values. The description of a single object contains its commands.
     /// </returns>
-    public abstract Task<IReadOnlyList<InspectedObject>> DescribeSelectionAsync(bool includesUnread, CancellationToken cancellationToken);
+    public abstract Task<IReadOnlyList<InspectedObject>> DescribeSelectionAsync(bool includeUnread, CancellationToken cancellationToken);
 
     /// <inheritdoc />
     public virtual void Dispose()

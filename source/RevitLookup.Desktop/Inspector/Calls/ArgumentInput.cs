@@ -110,7 +110,7 @@ internal sealed class ArgumentInput : TextInput
             return;
         }
 
-        var namedDocuments = NumberNames(openDocuments);
+        var namedDocuments = MakeNamesUnique(openDocuments);
 
         var ownDocument = Array.Find(namedDocuments, document => document.Id == documentId) ?? new OpenDocument { Id = string.Empty, Name = "Document of the object", IsActive = false };
         OpenDocument[] documents = [ownDocument, ..namedDocuments.Where(document => document != ownDocument)];
@@ -157,15 +157,15 @@ internal sealed class ArgumentInput : TextInput
         return !HasErrors;
     }
 
-    private static OpenDocument[] NumberNames(IReadOnlyList<OpenDocument> documents)
+    private static OpenDocument[] MakeNamesUnique(IReadOnlyList<OpenDocument> documents)
     {
         var names = documents.Select(static document => document.Name).ToHashSet();
         var previousNames = new HashSet<string>();
 
-        return [..documents.Select(document => previousNames.Add(document.Name) ? document : document with { Name = NumberName(document.Name, names) })];
+        return [..documents.Select(document => previousNames.Add(document.Name) ? document : document with { Name = MakeNameUnique(document.Name, names) })];
     }
 
-    private static string NumberName(string name, HashSet<string> names)
+    private static string MakeNameUnique(string name, HashSet<string> names)
     {
         var number = 2;
         while (!names.Add($"{name} ({number})"))

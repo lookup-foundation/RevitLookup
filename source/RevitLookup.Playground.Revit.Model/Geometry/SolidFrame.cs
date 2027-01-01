@@ -45,7 +45,7 @@ public sealed record SolidFrame(SpacePoint Origin, SpacePoint XAxis, SpacePoint 
     /// <returns>The place.</returns>
     public static SolidFrame CreateVertical(SpacePoint origin, double angle)
     {
-        var side = new PlanMotion(angle + PlanMotion.QuarterTurn, 0, 0).Direction;
+        var side = new PlanTransform(angle + PlanTransform.RightAngle, 0, 0).Direction;
 
         return new SolidFrame(origin, new SpacePoint(side.X, side.Y, 0), new SpacePoint(0, 0, 1));
     }

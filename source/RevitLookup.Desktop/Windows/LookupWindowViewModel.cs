@@ -107,12 +107,12 @@ internal sealed partial class LookupWindowViewModel : ObservableObject, IDisposa
     /// <summary>
     ///     Gets a value indicating whether an update of RevitLookup waits for a decision of a person.
     /// </summary>
-    public bool HasUpdate => _updateMonitor.OfferedRelease is not null;
+    public bool HasUpdate => _updateMonitor.AvailableRelease is not null;
 
     /// <summary>
     ///     Gets the tooltip of the section About while <see cref="HasUpdate" /> is <see langword="true" />.
     /// </summary>
-    public string? UpdateTip => _updateMonitor.OfferedRelease is { } release ? $"About: version {release.Version} is available" : null;
+    public string? UpdateTip => _updateMonitor.AvailableRelease is { } release ? $"About: version {release.Version} is available" : null;
 
     /// <summary>
     ///     Gets the panel below the sections.

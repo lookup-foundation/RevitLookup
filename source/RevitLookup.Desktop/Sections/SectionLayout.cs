@@ -276,11 +276,11 @@ internal sealed partial class SectionLayout : ContentControl
         if (change.Property == BoundsProperty)
         {
             UpdateIsNarrow();
-            LimitIslandWidths();
+            UpdateIslandMaxWidths();
         }
         else if (change.Property == IsRightPaneVisibleProperty)
         {
-            RememberRightPane(change.GetNewValue<bool>());
+            SaveRightPaneVisibility(change.GetNewValue<bool>());
             UpdateIslands();
         }
         else if (change.Property == IsRightPaneVisibleInWideWindowProperty)
@@ -311,7 +311,7 @@ internal sealed partial class SectionLayout : ContentControl
         SetCurrentValue(IsRightPaneVisibleProperty, _isNarrow ? _isRightPaneVisibleInNarrowWindow : IsRightPaneVisibleInWideWindow);
     }
 
-    private void RememberRightPane(bool isVisible)
+    private void SaveRightPaneVisibility(bool isVisible)
     {
         if (_isNarrow)
         {
@@ -331,10 +331,10 @@ internal sealed partial class SectionLayout : ContentControl
         _leftIsland?.SetIsVisible(LeftPane is not null);
         _rightIsland?.SetIsVisible(RightPane is not null && IsRightPaneVisible);
 
-        LimitIslandWidths();
+        UpdateIslandMaxWidths();
     }
 
-    private void LimitIslandWidths()
+    private void UpdateIslandMaxWidths()
     {
         if (_leftIsland is null || _rightIsland is null || _contentColumn is null || Bounds.Width <= 0)
         {
@@ -350,7 +350,7 @@ internal sealed partial class SectionLayout : ContentControl
         var islandsWidth = width - _contentColumn.MinWidth;
         if (_leftIsland.IsVisible && _rightIsland.IsVisible && _leftIsland.ChosenWidth + _rightIsland.ChosenWidth > islandsWidth)
         {
-            ShareWidth(_leftIsland, _rightIsland, islandsWidth);
+            DistributeWidth(_leftIsland, _rightIsland, islandsWidth);
         }
         else
         {
@@ -359,7 +359,7 @@ internal sealed partial class SectionLayout : ContentControl
         }
     }
 
-    private void ShareWidth(Island left, Island right, double width)
+    private void DistributeWidth(Island left, Island right, double width)
     {
         var frequency = LayoutHelper.RoundLayoutValue(width * left.ChosenWidth / (left.ChosenWidth + right.ChosenWidth), LayoutHelper.GetLayoutScale(this));
         var leftWidth = Math.Max(Math.Min(frequency, width - MinIslandSize), MinIslandSize);

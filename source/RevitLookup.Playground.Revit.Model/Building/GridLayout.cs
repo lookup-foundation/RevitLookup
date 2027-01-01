@@ -65,7 +65,7 @@ internal static class GridLayout
             _ => new PlanLine(new PlanPoint(start, axis.Offset), new PlanPoint(axis.Part.Width + extension, axis.Offset))
         };
 
-        return ElementGeometry.Create(SolidFrame.CreateHorizontal(elevation: 0).Place(curve.Move(axis.Part.Motion)));
+        return ElementGeometry.Create(SolidFrame.CreateHorizontal(elevation: 0).Place(curve.Move(axis.Part.Transform)));
     }
 
     private static IEnumerable<GridAxis> CreateNumberedAxes(BuildingPart part, string prefix)

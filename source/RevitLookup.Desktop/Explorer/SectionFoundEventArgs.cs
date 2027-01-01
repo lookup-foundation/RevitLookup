@@ -36,5 +36,5 @@ internal sealed class SectionFoundEventArgs(Section section) : EventArgs
     /// <summary>
     ///     Gets or initializes the path that a person entered, or <see langword="null" /> for the objects of a command.
     /// </summary>
-    public OpenedPath? Path { get; init; }
+    public ResolvedPath? Path { get; init; }
 }

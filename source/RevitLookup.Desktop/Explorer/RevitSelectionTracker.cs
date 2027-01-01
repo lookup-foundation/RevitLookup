@@ -98,9 +98,9 @@ internal sealed partial class RevitSelectionTracker : ObservableObject, IDisposa
     public bool HasSelection => _section.HasDocuments && _session.HasCapability(RevitCapability.UserInterface);
 
     /// <summary>
-    ///     Gets the opening of the last selection that Revit reported, or <see langword="null" /> if the section followed none.
+    ///     Gets the task that opens the last selection that Revit reported, or <see langword="null" /> if the section opened none.
     /// </summary>
-    public Task? Following { get; private set; }
+    public Task? OpenSelectionTask { get; private set; }
 
     /// <summary>
     ///     Waits until a person picks an object in Revit and opens it. A canceled pick preserves the open objects.
@@ -153,7 +153,7 @@ internal sealed partial class RevitSelectionTracker : ObservableObject, IDisposa
         }
         else if (_isSelectionPending)
         {
-            Follow();
+            OpenSelection();
         }
     }
 
@@ -164,7 +164,7 @@ internal sealed partial class RevitSelectionTracker : ObservableObject, IDisposa
     {
         if (_isSelectionPending && !_navigator.IsOpening)
         {
-            Follow();
+            OpenSelection();
         }
 
         _isSelectionPending = false;
@@ -176,13 +176,13 @@ internal sealed partial class RevitSelectionTracker : ObservableObject, IDisposa
         _session.SelectionChanged -= OnSessionSelectionChanged;
     }
 
-    private void Follow()
+    private void OpenSelection()
     {
         _isSelectionPending = !_loader.IsWindowVisible || _document.Id is null;
 
         if (IsFollowing && _loader.IsWindowVisible && _document.Id is { } documentId && _session.GetSelection(documentId) is { Count: > 0 } objectIds)
         {
-            Following = FollowAsync(objectIds);
+            OpenSelectionTask = OpenSelectionAsync(objectIds);
         }
     }
 
@@ -190,7 +190,7 @@ internal sealed partial class RevitSelectionTracker : ObservableObject, IDisposa
     ///     Opens the selection of the document.
     /// </summary>
     /// <remarks>Revit also reports the selection that this window sent. The section ignores it, because the person continues in the open list.</remarks>
-    private async Task FollowAsync(IReadOnlyList<string> objectIds)
+    private async Task OpenSelectionAsync(IReadOnlyList<string> objectIds)
     {
         if (!await IsSentSelectionAsync(objectIds) && _document.Id is { } documentId && ReferenceEquals(_session.GetSelection(documentId), objectIds))
         {
@@ -219,13 +219,13 @@ internal sealed partial class RevitSelectionTracker : ObservableObject, IDisposa
     {
         if (eventArgs.DocumentId == _document.Id)
         {
-            Follow();
+            OpenSelection();
         }
     }
 
     partial void OnIsFollowingChanged(bool value)
     {
         _sentObjects = [];
-        Follow();
+        OpenSelection();
     }
 }

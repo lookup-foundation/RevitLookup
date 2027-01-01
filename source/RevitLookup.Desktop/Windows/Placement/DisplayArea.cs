@@ -30,7 +30,7 @@ internal readonly record struct DisplayArea(PixelRect Bounds, double Scaling)
     /// <param name="displays">The displays, with the primary one first.</param>
     /// <param name="fallbackCenter">The center of the display for a place outside the connected ones, or <see langword="null" /> for the primary display.</param>
     /// <returns>The place inside one display. A place on a disconnected display becomes the center of the selected one.</returns>
-    public static WindowPlacement Fit(WindowPlacement placement, IReadOnlyList<DisplayArea> displays, PixelPoint? fallbackCenter)
+    public static WindowPlacement Constrain(WindowPlacement placement, IReadOnlyList<DisplayArea> displays, PixelPoint? fallbackCenter)
     {
         foreach (var display in displays)
         {

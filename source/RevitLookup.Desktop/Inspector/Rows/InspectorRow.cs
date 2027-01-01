@@ -29,9 +29,9 @@ internal abstract partial class InspectorRow : ObservableObject
     public abstract string Name { get; }
 
     /// <summary>
-    ///     Gets the noun that counts the rows of this kind in the header of a group.
+    ///     Gets the format of the number of the rows of this kind in the header of a group.
     /// </summary>
-    public virtual RowNoun Noun => RowNoun.Item;
+    public virtual RowCountFormat CountFormat => RowCountFormat.Item;
 
     /// <summary>
     ///     Gets a value indicating whether the content of the row requires a request.

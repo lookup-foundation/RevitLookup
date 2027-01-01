@@ -17,7 +17,7 @@ namespace RevitLookup.Desktop.Sections.RevitIni.Entries;
 /// <summary>
 ///     Determines the entries that the table shows.
 /// </summary>
-internal enum ShownEntries
+internal enum EntryFilter
 {
     /// <summary>
     ///     Shows the entries of the file and the entries that have only a default value.

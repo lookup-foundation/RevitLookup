@@ -43,9 +43,9 @@ public closed record PlanCurve
     /// <summary>
     ///     Moves the curve.
     /// </summary>
-    /// <param name="motion">The motion.</param>
+    /// <param name="transform">The transformation.</param>
     /// <returns>The moved curve.</returns>
-    public abstract PlanCurve Move(PlanMotion motion);
+    public abstract PlanCurve Move(PlanTransform transform);
 
     /// <summary>
     ///     Creates the same curve in the opposite direction.
@@ -74,9 +74,9 @@ internal sealed record PlanLine(PlanPoint Start, PlanPoint End) : PlanCurve
     public override IReadOnlyList<PlanPoint> Points => [Start, End];
 
     /// <inheritdoc />
-    public override PlanCurve Move(PlanMotion motion)
+    public override PlanCurve Move(PlanTransform transform)
     {
-        return new PlanLine(motion.Apply(Start), motion.Apply(End));
+        return new PlanLine(transform.Apply(Start), transform.Apply(End));
     }
 
     /// <inheritdoc />
@@ -130,9 +130,9 @@ internal sealed record PlanArc(PlanPoint Center, double Radius, double StartAngl
     }
 
     /// <inheritdoc />
-    public override PlanCurve Move(PlanMotion motion)
+    public override PlanCurve Move(PlanTransform transform)
     {
-        return this with { Center = motion.Apply(Center), StartAngle = StartAngle + motion.Angle };
+        return this with { Center = transform.Apply(Center), StartAngle = StartAngle + transform.Angle };
     }
 
     /// <inheritdoc />

@@ -189,7 +189,7 @@ internal sealed class ComparedObjects
     /// </summary>
     public void Read()
     {
-        var rows = ComparisonReader.Spread(Rows);
+        var rows = ComparisonReader.DistributeEvenly(Rows);
 
         SetQueue([.._isReadingAll ? rows : rows.Take(ObjectLimit)]);
     }
@@ -328,15 +328,15 @@ internal sealed class ComparedObjects
     ///     Reads the descriptions of objects without their values.
     /// </summary>
     /// <param name="rows">The objects.</param>
-    /// <param name="includesUnread"><see langword="true" /> to read each object; <see langword="false" /> to use the objects that Revit already returned.</param>
+    /// <param name="includeUnread"><see langword="true" /> to read each object; <see langword="false" /> to use the objects that Revit already returned.</param>
     /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
     /// <returns>
     ///     A task that represents the asynchronous reading.
     ///     The task result contains the objects that Revit returned. The description of a single object contains its commands.
     /// </returns>
-    public async Task<IReadOnlyList<InspectedObject>> DescribeAsync(IReadOnlyList<ItemRow> rows, bool includesUnread, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<InspectedObject>> DescribeAsync(IReadOnlyList<ItemRow> rows, bool includeUnread, CancellationToken cancellationToken)
     {
-        return rows is [{ CanOpen: true } row] ? await _objectReader.DescribeAsync([row.ObjectId], cancellationToken) : await _reader.DescribeAsync(rows, includesUnread, cancellationToken);
+        return rows is [{ CanOpen: true } row] ? await _objectReader.DescribeAsync([row.ObjectId], cancellationToken) : await _reader.DescribeAsync(rows, includeUnread, cancellationToken);
     }
 
     /// <summary>
