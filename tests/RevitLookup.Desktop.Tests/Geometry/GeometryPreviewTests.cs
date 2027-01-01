@@ -243,6 +243,23 @@ internal sealed class GeometryPreviewTests
     }
 
     [Test]
+    public async Task ShowInRevit_ReleasedObject_ShowsFailure(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.OpenPictureAsync(desktop.Door, cancellationToken);
+        await desktop.GetService<IInspection>().ReleaseAsync(new ReleaseObjectsRequest { ObjectIds = window.Inspector.ObjectIds }, cancellationToken);
+
+        // Act
+        window.Click(window.ShowButton);
+        await window.WaitAsync(() => window.FindVisible<InfoBar>().Any(), cancellationToken);
+
+        // Assert
+        await Assert.That(window.FindVisible<InfoBar>().Single().Title).IsEqualTo("Drawing failed");
+        await Assert.That(window.ShowButton.IsChecked).IsFalse();
+    }
+
+    [Test]
     public async Task ShowInRevit_OpenDialog_ShowsThatRequestWaits(CancellationToken cancellationToken)
     {
         // Arrange

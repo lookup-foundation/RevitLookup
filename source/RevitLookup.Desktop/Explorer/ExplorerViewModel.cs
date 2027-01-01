@@ -1795,7 +1795,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
         }
-        catch (Exception exception) when (exception is ConnectionLostException or ObjectDisposedException)
+        catch (Exception exception) when (exception.IsConnectionClosed)
         {
             return false;
         }

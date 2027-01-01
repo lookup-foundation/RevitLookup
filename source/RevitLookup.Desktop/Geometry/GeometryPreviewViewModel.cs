@@ -102,7 +102,7 @@ internal sealed partial class GeometryPreviewViewModel : ObservableObject, IDisp
             {
                 await ApplyAsync(isShown);
             }
-            catch (Exception exception) when (exception is ConnectionLostException or ObjectDisposedException or OperationCanceledException)
+            catch (Exception exception) when (exception.IsConnectionClosed || exception is OperationCanceledException)
             {
             }
             catch (RemoteRpcException exception)

@@ -17,6 +17,7 @@ using Avalonia.Controls.Primitives;
 using LookupFoundation.UI.Avalonia.Controls;
 using Microsoft.Extensions.Time.Testing;
 using RevitLookup.Contracts.Events;
+using RevitLookup.Contracts.Inspection;
 using RevitLookup.Desktop.BottomPanel;
 using RevitLookup.Desktop.BottomPanel.Events;
 using RevitLookup.Desktop.Objects;
@@ -90,6 +91,22 @@ internal sealed class EventRecorderTests
             await Assert.That(window.BottomPanel.Events.IsRecording).IsTrue();
             await Assert.That(view.FindVisible<InfoBar>()).IsEmpty();
         }
+    }
+
+    [Test]
+    public async Task Record_ArgumentsReleasedBeforeReading_ShowsReason(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, prepare: static desktop => desktop.Contracts.Events!.Raised += (_, revitEvent) => desktop.Contracts.Inspection!.ReleaseAsync(new ReleaseObjectsRequest { ObjectIds = [revitEvent.ObjectId] }, CancellationToken.None));
+        var window = await desktop.RequestWindowAsync(cancellationToken);
+        var events = await window.RecordEventsAsync(desktop, cancellationToken);
+
+        // Act
+        desktop.Addin.Events.SaveDocument(isCanceled: false);
+        await window.WaitForEventsAsync(count: 2, cancellationToken);
+
+        // Assert
+        await Assert.That(events.Rows.Select(static row => (row.Name, row.Text))).IsEquivalentTo([("DocumentSaved", "Revit released the arguments"), ("DocumentSaving", "Revit released the arguments")], CollectionOrdering.Matching);
     }
 
     [Test]

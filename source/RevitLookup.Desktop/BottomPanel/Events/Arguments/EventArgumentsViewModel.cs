@@ -137,7 +137,7 @@ internal sealed partial class EventArgumentsViewModel : ObservableObject, IDispo
         catch (OperationCanceledException) when (loading.IsCancellationRequested)
         {
         }
-        catch (Exception exception) when (exception is RemoteRpcException or IOException or ObjectDisposedException)
+        catch (Exception exception) when (exception is RemoteRpcException || exception.IsConnectionClosed)
         {
             LogItemsFailed(_logger, exception);
 

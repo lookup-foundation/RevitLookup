@@ -17,6 +17,7 @@ using Avalonia.Headless;
 using Avalonia.Input;
 using LookupFoundation.UI.Avalonia.Controls;
 using Microsoft.Extensions.Time.Testing;
+using RevitLookup.Contracts.Inspection;
 using RevitLookup.Desktop.BottomPanel;
 using RevitLookup.Desktop.BottomPanel.Events;
 using RevitLookup.Desktop.BottomPanel.Events.Arguments;
@@ -330,6 +331,28 @@ internal sealed class EventsViewTests
 
         // Assert
         await Assert.That(isHandled).IsFalse();
+    }
+
+    [Test]
+    public async Task Select_EventWithReleasedArguments_ShowsReason(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken);
+        var events = await window.RecordEventsAsync(desktop, cancellationToken);
+        ModelCommands.RenumberDoors(desktop.Addin.Revit);
+        await window.WaitForEventsAsync(count: 2, cancellationToken);
+        await window.WaitAsync(() => events.Arguments.Content?.Members.Any(member => member.Items.Any(item => !item.IsPending)) is true, cancellationToken);
+        events.SelectedRow = events.Rows[1];
+
+        // Act
+        await desktop.GetService<IInspection>().ReleaseAsync(new ReleaseObjectsRequest { ObjectIds = [events.Rows[0].Event.ObjectId] }, cancellationToken);
+        events.SelectedRow = events.Rows[0];
+        await window.WaitAsync(() => window.FindVisible<InfoBar>().Any(), cancellationToken);
+
+        // Assert
+        var message = window.FindVisible<InfoBar>().Single();
+        await Assert.That((message.Title, message.Message)).IsEqualTo(("Reading the items failed", "Revit released the arguments"));
     }
 
     [Test]

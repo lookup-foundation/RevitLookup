@@ -438,7 +438,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
         {
             return CurrentStep is { } step ? await step.DescribeSelectionAsync(includesUnread: false, CancellationToken.None) : [];
         }
-        catch (Exception exception) when (exception is RemoteRpcException or ConnectionLostException or ObjectDisposedException)
+        catch (Exception exception) when (exception is RemoteRpcException || exception.IsConnectionClosed)
         {
             LogRequestFailed(_logger, exception);
 
@@ -713,7 +713,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
         {
             await operation();
         }
-        catch (Exception exception) when (exception is ConnectionLostException or ObjectDisposedException)
+        catch (Exception exception) when (exception.IsConnectionClosed)
         {
         }
         catch (RemoteRpcException exception)

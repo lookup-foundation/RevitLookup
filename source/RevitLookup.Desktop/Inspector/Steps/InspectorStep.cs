@@ -23,7 +23,6 @@ using RevitLookup.Desktop.Inspector.Rows;
 using RevitLookup.Desktop.Objects;
 using RevitLookup.Desktop.Objects.Copying;
 using RevitLookup.Desktop.Sessions;
-using StreamJsonRpc;
 
 namespace RevitLookup.Desktop.Inspector.Steps;
 
@@ -593,7 +592,7 @@ internal abstract partial class InspectorStep : ObservableObject, IDisposable
     /// <remarks>The method ignores the end of the connection, because the window closes together with it.</remarks>
     public void Fail(Exception exception)
     {
-        if (exception is ConnectionLostException or ObjectDisposedException)
+        if (exception.IsConnectionClosed)
         {
             Stop();
             return;

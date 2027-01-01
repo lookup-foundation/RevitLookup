@@ -206,7 +206,7 @@ internal sealed partial class ElementsViewModel : ObservableObject, IDisposable
         catch (Exception) when (cancellationToken.IsCancellationRequested)
         {
         }
-        catch (Exception exception) when (exception is ConnectionLostException or IOException or ObjectDisposedException)
+        catch (Exception exception) when (exception.IsConnectionClosed)
         {
         }
         catch (RemoteRpcException exception)
@@ -256,7 +256,7 @@ internal sealed partial class ElementsViewModel : ObservableObject, IDisposable
         catch (Exception) when (cancellationToken.IsCancellationRequested)
         {
         }
-        catch (Exception exception) when (exception is ConnectionLostException or IOException or ObjectDisposedException)
+        catch (Exception exception) when (exception.IsConnectionClosed)
         {
         }
         catch (RemoteRpcException exception)

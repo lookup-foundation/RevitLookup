@@ -15,6 +15,7 @@
 using System.Runtime.InteropServices;
 using Microsoft.Extensions.Logging;
 using RevitLookup.Contracts.Inspection;
+using RevitLookup.Desktop.Sessions;
 using StreamJsonRpc;
 
 namespace RevitLookup.Desktop.Objects;
@@ -106,7 +107,7 @@ internal sealed partial class OpenObjects(IInspection inspection, ILogger<OpenOb
         {
             await inspection.ReleaseAsync(new ReleaseObjectsRequest { ObjectIds = objectIds }, CancellationToken.None);
         }
-        catch (Exception exception) when (exception is RemoteRpcException or IOException or ObjectDisposedException)
+        catch (Exception exception) when (exception is RemoteRpcException || exception.IsConnectionClosed)
         {
             LogReleaseFailed(logger, exception, objectIds.Count);
         }
