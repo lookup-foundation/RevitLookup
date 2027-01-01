@@ -70,38 +70,25 @@
     </ItemGroup>
 
     <PropertyGroup>
-        <DesktopProject>..\RevitLookup.Desktop\RevitLookup.Desktop.csproj</DesktopProject>
-        <CliProject>..\RevitLookup.Cli\RevitLookup.Cli.csproj</CliProject>
-        <UpdaterProject>..\..\installer\Installer.Updater\Installer.Updater.csproj</UpdaterProject>
         <ExecutableConfiguration>Debug</ExecutableConfiguration>
         <ExecutableConfiguration Condition="$(Configuration.StartsWith('Release'))">Release</ExecutableConfiguration>
     </PropertyGroup>
 
     <ItemGroup>
-        <ProjectReference Include="$(DesktopProject);$(CliProject);$(UpdaterProject)" Condition="'$(BuildExecutables)' != 'false'" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true" SetConfiguration="Configuration=$(ExecutableConfiguration)" Private="false"/>
+        <ExecutableProject Include="..\RevitLookup.Desktop\RevitLookup.Desktop.csproj" Folder="Desktop"/>
+        <ExecutableProject Include="..\RevitLookup.Cli\RevitLookup.Cli.csproj" Folder="Cli"/>
+        <ExecutableProject Include="..\..\installer\Installer.Updater\Installer.Updater.csproj" Folder="Updater"/>
+        <ProjectReference Include="@(ExecutableProject)" Condition="'$(BuildExecutables)' != 'false'" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true" SetConfiguration="Configuration=$(ExecutableConfiguration)" Private="false"/>
     </ItemGroup>
 
     <Target Name="IncludeExecutables" BeforeTargets="PublishAddin" Condition="'$(IncludeExecutables)' != 'false'">
-        <MSBuild Projects="$(DesktopProject)" Targets="GetTargetPath" Properties="Configuration=$(ExecutableConfiguration)" RemoveProperties="TargetFramework;RuntimeIdentifier">
-            <Output TaskParameter="TargetOutputs" ItemName="_DesktopAssembly"/>
+        <MSBuild Projects="@(ExecutableProject)" Targets="GetTargetPath" Properties="Configuration=$(ExecutableConfiguration)" RemoveProperties="TargetFramework;RuntimeIdentifier">
+            <Output TaskParameter="TargetOutputs" ItemName="_ExecutableAssembly"/>
         </MSBuild>
-        <MSBuild Projects="$(CliProject)" Targets="GetTargetPath" Properties="Configuration=$(ExecutableConfiguration)" RemoveProperties="TargetFramework;RuntimeIdentifier">
-            <Output TaskParameter="TargetOutputs" ItemName="_CliAssembly"/>
-        </MSBuild>
-        <MSBuild Projects="$(UpdaterProject)" Targets="GetTargetPath" Properties="Configuration=$(ExecutableConfiguration)" RemoveProperties="TargetFramework;RuntimeIdentifier">
-            <Output TaskParameter="TargetOutputs" ItemName="_UpdaterAssembly"/>
-        </MSBuild>
-
-        <PropertyGroup>
-            <DesktopOutputPath>@(_DesktopAssembly->'%(RootDir)%(Directory)')</DesktopOutputPath>
-            <CliOutputPath>@(_CliAssembly->'%(RootDir)%(Directory)')</CliOutputPath>
-            <UpdaterOutputPath>@(_UpdaterAssembly->'%(RootDir)%(Directory)')</UpdaterOutputPath>
-        </PropertyGroup>
 
         <ItemGroup>
-            <Content Include="$(DesktopOutputPath)*;$(DesktopOutputPath)runtimes\**" Exclude="$(DesktopOutputPath)*.pdb" PublishDirectory="Desktop" CopyToPublishDirectory="PreserveNewest" Visible="false"/>
-            <Content Include="$(CliOutputPath)*" Exclude="$(CliOutputPath)*.pdb" PublishDirectory="Cli" CopyToPublishDirectory="PreserveNewest" Visible="false"/>
-            <Content Include="$(UpdaterOutputPath)*" Exclude="$(UpdaterOutputPath)*.pdb" PublishDirectory="Updater" CopyToPublishDirectory="PreserveNewest" Visible="false"/>
+            <_ExecutableFolder Include="@(_ExecutableAssembly->'%(RootDir)%(Directory)')"/>
+            <Content Include="%(_ExecutableFolder.Identity)*;%(_ExecutableFolder.Identity)runtimes\**" Exclude="%(_ExecutableFolder.Identity)*.pdb" PublishDirectory="%(_ExecutableFolder.Folder)" CopyToPublishDirectory="PreserveNewest" Visible="false"/>
         </ItemGroup>
     </Target>
 
