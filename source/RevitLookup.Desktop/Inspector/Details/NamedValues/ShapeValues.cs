@@ -45,7 +45,7 @@ internal static class ShapeValues
             (PreviewKind.RoomBoundary, null) => CreatePending("Area", "Segments"),
             (PreviewKind.Sheet, null) => CreatePending("Size", "Views"),
             (_, { Preview: ShapePreview { Size: { Count: > 0 } size } }) => [CreateSize("Bounding box", size, numberFormat)],
-            (_, { Preview: RoomBoundaryPreview preview }) when BoundaryPicture.Create(preview) is { } boundary => [MemberValues.CreateQuantity("Area", preview.Area, numberFormat), CreateCount("Segments", boundary.Loops.Sum(static loop => loop.Segments.Count))],
+            (_, { Preview: RoomBoundaryPreview preview }) when BoundaryPicture.Create(preview) is { } boundary => [NamedValue.CreateQuantity("Area", preview.Area, numberFormat), CreateCount("Segments", boundary.Loops.Sum(static loop => loop.Segments.Count))],
             (_, { Preview: SheetPreview sheet }) => [CreateSize("Size", [sheet.Width, sheet.Height], numberFormat), CreateCount("Views", sheet.Viewports.Count)],
             _ => []
         };
@@ -63,6 +63,6 @@ internal static class ShapeValues
 
     private static NamedValue CreateSize(string name, IReadOnlyList<QuantityValue> sizes, NumberFormat numberFormat)
     {
-        return MemberValues.CreateQuantities(name, sizes, Separator, numberFormat);
+        return NamedValue.CreateQuantities(name, sizes, Separator, numberFormat);
     }
 }

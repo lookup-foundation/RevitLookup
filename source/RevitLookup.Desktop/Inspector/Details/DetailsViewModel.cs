@@ -422,7 +422,7 @@ internal sealed partial class DetailsViewModel : ObservableObject, IDisposable
 
     private void ShowContent()
     {
-        Content = _visibleDescription is { Subject: { } subject, Supplement: var supplement } ? DetailsContent.Create(subject, supplement, new NumberFormat(_generalSettings.Current.DecimalDigitCount)) : null;
+        Content = _visibleDescription is { Subject: { } subject, Supplement: var supplement } ? new DetailsContentFactory(supplement, new NumberFormat(_generalSettings.Current.DecimalDigitCount)).Create(subject) : null;
     }
 
     private static IReadOnlyList<MemberRow> GetFailures(object? source)

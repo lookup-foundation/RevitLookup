@@ -16,9 +16,11 @@ using System.Globalization;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Input.Platform;
+using RevitLookup.Desktop.Inspector.Comparison;
 using RevitLookup.Desktop.Inspector.Details.NamedValues;
 using RevitLookup.Desktop.Settings;
 using RevitLookup.Desktop.Tests.BottomPanel.Events;
+using RevitLookup.Desktop.Tests.Inspector.Comparison;
 using RevitLookup.Desktop.Tests.Inspector.Details;
 using RevitLookup.Desktop.Windows;
 using RevitLookup.Playground.Revit.Model.Units;
@@ -56,6 +58,33 @@ internal sealed class DecimalDigitsTests
         // Assert
         await Assert.That(textsBefore).All(static texts => texts is (CompleteWidth, CompleteWidth));
         await Assert.That(desktop.Windows.Select(static openWindow => (ReadRow(openWindow, "Width"), openWindow.DetailsValues["Value"]))).All(static texts => texts is ("0.41", "0.41"));
+    }
+
+    [Test]
+    public async Task DecimalDigitCount_Change_UpdatesCellsOfTable(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        desktop.Change(desktop.Walls[0], "Width", double.Parse(CompleteWidth, CultureInfo.InvariantCulture));
+        desktop.Change(desktop.Walls[1], "Width", 0.52345);
+        var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0], desktop.Walls[1]);
+        window.Resize(width: 1400, height: 860);
+        window.Inspector.Comparison.Layout = ComparisonLayout.Table;
+        await window.WaitForSetAsync(objectCount: 2, cancellationToken);
+        window.ShowColumn("Width");
+        var textsBefore = ReadCells();
+
+        // Act
+        SetDigitCount(desktop, 2);
+
+        // Assert
+        await Assert.That(textsBefore).IsEquivalentTo(new string?[] { CompleteWidth, "0.52345" }, CollectionOrdering.Matching);
+        await Assert.That(ReadCells()).IsEquivalentTo(new string?[] { "0.41", "0.52" }, CollectionOrdering.Matching);
+
+        string?[] ReadCells()
+        {
+            return [..window.GetCells("Width").Select(static cell => cell.FindVisible<TextBlock>().Single().Text)];
+        }
     }
 
     [Test]
