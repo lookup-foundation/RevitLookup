@@ -158,6 +158,30 @@ internal sealed class ObjectReplacementTests
     }
 
     [Test]
+    public async Task Open_OtherObjectDuringReplacement_StartsNextDelay(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider);
+        var window = await OpenWallAsync(desktop, cancellationToken);
+        var wall = window.Inspector.CurrentStep;
+        desktop.Addin.Revit.IsDialogOpen = true;
+        window.Inspector.Open([((ObjectValue)window.GetMember("WallType").Member.Value!).ObjectId]);
+        _timeProvider.Advance(ContentDelays.Replacement / 2);
+        ConnectedDesktop.Settle();
+
+        // Act
+        window.Inspector.Open([((ObjectValue)window.GetMember("Location").Member.Value!).ObjectId]);
+        _timeProvider.Advance(ContentDelays.Replacement - TimeSpan.FromMilliseconds(1));
+        ConnectedDesktop.Settle();
+        var stepBeforeDelay = window.Inspector.CurrentStep;
+        _timeProvider.Advance(TimeSpan.FromMilliseconds(1));
+        await window.WaitAsync(() => !window.IsReplacing, cancellationToken);
+
+        // Assert
+        await Assert.That(stepBeforeDelay).IsEqualTo(wall);
+    }
+
+    [Test]
     public async Task Open_KnownClass_ShowsNamesAfterDelay(CancellationToken cancellationToken)
     {
         // Arrange
