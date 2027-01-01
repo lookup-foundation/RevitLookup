@@ -47,7 +47,6 @@ internal sealed partial class ComparisonStep : MemberListStep
     private readonly ComparisonClipboardFormatter _clipboardFormatter;
     private readonly ComparisonState _comparisonState;
     private readonly ComparisonEditor _editor;
-    private readonly ComparisonNavigator _navigator;
     private readonly ObjectReader _objectReader;
     private readonly OpenObjects _openObjects;
     private readonly ChartBoard _overviewCharts;
@@ -85,10 +84,10 @@ internal sealed partial class ComparisonStep : MemberListStep
         _openObjects = openObjects;
         _comparisonState = comparisonState;
         _memberListState = memberListState;
-        _navigator = new ComparisonNavigator(target, objectReader, openObjects, session);
         ComparedObjects = new ComparedObjects(objectReader, timeProvider, Open);
         ComparedObjects.RowsRead += OnComparedObjectsRowsRead;
         ComparedObjects.Failed += OnReaderFailed;
+        Navigator = new ComparisonNavigator(target, ComparedObjects, objectReader, openObjects, session, OpenTargets);
         _editor = new ComparisonEditor(ComparedObjects, objectReader, memberWriter, openObjects, generalSettings);
         _throttle = new ContentThrottle(timeProvider, ShowValues);
         _isObjectSearch = Layout is ComparisonLayout.Table;
@@ -113,6 +112,11 @@ internal sealed partial class ComparisonStep : MemberListStep
     ///     Gets the objects of the set.
     /// </summary>
     public ComparedObjects ComparedObjects { get; }
+
+    /// <summary>
+    ///     Gets the commands that open the objects, the parts, and the values of the set.
+    /// </summary>
+    public ComparisonNavigator Navigator { get; }
 
     /// <summary>
     ///     Gets the values that the window shows.
@@ -360,20 +364,7 @@ internal sealed partial class ComparisonStep : MemberListStep
     /// <param name="isNewWindow"><see langword="true" /> to open the objects in a new window; otherwise, <see langword="false" />.</param>
     public void OpenSelection(bool isNewWindow)
     {
-        var rows = GetSelectedRows<ItemRow>();
-        OpenPart(rows, string.Create(CultureInfo.InvariantCulture, $"{rows.Count:N0} objects"), ComparedObjects.NextComparison, isNewWindow);
-    }
-
-    /// <summary>
-    ///     Opens a part of the objects.
-    /// </summary>
-    /// <param name="name">The name of the part.</param>
-    /// <param name="contains">The function that determines whether the part contains the object with an index.</param>
-    /// <param name="isNewWindow"><see langword="true" /> to open the objects in a new window; otherwise, <see langword="false" />.</param>
-    public void OpenPart(string name, Func<int, bool> contains, bool isNewWindow)
-    {
-        var rows = ComparedObjects.Rows.Where(row => contains(row.Index)).ToArray();
-        OpenPart(rows, string.Create(CultureInfo.InvariantCulture, $"{name} ({rows.Length:N0})"), Comparison, isNewWindow);
+        Navigator.OpenObjects(GetSelectedRows<ItemRow>(), isNewWindow);
     }
 
     /// <inheritdoc />
@@ -449,41 +440,6 @@ internal sealed partial class ComparisonStep : MemberListStep
     }
 
     /// <summary>
-    ///     Opens the objects that have one of several values.
-    /// </summary>
-    /// <param name="member">The member with the values.</param>
-    /// <param name="values">The values.</param>
-    /// <param name="isNewWindow"><see langword="true" /> to open the objects in a new window; otherwise, <see langword="false" />.</param>
-    public void Filter(ComparedMemberRow member, ValueGroup values, bool isNewWindow)
-    {
-        Filter(member, Comparison, values, isNewWindow);
-    }
-
-    /// <summary>
-    ///     Creates the function that opens the objects with one of several values.
-    /// </summary>
-    /// <param name="member">The member with the values.</param>
-    /// <param name="values">The values.</param>
-    /// <returns>The function, or <see langword="null" /> if every object of the set has one of the values. The argument is <see langword="true" /> for a new window.</returns>
-    public Action<bool>? CreateFilter(ComparedMemberRow member, ValueGroup values)
-    {
-        return values.ObjectCount < Comparison.ObjectCount ? isNewWindow => Filter(member, values, isNewWindow) : null;
-    }
-
-    /// <summary>
-    ///     Opens the objects that have the same value as an object.
-    /// </summary>
-    /// <param name="member">The member with the value.</param>
-    /// <param name="value">The value.</param>
-    public void FilterByValue(ComparedMemberRow member, ValueFrequency value)
-    {
-        var comparison = ComparedObjects.FindComparison(member, value);
-        var valueIndex = comparison.Find(member.Values.Key)!.Frequencies.Index().First(frequency => frequency.Item == value).Index;
-
-        Filter(member, comparison, new ValueGroup { Text = member.Distribution.FormatValue(value), ObjectCount = value.ObjectCount, ValueIndexes = [valueIndex] }, isNewWindow: false);
-    }
-
-    /// <summary>
     ///     Opens the values of all objects.
     /// </summary>
     /// <param name="member">The member with the values.</param>
@@ -495,15 +451,7 @@ internal sealed partial class ComparisonStep : MemberListStep
     public void OpenValues(ComparedMemberRow member, bool isNewWindow)
     {
         SelectedRow = member;
-
-        var values = member.Values;
-        ItemRow[] owners = [..ComparedObjects.Rows.Where(row => Comparison.IsRead(row.Index) && values.Frequencies[values.GetValueIndex(row.Index)] is var value && (values.HasObjects ? value.HasObjects : value.CanOpen))];
-
-        if (owners.Length > 0)
-        {
-            var isSame = owners.Select(row => values.GetValueIndex(row.Index)).Distinct().ToArray() is [var valueIndex] && values.Frequencies[valueIndex].IsSame;
-            _ = isSame ? OpenValueAsync(owners[0], member, hasObject: false, isNewWindow) : OpenValuesAsync(owners, member, isNewWindow);
-        }
+        _ = RunCommandAsync(cancellationToken => Navigator.OpenValuesAsync(member, isNewWindow, cancellationToken));
     }
 
     /// <summary>
@@ -515,7 +463,7 @@ internal sealed partial class ComparisonStep : MemberListStep
     public void OpenValue(ItemRow row, ComparedMemberRow member, bool isNewWindow)
     {
         SelectedRow = row;
-        _ = OpenValueAsync(row, member, hasObject: true, isNewWindow);
+        _ = RunCommandAsync(cancellationToken => Navigator.OpenValueAsync(row, member, isNewWindow, cancellationToken));
     }
 
     /// <inheritdoc />
@@ -672,38 +620,7 @@ internal sealed partial class ComparisonStep : MemberListStep
     private void Open(ItemRow row, bool isNewWindow)
     {
         SelectedRow = row;
-        OpenTarget(_navigator.CreateObject(row), isNewWindow);
-    }
-
-    private void Filter(ComparedMemberRow member, ObjectComparison comparison, ValueGroup values, bool isNewWindow)
-    {
-        var comparedMember = comparison.Find(member.Values.Key)!;
-        var valueIndexes = values.ValueIndexes.ToHashSet();
-        var rows = ComparedObjects.Rows.Where(row => comparison.IsRead(row.Index) && valueIndexes.Contains(comparedMember.GetValueIndex(row.Index))).ToArray();
-
-        OpenPart(rows, string.Create(CultureInfo.InvariantCulture, $"{member.Name}: {values.Text} ({rows.Length:N0})"), comparison, isNewWindow);
-    }
-
-    private void OpenPart(IReadOnlyList<ItemRow> rows, string name, ObjectComparison comparison, bool isNewWindow)
-    {
-        if (_navigator.CreatePart(rows, name, FindCurrentComparison(comparison)) is { } part)
-        {
-            OpenTarget(part, isNewWindow);
-        }
-    }
-
-    private Task OpenValueAsync(ItemRow row, ComparedMemberRow member, bool hasObject, bool isNewWindow)
-    {
-        return RunCommandAsync(cancellationToken => _navigator.OpenValueAsync(row, member, value => OpenTargets(hasObject ? [_navigator.CreateObject(row), value] : [value], isNewWindow), cancellationToken));
-    }
-
-    private Task OpenValuesAsync(ItemRow[] owners, ComparedMemberRow member, bool isNewWindow)
-    {
-        return RunCommandAsync(async cancellationToken =>
-        {
-            var parameters = await _navigator.FindParametersAsync(owners[0], member, cancellationToken);
-            OpenTarget(parameters.Count == 0 ? ComparisonNavigator.CreateValues(owners, member) : ComparisonNavigator.CreateParameters([..ComparedObjects.Rows.Where(row => !Comparison.IsRead(row.Index)).Union(owners).OrderBy(row => row.Index)], member, parameters, FindCurrentComparison(Comparison)), isNewWindow);
-        });
+        Navigator.OpenObject(row, isNewWindow);
     }
 
     private async Task RunCommandAsync(Func<CancellationToken, Task> command)
@@ -721,11 +638,6 @@ internal sealed partial class ComparisonStep : MemberListStep
         {
             Fail(exception);
         }
-    }
-
-    private ObjectComparison? FindCurrentComparison(ObjectComparison comparison)
-    {
-        return comparison == ComparedObjects.NextComparison ? comparison : null;
     }
 
     private IEnumerable<ItemRow> GetEditedRows()
