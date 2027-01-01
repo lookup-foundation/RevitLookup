@@ -99,8 +99,6 @@ internal sealed partial class BottomPanelViewModel(EventsViewModel events, Setti
         get => settings.Current.Height;
         set
         {
-            // The copy remains correct after the record receives a second setting
-            // ReSharper disable once WithExpressionModifiesAllMembers
             settings.Update(current => current with { Height = value });
             OnPropertyChanged();
         }

@@ -230,7 +230,6 @@ internal sealed partial class ComparisonStep : InspectorStep
     public override bool CanCancel => IsLoading || _reader.HasUnreadRows;
 
     /// <inheritdoc />
-    // The base property is read-only, and an override cannot add a setter
     // ReSharper disable once ConvertToAutoPropertyWithPrivateSetter
     public override bool HasOutdatedQuantities => _hasOutdatedQuantities;
 

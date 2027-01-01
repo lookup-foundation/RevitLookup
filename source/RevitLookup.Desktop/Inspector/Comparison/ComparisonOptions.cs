@@ -170,8 +170,6 @@ internal sealed partial class ComparisonOptions : ObservableObject
 
     partial void OnLayoutChanged(ComparisonLayout value)
     {
-        // The copy remains correct after the record receives a second setting
-        // ReSharper disable once WithExpressionModifiesAllMembers
         _settings.Update(settings => settings with { Layout = value });
     }
 }
