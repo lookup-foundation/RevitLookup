@@ -12,20 +12,13 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using Avalonia.Controls;
+using RevitLookup.Contracts.Inspection;
 
-namespace RevitLookup.Desktop.Explorer;
+namespace RevitLookup.Desktop.Objects;
 
 /// <summary>
-///     Represents the buttons above the tree.
+///     Represents a command of a descriptor for one object.
 /// </summary>
-internal sealed partial class ExplorerTools : UserControl
-{
-    /// <summary>
-    ///     Initializes a new instance of the <see cref="ExplorerTools" /> class.
-    /// </summary>
-    public ExplorerTools()
-    {
-        InitializeComponent();
-    }
-}
+/// <param name="ObjectId">The identifier of the object.</param>
+/// <param name="Action">The command.</param>
+internal sealed record TargetedAction(string ObjectId, ObjectAction Action);

@@ -1473,17 +1473,17 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     ///     Runs a command of the selected object and opens the objects that it returned.
     /// </summary>
     [RelayCommand]
-    private Task RunActionAsync(ObjectCommand command, CancellationToken cancellationToken)
+    private Task RunActionAsync(TargetedAction targetedAction, CancellationToken cancellationToken)
     {
         return RunAsync(async token =>
         {
-            var objectIds = await _objectReader.RunActionAsync(command.ObjectId, command.Action.Id, token);
+            var objectIds = await _objectReader.RunActionAsync(targetedAction.ObjectId, targetedAction.Action.Id, token);
 
             if (objectIds.Count > 0)
             {
                 OpenCommand.Execute(objectIds);
             }
-        }, cancellationToken, exception => exception.GetPartMessage(command.Action.Name));
+        }, cancellationToken, exception => exception.GetPartMessage(targetedAction.Action.Name));
     }
 
     /// <summary>

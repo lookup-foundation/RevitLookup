@@ -294,7 +294,7 @@ internal sealed partial class ExplorerView : UserControl, ITreeView
         return
         [
             [CommandMenu.CreateItem(MenuCommand.OpenInNewWindow, () => OpenNewWindowCommand?.Execute(null))],
-            CommandMenu.CreateObjectItems(objects, (inspectedObject, action) => viewModel.RunActionCommand.Execute(new ObjectCommand(inspectedObject.ObjectId, action)), () => viewModel.SelectInRevitCommand.Execute(null), () => viewModel.ShowInRevitCommand.Execute(null), () => viewModel.DeleteCommand.Execute(null)),
+            CommandMenu.CreateObjectItems(objects, (inspectedObject, action) => viewModel.RunActionCommand.Execute(new TargetedAction(inspectedObject.ObjectId, action)), () => viewModel.SelectInRevitCommand.Execute(null), () => viewModel.ShowInRevitCommand.Execute(null), () => viewModel.DeleteCommand.Execute(null)),
             CommandMenu.CreateCopyItems(viewModel.GetCopyOptions(), format => Copy(format)),
             CommandMenu.CreateDocumentationItems(viewModel.FindDocumentation(), this.OpenPage)
         ];

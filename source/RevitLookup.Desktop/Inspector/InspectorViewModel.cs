@@ -635,15 +635,15 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     ///     Runs a command of an object in the selected rows and opens the objects that it returned.
     /// </summary>
     [RelayCommand]
-    private Task RunActionAsync(ObjectCommand command)
+    private Task RunActionAsync(TargetedAction targetedAction)
     {
         return RunAsync(async () =>
         {
             var step = CurrentStep;
-            var objectIds = await _objectReader.RunActionAsync(command.ObjectId, command.Action.Id, CancellationToken.None);
+            var objectIds = await _objectReader.RunActionAsync(targetedAction.ObjectId, targetedAction.Action.Id, CancellationToken.None);
 
-            step?.OpenResult(command.Action, objectIds);
-        }, exception => exception.GetPartMessage(command.Action.Name));
+            step?.OpenResult(targetedAction.Action, objectIds);
+        }, exception => exception.GetPartMessage(targetedAction.Action.Name));
     }
 
     /// <summary>

@@ -19,7 +19,7 @@
         IsRightPaneVisibleInWideWindow="{Binding Inspector.Details.IsVisibleInWideWindow}"
         IsLeftPaneSearchOpen="{Binding Explorer.IsSearchOpen}">
         <sections:SectionLayout.LeftPaneTools>
-            <explorer:ExplorerTools DataContext="{Binding Explorer}" />
+            <explorer:ExplorerToolsView DataContext="{Binding Explorer}" />
         </sections:SectionLayout.LeftPaneTools>
         <sections:SectionLayout.LeftPaneSearchBox>
             <trees:TreeSearchBox DataContext="{Binding Explorer}" Tree="{Binding #Explorer}" />

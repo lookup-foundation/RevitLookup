@@ -143,11 +143,11 @@ internal sealed class UnknownObjectTests
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0]);
         await window.WaitForMembersAsync(cancellationToken);
-        var command = new ObjectCommand(window.Inspector.ObjectIds.Single(), new ObjectAction { Id = "unknown", Name = "Open View", CanExecute = true, ChangesModel = false });
+        var targetedAction = new TargetedAction(window.Inspector.ObjectIds.Single(), new ObjectAction { Id = "unknown", Name = "Open View", CanExecute = true, ChangesModel = false });
 
         // Act
-        await window.Inspector.RunActionCommand.ExecuteAsync(command);
-        await window.Explorer.RunActionCommand.ExecuteAsync(command);
+        await window.Inspector.RunActionCommand.ExecuteAsync(targetedAction);
+        await window.Explorer.RunActionCommand.ExecuteAsync(targetedAction);
 
         // Assert
         using (Assert.Multiple())
