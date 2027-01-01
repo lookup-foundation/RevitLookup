@@ -30,7 +30,7 @@ internal sealed class DeletionDialog(IContentDialogService dialogService) : IDel
     /// <remarks>After the decision, the keyboard acts on the same rows as before the question.</remarks>
     public async Task<bool> ConfirmAsync(IReadOnlyList<InspectedObject> elements)
     {
-        var focusedElement = TopLevel.GetTopLevel(dialogService.GetHost())?.FocusManager?.GetFocusedElement();
+        var focusedElement = TopLevel.GetTopLevel(dialogService.GetHost())?.FocusManager.GetFocusedElement();
         var result = await dialogService.ShowAsync(new ContentDialog
         {
             Title = elements is [var element] ? $"Delete {InspectorTarget.GetName(element)}?" : string.Create(CultureInfo.InvariantCulture, $"Delete {elements.Count:N0} elements?"),

@@ -730,7 +730,7 @@ internal sealed partial class MembersStep : InspectorStep
 
     private void FindRequestedMember()
     {
-        if (IsVisible && _requestedMember is { } requestedMember && _members.FirstOrDefault(member => member.Key == requestedMember.Key) is { } member)
+        if (IsVisible && _requestedMember is { } requestedMember && _members.FirstOrDefault(row => row.Key == requestedMember.Key) is { } member)
         {
             _requestedMember = null;
             Find(member);

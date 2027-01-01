@@ -109,9 +109,10 @@ internal sealed class MemberReader(string objectId, ObjectReader objectReader, O
     {
         if (rows.Any(HasOutdatedQuantity))
         {
-            var quantities = rows.Concat(queue).Where(HasOutdatedQuantity).ToArray();
+            var waitingRows = queue.ToArray();
+            var quantities = rows.Concat(waitingRows).Where(HasOutdatedQuantity).ToArray();
 
-            return [quantities, .. SplitVisibleRows([.. rows.Except(quantities)], queue.Except(quantities))];
+            return [quantities, .. SplitVisibleRows([.. rows.Except(quantities)], waitingRows.Except(quantities))];
         }
 
         var hiddenRows = MinRequestCount * memberTimes.ResponseTime < InspectorViewModel.ReplacementDelay ? queue.Where(IsFast) : [];

@@ -27,9 +27,9 @@
             <explorer:ExplorerView
                 x:Name="Explorer"
                 DataContext="{Binding Explorer}"
-                HasStickyLines="{Binding $parent[windows:MainWindow].((windows:MainViewModel)DataContext).HasStickyLines}"
-                MaxStickyLineCount="{Binding $parent[windows:MainWindow].((windows:MainViewModel)DataContext).MaxStickyLineCount}"
-                OpenNewWindowCommand="{Binding $parent[windows:MainWindow].((windows:MainViewModel)DataContext).OpenNewWindowCommand}" />
+                HasStickyLines="{Binding $parent[windows:MainWindow].((windows:MainViewModel)DataContext)?.HasStickyLines}"
+                MaxStickyLineCount="{Binding $parent[windows:MainWindow].((windows:MainViewModel)DataContext)?.MaxStickyLineCount}"
+                OpenNewWindowCommand="{Binding $parent[windows:MainWindow].((windows:MainViewModel)DataContext)?.OpenNewWindowCommand}" />
         </sections:SectionLayout.LeftPane>
         <sections:SectionLayout.Tools>
             <inspector:InspectorToolsView x:Name="InspectorTools" DataContext="{Binding Inspector}" />
@@ -37,7 +37,7 @@
         <sections:SectionLayout.RightPane>
             <details:DetailsView DataContext="{Binding Inspector.Details}" />
         </sections:SectionLayout.RightPane>
-        <inspector:InspectorView DataContext="{Binding Inspector}" IsWaiting="{Binding #View.((workspace:WorkspaceViewModel)DataContext).IsWaiting}" />
+        <inspector:InspectorView DataContext="{Binding Inspector}" IsWaiting="{Binding #View.((workspace:WorkspaceViewModel)DataContext)?.IsWaiting}" />
     </sections:SectionLayout>
 
 </UserControl>

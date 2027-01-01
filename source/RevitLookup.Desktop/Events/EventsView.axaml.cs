@@ -139,7 +139,7 @@ internal sealed partial class EventsView : UserControl
     private void ReportSorting()
     {
         var descriptors = Table.SortingModel.Descriptors;
-        ViewModel?.IsNewestFirst = descriptors is [] || (descriptors is [{ Direction: ListSortDirection.Descending } descriptor] && descriptor.Comparer == EventRow.TimeComparer);
+        ViewModel?.IsNewestFirst = descriptors is [] || (descriptors is [{ Direction: ListSortDirection.Descending } descriptor] && ReferenceEquals(descriptor.Comparer, EventRow.TimeComparer));
     }
 
     private void ReportVisibleRows(bool isVisible)

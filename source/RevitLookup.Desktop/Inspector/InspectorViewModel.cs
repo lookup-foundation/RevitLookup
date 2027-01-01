@@ -218,7 +218,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     /// <summary>
     ///     Gets a value indicating whether the window shows the previous path in place of <see cref="RequestedPath" />.
     /// </summary>
-    public bool IsReplacing => Path != RequestedPath;
+    public bool IsReplacing => !ReferenceEquals(Path, RequestedPath);
 
     /// <summary>
     ///     Gets or sets a value indicating whether the tree requests the rows of the open objects.

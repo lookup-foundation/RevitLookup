@@ -161,7 +161,7 @@ internal sealed partial class EventArgumentsViewModel : ObservableObject, IDispo
         _loading?.Cancel();
         _loading = null;
 
-        if (_items is not null && _items != Content?.Items)
+        if (_items is not null && !ReferenceEquals(_items, Content?.Items))
         {
             _argumentsReader.Release(_items);
         }
@@ -181,7 +181,7 @@ internal sealed partial class EventArgumentsViewModel : ObservableObject, IDispo
         var previousItems = Content?.Items;
         Content = Row is { } row ? new EventContent(row, _items, CreateMembers(row, _items)) { ItemsFailure = _itemsFailure } : null;
 
-        if (previousItems is not null && previousItems != _items)
+        if (previousItems is not null && !ReferenceEquals(previousItems, _items))
         {
             _argumentsReader.Release(previousItems);
         }

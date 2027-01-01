@@ -24,6 +24,8 @@ namespace RevitLookup.Desktop.Inspector.Comparison.Shares;
 /// <param name="State">The state of the member.</param>
 /// <param name="ValueType">The kind of the value, or <see langword="null" /> if the member has no value.</param>
 /// <param name="Text">The text of the value or of the exception.</param>
+// The comparison of two keys reads the properties
+// ReSharper disable once NotAccessedPositionalProperty.Global
 internal readonly record struct ValueKey(MemberState State, Type? ValueType, string Text)
 {
     /// <summary>

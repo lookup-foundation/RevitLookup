@@ -17,7 +17,7 @@
             <DataTemplate x:DataType="geometry:ShapePageViewModel">
                 <ui:SettingsCard
                     AutomationProperties.Name="{Binding Name}"
-                    Command="{Binding $parent[settings:SettingsView].((settings:SettingsViewModel)DataContext).OpenPageCommand}"
+                    Command="{Binding $parent[settings:SettingsView].((settings:SettingsViewModel)DataContext)?.OpenPageCommand}"
                     CommandParameter="{Binding}"
                     IsClickEnabled="True">
                     <ui:SettingsCard.Header>

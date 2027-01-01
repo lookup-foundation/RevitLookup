@@ -62,6 +62,8 @@
             <ScrollViewer>
                 <StackPanel Margin="16,32,16,16" Spacing="24">
                     <StackPanel Spacing="12">
+                        <!-- The project links the icon from the folder of the brand -->
+                        <!-- ReSharper disable once Xaml.PathError -->
                         <Image
                             Width="96"
                             Height="96"

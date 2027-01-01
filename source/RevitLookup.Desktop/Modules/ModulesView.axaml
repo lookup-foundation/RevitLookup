@@ -2,7 +2,6 @@
     x:Class="RevitLookup.Desktop.Modules.ModulesView"
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:details="using:RevitLookup.Desktop.Inspector.Details"
     xmlns:modules="using:RevitLookup.Desktop.Modules"
     xmlns:sections="using:RevitLookup.Desktop.Sections"
     xmlns:ui="https://github.com/lookup-foundation"
@@ -158,7 +157,7 @@
                         Binding="{Binding Module.LoadContext}"
                         CustomSortComparer="{x:Static modules:ModuleRow.LoadContextComparer}">
                         <DataGridTextColumn.Header>
-                            <TextBlock Text="{Binding $parent[modules:ModulesView].((modules:ModulesViewModel)DataContext).LoadContextHeader}" />
+                            <TextBlock Text="{Binding $parent[modules:ModulesView].((modules:ModulesViewModel)DataContext)?.LoadContextHeader}" />
                         </DataGridTextColumn.Header>
                     </DataGridTextColumn>
                     <DataGridTextColumn

@@ -230,6 +230,8 @@ internal sealed partial class ComparisonStep : InspectorStep
     public override bool CanCancel => IsLoading || _reader.HasUnreadRows;
 
     /// <inheritdoc />
+    // The base property is read-only, and an override cannot add a setter
+    // ReSharper disable once ConvertToAutoPropertyWithPrivateSetter
     public override bool HasOutdatedQuantities => _hasOutdatedQuantities;
 
     /// <inheritdoc />
@@ -393,7 +395,7 @@ internal sealed partial class ComparisonStep : InspectorStep
     {
         RemoveTargetValues();
 
-        if (Failure is not null || !_reader.HasUnreadRows && !_reader.Comparison.HasQuantities)
+        if (Failure is not null || _reader is { HasUnreadRows: false, Comparison.HasQuantities: false })
         {
             return;
         }
@@ -1064,7 +1066,7 @@ internal sealed partial class ComparisonStep : InspectorStep
 
     private IEnumerable<InspectorRow> CreateRows(IEnumerable<(string Name, IReadOnlyList<ComparedRow> Members)> groups)
     {
-        return groups.Select(group => (group.Name, Members: SearchText.Length == 0 ? group.Members : [..group.Members.Where(member => member.IsFound(SearchText))])).Where(group => group.Members.Count > 0).SelectMany(group => _groups.Create(group.Name, group.Members));
+        return groups.Select(group => group with { Members = SearchText.Length == 0 ? group.Members : [..group.Members.Where(member => member.IsFound(SearchText))] }).Where(group => group.Members.Count > 0).SelectMany(group => _groups.Create(group.Name, group.Members));
     }
 
     private void UpdatePins()

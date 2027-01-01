@@ -137,7 +137,7 @@ internal static class ValueFormatter
     /// <returns>The explanation, or <see langword="null" /> if the member has a value or an exception.</returns>
     public static string? Explain(InspectedMember member, bool isTransactionRequired)
     {
-        FormattedValue? state = member.State switch
+        var state = member.State switch
         {
             MemberState.Pending or MemberState.Failed => null,
             MemberState.Evaluated when member.Value is VoidValue => Void,

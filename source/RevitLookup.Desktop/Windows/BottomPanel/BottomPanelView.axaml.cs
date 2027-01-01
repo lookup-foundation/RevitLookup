@@ -67,7 +67,7 @@ internal sealed partial class BottomPanelView : UserControl
             RemoveViews();
         }
 
-        if (content is not null && !Views.Children.Any(view => view.DataContext == content))
+        if (content is not null && Views.Children.All(view => view.DataContext != content))
         {
             var view = _viewFactory!.Create(content is EventsViewModel ? typeof(EventsView) : typeof(ProfilerView));
             view.DataContext = content;

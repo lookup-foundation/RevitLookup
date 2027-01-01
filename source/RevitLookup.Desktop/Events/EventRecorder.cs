@@ -270,7 +270,7 @@ internal sealed partial class EventRecorder : BackgroundService
             {
                 unusedIds.Add(revitEvent.ObjectId);
             }
-            else if ((newRows.LastOrDefault() ?? _rows.FirstOrDefault()) is { } lastRow && lastRow.Event.ObjectId is var lastId && lastRow.TryRepeat(revitEvent))
+            else if ((newRows.LastOrDefault() ?? _rows.FirstOrDefault()) is { Event.ObjectId: var lastId } lastRow && lastRow.TryRepeat(revitEvent))
             {
                 unusedIds.Add(lastId);
             }

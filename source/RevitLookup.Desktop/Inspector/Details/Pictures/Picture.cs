@@ -68,7 +68,7 @@ internal closed record Picture
             VectorValue vector when Math.Abs(Math.Sqrt(vector.X * vector.X + vector.Y * vector.Y + vector.Z * vector.Z) - 1) <= CoordinateTolerance => new DirectionPicture(new Vector3D(vector.X, vector.Y, vector.Z)),
             VectorValue { Quantities: { } coordinates } => PointPicture.Create(coordinates, decimalDigitCount),
             ColorValue colorValue when Color.TryParse(colorValue.Hex, out var color) => new ColorPicture(color),
-            TextValue text when text.IsLong => new TextPicture(fullText ?? (text.IsCut ? $"{text.Text}…" : text.Text)),
+            TextValue { IsLong: true } text => new TextPicture(fullText ?? (text.IsCut ? $"{text.Text}…" : text.Text)),
             _ => null
         };
     }

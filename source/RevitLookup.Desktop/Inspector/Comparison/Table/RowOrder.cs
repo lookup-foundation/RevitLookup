@@ -62,7 +62,7 @@ internal sealed record RowOrder(MemberKey? Member, bool IsDescending)
         foreach (var position in positions)
         {
             var item = rows[position].Item!;
-            if (!string.Equals(previousItem?.Name, item.Name, StringComparison.OrdinalIgnoreCase) || previousItem?.Quantity?.InternalValue != item.Quantity?.InternalValue)
+            if (!string.Equals(previousItem?.Name, item.Name, StringComparison.OrdinalIgnoreCase) || Nullable.Compare(previousItem?.Quantity?.InternalValue, item.Quantity?.InternalValue) is not 0)
             {
                 previousItem = item;
                 rank++;

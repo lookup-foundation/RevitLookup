@@ -289,7 +289,7 @@
             SelectionChanged="OnListSelectionChanged">
             <ListBox.ItemsPanel>
                 <ItemsPanelTemplate>
-                    <inspector:StickyGroupPanel IsHeaderSticky="{Binding $parent[windows:MainWindow].((windows:MainViewModel)DataContext).HasStickyLines}" />
+                    <inspector:StickyGroupPanel IsHeaderSticky="{Binding $parent[windows:MainWindow].((windows:MainViewModel)DataContext)?.HasStickyLines}" />
                 </ItemsPanelTemplate>
             </ListBox.ItemsPanel>
         </ListBox>

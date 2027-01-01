@@ -33,7 +33,7 @@ internal static partial class WindowBackdrop
     }
 
     /// <summary>
-    ///     Gets the converter from <see cref="GetBackgroundProperty" /> and <see cref="GetIsReplacedProperty" /> to the text under the setting.
+    ///     Gets the converter from <see cref="BackgroundProperty" /> and <see cref="IsReplacedProperty" /> to the text under the setting.
     /// </summary>
     public static IMultiValueConverter ToDescription { get; } = new FuncMultiValueConverter<object?, string>(static values => values.ToArray() switch
     {

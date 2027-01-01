@@ -403,7 +403,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     /// <summary>
     ///     Gets the branch whose objects are open, or <see langword="null" /> if the open objects have separate rows.
     /// </summary>
-    public ExplorerBranch? Branch => _rowFinder.Branch is { } branch && branch.ObjectIds == ObjectIds ? branch : null;
+    public ExplorerBranch? Branch => _rowFinder.Branch is { } branch && ReferenceEquals(branch.ObjectIds, ObjectIds) ? branch : null;
 
     /// <summary>
     ///     Gets a value indicating whether the view model finds a deletion and a return of the open objects itself.
@@ -713,7 +713,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
         }
         else if (!isSearch)
         {
-            hasPreviousObjects = Tree.Resume() && _openPath == _suspendedPath;
+            hasPreviousObjects = Tree.Resume() && ReferenceEquals(_openPath, _suspendedPath);
         }
         else if (_loadedText.Length == 0)
         {
@@ -805,7 +805,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
         var search = _rowFinder.FindAsync(path, () => ReadSelectedObjectsAsync(cancellationToken), grouping, pages, cancellationToken);
         await Task.WhenAll(reading, search);
 
-        return path == _openPath ? await search : null;
+        return ReferenceEquals(path, _openPath) ? await search : null;
     }
 
     /// <summary>
@@ -967,7 +967,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     [RelayCommand(AllowConcurrentExecutions = true)]
     private async Task FollowAsync(IReadOnlyList<string> objectIds)
     {
-        if (await IsSentSelectionAsync(objectIds) || _document.Id is not { } documentId || _session.GetSelection(documentId) != objectIds)
+        if (await IsSentSelectionAsync(objectIds) || _document.Id is not { } documentId || !ReferenceEquals(_session.GetSelection(documentId), objectIds))
         {
             return;
         }
@@ -1190,7 +1190,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
             var objectIds = ObjectIds;
             var objects = await ReadObjectsAsync(objectIds, cancellationToken);
 
-            if (ObjectIds == objectIds)
+            if (ReferenceEquals(ObjectIds, objectIds))
             {
                 SelectedObjects = objects;
             }

@@ -99,7 +99,7 @@ internal sealed partial class IdentifierTreeViewModel : ObservableObject, ITreeS
     /// <param name="classes">The classes.</param>
     public void Show(IReadOnlyList<IdentifierGroup> classes)
     {
-        if (_classes != classes)
+        if (!ReferenceEquals(_classes, classes))
         {
             _classes = classes;
             _completeTree.Dispose();

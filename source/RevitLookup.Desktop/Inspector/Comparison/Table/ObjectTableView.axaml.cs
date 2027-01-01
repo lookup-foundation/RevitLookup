@@ -58,8 +58,7 @@ internal sealed partial class ObjectTableView : UserControl
         InitializeComponent();
         DataTemplates.AddRange(new ContentTemplates());
 
-        _columns = new MemberColumns(Objects, _rows);
-        _columns.NameColumn.CustomSortComparer = System.Collections.Comparer.Default;
+        _columns = new MemberColumns(Objects, _rows) { NameColumn = { CustomSortComparer = System.Collections.Comparer.Default } };
         Objects.ItemsSource = _rows;
         Objects.SortingAdapterFactory = new StepSortingAdapter.Factory();
         Objects.SortingModel.MultiSort = false;
@@ -180,7 +179,7 @@ internal sealed partial class ObjectTableView : UserControl
 
         if (_step!.Table.Order is { } order)
         {
-            Objects.SortingModel.Apply([new SortingDescriptor(order.Member is null ? _columns.NameColumn.ColumnKey : order.Member, order.IsDescending ? ListSortDirection.Descending : ListSortDirection.Ascending, comparer: System.Collections.Comparer.Default)]);
+            Objects.SortingModel.Apply([new SortingDescriptor(order.Member ?? _columns.NameColumn.ColumnKey, order.IsDescending ? ListSortDirection.Descending : ListSortDirection.Ascending, comparer: System.Collections.Comparer.Default)]);
         }
         else
         {
@@ -381,7 +380,7 @@ internal sealed partial class ObjectTableView : UserControl
 
     private void OnKeyDownPreview(object? sender, KeyEventArgs eventArgs)
     {
-        if (_step is not { State: not StepState.Replaced } step || step.SelectedRow is not ItemRow row || ValueEditorView.Contains(eventArgs.Source))
+        if (_step is not { State: not StepState.Replaced, SelectedRow: ItemRow row } step || ValueEditorView.Contains(eventArgs.Source))
         {
             return;
         }

@@ -217,7 +217,7 @@ internal sealed partial class DrawnShapes : ObservableObject, IDisposable
 
     private async Task UpdateLookAsync(string shapeId)
     {
-        if (Shapes.FirstOrDefault(shape => shape.ShapeId == shapeId) is not { } shape || !HasPreviousLook(shape) || _options.Find(shape.ShapeKind) is not { } options)
+        if (Shapes.FirstOrDefault(drawnShape => drawnShape.ShapeId == shapeId) is not { } shape || !HasPreviousLook(shape) || _options.Find(shape.ShapeKind) is not { } options)
         {
             return;
         }

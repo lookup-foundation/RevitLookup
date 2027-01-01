@@ -130,9 +130,7 @@ internal sealed class ObjectComparison(int objectCount)
     /// <returns>The first object, or <see langword="null" /> if the objects have different classes or Revit hasn't returned them.</returns>
     public InspectedObject? FindCommonObject()
     {
-        var readObjects = _objects.OfType<InspectedObject>();
-
-        return readObjects.FirstOrDefault() is { } firstObject && readObjects.All(inspectedObject => inspectedObject.Type == firstObject.Type) ? firstObject : null;
+        return Array.Find(_objects, static inspectedObject => inspectedObject is not null) is { } firstObject && Array.TrueForAll(_objects, inspectedObject => inspectedObject is null || inspectedObject.Type == firstObject.Type) ? firstObject : null;
     }
 
     /// <summary>

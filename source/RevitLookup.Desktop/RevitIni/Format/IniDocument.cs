@@ -156,7 +156,7 @@ internal sealed class IniDocument
             return InsertAfter(_lines, index: -1, line);
         }
 
-        var header = _lines.FindIndex(line => line is HeaderLine header && header.Section.Equals(section, StringComparison.OrdinalIgnoreCase));
+        var header = _lines.FindIndex(existingLine => existingLine is HeaderLine header && header.Section.Equals(section, StringComparison.OrdinalIgnoreCase));
 
         if (header < 0)
         {
