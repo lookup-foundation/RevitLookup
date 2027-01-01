@@ -16,10 +16,12 @@ using Microsoft.Extensions.Time.Testing;
 using RevitLookup.Desktop.Inspector.Comparison;
 using RevitLookup.Desktop.Inspector.Items;
 using RevitLookup.Desktop.Inspector.Members;
+using RevitLookup.Desktop.Objects;
 using RevitLookup.Desktop.Windows;
 using RevitLookup.Playground.Revit.Model.Documents;
 using RevitLookup.Playground.Revit.Model.Elements;
 using RevitLookup.Playground.Revit.Model.Parameters;
+using RevitLookup.Playground.Revit.Model.Sessions;
 using TUnit.Assertions.Enums;
 using TUnit.Core.Executors;
 
@@ -215,6 +217,33 @@ internal sealed class OpenedValuesTests
             await Assert.That(window.Inspector.CurrentStep!.Target.Name).IsEqualTo($"FindInserts() ({expectedIds.Length})");
             await Assert.That(window.Inspector.Details.Content!.Title).IsEqualTo($"FindInserts() ({expectedIds.Length})");
         }
+    }
+
+    [Test]
+    public async Task Open_SlowCollectionsOfSet_ShowsNumberOfReadObjects(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var walls = desktop.Walls.Take(10).ToArray();
+        var window = await desktop.RequestWindowAsync(cancellationToken, walls);
+        await window.WaitForSetAsync(walls.Length, cancellationToken);
+        desktop.Addin.Revit.Settings = new EmulatorSettings { MemberDelay = new SlowMembers(ObjectReader.PortionTime, "FindInserts") };
+        var statuses = new List<string>();
+
+        // Act
+        window.GetComparedMemberRow("FindInserts()").OpenCommand.Execute(null);
+        await window.WaitAsync(() =>
+        {
+            if (window.Inspector.RequestedPath[^1] is ItemsStep { Status.Length: > 0 } step)
+            {
+                statuses.Add(step.Status);
+            }
+
+            return window.Inspector.CurrentStep is ItemsStep { Rows.Count: > 0 };
+        }, cancellationToken);
+
+        // Assert
+        await Assert.That(statuses).Contains(static status => status.EndsWith(" objects read", StringComparison.Ordinal));
     }
 
     private static SampleElement[] GetDoors(ConnectedDesktop desktop)
