@@ -15,6 +15,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using RevitLookup.Playground.Revit.Programs;
 using RevitLookup.ServiceDefaults.Folders;
 using RevitLookup.Updates.Releases;
 
@@ -37,14 +38,11 @@ internal static class DesktopRegistration
         /// <returns>The <see cref="IServiceCollection" /> for chaining.</returns>
         public IServiceCollection AddDesktopSession()
         {
-            var fileName = OperatingSystem.IsWindows() ? "RevitLookup.Desktop.exe" : "RevitLookup.Desktop";
-            var executablePath = Path.Combine(AppContext.BaseDirectory, "Desktop", fileName);
-
             return services.AddSingleton(provider =>
             {
                 var productFolder = provider.GetRequiredService<IOptions<ProductFolderOptions>>().Value;
 
-                return new DesktopSession(executablePath, productFolder.Name, new WindowSettings(productFolder), provider.GetRequiredService<IReleaseSource>(), TimeProvider.System, provider.GetRequiredService<ILoggerFactory>());
+                return new DesktopSession(ProductPrograms.GetPath("Desktop"), productFolder.Name, new WindowSettings(productFolder), provider.GetRequiredService<IReleaseSource>(), TimeProvider.System, provider.GetRequiredService<ILoggerFactory>());
             });
         }
     }
