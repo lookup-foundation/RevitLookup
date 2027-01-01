@@ -273,7 +273,7 @@ internal sealed class ValueEditingTests
         await window.WaitForSetAsync(doors.Length, cancellationToken);
         var row = window.Comparison.Rows.OfType<ComparedRow>().First(static row => row.Name == "Mark");
         var transactions = new List<ModelTransaction>();
-        desktop.Addin.Revit.TransactionCommitted += (_, transaction) => transactions.Add(transaction);
+        desktop.Addin.Revit.TransactionCommitted += (_, eventArgs) => transactions.Add(eventArgs.Transaction);
 
         // Act
         await window.Inspector.EditValueCommand.ExecuteAsync(row);

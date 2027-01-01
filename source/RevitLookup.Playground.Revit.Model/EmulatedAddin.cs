@@ -86,11 +86,6 @@ internal sealed class EmulatedAddin : IDisposable
     }
 
     /// <summary>
-    ///     An event that is raised when a window process receives its contracts.
-    /// </summary>
-    public event EventHandler<AddinContracts>? WindowConnected;
-
-    /// <summary>
     ///     Gets the versions of Revit that the emulator emulates.
     /// </summary>
     public static IReadOnlyList<int> RevitVersions { get; } = [2021, 2022, 2023, 2024, 2025, 2026, 2027];
@@ -149,10 +144,7 @@ internal sealed class EmulatedAddin : IDisposable
     /// <returns>The implementations with separate identifiers of the objects.</returns>
     public AddinContracts CreateWindowContracts()
     {
-        var contracts = _host.Services.GetRequiredService<AddinContractsFactory<Document>>().CreateWindowContracts();
-        WindowConnected?.Invoke(this, contracts);
-
-        return contracts;
+        return _host.Services.GetRequiredService<AddinContractsFactory<Document>>().CreateWindowContracts();
     }
 
     /// <summary>

@@ -14,7 +14,6 @@
 
 using Microsoft.Extensions.Hosting;
 using RevitLookup.Backend.Inspection.Elements;
-using RevitLookup.Playground.Revit.Model.Documents;
 using RevitLookup.Playground.Revit.Model.Elements;
 using RevitLookup.Playground.Revit.Model.Sessions;
 using RevitLookup.Playground.Revit.Model.Views;
@@ -159,8 +158,9 @@ internal sealed class EmulatedElements(SampleSession session) : IRevitElements<D
         return document.m_proxy.Delete([..elementIds.Select(document.m_proxy.FindElement).OfType<SampleElement>()]).Count;
     }
 
-    private void OnSessionTransactionCommitted(object? sender, ModelTransaction transaction)
+    private void OnSessionTransactionCommitted(object? sender, TransactionCommittedEventArgs eventArgs)
     {
+        var transaction = eventArgs.Transaction;
         var elements = transaction.AddedElements.Concat(transaction.ModifiedElements).Concat(transaction.DeletedElements);
         DocumentChanged?.Invoke(this, new DocumentChange<Document>(transaction.Document.Object, [..elements.Select(static element => element.Id)]));
     }

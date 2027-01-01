@@ -355,7 +355,7 @@ internal sealed partial class DocumentsViewModel : ObservableObject, IDisposable
         Refresh();
     }
 
-    private void OnRevitChanged(object? sender, object eventArgs)
+    private void OnRevitChanged(object? sender, EventArgs eventArgs)
     {
         _synchronizationContext.Post(_ => Refresh(), state: null);
     }

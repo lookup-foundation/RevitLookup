@@ -46,7 +46,7 @@ internal sealed class EmulatedRevit
     /// <summary>
     ///     An event that is raised when a document changes.
     /// </summary>
-    public event EventHandler<ModelTransaction>? TransactionCommitted
+    public event EventHandler<TransactionCommittedEventArgs>? TransactionCommitted
     {
         add => Session.TransactionCommitted += value;
         remove => Session.TransactionCommitted -= value;
@@ -55,7 +55,7 @@ internal sealed class EmulatedRevit
     /// <summary>
     ///     An event that is raised when the units of a document change.
     /// </summary>
-    public event EventHandler<SampleDocument>? UnitsChanged;
+    public event EventHandler<SampleDocumentEventArgs>? UnitsChanged;
 
     /// <summary>
     ///     Gets the session of the emulated Revit that runs the current thread, or <see langword="null" /> for a thread outside <see cref="Run{TResult}" />.
@@ -270,7 +270,7 @@ internal sealed class EmulatedRevit
             {
                 document.Units = units;
                 Session.Commit(new ModelTransaction { Name = "Project Units", Document = document, Undo = () => document.Units = previousUnits });
-                UnitsChanged?.Invoke(this, document);
+                UnitsChanged?.Invoke(this, new SampleDocumentEventArgs(document));
             }
 
             return units;
@@ -291,7 +291,7 @@ internal sealed class EmulatedRevit
 
                 if (document.Units != previousUnits)
                 {
-                    UnitsChanged?.Invoke(this, document);
+                    UnitsChanged?.Invoke(this, new SampleDocumentEventArgs(document));
                 }
             }
 

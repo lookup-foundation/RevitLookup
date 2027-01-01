@@ -150,9 +150,9 @@ internal sealed class EmulatedSession : ISession, IHostedService
         }
     }
 
-    private void OnRevitUnitsChanged(object? sender, SampleDocument document)
+    private void OnRevitUnitsChanged(object? sender, SampleDocumentEventArgs eventArgs)
     {
-        UnitsChanged?.Invoke(this, CreateDocument(document));
+        UnitsChanged?.Invoke(this, CreateDocument(eventArgs.Document));
     }
 
     private SessionState ReadState()
