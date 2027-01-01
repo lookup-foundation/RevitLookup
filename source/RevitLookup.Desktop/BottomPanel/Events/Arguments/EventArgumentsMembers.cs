@@ -21,14 +21,14 @@ namespace RevitLookup.Desktop.BottomPanel.Events.Arguments;
 ///     Represents the members that describe the arguments of one event.
 /// </summary>
 /// <remarks>The base class of all arguments isn't specific to an event. If the other classes have no value, the events are equal.</remarks>
-internal sealed record EventMembers
+internal sealed record EventArgumentsMembers
 {
     /// <summary>
     ///     The member of the base class that states whether an add-in canceled the operation.
     /// </summary>
     public const string CancellationMember = "IsCancelled";
 
-    private EventMembers()
+    private EventArgumentsMembers()
     {
     }
 
@@ -53,17 +53,17 @@ internal sealed record EventMembers
     public string? Failure { get; init; }
 
     /// <summary>
-    ///     Creates an <see cref="EventMembers" /> from the declarations of the arguments.
+    ///     Creates an <see cref="EventArgumentsMembers" /> from the declarations of the arguments.
     /// </summary>
     /// <param name="declarations">The members, first of the base classes and then of the class.</param>
-    /// <returns>The <see cref="EventMembers" />.</returns>
-    public static EventMembers Create(IReadOnlyList<InspectedMember> declarations)
+    /// <returns>The <see cref="EventArgumentsMembers" />.</returns>
+    public static EventArgumentsMembers Create(IReadOnlyList<InspectedMember> declarations)
     {
         var revitMembers = declarations.Where(member => !member.DeclaringType.StartsWith("System.", StringComparison.Ordinal)).ToArray();
         var baseClass = revitMembers.FirstOrDefault()?.DeclaringType;
         var members = revitMembers.Where(member => member.State is MemberState.Pending && !member.Has(MemberAttribute.Private) && !member.Has(MemberAttribute.Static) && member.DeclaringType != baseClass).ToArray();
 
-        return new EventMembers
+        return new EventArgumentsMembers
         {
             Members = members,
             ClassName = revitMembers.LastOrDefault()?.DeclaringType,

@@ -18,7 +18,7 @@ using TUnit.Assertions.Enums;
 
 namespace RevitLookup.Desktop.Tests.BottomPanel.Events.Arguments;
 
-internal sealed class EventMembersTests
+internal sealed class EventArgumentsMembersTests
 {
     [Test]
     public async Task Create_BaseClassesFirst_ReturnsMembersOfOtherClasses()
@@ -33,7 +33,7 @@ internal sealed class EventMembersTests
         ];
 
         // Act
-        var members = EventMembers.Create(declarations);
+        var members = EventArgumentsMembers.Create(declarations);
 
         // Assert
         using (Assert.Multiple())

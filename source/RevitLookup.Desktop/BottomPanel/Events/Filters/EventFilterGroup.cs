@@ -12,30 +12,11 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using CommunityToolkit.Mvvm.ComponentModel;
-
 namespace RevitLookup.Desktop.BottomPanel.Events.Filters;
 
 /// <summary>
-///     Represents an event in the filter.
+///     Represents the events of one class in the filter.
 /// </summary>
-/// <param name="name">The name of the event.</param>
-/// <param name="select">The function that selects or excludes the event.</param>
-internal sealed partial class EventOption(EventName name, Action<EventName, bool> select) : ObservableObject
-{
-    /// <summary>
-    ///     Gets the name of the event.
-    /// </summary>
-    public EventName Event { get; } = name;
-
-    /// <summary>
-    ///     Gets or sets a value indicating whether Revit reports the event.
-    /// </summary>
-    [ObservableProperty]
-    public partial bool IsSelected { get; set; }
-
-    partial void OnIsSelectedChanged(bool value)
-    {
-        select(Event, value);
-    }
-}
+/// <param name="Name">The name of the class.</param>
+/// <param name="Items">The events in the alphabetical order.</param>
+internal sealed record EventFilterGroup(string Name, IReadOnlyList<EventFilterItem> Items);

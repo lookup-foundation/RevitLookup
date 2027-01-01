@@ -30,7 +30,7 @@ internal sealed partial class EventFilterViewModel : ObservableObject, IDisposab
     private readonly ILogger<EventFilterViewModel> _logger;
     private readonly EventRecorder _recorder;
     private readonly SettingsFile<EventSettings> _settings;
-    private IReadOnlyList<EventOption> _options = [];
+    private IReadOnlyList<EventFilterItem> _items = [];
 
     /// <summary>
     ///     Initializes a new instance of the <see cref="EventFilterViewModel" /> class.
@@ -59,7 +59,7 @@ internal sealed partial class EventFilterViewModel : ObservableObject, IDisposab
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsEmpty))]
     [NotifyCanExecuteChangedFor(nameof(SelectAllCommand), nameof(SelectNoneCommand))]
-    public partial IReadOnlyList<EventOptionGroup> Groups { get; private set; } = [];
+    public partial IReadOnlyList<EventFilterGroup> Groups { get; private set; } = [];
 
     /// <summary>
     ///     Gets the text for the number of the selected events.
@@ -76,7 +76,7 @@ internal sealed partial class EventFilterViewModel : ObservableObject, IDisposab
     /// <summary>
     ///     Gets a value indicating whether no event corresponds to the search.
     /// </summary>
-    public bool IsEmpty => _options.Count > 0 && Groups.Count == 0;
+    public bool IsEmpty => _items.Count > 0 && Groups.Count == 0;
 
     /// <summary>
     ///     Gets a value indicating whether the selection differs from the one of a new installation.
@@ -97,7 +97,7 @@ internal sealed partial class EventFilterViewModel : ObservableObject, IDisposab
     [RelayCommand]
     private async Task LoadAsync()
     {
-        if (_options.Count > 0)
+        if (_items.Count > 0)
         {
             return;
         }
@@ -106,7 +106,7 @@ internal sealed partial class EventFilterViewModel : ObservableObject, IDisposab
         {
             var names = await _recorder.GetNamesAsync();
 
-            _options = names.Select(name => new EventOption(name, Select)).ToArray();
+            _items = names.Select(name => new EventFilterItem(name, Select)).ToArray();
             ShowSelection();
             Arrange();
             ErrorMessage = null;
@@ -146,7 +146,7 @@ internal sealed partial class EventFilterViewModel : ObservableObject, IDisposab
 
     private IEnumerable<string> GetFoundNames()
     {
-        return Groups.SelectMany(group => group.Options).Select(option => option.Event.FullName).ToArray();
+        return Groups.SelectMany(group => group.Items).Select(item => item.Event.FullName).ToArray();
     }
 
     private void Select(EventName name, bool isSelected)
@@ -164,21 +164,21 @@ internal sealed partial class EventFilterViewModel : ObservableObject, IDisposab
 
     private void Arrange()
     {
-        Groups = _options.Where(option => option.Event.Name.Contains(SearchText, StringComparison.OrdinalIgnoreCase))
-            .GroupBy(option => option.Event.Sender)
-            .Select(group => new EventOptionGroup(group.Key, group.OrderBy(option => option.Event.Name, StringComparer.Ordinal).ToArray()))
+        Groups = _items.Where(item => item.Event.Name.Contains(SearchText, StringComparison.OrdinalIgnoreCase))
+            .GroupBy(item => item.Event.Sender)
+            .Select(group => new EventFilterGroup(group.Key, group.OrderBy(item => item.Event.Name, StringComparer.Ordinal).ToArray()))
             .ToArray();
     }
 
     private void ShowSelection()
     {
         var excludedEvents = _settings.Current.ExcludedEvents.ToHashSet();
-        foreach (var option in _options)
+        foreach (var item in _items)
         {
-            option.IsSelected = !excludedEvents.Contains(option.Event.FullName);
+            item.IsSelected = !excludedEvents.Contains(item.Event.FullName);
         }
 
-        CountText = string.Create(CultureInfo.InvariantCulture, $"{_options.Count(option => option.IsSelected)} of {_options.Count} events");
+        CountText = string.Create(CultureInfo.InvariantCulture, $"{_items.Count(item => item.IsSelected)} of {_items.Count} events");
     }
 
     private void OnSettingsChanged(object? sender, EventArgs eventArgs)

@@ -23,15 +23,15 @@
         <ScrollViewer Grid.Row="1">
             <ItemsControl ItemsSource="{Binding Groups}">
                 <ItemsControl.ItemTemplate>
-                    <DataTemplate x:DataType="filters:EventOptionGroup">
+                    <DataTemplate x:DataType="filters:EventFilterGroup">
                         <StackPanel Margin="0,0,0,8">
                             <TextBlock
                                 Theme="{StaticResource BodyStrongTextBlockStyle}"
                                 Margin="0,4"
                                 Text="{Binding Name}" />
-                            <ItemsControl ItemsSource="{Binding Options}">
+                            <ItemsControl ItemsSource="{Binding Items}">
                                 <ItemsControl.ItemTemplate>
-                                    <DataTemplate x:DataType="filters:EventOption">
+                                    <DataTemplate x:DataType="filters:EventFilterItem">
                                         <CheckBox Content="{Binding Event.Name}" IsChecked="{Binding IsSelected}" />
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>

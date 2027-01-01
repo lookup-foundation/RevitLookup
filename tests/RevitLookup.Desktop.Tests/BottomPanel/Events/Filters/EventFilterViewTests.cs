@@ -46,7 +46,7 @@ internal sealed class EventFilterViewTests
         using (Assert.Multiple())
         {
             await Assert.That(filter.Groups.Select(group => group.Name)).IsEquivalentTo(["UIApplication", "Application"], CollectionOrdering.Matching);
-            await Assert.That(filter.Groups.SelectMany(group => group.Options).Where(option => !option.IsSelected).Select(option => option.Event.Name)).IsEquivalentTo(["Idling", "ProgressChanged"]);
+            await Assert.That(filter.Groups.SelectMany(group => group.Items).Where(item => !item.IsSelected).Select(item => item.Event.Name)).IsEquivalentTo(["Idling", "ProgressChanged"]);
             await Assert.That(filter.ResetCommand.CanExecute(null)).IsFalse();
             await Assert.That(window.FindVisible<EventFilterView>().Single().FindVisible<TextBox>().Single().IsKeyboardFocusWithin).IsTrue();
         }
@@ -135,7 +135,7 @@ internal sealed class EventFilterViewTests
         {
             var window = await desktop.RequestWindowAsync(cancellationToken);
             var filter = await OpenFilterAsync(window, desktop, cancellationToken);
-            filter.Groups.SelectMany(group => group.Options).Single(option => option.Event.FullName == DocumentSaved).IsSelected = false;
+            filter.Groups.SelectMany(group => group.Items).Single(item => item.Event.FullName == DocumentSaved).IsSelected = false;
             settings = await File.ReadAllTextAsync(GetSettingsPath(desktop), cancellationToken);
         }
 
@@ -152,7 +152,7 @@ internal sealed class EventFilterViewTests
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(restoredFilter.Groups.SelectMany(group => group.Options).Where(option => !option.IsSelected).Select(option => option.Event.Name)).IsEquivalentTo(["Idling", "ProgressChanged", "DocumentSaved"]);
+            await Assert.That(restoredFilter.Groups.SelectMany(group => group.Items).Where(item => !item.IsSelected).Select(item => item.Event.Name)).IsEquivalentTo(["Idling", "ProgressChanged", "DocumentSaved"]);
             await Assert.That(restartedDesktop.Addin.Events.SubscribedNames).DoesNotContain(DocumentSaved);
         }
     }

@@ -25,7 +25,7 @@ internal sealed class EventRowTests
     {
         // Arrange
         var savedEvent = new RecordedEvent { Name = "Autodesk.Revit.ApplicationServices.Application.DocumentSaved", RaisedAt = DateTimeOffset.UnixEpoch, ObjectId = "o:1" };
-        var arguments = EventMembers.Create([]) with { Failure = "Revit has no arguments" };
+        var arguments = EventArgumentsMembers.Create([]) with { Failure = "Revit has no arguments" };
 
         // Act
         var row = new EventRow(savedEvent, arguments);

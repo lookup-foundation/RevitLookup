@@ -37,7 +37,7 @@ internal sealed partial class EventRow : InspectorRow
     /// </summary>
     /// <param name="revitEvent">The event.</param>
     /// <param name="arguments">The members of its arguments.</param>
-    public EventRow(RecordedEvent revitEvent, EventMembers arguments)
+    public EventRow(RecordedEvent revitEvent, EventArgumentsMembers arguments)
     {
         _name = new EventName(revitEvent.Name);
         Event = revitEvent;
@@ -119,7 +119,7 @@ internal sealed partial class EventRow : InspectorRow
     /// <summary>
     ///     Gets the declarations of the arguments.
     /// </summary>
-    public EventMembers Arguments { get; }
+    public EventArgumentsMembers Arguments { get; }
 
     /// <summary>
     ///     Gets a value indicating whether the arguments describe the event.
@@ -178,13 +178,13 @@ internal sealed partial class EventRow : InspectorRow
     ///     Shows the arguments that Revit returned.
     /// </summary>
     /// <param name="description">The description of the arguments, or <see langword="null" />.</param>
-    /// <param name="values">The members at the paths of <see cref="EventMembers.Paths" />.</param>
+    /// <param name="values">The members at the paths of <see cref="EventArgumentsMembers.Paths" />.</param>
     /// <param name="documentName">The name of the document that the window shows, or <see langword="null" />. The text excludes this name.</param>
     public void Show(string? description, IReadOnlyList<InspectedMember> values, string? documentName)
     {
         var status = values.FirstOrDefault(member => member.Name is "Status")?.Value as EnumValue;
 
-        IsCanceled = status?.Name is "Cancelled" || values.Any(member => member is { Name: EventMembers.CancellationMember, Value: BooleanValue { Value: true } });
+        IsCanceled = status?.Name is "Cancelled" || values.Any(member => member is { Name: EventArgumentsMembers.CancellationMember, Value: BooleanValue { Value: true } });
         HasFailed = status?.Name is "Failed";
         Members = values.Take(Arguments.Members.Count).ToArray();
         Text = description ?? string.Join(", ", Members.Where(member => member.DeclaringType == Arguments.ClassName).Select(member => (member.Name, Text: GetText(member.Value))).Where(member => member.Text is { Length: > 0 } && member.Text != documentName).Select(member => $"{member.Name}: {member.Text}"));

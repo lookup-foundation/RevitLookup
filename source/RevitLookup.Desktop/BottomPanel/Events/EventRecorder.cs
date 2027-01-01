@@ -45,7 +45,7 @@ internal sealed partial class EventRecorder : BackgroundService
 
     private static readonly TimeSpan UpdateInterval = TimeSpan.FromMilliseconds(100);
 
-    private readonly Dictionary<string, EventMembers> _arguments = [];
+    private readonly Dictionary<string, EventArgumentsMembers> _arguments = [];
     private readonly IEvents _events;
     private readonly ILogger<EventRecorder> _logger;
     private readonly ObjectReader _objectReader;
@@ -292,9 +292,9 @@ internal sealed partial class EventRecorder : BackgroundService
         }
     }
 
-    private async Task<Dictionary<string, EventMembers>> ReadDeclarationsAsync(IEnumerable<RecordedEvent> events)
+    private async Task<Dictionary<string, EventArgumentsMembers>> ReadDeclarationsAsync(IEnumerable<RecordedEvent> events)
     {
-        var arguments = new Dictionary<string, EventMembers>();
+        var arguments = new Dictionary<string, EventArgumentsMembers>();
         foreach (var revitEvent in events.DistinctBy(revitEvent => revitEvent.Name))
         {
             arguments.Add(revitEvent.Name, await ReadDeclarationsAsync(revitEvent));
@@ -303,7 +303,7 @@ internal sealed partial class EventRecorder : BackgroundService
         return arguments;
     }
 
-    private async Task<EventMembers> ReadDeclarationsAsync(RecordedEvent revitEvent)
+    private async Task<EventArgumentsMembers> ReadDeclarationsAsync(RecordedEvent revitEvent)
     {
         if (_arguments.TryGetValue(revitEvent.Name, out var knownArguments))
         {
@@ -312,7 +312,7 @@ internal sealed partial class EventRecorder : BackgroundService
 
         try
         {
-            var arguments = EventMembers.Create(await _objectReader.GetMembersAsync(revitEvent.ObjectId, _cancellationToken));
+            var arguments = EventArgumentsMembers.Create(await _objectReader.GetMembersAsync(revitEvent.ObjectId, _cancellationToken));
             _arguments.Add(revitEvent.Name, arguments);
 
             return arguments;
@@ -321,7 +321,7 @@ internal sealed partial class EventRecorder : BackgroundService
         {
             LogDeclarationsFailed(_logger, exception, revitEvent.Name);
 
-            return EventMembers.Create([]) with { Failure = EventArgumentsReader.GetFailureReason(exception) };
+            return EventArgumentsMembers.Create([]) with { Failure = EventArgumentsReader.GetFailureReason(exception) };
         }
     }
 
