@@ -76,7 +76,7 @@ internal sealed class PathValueReader(AddinClient client, int maxItemCount, Comm
     {
         if (value.ObjectId is null)
         {
-            var target = value.Value is ImageValue || value.Value?.OpensByPath is true ? await FindObjectAsync(value.Path, documentId, cancellationToken) : null;
+            var target = value.Value is ImageValue || value.Value?.CanOpenByPath is true ? await FindObjectAsync(value.Path, documentId, cancellationToken) : null;
 
             return [target ?? throw new CommandException($"'{value.Path}' is a single value. Remove {syntax.Fields} to read it.")];
         }

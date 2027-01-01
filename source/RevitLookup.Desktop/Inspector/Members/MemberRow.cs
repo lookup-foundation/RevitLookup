@@ -132,7 +132,7 @@ internal sealed partial class MemberRow : DeclaredRow
     ///     Gets a value indicating whether the value is an object that has no identifier and opens by its path.
     /// </summary>
     /// <remarks>A path contains only the members that Revit reads itself.</remarks>
-    public bool HasValueWithPath => Declaration.State is MemberState.Pending && Member.Value?.OpensByPath is true;
+    public bool HasValueWithPath => Declaration.State is MemberState.Pending && Member.Value?.CanOpenByPath is true;
 
     /// <inheritdoc />
     protected override IEnumerable<string?> ValueTexts => [ValueFormatter.FormatText(Member, _step.DecimalDigitCount)];

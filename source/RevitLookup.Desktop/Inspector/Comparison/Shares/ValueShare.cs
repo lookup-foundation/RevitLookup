@@ -73,7 +73,7 @@ internal sealed class ValueShare(InspectedMember member)
     /// <summary>
     ///     Gets a value indicating whether the value opens as an object or a collection.
     /// </summary>
-    public bool CanOpen => HasObjects || Member.State is MemberState.Evaluated && Member.Value?.OpensByPath is true;
+    public bool CanOpen => HasObjects || Member.State is MemberState.Evaluated && Member.Value?.CanOpenByPath is true;
 
     /// <summary>
     ///     Gets a value indicating whether the value contains objects of Revit.
