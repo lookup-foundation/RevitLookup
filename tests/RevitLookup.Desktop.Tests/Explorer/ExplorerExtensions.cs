@@ -14,8 +14,6 @@
 
 using System.Globalization;
 using Avalonia;
-using Avalonia.Controls;
-using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Input;
 using RevitLookup.Desktop.Explorer;
@@ -23,8 +21,11 @@ using RevitLookup.Desktop.Explorer.Rows;
 using RevitLookup.Desktop.Tests.Inspector;
 using RevitLookup.Desktop.Windows;
 using RevitLookup.Playground.Revit.Model.Elements;
+using TreeDataGrid.Controls.A.Primitives;
 
 namespace RevitLookup.Desktop.Tests.Explorer;
+
+using TreeDataGrid = global::TreeDataGrid.Controls.A.TreeDataGrid;
 
 /// <summary>
 ///     Contains extension members for <see cref="LookupWindow" /> and <see cref="ConnectedDesktop" /> to use the tree as a person.

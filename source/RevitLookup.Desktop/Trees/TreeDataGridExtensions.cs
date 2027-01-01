@@ -18,6 +18,8 @@ using Avalonia.Input;
 
 namespace RevitLookup.Desktop.Trees;
 
+using TreeDataGrid = global::TreeDataGrid.Controls.A.TreeDataGrid;
+
 /// <summary>
 ///     Contains extension members for <see cref="TreeDataGrid" /> to move the focus.
 /// </summary>

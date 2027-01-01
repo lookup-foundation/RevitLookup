@@ -14,7 +14,6 @@
 
 using System.Globalization;
 using Avalonia;
-using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Input;
 using RevitLookup.Desktop.Tests.Inspector;
@@ -24,6 +23,8 @@ using TUnit.Assertions.Enums;
 using TUnit.Core.Executors;
 
 namespace RevitLookup.Desktop.Tests.Sections.Reference.Tree;
+
+using TreeDataGrid = global::TreeDataGrid.Controls.A.TreeDataGrid;
 
 [NotInParallel("headless")]
 [TestExecutor<HeadlessTestExecutor>]

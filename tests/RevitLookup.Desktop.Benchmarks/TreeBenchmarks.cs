@@ -31,6 +31,8 @@ using RevitLookup.Playground.Revit.Model.Documents;
 
 namespace RevitLookup.Desktop.Benchmarks;
 
+using TreeDataGrid = global::TreeDataGrid.Controls.A.TreeDataGrid;
+
 // BenchmarkDotNet v0.15.8, Linux CachyOS
 // AMD Ryzen 9 9950X3D 0.62GHz, 1 CPU, 32 logical and 16 physical cores
 // .NET SDK 11.0.101

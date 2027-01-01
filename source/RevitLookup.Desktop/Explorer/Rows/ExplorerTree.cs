@@ -15,9 +15,9 @@
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Tree;
 using RevitLookup.Desktop.Objects;
-using TreeDataGridCore;
-using TreeDataGridCore.Models;
-using TreeDataGridCore.Selection;
+using TreeDataGrid.Abstractions;
+using TreeDataGrid.Abstractions.Models;
+using TreeDataGrid.Abstractions.Selection;
 
 namespace RevitLookup.Desktop.Explorer.Rows;
 

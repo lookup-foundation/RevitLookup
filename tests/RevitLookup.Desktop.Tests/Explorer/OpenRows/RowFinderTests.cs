@@ -14,7 +14,6 @@
 
 using System.Globalization;
 using Autodesk.Revit.DB;
-using Avalonia.Controls;
 using Avalonia.Input;
 using Microsoft.Extensions.Time.Testing;
 using RevitLookup.Contracts.Selection;
@@ -37,6 +36,8 @@ using TUnit.Assertions.Enums;
 using TUnit.Core.Executors;
 
 namespace RevitLookup.Desktop.Tests.Explorer.OpenRows;
+
+using TreeDataGrid = global::TreeDataGrid.Controls.A.TreeDataGrid;
 
 [NotInParallel("headless")]
 [TestExecutor<HeadlessTestExecutor>]

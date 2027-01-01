@@ -26,6 +26,8 @@ using TUnit.Core.Executors;
 
 namespace RevitLookup.Desktop.Tests.Sections.Settings.General;
 
+using TreeDataGrid = global::TreeDataGrid.Controls.A.TreeDataGrid;
+
 [NotInParallel("headless")]
 [TestExecutor<HeadlessTestExecutor>]
 internal sealed class StickyLinesTests

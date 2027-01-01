@@ -32,10 +32,13 @@ using RevitLookup.Playground.Revit.Model.Documents;
 using RevitLookup.Playground.Revit.Model.Editing;
 using RevitLookup.Playground.Revit.Model.Elements;
 using RevitLookup.Playground.Revit.Model.Sessions;
+using TreeDataGrid.Controls.A.Primitives;
 using TUnit.Assertions.Enums;
 using TUnit.Core.Executors;
 
 namespace RevitLookup.Desktop.Tests.Explorer;
+
+using TreeDataGrid = global::TreeDataGrid.Controls.A.TreeDataGrid;
 
 [NotInParallel("headless")]
 [TestExecutor<HeadlessTestExecutor>]

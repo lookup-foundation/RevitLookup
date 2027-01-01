@@ -13,9 +13,9 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using RevitLookup.Desktop.Sections.Reference.Identifiers;
-using TreeDataGridCore;
-using TreeDataGridCore.Models;
-using TreeDataGridCore.Selection;
+using TreeDataGrid.Abstractions;
+using TreeDataGrid.Abstractions.Models;
+using TreeDataGrid.Abstractions.Selection;
 
 namespace RevitLookup.Desktop.Sections.Reference.Tree;
 

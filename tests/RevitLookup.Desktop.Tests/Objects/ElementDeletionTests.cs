@@ -14,7 +14,6 @@
 
 using System.Globalization;
 using Avalonia.Controls;
-using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using LookupFoundation.UI.Avalonia.Controls;
 using Microsoft.Extensions.Time.Testing;
@@ -29,10 +28,13 @@ using RevitLookup.Desktop.Tests.Inspector.Comparison;
 using RevitLookup.Desktop.Tests.Objects.Menus;
 using RevitLookup.Desktop.Windows;
 using RevitLookup.Playground.Revit.Model.Editing;
+using TreeDataGrid.Controls.A.Primitives;
 using TUnit.Assertions.Enums;
 using TUnit.Core.Executors;
 
 namespace RevitLookup.Desktop.Tests.Objects;
+
+using TreeDataGrid = global::TreeDataGrid.Controls.A.TreeDataGrid;
 
 [NotInParallel("headless")]
 [TestExecutor<HeadlessTestExecutor>]
