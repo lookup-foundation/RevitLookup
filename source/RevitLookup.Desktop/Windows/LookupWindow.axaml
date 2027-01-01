@@ -28,6 +28,11 @@
     ui:StickyRows.MaxRows="{Binding MaxStickyLineCount}"
     TransparencyLevelHint="{Binding Background, Converter={x:Static appearance:WindowBackgroundConverters.ToTransparencyLevelHint}}">
 
+    <Window.Resources>
+        <x:String x:Key="NavigationButtonClosedName">Show the names of the sections</x:String>
+        <x:String x:Key="NavigationButtonOpenName">Hide the names of the sections</x:String>
+    </Window.Resources>
+
     <Window.WindowDecorationsTheme>
         <!-- On Linux the shadow and the border of the frame move the window buttons below the line of the tools -->
         <ControlTheme TargetType="WindowDrawnDecorations" BasedOn="{StaticResource ExtendedWindowDrawnDecorationsTheme}">
@@ -49,14 +54,6 @@
         <Style Selector="DrawerPage#Drawer /template/ ToggleButton#PART_CompactPaneToggle">
             <Setter Property="Margin" Value="4,4,4,2" />
             <Setter Property="ToolTip.Placement" Value="Right" />
-        </Style>
-        <Style Selector="DrawerPage#Drawer[IsOpen=False] /template/ ToggleButton#PART_CompactPaneToggle">
-            <Setter Property="AutomationProperties.Name" Value="Section names" />
-            <Setter Property="ToolTip.Tip" Value="Show the names of the sections" />
-        </Style>
-        <Style Selector="DrawerPage#Drawer[IsOpen=True] /template/ ToggleButton#PART_CompactPaneToggle">
-            <Setter Property="AutomationProperties.Name" Value="Section names" />
-            <Setter Property="ToolTip.Tip" Value="Hide the names of the sections" />
         </Style>
         <Style Selector="ui|NavigationMenu ui|InfoBadge">
             <Setter Property="IsVisible" Value="False" />

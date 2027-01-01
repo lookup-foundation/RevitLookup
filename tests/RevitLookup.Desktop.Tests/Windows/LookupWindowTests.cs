@@ -256,7 +256,7 @@ internal sealed class LookupWindowTests
     [Test]
     [Arguments(false, "Show the names of the sections")]
     [Arguments(true, "Hide the names of the sections")]
-    public async Task Drawer_PaneButton_DescribesNextAction(bool isOpen, string expectedTip, CancellationToken cancellationToken)
+    public async Task Drawer_PaneButton_DescribesNextAction(bool isOpen, string expectedName, CancellationToken cancellationToken)
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
@@ -269,8 +269,8 @@ internal sealed class LookupWindowTests
         // Assert
         var button = window.FindVisible<ToggleButton>().Single(button => button.Name is "PART_CompactPaneToggle");
 
-        await Assert.That(AutomationProperties.GetName(button)).IsEqualTo("Section names");
-        await Assert.That(ToolTip.GetTip(button)).IsEqualTo(expectedTip);
+        await Assert.That(AutomationProperties.GetName(button)).IsEqualTo(expectedName);
+        await Assert.That(ToolTip.GetTip(button)).IsEqualTo(expectedName);
     }
 
     [Test]
