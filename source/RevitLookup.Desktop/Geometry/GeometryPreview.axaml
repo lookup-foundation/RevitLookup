@@ -5,7 +5,6 @@
     xmlns:geometry="using:RevitLookup.Desktop.Geometry"
     xmlns:inspection="using:LookupFoundation.UI.Avalonia.Inspection"
     xmlns:options="using:RevitLookup.Desktop.Geometry.Options"
-    xmlns:pictures="using:RevitLookup.Desktop.Inspector.Details.Pictures"
     xmlns:ui="https://github.com/lookup-foundation"
     x:DataType="geometry:GeometryPreviewViewModel">
 
@@ -20,9 +19,8 @@
                     Geometry="{Binding Picture.Geometry}"
                     IsVisible="{Binding Picture.Geometry, Converter={x:Static ObjectConverters.IsNotNull}}" />
                 <inspection:PointView
-                    x:DataType="pictures:PointPicture"
                     AutomationProperties.Name="Point"
-                    DataContext="{Binding Picture.Point, DataType=geometry:GeometryPreviewViewModel}"
+                    DataContext="{Binding Picture.Point}"
                     IsVisible="{Binding Converter={x:Static ObjectConverters.IsNotNull}}"
                     Point="{Binding Point}"
                     XText="{Binding XText}"

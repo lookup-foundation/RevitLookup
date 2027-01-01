@@ -43,7 +43,7 @@
                             <StackPanel
                                 Width="320"
                                 x:DataType="revitIni:EntryForm"
-                                DataContext="{Binding $parent[revitIni:RevitIniView].((revitIni:RevitIniViewModel)DataContext).Form}"
+                                DataContext="{Binding $parent[revitIni:RevitIniView].((revitIni:RevitIniViewModel)DataContext)?.Form}"
                                 Spacing="12"
                                 KeyDown="OnFormKeyDown">
                                 <TextBlock Theme="{StaticResource BodyStrongTextBlockStyle}" Text="{Binding Title}" />

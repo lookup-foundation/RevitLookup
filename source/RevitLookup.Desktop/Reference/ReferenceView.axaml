@@ -27,9 +27,9 @@
             <tree:IdentifierTreeView
                 x:Name="Tree"
                 DataContext="{Binding Tree}"
-                HasStickyLines="{Binding $parent[windows:MainWindow].((windows:MainViewModel)DataContext).HasStickyLines}"
-                MaxStickyLineCount="{Binding $parent[windows:MainWindow].((windows:MainViewModel)DataContext).MaxStickyLineCount}"
-                OpenNewWindowCommand="{Binding $parent[windows:MainWindow].((windows:MainViewModel)DataContext).OpenNewWindowCommand}" />
+                HasStickyLines="{Binding $parent[windows:MainWindow].((windows:MainViewModel)DataContext)?.HasStickyLines}"
+                MaxStickyLineCount="{Binding $parent[windows:MainWindow].((windows:MainViewModel)DataContext)?.MaxStickyLineCount}"
+                OpenNewWindowCommand="{Binding $parent[windows:MainWindow].((windows:MainViewModel)DataContext)?.OpenNewWindowCommand}" />
         </sections:SectionLayout.LeftPane>
         <sections:SectionLayout.Tools>
             <Panel>
@@ -54,7 +54,7 @@
                 <inspector:InspectorToolsView
                     x:Name="MemberTools"
                     DataContext="{Binding Inspector}"
-                    IsVisible="{Binding #View.((reference:ReferenceViewModel)DataContext).HasMembers}" />
+                    IsVisible="{Binding #View.((reference:ReferenceViewModel)DataContext)?.HasMembers}" />
             </Panel>
         </sections:SectionLayout.Tools>
         <sections:SectionLayout.RightPane>
@@ -62,8 +62,8 @@
                 <reference:IdentifierView IsVisible="{Binding !HasMembers}" />
                 <details:DetailsView
                     DataContext="{Binding Inspector.Details}"
-                    Action="{Binding #View.((reference:ReferenceViewModel)DataContext).ElementsOfObject}"
-                    IsVisible="{Binding #View.((reference:ReferenceViewModel)DataContext).HasMembers}">
+                    Action="{Binding #View.((reference:ReferenceViewModel)DataContext)?.ElementsOfObject}"
+                    IsVisible="{Binding #View.((reference:ReferenceViewModel)DataContext)?.HasMembers}">
                     <details:DetailsView.ActionTemplate>
                         <DataTemplate x:DataType="elements:ElementsViewModel">
                             <elements:ElementsView />
@@ -80,7 +80,7 @@
                     IsClosable="False"
                     IsOpen="{Binding IsWaiting, Mode=OneWay}"
                     IsVisible="{Binding IsWaiting}"
-                    Message="{Binding $parent[windows:MainWindow].((windows:MainViewModel)DataContext).WaitTime.Message}"
+                    Message="{Binding $parent[windows:MainWindow].((windows:MainViewModel)DataContext)?.WaitTime.Message}"
                     Severity="Warning"
                     Title="Waiting for Revit" />
             </Panel>
@@ -190,8 +190,8 @@
                 x:Name="Members"
                 Grid.RowSpan="2"
                 DataContext="{Binding Inspector}"
-                IsVisible="{Binding #View.((reference:ReferenceViewModel)DataContext).HasMembers}"
-                IsWaiting="{Binding #View.((reference:ReferenceViewModel)DataContext).IsWaiting}" />
+                IsVisible="{Binding #View.((reference:ReferenceViewModel)DataContext)?.HasMembers}"
+                IsWaiting="{Binding #View.((reference:ReferenceViewModel)DataContext)?.IsWaiting}" />
             <ui:EmptyState
                 Grid.Row="1"
                 Margin="24"

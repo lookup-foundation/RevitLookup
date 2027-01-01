@@ -14,7 +14,6 @@
 
 using System.Globalization;
 using RevitLookup.Desktop.Inspector.Comparison.Shares;
-using RevitLookup.Desktop.Inspector.Values;
 
 namespace RevitLookup.Desktop.Inspector.Comparison.Charts;
 

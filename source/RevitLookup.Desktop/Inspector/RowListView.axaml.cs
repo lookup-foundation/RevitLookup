@@ -22,7 +22,6 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.VisualTree;
-using LookupFoundation.UI.Avalonia.Controls;
 using LookupFoundation.UI.Avalonia.Inspection;
 using RevitLookup.Desktop.Copying;
 using RevitLookup.Desktop.Inspector.Comparison;
@@ -235,7 +234,7 @@ internal sealed partial class RowListView : UserControl
 
     private void UpdateNameWidth()
     {
-        var nameStart = RowStart + IconWidth;
+        const double nameStart = RowStart + IconWidth;
         var textWidth = Bounds.Width - nameStart - GapWidth - RowEnd;
 
         var sharedWidth = Math.Min(Math.Floor(textWidth * MinNameWidth / SufficientTextWidth), MinNameWidth);

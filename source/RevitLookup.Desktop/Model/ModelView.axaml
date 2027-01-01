@@ -18,7 +18,7 @@
                     <ui:SymbolIcon Symbol="Document" />
                 </ui:EmptyState.Icon>
                 <Button
-                    Command="{Binding $parent[windows:MainWindow].((windows:MainViewModel)DataContext).ShowSectionCommand}"
+                    Command="{Binding $parent[windows:MainWindow].((windows:MainViewModel)DataContext)?.ShowSectionCommand}"
                     CommandParameter="{x:Static sections:Section.Application}"
                     Content="Show Application" />
             </ui:EmptyState>

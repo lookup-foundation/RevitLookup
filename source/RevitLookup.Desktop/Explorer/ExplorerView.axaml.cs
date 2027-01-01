@@ -183,7 +183,7 @@ internal sealed partial class ExplorerView : UserControl, ITreeView
         scrollViewer.Offset = new Vector(0, tree.SuspendedOffset.Value);
         tree.SuspendedOffset = null;
 
-        if (_window?.FocusManager?.GetFocusedElement() is null)
+        if (_window?.FocusManager.GetFocusedElement() is null)
         {
             FocusTree();
         }
@@ -191,7 +191,7 @@ internal sealed partial class ExplorerView : UserControl, ITreeView
 
     private void OnTreeLevelReplacing(object? sender, EventArgs eventArgs)
     {
-        if (_focusedRow is null && Tree.IsKeyboardFocusWithin && _window?.FocusManager?.GetFocusedElement() is Control element && Tree.TryGetRow(element, out var row) && row.Model is ExplorerRow model)
+        if (_focusedRow is null && Tree.IsKeyboardFocusWithin && _window?.FocusManager.GetFocusedElement() is Control element && Tree.TryGetRow(element, out var row) && row.Model is ExplorerRow model)
         {
             _focusedRow = new FocusedRow(model, row.RowIndex);
             Dispatcher.UIThread.Post(RestoreFocus, DispatcherPriority.Loaded);
@@ -203,7 +203,7 @@ internal sealed partial class ExplorerView : UserControl, ITreeView
         var focusedRow = _focusedRow!;
         _focusedRow = null;
 
-        if (_viewModel is { } viewModel && (Tree.IsKeyboardFocusWithin || _window?.FocusManager?.GetFocusedElement() is null))
+        if (_viewModel is { } viewModel && (Tree.IsKeyboardFocusWithin || _window?.FocusManager.GetFocusedElement() is null))
         {
             Tree.FocusRow(viewModel.Tree.FindPlace(focusedRow.Row) ?? FindSelectedPlace() ?? Math.Min(focusedRow.Place, viewModel.Tree.Source.Rows.Count - 1));
         }

@@ -163,7 +163,7 @@ internal sealed partial class ReferenceView : UserControl
     {
         var isRow = eventArgs.Source is Visual source && source.FindAncestorOfType<DataGridRow>(includeSelf: true) is not null;
 
-        if ((isRow || eventArgs.Source == Table) && SelectedRows is { Length: > 0 } rows)
+        if ((isRow || ReferenceEquals(eventArgs.Source, Table)) && SelectedRows is { Length: > 0 } rows)
         {
             eventArgs.Handled = true;
             await CommandMenu.ShowAsync(Table, eventArgs, CommandMenu.NoObjects, _ => CreateMenuGroups(rows));

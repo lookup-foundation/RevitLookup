@@ -19,7 +19,7 @@ namespace RevitLookup.Desktop.Inspector;
 /// <summary>
 ///     Represents a row of the list.
 /// </summary>
-internal abstract partial class InspectorRow : ObservableObject
+internal abstract class InspectorRow : ObservableObject
 {
     /// <summary>
     ///     Gets the name in the first column.

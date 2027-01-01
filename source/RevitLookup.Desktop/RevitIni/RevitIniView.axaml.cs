@@ -14,6 +14,7 @@
 
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
@@ -151,7 +152,7 @@ internal sealed partial class RevitIniView : UserControl
         var row = GetRow(sender);
         ViewModel.SetIsEnabled([row], checkBox.IsChecked is true);
 
-        checkBox.SetCurrentValue(CheckBox.IsCheckedProperty, row.State.IsEnabled);
+        checkBox.SetCurrentValue(ToggleButton.IsCheckedProperty, row.State.IsEnabled);
     }
 
     private void OnValueEditStarting(object? sender, DataGridPreparingCellForEditEventArgs eventArgs)

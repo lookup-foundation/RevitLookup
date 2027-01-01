@@ -71,16 +71,19 @@ internal sealed partial class MainWindow
         }
     }
 
+    [UsedImplicitly(Reason = "MainWindow.axaml")]
     private void OnSectionAreaSizeChanged(object? sender, SizeChangedEventArgs eventArgs)
     {
         LimitPanelHeight();
     }
 
+    [UsedImplicitly(Reason = "MainWindow.axaml")]
     private void OnPanelSplitterDragCompleted(object? sender, VectorEventArgs eventArgs)
     {
         RememberPanelHeight();
     }
 
+    [UsedImplicitly(Reason = "MainWindow.axaml")]
     private void OnPanelSplitterKeyUp(object? sender, KeyEventArgs eventArgs)
     {
         RememberPanelHeight();

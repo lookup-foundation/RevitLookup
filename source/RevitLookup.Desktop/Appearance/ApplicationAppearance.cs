@@ -14,7 +14,6 @@
 
 using Avalonia.Controls;
 using Avalonia.Styling;
-using Avalonia.Threading;
 using RevitLookup.Contracts.Sessions;
 using RevitLookup.Desktop.Sessions;
 using RevitLookup.Desktop.Settings;

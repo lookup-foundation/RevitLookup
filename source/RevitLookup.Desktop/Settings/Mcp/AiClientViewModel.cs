@@ -39,7 +39,7 @@ internal sealed partial class AiClientViewModel(AiClient client, AiClientSetting
     /// <summary>
     ///     Gets the text that a person can paste into the settings file.
     /// </summary>
-    public string Configuration => client.Format.Write("", settings.Entry);
+    public string Configuration => client.Format.Write(string.Empty, settings.Entry);
 
     /// <summary>
     ///     Gets a value indicating whether the client is on this computer.

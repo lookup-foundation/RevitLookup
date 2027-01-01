@@ -28,7 +28,7 @@
                     Padding="8,4"
                     HorizontalAlignment="Stretch"
                     HorizontalContentAlignment="Stretch"
-                    Command="{Binding $parent[details:DetailsView].((details:DetailsViewModel)DataContext).FindCommand}"
+                    Command="{Binding $parent[details:DetailsView].((details:DetailsViewModel)DataContext)?.FindCommand}"
                     CommandParameter="{Binding}"
                     ToolTip.ShowDelay="500"
                     ToolTip.Tip="Show the member in the list">
@@ -53,7 +53,7 @@
         <DataTemplate DataType="contracts:ObjectAction">
             <Button
                 HorizontalAlignment="Stretch"
-                Command="{Binding $parent[details:DetailsView].((details:DetailsViewModel)DataContext).RunActionCommand}"
+                Command="{Binding $parent[details:DetailsView].((details:DetailsViewModel)DataContext)?.RunActionCommand}"
                 CommandParameter="{Binding}"
                 Content="{Binding Name}"
                 IsEnabled="{Binding CanExecute}" />
@@ -109,7 +109,7 @@
             <geometry:GeometryPreview />
         </DataTemplate>
         <DataTemplate DataType="pictures:LayersPicture">
-            <pictures:CompoundStructureView MaterialCommand="{Binding $parent[details:DetailsView].((details:DetailsViewModel)DataContext).OpenMaterialCommand}" />
+            <pictures:CompoundStructureView MaterialCommand="{Binding $parent[details:DetailsView].((details:DetailsViewModel)DataContext)?.OpenMaterialCommand}" />
         </DataTemplate>
         <DataTemplate DataType="pictures:DistributionPicture">
             <charts:DistributionChart

@@ -76,7 +76,7 @@ internal sealed class RowFinder(ExplorerTree tree, ExplorerReader reader, RevitS
             var objectIds = path[index];
             var foundRows = new FoundRows { ObjectIds = objectIds, Rows = [], Pages = pages, Grouping = grouping };
 
-            if (Branch is { } branch && branch.ObjectIds == objectIds)
+            if (Branch is { } branch && ReferenceEquals(branch.ObjectIds, objectIds))
             {
                 foundRows = await FindBranchAsync(foundRows, branch, cancellationToken);
 
@@ -298,7 +298,7 @@ internal sealed class RowFinder(ExplorerTree tree, ExplorerReader reader, RevitS
             Compare(row, descriptions.GetValueOrDefault(row.ObjectId!));
         }
 
-        return foundRows with { Rows = [..foundRows.ObjectIds.Select(objectId => rowsByObject.GetValueOrDefault(objectId)).OfType<FoundRow>()], HasMissingRows = true };
+        return foundRows with { Rows = [..foundRows.ObjectIds.Select(rowsByObject.GetValueOrDefault).OfType<FoundRow>()], HasMissingRows = true };
 
         void Compare(TreeRow row, InspectedObject? rowObject)
         {

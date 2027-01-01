@@ -21,7 +21,7 @@ namespace RevitLookup.Desktop.Inspector.Comparison.Table;
 /// <summary>
 ///     Contains the objects of an <see cref="ObjectTableView" />.
 /// </summary>
-/// <remarks>A <see cref="DataGrid" /> creates all visible cells again after an assignment of another list. After a reset of the same list, it uses the previous cells.</remarks>
+/// <remarks>A <see cref="Avalonia.Controls.DataGrid" /> creates all visible cells again after an assignment of another list. After a reset of the same list, it uses the previous cells.</remarks>
 internal sealed class ObjectRows : IReadOnlyList<ItemRow>, INotifyCollectionChanged
 {
     private IReadOnlyList<ItemRow> _rows = [];

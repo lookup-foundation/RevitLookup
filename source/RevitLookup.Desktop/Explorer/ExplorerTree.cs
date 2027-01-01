@@ -348,7 +348,7 @@ internal sealed class ExplorerTree : IDisposable
         var remainingIds = rowIds.ToHashSet();
         var rows = LoadedRows.Where(row => remainingIds.Remove(row.Content!.RowId)).ToDictionary(row => row.Content!.RowId);
 
-        return [..rowIds.Select(rowId => rows.GetValueOrDefault(rowId)).OfType<ExplorerRow>()];
+        return [..rowIds.Select(rows.GetValueOrDefault).OfType<ExplorerRow>()];
     }
 
     /// <summary>

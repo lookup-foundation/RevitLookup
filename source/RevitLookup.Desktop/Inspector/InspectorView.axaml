@@ -29,7 +29,7 @@
                 IsClosable="False"
                 IsOpen="{Binding #View.IsWaiting, Mode=OneWay}"
                 IsVisible="{Binding #View.IsWaiting}"
-                Message="{Binding $parent[windows:MainWindow].((windows:MainViewModel)DataContext).WaitTime.Message}"
+                Message="{Binding $parent[windows:MainWindow].((windows:MainViewModel)DataContext)?.WaitTime.Message}"
                 Severity="Warning"
                 Title="Waiting for Revit" />
             <ui:InfoBar

@@ -66,7 +66,7 @@
             <Setter Property="ClipToBounds" Value="False" />
         </Style>
         <Style Selector="ui|NavigationMenu.update ListBox#PART_FooterItemsList ListBoxItem:nth-last-child(1)">
-            <Setter Property="ToolTip.Tip" Value="{Binding #Drawer.((windows:MainViewModel)DataContext).UpdateTip}" />
+            <Setter Property="ToolTip.Tip" Value="{Binding #Drawer.((windows:MainViewModel)DataContext)?.UpdateTip}" />
         </Style>
         <Style Selector="ui|NavigationMenu.update ListBox#PART_FooterItemsList ListBoxItem:nth-last-child(1) ui|InfoBadge">
             <Setter Property="IsVisible" Value="True" />

@@ -103,7 +103,7 @@ internal sealed partial class ComparedRow : DeclaredRow
     ///     Gets a value indicating whether each object has another value.
     /// </summary>
     /// <remarks>The property returns <see langword="false" /> for a few objects, because a person compares them by their values.</remarks>
-    public bool HasOnlyUniqueValues => Distribution.IsUnique && Distribution.ValueCount > VisibleShareCount;
+    public bool HasOnlyUniqueValues => Distribution is { IsUnique: true, ValueCount: > VisibleShareCount };
 
     /// <summary>
     ///     Gets the most frequent values and the group with the other ones, or an empty list if the most frequent values describe less than half of the objects.

@@ -15,7 +15,6 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
-using LookupFoundation.UI.Avalonia.Controls;
 using ProCharts;
 using ProCharts.Avalonia;
 
