@@ -24,7 +24,7 @@ namespace RevitLookup.Backend.Selection;
 /// </summary>
 /// <typeparam name="TDocument">The type of a document.</typeparam>
 /// <remarks>Only the Revit thread calls a method that doesn't state another thread in its remarks.</remarks>
-internal interface IRevitSelection<TDocument> where TDocument : class
+public interface IRevitSelection<TDocument> where TDocument : class
 {
     /// <summary>
     ///     An event that is raised after a change of the selection.

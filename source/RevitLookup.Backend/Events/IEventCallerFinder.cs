@@ -17,7 +17,7 @@ namespace RevitLookup.Backend.Events;
 /// <summary>
 ///     Defines a contract that finds the method that causes an event of Revit.
 /// </summary>
-internal interface IEventCallerFinder
+public interface IEventCallerFinder
 {
     /// <summary>
     ///     Finds the method that causes the current event.

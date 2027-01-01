@@ -20,7 +20,7 @@ namespace RevitLookup.Backend.Scripts;
 /// <summary>
 ///     Contains extension members for <see cref="IServiceCollection" /> to add the scripts.
 /// </summary>
-internal static class ScriptsRegistration
+public static class ScriptsRegistration
 {
     /// <summary>
     ///     Defines extensions for <see cref="IServiceCollection" />.

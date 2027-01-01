@@ -26,7 +26,7 @@ namespace RevitLookup.Backend.Inspection.Objects;
 ///     Represents the objects that one client opens through all contracts of its connection.
 /// </summary>
 /// <typeparam name="TDocument">The type of a document.</typeparam>
-internal sealed class OpenObjects<TDocument> : IDisposable where TDocument : class
+public sealed class OpenObjects<TDocument> : IDisposable where TDocument : class
 {
     private readonly IRevitDocuments<TDocument> _documents;
     private readonly ObjectPaths<TDocument> _paths;

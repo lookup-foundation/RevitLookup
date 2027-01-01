@@ -35,7 +35,7 @@ namespace RevitLookup.Backend.Inspection.Objects;
 ///     <para>The registry stores an element as its document and its ID, because Revit creates another object for the element after an undo.</para>
 ///     <para>Any thread can call a method that doesn't state the Revit thread in its remarks.</para>
 /// </remarks>
-internal sealed class ObjectRegistry<TDocument>(IRevitDocuments<TDocument> documents, IRevitObjects<TDocument> revitObjects, IRevitElements<TDocument> elements, ObjectPaths<TDocument> paths, IRevitEntryPoints entryPoints, ObjectComposer<TDocument> composer) : IDisposable where TDocument : class
+public sealed class ObjectRegistry<TDocument>(IRevitDocuments<TDocument> documents, IRevitObjects<TDocument> revitObjects, IRevitElements<TDocument> elements, ObjectPaths<TDocument> paths, IRevitEntryPoints entryPoints, ObjectComposer<TDocument> composer) : IDisposable where TDocument : class
 {
     private readonly Lock _lock = new();
     private readonly Dictionary<string, OpenObject?> _objects = [];

@@ -19,7 +19,7 @@ namespace RevitLookup.Backend.Inspection.Documents;
 /// </summary>
 /// <typeparam name="TDocument">The type of a document.</typeparam>
 /// <remarks>Only the Revit thread calls the methods.</remarks>
-internal interface IRevitDocuments<TDocument> where TDocument : class
+public interface IRevitDocuments<TDocument> where TDocument : class
 {
     /// <summary>
     ///     An event that is raised after a document closed.

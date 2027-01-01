@@ -30,7 +30,7 @@ namespace RevitLookup.Backend.Inspection.Members;
 /// </summary>
 /// <param name="getArgumentKind">The function that returns the kind of the text for the type of a parameter.</param>
 /// <remarks>Any thread can call the methods.</remarks>
-internal sealed class MemberCatalog(Func<Type, ArgumentKind> getArgumentKind)
+public sealed class MemberCatalog(Func<Type, ArgumentKind> getArgumentKind)
 {
     private static readonly string[] BooleanOptions = [ValueText.Format(true), ValueText.Format(false)];
     private static readonly string RootTypeName = typeof(object).ToString();

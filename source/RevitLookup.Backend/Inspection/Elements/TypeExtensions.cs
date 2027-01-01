@@ -17,7 +17,7 @@ namespace RevitLookup.Backend.Inspection.Elements;
 /// <summary>
 ///     Provides extension methods for the classes of the Revit API.
 /// </summary>
-internal static class TypeExtensions
+public static class TypeExtensions
 {
     /// <summary>
     ///     Defines extensions for <see cref="Type" />.

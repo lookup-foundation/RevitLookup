@@ -22,4 +22,4 @@ namespace RevitLookup.Backend.Inspection.Values;
 /// <param name="HasUnit"><see langword="false" /> if Revit shows the numbers of the specification without a unit; otherwise, <see langword="true" />.</param>
 /// <param name="Convert">The function that converts a number from the internal unit.</param>
 /// <param name="Format">The function that returns the text of Revit for a number in the internal unit, or <see langword="null" /> if the unit has a symbol.</param>
-internal sealed record QuantityFormat(string Unit, double Accuracy, bool HasUnit, Func<double, double> Convert, Func<double, string>? Format);
+public sealed record QuantityFormat(string Unit, double Accuracy, bool HasUnit, Func<double, double> Convert, Func<double, string>? Format);

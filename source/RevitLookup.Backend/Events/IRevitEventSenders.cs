@@ -17,7 +17,7 @@ namespace RevitLookup.Backend.Events;
 /// <summary>
 ///     Defines a contract that returns the objects with the events of Revit.
 /// </summary>
-internal interface IRevitEventSenders
+public interface IRevitEventSenders
 {
     /// <summary>
     ///     An event that is raised when <see cref="Current" /> changes.

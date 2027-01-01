@@ -22,7 +22,7 @@ namespace RevitLookup.Backend.Events;
 /// <param name="Name">The full name of the event.</param>
 /// <param name="SenderType">The class.</param>
 /// <param name="Declaration">The metadata of the event.</param>
-internal sealed record RevitEvent(string Name, Type SenderType, EventInfo Declaration)
+public sealed record RevitEvent(string Name, Type SenderType, EventInfo Declaration)
 {
     /// <summary>
     ///     Reads the events of a class from its metadata.

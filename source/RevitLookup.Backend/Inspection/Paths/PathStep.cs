@@ -22,7 +22,7 @@ namespace RevitLookup.Backend.Inspection.Paths;
 /// <summary>
 ///     Represents one step of a <see cref="MemberPath" />.
 /// </summary>
-internal closed record PathStep
+public closed record PathStep
 {
     /// <summary>
     ///     Converts a text to the steps of a path.
@@ -104,7 +104,7 @@ internal sealed record MemberStep(string Name) : PathStep
 ///     Represents a step to an item of a collection.
 /// </summary>
 /// <param name="Text">The index or the key in square brackets, for example <c>[0]</c> or <c>["Level 1"]</c>.</param>
-internal sealed record ItemStep(string Text) : PathStep
+public sealed record ItemStep(string Text) : PathStep
 {
     /// <summary>
     ///     Gets the key without quotation marks and backslashes before its characters, or <see langword="null" /> if the step contains an index.

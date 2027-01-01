@@ -20,7 +20,7 @@ namespace RevitLookup.Backend.Inspection.EntryPoints;
 ///     Defines a contract that returns the objects of the application and the collections with the registered objects.
 /// </summary>
 /// <remarks>Only the Revit thread calls the members.</remarks>
-internal interface IRevitRegistries
+public interface IRevitRegistries
 {
     /// <summary>
     ///     Gets the running Revit.

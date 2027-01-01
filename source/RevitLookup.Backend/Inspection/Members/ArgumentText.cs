@@ -19,7 +19,7 @@ namespace RevitLookup.Backend.Inspection.Members;
 /// <summary>
 ///     Reads the numbers in the text of an argument.
 /// </summary>
-internal static class ArgumentText
+public static class ArgumentText
 {
     /// <summary>
     ///     Reads the ID of an element or of a category.

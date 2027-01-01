@@ -17,7 +17,7 @@ namespace RevitLookup.Backend.Inspection.Values;
 /// <summary>
 ///     Determines what a number of Revit measures.
 /// </summary>
-internal enum QuantityKind
+public enum QuantityKind
 {
     /// <summary>
     ///     A length in feet.

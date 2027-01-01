@@ -21,7 +21,7 @@ namespace RevitLookup.Backend.Inspection.Identifiers;
 ///     Defines a contract that lists the identifiers of the Revit API, reads their labels, and finds their objects.
 /// </summary>
 /// <typeparam name="TDocument">The type of a document.</typeparam>
-internal interface IRevitIdentifiers<in TDocument> where TDocument : class
+public interface IRevitIdentifiers<in TDocument> where TDocument : class
 {
     /// <summary>
     ///     Gets the classes with the identifiers.

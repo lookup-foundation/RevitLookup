@@ -21,7 +21,7 @@ namespace RevitLookup.Backend.Inspection.Members;
 /// </summary>
 /// <typeparam name="TDocument">The type of a document.</typeparam>
 /// <remarks>Only the Revit thread calls the methods.</remarks>
-internal interface IRevitArguments<in TDocument> where TDocument : class
+public interface IRevitArguments<in TDocument> where TDocument : class
 {
     /// <summary>
     ///     Returns the kind of the text that describes a value of a Revit type.

@@ -19,7 +19,7 @@ namespace RevitLookup.Backend.Geometry.Shapes;
 /// </summary>
 /// <param name="vertices">The corners of the triangles.</param>
 /// <param name="indices">The positions in <paramref name="vertices" />, three for each triangle.</param>
-internal sealed class TriangleMesh(ModelVector[] vertices, int[] indices)
+public sealed class TriangleMesh(ModelVector[] vertices, int[] indices)
 {
     /// <summary>
     ///     Gets the corners of the triangles.

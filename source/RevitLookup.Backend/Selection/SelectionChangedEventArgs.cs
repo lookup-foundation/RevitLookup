@@ -19,7 +19,7 @@ namespace RevitLookup.Backend.Selection;
 /// </summary>
 /// <typeparam name="TDocument">The type of a document.</typeparam>
 /// <param name="selection">The selected parts of the model.</param>
-internal sealed class SelectionChangedEventArgs<TDocument>(SelectedReferences<TDocument> selection) : EventArgs where TDocument : class
+public sealed class SelectionChangedEventArgs<TDocument>(SelectedReferences<TDocument> selection) : EventArgs where TDocument : class
 {
     /// <summary>
     ///     Gets the selected parts of the model.

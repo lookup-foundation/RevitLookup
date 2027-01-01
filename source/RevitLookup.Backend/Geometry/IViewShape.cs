@@ -20,7 +20,7 @@ namespace RevitLookup.Backend.Geometry;
 ///     Defines a contract that represents a shape in the views of a document.
 /// </summary>
 /// <remarks>Only the Revit thread calls the members.</remarks>
-internal interface IViewShape : IDisposable
+public interface IViewShape : IDisposable
 {
     /// <summary>
     ///     An event that is raised when Revit can't draw the shape.

@@ -24,7 +24,7 @@ namespace RevitLookup.Backend.Selection;
 /// <typeparam name="TDocument">The type of a document.</typeparam>
 /// <param name="revitThread">The thread that runs the picks.</param>
 /// <param name="selection">The selection in the window of Revit.</param>
-internal sealed class ObjectPicker<TDocument>(IRevitThread revitThread, IRevitSelection<TDocument> selection) where TDocument : class
+public sealed class ObjectPicker<TDocument>(IRevitThread revitThread, IRevitSelection<TDocument> selection) where TDocument : class
 {
     /// <summary>
     ///     Waits until the person picks an object in the active view.

@@ -22,4 +22,4 @@ namespace RevitLookup.Backend.Inspection.Elements;
 /// <param name="Storage">The data that the parameter stores.</param>
 /// <param name="Value">The <see cref="string" />, the <see cref="double" /> in the internal unit, the <see cref="int" />, or the ID of the Revit API. The value is <see langword="null" /> if the parameter has none.</param>
 /// <param name="Specification">The specification for <see cref="IRevitUnits{TDocument}" />, or <see langword="null" /> if the parameter isn't a number with a unit.</param>
-internal readonly record struct ParameterContent(ParameterStorage Storage, object? Value, object? Specification);
+public readonly record struct ParameterContent(ParameterStorage Storage, object? Value, object? Specification);

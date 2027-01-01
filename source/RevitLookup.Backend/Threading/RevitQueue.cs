@@ -25,7 +25,7 @@ namespace RevitLookup.Backend.Threading;
 ///     <para>The requests run in the order of their arrival. The objects that a person selects in Revit open before the waiting requests, because the window cancels these requests.</para>
 ///     <para>A canceled request remains in the queue until the next portion, which ends its steps on the Revit thread.</para>
 /// </remarks>
-internal sealed class RevitQueue : IDisposable
+public sealed class RevitQueue : IDisposable
 {
     /// <summary>
     ///     The wait after which the queue names the reason, and the interval between two checks of it.

@@ -22,7 +22,7 @@ namespace RevitLookup.Backend.Geometry.Shapes;
 /// <param name="layers">The layers in the order of their drawing.</param>
 /// <param name="min">The corner of the box around the drawing with the smallest coordinates.</param>
 /// <param name="max">The corner of the box around the drawing with the largest coordinates.</param>
-internal sealed class ShapeDrawing(IReadOnlyList<ShapeLayer> layers, ModelVector min, ModelVector max)
+public sealed class ShapeDrawing(IReadOnlyList<ShapeLayer> layers, ModelVector min, ModelVector max)
 {
     private static readonly int[] BoxTriangles =
     [

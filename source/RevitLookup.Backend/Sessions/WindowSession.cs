@@ -23,7 +23,7 @@ namespace RevitLookup.Backend.Sessions;
 /// <typeparam name="TDocument">The type of a document.</typeparam>
 /// <param name="session">The state of this Revit.</param>
 /// <param name="objects">The open objects of the connection.</param>
-internal sealed class WindowSession<TDocument>(ISession session, OpenObjects<TDocument> objects) : ISession where TDocument : class
+public sealed class WindowSession<TDocument>(ISession session, OpenObjects<TDocument> objects) : ISession where TDocument : class
 {
     /// <inheritdoc />
     public event EventHandler<SessionState>? StateChanged

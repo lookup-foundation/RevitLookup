@@ -41,7 +41,7 @@ namespace RevitLookup.Backend.Inspection.Values;
 /// <param name="composer">The reader of the objects.</param>
 /// <param name="transactions">The transactions of the documents.</param>
 /// <remarks>Only the Revit thread calls the methods.</remarks>
-internal sealed class ValueConverter<TDocument>(ObjectPaths<TDocument> paths, IRevitValues values, IRevitUnits<TDocument> revitUnits, IRevitPreviews<TDocument> previews, ObjectComposer<TDocument> composer, IRevitTransactions<TDocument> transactions) where TDocument : class
+public sealed class ValueConverter<TDocument>(ObjectPaths<TDocument> paths, IRevitValues values, IRevitUnits<TDocument> revitUnits, IRevitPreviews<TDocument> previews, ObjectComposer<TDocument> composer, IRevitTransactions<TDocument> transactions) where TDocument : class
 {
     /// <summary>
     ///     The number of the first items that a description of a collection contains.

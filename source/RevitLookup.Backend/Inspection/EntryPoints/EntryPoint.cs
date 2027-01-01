@@ -19,7 +19,7 @@ namespace RevitLookup.Backend.Inspection.EntryPoints;
 /// </summary>
 /// <param name="Name">The name in the tree.</param>
 /// <param name="Path">The path that opens the object. No other entry point has the same one.</param>
-internal sealed record EntryPoint(string Name, string Path)
+public sealed record EntryPoint(string Name, string Path)
 {
     /// <summary>
     ///     Gets or initializes the object, or <see langword="null" /> for a group.
