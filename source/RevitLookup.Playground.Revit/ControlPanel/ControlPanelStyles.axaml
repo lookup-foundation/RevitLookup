@@ -6,17 +6,13 @@
 
     <Design.PreviewWith>
         <StackPanel Width="560" Spacing="16">
-            <ListBox Classes="tiles" SelectedIndex="0">
-                <ListBoxItem>
-                    <Border Classes="tile" Height="72" />
-                </ListBoxItem>
-                <ListBoxItem>
-                    <Border Classes="tile" Height="72" />
-                </ListBoxItem>
-            </ListBox>
-            <Button Classes="tile">
-                <Border Classes="tile" Height="72" />
-            </Button>
+            <ui:SettingsCard Classes="on" Header="Setting">
+                <ToggleSwitch IsChecked="True" />
+            </ui:SettingsCard>
+            <ui:InfoBar
+                Classes="message"
+                IsOpen="True"
+                Title="Message" />
         </StackPanel>
     </Design.PreviewWith>
 
@@ -69,53 +65,6 @@
     <Style Selector="ui|InfoBar.message, ui|SettingsCard.message">
         <Setter Property="MaxWidth" Value="{StaticResource ControlPanelContentMaxWidth}" />
         <Setter Property="Margin" Value="20,8,20,16" />
-    </Style>
-
-    <Style Selector="ListBox.tiles">
-        <Setter Property="Background" Value="Transparent" />
-        <Setter Property="Padding" Value="0" />
-        <Setter Property="SelectionMode" Value="AlwaysSelected" />
-        <Setter Property="ItemsPanel">
-            <ItemsPanelTemplate>
-                <ui:EqualPanel HorizontalAlignment="Stretch" Spacing="8" />
-            </ItemsPanelTemplate>
-        </Setter>
-    </Style>
-    <Style Selector="ListBox.tiles:disabled">
-        <Setter Property="Opacity" Value="0.4" />
-        <Setter Property="SelectionMode" Value="Single" />
-    </Style>
-    <Style Selector="ListBox.tiles ListBoxItem">
-        <Setter Property="Padding" Value="0" />
-        <Setter Property="Template">
-            <ControlTemplate>
-                <ContentPresenter
-                    Background="Transparent"
-                    Content="{TemplateBinding Content}"
-                    ContentTemplate="{TemplateBinding ContentTemplate}" />
-            </ControlTemplate>
-        </Setter>
-    </Style>
-    <Style Selector="Button.tile">
-        <Setter Property="HorizontalAlignment" Value="Stretch" />
-        <Setter Property="Template">
-            <ControlTemplate>
-                <ContentPresenter Background="Transparent" Content="{TemplateBinding Content}" />
-            </ControlTemplate>
-        </Setter>
-    </Style>
-
-    <Style Selector="Border.tile">
-        <Setter Property="Padding" Value="4" />
-        <Setter Property="BorderBrush" Value="{DynamicResource ControlStrokeColorDefaultBrush}" />
-        <Setter Property="BorderThickness" Value="2" />
-        <Setter Property="CornerRadius" Value="{DynamicResource OverlayCornerRadius}" />
-    </Style>
-    <Style Selector="Button.tile:pointerover Border.tile, ListBox.tiles ListBoxItem:pointerover Border.tile">
-        <Setter Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}" />
-    </Style>
-    <Style Selector="ListBox.tiles ListBoxItem:selected Border.tile">
-        <Setter Property="BorderBrush" Value="{DynamicResource AccentFillColorDefaultBrush}" />
     </Style>
 
 </Styles>

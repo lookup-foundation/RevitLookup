@@ -7,35 +7,6 @@
     xmlns:ui="https://github.com/lookup-foundation"
     x:DataType="general:GeneralPageViewModel">
 
-    <UserControl.Styles>
-        <Style Selector="ListBox.tiles">
-            <Setter Property="Background" Value="Transparent" />
-            <Setter Property="Padding" Value="0" />
-            <Setter Property="ItemsPanel">
-                <ItemsPanelTemplate>
-                    <ui:EqualPanel Spacing="8" />
-                </ItemsPanelTemplate>
-            </Setter>
-        </Style>
-        <Style Selector="ListBox.tiles ListBoxItem">
-            <Setter Property="Padding" Value="0" />
-            <Setter Property="Template">
-                <ControlTemplate>
-                    <ContentPresenter Background="Transparent" Content="{TemplateBinding Content}" />
-                </ControlTemplate>
-            </Setter>
-        </Style>
-        <Style Selector="Border.tile">
-            <Setter Property="Padding" Value="4" />
-            <Setter Property="BorderBrush" Value="{DynamicResource ControlStrokeColorDefaultBrush}" />
-            <Setter Property="BorderThickness" Value="2" />
-            <Setter Property="CornerRadius" Value="{DynamicResource OverlayCornerRadius}" />
-        </Style>
-        <Style Selector="ListBoxItem:selected Border.tile">
-            <Setter Property="BorderBrush" Value="{DynamicResource AccentFillColorDefaultBrush}" />
-        </Style>
-    </UserControl.Styles>
-
     <StackPanel Spacing="24">
         <ui:SettingsGroup Header="Theme">
             <ListBox
@@ -45,43 +16,50 @@
                 SelectedIndex="{Binding ThemeIndex}">
                 <ListBoxItem AutomationProperties.Name="{Binding SystemThemeName}">
                     <Grid RowDefinitions="*,Auto" RowSpacing="8">
-                        <Border Classes="tile">
-                            <Viewbox>
-                                <Panel>
-                                    <ThemeVariantScope RequestedThemeVariant="Light">
-                                        <general:ThemePreview />
-                                    </ThemeVariantScope>
-                                    <ThemeVariantScope RequestedThemeVariant="Dark">
-                                        <general:ThemePreview Classes="dark" Clip="M 76,0 H 152 V 96 H 76 Z" />
-                                    </ThemeVariantScope>
-                                </Panel>
-                            </Viewbox>
-                        </Border>
-                        <TextBlock Grid.Row="1" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" Text="{Binding SystemThemeName}" />
+                        <Viewbox>
+                            <Panel>
+                                <ThemeVariantScope RequestedThemeVariant="Light">
+                                    <general:ThemePreview />
+                                </ThemeVariantScope>
+                                <ThemeVariantScope RequestedThemeVariant="Dark">
+                                    <general:ThemePreview Classes="dark" Clip="M 76,0 H 152 V 96 H 76 Z" />
+                                </ThemeVariantScope>
+                            </Panel>
+                        </Viewbox>
+                        <TextBlock
+                            Grid.Row="1"
+                            Margin="0,0,0,4"
+                            HorizontalAlignment="Center"
+                            Text="{Binding SystemThemeName}"
+                            TextTrimming="CharacterEllipsis" />
                     </Grid>
                 </ListBoxItem>
                 <ListBoxItem AutomationProperties.Name="Light">
                     <Grid RowDefinitions="*,Auto" RowSpacing="8">
-                        <Border Classes="tile">
-                            <Viewbox>
-                                <ThemeVariantScope RequestedThemeVariant="Light">
-                                    <general:ThemePreview />
-                                </ThemeVariantScope>
-                            </Viewbox>
-                        </Border>
-                        <TextBlock Grid.Row="1" HorizontalAlignment="Center" Text="Light" />
+                        <Viewbox>
+                            <ThemeVariantScope RequestedThemeVariant="Light">
+                                <general:ThemePreview />
+                            </ThemeVariantScope>
+                        </Viewbox>
+                        <TextBlock
+                            Grid.Row="1"
+                            Margin="0,0,0,4"
+                            HorizontalAlignment="Center"
+                            Text="Light" />
                     </Grid>
                 </ListBoxItem>
                 <ListBoxItem AutomationProperties.Name="Dark">
                     <Grid RowDefinitions="*,Auto" RowSpacing="8">
-                        <Border Classes="tile">
-                            <Viewbox>
-                                <ThemeVariantScope RequestedThemeVariant="Dark">
-                                    <general:ThemePreview Classes="dark" />
-                                </ThemeVariantScope>
-                            </Viewbox>
-                        </Border>
-                        <TextBlock Grid.Row="1" HorizontalAlignment="Center" Text="Dark" />
+                        <Viewbox>
+                            <ThemeVariantScope RequestedThemeVariant="Dark">
+                                <general:ThemePreview Classes="dark" />
+                            </ThemeVariantScope>
+                        </Viewbox>
+                        <TextBlock
+                            Grid.Row="1"
+                            Margin="0,0,0,4"
+                            HorizontalAlignment="Center"
+                            Text="Dark" />
                     </Grid>
                 </ListBoxItem>
             </ListBox>

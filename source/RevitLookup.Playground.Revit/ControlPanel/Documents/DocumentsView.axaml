@@ -34,14 +34,13 @@
                         <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="modelDocuments:ModelSize">
                                 <Button
-                                    Classes="tile"
+                                    Padding="16"
+                                    HorizontalAlignment="Stretch"
                                     AutomationProperties.Name="{Binding Converter={x:Static controlPanel:ControlPanelConverters.ModelSizeToText}}"
                                     Command="{Binding $parent[documents:DocumentsView].((documents:DocumentsViewModel)DataContext)?.OpenProjectCommand}"
                                     CommandParameter="{Binding}">
                                     <StackPanel Spacing="8">
-                                        <Border Classes="tile" Height="80">
-                                            <ui:SymbolIcon FontSize="32" Symbol="{Binding Converter={x:Static controlPanel:ControlPanelConverters.ModelSizeToIcon}}" />
-                                        </Border>
+                                        <ui:SymbolIcon FontSize="32" Symbol="{Binding Converter={x:Static controlPanel:ControlPanelConverters.ModelSizeToIcon}}" />
                                         <StackPanel>
                                             <TextBlock HorizontalAlignment="Center" Text="{Binding Converter={x:Static controlPanel:ControlPanelConverters.ModelSizeToText}}" />
                                             <TextBlock
