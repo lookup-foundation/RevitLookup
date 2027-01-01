@@ -14,13 +14,13 @@
 
 
 using Avalonia.Input;
-using RevitLookup.Desktop.Explorer;
+using RevitLookup.Desktop.Explorer.Rows;
 using RevitLookup.Desktop.Windows;
 using RevitLookup.Playground.Revit.Model.Documents;
 using TUnit.Assertions.Enums;
 using TUnit.Core.Executors;
 
-namespace RevitLookup.Desktop.Tests.Explorer;
+namespace RevitLookup.Desktop.Tests.Explorer.Rows;
 
 [NotInParallel("headless")]
 [TestExecutor<HeadlessTestExecutor>]

@@ -13,10 +13,10 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using Microsoft.Extensions.Time.Testing;
-using RevitLookup.Desktop.Explorer;
+using RevitLookup.Desktop.Explorer.Rows;
 using RevitLookup.Desktop.Inspector;
 
-namespace RevitLookup.Desktop.Tests.Explorer;
+namespace RevitLookup.Desktop.Tests.Explorer.Rows;
 
 internal sealed class TreeUpdatesTests
 {

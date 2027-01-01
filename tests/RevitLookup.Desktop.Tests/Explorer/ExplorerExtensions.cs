@@ -19,6 +19,7 @@ using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Input;
 using RevitLookup.Desktop.Explorer;
+using RevitLookup.Desktop.Explorer.Rows;
 using RevitLookup.Desktop.Tests.Inspector;
 using RevitLookup.Desktop.Windows;
 using RevitLookup.Playground.Revit.Model.Elements;

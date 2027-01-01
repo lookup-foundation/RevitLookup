@@ -18,7 +18,7 @@ using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using LookupFoundation.UI.Avalonia.Controls;
 using Microsoft.Extensions.Time.Testing;
-using RevitLookup.Desktop.Explorer;
+using RevitLookup.Desktop.Explorer.Rows;
 using RevitLookup.Desktop.Inspector;
 using RevitLookup.Desktop.Inspector.Comparison;
 using RevitLookup.Desktop.Inspector.Comparison.Table;

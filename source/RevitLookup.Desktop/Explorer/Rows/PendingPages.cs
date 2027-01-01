@@ -15,7 +15,7 @@
 using RevitLookup.Contracts.Tree;
 using RevitLookup.Desktop.Sessions;
 
-namespace RevitLookup.Desktop.Explorer;
+namespace RevitLookup.Desktop.Explorer.Rows;
 
 /// <summary>
 ///     Represents pages that Revit returns before the tree shows them.

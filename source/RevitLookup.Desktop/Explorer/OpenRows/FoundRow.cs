@@ -12,14 +12,13 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using RevitLookup.Contracts.Tree;
+using RevitLookup.Contracts.Inspection;
 
-namespace RevitLookup.Desktop.Explorer;
+namespace RevitLookup.Desktop.Explorer.OpenRows;
 
 /// <summary>
-///     Represents the place that a row had in the tree before its deletion.
+///     Represents a row that marks an open object.
 /// </summary>
-/// <param name="Path">The rows from the first level to the deleted one.</param>
-/// <param name="Grouping">The grouping of the tree.</param>
-/// <param name="SearchText">The text of the search, or an empty text for the whole tree.</param>
-internal sealed record DeletedPlace(IReadOnlyList<RowPlace> Path, TreeGrouping Grouping, string SearchText);
+/// <param name="RowId">The identifier of the row.</param>
+/// <param name="Object">The object of the row, or <see langword="null" /> if the tree has its description.</param>
+internal sealed record FoundRow(string RowId, InspectedObject? Object);

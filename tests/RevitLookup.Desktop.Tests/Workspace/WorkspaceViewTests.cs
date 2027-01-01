@@ -20,7 +20,7 @@ using LookupFoundation.UI.Avalonia.Controls;
 using Microsoft.Extensions.Time.Testing;
 using RevitLookup.Contracts.Selection;
 using RevitLookup.Contracts.Tree;
-using RevitLookup.Desktop.Explorer;
+using RevitLookup.Desktop.Explorer.Rows;
 using RevitLookup.Desktop.Inspector;
 using RevitLookup.Desktop.Inspector.Members;
 using RevitLookup.Desktop.Sections;

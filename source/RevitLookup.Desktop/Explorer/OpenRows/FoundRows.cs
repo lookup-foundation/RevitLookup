@@ -14,8 +14,9 @@
 
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Tree;
+using RevitLookup.Desktop.Explorer.Rows;
 
-namespace RevitLookup.Desktop.Explorer;
+namespace RevitLookup.Desktop.Explorer.OpenRows;
 
 /// <summary>
 ///     Represents the rows that mark the open objects.

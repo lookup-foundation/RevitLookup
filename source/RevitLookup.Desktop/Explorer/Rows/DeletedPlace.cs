@@ -12,11 +12,14 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-namespace RevitLookup.Desktop.Explorer;
+using RevitLookup.Contracts.Tree;
+
+namespace RevitLookup.Desktop.Explorer.Rows;
 
 /// <summary>
-///     Represents the place of a row in its level at the time of its creation.
+///     Represents the place that a row had in the tree before its deletion.
 /// </summary>
-/// <param name="Row">The row.</param>
-/// <param name="Index">The number of the rows before it in the level.</param>
-internal sealed record RowPlace(ExplorerRow Row, int Index);
+/// <param name="Path">The rows from the first level to the deleted one.</param>
+/// <param name="Grouping">The grouping of the tree.</param>
+/// <param name="SearchText">The text of the search, or an empty text for the whole tree.</param>
+internal sealed record DeletedPlace(IReadOnlyList<RowPlace> Path, TreeGrouping Grouping, string SearchText);

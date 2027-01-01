@@ -12,13 +12,11 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using RevitLookup.Contracts.Inspection;
-
-namespace RevitLookup.Desktop.Explorer;
+namespace RevitLookup.Desktop.Explorer.Rows;
 
 /// <summary>
-///     Represents a row that marks an open object.
+///     Represents the place of a row in its level at the time of its creation.
 /// </summary>
-/// <param name="RowId">The identifier of the row.</param>
-/// <param name="Object">The object of the row, or <see langword="null" /> if the tree has its description.</param>
-internal sealed record FoundRow(string RowId, InspectedObject? Object);
+/// <param name="Row">The row.</param>
+/// <param name="Index">The number of the rows before it in the level.</param>
+internal sealed record RowPlace(ExplorerRow Row, int Index);

@@ -15,7 +15,7 @@
 using RevitLookup.Desktop.Inspector;
 using RevitLookup.Desktop.Sessions;
 
-namespace RevitLookup.Desktop.Explorer;
+namespace RevitLookup.Desktop.Explorer.Rows;
 
 /// <summary>
 ///     Determines the moments in which the tree reads the changes of the model.

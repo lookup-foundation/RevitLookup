@@ -28,6 +28,8 @@ using RevitLookup.Desktop.CommandLine;
 using RevitLookup.Desktop.Copying;
 using RevitLookup.Desktop.Deletion;
 using RevitLookup.Desktop.Documentation;
+using RevitLookup.Desktop.Explorer.OpenRows;
+using RevitLookup.Desktop.Explorer.Rows;
 using RevitLookup.Desktop.Inspector;
 using RevitLookup.Desktop.Inspector.Paths;
 using RevitLookup.Desktop.Sections;

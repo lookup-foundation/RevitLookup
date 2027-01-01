@@ -16,7 +16,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Tree;
 
-namespace RevitLookup.Desktop.Explorer;
+namespace RevitLookup.Desktop.Explorer.Rows;
 
 /// <summary>
 ///     Represents a row of the tree.

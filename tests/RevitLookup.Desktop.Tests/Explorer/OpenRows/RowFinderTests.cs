@@ -20,6 +20,8 @@ using Microsoft.Extensions.Time.Testing;
 using RevitLookup.Contracts.Selection;
 using RevitLookup.Contracts.Tree;
 using RevitLookup.Desktop.Explorer;
+using RevitLookup.Desktop.Explorer.OpenRows;
+using RevitLookup.Desktop.Explorer.Rows;
 using RevitLookup.Desktop.Inspector;
 using RevitLookup.Desktop.Inspector.Comparison;
 using RevitLookup.Desktop.Tests.Inspector;
@@ -33,7 +35,7 @@ using RevitLookup.Testing.Timing;
 using TUnit.Assertions.Enums;
 using TUnit.Core.Executors;
 
-namespace RevitLookup.Desktop.Tests.Explorer;
+namespace RevitLookup.Desktop.Tests.Explorer.OpenRows;
 
 [NotInParallel("headless")]
 [TestExecutor<HeadlessTestExecutor>]

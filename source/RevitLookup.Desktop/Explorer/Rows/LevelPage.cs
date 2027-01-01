@@ -14,7 +14,7 @@
 
 using RevitLookup.Contracts.Tree;
 
-namespace RevitLookup.Desktop.Explorer;
+namespace RevitLookup.Desktop.Explorer.Rows;
 
 /// <summary>
 ///     Represents a page of a level with the place of the level in the tree.

@@ -18,7 +18,7 @@ using TreeDataGridCore;
 using TreeDataGridCore.Models;
 using TreeDataGridCore.Selection;
 
-namespace RevitLookup.Desktop.Explorer;
+namespace RevitLookup.Desktop.Explorer.Rows;
 
 /// <summary>
 ///     Represents the rows of the tree with the expanded branches and the selected rows.

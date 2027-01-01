@@ -14,9 +14,10 @@
 
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Tree;
+using RevitLookup.Desktop.Explorer.Rows;
 using RevitLookup.Desktop.Sessions;
 
-namespace RevitLookup.Desktop.Explorer;
+namespace RevitLookup.Desktop.Explorer.OpenRows;
 
 /// <summary>
 ///     Finds the rows of the open objects.

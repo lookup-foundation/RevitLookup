@@ -15,10 +15,11 @@
 using Microsoft.Extensions.Logging.Abstractions;
 using RevitLookup.Contracts.Tree;
 using RevitLookup.Desktop.Explorer;
+using RevitLookup.Desktop.Explorer.Rows;
 using RevitLookup.Desktop.Sessions;
 using TUnit.Assertions.Enums;
 
-namespace RevitLookup.Desktop.Tests.Explorer;
+namespace RevitLookup.Desktop.Tests.Explorer.Rows;
 
 // The package of the tree uses one buffer for all trees of the process
 [NotInParallel("headless")]

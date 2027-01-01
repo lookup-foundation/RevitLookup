@@ -25,6 +25,7 @@ using Avalonia.VisualTree;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Selection;
 using RevitLookup.Desktop.Copying;
+using RevitLookup.Desktop.Explorer.Rows;
 using RevitLookup.Desktop.Inspector;
 using RevitLookup.Desktop.Menus;
 using RevitLookup.Desktop.Trees;

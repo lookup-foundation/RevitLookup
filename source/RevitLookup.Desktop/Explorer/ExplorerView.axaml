@@ -3,6 +3,7 @@
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:explorer="using:RevitLookup.Desktop.Explorer"
+    xmlns:rows="using:RevitLookup.Desktop.Explorer.Rows"
     xmlns:ui="https://github.com/lookup-foundation"
     x:Name="View"
     x:DataType="explorer:ExplorerViewModel">
@@ -12,7 +13,7 @@
 
         <Thickness x:Key="TreeViewItemPresenterMargin">4,2,8,2</Thickness>
 
-        <DataTemplate x:Key="ExplorerRow" x:DataType="explorer:ExplorerRow">
+        <DataTemplate x:Key="ExplorerRow" x:DataType="rows:ExplorerRow">
             <Panel>
                 <DockPanel IsVisible="{Binding IsLoaded}">
                     <TextBlock
