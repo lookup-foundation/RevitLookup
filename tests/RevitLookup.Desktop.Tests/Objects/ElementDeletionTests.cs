@@ -60,7 +60,7 @@ internal sealed class ElementDeletionTests
         {
             states.Add((window.Explorer.Tree.SelectedRows.Count, window.Inspector.CurrentStep!.Failure?.Title));
 
-            return window.SelectedElementIds.SequenceEqual([nextLevel.Id]) && window.Inspector.ObjectIds.SequenceEqual(window.Explorer.ObjectIds);
+            return window.SelectedElementIds.SequenceEqual([nextLevel.Id]) && window.Inspector.ObjectIds.SequenceEqual(window.Explorer.ObjectPath.ObjectIds);
         }, cancellationToken);
 
         var remainingCount = levels.Children.Length;
@@ -182,7 +182,7 @@ internal sealed class ElementDeletionTests
         // Act
         window.Explorer.DeleteCommand.Execute(null);
         var (title, _) = await ConfirmAsync(window, cancellationToken);
-        await window.WaitAsync(() => window.Explorer.ObjectIds.Count == 1, cancellationToken);
+        await window.WaitAsync(() => window.Explorer.ObjectPath.ObjectIds.Count == 1, cancellationToken);
         await window.WaitForSelectionAsync(selectedRowCount: 1, cancellationToken);
 
         // Assert
@@ -190,7 +190,7 @@ internal sealed class ElementDeletionTests
         {
             await Assert.That(title).IsEqualTo("Delete 2 elements?");
             await Assert.That(window.Explorer.Tree.SelectedRows).IsEquivalentTo([nextRow]);
-            await Assert.That(window.Inspector.ObjectIds).IsEquivalentTo(window.Explorer.ObjectIds);
+            await Assert.That(window.Inspector.ObjectIds).IsEquivalentTo(window.Explorer.ObjectPath.ObjectIds);
             await Assert.That(window.Inspector.CurrentStep!.Failure).IsNull();
         }
     }
@@ -243,8 +243,8 @@ internal sealed class ElementDeletionTests
         var branch = window.FindRow("Generic Models");
         var nextBranch = branch.Parent!.Children[branch.Index + 1];
         await window.SelectAsync(branch, cancellationToken);
-        await window.WaitAsync(() => window.Explorer.Branch is not null && window.Inspector.ObjectIds.SequenceEqual(window.Explorer.ObjectIds), cancellationToken);
-        await window.WaitForSetAsync(window.Explorer.ObjectIds.Count, cancellationToken);
+        await window.WaitAsync(() => window.Explorer.ObjectPath.Branch is not null && window.Inspector.ObjectIds.SequenceEqual(window.Explorer.ObjectPath.ObjectIds), cancellationToken);
+        await window.WaitForSetAsync(window.Explorer.ObjectPath.ObjectIds.Count, cancellationToken);
         window.Inspector.Comparison.Layout = ComparisonLayout.Table;
         ConnectedDesktop.Settle();
         window.FindVisible<ObjectTableView>().Single().Objects.SelectAll();
@@ -252,7 +252,7 @@ internal sealed class ElementDeletionTests
         // Act
         window.Inspector.DeleteCommand.Execute(null);
         await ConfirmAsync(window, cancellationToken);
-        await window.WaitAsync(() => window.Explorer.Branch?.Name == nextBranch.Name, cancellationToken);
+        await window.WaitAsync(() => window.Explorer.ObjectPath.Branch?.Name == nextBranch.Name, cancellationToken);
 
         // Assert
         await Assert.That(window.Explorer.Tree.SelectedRows).IsEquivalentTo([nextBranch]);

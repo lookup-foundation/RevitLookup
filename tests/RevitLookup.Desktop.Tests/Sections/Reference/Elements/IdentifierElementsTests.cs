@@ -44,7 +44,7 @@ internal sealed class IdentifierElementsTests
 
         // Act
         button.Command!.Execute(null);
-        await window.WaitAsync(() => window.ViewModel.Section is Section.Model && window.Explorer.SelectedObjects.Count > 0, cancellationToken);
+        await window.WaitAsync(() => window.ViewModel.Section is Section.Model && window.Explorer.ObjectPath.SelectedObjects.Count > 0, cancellationToken);
 
         // Assert
         var doors = desktop.Addin.Revit.Session.ActiveDocument!.GetElements("Doors");
@@ -65,8 +65,8 @@ internal sealed class IdentifierElementsTests
         // Act
         var button = FindButton(window)!;
         button.Command!.Execute(null);
-        await window.WaitAsync(() => window.ViewModel.Section is Section.Model && window.Explorer.SelectedObjects.Count > 0, cancellationToken);
-        var types = window.Explorer.SelectedObjects.Select(static element => element.Type).Distinct().ToArray();
+        await window.WaitAsync(() => window.ViewModel.Section is Section.Model && window.Explorer.ObjectPath.SelectedObjects.Count > 0, cancellationToken);
+        var types = window.Explorer.ObjectPath.SelectedObjects.Select(static element => element.Type).Distinct().ToArray();
         window.Open(Section.Reference);
 
         // Assert

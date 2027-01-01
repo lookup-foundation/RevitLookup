@@ -12,6 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using Microsoft.Extensions.DependencyInjection;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Tree;
 using RevitLookup.Desktop.Explorer.Rows;
@@ -25,8 +26,9 @@ namespace RevitLookup.Desktop.Explorer.OpenRows;
 /// </summary>
 /// <param name="tree">The rows that the window has.</param>
 /// <param name="reader">The requests of the rows and of the objects.</param>
+/// <param name="path">The open objects.</param>
 /// <param name="session">The session with the documents of the tree.</param>
-internal sealed class RowFinder(ExplorerTree tree, ExplorerReader reader, RevitSession session)
+internal sealed class RowFinder([FromKeyedServices] ExplorerTree tree, [FromKeyedServices] ExplorerReader reader, [FromKeyedServices] OpenObjectPath path, RevitSession session)
 {
     /// <summary>
     ///     The number of the pages that the window requests for the rows of several objects.
@@ -50,14 +52,8 @@ internal sealed class RowFinder(ExplorerTree tree, ExplorerReader reader, RevitS
     private bool _isLimited;
 
     /// <summary>
-    ///     Gets or sets the last branch whose objects the tree opened, or <see langword="null" />.
+    ///     Finds the rows of the last step on the open path that has a row.
     /// </summary>
-    public ExplorerBranch? Branch { get; set; }
-
-    /// <summary>
-    ///     Finds the rows of the last step on a path that has a row.
-    /// </summary>
-    /// <param name="path">The identifiers of the objects on each step.</param>
     /// <param name="describe">A function that returns the objects of the last step.</param>
     /// <param name="grouping">The grouping of the tree, or <see langword="null" /> for the result of a search, which contains only the loaded rows.</param>
     /// <param name="pages">The instance that receives the missing pages of the tree.</param>
@@ -66,19 +62,21 @@ internal sealed class RowFinder(ExplorerTree tree, ExplorerReader reader, RevitS
     ///     A task that represents the asynchronous search operation.
     ///     The task result contains the rows. If the rows of several objects require more than <see cref="PageLimit" /> pages, the rows after the first one are among the loaded rows.
     /// </returns>
-    public async Task<FoundRows> FindAsync(IReadOnlyList<IReadOnlyList<string>> path, Func<Task<IReadOnlyList<InspectedObject>>> describe, TreeGrouping? grouping, PendingPages pages, CancellationToken cancellationToken)
+    public async Task<FoundRows> FindAsync(Func<Task<IReadOnlyList<InspectedObject>>> describe, TreeGrouping? grouping, PendingPages pages, CancellationToken cancellationToken)
     {
-        foreach (var closedId in _rowIds.Keys.Except(path.SelectMany(step => step)).ToArray())
+        var steps = path.Steps;
+
+        foreach (var closedId in _rowIds.Keys.Except(steps.SelectMany(step => step)).ToArray())
         {
             _rowIds.Remove(closedId);
         }
 
-        for (var index = path.Count - 1; index >= 0; index--)
+        for (var index = steps.Count - 1; index >= 0; index--)
         {
-            var objectIds = path[index];
+            var objectIds = steps[index];
             var foundRows = new FoundRows { ObjectIds = objectIds, Rows = [], Pages = pages, Grouping = grouping };
 
-            if (Branch is { } branch && ReferenceEquals(branch.ObjectIds, objectIds))
+            if (path.FindBranch(objectIds) is { } branch)
             {
                 foundRows = await FindBranchAsync(foundRows, branch, cancellationToken);
 
@@ -93,7 +91,7 @@ internal sealed class RowFinder(ExplorerTree tree, ExplorerReader reader, RevitS
                 return loadedRows;
             }
 
-            var describeStep = index == path.Count - 1 ? describe : () => reader.DescribeAsync(objectIds, cancellationToken);
+            var describeStep = index == steps.Count - 1 ? describe : () => reader.DescribeAsync(objectIds, cancellationToken);
             foundRows = grouping switch
             {
                 { } treeGrouping when objectIds.Count == 1 => await FindRowAsync(foundRows, describeStep, treeGrouping, cancellationToken),
@@ -107,7 +105,7 @@ internal sealed class RowFinder(ExplorerTree tree, ExplorerReader reader, RevitS
             }
         }
 
-        return new FoundRows { ObjectIds = [], Rows = [], HasMissingRows = grouping is null || path.Any(step => step.Count > ObjectLimit), Pages = pages, Grouping = grouping };
+        return new FoundRows { ObjectIds = [], Rows = [], HasMissingRows = grouping is null || steps.Any(step => step.Count > ObjectLimit), Pages = pages, Grouping = grouping };
     }
 
     /// <summary>

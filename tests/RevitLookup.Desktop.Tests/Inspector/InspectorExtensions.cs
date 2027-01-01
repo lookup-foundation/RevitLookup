@@ -41,7 +41,7 @@ internal static class InspectorExtensions
         /// <summary>
         ///     Gets the object that the section shows, or <see langword="null" /> if it shows several objects, none, or the previous one.
         /// </summary>
-        public InspectedObject? OpenedObject => !window.IsReplacing && window.ViewModel.Explorer!.SelectedObjects is [var openedObject] ? openedObject : null;
+        public InspectedObject? OpenedObject => !window.IsReplacing && window.ViewModel.Explorer!.ObjectPath.SelectedObjects is [var openedObject] ? openedObject : null;
 
         /// <summary>
         ///     Gets a value indicating whether the list shows the previous object while Revit reads the next one.

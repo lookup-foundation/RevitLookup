@@ -105,7 +105,7 @@ internal sealed class DocumentRowTests
         await projectWindow.WaitForSelectionAsync(selectedRowCount: 2, cancellationToken);
 
         // Assert
-        await Assert.That(projectWindow.Explorer.SelectedObjects.Select(static selectedObject => selectedObject.Element!.DocumentId)).IsEquivalentTo([project.Id, document.Id]);
+        await Assert.That(projectWindow.Explorer.ObjectPath.SelectedObjects.Select(static selectedObject => selectedObject.Element!.DocumentId)).IsEquivalentTo([project.Id, document.Id]);
         await Assert.That(projectWindow.Title).IsEqualTo($"{project.Name} - RevitLookup");
 
         async Task<ExplorerRow> FindLevelAsync(SampleDocument levelDocument)

@@ -206,7 +206,7 @@ internal sealed class ConnectedDesktop : IDisposable
     /// </returns>
     public async Task<LookupWindow> RequestWindowAsync(CancellationToken cancellationToken, params IReadOnlyList<object> items)
     {
-        var previousObjectIds = FindActiveWindow()?.ViewModel.Explorer?.ObjectIds;
+        var previousObjectIds = FindActiveWindow()?.ViewModel.Explorer?.ObjectPath.ObjectIds;
 
         if (items.Count > 0)
         {
@@ -217,7 +217,7 @@ internal sealed class ConnectedDesktop : IDisposable
             RequestWindow(Addin.Revit.Session.ActiveDocument?.Id);
         }
 
-        await Polling.WaitUntilAsync(() => FindActiveWindow() is { IsVisible: true } window && (items.Count == 0 || !ReferenceEquals(window.ViewModel.Explorer?.ObjectIds, previousObjectIds)), cancellationToken);
+        await Polling.WaitUntilAsync(() => FindActiveWindow() is { IsVisible: true } window && (items.Count == 0 || !ReferenceEquals(window.ViewModel.Explorer?.ObjectPath.ObjectIds, previousObjectIds)), cancellationToken);
         Settle();
 
         return FindActiveWindow()!;

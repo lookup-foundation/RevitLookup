@@ -45,7 +45,7 @@ internal static class ExplorerExtensions
         /// <summary>
         ///     Gets the element IDs of the objects that the section shows.
         /// </summary>
-        public IEnumerable<long?> SelectedElementIds => window.Explorer.SelectedObjects.Select(selectedObject => selectedObject.Element?.ElementId);
+        public IEnumerable<long?> SelectedElementIds => window.Explorer.ObjectPath.SelectedObjects.Select(selectedObject => selectedObject.Element?.ElementId);
 
         /// <summary>
         ///     Finds the rows that the window draws in their own places.
@@ -119,7 +119,7 @@ internal static class ExplorerExtensions
         /// <returns>A task that represents the asynchronous operation.</returns>
         public async Task WaitForSelectionAsync(int selectedRowCount, CancellationToken cancellationToken)
         {
-            await window.WaitAsync(() => window.Explorer.Tree.SelectedRows.Count == selectedRowCount && window.Explorer.SelectedObjects.Count == window.Explorer.ObjectIds.Count, cancellationToken);
+            await window.WaitAsync(() => window.Explorer.Tree.SelectedRows.Count == selectedRowCount && window.Explorer.ObjectPath.SelectedObjects.Count == window.Explorer.ObjectPath.ObjectIds.Count, cancellationToken);
             await window.WaitForRowsAsync(cancellationToken);
         }
 

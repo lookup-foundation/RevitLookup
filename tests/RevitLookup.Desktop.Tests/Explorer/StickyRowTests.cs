@@ -90,7 +90,7 @@ internal sealed class StickyRowTests
         using (Assert.Multiple())
         {
             await Assert.That(window.Explorer.Tree.SelectedRows).IsEquivalentTo([document]);
-            await Assert.That(window.Explorer.ObjectIds).IsEquivalentTo([document.Content!.ObjectId!]);
+            await Assert.That(window.Explorer.ObjectPath.ObjectIds).IsEquivalentTo([document.Content!.ObjectId!]);
             await Assert.That(window.FindStickyRows()).IsEmpty();
             await Assert.That(window.FindTreeRow(document).IsKeyboardFocusWithin).IsTrue();
         }
@@ -122,7 +122,7 @@ internal sealed class StickyRowTests
             await Assert.That(valuePath).Count().IsEqualTo(2);
             await Assert.That(valueRows).IsEquivalentTo([document]).Because("the row of the document marks its value");
             await Assert.That(window.Inspector.Path).HasSingleItem();
-            await Assert.That(window.Explorer.ObjectIds).IsEquivalentTo([document.Content!.ObjectId!]);
+            await Assert.That(window.Explorer.ObjectPath.ObjectIds).IsEquivalentTo([document.Content!.ObjectId!]);
         }
     }
 

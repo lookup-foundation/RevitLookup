@@ -14,6 +14,7 @@
 
 using System.ComponentModel;
 using RevitLookup.Desktop.Explorer;
+using RevitLookup.Desktop.Explorer.OpenRows;
 using RevitLookup.Desktop.Inspector;
 using RevitLookup.Desktop.Inspector.Comparison;
 using RevitLookup.Desktop.Inspector.Steps;
@@ -43,6 +44,7 @@ internal abstract class WorkspaceViewModel : SectionViewModel
         Inspector = inspector;
 
         explorer.PropertyChanged += OnExplorerPropertyChanged;
+        explorer.ObjectPath.PropertyChanged += OnObjectPathPropertyChanged;
         explorer.OwnerFound += OnExplorerOwnerFound;
         explorer.PathOpened += OnExplorerPathOpened;
         inspector.PropertyChanged += OnInspectorPropertyChanged;
@@ -81,14 +83,14 @@ internal abstract class WorkspaceViewModel : SectionViewModel
     /// <summary>
     ///     Gets the number of the open objects that Revit didn't return to the tree.
     /// </summary>
-    private int MissingCount => Explorer.Branch is null ? Explorer.ObjectIds.Count - Explorer.SelectedObjects.Count : 0;
+    private int MissingCount => Explorer.ObjectPath.Branch is null ? Explorer.ObjectPath.ObjectIds.Count - Explorer.ObjectPath.SelectedObjects.Count : 0;
 
     /// <summary>
     ///     Gets the number of the open objects that the list shows without their values.
     /// </summary>
     private int UnreadableCount => Inspector.CurrentStep switch
     {
-        { Failure: { } failure } => failure == InspectorFailure.Canceled ? 0 : Explorer.ObjectIds.Count,
+        { Failure: { } failure } => failure == InspectorFailure.Canceled ? 0 : Explorer.ObjectPath.ObjectIds.Count,
         ComparisonStep set => set.UnreadableCount,
         _ => 0
     };
@@ -177,14 +179,6 @@ internal abstract class WorkspaceViewModel : SectionViewModel
     {
         switch (eventArgs.PropertyName)
         {
-            case nameof(ExplorerViewModel.ObjectIds):
-                OpenSelectedObjects();
-                break;
-            case nameof(ExplorerViewModel.SelectedObjects) when !IsReadingList && MissingCount != UnreadableCount:
-                _isRefreshingList = true;
-                Inspector.Refresh();
-                _isRefreshingList = false;
-                break;
             case nameof(ExplorerViewModel.IsFindingObjects) when Explorer.IsFindingObjects:
                 Inspector.Pause();
                 break;
@@ -203,20 +197,35 @@ internal abstract class WorkspaceViewModel : SectionViewModel
         }
     }
 
+    private void OnObjectPathPropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)
+    {
+        switch (eventArgs.PropertyName)
+        {
+            case nameof(OpenObjectPath.ObjectIds):
+                OpenSelectedObjects();
+                break;
+            case nameof(OpenObjectPath.SelectedObjects) when !IsReadingList && MissingCount != UnreadableCount:
+                _isRefreshingList = true;
+                Inspector.Refresh();
+                _isRefreshingList = false;
+                break;
+        }
+    }
+
     private void OpenSelectedObjects()
     {
-        if (Explorer.ObjectIds.SequenceEqual(Inspector.ObjectIds))
+        if (Explorer.ObjectPath.ObjectIds.SequenceEqual(Inspector.ObjectIds))
         {
             return;
         }
 
-        if (Explorer.Branch is { } branch)
+        if (Explorer.ObjectPath.Branch is { } branch)
         {
             Inspector.Open(branch.ObjectIds, branch.Name, branch.Groups);
         }
         else
         {
-            Inspector.Open(Explorer.ObjectIds);
+            Inspector.Open(Explorer.ObjectPath.ObjectIds);
         }
     }
 
@@ -273,7 +282,7 @@ internal abstract class WorkspaceViewModel : SectionViewModel
     {
         var hasNextRow = await Explorer.SelectNextRowAsync(deletion);
 
-        if (deletion.IsCompletedSuccessfully && !hasNextRow && (!Explorer.IsObservingObjects || Inspector.CurrentStep?.Target.ObjectIds.SequenceEqual(Explorer.ObjectIds) is not true))
+        if (deletion.IsCompletedSuccessfully && !hasNextRow && (!Explorer.ObjectPath.IsObserved || Inspector.CurrentStep?.Target.ObjectIds.SequenceEqual(Explorer.ObjectPath.ObjectIds) is not true))
         {
             Inspector.Refresh();
         }

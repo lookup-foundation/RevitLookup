@@ -89,7 +89,7 @@ internal sealed class ExplorerViewTests
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var walls = desktop.Addin.Revit.Session.ActiveDocument!.GetElements("Walls");
         var window = await desktop.RequestWindowAsync(cancellationToken, walls[0]);
-        await window.WaitAsync(() => window.Explorer.SelectedObjects.Count > 0, cancellationToken);
+        await window.WaitAsync(() => window.Explorer.ObjectPath.SelectedObjects.Count > 0, cancellationToken);
         var session = desktop.GetService<RevitSession>();
 
         // Act
@@ -196,7 +196,7 @@ internal sealed class ExplorerViewTests
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var wall = desktop.Addin.Revit.Session.ActiveDocument!.GetElements("Walls")[0];
         var window = await desktop.RequestWindowAsync(cancellationToken, wall);
-        await window.WaitAsync(() => window.Explorer.SelectedObjects.Count > 0, cancellationToken);
+        await window.WaitAsync(() => window.Explorer.ObjectPath.SelectedObjects.Count > 0, cancellationToken);
 
         // Act
         window.Explorer.PickCommand.Execute(PickKind.Face);
@@ -226,11 +226,11 @@ internal sealed class ExplorerViewTests
         ConnectedDesktop.Settle();
         var isWaiting = window.Explorer.IsWaiting;
         desktop.Addin.Selection.CompletePick(isCanceled: false);
-        await window.WaitAsync(() => window.Explorer.SelectedObjects.Count > 0, cancellationToken);
+        await window.WaitAsync(() => window.Explorer.ObjectPath.SelectedObjects.Count > 0, cancellationToken);
 
         // Assert
         await Assert.That(isWaiting).IsFalse();
-        await Assert.That(window.Explorer.SelectedObjects.Single().Type).EndsWith("Face");
+        await Assert.That(window.Explorer.ObjectPath.SelectedObjects.Single().Type).EndsWith("Face");
     }
 
     [Test]
@@ -360,11 +360,11 @@ internal sealed class ExplorerViewTests
 
         // Act
         await window.SearchAsync($"{wall.Id}.WallType", cancellationToken);
-        await window.WaitAsync(() => window.Explorer.SelectedObjects.Count > 0, cancellationToken);
+        await window.WaitAsync(() => window.Explorer.ObjectPath.SelectedObjects.Count > 0, cancellationToken);
 
         // Assert
-        await Assert.That(window.Explorer.SelectedObjects.Single().Name).IsEqualTo(wall.Name);
-        await Assert.That(window.Explorer.SelectedObjects.Single().Type).EndsWith("WallType");
+        await Assert.That(window.Explorer.ObjectPath.SelectedObjects.Single().Name).IsEqualTo(wall.Name);
+        await Assert.That(window.Explorer.ObjectPath.SelectedObjects.Single().Type).EndsWith("WallType");
     }
 
     [Test]
@@ -380,7 +380,7 @@ internal sealed class ExplorerViewTests
 
         // Act
         desktop.Addin.Selection.Select(elements);
-        await window.WaitAsync(() => window.Explorer.SelectedObjects.Count == 2, cancellationToken);
+        await window.WaitAsync(() => window.Explorer.ObjectPath.SelectedObjects.Count == 2, cancellationToken);
         await window.WaitAsync(() => window.Explorer.Tree.SelectedRows.Count == 2, cancellationToken);
         desktop.Addin.Selection.Select([]);
         ConnectedDesktop.Settle();
@@ -398,7 +398,7 @@ internal sealed class ExplorerViewTests
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var walls = desktop.Addin.Revit.Session.ActiveDocument!.GetElements("Walls");
         var window = await desktop.RequestWindowAsync(cancellationToken, walls[0]);
-        await window.WaitAsync(() => window.Explorer.SelectedObjects.Count > 0, cancellationToken);
+        await window.WaitAsync(() => window.Explorer.ObjectPath.SelectedObjects.Count > 0, cancellationToken);
         var session = desktop.GetService<RevitSession>();
         var followButton = window.FindVisible<ToggleButton>().Single(button => ToolTip.GetTip(button) is "Follow the selection in the document");
 
@@ -498,7 +498,7 @@ internal sealed class ExplorerViewTests
         desktop.Addin.Revit.CloseDocument(desktop.Addin.Revit.Session.ActiveDocument!);
         await window.WaitAsync(() => !window.Explorer.HasDocument, cancellationToken);
         var headers = window.FindVisible<EmptyState>().Select(emptyState => emptyState.Header).ToArray();
-        await window.WaitAsync(() => window.Explorer.SelectedObjects.Count == 0, cancellationToken);
+        await window.WaitAsync(() => window.Explorer.ObjectPath.SelectedObjects.Count == 0, cancellationToken);
         desktop.Addin.Revit.OpenDocument(ModelSize.Medium);
         await window.WaitForRowsAsync(cancellationToken);
 
@@ -660,7 +660,7 @@ internal sealed class ExplorerViewTests
         using (Assert.Multiple())
         {
             await Assert.That(hasMatchInModel).IsFalse();
-            await Assert.That(window.Explorer.SelectedObjects.Single().Element).IsNull();
+            await Assert.That(window.Explorer.ObjectPath.SelectedObjects.Single().Element).IsNull();
             await Assert.That((row.Parent!.Parent!.Name, row.Parent.Name, row.Name)).IsEqualTo(("Architecture", "Opening", "Dormer"));
         }
     }

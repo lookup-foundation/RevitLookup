@@ -149,7 +149,7 @@ internal sealed class PinnedWindowTests
         // Act
         desktop.Select(desktop.Addin.Revit.Session.ActiveDocument!.GetElements("Levels")[0]);
         await projectWindow.WaitForObjectAsync(cancellationToken);
-        var objectIds = pinnedWindow.Explorer.ObjectIds;
+        var objectIds = pinnedWindow.Explorer.ObjectPath.ObjectIds;
         desktop.Select(walls[0]);
         await pinnedWindow.WaitAsync(() => pinnedWindow.SelectedElementIds.Any(), cancellationToken);
 

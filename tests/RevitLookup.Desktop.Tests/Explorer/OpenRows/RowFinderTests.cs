@@ -418,7 +418,7 @@ internal sealed class RowFinderTests
 
         // Assert
         await Assert.That(rowsBeforeReload).IsEmpty();
-        await Assert.That(window.Explorer.SelectedObjects.Select(static selectedObject => selectedObject.Element?.ElementId)).IsEquivalentTo(new long?[] { wall.Id });
+        await Assert.That(window.Explorer.ObjectPath.SelectedObjects.Select(static selectedObject => selectedObject.Element?.ElementId)).IsEquivalentTo(new long?[] { wall.Id });
         await Assert.That(window.Explorer.Tree.SelectedRows).HasSingleItem();
         await Assert.That(window.FindRows()).Contains(window.Explorer.Tree.SelectedRows[0]);
     }

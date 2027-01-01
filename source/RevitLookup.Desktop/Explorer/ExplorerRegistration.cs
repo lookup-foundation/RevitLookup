@@ -13,6 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using Microsoft.Extensions.DependencyInjection;
+using RevitLookup.Desktop.Explorer.OpenRows;
 using RevitLookup.Desktop.Explorer.Rows;
 using RevitLookup.Desktop.Objects;
 using RevitLookup.Desktop.Sections;
@@ -57,6 +58,8 @@ internal static class ExplorerRegistration
             services.AddKeyedScoped<ObjectCommands>(section.Section);
             services.AddKeyedScoped<ExplorerReader>(section.Section);
             services.AddKeyedScoped<ExplorerTree>(section.Section);
+            services.AddKeyedScoped<OpenObjectPath>(section.Section);
+            services.AddKeyedScoped<RowFinder>(section.Section);
             services.AddKeyedScoped<ExplorerViewModel>(section.Section);
         }
     }

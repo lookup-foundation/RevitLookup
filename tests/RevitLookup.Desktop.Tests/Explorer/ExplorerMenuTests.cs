@@ -103,7 +103,7 @@ internal sealed class ExplorerMenuTests
         window.ClickMenu("Open in New Window");
         await window.WaitAsync(() => desktop.Windows.Count == 2, cancellationToken);
         var newWindow = desktop.Windows[1];
-        await newWindow.WaitAsync(() => newWindow.Explorer.SelectedObjects.Count > 0, cancellationToken);
+        await newWindow.WaitAsync(() => newWindow.Explorer.ObjectPath.SelectedObjects.Count > 0, cancellationToken);
 
         // Assert
         await Assert.That(newWindow.SelectedElementIds).IsEquivalentTo(new long?[] { desktop.FindElement(row).Id });
@@ -125,7 +125,7 @@ internal sealed class ExplorerMenuTests
         // Act
         await window.OpenMenuAsync(window.FindTreeRow(rule), cancellationToken);
         window.ClickMenu("Check the Model");
-        await window.WaitAsync(() => window.Explorer.SelectedObjects is [{ Type: "Autodesk.Revit.DB.FailureMessage" }, ..], cancellationToken);
+        await window.WaitAsync(() => window.Explorer.ObjectPath.SelectedObjects is [{ Type: "Autodesk.Revit.DB.FailureMessage" }, ..], cancellationToken);
 
         // Assert
         await Assert.That(window.Explorer.Runner.ErrorMessage).IsNull();
@@ -148,10 +148,10 @@ internal sealed class ExplorerMenuTests
         // Act
         await window.OpenMenuAsync(window.FindTreeRow(rule), cancellationToken);
         window.ClickMenu("Check the Model");
-        await window.WaitAsync(() => window.Explorer.SelectedObjects is [{ Type: "Autodesk.Revit.DB.FailureMessage" }, ..], cancellationToken);
-        var messageIds = window.Explorer.ObjectIds;
+        await window.WaitAsync(() => window.Explorer.ObjectPath.SelectedObjects is [{ Type: "Autodesk.Revit.DB.FailureMessage" }, ..], cancellationToken);
+        var messageIds = window.Explorer.ObjectPath.ObjectIds;
         await window.SelectAsync(rules.Children[1], cancellationToken);
-        await window.WaitAsync(() => window is { IsReplacing: false, Explorer.SelectedObjects.Count: 1 }, cancellationToken);
+        await window.WaitAsync(() => window is { IsReplacing: false, Explorer.ObjectPath.SelectedObjects.Count: 1 }, cancellationToken);
 
         // Assert
         await Assert.That(openObjects.Retain(messageIds)).IsEmpty();

@@ -69,7 +69,7 @@ internal sealed class DocumentWindowTests
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var document = desktop.Addin.Revit.Session.Documents[0];
         var (window, projectWindow) = await desktop.OpenTwoWindowsAsync(cancellationToken);
-        var projectObjectIds = projectWindow.Explorer.ObjectIds;
+        var projectObjectIds = projectWindow.Explorer.ObjectPath.ObjectIds;
         window.Explorer.IsFollowing = false;
         await desktop.ActivateDocumentAsync(document, cancellationToken);
         window.WindowState = WindowState.Minimized;
@@ -87,7 +87,7 @@ internal sealed class DocumentWindowTests
             await Assert.That(isWindowActivated).IsTrue();
             await Assert.That(window.WindowState).IsEqualTo(WindowState.Normal);
             await Assert.That(window.SelectedElementIds).IsEquivalentTo(new long?[] { document.Walls[1].Id }).Because("a command opens its object also in a window that ignores the selection");
-            await Assert.That(projectWindow.Explorer.ObjectIds).IsSameReferenceAs(projectObjectIds);
+            await Assert.That(projectWindow.Explorer.ObjectPath.ObjectIds).IsSameReferenceAs(projectObjectIds);
         }
     }
 
@@ -170,7 +170,7 @@ internal sealed class DocumentWindowTests
         var window = await desktop.RequestWindowAsync(cancellationToken);
         window.Press(PhysicalKey.Enter, RawInputModifiers.Shift);
         var pinnedWindow = desktop.Windows[1];
-        var pinnedObjectIds = pinnedWindow.Explorer.ObjectIds;
+        var pinnedObjectIds = pinnedWindow.Explorer.ObjectPath.ObjectIds;
         await desktop.CloseDocumentAsync(desktop.Addin.Revit.Session.Documents[0], cancellationToken);
         var activatedWindows = new List<Window>();
         window.Activated += (_, _) => activatedWindows.Add(window);
@@ -188,7 +188,7 @@ internal sealed class DocumentWindowTests
         {
             await Assert.That(desktop.Windows).Count().IsEqualTo(2);
             await Assert.That(activatedWindows).DoesNotContain(window);
-            await Assert.That(pinnedWindow.Explorer.ObjectIds).IsSameReferenceAs(pinnedObjectIds);
+            await Assert.That(pinnedWindow.Explorer.ObjectPath.ObjectIds).IsSameReferenceAs(pinnedObjectIds);
         }
     }
 
@@ -219,7 +219,7 @@ internal sealed class DocumentWindowTests
         var window = await desktop.RequestWindowAsync(cancellationToken);
         desktop.Select(wall);
         await window.WaitAsync(() => window.SelectedElementIds.SequenceEqual([wall.Id]), cancellationToken);
-        var objectIds = window.Explorer.ObjectIds;
+        var objectIds = window.Explorer.ObjectPath.ObjectIds;
         var following = window.Explorer.FollowCommand.ExecutionTask;
 
         // Act
@@ -233,7 +233,7 @@ internal sealed class DocumentWindowTests
         {
             await Assert.That(desktop.Windows).HasSingleItem();
             await Assert.That(window.ViewModel.Document.Id).IsEqualTo(wall.Document.Id);
-            await Assert.That(window.Explorer.ObjectIds).IsSameReferenceAs(objectIds);
+            await Assert.That(window.Explorer.ObjectPath.ObjectIds).IsSameReferenceAs(objectIds);
             await Assert.That(window.Explorer.FollowCommand.ExecutionTask == following).IsTrue().Because("the section opens a selection once");
         }
     }
@@ -420,7 +420,7 @@ internal sealed class DocumentWindowTests
         desktop.Select(level);
         await window.WaitAsync(() => session.GetSelection(project.Id).Count > 0, cancellationToken);
         var windowCount = desktop.Windows.Count;
-        var windowObjectIds = window.Explorer.ObjectIds;
+        var windowObjectIds = window.Explorer.ObjectPath.ObjectIds;
         var projectWindow = await desktop.RequestWindowAsync(cancellationToken);
         await projectWindow.WaitAsync(() => projectWindow.SelectedElementIds.Any(), cancellationToken);
 
@@ -444,7 +444,7 @@ internal sealed class DocumentWindowTests
         await window.WaitForObjectAsync(cancellationToken);
         await window.ShowMemberAsync("LevelId", cancellationToken);
         var step = window.Inspector.CurrentStep;
-        var objectIds = projectWindow.Explorer.ObjectIds;
+        var objectIds = projectWindow.Explorer.ObjectPath.ObjectIds;
 
         // Act
         window.Press(PhysicalKey.F6);
@@ -453,7 +453,7 @@ internal sealed class DocumentWindowTests
 
         // Assert
         await Assert.That(window.Inspector.CurrentStep).IsSameReferenceAs(step);
-        await Assert.That(projectWindow.Explorer.ObjectIds).IsSameReferenceAs(objectIds);
+        await Assert.That(projectWindow.Explorer.ObjectPath.ObjectIds).IsSameReferenceAs(objectIds);
     }
 
     [Test]
@@ -465,7 +465,7 @@ internal sealed class DocumentWindowTests
         var level = desktop.Addin.Revit.Session.ActiveDocument!.GetElements("Levels")[0];
         await desktop.Addin.OpenWindowAsync(level.Object);
         await projectWindow.WaitForObjectAsync(cancellationToken);
-        await window.Explorer.OpenCommand.ExecuteAsync(projectWindow.Explorer.ObjectIds);
+        await window.Explorer.OpenCommand.ExecuteAsync(projectWindow.Explorer.ObjectPath.ObjectIds);
         await projectWindow.Explorer.OpenCommand.ExecuteAsync(Array.Empty<string>());
 
         // Act
@@ -488,11 +488,11 @@ internal sealed class DocumentWindowTests
         projectWindow.Explorer.PickCommand.Execute(PickKind.Face);
         await projectWindow.WaitAsync(() => desktop.Addin.Selection.ActivePickKind is not null, cancellationToken);
         desktop.Addin.Selection.CompletePick(isCanceled: false);
-        await projectWindow.WaitAsync(() => projectWindow.Explorer.SelectedObjects.Count > 0, cancellationToken);
+        await projectWindow.WaitAsync(() => projectWindow.Explorer.ObjectPath.SelectedObjects.Count > 0, cancellationToken);
 
         // Assert
-        await Assert.That(projectWindow.Explorer.SelectedObjects.Single().Name).Contains("Face");
-        await Assert.That(window.Explorer.ObjectIds).IsEmpty().Because("the pick belongs to the window that started it");
+        await Assert.That(projectWindow.Explorer.ObjectPath.SelectedObjects.Single().Name).Contains("Face");
+        await Assert.That(window.Explorer.ObjectPath.ObjectIds).IsEmpty().Because("the pick belongs to the window that started it");
     }
 
     [Test]
