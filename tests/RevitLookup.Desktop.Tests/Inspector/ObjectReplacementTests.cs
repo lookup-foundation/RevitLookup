@@ -342,6 +342,7 @@ internal sealed class ObjectReplacementTests
 
         // Assert
         await Assert.That(window.Inspector.CurrentStep!.SearchText).IsEqualTo("Height");
+        await Assert.That(window.Members.Select(member => member.Name)).IsNotEmpty().And.All(static name => name.Contains("Height"));
     }
 
     [Test]
