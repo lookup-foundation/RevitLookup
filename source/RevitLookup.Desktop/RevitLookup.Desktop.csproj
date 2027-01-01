@@ -15,18 +15,8 @@
         <TrimmerSingleWarn>false</TrimmerSingleWarn>
         <IlcTreatWarningsAsErrors>true</IlcTreatWarningsAsErrors>
         <ILLinkTreatWarningsAsErrors>true</ILLinkTreatWarningsAsErrors>
+        <NoWarn>$(NoWarn);IL2104;IL3053</NoWarn>
     </PropertyGroup>
-
-    <!--
-        TreeDataGrid reads the interfaces of an ItemsSource collection and the members of a SortMemberPath with reflection.
-        The window sets the Model property and no path, which doesn't run this code.
-        A warning of any other assembly fails the build.
-    -->
-    <ItemGroup>
-        <IlcArg Include="--singlewarnassembly:TreeDataGrid.A"/>
-        <IlcArg Include="--singlewarnassembly:TreeDataGrid.Abstractions"/>
-        <IlcArg Include="--nowarn:IL2104,IL3053"/>
-    </ItemGroup>
 
     <ItemGroup>
         <PackageReference Include="Avalonia.Desktop"/>
@@ -62,5 +52,16 @@
         <InternalsVisibleTo Include="RevitLookup.Playground.Gallery"/>
         <InternalsVisibleTo Include="RevitLookup.Playground.Tests"/>
     </ItemGroup>
+
+    <!--
+        TreeDataGrid reads the interfaces of an ItemsSource collection and the members of a SortMemberPath with reflection.
+        The window sets the Model property and no path, which doesn't run this code.
+        The compiler reports IL2104 and IL3053 only for these two assemblies, and a warning of any other assembly fails the build.
+    -->
+    <Target Name="CombineTreeDataGridWarnings" BeforeTargets="WriteIlcRspFileForCompilation">
+        <ItemGroup>
+            <IlcArg Include="--singlewarnassembly:TreeDataGrid.A;--singlewarnassembly:TreeDataGrid.Abstractions"/>
+        </ItemGroup>
+    </Target>
 
 </Project>
