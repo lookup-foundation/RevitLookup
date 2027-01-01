@@ -44,7 +44,6 @@ namespace RevitLookup.Desktop.Benchmarks;
 /// </summary>
 /// <remarks>The slowest member becomes the fastest one and returns, therefore each row of the table shows another member.</remarks>
 [InProcess]
-[MemoryDiagnoser]
 public class UpdateProfilerBenchmarks
 {
     private readonly string _path = Path.Combine(Path.GetTempPath(), "RevitLookup.Desktop.Benchmarks", Guid.NewGuid().ToString("N"));

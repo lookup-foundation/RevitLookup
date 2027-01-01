@@ -37,7 +37,6 @@ namespace RevitLookup.Benchmarks;
 /// </summary>
 /// <remarks>Each element except a level and a type has a length in feet. The document shows it in millimeters.</remarks>
 [InProcess]
-[MemoryDiagnoser]
 public class FindElementsBenchmarks
 {
     private const int ElementCount = 300_000;

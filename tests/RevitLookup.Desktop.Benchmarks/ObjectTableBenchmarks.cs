@@ -49,7 +49,6 @@ namespace RevitLookup.Desktop.Benchmarks;
 /// </summary>
 /// <remarks>Revit returned the values of all objects before the measurement.</remarks>
 [InProcess]
-[MemoryDiagnoser]
 [MaxIterationCount(20)]
 public class ObjectTableBenchmarks
 {

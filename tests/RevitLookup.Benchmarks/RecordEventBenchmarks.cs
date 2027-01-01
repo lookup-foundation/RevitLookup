@@ -40,7 +40,6 @@ namespace RevitLookup.Benchmarks;
 /// </summary>
 /// <remarks>The handler stores the arguments and searches the whole call stack, because the stack contains no method of an add-in.</remarks>
 [InProcess]
-[MemoryDiagnoser]
 public class RecordEventBenchmarks
 {
     private readonly SampleEventSender _sender = new();

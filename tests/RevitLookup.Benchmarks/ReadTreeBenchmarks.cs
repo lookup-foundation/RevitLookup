@@ -45,7 +45,6 @@ namespace RevitLookup.Benchmarks;
 /// </summary>
 /// <remarks>The tree reuses its groups and its last result. A change of one element before a request removes both.</remarks>
 [InProcess]
-[MemoryDiagnoser]
 public class ReadTreeBenchmarks
 {
     private const int ElementCount = 300_000;

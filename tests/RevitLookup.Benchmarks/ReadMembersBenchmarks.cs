@@ -48,7 +48,6 @@ namespace RevitLookup.Benchmarks;
 ///     Measures what the add-in and the connection add to the calls of 200 members of one object.
 /// </summary>
 [InProcess]
-[MemoryDiagnoser]
 public class ReadMembersBenchmarks
 {
     private readonly object _object = new SampleObject();

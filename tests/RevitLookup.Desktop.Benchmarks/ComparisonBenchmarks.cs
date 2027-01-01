@@ -43,7 +43,6 @@ namespace RevitLookup.Desktop.Benchmarks;
 ///     Measures the time and the memory of the distributions of the values of a set.
 /// </summary>
 [InProcess]
-[MemoryDiagnoser]
 [MaxIterationCount(20)]
 public class ComparisonBenchmarks
 {
