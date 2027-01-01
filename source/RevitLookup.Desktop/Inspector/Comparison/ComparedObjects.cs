@@ -23,8 +23,9 @@ using RevitLookup.Desktop.Objects;
 namespace RevitLookup.Desktop.Inspector.Comparison;
 
 /// <summary>
-///     Represents the rows of the objects of a set and the queue in which Revit reads them. An <see cref="ObjectComparison" /> contains the values of one reading.
+///     Represents the rows of the objects of a set and the queue in which Revit reads them.
 /// </summary>
+/// <remarks>An <see cref="ObjectComparison" /> contains the values of one reading.</remarks>
 internal sealed class ComparedObjects
 {
     /// <summary>
@@ -247,7 +248,8 @@ internal sealed class ComparedObjects
     /// <summary>
     ///     Removes the objects without values from the queue.
     /// </summary>
-    /// <returns><see langword="true" /> if Revit returned values of this reading; otherwise, <see langword="false" />. Then the queue is empty.</returns>
+    /// <returns><see langword="true" /> if Revit returned values of this reading; otherwise, <see langword="false" />.</returns>
+    /// <remarks>If Revit returned no values, the method removes all objects from the queue.</remarks>
     public bool Cancel()
     {
         _isReadingAll = false;

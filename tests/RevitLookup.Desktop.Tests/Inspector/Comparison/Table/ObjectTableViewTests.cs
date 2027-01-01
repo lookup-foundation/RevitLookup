@@ -24,6 +24,7 @@ using RevitLookup.Desktop.Inspector.Comparison;
 using RevitLookup.Desktop.Inspector.Comparison.Charts;
 using RevitLookup.Desktop.Inspector.Comparison.Table;
 using RevitLookup.Desktop.Inspector.Comparison.Table.Columns;
+using RevitLookup.Desktop.Inspector.Items;
 using RevitLookup.Desktop.Inspector.Members.Filters;
 using RevitLookup.Desktop.Tests.Objects.Menus;
 using RevitLookup.Desktop.Windows;
@@ -302,6 +303,56 @@ internal sealed class ObjectTableViewTests
         // Assert
         await Assert.That(window.Inspector.Path).Count().IsEqualTo(2);
         await Assert.That(window.Comparison.Comparison.Members.Single(member => member.Declaration.Name == "Orientation").Frequencies.Select(frequency => frequency.Text!)).IsEquivalentTo([value.Text!]);
+    }
+
+    [Test]
+    public async Task ClickMenu_KeepOnlyThisValueDuringSecondRefresh_OpensObjectsWithPreviousValue(CancellationToken cancellationToken)
+    {
+        // Arrange
+        var timeProvider = new FakeTimeProvider();
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: timeProvider, isDirect: true);
+        var window = await OpenTableAsync(desktop, cancellationToken);
+        window.Resize(width: 1400, height: 500);
+        window.ShowColumn("Orientation");
+        var member = window.Comparison.Table.Columns.Single(static member => member.Name == "Orientation");
+        var texts = window.Comparison.Objects.Select(row => window.Comparison.ComparedObjects.FindValue(row, member)!.Text!).ToArray();
+        DirectRequests.Current!.Duration = TimeSpan.FromMilliseconds(200);
+
+        // Act
+        await RefreshAsync();
+        await RefreshAsync();
+        window.MouseWheel(window.GetPlace(window.ObjectTable).Center, new Vector(0, -20));
+        ConnectedDesktop.Settle();
+        DirectRequests.Current.Duration = TimeSpan.Zero;
+        var cell = window.GetCells("Orientation").First(static cell => cell.DataContext is ItemRow { IsUnread: true });
+        var rowIndex = ((ItemRow)cell.DataContext!).Index;
+        var value = cell.Value;
+        await window.OpenMenuAsync(cell, cancellationToken);
+        window.ClickMenu("Keep Only This Value");
+        await window.WaitAsync(() =>
+        {
+            timeProvider.Advance(TimeSpan.FromMilliseconds(100));
+
+            return window is { IsReplacing: false, Inspector.Path.Count: 2 } && window.Comparison.Comparison.ReadCount == texts.Count(text => text == texts[rowIndex]);
+        }, cancellationToken);
+
+        // Assert
+        await Assert.That(value?.Text).IsEqualTo(texts[rowIndex]);
+        await Assert.That(window.Comparison.Comparison.Members.Single(static member => member.Declaration.Name == "Orientation").Frequencies.Select(static frequency => frequency.Text!)).IsEquivalentTo([texts[rowIndex]]);
+
+        return;
+
+        async Task RefreshAsync()
+        {
+            var comparison = window.Comparison.Comparison;
+            window.Press(PhysicalKey.F5);
+            await window.WaitAsync(() =>
+            {
+                timeProvider.Advance(TimeSpan.FromMilliseconds(100));
+
+                return window.Comparison.Comparison != comparison;
+            }, cancellationToken);
+        }
     }
 
     [Test]

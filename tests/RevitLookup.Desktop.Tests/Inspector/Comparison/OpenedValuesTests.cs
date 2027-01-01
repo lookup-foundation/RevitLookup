@@ -12,10 +12,12 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using Microsoft.Extensions.Time.Testing;
 using RevitLookup.Desktop.Inspector.Comparison;
 using RevitLookup.Desktop.Inspector.Items;
 using RevitLookup.Desktop.Inspector.Members;
 using RevitLookup.Desktop.Windows;
+using RevitLookup.Playground.Revit.Model.Documents;
 using RevitLookup.Playground.Revit.Model.Elements;
 using RevitLookup.Playground.Revit.Model.Parameters;
 using TUnit.Assertions.Enums;
@@ -57,6 +59,31 @@ internal sealed class OpenedValuesTests
             await Assert.That(window.Comparison.CountText).IsEqualTo($"{parameters.Length} parameters");
             await Assert.That(window.Comparison.Overview.Signature).EndsWith($"Element.{member}").Because("the objects of the set aren't the parameters");
         }
+    }
+
+    [Test]
+    public async Task Open_ParametersDuringRefresh_ReadsChangedValues(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: new FakeTimeProvider(), isDirect: true);
+        var doors = GetDoors(desktop);
+        var window = await desktop.RequestWindowAsync(cancellationToken, doors);
+        await window.WaitForSetAsync(DoorCount, cancellationToken);
+        foreach (var door in doors)
+        {
+            desktop.Change(door, GetComments(door).Key, "Checked");
+        }
+
+        DirectRequests.Current!.Duration = TimeSpan.FromSeconds(10);
+        window.Inspector.RefreshCommand.Execute(null);
+        ConnectedDesktop.Settle();
+        DirectRequests.Current.Duration = TimeSpan.Zero;
+
+        // Act
+        await OpenAsync(window, "Parameters", DoorCount, cancellationToken);
+
+        // Assert
+        await Assert.That(window.GetComparedMemberRow("Comments").Values.Frequencies.Select(static frequency => frequency.Text!)).IsEquivalentTo(["Checked"]);
     }
 
     [Test]
@@ -147,6 +174,24 @@ internal sealed class OpenedValuesTests
             await Assert.That(row.Values.HasOneValue).IsTrue();
             await Assert.That(window.Members.Select(static found => found.Name)).Contains(expectedMember);
         }
+    }
+
+    [Test]
+    public async Task Open_ObjectOfInactiveDocument_PreservesDocument(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var doors = GetDoors(desktop);
+        desktop.Addin.Revit.OpenDocument(ModelSize.Medium);
+        var window = await desktop.RequestWindowAsync(cancellationToken, doors);
+        await window.WaitForSetAsync(DoorCount, cancellationToken);
+
+        // Act
+        window.GetComparedMemberRow("Category").OpenCommand.Execute(null);
+        await window.WaitAsync(() => window is { IsReplacing: false, Inspector.CurrentStep: MembersStep { HasContent: true } }, cancellationToken);
+
+        // Assert
+        await Assert.That(window.Inspector.CurrentStep!.DocumentId).IsEqualTo(doors[0].Document.Id).Because("the window opens the values of the category from this document");
     }
 
     [Test]

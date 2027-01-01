@@ -23,6 +23,7 @@ using RevitLookup.Desktop.Objects.Copying;
 using RevitLookup.Desktop.Settings;
 using RevitLookup.Desktop.Tests.Explorer;
 using RevitLookup.Desktop.Windows;
+using RevitLookup.Playground.Revit.Model.Parameters;
 using TUnit.Assertions.Enums;
 using TUnit.Core.Executors;
 
@@ -32,6 +33,11 @@ namespace RevitLookup.Desktop.Tests.Inspector.Comparison;
 [TestExecutor<HeadlessTestExecutor>]
 internal sealed class ComparisonStepTests
 {
+    /// <summary>
+    ///     The number of the objects that the window reads without a command.
+    /// </summary>
+    private const int ObjectLimit = 5_000;
+
     private readonly FakeTimeProvider _timeProvider = new();
 
     [Test]
@@ -105,8 +111,11 @@ internal sealed class ComparisonStepTests
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider, isDirect: true);
         var window = await desktop.RequestWindowAsync(cancellationToken);
+        await desktop.ChangeDelayAsync(TimeSpan.FromMilliseconds(100), cancellationToken);
         await OpenPanelsAsync(window, readCount: 100, cancellationToken);
         window.Inspector.CancelCommand.Execute(null);
+        var readCount = window.Comparison.Comparison.ReadCount;
+        await desktop.ChangeDelayAsync(TimeSpan.Zero, cancellationToken);
 
         // Act
         window.Inspector.ReadAllCommand.Execute(null);
@@ -118,10 +127,72 @@ internal sealed class ComparisonStepTests
         // Assert
         using (Assert.Multiple())
         {
+            await Assert.That(readCount).IsLessThan(1567);
             await Assert.That(window.Comparison.Comparison.ReadCount).IsEqualTo(1567);
             await Assert.That(window.Comparison.Status).IsEmpty();
             await Assert.That(window.Comparison.CanReadAll).IsFalse();
         }
+    }
+
+    [Test]
+    public async Task Open_ParametersOfCanceledSet_ContainsUnreadObjects(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider, isDirect: true);
+        var window = await desktop.RequestWindowAsync(cancellationToken);
+        await desktop.ChangeDelayAsync(TimeSpan.FromMilliseconds(100), cancellationToken);
+        await OpenPanelsAsync(window, readCount: 100, cancellationToken);
+        window.Inspector.CancelCommand.Execute(null);
+        var previousStep = window.Comparison;
+        var readCount = previousStep.Comparison.ReadCount;
+
+        // Act
+        GetMember(window, "Parameters").OpenCommand.Execute(null);
+        await window.WaitAsync(() =>
+        {
+            Advance();
+
+            return window.Inspector.CurrentStep is ComparisonStep step && step != previousStep;
+        }, cancellationToken);
+
+        // Assert
+        await Assert.That(window.Comparison.Comparison.ObjectCount).IsGreaterThan(readCount);
+    }
+
+    [Test]
+    public async Task ReadAll_SetAboveLimit_ReadsOtherObjects(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await OpenSetAboveLimitAsync(desktop, cancellationToken);
+        var status = window.Comparison.Status;
+
+        // Act
+        window.Inspector.ReadAllCommand.Execute(null);
+        await window.WaitForSetAsync(ObjectLimit + 1, cancellationToken);
+
+        // Assert
+        await Assert.That(status).IsEqualTo("5,000 of 5,001 objects read");
+        await Assert.That(window.Comparison.CanReadAll).IsFalse();
+    }
+
+    [Test]
+    public async Task Refresh_CanceledReadingOfAllObjects_ReadsObjectsUpToLimit(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await OpenSetAboveLimitAsync(desktop, cancellationToken);
+        var previousComparison = window.Comparison.Comparison;
+        window.Inspector.ReadAllCommand.Execute(null);
+        window.Inspector.CancelCommand.Execute(null);
+
+        // Act
+        window.Inspector.RefreshCommand.Execute(null);
+        await window.WaitAsync(() => window.Comparison is { IsReading: false } step && step.Comparison != previousComparison, cancellationToken);
+
+        // Assert
+        await Assert.That(window.Comparison.Status).IsEqualTo("5,000 of 5,001 objects read");
+        await Assert.That(window.Comparison.CanReadAll).IsTrue();
     }
 
     [Test]
@@ -293,6 +364,33 @@ internal sealed class ComparisonStepTests
     }
 
     [Test]
+    public async Task Filter_RefreshWithoutResponse_ReadsChangedValues(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider, isDirect: true);
+        var walls = desktop.Walls.GroupBy(static wall => wall.Parameters.Count).MaxBy(static group => group.Count())!.Take(20).ToArray();
+        var window = await desktop.RequestWindowAsync(cancellationToken, walls);
+        await window.WaitForSetAsync(walls.Length, cancellationToken);
+        var segment = GetMember(window, "Orientation").Segments[0];
+        foreach (var wall in walls)
+        {
+            desktop.Change(wall, SampleParameter.MarkKey, "D");
+        }
+
+        DirectRequests.Current!.Duration = TimeSpan.FromSeconds(10);
+        window.Inspector.RefreshCommand.Execute(null);
+        ConnectedDesktop.Settle();
+        DirectRequests.Current.Duration = TimeSpan.Zero;
+
+        // Act
+        segment.FilterCommand.Execute(segment.Values);
+        await window.WaitForSetAsync(segment.Values.ObjectCount, cancellationToken);
+
+        // Assert
+        await Assert.That(GetMember(window, "Mark").Values.Frequencies.Select(static frequency => frequency.Text!)).IsEquivalentTo(["D"]);
+    }
+
+    [Test]
     public async Task UpdateNumbers_RoundingInSettings_JoinsEqualNumbers(CancellationToken cancellationToken)
     {
         // Arrange
@@ -360,6 +458,14 @@ internal sealed class ComparisonStepTests
     private static ComparedMemberRow GetMember(LookupWindow window, string name)
     {
         return window.Comparison.Rows.OfType<ComparedMemberRow>().First(row => row.Name == name);
+    }
+
+    private static async Task<LookupWindow> OpenSetAboveLimitAsync(ConnectedDesktop desktop, CancellationToken cancellationToken)
+    {
+        var window = await desktop.RequestWindowAsync(cancellationToken, [.. Enumerable.Range(1, ObjectLimit + 1).Select(static number => $"Object {number}")]);
+        await window.WaitForSetAsync(ObjectLimit, cancellationToken);
+
+        return window;
     }
 
     private async Task<IReadOnlyList<string>> OpenPanelsAsync(LookupWindow window, int readCount, CancellationToken cancellationToken)
