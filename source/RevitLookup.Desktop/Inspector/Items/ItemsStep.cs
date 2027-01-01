@@ -31,8 +31,7 @@ internal sealed class ItemsStep : InspectorStep
     private readonly ItemList _items;
     private readonly ObjectReader _objectReader;
     private readonly RevitSession _session;
-    private readonly ItemsTarget _target;
-    private readonly ValueObjectReader? _valueReader;
+    private readonly ItemsTargetReader _targetReader;
     private InspectedObject? _requestedVariant;
 
     /// <summary>
@@ -45,10 +44,9 @@ internal sealed class ItemsStep : InspectorStep
     /// <param name="timeProvider">The clock that measures the responses.</param>
     public ItemsStep(ItemsTarget target, ObjectReader objectReader, OpenObjects openObjects, RevitSession session, TimeProvider timeProvider) : base(target, openObjects, timeProvider)
     {
-        _target = target;
         _objectReader = objectReader;
         _session = session;
-        _valueReader = target is ValuesTarget values ? new ValueObjectReader(values, objectReader, openObjects, timeProvider) : null;
+        _targetReader = new ItemsTargetReader(target, objectReader, openObjects, timeProvider);
         _items = new ItemList(objectReader, openObjects, timeProvider, Open);
         _items.RowsRead += OnItemsRowsRead;
         _items.Failed += OnItemsFailed;
@@ -175,16 +173,16 @@ internal sealed class ItemsStep : InspectorStep
     /// <inheritdoc />
     protected override async Task LoadAsync(CancellationToken cancellationToken)
     {
-        var items = _valueReader is null ? await _objectReader.GetItemsAsync(_target.ObjectIds[0], cancellationToken) : await _valueReader.ReadAsync(ShowReadCount, cancellationToken);
+        var items = await _targetReader.ReadAsync(ShowReadCount, cancellationToken);
         await _items.LoadAsync(items, SearchText.Length == 0 ? FittingRowCount : null, cancellationToken);
 
-        if (!IsLoaded && _target is CollectionTarget { Element: not null } collection && collection.CreateParameters(await _objectReader.GetParametersAsync(collection.ObjectId, cancellationToken)) is { } target)
+        if (!IsLoaded && await _targetReader.FindParametersAsync(cancellationToken) is { } parameters)
         {
-            ParametersFound?.Invoke(this, new ParametersFoundEventArgs(target));
+            ParametersFound?.Invoke(this, new ParametersFoundEventArgs(parameters));
             return;
         }
 
-        Target = Target is ValuesTarget values ? values.CreateCounted(items.ObjectIds.Count) : Target;
+        Target = Target.WithCount(items.ObjectIds.Count);
         CompleteLoading();
         OnPropertyChanged(nameof(CountText));
         Arrange();

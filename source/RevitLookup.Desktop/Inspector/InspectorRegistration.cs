@@ -45,6 +45,7 @@ internal static class InspectorRegistration
             services.AddSettingsFile("Details.json", SettingsJsonContext.Default.DetailsSettings);
             services.AddSingleton<MemberTimes>();
             services.AddTransient<InspectorViewModel>();
+            services.AddTransient<InspectorStepFactory>();
             services.AddTransient<DetailsViewModel>();
             services.AddTransient<ObjectReader>();
             services.AddTransient<MemberWriter>();

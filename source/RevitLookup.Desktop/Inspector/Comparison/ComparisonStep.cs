@@ -47,12 +47,11 @@ internal sealed partial class ComparisonStep : MemberListStep
     private readonly ComparisonClipboardFormatter _clipboardFormatter;
     private readonly ComparisonState _comparisonState;
     private readonly ComparisonEditor _editor;
-    private readonly ObjectReader _objectReader;
     private readonly OpenObjects _openObjects;
     private readonly ChartBoard _overviewCharts;
     private readonly MemberListState _memberListState;
+    private readonly ItemsTargetReader _targetReader;
     private readonly ContentThrottle _throttle;
-    private readonly ValueObjectReader? _valueReader;
     private TaskCompletionSource? _firstValues;
     private bool _isObjectSearch;
     private InspectedObject? _requestedVariant;
@@ -80,7 +79,6 @@ internal sealed partial class ComparisonStep : MemberListStep
     /// <param name="timeProvider">The clock of the delays.</param>
     public ComparisonStep(ItemsTarget target, ObjectReader objectReader, MemberWriter memberWriter, OpenObjects openObjects, ComparisonState comparisonState, MemberListState memberListState, SettingsFile<PinnedMembers> pinnedMembers, SettingsFile<GeneralSettings> generalSettings, RevitSession session, TimeProvider timeProvider) : base(target, openObjects, memberListState, pinnedMembers, generalSettings, timeProvider)
     {
-        _objectReader = objectReader;
         _openObjects = openObjects;
         _comparisonState = comparisonState;
         _memberListState = memberListState;
@@ -95,7 +93,7 @@ internal sealed partial class ComparisonStep : MemberListStep
         _overviewCharts = new ChartBoard(this, ComparedMemberRow.VisibleValueCount);
         Table = new ObjectTable(this, comparisonState);
         _clipboardFormatter = new ComparisonClipboardFormatter(target, Table, ComparedObjects, objectReader, session);
-        _valueReader = target is ValuesTarget values ? new ValueObjectReader(values, objectReader, openObjects, timeProvider) : null;
+        _targetReader = new ItemsTargetReader(target, objectReader, openObjects, timeProvider);
     }
 
     /// <summary>
@@ -601,20 +599,19 @@ internal sealed partial class ComparisonStep : MemberListStep
 
     private async Task LoadItemsAsync(CancellationToken cancellationToken)
     {
-        var items = _valueReader is null ? await _objectReader.GetItemsAsync(Target.ObjectIds[0], cancellationToken) : await _valueReader.ReadAsync(ShowReadCount, cancellationToken);
-        var itemIds = items.ObjectIds;
+        var itemIds = (await _targetReader.ReadAsync(ShowReadCount, cancellationToken)).ObjectIds;
         var previousIds = _receivedIds;
         _receivedIds = itemIds;
 
-        if (!IsLoaded && Target is CollectionTarget { Element: not null } collection && collection.CreateParameters(await _objectReader.GetParametersAsync(collection.ObjectId, cancellationToken)) is { } target)
+        if (!IsLoaded && await _targetReader.FindParametersAsync(cancellationToken) is { } parameters)
         {
-            ParametersFound?.Invoke(this, new ParametersFoundEventArgs(target));
+            ParametersFound?.Invoke(this, new ParametersFoundEventArgs(parameters));
             cancellationToken.ThrowIfCancellationRequested();
         }
 
         ComparedObjects.Show(itemIds, comparison: null, ComparedMembers);
         _openObjects.Release(previousIds);
-        Target = Target is ValuesTarget values ? values.CreateCounted(itemIds.Count) : Target;
+        Target = Target.WithCount(itemIds.Count);
     }
 
     private void Open(ItemRow row, bool isNewWindow)
