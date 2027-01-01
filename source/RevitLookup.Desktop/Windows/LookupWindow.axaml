@@ -22,7 +22,7 @@
     Title="{Binding Title.Text}"
     Icon="/Assets/ProductIcon.ico"
     ExtendClientAreaToDecorationsHint="True"
-    ExtendClientAreaTitleBarHeightHint="{StaticResource WindowBarSize}"
+    ExtendClientAreaTitleBarHeightHint="{x:Static sections:SectionLayout.HeaderHeight}"
     WindowDrawnDecorations.TitleBarDecorations="MinimizeButton, MaximizeButton, CloseButton"
     appearance:StickyLines.IsEnabled="{Binding HasStickyLines}"
     appearance:StickyLines.MaxCount="{Binding MaxStickyLineCount}"
@@ -80,7 +80,7 @@
             x:Name="Drawer"
             Background="Transparent"
             BorderThickness="0"
-            CompactDrawerLength="{StaticResource WindowBarSize}"
+            CompactDrawerLength="{x:Static sections:SectionLayout.HeaderHeight}"
             DrawerLayoutBehavior="CompactInline"
             DrawerLength="184">
             <DrawerPage.DrawerIcon>

@@ -21,11 +21,11 @@
             <ControlTemplate>
                 <Grid Name="PART_Root" RowDefinitions="Auto,*">
                     <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="328" MinWidth="170" />
-                        <ColumnDefinition Width="4" />
-                        <ColumnDefinition Width="*" MinWidth="170" />
-                        <ColumnDefinition Width="4" />
-                        <ColumnDefinition Width="312" MinWidth="170" />
+                        <ColumnDefinition Width="328" MinWidth="{x:Static sections:SectionLayout.MinIslandSize}" />
+                        <ColumnDefinition Width="{x:Static sections:SectionLayout.IslandGap}" />
+                        <ColumnDefinition Width="*" MinWidth="{x:Static sections:SectionLayout.MinIslandSize}" />
+                        <ColumnDefinition Width="{x:Static sections:SectionLayout.IslandGap}" />
+                        <ColumnDefinition Width="312" MinWidth="{x:Static sections:SectionLayout.MinIslandSize}" />
                     </Grid.ColumnDefinitions>
 
                     <Border
@@ -120,7 +120,7 @@
         </Setter>
 
         <Style Selector="^ /template/ Border.strip">
-            <Setter Property="Height" Value="{StaticResource WindowBarSize}" />
+            <Setter Property="Height" Value="{x:Static sections:SectionLayout.HeaderHeight}" />
             <Setter Property="Background" Value="Transparent" />
         </Style>
 

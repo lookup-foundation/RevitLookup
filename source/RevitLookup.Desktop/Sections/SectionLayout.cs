@@ -47,14 +47,25 @@ internal sealed partial class SectionLayout : ContentControl
     private const string HasRightPanePseudoClass = ":has-right-pane";
 
     /// <summary>
+    ///     The height of the title bar of a window and of the tools above the islands.
+    /// </summary>
+    public const double HeaderHeight = 48;
+
+    /// <summary>
+    ///     The minimum width and the minimum height of an island.
+    /// </summary>
+    /// <remarks>The smallest window has the height for an island of a section and the panel below it.</remarks>
+    public const double MinIslandSize = 170;
+
+    /// <summary>
+    ///     The gap between two islands.
+    /// </summary>
+    public static readonly GridLength IslandGap = new(4);
+
+    /// <summary>
     ///     The width of the content that is sufficient for the names and the values of the members.
     /// </summary>
     private const double SufficientContentWidth = 400;
-
-    /// <summary>
-    ///     The minimum width of an island, which the columns of the template also have.
-    /// </summary>
-    private const double MinIslandWidth = 170;
 
     private Control?[] _leftPaneParts = [];
     private Island? _leftIsland;
@@ -319,10 +330,10 @@ internal sealed partial class SectionLayout : ContentControl
         }
 
         var width = Bounds.Width - (_leftIsland.IsVisible ? _leftIsland.GapWidth : 0) - (_rightIsland.IsVisible ? _rightIsland.GapWidth : 0);
-        var minLeftWidth = _leftIsland.IsVisible ? MinIslandWidth : 0;
-        var minRightWidth = _rightIsland.IsVisible ? MinIslandWidth : 0;
+        var minLeftWidth = _leftIsland.IsVisible ? MinIslandSize : 0;
+        var minRightWidth = _rightIsland.IsVisible ? MinIslandSize : 0;
 
-        _contentColumn.MinWidth = Math.Clamp(width - minLeftWidth - minRightWidth, MinIslandWidth, SufficientContentWidth);
+        _contentColumn.MinWidth = Math.Clamp(width - minLeftWidth - minRightWidth, MinIslandSize, SufficientContentWidth);
 
         var islandsWidth = width - _contentColumn.MinWidth;
         if (_leftIsland.IsVisible && _rightIsland.IsVisible && _leftIsland.ChosenWidth + _rightIsland.ChosenWidth > islandsWidth)
@@ -339,7 +350,7 @@ internal sealed partial class SectionLayout : ContentControl
     private void ShareWidth(Island left, Island right, double width)
     {
         var frequency = LayoutHelper.RoundLayoutValue(width * left.ChosenWidth / (left.ChosenWidth + right.ChosenWidth), LayoutHelper.GetLayoutScale(this));
-        var leftWidth = Math.Max(Math.Min(frequency, width - MinIslandWidth), MinIslandWidth);
+        var leftWidth = Math.Max(Math.Min(frequency, width - MinIslandSize), MinIslandSize);
 
         left.SetMaxWidth(leftWidth);
         right.SetMaxWidth(width - leftWidth);
@@ -387,7 +398,7 @@ internal sealed partial class SectionLayout : ContentControl
             }
 
             IsVisible = isVisible;
-            column.MinWidth = isVisible ? MinIslandWidth : 0;
+            column.MinWidth = isVisible ? MinIslandSize : 0;
             column.Width = isVisible ? _width : new GridLength(0);
             gap.Width = isVisible ? _gapWidth : new GridLength(0);
         }
@@ -398,7 +409,7 @@ internal sealed partial class SectionLayout : ContentControl
         /// <param name="maxWidth">The width of the section without the minimum of the other islands.</param>
         public void SetMaxWidth(double maxWidth)
         {
-            column.MaxWidth = Math.Max(MinIslandWidth, maxWidth);
+            column.MaxWidth = Math.Max(MinIslandSize, maxWidth);
         }
     }
 }
