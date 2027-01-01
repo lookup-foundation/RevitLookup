@@ -13,9 +13,6 @@
     </UserControl.Resources>
 
     <UserControl.Styles>
-        <Style Selector="TextBlock.secondary">
-            <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
-        </Style>
         <Style Selector="StackPanel.actions">
             <Setter Property="IsVisible" Value="False" />
         </Style>

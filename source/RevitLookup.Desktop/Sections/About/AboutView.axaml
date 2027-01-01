@@ -9,9 +9,6 @@
     x:DataType="about:AboutViewModel">
 
     <UserControl.Styles>
-        <Style Selector="TextBlock.secondary">
-            <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
-        </Style>
         <Style Selector="TextBlock.replaced">
             <Setter Property="Opacity" Value="0" />
         </Style>

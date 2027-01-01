@@ -40,7 +40,7 @@
                     <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
                 </Button>
                 <SelectableTextBlock
-                    Classes="caption muted inset"
+                    Classes="caption secondary inset"
                     Text="{Binding Member.Exception?.Message}"
                     TextWrapping="Wrap" />
             </StackPanel>
@@ -141,7 +141,7 @@
                                     IsVisible="{Binding IsCurrent}"
                                     Symbol="Checkmark" />
                                 <SelectableTextBlock
-                                    Classes.muted="{Binding !IsCurrent}"
+                                    Classes.secondary="{Binding !IsCurrent}"
                                     Grid.Column="1"
                                     Text="{Binding Name}"
                                     TextTrimming="CharacterEllipsis"
@@ -151,7 +151,7 @@
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
                 <SelectableTextBlock
-                    Classes="muted"
+                    Classes="secondary"
                     IsVisible="{Binding OtherOptions, Converter={x:Static ObjectConverters.IsNotNull}}"
                     Text="{Binding OtherOptions}" />
             </StackPanel>
@@ -166,7 +166,7 @@
                     Text="{Binding Content?.Title, Converter={x:Static details:DetailsConverters.BreakableText}}"
                     TextWrapping="Wrap" />
                 <SelectableTextBlock
-                    Classes="caption muted"
+                    Classes="caption secondary"
                     IsVisible="{Binding Content?.Subtitle.Length, TargetNullValue=False}"
                     Text="{Binding Content?.Subtitle, Converter={x:Static details:DetailsConverters.BreakableText}}"
                     TextWrapping="Wrap" />
@@ -182,7 +182,7 @@
                 Content="{Binding Call}"
                 IsVisible="{Binding Call, Converter={x:Static ObjectConverters.IsNotNull}}" />
             <SelectableTextBlock
-                Classes="muted inset"
+                Classes="secondary inset"
                 IsVisible="{Binding Content?.Explanation, Converter={x:Static ObjectConverters.IsNotNull}}"
                 Text="{Binding Content?.Explanation}"
                 TextWrapping="Wrap" />

@@ -124,14 +124,6 @@
             <Setter Property="Background" Value="Transparent" />
         </Style>
 
-        <Style Selector="^ /template/ Border.island">
-            <Setter Property="Background" Value="{DynamicResource IslandFillBrush}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource IslandStrokeBrush}" />
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="CornerRadius" Value="{DynamicResource OverlayCornerRadius}" />
-            <Setter Property="ClipToBounds" Value="True" />
-        </Style>
-
         <Style Selector="^ /template/ GridSplitter">
             <Setter Property="MinWidth" Value="1" />
             <Setter Property="MinHeight" Value="1" />

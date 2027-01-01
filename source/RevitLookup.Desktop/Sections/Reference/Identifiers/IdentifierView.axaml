@@ -16,7 +16,7 @@
                     Text="{Binding DescribedIdentifier?.Name, Converter={x:Static details:DetailsConverters.BreakableText}}"
                     TextWrapping="Wrap" />
                 <SelectableTextBlock
-                    Classes="caption muted"
+                    Classes="caption secondary"
                     Text="{Binding DescribedIdentifier?.ClassName}"
                     TextWrapping="Wrap" />
             </StackPanel>

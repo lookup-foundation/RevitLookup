@@ -20,14 +20,14 @@
         <Style Selector="Border.frame">
             <Setter Property="Background" Value="{DynamicResource SolidBackgroundFillColorSecondaryBrush}" />
         </Style>
-        <Style Selector="Border.island">
+        <Style Selector="Border.pane">
             <Setter Property="Background" Value="{DynamicResource SolidBackgroundFillColorQuarternaryBrush}" />
             <Setter Property="CornerRadius" Value="4" />
         </Style>
         <Style Selector="general|ThemePreview.dark Border.frame">
             <Setter Property="Background" Value="{DynamicResource SolidBackgroundFillColorQuarternaryBrush}" />
         </Style>
-        <Style Selector="general|ThemePreview.dark Border.island">
+        <Style Selector="general|ThemePreview.dark Border.pane">
             <Setter Property="Background" Value="{DynamicResource SolidBackgroundFillColorSecondaryBrush}" />
         </Style>
     </UserControl.Styles>
@@ -38,7 +38,7 @@
             ColumnDefinitions="48,*"
             ColumnSpacing="4"
             Margin="8">
-            <Border Classes="island" Grid.Row="1">
+            <Border Classes="pane" Grid.Row="1">
                 <StackPanel Margin="8" Spacing="8">
                     <Border Classes="line" Width="24" />
                     <Border Classes="line accent" Width="32" />
@@ -46,7 +46,7 @@
                     <Border Classes="line" Width="24" />
                 </StackPanel>
             </Border>
-            <Border Classes="island" Grid.Row="1" Grid.Column="1">
+            <Border Classes="pane" Grid.Row="1" Grid.Column="1">
                 <StackPanel Margin="8" Spacing="8">
                     <Border Classes="line" Width="56" />
                     <Border Classes="line" Width="40" />

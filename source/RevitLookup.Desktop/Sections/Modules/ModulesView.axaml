@@ -8,9 +8,6 @@
     x:DataType="modules:ModulesViewModel">
 
     <UserControl.Styles>
-        <Style Selector="TextBlock.secondary">
-            <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
-        </Style>
         <Style Selector="StackPanel.details > :is(Control)">
             <Setter Property="Margin" Value="12,0" />
         </Style>
@@ -53,7 +50,7 @@
                                             <TextBlock Text="{Binding Module.LoadContext}" TextTrimming="CharacterEllipsis" />
                                         </Button>
                                         <SelectableTextBlock
-                                            Classes="muted"
+                                            Classes="secondary"
                                             Grid.Column="1"
                                             VerticalAlignment="Center"
                                             Text="{Binding Module.Version}" />

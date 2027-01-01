@@ -13,7 +13,7 @@
     </DataTemplate>
     <DataTemplate DataType="values:FlagValue">
         <TextBlock
-            Classes.muted="{Binding !Value}"
+            Classes.secondary="{Binding !Value}"
             VerticalAlignment="Center"
             Text="{Binding Text}" />
     </DataTemplate>
@@ -21,7 +21,7 @@
         <DockPanel VerticalAlignment="Center" HorizontalSpacing="8">
             <TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" ui:TrimmedText.HasToolTip="True" />
             <TextBlock
-                Classes="muted"
+                Classes="secondary"
                 Text="{Binding Id}"
                 TextTrimming="CharacterEllipsis"
                 ToolTip.Tip="{Binding Id}" />
@@ -35,7 +35,7 @@
     </DataTemplate>
     <DataTemplate DataType="values:PictureValue">
         <DockPanel VerticalAlignment="Center" HorizontalSpacing="8">
-            <ui:SymbolIcon Classes="muted" Symbol="Image" />
+            <ui:SymbolIcon Classes="secondary" Symbol="Image" />
             <TextBlock
                 VerticalAlignment="Center"
                 Text="{Binding Text}"

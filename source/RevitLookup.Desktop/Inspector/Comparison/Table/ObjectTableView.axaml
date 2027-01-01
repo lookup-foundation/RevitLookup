@@ -11,12 +11,6 @@
     x:DataType="comparison:ComparisonStep">
 
     <UserControl.Styles>
-        <Style Selector="TextBlock.muted">
-            <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
-        </Style>
-        <Style Selector="ui|SymbolIcon.muted">
-            <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
-        </Style>
         <Style Selector="DataGridColumnHeader">
             <Setter Property="VerticalContentAlignment" Value="Top" />
         </Style>
@@ -96,7 +90,7 @@
                                             ToolTip.Tip="{Binding Name}" />
                                     </Button>
                                     <TextBlock
-                                        Classes="muted"
+                                        Classes="secondary"
                                         Grid.Column="1"
                                         Text="{Binding Content, Converter={x:Static values:ContentConverters.Item}}" />
                                     <ContentControl Grid.Column="1" Content="{Binding Content?.Failure?.Error}" />

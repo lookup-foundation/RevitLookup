@@ -5,12 +5,6 @@
     xmlns:software="using:RevitLookup.Desktop.Sections.About.Software"
     x:DataType="software:SoftwareListViewModel">
 
-    <UserControl.Styles>
-        <Style Selector="TextBlock.secondary">
-            <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
-        </Style>
-    </UserControl.Styles>
-
     <StackPanel Width="480">
         <Grid ColumnDefinitions="*,96" Height="32">
             <TextBlock Classes="secondary" VerticalAlignment="Center" Text="Software" />

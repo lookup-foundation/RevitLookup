@@ -11,9 +11,6 @@
             <Setter Property="VerticalAlignment" Value="Center" />
             <Setter Property="TextTrimming" Value="CharacterEllipsis" />
         </Style>
-        <Style Selector="TextBlock.muted">
-            <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
-        </Style>
         <Style Selector="Border.segment">
             <Setter Property="Background" Value="{DynamicResource AccentFillColorDefaultBrush}" />
         </Style>
@@ -74,7 +71,7 @@
             </ItemsControl.ItemTemplate>
         </ItemsControl>
         <TextBlock IsVisible="{Binding Range, Converter={x:Static ObjectConverters.IsNotNull}}" Text="{Binding Range}" />
-        <TextBlock Classes="muted" Text="{Binding Summary}" />
+        <TextBlock Classes="secondary" Text="{Binding Summary}" />
     </DockPanel>
 
 </UserControl>
