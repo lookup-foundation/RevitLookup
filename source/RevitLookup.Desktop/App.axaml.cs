@@ -12,6 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using Avalonia.Threading;
@@ -27,7 +28,7 @@ namespace RevitLookup.Desktop;
 ///     Represents the application of the window process.
 /// </summary>
 /// <remarks>The log contains an unhandled exception of the user interface thread. The application continues after it.</remarks>
-internal sealed partial class App : Avalonia.Application
+internal sealed partial class App : Application
 {
     /// <inheritdoc />
     public override void Initialize()

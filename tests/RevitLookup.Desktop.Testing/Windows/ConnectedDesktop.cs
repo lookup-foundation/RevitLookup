@@ -419,7 +419,7 @@ internal sealed class ConnectedDesktop : IDisposable
 
         Addin.Revit.Run(() =>
         {
-            Addin.Revit.Session.Select(elements.FirstOrDefault()?.Document ?? Addin.Revit.Session.ActiveDocument!, [..elements.Select(static element => new Autodesk.Revit.DB.Reference(element.Object))]);
+            Addin.Revit.Session.Select(elements.FirstOrDefault()?.Document ?? Addin.Revit.Session.ActiveDocument!, [..elements.Select(static element => new Reference(element.Object))]);
 
             return elements;
         });

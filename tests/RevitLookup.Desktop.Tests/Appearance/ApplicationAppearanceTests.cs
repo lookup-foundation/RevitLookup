@@ -12,6 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
 using Avalonia.Styling;
@@ -76,7 +77,7 @@ internal sealed class ApplicationAppearanceTests
         window.Open(Section.Settings);
 
         // Assert
-        var isWindowsTheme = Avalonia.Application.Current!.RequestedThemeVariant == ThemeVariant.Default;
+        var isWindowsTheme = Application.Current!.RequestedThemeVariant == ThemeVariant.Default;
         var page = window.FindVisible<GeneralPage>().Single().DataContext as GeneralPageViewModel;
 
         await Assert.That(isWindowsTheme).IsEqualTo(revitVersion < 2024);
@@ -89,7 +90,7 @@ internal sealed class ApplicationAppearanceTests
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var settings = desktop.GetService<SettingsFile<GeneralSettings>>();
-        var resources = Avalonia.Application.Current!.Resources;
+        var resources = Application.Current!.Resources;
 
         // Act
         settings.Update(current => current with { HasWindowsAccentColor = false });

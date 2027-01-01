@@ -13,6 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using System.ComponentModel;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Threading;
 using Microsoft.Extensions.DependencyInjection;
@@ -107,7 +108,7 @@ internal sealed partial class WindowService(
     /// <returns>A task that represents the asynchronous operation, which completes together with the application.</returns>
     private async Task ShowWindowsAsync(CancellationToken cancellationToken)
     {
-        appearance.Attach(Avalonia.Application.Current!);
+        appearance.Attach(Application.Current!);
         CreateWindow();
 
         await foreach (var request in session.WindowRequests.ReadAllAsync(cancellationToken))

@@ -12,6 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Styling;
 using RevitLookup.Contracts.Sessions;
@@ -27,7 +28,7 @@ namespace RevitLookup.Desktop.Appearance;
 /// <param name="session">The session with the theme of Revit.</param>
 internal sealed class ApplicationAppearance(SettingsFile<GeneralSettings> settings, RevitSession session) : IDisposable
 {
-    private Avalonia.Application? _application;
+    private Application? _application;
 
     /// <summary>
     ///     An event that is raised when the theme of the windows changes.
@@ -43,7 +44,7 @@ internal sealed class ApplicationAppearance(SettingsFile<GeneralSettings> settin
     ///     Applies the settings to the application and follows their changes and the theme of Revit.
     /// </summary>
     /// <param name="application">The application with the windows.</param>
-    public void Attach(Avalonia.Application application)
+    public void Attach(Application application)
     {
         _application = application;
 
