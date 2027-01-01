@@ -16,7 +16,6 @@ using RevitLookup.Cli.Inspection;
 using RevitLookup.Cli.Output;
 using RevitLookup.Cli.Scripts;
 using RevitLookup.Cli.Sessions;
-using RevitLookup.Contracts.Background;
 using RevitLookup.Contracts.Editing;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Values;
@@ -29,9 +28,9 @@ namespace RevitLookup.Cli.Model;
 /// <summary>
 ///     Reads and changes the model that is open in Revit.
 /// </summary>
-/// <param name="connector">The connector to the open Revit processes.</param>
+/// <param name="selector">The object that connects a command to the selected Revit.</param>
 /// <param name="syntax">The names in the messages and the form of the tables.</param>
-internal sealed class ModelOperations(RevitConnector connector, CommandSyntax syntax)
+internal sealed class ModelOperations(SessionSelector selector, CommandSyntax syntax)
 {
     /// <summary>
     ///     The maximum number of results for a command without a limit, as in the <see href="https://cli.github.com/manual/gh_issue_list">GitHub CLI</see>.
@@ -55,8 +54,8 @@ internal sealed class ModelOperations(RevitConnector connector, CommandSyntax sy
             return new ModelResponse($"{string.Join(Environment.NewLine, SessionFields.Names)}{Environment.NewLine}", []);
         }
 
-        var (sessions, failures) = await GetSessionsAsync(selectedVersion: null, cancellationToken);
-        var table = sessions.Count > 0 ? FormatSessions(sessions) : string.Empty;
+        var (sessions, failures) = await selector.GetSessionsAsync(selectedVersion: null, cancellationToken);
+        var table = sessions.Count > 0 ? selector.FormatSessions(sessions) : string.Empty;
         var text = fields is null ? table : $"{SessionFields.Format(sessions, fields)}{Environment.NewLine}";
 
         return new ModelResponse(text, sessions.Count > 0 ? failures : [RevitConnector.ClosedMessage]);
@@ -74,7 +73,7 @@ internal sealed class ModelOperations(RevitConnector connector, CommandSyntax sy
     /// <exception cref="CommandException">The query selects no Revit or no document, or a field is unknown.</exception>
     public async Task<ModelResponse> FindAsync(ElementQuery query, CancellationToken cancellationToken)
     {
-        using var revit = await ConnectAsync(query.Selection, cancellationToken);
+        using var revit = await selector.ConnectAsync(query.Selection, cancellationToken);
         var result = await revit.Client.Search.FindAsync(new FindElementsRequest
         {
             DocumentId = revit.DocumentId,
@@ -112,7 +111,7 @@ internal sealed class ModelOperations(RevitConnector connector, CommandSyntax sy
     /// <exception cref="CommandException">The query selects no Revit or no document, the add-in can't read a member, or a field is unknown.</exception>
     public async Task<ModelResponse> GetAsync(ObjectQuery query, CancellationToken cancellationToken)
     {
-        using var revit = await ConnectAsync(query.Selection, cancellationToken);
+        using var revit = await selector.ConnectAsync(query.Selection, cancellationToken);
         var documentId = revit.DocumentId;
         var reader = new PathValueReader(revit.Client, query.Limit, syntax);
         var values = await Task.WhenAll(query.Paths.Select(path => reader.ReadPathAsync(InspectionPath.Normalize(path), documentId, cancellationToken)));
@@ -142,7 +141,7 @@ internal sealed class ModelOperations(RevitConnector connector, CommandSyntax sy
     /// <exception cref="CommandException">The assignment selects no Revit or no document.</exception>
     public async Task<ModelResponse> SetAsync(ParameterAssignment assignment, CancellationToken cancellationToken)
     {
-        using var revit = await ConnectAsync(assignment.Selection, cancellationToken);
+        using var revit = await selector.ConnectAsync(assignment.Selection, cancellationToken);
         var (client, documentId) = (revit.Client, revit.DocumentId);
         var elements = await Task.WhenAll(assignment.ElementIds.Distinct().Select(id => client.Inspection.OpenAsync(new OpenObjectRequest { Path = InspectionPath.Normalize(id), DocumentId = documentId }, cancellationToken)));
 
@@ -185,7 +184,7 @@ internal sealed class ModelOperations(RevitConnector connector, CommandSyntax sy
             throw new CommandException($"The script '{call.Path}' requires the extension '.cs'.");
         }
 
-        using var revit = await ConnectAsync(call.Selection, cancellationToken);
+        using var revit = await selector.ConnectAsync(call.Selection, cancellationToken);
         if (!revit.Session.Capabilities.Contains(RevitCapability.Scripts))
         {
             throw new CommandException($"A script requires Revit 2025 or later. The session is Revit {revit.Session.RevitVersion}.");
@@ -207,90 +206,6 @@ internal sealed class ModelOperations(RevitConnector connector, CommandSyntax sy
         }, cancellationToken);
 
         return result with { Messages = [..revit.Messages, ..result.Messages] };
-    }
-
-    private static OpenDocument? SelectDocument(IReadOnlyList<OpenDocument> documents, string? title)
-    {
-        if (title is null)
-        {
-            return null;
-        }
-
-        return documents.FirstOrDefault(document => document.Name.Equals(title, StringComparison.OrdinalIgnoreCase))
-               ?? documents.FirstOrDefault(document => Path.GetFileNameWithoutExtension(document.Name).Equals(title, StringComparison.OrdinalIgnoreCase))
-               ?? throw new CommandException($"The document '{title}' is closed. Open it in Revit, or select an open one: {string.Join(", ", documents.Select(static document => $"'{document.Name}'"))}.");
-    }
-
-    private async Task<ConnectedRevit> ConnectAsync(ModelSelection selection, CancellationToken cancellationToken)
-    {
-        var (sessions, failures) = await GetSessionsAsync(selection.Session, cancellationToken);
-        if (sessions.Count == 0)
-        {
-            throw new CommandException(RevitConnector.ClosedMessage);
-        }
-
-        var client = await connector.ConnectAsync(SelectSession(sessions, failures, selection.Session), cancellationToken);
-
-        try
-        {
-            var state = await client.InitializeAsync(cancellationToken);
-
-            return new ConnectedRevit(client, state, SelectDocument(state.Documents, selection.Document)?.Id, failures);
-        }
-        catch
-        {
-            client.Dispose();
-            throw;
-        }
-    }
-
-    private string FormatSessions(IEnumerable<OpenSession> sessions)
-    {
-        var rows = sessions.Select(static session => new[] { $"{session.ProcessId}", session.RevitVersion, FormatDocuments(session.Documents) });
-
-        return TextTable.Format(["ID", "REVIT", "DOCUMENTS"], rows, syntax.HasAlignedColumns);
-    }
-
-    private static string FormatDocuments(IReadOnlyList<OpenDocument> documents)
-    {
-        return string.Join(", ", documents.Select(static document => document.IsActive ? $"{document.Name} (active)" : document.Name));
-    }
-
-    private async Task<(IReadOnlyList<OpenSession> Sessions, IReadOnlyList<string> Failures)> GetSessionsAsync(string? selectedVersion, CancellationToken cancellationToken)
-    {
-        var versions = await connector.GetSessionsAsync(selectedVersion, cancellationToken);
-        var sessions = versions.SelectMany(static version => version.Sessions).ToArray();
-        var failures = versions
-            .Where(static version => version.Failure is not null)
-            .Select(version => $"Revit {version.RevitVersion}: {ErrorMessage.Create(version.Failure!, syntax)}")
-            .ToArray();
-
-        return sessions.Length == 0 && failures.Length > 0 ? throw new CommandException(string.Join(Environment.NewLine, failures)) : (sessions, failures);
-    }
-
-    private OpenSession SelectSession(IReadOnlyList<OpenSession> sessions, IReadOnlyList<string> failures, string? id)
-    {
-        if (id is null)
-        {
-            return sessions is [var onlySession] ? onlySession : throw CreateException($"Several Revit sessions are open. Select one with {syntax.Session}.");
-        }
-
-        if (sessions.FirstOrDefault(session => $"{session.ProcessId}" == id) is { } selectedSession)
-        {
-            return selectedSession;
-        }
-
-        return sessions.Where(openSession => openSession.RevitVersion == id).ToArray() switch
-        {
-            [var onlySession] => onlySession,
-            [] => throw CreateException($"The session '{id}' is closed. Select an open one with {syntax.Session}."),
-            _ => throw CreateException($"Several sessions of Revit {id} are open. Select one with {syntax.Session}.")
-        };
-
-        CommandException CreateException(string message)
-        {
-            return new CommandException(string.Join(Environment.NewLine, [FormatSessions(sessions), ..failures, message]));
-        }
     }
 
     private IEnumerable<string> GetCountMessages(int count, int totalCount, string results)
