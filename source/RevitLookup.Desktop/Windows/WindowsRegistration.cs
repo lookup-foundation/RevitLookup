@@ -39,7 +39,7 @@ internal static class WindowsRegistration
         public IServiceCollection AddWindows()
         {
             services.AddSettingsFile("Window.json", SettingsJsonContext.Default.WindowPlacement);
-            services.AddSingleton<WindowPlacer>();
+            services.AddSingleton<WindowPlacementService>();
             services.AddRevitWindow();
 
             services.AddSingleton<WindowService>();

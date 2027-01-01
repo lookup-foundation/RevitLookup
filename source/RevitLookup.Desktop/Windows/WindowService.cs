@@ -35,7 +35,7 @@ namespace RevitLookup.Desktop.Windows;
 /// <param name="session">The session with the requests and the documents of Revit.</param>
 /// <param name="settings">The settings with the choice to place the windows in front of Revit.</param>
 /// <param name="appearance">The theme and the accent color of the windows.</param>
-/// <param name="placer">The places of the windows.</param>
+/// <param name="placementService">The service that places the windows.</param>
 /// <param name="revitWindow">The main window of Revit.</param>
 /// <param name="logger">The logger of the windows.</param>
 /// <remarks>
@@ -48,7 +48,7 @@ internal sealed partial class WindowService(
     RevitSession session,
     SettingsFile<GeneralSettings> settings,
     ApplicationAppearance appearance,
-    WindowPlacer placer,
+    WindowPlacementService placementService,
     IRevitWindow revitWindow,
     ILogger<WindowService> logger) : BackgroundService, IWindowService
 {
@@ -135,7 +135,7 @@ internal sealed partial class WindowService(
         var openWindow = new OpenWindow(scope.ServiceProvider.GetRequiredService<MainWindow>(), scope.ServiceProvider.GetRequiredService<MainViewModel>(), scope);
         var window = openWindow.Window;
 
-        placer.Attach(window);
+        placementService.Attach(window);
         window.Activated += (_, _) => MoveToStart(openWindow);
         window.Closing += (_, eventArgs) => OnWindowClosing(openWindow, eventArgs);
         window.Closed += (_, _) => Release(openWindow);
@@ -184,11 +184,11 @@ internal sealed partial class WindowService(
     {
         if (neighbor is null)
         {
-            placer.Place(openWindow.Window);
+            placementService.Place(openWindow.Window);
         }
         else
         {
-            placer.PlaceBeside(openWindow.Window, neighbor.Window);
+            placementService.PlaceBeside(openWindow.Window, neighbor.Window);
         }
 
         openWindow.IsNew = false;
@@ -290,7 +290,7 @@ internal sealed partial class WindowService(
     {
         if (!_isShuttingDown && _windows.Find(static window => window.Window.IsVisible && !window.ViewModel.IsPinned) is { } openWindow)
         {
-            placer.Save(openWindow.Window);
+            placementService.Save(openWindow.Window);
         }
 
         _isShuttingDown = true;
@@ -308,7 +308,7 @@ internal sealed partial class WindowService(
             Close(hiddenWindow);
         }
 
-        placer.Save(openWindow.Window);
+        placementService.Save(openWindow.Window);
         openWindow.StopPlacementAboveRevit();
         openWindow.Window.Hide();
         openWindow.ViewModel.OnClosed();

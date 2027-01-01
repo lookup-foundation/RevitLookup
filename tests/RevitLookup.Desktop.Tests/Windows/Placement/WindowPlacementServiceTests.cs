@@ -24,7 +24,7 @@ namespace RevitLookup.Desktop.Tests.Windows.Placement;
 
 [NotInParallel("headless")]
 [TestExecutor<HeadlessTestExecutor>]
-internal sealed class WindowPlacerTests
+internal sealed class WindowPlacementServiceTests
 {
     [Test]
     [Arguments(true)]

@@ -25,7 +25,7 @@ namespace RevitLookup.Desktop.Windows.Placement;
 /// <param name="generalSettings">The settings with the choice to remember the size.</param>
 /// <param name="savedPlacement">The file with the last place.</param>
 /// <param name="revitWindow">The main window of Revit.</param>
-internal sealed class WindowPlacer(SettingsFile<GeneralSettings> generalSettings, SettingsFile<WindowPlacement> savedPlacement, IRevitWindow revitWindow)
+internal sealed class WindowPlacementService(SettingsFile<GeneralSettings> generalSettings, SettingsFile<WindowPlacement> savedPlacement, IRevitWindow revitWindow)
 {
     /// <summary>
     ///     The distance between a window and the new window that it opens, which shows the top strip of both.
