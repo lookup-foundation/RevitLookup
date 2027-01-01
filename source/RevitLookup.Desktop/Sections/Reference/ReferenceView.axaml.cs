@@ -154,7 +154,7 @@ internal sealed partial class ReferenceView : UserControl
                 break;
             case (KeyModifiers.Control, Key.C):
                 eventArgs.Handled = true;
-                Copy(CopyText.Join(SelectedRows.Select(static row => row.Name)));
+                this.Copy(CopyText.Join(SelectedRows.Select(static row => row.Name)));
                 break;
         }
     }
@@ -175,14 +175,9 @@ internal sealed partial class ReferenceView : UserControl
         return
         [
             rows.Count == 1 ? [CommandMenu.CreateItem("Open Members", new KeyGesture(Key.Enter), () => TryOpenSelectedRow())] : [],
-            IdentifierMenu.CreateCopyItems(rows, Copy),
+            IdentifierMenu.CreateCopyItems(rows, this.Copy),
             CommandMenu.CreateDocumentationItems(rows.Count == 1 ? ViewModel.FindDocumentation(SectionPart.Content) : null, this.OpenPage)
         ];
-    }
-
-    private async void Copy(string text)
-    {
-        await this.CopyAsync(text);
     }
 
     private void OnTableDoubleTapped(object? sender, TappedEventArgs eventArgs)

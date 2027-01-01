@@ -20,6 +20,7 @@ using Avalonia.VisualTree;
 using LookupFoundation.UI.Avalonia.Controls;
 using LookupFoundation.UI.Avalonia.Navigation;
 using RevitLookup.Desktop.BottomPanel;
+using RevitLookup.Desktop.Objects.Menus;
 using RevitLookup.Desktop.Sections;
 
 namespace RevitLookup.Desktop.Windows;
@@ -103,11 +104,8 @@ internal sealed partial class LookupWindow : Window
             case (KeyModifiers.None, Key.F5):
                 section.Refresh(part);
                 break;
-            case (KeyModifiers.None, Key.F6):
-                _viewModel.Explorer?.SelectInRevitCommand.Execute(null);
-                break;
-            case (KeyModifiers.None, Key.F7):
-                _viewModel.Explorer?.ShowInRevitCommand.Execute(null);
+            case (KeyModifiers.None, Key.F6 or Key.F7) when _viewModel.Explorer is { } explorer:
+                SelectionShortcuts.TryExecute(this, explorer, eventArgs);
                 break;
             case (KeyModifiers.None, Key.Escape) when (part is SectionPart.BottomPanel && _viewModel.BottomPanel.TryCancel()) || section.TryCancel(part):
                 break;

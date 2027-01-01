@@ -14,6 +14,7 @@
 
 using Avalonia.Controls;
 using Avalonia.Input.Platform;
+using RevitLookup.Desktop.Objects.Copying;
 
 namespace RevitLookup.Desktop.Objects.Menus;
 
@@ -39,6 +40,27 @@ internal static class ControlExtensions
             {
                 await clipboard.SetTextAsync(text);
             }
+        }
+
+        /// <summary>
+        ///     Puts a text on the clipboard without a wait for the result.
+        /// </summary>
+        /// <param name="text">The text.</param>
+        /// <remarks>The application logs an exception of the clipboard.</remarks>
+        public async void Copy(string text)
+        {
+            await control.CopyAsync(text);
+        }
+
+        /// <summary>
+        ///     Puts the text of the selected rows on the clipboard without a wait for the result.
+        /// </summary>
+        /// <param name="commands">The commands on the selected objects.</param>
+        /// <param name="format">The format, or <see langword="null" /> for the one of the key Ctrl+C.</param>
+        /// <remarks>The application logs an exception of the clipboard.</remarks>
+        public async void Copy(ISelectionCommands commands, CopyFormat? format)
+        {
+            await control.CopyAsync(await commands.CreateCopyTextAsync(format));
         }
 
         /// <summary>

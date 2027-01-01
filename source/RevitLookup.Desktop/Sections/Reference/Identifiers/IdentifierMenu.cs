@@ -34,7 +34,7 @@ internal static class IdentifierMenu
     {
         return
         [
-            ..CreateItem("Copy Name", new KeyGesture(Key.C, KeyModifiers.Control), static identifier => identifier.Name),
+            ..CreateItem("Copy Name", CommandMenu.CopyGesture, static identifier => identifier.Name),
             ..CreateItem("Copy Label", gesture: null, static identifier => identifier.Label),
             ..CreateItem("Copy Value", gesture: null, static identifier => identifier.Value),
             ..CreateItem("Copy C# Expression", gesture: null, static identifier => identifier.Code)

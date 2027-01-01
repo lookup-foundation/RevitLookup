@@ -14,7 +14,6 @@
 
 using System.ComponentModel;
 using System.Globalization;
-using System.Windows.Input;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Selection;
@@ -26,7 +25,6 @@ using RevitLookup.Desktop.Inspector.Comparison.Distributions;
 using RevitLookup.Desktop.Inspector.Editing;
 using RevitLookup.Desktop.Inspector.Steps;
 using RevitLookup.Desktop.Inspector.Values;
-using RevitLookup.Desktop.Objects.Copying;
 using RevitLookup.Desktop.Objects.Menus;
 using RevitLookup.Desktop.Sections;
 
@@ -350,13 +348,8 @@ internal sealed partial class RowListView : UserControl
 
         Select(step.SelectedRows, row);
 
-        var menu = new RowMenu(inspector, step, format => Copy(format), this.OpenPage);
+        var menu = new RowMenu(inspector, step, format => this.Copy(inspector, format), this.OpenPage);
         await CommandMenu.ShowAsync(List, eventArgs, inspector.DescribeSelectionAsync(), menu.CreateGroups);
-    }
-
-    private async void Copy(CopyFormat? format)
-    {
-        await this.CopyAsync(await Inspector!.CreateCopyTextAsync(format));
     }
 
     private void OnKeyDownPreview(object? sender, KeyEventArgs eventArgs)
@@ -380,13 +373,9 @@ internal sealed partial class RowListView : UserControl
             (KeyModifiers.None, Key.F2) => TryEdit(row),
             (KeyModifiers.None, Key.F8) => row?.TryEvaluateAgain(isInTransaction: false) is true,
             (KeyModifiers.Alt, Key.F8) => row?.TryEvaluateAgain(isInTransaction: true) is true,
-            (KeyModifiers.Control, Key.C) => TryCopySelection(),
-            (KeyModifiers.None, Key.F6) => TryExecute(Inspector?.SelectInRevitCommand),
-            (KeyModifiers.None, Key.F7) => TryExecute(Inspector?.ShowInRevitCommand),
-            (KeyModifiers.None, Key.Delete) => TryExecute(Inspector?.DeleteCommand),
             (KeyModifiers.None, Key.PageUp) => TryScrollPage(direction: -1),
             (KeyModifiers.None, Key.PageDown) => TryScrollPage(direction: 1),
-            _ => false
+            _ => row is not null && SelectionShortcuts.TryExecute(this, Inspector!, eventArgs)
         };
     }
 
@@ -399,30 +388,6 @@ internal sealed partial class RowListView : UserControl
 
         var pageHeight = scrollViewer.Viewport.Height - RowHeight;
         scrollViewer.Offset += new Vector(0, direction * pageHeight);
-
-        return true;
-    }
-
-    private bool TryCopySelection()
-    {
-        if (_step?.SelectedRow is null or GroupRow)
-        {
-            return false;
-        }
-
-        Copy(format: null);
-
-        return true;
-    }
-
-    private bool TryExecute(ICommand? command)
-    {
-        if (command is null || _step?.SelectedRow is null)
-        {
-            return false;
-        }
-
-        command.Execute(null);
 
         return true;
     }

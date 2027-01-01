@@ -112,7 +112,7 @@ internal sealed partial class IdentifierTreeView : UserControl, ITreeView
         return
         [
             [CommandMenu.CreateItem(MenuCommand.OpenInNewWindow, () => OpenNewWindowCommand?.Execute(null))],
-            node.Identifier is { } identifier ? IdentifierMenu.CreateCopyItems([identifier], Copy) : [CommandMenu.CreateItem("Copy Name", new KeyGesture(Key.C, KeyModifiers.Control), () => Copy(node.Name))],
+            node.Identifier is { } identifier ? IdentifierMenu.CreateCopyItems([identifier], this.Copy) : [CommandMenu.CreateItem("Copy Name", CommandMenu.CopyGesture, () => this.Copy(node.Name))],
             CommandMenu.CreateDocumentationItems(_viewModel!.FindDocumentation(), this.OpenPage)
         ];
     }
@@ -122,13 +122,8 @@ internal sealed partial class IdentifierTreeView : UserControl, ITreeView
         if (eventArgs is { Key: Key.C, KeyModifiers: KeyModifiers.Control } && _viewModel?.Tree.SelectedNode is { } node)
         {
             eventArgs.Handled = true;
-            Copy(node.Name);
+            this.Copy(node.Name);
         }
-    }
-
-    private async void Copy(string text)
-    {
-        await this.CopyAsync(text);
     }
 
     private void OnTreeTextInput(object? sender, TextInputEventArgs eventArgs)

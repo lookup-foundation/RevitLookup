@@ -27,7 +27,6 @@ using RevitLookup.Desktop.Inspector.Members;
 using RevitLookup.Desktop.Inspector.Rows;
 using RevitLookup.Desktop.Inspector.Steps;
 using RevitLookup.Desktop.Inspector.Values;
-using RevitLookup.Desktop.Objects.Copying;
 using RevitLookup.Desktop.Objects.Menus;
 
 namespace RevitLookup.Desktop.Inspector.Comparison.Table;
@@ -375,13 +374,8 @@ internal sealed partial class ObjectTableView : UserControl
 
         var cell = FindCell(source) ?? FindCurrentCell();
         step.Table.CurrentMember = cell?.Member;
-        var menu = new RowMenu(inspector, step, format => Copy(format), this.OpenPage) { Cell = cell is null ? null : new ValueCell(cell.Member, cell.Value) };
+        var menu = new RowMenu(inspector, step, format => this.Copy(inspector, format), this.OpenPage) { Cell = cell is null ? null : new ValueCell(cell.Member, cell.Value) };
         await CommandMenu.ShowAsync(Objects, eventArgs, inspector.DescribeSelectionAsync(), menu.CreateGroups);
-    }
-
-    private async void Copy(CopyFormat? format)
-    {
-        await this.CopyAsync(await Inspector!.CreateCopyTextAsync(format));
     }
 
     private void OnKeyDownPreview(object? sender, KeyEventArgs eventArgs)
@@ -399,23 +393,12 @@ internal sealed partial class ObjectTableView : UserControl
             case (KeyModifiers.Shift, Key.Enter):
                 Open(row, FindCurrentCell(), isNewWindow: true);
                 break;
-            case (KeyModifiers.Control, Key.C):
-                step.Table.CurrentMember = FindCurrentCell()?.Member;
-                Copy(format: null);
-                break;
             case (KeyModifiers.None, Key.F2):
                 TryEdit(FindCurrentCell());
                 break;
-            case (KeyModifiers.None, Key.F6):
-                Inspector?.SelectInRevitCommand.Execute(null);
-                break;
-            case (KeyModifiers.None, Key.F7):
-                Inspector?.ShowInRevitCommand.Execute(null);
-                break;
-            case (KeyModifiers.None, Key.Delete):
-                Inspector?.DeleteCommand.Execute(null);
-                break;
             default:
+                step.Table.CurrentMember = FindCurrentCell()?.Member;
+                eventArgs.Handled = SelectionShortcuts.TryExecute(this, Inspector!, eventArgs);
                 return;
         }
 
