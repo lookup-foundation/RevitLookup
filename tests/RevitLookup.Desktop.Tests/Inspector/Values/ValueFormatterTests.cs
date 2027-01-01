@@ -65,7 +65,7 @@ internal sealed class ValueFormatterTests
         var formattedValue = ValueFormatter.Format(new MemberContent(CreateMember(MemberState.Failed) with { Exception = exception }, OpenCommand, NumberFormat.AllDigits));
 
         // Assert
-        await Assert.That(formattedValue).IsEqualTo(new ErrorValue("InvalidOperationException", "The wall is not stacked."));
+        await Assert.That(formattedValue).IsEqualTo(new ErrorValue { Type = "InvalidOperationException", Message = "The wall is not stacked." });
     }
 
     public static IEnumerable<Func<(InspectedValue Value, FormattedValue ExpectedValue)>> GetValues()
@@ -79,9 +79,9 @@ internal sealed class ValueFormatterTests
         yield return () => (new Contracts.Inspection.Values.TextValue { Text = "Snow", Length = 1_200 }, new TextValue("Snow…"));
         yield return () => (new BooleanValue { Value = false, Text = "false" }, new FlagValue(false));
         yield return () => (new NumberValue { Value = 0.41, Text = "0.41" }, new TextValue("0.41"));
-        yield return () => (new Contracts.Inspection.Values.QuantityValue { Value = 125, Unit = "mm", InternalValue = 0.41, Text = "125 mm" }, new QuantityValue("125", "mm"));
+        yield return () => (new Contracts.Inspection.Values.QuantityValue { Value = 125, Unit = "mm", InternalValue = 0.41, Text = "125 mm" }, new QuantityValue { Number = "125", Unit = "mm" });
         yield return () => (new Contracts.Inspection.Values.QuantityValue { Value = 1.5, Unit = "ft", InternalValue = 1.5, Text = "1' 6\"" }, new TextValue("1' 6\""));
-        yield return () => (new Contracts.Inspection.Values.VectorValue { X = 0, Y = -1, Z = 0, Text = "0, -1, 0" }, new VectorValue("0", "-1", "0"));
+        yield return () => (new Contracts.Inspection.Values.VectorValue { X = 0, Y = -1, Z = 0, Text = "0, -1, 0" }, new VectorValue { X = "0", Y = "-1", Z = "0" });
         yield return () => (new Contracts.Inspection.Values.ColorValue { Hex = "#AA5C46", Text = "170, 92, 70" }, new ColorValue(Color.FromRgb(170, 92, 70)));
         yield return () => (new Contracts.Inspection.Values.ColorValue { Hex = "#80AA5C46", Text = "#80AA5C46" }, new ColorValue(Color.FromArgb(128, 170, 92, 70)));
         yield return () => (new EnumValue { Name = "NonBearing", Text = "NonBearing" }, new TextValue("NonBearing"));
@@ -89,9 +89,9 @@ internal sealed class ValueFormatterTests
         yield return () => (new ForgeTypeIdValue { Id = "autodesk.unit.unit:millimeters-1.0.1", Label = "Millimeters", Text = "Millimeters" }, new LabelValue { Label = "Millimeters", Id = "autodesk.unit.unit:millimeters-1.0.1" });
         yield return () => (new InvalidElementIdValue { Text = "-1" }, new AbsentValue { Name = "no element", Detail = "ElementId.InvalidElementId (-1)" });
         yield return () => (new ImageValue { ObjectId = "o:3", WidthPixels = 64, HeightPixels = 32, Text = "64 × 32" }, new PictureValue { Width = 64, Height = 32 });
-        yield return () => (new ObjectValue { ObjectId = "o:1", Text = "Level 1, ID311" }, new LinkValue("Level 1, ID311", Detail: null, OpenCommand));
+        yield return () => (new ObjectValue { ObjectId = "o:1", Text = "Level 1, ID311" }, new LinkValue { Name = "Level 1, ID311", Command = OpenCommand });
         yield return () => (new CollectionValue { ObjectId = "o:2", ItemCount = 0, FirstItems = [], Text = "0 items" }, new AbsentValue { Name = "0 items" });
-        yield return () => (new CollectionValue { ObjectId = "o:2", ItemCount = 2, FirstItems = ["Comments", "Mark"], Text = "2 items" }, new LinkValue("2 items", "Comments, Mark", OpenCommand));
+        yield return () => (new CollectionValue { ObjectId = "o:2", ItemCount = 2, FirstItems = ["Comments", "Mark"], Text = "2 items" }, new LinkValue { Name = "2 items", Detail = "Comments, Mark", Command = OpenCommand });
         yield return () => (new UnknownValue { Text = "Snow" }, new TextValue("Snow"));
     }
 
@@ -99,12 +99,12 @@ internal sealed class ValueFormatterTests
     {
         var argumentsRequired = CreateMember(MemberState.ArgumentsRequired);
 
-        yield return () => (CreateMember(MemberState.Deferred), new StateValue("Not evaluated", "The call can change the model or take a long time. Revit rejects a change outside a transaction."));
+        yield return () => (CreateMember(MemberState.Deferred), new StateValue { State = "Not evaluated", Reason = "The call can change the model or take a long time. Revit rejects a change outside a transaction." });
         yield return () => (CreateMember(MemberState.Disabled), new AbsentValue { Name = "disabled", Detail = "The call breaks the object or Revit." });
         yield return () => (CreateMember(MemberState.Disabled) with { Kind = MemberKind.Method, Name = "GetEnumerator" }, new AbsentValue { Name = "disabled", Detail = "The method returns only the items of the collection." });
         yield return () => (argumentsRequired, new AbsentValue { Name = "write-only", Detail = "The property has only a setter." });
         yield return () => (argumentsRequired with { Kind = MemberKind.Extension }, new AbsentValue { Name = "not supported", Detail = "Only a C# script can call an extension with parameters." });
-        yield return () => (argumentsRequired with { Kind = MemberKind.Method, Parameters = [new MemberParameter { Kind = ArgumentKind.Number, Name = "index", Type = "System.Int32" }] }, new StateValue("Not evaluated", "The method requires the values of its parameters."));
+        yield return () => (argumentsRequired with { Kind = MemberKind.Method, Parameters = [new MemberParameter { Kind = ArgumentKind.Number, Name = "index", Type = "System.Int32" }] }, new StateValue { State = "Not evaluated", Reason = "The method requires the values of its parameters." });
         yield return () => (argumentsRequired with { Kind = MemberKind.Method, Parameters = [new MemberParameter { Kind = ArgumentKind.Unsupported, Name = "curves", Type = "System.Collections.Generic.IList`1[Autodesk.Revit.DB.Curve]" }] }, new AbsentValue { Name = "not supported", Detail = "Only a C# script can pass an argument of the type IList<Curve>." });
         yield return () => (argumentsRequired with { Kind = MemberKind.Method, Parameters = [new MemberParameter { Kind = ArgumentKind.Unsupported, Name = "size", Type = "System.Double&" }] }, new AbsentValue { Name = "not supported", Detail = "Only a C# script can pass an argument by reference." });
         yield return () => (argumentsRequired with { Kind = MemberKind.Method, TypeParameters = ["TEnum"] }, new AbsentValue { Name = "not supported", Detail = "Only a C# script can call a generic method." });

@@ -36,10 +36,10 @@ namespace RevitLookup.Desktop.Inspector.Values;
 internal static class ValueFormatter
 {
     private static readonly RelayCommand DisabledCommand = new(static () => { }, static () => false);
-    private static readonly StateValue Pending = new(string.Empty);
-    private static readonly StateValue Deferred = new("Not evaluated", "The call can change the model or take a long time. Revit rejects a change outside a transaction.");
-    private static readonly StateValue TransactionRequired = new("Transaction required", "The call changes the model. Evaluate it in a transaction.");
-    private static readonly StateValue ArgumentsRequired = new("Not evaluated", "The method requires the values of its parameters.");
+    private static readonly StateValue Pending = new() { State = string.Empty };
+    private static readonly StateValue Deferred = new() { State = "Not evaluated", Reason = "The call can change the model or take a long time. Revit rejects a change outside a transaction." };
+    private static readonly StateValue TransactionRequired = new() { State = "Transaction required", Reason = "The call changes the model. Evaluate it in a transaction." };
+    private static readonly StateValue ArgumentsRequired = new() { State = "Not evaluated", Reason = "The method requires the values of its parameters." };
     private static readonly AbsentValue Disabled = new() { Name = "disabled", Detail = "The call breaks the object or Revit." };
     private static readonly AbsentValue DisabledEnumerator = new() { Name = "disabled", Detail = "The method returns only the items of the collection." };
     private static readonly AbsentValue Void = new() { Name = "no return value", Detail = "The method returned nothing." };
@@ -91,9 +91,9 @@ internal static class ValueFormatter
             ForgeTypeIdValue typeId => new TextValue(typeId.Id),
             InvalidElementIdValue elementId => new AbsentValue { Name = "no element", Detail = $"ElementId.InvalidElementId ({elementId.Text})" },
             ImageValue image => new PictureValue { Width = image.WidthPixels, Height = image.HeightPixels },
-            ObjectValue item => new LinkValue(numberFormat.Format(item), Detail: null, openCommand),
+            ObjectValue item => new LinkValue { Name = numberFormat.Format(item), Command = openCommand },
             CollectionValue { ItemCount: 0 } => new AbsentValue { Name = value.Text },
-            CollectionValue collection => new LinkValue(collection.Text, numberFormat.JoinItems(collection), openCommand),
+            CollectionValue collection => new LinkValue { Name = collection.Text, Detail = numberFormat.JoinItems(collection), Command = openCommand },
             UnknownValue unknown => new TextValue(unknown.Text)
         };
     }
@@ -105,7 +105,7 @@ internal static class ValueFormatter
     /// <returns>The value with the name of the class without its namespace.</returns>
     public static ErrorValue Format(MemberExceptionInfo exception)
     {
-        return new ErrorValue(TypeName.Shorten(exception.Type), exception.Message);
+        return new ErrorValue { Type = TypeName.Shorten(exception.Type), Message = exception.Message };
     }
 
     /// <summary>
@@ -188,11 +188,11 @@ internal static class ValueFormatter
     {
         var unit = $" {quantity.Unit}";
 
-        return text.EndsWith(unit, StringComparison.Ordinal) ? new QuantityValue(text[..^unit.Length], quantity.Unit) : new TextValue(text);
+        return text.EndsWith(unit, StringComparison.Ordinal) ? new QuantityValue { Number = text[..^unit.Length], Unit = quantity.Unit } : new TextValue(text);
     }
 
     private static FormattedValue FormatVector(string text)
     {
-        return text.Split(", ") is [var x, var y, var z] ? new VectorValue(x, y, z) : new TextValue(text);
+        return text.Split(", ") is [var x, var y, var z] ? new VectorValue { X = x, Y = y, Z = z } : new TextValue(text);
     }
 }

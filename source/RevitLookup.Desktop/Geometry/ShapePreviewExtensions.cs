@@ -49,7 +49,7 @@ internal static class ShapePreviewExtensions
 
             return preview.ShapeKind switch
             {
-                ShapeKind.BoundingBox when points is [var minimum, var maximum] => new BoxGeometry3D(minimum, maximum),
+                ShapeKind.BoundingBox when points is [var minimum, var maximum] => new BoxGeometry3D { Minimum = minimum, Maximum = maximum },
                 ShapeKind.Solid when triangles.Count > 0 || lines.Length > 0 => new SolidGeometry3D(points, triangles, lines) { Scale = (style?.ScalePercent ?? 100) / 100d },
                 ShapeKind.Face or ShapeKind.Mesh when triangles.Count > 0 => new MeshGeometry3D(points, triangles) { Extrusion = style?.ExtrusionMillimeters ?? 0 },
                 ShapeKind.Face or ShapeKind.Mesh when lines.Length > 0 => new SolidGeometry3D([], [], lines),

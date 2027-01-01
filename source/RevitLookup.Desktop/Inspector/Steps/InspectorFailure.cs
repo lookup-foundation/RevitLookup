@@ -79,7 +79,7 @@ internal sealed record InspectorFailure
             ObjectDeletedError => ObjectDeleted,
             NotFoundError => ObjectUnknown,
             DocumentClosedError => new InspectorFailure { Title = "The document is closed", Reason = "Open the document in Revit and select the object again" },
-            CommonErrorData { TypeName: { } typeName } error => Create(new ErrorValue(TypeName.Shorten(typeName), error.Message ?? string.Empty)),
+            CommonErrorData { TypeName: { } typeName } error => Create(new ErrorValue { Type = TypeName.Shorten(typeName), Message = error.Message ?? string.Empty }),
             _ => new InspectorFailure { Title = "Reading the object failed", Reason = exception.Message }
         };
     }

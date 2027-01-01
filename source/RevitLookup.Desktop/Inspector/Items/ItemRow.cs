@@ -28,7 +28,7 @@ namespace RevitLookup.Desktop.Inspector.Items;
 /// </summary>
 internal sealed partial class ItemRow : InspectorRow
 {
-    private static readonly StateValue Deleted = new("Deleted");
+    private static readonly StateValue Deleted = new() { State = "Deleted" };
 
     private readonly Action<ItemRow, bool> _open;
 

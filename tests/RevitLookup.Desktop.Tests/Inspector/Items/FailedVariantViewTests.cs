@@ -55,7 +55,7 @@ internal sealed class FailedVariantViewTests
         {
             await Assert.That(GetItems(window).Select(static row => row.Name)).IsEquivalentTo(["Duct", "Fitting", "Flex Duct"], CollectionOrdering.Matching);
             await Assert.That(GetItems(window).Select(static row => row.Value is ErrorValue)).IsEquivalentTo([false, true, false], CollectionOrdering.Matching);
-            await Assert.That(fitting.Value).IsEqualTo(new ErrorValue("ArgumentException", Message));
+            await Assert.That(fitting.Value).IsEqualTo(new ErrorValue { Type = "ArgumentException", Message = Message });
             await Assert.That(badges.Select(static badge => ((string)badge.Content!, (string)ToolTip.GetTip(badge)!))).IsEquivalentTo([("ArgumentException", Message)]);
         }
     }
