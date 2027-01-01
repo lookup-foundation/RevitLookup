@@ -15,7 +15,7 @@
 using System.Runtime.Versioning;
 using System.Text;
 using Microsoft.Extensions.Logging.Abstractions;
-using RevitLookup.Desktop.Settings.CommandLine;
+using RevitLookup.Desktop.CommandLine;
 using RevitLookup.Desktop.Settings.Mcp.Clients;
 using TUnit.Core.Enums;
 

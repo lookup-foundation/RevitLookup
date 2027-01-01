@@ -13,9 +13,8 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using System.Text.RegularExpressions;
-using RevitLookup.Desktop.Settings.CommandLine;
 
-namespace RevitLookup.Desktop.Copying;
+namespace RevitLookup.Desktop.CommandLine;
 
 /// <summary>
 ///     Creates the command that reads values in a terminal.

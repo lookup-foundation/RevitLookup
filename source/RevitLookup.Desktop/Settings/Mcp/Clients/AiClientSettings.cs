@@ -14,7 +14,7 @@
 
 using System.Text;
 using Microsoft.Extensions.Logging;
-using RevitLookup.Desktop.Settings.CommandLine;
+using RevitLookup.Desktop.CommandLine;
 using RevitLookup.Desktop.Settings.Mcp.Clients.Formats;
 
 namespace RevitLookup.Desktop.Settings.Mcp.Clients;

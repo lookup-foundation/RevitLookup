@@ -12,10 +12,10 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using RevitLookup.Desktop.Settings.CommandLine;
+using RevitLookup.Desktop.CommandLine;
 using RevitLookup.Desktop.Settings.Mcp.Clients;
 
-namespace RevitLookup.Desktop.Tests.Settings.CommandLine;
+namespace RevitLookup.Desktop.Tests.CommandLine;
 
 internal sealed class TerminalProgramTests
 {

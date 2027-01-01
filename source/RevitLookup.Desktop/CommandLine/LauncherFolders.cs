@@ -15,7 +15,7 @@
 using Microsoft.Extensions.Options;
 using RevitLookup.ServiceDefaults.Folders;
 
-namespace RevitLookup.Desktop.Settings.CommandLine;
+namespace RevitLookup.Desktop.CommandLine;
 
 /// <summary>
 ///     Represents the folders in which the installers of all versions put the launcher <c>revitlookup</c>.

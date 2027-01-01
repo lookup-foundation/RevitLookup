@@ -15,7 +15,7 @@
 using System.Text.RegularExpressions;
 using RevitLookup.Desktop.Settings.Mcp.Clients;
 
-namespace RevitLookup.Desktop.Settings.CommandLine;
+namespace RevitLookup.Desktop.CommandLine;
 
 /// <summary>
 ///     Represents the program <c>revitlookup</c>, whose commands a person pastes in a terminal.

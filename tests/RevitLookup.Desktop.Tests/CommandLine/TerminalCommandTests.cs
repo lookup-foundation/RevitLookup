@@ -13,9 +13,9 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using RevitLookup.Contracts.Inspection;
-using RevitLookup.Desktop.Copying;
+using RevitLookup.Desktop.CommandLine;
 
-namespace RevitLookup.Desktop.Tests.Copying;
+namespace RevitLookup.Desktop.Tests.CommandLine;
 
 internal sealed class TerminalCommandTests
 {

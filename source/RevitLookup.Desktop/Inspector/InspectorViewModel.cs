@@ -19,6 +19,7 @@ using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Tree;
+using RevitLookup.Desktop.CommandLine;
 using RevitLookup.Desktop.Copying;
 using RevitLookup.Desktop.Deletion;
 using RevitLookup.Desktop.Documentation;
@@ -31,7 +32,6 @@ using RevitLookup.Desktop.Inspector.Members;
 using RevitLookup.Desktop.Inspector.Paths;
 using RevitLookup.Desktop.Sessions;
 using RevitLookup.Desktop.Settings;
-using RevitLookup.Desktop.Settings.CommandLine;
 using RevitLookup.Desktop.Settings.General;
 using StreamJsonRpc;
 

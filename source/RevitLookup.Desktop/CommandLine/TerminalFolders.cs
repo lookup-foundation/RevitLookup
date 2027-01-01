@@ -12,7 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-namespace RevitLookup.Desktop.Settings.CommandLine;
+namespace RevitLookup.Desktop.CommandLine;
 
 /// <summary>
 ///     Represents the folders in which a new terminal finds a program by its name.

@@ -16,7 +16,7 @@ using System.ComponentModel;
 using System.Diagnostics;
 using Microsoft.Extensions.Logging;
 
-namespace RevitLookup.Desktop.Settings.CommandLine;
+namespace RevitLookup.Desktop.CommandLine;
 
 /// <summary>
 ///     Opens the terminal of the current user.

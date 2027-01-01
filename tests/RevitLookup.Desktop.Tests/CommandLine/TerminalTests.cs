@@ -15,10 +15,11 @@
 using System.ComponentModel;
 using System.Diagnostics;
 using Microsoft.Extensions.Logging.Abstractions;
+using RevitLookup.Desktop.CommandLine;
 using RevitLookup.Desktop.Settings.CommandLine;
 using TUnit.Assertions.Enums;
 
-namespace RevitLookup.Desktop.Tests.Settings.CommandLine;
+namespace RevitLookup.Desktop.Tests.CommandLine;
 
 internal sealed class TerminalTests
 {

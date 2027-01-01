@@ -14,6 +14,7 @@
 
 using System.Globalization;
 using RevitLookup.Contracts.Inspection;
+using RevitLookup.Desktop.CommandLine;
 using RevitLookup.Desktop.Explorer;
 using RevitLookup.Desktop.Inspector;
 using RevitLookup.Desktop.Inspector.Members;

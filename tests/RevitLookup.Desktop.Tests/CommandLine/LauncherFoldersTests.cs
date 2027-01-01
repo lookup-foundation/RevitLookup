@@ -13,12 +13,12 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using Microsoft.Extensions.Options;
-using RevitLookup.Desktop.Settings.CommandLine;
+using RevitLookup.Desktop.CommandLine;
 using RevitLookup.ServiceDefaults.Folders;
 using TUnit.Assertions.Enums;
 using TUnit.Core.Enums;
 
-namespace RevitLookup.Desktop.Tests.Settings.CommandLine;
+namespace RevitLookup.Desktop.Tests.CommandLine;
 
 internal sealed class LauncherFoldersTests
 {
