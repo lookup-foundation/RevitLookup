@@ -24,6 +24,7 @@ internal static class GitHubEmulatorRegistration
 {
     private const string ResourceName = "github";
     private const string EndpointName = "http";
+    private const string HealthPath = "/health";
 
     /// <summary>
     ///     Defines extensions for <see cref="IDistributedApplicationBuilder" />.
@@ -40,6 +41,7 @@ internal static class GitHubEmulatorRegistration
         {
             return builder.AddDotnetProject(ResourceName, Sourcy.DotNet.Projects.RevitLookup_Playground_GitHub.FullName)
                 .WithHttpEndpoint(name: EndpointName)
+                .WithHttpHealthCheck(HealthPath, endpointName: EndpointName)
                 .WithOtlpExporter(OtlpProtocol.HttpProtobuf);
         }
     }
@@ -56,7 +58,7 @@ internal static class GitHubEmulatorRegistration
         /// </summary>
         /// <param name="gitHub">The emulated GitHub.</param>
         /// <returns>The <see cref="IResourceBuilder{T}" /> for chaining.</returns>
-        /// <remarks>The resource starts after the emulated GitHub.</remarks>
+        /// <remarks>The resource starts after the emulated GitHub answers its first request.</remarks>
         public IResourceBuilder<TResource> WithGitHubEmulator(IResourceBuilder<DotnetProjectResource> gitHub)
         {
             return builder
