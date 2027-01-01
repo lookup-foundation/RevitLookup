@@ -47,6 +47,7 @@ internal sealed class DocumentationPageTests
 
             return Task.CompletedTask;
         }, cancellationToken);
+
         var reference = new RevitApiReference(revitVersion);
         var documentedPages = reference.DocumentationPaths
             .SelectMany(path => XDocument.Load(path).Descendants("member"))

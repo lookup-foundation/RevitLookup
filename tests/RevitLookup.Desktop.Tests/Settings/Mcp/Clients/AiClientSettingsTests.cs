@@ -56,6 +56,7 @@ internal sealed class AiClientSettingsTests : IDisposable
         var content = path.EndsWith(".toml", StringComparison.Ordinal)
             ? "# the servers\n[mcp_servers.files]\ncommand = \"npx\"\n"
             : $"{{\n  // the servers\n  \"{serversProperty}\": {{\n    \"files\": {{ \"command\": \"npx\" }}\n  }},\n  \"theme\": \"dark\"\n}}\n";
+
         Directory.CreateDirectory(Path.GetDirectoryName(settingsPath)!);
         await File.WriteAllTextAsync(settingsPath, content, cancellationToken);
         var stateBefore = _settings.Read(client);
@@ -114,7 +115,7 @@ internal sealed class AiClientSettingsTests : IDisposable
 
             // Assert
             var text = await File.ReadAllTextAsync(client.SettingsPath, cancellationToken);
-            await Assert.That(text).IsEqualTo(client.Format.Write("", expectedEntry)).Because(client.Name);
+            await Assert.That(text).IsEqualTo(client.Format.Write(string.Empty, expectedEntry)).Because(client.Name);
         }
     }
 
@@ -126,7 +127,7 @@ internal sealed class AiClientSettingsTests : IDisposable
         foreach (var client in _settings.Clients)
         {
             Directory.CreateDirectory(Path.GetDirectoryName(client.SettingsPath)!);
-            await File.WriteAllTextAsync(client.SettingsPath, client.Format.Write("", ServerEntry.Installed), cancellationToken);
+            await File.WriteAllTextAsync(client.SettingsPath, client.Format.Write(string.Empty, ServerEntry.Installed), cancellationToken);
             var stateBefore = _settings.Read(client);
 
             // Act
@@ -136,7 +137,7 @@ internal sealed class AiClientSettingsTests : IDisposable
             var text = await File.ReadAllTextAsync(client.SettingsPath, cancellationToken);
             await Assert.That(stateBefore).IsEqualTo(AiClientState.Outdated).Because(client.Name);
             await Assert.That(_settings.Read(client)).IsEqualTo(AiClientState.Configured).Because(client.Name);
-            await Assert.That(text).IsEqualTo(client.Format.Write("", new ServerEntry(LauncherPath, ["mcp"]))).Because(client.Name);
+            await Assert.That(text).IsEqualTo(client.Format.Write(string.Empty, new ServerEntry(LauncherPath, ["mcp"]))).Because(client.Name);
         }
     }
 
@@ -146,7 +147,7 @@ internal sealed class AiClientSettingsTests : IDisposable
         // Arrange
         var client = _settings.Clients.Single(client => client.Name == "Cursor");
         Directory.CreateDirectory(Path.GetDirectoryName(client.SettingsPath)!);
-        await File.WriteAllTextAsync(client.SettingsPath, client.Format.Write("", new ServerEntry("old", ["mcp"])), cancellationToken);
+        await File.WriteAllTextAsync(client.SettingsPath, client.Format.Write(string.Empty, new ServerEntry("old", ["mcp"])), cancellationToken);
 
         // Act
         var state = _settings.Read(client);
@@ -181,7 +182,7 @@ internal sealed class AiClientSettingsTests : IDisposable
         // Arrange
         var client = _settings.Clients.Single(client => client.Name == "Cursor");
         Directory.CreateDirectory(Path.GetDirectoryName(client.SettingsPath)!);
-        await File.WriteAllTextAsync(client.SettingsPath, client.Format.Write("", new ServerEntry(command, ["mcp"])), cancellationToken);
+        await File.WriteAllTextAsync(client.SettingsPath, client.Format.Write(string.Empty, new ServerEntry(command, ["mcp"])), cancellationToken);
         if (isInPath)
         {
             await CreateProgramAsync(ProgramPath, cancellationToken);
@@ -203,7 +204,7 @@ internal sealed class AiClientSettingsTests : IDisposable
         // Arrange
         var client = _settings.Clients.Single(client => client.Name == "Codex");
         Directory.CreateDirectory(Path.GetDirectoryName(client.SettingsPath)!);
-        await File.WriteAllTextAsync(client.SettingsPath, client.Format.Write("", new ServerEntry(ProgramPath, [argument])), cancellationToken);
+        await File.WriteAllTextAsync(client.SettingsPath, client.Format.Write(string.Empty, new ServerEntry(ProgramPath, [argument])), cancellationToken);
         if (isInstalled)
         {
             await CreateProgramAsync(ProgramPath, cancellationToken);

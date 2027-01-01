@@ -258,7 +258,7 @@ internal sealed class RevitIniEditorTests : IDisposable
         _editor.Set(new IniEntry(Shadows, "0", IsEnabled: true));
         _editor.Set(new IniEntry(PressAndDrag, "0", IsEnabled: false));
         _editor.Set(new IniEntry(TextSize, "10", IsEnabled: true));
-        _editor.Set(new IniEntry(background, "", IsEnabled: true));
+        _editor.Set(new IniEntry(background, string.Empty, IsEnabled: true));
         var entries = _editor.GetEntries();
 
         // Assert

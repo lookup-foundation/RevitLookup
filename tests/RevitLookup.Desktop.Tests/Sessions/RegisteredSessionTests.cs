@@ -49,7 +49,7 @@ internal sealed class RegisteredSessionTests
         await Polling.WaitUntilAsync(() => BackgroundInstance.Exists(BackgroundPipeName.Create(revitVersion)), cancellationToken);
 
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: new FakeTimeProvider());
-        var session = new TestSession(desktop.Addin.CreateCommandContracts().Session!, revitVersion);
+        var session = new TestSession(desktop.Addin.CreateCommandContracts().Session, revitVersion);
         using var registration = new SessionRegistration("RevitLookup.Missing", ProductFolderOptions.FromEnvironment(BuildEnvironment.Name).Name, session, desktop.Addin.CreateCommandContracts, TimeProvider.System, NullLogger.Instance);
         _ = Task.Run(() => registration.RunAsync(cancellationToken), cancellationToken);
         await Polling.WaitUntilAsync(() => session.InitializationCount >= 2, cancellationToken);

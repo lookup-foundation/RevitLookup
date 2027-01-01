@@ -103,7 +103,7 @@ internal sealed class ModelWalk : IDisposable
     /// <returns>A task that represents the asynchronous operation.</returns>
     public async Task VisitAsync(Func<IReadOnlyList<InspectorRow>, Task> visit, CancellationToken cancellationToken)
     {
-        string[] entryPoints = _addin.Revit.Run(() => GetEntryPoints(_addin.EntryPoints.Root).Where(static entryPoint => entryPoint.Value is not null).DistinctBy(static entryPoint => entryPoint.Value!.GetType()).Select(static entryPoint => entryPoint.Path).ToArray());
+        var entryPoints = _addin.Revit.Run(() => GetEntryPoints(_addin.EntryPoints.Root).Where(static entryPoint => entryPoint.Value is not null).DistinctBy(static entryPoint => entryPoint.Value!.GetType()).Select(static entryPoint => entryPoint.Path).ToArray());
         var elements = _addin.Revit.Session.ActiveDocument!.Elements.DistinctBy(static element => element.Object.GetType()).Select(static element => element.Id.ToString(CultureInfo.InvariantCulture));
 
         foreach (var path in entryPoints.Append("Document").Concat(elements))

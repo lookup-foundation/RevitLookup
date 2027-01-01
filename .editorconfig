@@ -1831,6 +1831,9 @@ resharper_short_lived_http_client_highlighting = none
 resharper_class_can_be_sealed_global_highlighting = none
 resharper_unused_auto_property_accessor_global_highlighting = none
 
+[tests/RevitLookup.Desktop.Tests/**.cs]
+resharper_redundant_explicit_array_creation_highlighting = none
+
 [{source/RevitLookup.Backend,tests/RevitLookup.Ipc.Tests}/**.cs]
 resharper_use_await_using_highlighting = none
 

@@ -31,7 +31,7 @@ namespace RevitLookup.Desktop.Testing.Headless;
 /// </remarks>
 internal sealed class FrameRecorder<TContent>(FakeTimeProvider timeProvider, Func<TContent> read) where TContent : notnull
 {
-    private static readonly TimeSpan FastResponseDuration = TimeSpan.FromMilliseconds(100);
+    private const int FastResponseMilliseconds = 100;
 
     private readonly List<Frame> _frames = [];
 
@@ -62,7 +62,7 @@ internal sealed class FrameRecorder<TContent>(FakeTimeProvider timeProvider, Fun
                 _frames.Add(new Frame(time, content));
             }
 
-            timeProvider.Advance(TimeSpan.FromMilliseconds(time < FastResponseDuration ? 1 : 10));
+            timeProvider.Advance(TimeSpan.FromMilliseconds(time.TotalMilliseconds < FastResponseMilliseconds ? 1 : 10));
         }
     }
 

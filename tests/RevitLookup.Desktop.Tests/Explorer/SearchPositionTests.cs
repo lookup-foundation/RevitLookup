@@ -128,7 +128,7 @@ internal sealed class SearchPositionTests
             await Assert.That(offsetAfterSearch).IsEqualTo(offset);
             await Assert.That(window.Explorer.Tree.SelectedRows).IsEquivalentTo([nextRow]);
             await Assert.That(window.FindRows()).Contains(nextRow);
-            await Assert.That(window.FocusManager!.GetFocusedElement()).IsAssignableTo<TreeDataGridCell>();
+            await Assert.That(window.FocusManager.GetFocusedElement()).IsAssignableTo<TreeDataGridCell>();
         }
     }
 

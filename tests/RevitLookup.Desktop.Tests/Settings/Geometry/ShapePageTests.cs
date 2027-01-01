@@ -117,7 +117,7 @@ internal sealed class ShapePageTests
         window.OpenPage("Geometry");
 
         // Assert
-        var windowColors = desktop.GetService<GeometryOptions>().Shapes.Select(shape => (ShapeStyle?)shape.GetColors(ColorSet.All[1 - otherIndex]).Style);
+        var windowColors = desktop.GetService<GeometryOptions>().Shapes.Select(ShapeStyle? (shape) => shape.GetColors(ColorSet.All[1 - otherIndex]).Style);
         await Assert.That(window.FindVisible<GeometryView>().Select(ShapeAppearance.GetStyle)).IsEquivalentTo(windowColors);
     }
 

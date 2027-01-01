@@ -58,6 +58,7 @@ internal sealed class TerminalTests
                 throw new Win32Exception(accessDenied, "The start of the program failed");
             }
         }, NullLogger<Terminal>.Instance);
+
         var page = new CommandLinePageViewModel(new TerminalProgram(new LauncherFolders([]), new TerminalFolders(static () => [])), terminal, TimeProvider.System);
 
         // Act
@@ -71,6 +72,7 @@ internal sealed class TerminalTests
         await Assert.That(page.FailureText).IsNull();
     }
 
+    // ReSharper disable once ParameterOnlyUsedForPreconditionCheck.Local
     private Terminal CreateTerminal(string? missingProgram)
     {
         return new Terminal(new TerminalFolders(static () => ["Computer", null, "User"]), program =>

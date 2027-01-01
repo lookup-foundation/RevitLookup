@@ -38,7 +38,7 @@ internal sealed class JournalOptionsTests : IDisposable
         await Assert.That(options.Select(static option => (option.Key, option.Value))).IsEquivalentTo(
         [
             (new EntryKey("Graphics", "AntiAliasing"), "1"),
-            (new EntryKey("Directories", "HelpFileLocation"), ""),
+            (new EntryKey("Directories", "HelpFileLocation"), string.Empty),
             (new EntryKey("Directories", "ProjectPath"), @"C:\My Projects, D:\Work")
         ]);
     }
@@ -66,7 +66,7 @@ internal sealed class JournalOptionsTests : IDisposable
     {
         // Arrange
         WriteJournal(1, "' [Jrn.SessionOptions] Rvt.Attr.Directories.ProjectPath: C:\\Büro", Encoding.GetEncoding(encodingName));
-        var currentJournal = WriteJournal(2, "");
+        var currentJournal = WriteJournal(2, string.Empty);
 
         // Act
         var options = JournalOptions.FindLast(currentJournal);
@@ -79,7 +79,7 @@ internal sealed class JournalOptionsTests : IDisposable
     public async Task FindLast_FirstStart_ReturnsNoValues()
     {
         // Act
-        var options = JournalOptions.FindLast(WriteJournal(1, ""));
+        var options = JournalOptions.FindLast(WriteJournal(1, string.Empty));
 
         // Assert
         await Assert.That(options.Count).IsEqualTo(0);

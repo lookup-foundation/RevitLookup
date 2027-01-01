@@ -39,6 +39,7 @@ internal sealed class SeparateThreadTestExecutor : ITestExecutor
         var frame = new SingleThreadedSynchronizationContext.Frame();
         var completion = new TaskCompletionSource();
 
+        // ReSharper disable once AsyncVoidLambda
         synchronizationContext.Post(async _ =>
         {
             try

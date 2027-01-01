@@ -371,7 +371,7 @@ internal sealed class RowFinderTests
 
         // Act
         window.Explorer.SearchText = $"{wall.Id}";
-        await window.WaitAsync(() => window.Explorer.Tree.Root.Children.Length == 1 && window.Explorer.Tree.Root.Children[0].Children.Length == 0, cancellationToken);
+        await window.WaitAsync(() => window.Explorer.Tree.Root.Children is [{ Children.Length: 0 }], cancellationToken);
         await window.WaitForObjectAsync(cancellationToken);
         var rowsOfResult = window.Explorer.Tree.SelectedRows;
         window.Explorer.SearchText = string.Empty;
@@ -462,6 +462,7 @@ internal sealed class RowFinderTests
 
             return states[^1].ElementId == walls[1].Id;
         }, cancellationToken);
+
         await window.WaitForObjectAsync(cancellationToken);
 
         // Assert

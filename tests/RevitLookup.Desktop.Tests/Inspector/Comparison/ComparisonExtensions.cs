@@ -113,7 +113,7 @@ internal static class ComparisonExtensions
         /// <returns>The cells from the top to the bottom.</returns>
         public IReadOnlyList<ComparedCell> GetCells(string name)
         {
-            return [.. window.ObjectTable.FindVisible<ComparedCell>().Where(cell => cell.Member?.Name == name).OrderBy(cell => window.GetPlace(cell).Y)];
+            return [.. window.ObjectTable.FindVisible<ComparedCell>().Where(cell => cell.Member.Name == name).OrderBy(cell => window.GetPlace(cell).Y)];
         }
 
         /// <summary>

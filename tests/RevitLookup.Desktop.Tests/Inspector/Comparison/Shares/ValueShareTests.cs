@@ -13,7 +13,6 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using RevitLookup.Contracts.Inspection.Values;
-using RevitLookup.Desktop.Inspector.Details;
 
 namespace RevitLookup.Desktop.Tests.Inspector.Comparison.Shares;
 

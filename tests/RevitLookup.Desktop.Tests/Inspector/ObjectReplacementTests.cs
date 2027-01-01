@@ -345,7 +345,7 @@ internal sealed class ObjectReplacementTests
         desktop.Addin.Selection.Select([desktop.Walls[1]]);
         await window.WaitAsync(() => window.IsReplacing, cancellationToken);
         _timeProvider.Advance(InspectorViewModel.ReplacementDelay);
-        await window.WaitAsync(() => !window.IsReplacing && window.VisibleRows.Count > 0, cancellationToken);
+        await window.WaitAsync(() => window is { IsReplacing: false, VisibleRows.Count: > 0 }, cancellationToken);
         var previousStep = window.Inspector.CurrentStep!;
 
         // Act
@@ -378,13 +378,14 @@ internal sealed class ObjectReplacementTests
         desktop.DelayAfterNextObjects(TimeSpan.FromSeconds(1));
 
         // Act
-        await desktop.Addin.OpenWindowAsync([new ItemSource(() => desktop.Walls)]);
+        await desktop.Addin.OpenWindowAsync(new ItemSource(() => desktop.Walls));
         await window.WaitAsync(() =>
         {
             _timeProvider.Advance(TimeSpan.FromMilliseconds(100));
 
             return window.Inspector.CurrentStep is { Rows.Count: > 0 } step && step != previousStep;
         }, cancellationToken);
+
         var step = window.Inspector.CurrentStep!;
         var firstRows = step.Rows;
         await window.WaitAsync(() =>
@@ -456,6 +457,7 @@ internal sealed class ObjectReplacementTests
 
             return isDescribingItems;
         }, cancellationToken);
+
         _timeProvider.Advance(InspectorViewModel.ReplacementDelay - TimeSpan.FromMilliseconds(1));
         ConnectedDesktop.Settle();
         var itemCountBeforeDelay = GetItems(step).Length;

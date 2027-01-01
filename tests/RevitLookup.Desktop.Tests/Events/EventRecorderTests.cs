@@ -254,7 +254,7 @@ internal sealed class EventRecorderTests
         desktop.GetService<IEvents>().Raised += (_, revitEvent) => (receivedCount, lastEvent) = (receivedCount + 1, revitEvent);
 
         // Act
-        for (var save = 0; save < (EventRecorder.MaxRowCount / 2) + 20; save++)
+        for (var save = 0; save < EventRecorder.MaxRowCount / 2 + 20; save++)
         {
             desktop.Addin.Events.SaveDocument(isCanceled: false);
         }

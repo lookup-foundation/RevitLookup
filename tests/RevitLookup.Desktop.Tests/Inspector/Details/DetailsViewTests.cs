@@ -609,7 +609,7 @@ internal sealed class DetailsViewTests
         window.Press(PhysicalKey.F4);
 
         // Act
-        await desktop.Addin.OpenWindowAsync([GetWall(desktop).Object]);
+        await desktop.Addin.OpenWindowAsync(GetWall(desktop).Object);
         await window.WaitForMembersAsync(cancellationToken);
         timeProvider.Advance(DetailsViewModel.RequestDelay);
         ConnectedDesktop.Settle();
@@ -801,6 +801,7 @@ internal sealed class DetailsViewTests
         return GetDocument(desktop).Walls[0];
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.Members)]
     private sealed class ItemWithLargeImage
     {
         public BitmapImage LargeImage => new(new SampleImage(4000, 3000));

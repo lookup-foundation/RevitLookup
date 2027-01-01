@@ -62,6 +62,7 @@ internal sealed class ElementDeletionTests
 
             return window.SelectedElementIds.SequenceEqual([nextLevel.Id]) && window.Inspector.ObjectIds.SequenceEqual(window.Explorer.ObjectIds);
         }, cancellationToken);
+
         var remainingCount = levels.Children.Length;
         var focusedRow = window.FindVisible<TreeDataGridRow>().SingleOrDefault(static row => row.IsKeyboardFocusWithin)?.Model;
         desktop.Addin.Revit.Undo();

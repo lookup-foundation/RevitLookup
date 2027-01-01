@@ -401,7 +401,7 @@ internal sealed class WorkspaceViewTests
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var window = await desktop.RequestWindowAsync(cancellationToken, GetWalls(desktop)[0]);
         await window.WaitForMembersAsync(cancellationToken);
-        window.FocusManager!.Focus(null);
+        window.FocusManager.Focus(null);
 
         // Act
         window.KeyTextInput("w");
@@ -498,7 +498,7 @@ internal sealed class WorkspaceViewTests
             await window.WaitForSetAsync(rows.Length, cancellationToken);
             var objectIds = window.Inspector.ObjectIds;
             await RefreshTreeAsync(window, cancellationToken);
-            await window.WaitAsync(() => window.Inspector.ObjectIds != objectIds, cancellationToken);
+            await window.WaitAsync(() => !ReferenceEquals(window.Inspector.ObjectIds, objectIds), cancellationToken);
             await window.WaitForSetAsync(rows.Length, cancellationToken);
         }
     }

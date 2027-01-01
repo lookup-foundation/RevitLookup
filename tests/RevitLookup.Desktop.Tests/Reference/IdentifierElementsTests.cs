@@ -11,9 +11,8 @@
 // NO IMPLIED WARRANTY OF MERCHANTABILITY OR FITNESS FOR A PARTICULAR USE IS PROVIDED.
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
-using System.ComponentModel;
+
 using Avalonia.Controls;
-using Avalonia.Headless;
 using Avalonia.Input;
 using LookupFoundation.UI.Avalonia.Controls;
 using Microsoft.Extensions.Time.Testing;
@@ -108,6 +107,7 @@ internal sealed class IdentifierElementsTests
 
             return opening.IsCompleted;
         }, cancellationToken);
+
         await opening;
         window.Reference.SearchText = "OST_Walls, OST_Doors";
         ConnectedDesktop.Settle();

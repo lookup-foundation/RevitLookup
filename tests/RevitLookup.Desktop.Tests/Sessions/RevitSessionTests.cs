@@ -127,13 +127,17 @@ internal sealed class RevitSessionTests
             session.Update(CreateState(FirstDocumentId, SecondDocumentId));
             session.Update(CreateState());
         });
+
         // An ended task continues the test before the posted events
         await Task.Yield();
 
         // Assert
         await Assert.That(events).IsEquivalentTo(["1 documents", "selection o:1", "selection o:2", "model", "units", "2 documents", "0 documents"], CollectionOrdering.Matching);
 
-        void AddEvent(string text) => events.Add(Environment.CurrentManagedThreadId == threadId ? text : "other thread");
+        void AddEvent(string text)
+        {
+            events.Add(Environment.CurrentManagedThreadId == threadId ? text : "other thread");
+        }
     }
 
     [Test]
@@ -150,6 +154,7 @@ internal sealed class RevitSessionTests
             session.Update(CreateState(FirstDocumentId));
             session.RequestWindow(request);
         }).GetAwaiter().GetResult();
+
         var isRequestEarly = session.WindowRequests.TryRead(out _);
         await Task.Yield();
 

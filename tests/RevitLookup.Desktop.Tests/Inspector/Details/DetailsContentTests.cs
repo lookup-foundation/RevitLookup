@@ -59,7 +59,7 @@ internal sealed class DetailsContentTests
         yield return () => (new TextValue { Text = new string('a', 60) }, [$"Value: {new string('a', 60)}"]);
         yield return () => (new TextValue { Text = new string('a', 61) }, ["Length: 61 characters"]);
         yield return () => (new TextValue { Text = new string('a', 1000), Length = 12_345 }, ["Length: 12,345 characters"]);
-        yield return () => (new VoidValue { Text = "" }, []);
+        yield return () => (new VoidValue { Text = string.Empty }, []);
     }
 
     public static IEnumerable<Func<(VectorValue Point, int? DecimalDigitCount, string[] Coordinates)>> GetPoints()
@@ -491,7 +491,7 @@ internal sealed class DetailsContentTests
 
     private static MemberSubject CreateNumber(double number, string type)
     {
-        var member = CreateMember(new NumberValue { Value = number, Text = "" }) with { ReturnType = type };
+        var member = CreateMember(new NumberValue { Value = number, Text = string.Empty }) with { ReturnType = type };
 
         return new MemberSubject { ObjectId = "1", Member = member, Declaration = member };
     }

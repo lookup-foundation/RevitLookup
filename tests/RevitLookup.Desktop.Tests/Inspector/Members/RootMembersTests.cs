@@ -260,6 +260,7 @@ internal sealed class RootMembersTests
             ComparisonStep { IsReading: false } step => step.Comparison.Filter.IncludeRootMembers,
             _ => false
         }, cancellationToken);
+
         ConnectedDesktop.Settle();
     }
 

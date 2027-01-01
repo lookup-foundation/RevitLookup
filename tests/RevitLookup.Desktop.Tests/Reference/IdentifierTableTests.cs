@@ -11,6 +11,7 @@
 // NO IMPLIED WARRANTY OF MERCHANTABILITY OR FITNESS FOR A PARTICULAR USE IS PROVIDED.
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
+
 using System.ComponentModel;
 using System.Globalization;
 using Avalonia.Controls;
@@ -230,7 +231,7 @@ internal sealed class IdentifierTableTests
         await window.OpenMenuAsync(window.FindTableRow("INVALID"), cancellationToken);
 
         // Assert
-        await Assert.That(window.MenuTexts).IsEquivalentTo(["Open Members (Enter)", "", "Copy Name (Ctrl+C)", "Copy Value", "Copy C# Expression", "", "External Documentation (F1)"], CollectionOrdering.Matching);
+        await Assert.That(window.MenuTexts).IsEquivalentTo(["Open Members (Enter)", string.Empty, "Copy Name (Ctrl+C)", "Copy Value", "Copy C# Expression", string.Empty, "External Documentation (F1)"], CollectionOrdering.Matching);
     }
 
     [Test]

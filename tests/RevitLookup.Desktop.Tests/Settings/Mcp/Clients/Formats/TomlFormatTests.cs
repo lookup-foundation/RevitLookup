@@ -81,7 +81,9 @@ internal sealed class TomlFormatTests
         var text = new TomlFormat().Write(content, Server);
 
         // Assert
-        await Assert.That(text).IsEqualTo(content.Replace(@"'C:\Old\RevitLookup.Cli.exe'", @"""C:\\Кирпич\\RevitLookup.Cli.exe"""));
+        await Assert.That(text).IsEqualTo(content.Replace(@"'C:\Old\RevitLookup.Cli.exe'", """
+            "C:\\Кирпич\\RevitLookup.Cli.exe"
+            """));
     }
 
     [Test]

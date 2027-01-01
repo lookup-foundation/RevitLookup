@@ -205,7 +205,7 @@ internal sealed class FailedVariantViewTests
         window.Resize(width: 1400, height: 3000);
         await window.WaitForMembersAsync(cancellationToken);
         window.Members.First(static member => member.Member.Name is "GetSegmentLength").OpenCommand.Execute(null);
-        await window.WaitAsync(() => !window.IsReplacing && window.Inspector.CurrentStep is ItemsStep { Rows.Count: 3 } step && step.Rows.All(static row => row is ItemRow { IsUnread: false }), cancellationToken);
+        await window.WaitAsync(() => window is { IsReplacing: false, Inspector.CurrentStep: ItemsStep { Rows.Count: 3 } step } && step.Rows.All(static row => row is ItemRow { IsUnread: false }), cancellationToken);
         ConnectedDesktop.Settle();
 
         return window;
