@@ -75,12 +75,7 @@ public sealed class EmulatedSelection(EmulatedRevit revit) : IHostedService
     /// <param name="elements">The elements of the active document.</param>
     public void Select(IEnumerable<SampleElement> elements)
     {
-        revit.Run(() =>
-        {
-            revit.Session.Select(revit.Session.ActiveDocument!, [.. elements.Select(static element => new Reference(element.Object))]);
-
-            return revit;
-        });
+        revit.Run(() => revit.Session.Select(revit.Session.ActiveDocument!, [.. elements.Select(static element => new Reference(element.Object))]));
     }
 
     /// <summary>
@@ -100,7 +95,7 @@ public sealed class EmulatedSelection(EmulatedRevit revit) : IHostedService
     /// </summary>
     /// <param name="kind">The kind of the object.</param>
     /// <returns>The reference to the picked object, or <see langword="null" /> if the person canceled the pick.</returns>
-    /// <remarks>Only a function that <see cref="EmulatedRevit.Run{TResult}" /> or <see cref="EmulatedRevit.TryRun" /> runs can call the method.</remarks>
+    /// <remarks>Only a function that <see cref="EmulatedRevit.Run(Action)" />, <see cref="EmulatedRevit.Run{TResult}" />, or <see cref="EmulatedRevit.TryRun" /> runs can call the method.</remarks>
     public Reference? Pick(PickKind kind)
     {
         var pick = new PendingPick(kind, new TaskCompletionSource<Reference?>());

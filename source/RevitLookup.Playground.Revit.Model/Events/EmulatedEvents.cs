@@ -130,8 +130,6 @@ public sealed class EmulatedEvents : IRevitEventSenders, IEventCallerFinder, IHo
                 _caller = emulatedEvent.CalledFrom;
                 handlers.DynamicInvoke(sender, arguments);
             }
-
-            return handlers;
         });
     }
 
