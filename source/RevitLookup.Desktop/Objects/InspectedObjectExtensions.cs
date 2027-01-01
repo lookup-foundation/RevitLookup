@@ -58,4 +58,21 @@ internal static class InspectedObjectExtensions
         /// <remarks>Several described objects have no commands. Revit checks these elements during the deletion.</remarks>
         public bool IsDeletable => inspectedObject.Element is not null && inspectedObject.Actions.All(static action => action is not { Shortcut: "Delete", CanExecute: false });
     }
+
+    /// <summary>
+    ///     Defines extensions for a set of <see cref="InspectedObject" />.
+    /// </summary>
+    /// <param name="objects">The objects.</param>
+    extension(IEnumerable<InspectedObject> objects)
+    {
+        /// <summary>
+        ///     Determines whether two sets contain the same objects of Revit in any order.
+        /// </summary>
+        /// <param name="otherObjects">The other set.</param>
+        /// <returns><see langword="true" /> if the sets contain the same objects; otherwise, <see langword="false" />.</returns>
+        public bool HasSameObjects(IEnumerable<InspectedObject> otherObjects)
+        {
+            return objects.Select(inspectedObject => inspectedObject.Identity).ToHashSet().SetEquals(otherObjects.Select(inspectedObject => inspectedObject.Identity));
+        }
+    }
 }

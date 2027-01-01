@@ -410,7 +410,7 @@ internal sealed class RowFinderTests
         var rowsBeforeReload = window.Explorer.Tree.SelectedRows;
 
         // Act
-        window.Explorer.ReloadObjects();
+        window.Explorer.Navigator.ReloadObjects();
         desktop.Addin.Revit.Settings = new EmulatorSettings();
         _timeProvider.Advance(RequestDelay);
         await opening;

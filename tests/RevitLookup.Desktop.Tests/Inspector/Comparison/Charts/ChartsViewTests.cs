@@ -244,7 +244,7 @@ internal sealed class ChartsViewTests
 
         // Act
         window.Explorer.Tree.Select(panels);
-        await window.Explorer.OpenSelectedRowsCommand.ExecuteAsync(null);
+        await window.Explorer.Navigator.OpenSelectedRowsAsync();
         await window.WaitForSetAsync(panels.Length, cancellationToken);
 
         // Assert

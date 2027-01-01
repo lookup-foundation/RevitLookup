@@ -237,7 +237,7 @@ internal sealed partial class ExplorerView : UserControl, ITreeView
     {
         if (eventArgs.Source is Control source && source.FindAncestorOfType<ToggleButton>(includeSelf: true) is null && source.FindAncestorOfType<TreeDataGridRow>(includeSelf: true) is not null && _viewModel!.Tree.SelectedRows is [var row])
         {
-            _viewModel.OpenOwner(row);
+            _viewModel.Navigator.OpenOwner(row);
         }
     }
 

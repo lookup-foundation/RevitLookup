@@ -133,7 +133,7 @@ internal static class ExplorerExtensions
         public async Task SelectAsync(ExplorerRow row, CancellationToken cancellationToken, RawInputModifiers modifiers = RawInputModifiers.None)
         {
             window.Click(row, modifiers);
-            await window.Explorer.OpenSelectedRowsCommand.ExecutionTask!.WaitAsync(cancellationToken);
+            await window.Explorer.Navigator.Change.WaitAsync(cancellationToken);
             ConnectedDesktop.Settle();
         }
 

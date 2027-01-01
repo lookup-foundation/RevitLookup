@@ -162,7 +162,7 @@ internal sealed class StickyRowTests
         await window.OpenMenuAsync(FindStickyRow(window, row), cancellationToken);
         window.ClickMenu("Copy");
         var text = await window.CopyAsync(() => window.ClickMenu("Object Name"), cancellationToken);
-        await window.Explorer.OpenSelectedRowsCommand.ExecutionTask!.WaitAsync(cancellationToken);
+        await window.Explorer.Navigator.Change.WaitAsync(cancellationToken);
         await window.WaitAsync(() => !window.Explorer.RowSelection.IsFindingRows, cancellationToken);
 
         // Assert

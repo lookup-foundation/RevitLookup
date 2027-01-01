@@ -12,6 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Tree;
 using RevitLookup.Desktop.Objects;
 using TreeDataGridCore;
@@ -519,6 +520,21 @@ internal sealed class ExplorerTree : IDisposable
         foreach (var (rowId, isExpanded) in source._expansions)
         {
             _expansions[rowId] = isExpanded;
+        }
+    }
+
+    /// <summary>
+    ///     Describes the objects of rows.
+    /// </summary>
+    /// <param name="rows">The rows of objects.</param>
+    /// <param name="objects">The objects that Revit described. A row without a described object shows no object.</param>
+    public static void Describe(IReadOnlyList<ExplorerRow> rows, IReadOnlyList<InspectedObject> objects)
+    {
+        var objectsById = objects.DistinctBy(rowObject => rowObject.ObjectId).ToDictionary(rowObject => rowObject.ObjectId);
+
+        foreach (var row in rows)
+        {
+            row.Object = objectsById.GetValueOrDefault(row.Content!.ObjectId!);
         }
     }
 

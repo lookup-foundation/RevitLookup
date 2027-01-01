@@ -46,8 +46,6 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     private readonly ObjectCommands _commands;
     private readonly WindowDocument _document;
     private readonly ObjectReader _objectReader;
-    private readonly OpenObjects _openObjects;
-    private readonly PathReader _pathReader;
     private readonly ExplorerReader _reader;
     private readonly TreeRefreshSchedule _refreshSchedule;
     private readonly RevitRequests _requests;
@@ -73,11 +71,6 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     private IReadOnlyList<InspectedObject> _sentObjects = [];
 
     /// <summary>
-    ///     The last change of the objects that the section shows.
-    /// </summary>
-    private Task _objectChange = Task.CompletedTask;
-
-    /// <summary>
     ///     Initializes a new instance of the <see cref="ExplorerViewModel" /> class.
     /// </summary>
     /// <param name="section">The section with the tree.</param>
@@ -90,12 +83,11 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     /// <param name="objectPath">The open objects.</param>
     /// <param name="rowSelection">The rows that mark the open objects.</param>
     /// <param name="loader">The loading of the rows.</param>
-    /// <param name="pathReader">The reader of the path in the search.</param>
+    /// <param name="navigator">The navigator that replaces the open objects.</param>
     /// <param name="objectReader">The reader of the objects.</param>
     /// <param name="commands">The commands on the selected objects.</param>
-    /// <param name="openObjects">The objects that the windows opened.</param>
     /// <param name="timeProvider">The clock of the updates.</param>
-    public ExplorerViewModel([FromKeyedServices] ExplorerSection section, ISelection selection, WindowDocument document, RevitSession session, [FromKeyedServices] RevitRequests requests, [FromKeyedServices] ExplorerReader reader, [FromKeyedServices] ExplorerTree tree, [FromKeyedServices] OpenObjectPath objectPath, [FromKeyedServices] OpenRowSelection rowSelection, [FromKeyedServices] LevelLoader loader, [FromKeyedServices] PathReader pathReader, [FromKeyedServices] ObjectReader objectReader, [FromKeyedServices] ObjectCommands commands, OpenObjects openObjects, TimeProvider timeProvider)
+    public ExplorerViewModel([FromKeyedServices] ExplorerSection section, ISelection selection, WindowDocument document, RevitSession session, [FromKeyedServices] RevitRequests requests, [FromKeyedServices] ExplorerReader reader, [FromKeyedServices] ExplorerTree tree, [FromKeyedServices] OpenObjectPath objectPath, [FromKeyedServices] OpenRowSelection rowSelection, [FromKeyedServices] LevelLoader loader, [FromKeyedServices] ObjectNavigator navigator, [FromKeyedServices] ObjectReader objectReader, [FromKeyedServices] ObjectCommands commands, TimeProvider timeProvider)
     {
         _section = section;
         _selection = selection;
@@ -103,10 +95,8 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
         _session = session;
         _requests = requests;
         _reader = reader;
-        _pathReader = pathReader;
         _objectReader = objectReader;
         _commands = commands;
-        _openObjects = openObjects;
         _refreshSchedule = new TreeRefreshSchedule(timeProvider, UpdateAsync);
         _documentIds = GetDocumentIds();
 
@@ -114,9 +104,10 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
         ObjectPath = objectPath;
         RowSelection = rowSelection;
         Loader = loader;
+        Navigator = navigator;
         tree.ExpandedDocumentId = document.Id;
-        tree.SelectionChanged += OnTreeSelectionChanged;
-        rowSelection.NextRowSelected += OnRowSelectionNextRowSelected;
+        navigator.ObjectsChanging += OnNavigatorObjectsChanging;
+        navigator.PathShown += OnNavigatorPathShown;
         document.PropertyChanged += OnDocumentPropertyChanged;
         requests.IsWaitingChanged += OnRequestsIsWaitingChanged;
         session.StateChanged += OnSessionStateChanged;
@@ -131,18 +122,6 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
             session.SelectionChanged += OnSessionSelectionChanged;
         }
     }
-
-    /// <summary>
-    ///     An event that is raised when a person opens the path in the search.
-    /// </summary>
-    /// <remarks>The handlers retain the objects of the path, because the view model releases them after the event.</remarks>
-    public event EventHandler<PathOpenedEventArgs>? PathOpened;
-
-    /// <summary>
-    ///     An event that is raised when the view model knows the section with the objects of a command, or when another section contains the first object of a path.
-    /// </summary>
-    /// <remarks>The handlers retain the objects, because the view model releases them after the event.</remarks>
-    public event EventHandler<SectionFoundEventArgs>? SectionFound;
 
     /// <summary>
     ///     Gets the rows of the tree.
@@ -165,16 +144,14 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     public LevelLoader Loader { get; }
 
     /// <summary>
+    ///     Gets the navigator that replaces the open objects.
+    /// </summary>
+    public ObjectNavigator Navigator { get; }
+
+    /// <summary>
     ///     Gets the runner with the message about the last failed request.
     /// </summary>
     public RequestRunner Runner => _commands.Runner;
-
-    /// <summary>
-    ///     Gets a value indicating whether the view model requests the objects that replace <see cref="OpenObjectPath.ObjectIds" />, or compares them with the open ones.
-    /// </summary>
-    /// <remarks>The section reads the open objects after these requests.</remarks>
-    [ObservableProperty]
-    public partial bool IsFindingObjects { get; private set; }
 
     /// <summary>
     ///     Gets or sets the property that groups the elements.
@@ -255,11 +232,6 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     public bool IsWaiting => _requests.IsWaiting && (ActivePick is null || _session.State.WaitReason is WaitReason.DialogOpen);
 
     /// <summary>
-    ///     Gets a value indicating whether the view model opens objects that Revit returned.
-    /// </summary>
-    private bool IsOpeningObjects => OpenCommand.IsRunning || OpenRequestedCommand.IsRunning;
-
-    /// <summary>
     ///     Gets the objects of the selected rows. If no row is selected, gets the objects that the section shows.
     /// </summary>
     /// <remarks>The list excludes the rows whose objects aren't described.</remarks>
@@ -282,19 +254,6 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     public void HideRow(ExplorerRow row)
     {
         Tree.Hide(row);
-    }
-
-    /// <summary>
-    ///     Opens the object of a selected row that marks a value of this object.
-    /// </summary>
-    /// <param name="row">The row that a person clicked.</param>
-    /// <remarks>A click on another row changes the selection, and the section opens the object without this method.</remarks>
-    public void OpenOwner(ExplorerRow row)
-    {
-        if (Tree.SelectedRows.Contains(row) && row is { Content.ObjectId: { } objectId, Object: { } owner } && !ObjectPath.ObjectIds.Contains(objectId) && ObjectPath.SelectedObjects.All(selectedObject => !selectedObject.Identity.Equals(owner.Identity)))
-        {
-            OpenSelectedRowsCommand.Execute(null);
-        }
     }
 
     /// <summary>
@@ -363,9 +322,9 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     /// <remarks>If no row is selected, the method returns the objects that the section shows.</remarks>
     public async Task<IReadOnlyList<InspectedObject>> DescribeSelectionAsync()
     {
-        await WaitForSelectedObjectsAsync();
+        await Navigator.WaitAsync();
         var rows = GetRowsWithoutDescription();
-        await Runner.RunAsync(async token => SetObjects(rows, await ObjectPath.ReadObjectsAsync([..rows.Select(row => row.Content!.ObjectId!)], token)), CancellationToken.None);
+        await Runner.RunAsync(async token => ExplorerTree.Describe(rows, await ObjectPath.ReadObjectsAsync([..rows.Select(row => row.Content!.ObjectId!)], token)), CancellationToken.None);
 
         return RowObjects;
     }
@@ -447,174 +406,16 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     }
 
     /// <summary>
-    ///     Opens objects that Revit returned for this window, and selects their rows.
-    /// </summary>
-    [RelayCommand(AllowConcurrentExecutions = true)]
-    private Task OpenAsync(IReadOnlyList<string> objectIds)
-    {
-        _openObjects.Add(objectIds);
-
-        var change = ChangeObjectsAsync(token => SelectRowsAsync(() => RowSelection.Open([objectIds]), shouldReveal: true, token));
-
-        _openObjects.Release(objectIds);
-
-        return change;
-    }
-
-    /// <summary>
-    ///     Opens the objects that a command of Revit requested, or finds the other section that contains them.
-    /// </summary>
-    /// <remarks>The previous objects remain open until Revit describes the first of the requested ones, whose path states the section.</remarks>
-    [RelayCommand(AllowConcurrentExecutions = true)]
-    private async Task OpenRequestedAsync(IReadOnlyList<string> objectIds)
-    {
-        _openObjects.Add(objectIds);
-
-        await ChangeObjectsAsync(token => RowSelection.SearchAsync(async () =>
-        {
-            var section = _section.Section;
-            IReadOnlyList<InspectedObject> objects = [];
-
-            try
-            {
-                IsFindingObjects = true;
-                objects = await ObjectPath.ReadObjectsAsync([objectIds[0]], token);
-
-                if (objects is [var firstObject])
-                {
-                    section = await _reader.FindSectionAsync(firstObject, token);
-                }
-
-                token.ThrowIfCancellationRequested();
-            }
-            finally
-            {
-                if (!token.IsCancellationRequested)
-                {
-                    OpenInSection(section, objectIds, objects);
-                }
-            }
-
-            IsFindingObjects = false;
-            await SelectRowsAsync(static () => { }, shouldReveal: section == _section.Section, token);
-        }));
-
-        _openObjects.Release(objectIds);
-    }
-
-    private void OpenInSection(Section section, IReadOnlyList<string> objectIds, IReadOnlyList<InspectedObject> objects)
-    {
-        if (section == _section.Section)
-        {
-            RowSelection.Open([objectIds]);
-
-            if (objects.Count == objectIds.Count)
-            {
-                ObjectPath.SelectedObjects = objects;
-            }
-        }
-
-        SectionFound?.Invoke(this, new SectionFoundEventArgs(section) { ObjectIds = objectIds });
-    }
-
-    /// <summary>
-    ///     Selects the rows of objects that a person opened in the list of members.
-    /// </summary>
-    /// <remarks>If the last object of the path has no row, the tree marks the nearest object before it that has one.</remarks>
-    [RelayCommand(AllowConcurrentExecutions = true)]
-    private Task ShowAsync(IReadOnlyList<IReadOnlyList<string>> path)
-    {
-        var isOther = !ObjectPath.ObjectIds.SequenceEqual(path.LastOrDefault() ?? []);
-
-        return ChangeObjectsAsync(token => SelectRowsAsync(() => RowSelection.Open(path), isOther, token));
-    }
-
-    /// <summary>
     ///     Opens the selection of the document.
     /// </summary>
-    /// <remarks>
-    ///     The section reads the objects before Revit describes them.
-    ///     If the selection has the same number of objects and their descriptions show the same objects, the section returns to its open path.
-    ///     Revit also reports the selection that this window sent. The section ignores it, because the person continues in the open list.
-    /// </remarks>
+    /// <remarks>Revit also reports the selection that this window sent. The section ignores it, because the person continues in the open list.</remarks>
     [RelayCommand(AllowConcurrentExecutions = true)]
     private async Task FollowAsync(IReadOnlyList<string> objectIds)
     {
-        if (await IsSentSelectionAsync(objectIds) || _document.Id is not { } documentId || !ReferenceEquals(_session.GetSelection(documentId), objectIds))
+        if (!await IsSentSelectionAsync(objectIds) && _document.Id is { } documentId && ReferenceEquals(_session.GetSelection(documentId), objectIds))
         {
-            return;
+            await Navigator.OpenSelectionAsync(objectIds);
         }
-
-        if (!ObjectPath.HasDescriptions || ObjectPath.ObjectIds.Count != objectIds.Count)
-        {
-            await ChangeObjectsAsync(token => SelectRowsAsync(() => RowSelection.Open([objectIds]), shouldReveal: true, token));
-
-            return;
-        }
-
-        await ChangeObjectsAsync(token => RowSelection.SearchAsync(async () =>
-        {
-            var previousPath = ObjectPath.Steps;
-            var previousObjects = ObjectPath.SelectedObjects;
-            var retainedIds = _openObjects.Retain(ObjectPath.ObjectIds);
-
-            try
-            {
-                IsFindingObjects = true;
-                var reading = ObjectPath.ReadObjectsAsync(objectIds, token);
-                RowSelection.Open([objectIds]);
-                var objects = await reading;
-
-                if (HasSameObjects(objects, previousObjects))
-                {
-                    RowSelection.Open(previousPath);
-                }
-                else
-                {
-                    RowSelection.Open([GetObjectIds(objects)]);
-                    ObjectPath.SelectedObjects = objects;
-                }
-
-                IsFindingObjects = false;
-                await RowSelection.SelectRowsAsync(() => ObjectPath.ReadSelectedObjectsAsync(token), shouldReveal: true, token);
-            }
-            finally
-            {
-                _openObjects.Release(retainedIds);
-            }
-        }));
-    }
-
-    private async Task OpenBranchAsync(IReadOnlyList<TreeRow> rows, bool isSelected, CancellationToken cancellationToken)
-    {
-        var branch = await _reader.ReadBranchAsync(rows, cancellationToken);
-        ObjectPath.Remember(branch);
-
-        if (isSelected)
-        {
-            RowSelection.OpenMarked(branch.ObjectIds, Tree.SelectedRows.Count);
-        }
-        else
-        {
-            RowSelection.Open(branch.ObjectIds.Count == 0 ? [] : [branch.ObjectIds]);
-        }
-
-        ObjectPath.SelectedObjects = [];
-        IsFindingObjects = false;
-        _openObjects.Release(branch.ObjectIds);
-    }
-
-    private static bool HasSelectedParent(ExplorerRow row, IReadOnlyList<ExplorerRow> selectedRows)
-    {
-        for (var parent = row.Parent; parent is not null; parent = parent.Parent)
-        {
-            if (parent.Content is { ObjectId: null } && selectedRows.Contains(parent))
-            {
-                return true;
-            }
-        }
-
-        return false;
     }
 
     /// <summary>
@@ -628,67 +429,10 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
 
         if (objectIds.Count <= sentObjects.Count)
         {
-            await Runner.RunAsync(async token => isSent = HasSameObjects(await ObjectPath.ReadObjectsAsync(objectIds, token), sentObjects), CancellationToken.None);
+            await Runner.RunAsync(async token => isSent = (await ObjectPath.ReadObjectsAsync(objectIds, token)).HasSameObjects(sentObjects), CancellationToken.None);
         }
 
         return isSent;
-    }
-
-    private static bool HasSameObjects(IEnumerable<InspectedObject> objects, IEnumerable<InspectedObject> otherObjects)
-    {
-        return objects.Select(inspectedObject => inspectedObject.Identity).ToHashSet().SetEquals(otherObjects.Select(inspectedObject => inspectedObject.Identity));
-    }
-
-    /// <summary>
-    ///     Opens a branch and selects its row.
-    /// </summary>
-    /// <param name="group">The branch.</param>
-    [RelayCommand(AllowConcurrentExecutions = true)]
-    private Task OpenGroupAsync(ObjectGroup group)
-    {
-        return ChangeObjectsAsync(async token =>
-        {
-            IsFindingObjects = true;
-            await OpenBranchAsync([new TreeRow { RowId = group.RowId, Name = group.Name, HasChildren = group.ObjectCount > 0 }], isSelected: false, token);
-            await RowSelection.SearchAsync(() => RowSelection.SelectRowsAsync(() => ObjectPath.ReadSelectedObjectsAsync(token), shouldReveal: true, token));
-        });
-    }
-
-    /// <summary>
-    ///     Opens the objects of the rows that a person selected.
-    /// </summary>
-    [RelayCommand(AllowConcurrentExecutions = true)]
-    private Task OpenSelectedRowsAsync()
-    {
-        return ChangeObjectsAsync(async token =>
-        {
-            var rows = Tree.SelectedRows;
-
-            foreach (var row in rows)
-            {
-                if (!row.IsLoaded && Tree.Contains(row))
-                {
-                    IsFindingObjects = true;
-                    await Loader.LoadPageAsync(row, token);
-                }
-            }
-
-            if (rows.Any(row => row.Content is { ObjectId: null }))
-            {
-                IsFindingObjects = true;
-                await OpenBranchAsync([..rows.Where(row => row.Content is not null && !HasSelectedParent(row, rows)).Select(row => row.Content!)], isSelected: true, token);
-                return;
-            }
-
-            var objectRows = rows.Where(row => row.Content?.ObjectId is not null).ToArray();
-            RowSelection.OpenMarked([..objectRows.Select(row => row.Content!.ObjectId!)], objectRows.Length);
-            IsFindingObjects = false;
-
-            RowSelection.Remember(objectRows);
-            var objects = await ObjectPath.ReadObjectsAsync(ObjectPath.ObjectIds, token);
-            SetObjects(objectRows, objects);
-            ObjectPath.SelectedObjects = objects;
-        });
     }
 
     /// <summary>
@@ -699,60 +443,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     {
         Tree.Invalidate();
         Load(TimeSpan.Zero);
-        RefreshObjects();
-    }
-
-    /// <summary>
-    ///     Reads the selected objects again.
-    /// </summary>
-    private void RefreshObjects()
-    {
-        if (ObjectPath.Branch is { } branch && Tree.FindRows(branch.RowIds) is { Count: > 0 } rows)
-        {
-            ReloadBranchCommand.Execute([..rows.Select(row => row.Content!)]);
-        }
-        else
-        {
-            ReloadObjects();
-        }
-    }
-
-    [RelayCommand(AllowConcurrentExecutions = true)]
-    private Task ReloadBranchAsync(IReadOnlyList<TreeRow> rows)
-    {
-        return ChangeObjectsAsync(token => OpenBranchAsync(rows, isSelected: true, token));
-    }
-
-    /// <summary>
-    ///     Reads the open objects again without the rows of the tree.
-    /// </summary>
-    /// <remarks>The method does nothing while the tree opens other objects.</remarks>
-    public void ReloadObjects()
-    {
-        if (IsWindowVisible && ObjectPath.ObjectIds.Count > 0 && ObjectPath.Branch is null && !IsOpeningObjects && !ShowCommand.IsRunning)
-        {
-            ReloadObjectsCommand.Execute(null);
-        }
-    }
-
-    [RelayCommand(AllowConcurrentExecutions = true)]
-    private Task ReloadObjectsAsync()
-    {
-        var reading = Runner.RunAsync(ReadDescriptionsAsync, ObjectPath.RequestToken);
-        _objectChange = Task.WhenAll(_objectChange, reading);
-
-        return reading;
-
-        async Task ReadDescriptionsAsync(CancellationToken cancellationToken)
-        {
-            var objectIds = ObjectPath.ObjectIds;
-            var objects = await ObjectPath.ReadObjectsAsync(objectIds, cancellationToken);
-
-            if (ReferenceEquals(ObjectPath.ObjectIds, objectIds))
-            {
-                ObjectPath.SelectedObjects = objects;
-            }
-        }
+        Navigator.Refresh();
     }
 
     /// <summary>
@@ -784,7 +475,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
         if (RowSelection.NextPlace is not null)
         {
             RowSelection.NextPlace = null;
-            RefreshObjects();
+            Navigator.Refresh();
         }
     }
 
@@ -854,7 +545,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     /// </summary>
     private async Task CheckObjectsAsync()
     {
-        await WaitForSelectedObjectsAsync();
+        await Navigator.WaitAsync();
 
         if (!ObjectPath.IsObserved)
         {
@@ -904,7 +595,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
         else if (Tree.Content.IsSearch && Tree.Root.Children is [{ Content.ObjectId: not null } match])
         {
             Tree.Select([match]);
-            OpenSelectedRowsCommand.Execute(null);
+            _ = Navigator.OpenSelectedRowsAsync();
         }
     }
 
@@ -912,36 +603,9 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     ///     Opens the value at a path and closes the search.
     /// </summary>
     [RelayCommand]
-    private async Task OpenPathAsync(ValuePath path, CancellationToken cancellationToken)
+    private Task OpenPathAsync(ValuePath path, CancellationToken cancellationToken)
     {
-        IsFindingObjects = true;
-
-        await Runner.RunAsync(async token =>
-        {
-            using var openedPath = await _pathReader.ReadAsync(path, token);
-
-            if (openedPath is null)
-            {
-                Runner.ShowError("Only a part of the path exists in this model.");
-                return;
-            }
-
-            var section = await _reader.FindSectionAsync(openedPath.Start, token);
-            token.ThrowIfCancellationRequested();
-
-            if (section == _section.Section)
-            {
-                PathOpened?.Invoke(this, new PathOpenedEventArgs(openedPath));
-            }
-            else
-            {
-                SectionFound?.Invoke(this, new SectionFoundEventArgs(section) { Path = openedPath });
-            }
-
-            IsSearchOpen = false;
-        }, cancellationToken);
-
-        IsFindingObjects = false;
+        return Navigator.OpenPathAsync(path, cancellationToken);
     }
 
     [RelayCommand]
@@ -964,7 +628,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
 
             if (result.ObjectId is { } objectId)
             {
-                OpenCommand.Execute([objectId]);
+                _ = Navigator.OpenAsync([objectId]);
             }
         }, cancellationToken);
 
@@ -977,7 +641,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     [RelayCommand]
     private Task RunActionAsync(TargetedAction targetedAction, CancellationToken cancellationToken)
     {
-        return _commands.RunActionAsync(targetedAction, OpenCommand.Execute, cancellationToken);
+        return _commands.RunActionAsync(targetedAction, objectIds => _ = Navigator.OpenAsync(objectIds), cancellationToken);
     }
 
     /// <summary>
@@ -993,7 +657,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
 
             if (!hasNextRow && !ObjectPath.IsObserved)
             {
-                RefreshObjects();
+                Navigator.Refresh();
             }
         }, cancellationToken);
     }
@@ -1008,80 +672,6 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     private Task ShowInRevitAsync(CancellationToken cancellationToken)
     {
         return _commands.ShowAsync(DescribeSelectionAsync, SkipNextSelection, cancellationToken);
-    }
-
-    /// <summary>
-    ///     Replaces the pending request for the selected objects.
-    /// </summary>
-    private Task ChangeObjectsAsync(Func<CancellationToken, Task> change)
-    {
-        ObjectPath.CancelRequests();
-        _deletionCheck = null;
-        RowSelection.Cancel();
-        _objectChange = ChangeObjectsAsync(change, ObjectPath.RequestToken);
-
-        return _objectChange;
-    }
-
-    private async Task ChangeObjectsAsync(Func<CancellationToken, Task> change, CancellationToken cancellationToken)
-    {
-        await Runner.RunAsync(change, cancellationToken);
-
-        if (!cancellationToken.IsCancellationRequested)
-        {
-            IsFindingObjects = false;
-        }
-    }
-
-    /// <summary>
-    ///     Waits until <see cref="OpenObjectPath.SelectedObjects" /> describes the objects that the section shows.
-    /// </summary>
-    private async Task WaitForSelectedObjectsAsync()
-    {
-        while (!_objectChange.IsCompleted)
-        {
-            await _objectChange;
-        }
-    }
-
-    /// <summary>
-    ///     Opens objects, describes them, and selects their rows.
-    /// </summary>
-    /// <remarks>
-    ///     If the tree isn't loaded, its loading selects the rows.
-    ///     Several objects open together with their rows before Revit describes all of them.
-    /// </remarks>
-    private async Task SelectRowsAsync(Action open, bool shouldReveal, CancellationToken cancellationToken)
-    {
-        var description = Task.CompletedTask;
-
-        await RowSelection.SearchAsync(() =>
-        {
-            open.Invoke();
-
-            var reading = ObjectPath.ReadSelectedObjectsAsync(cancellationToken);
-            description = ShowDescriptionsAsync(reading);
-            var search = RowSelection.SelectRowsAsync(() => reading, shouldReveal, cancellationToken);
-
-            return ObjectPath.ObjectIds.Count == 1 ? Task.WhenAll(description, search) : search;
-        });
-
-        await description;
-    }
-
-    private async Task ShowDescriptionsAsync(Task<IReadOnlyList<InspectedObject>> reading)
-    {
-        ObjectPath.SelectedObjects = await reading;
-    }
-
-    private static void SetObjects(IReadOnlyList<ExplorerRow> rows, IReadOnlyList<InspectedObject> objects)
-    {
-        var objectsById = objects.DistinctBy(rowObject => rowObject.ObjectId).ToDictionary(rowObject => rowObject.ObjectId);
-
-        foreach (var row in rows)
-        {
-            row.Object = objectsById.GetValueOrDefault(row.Content!.ObjectId!);
-        }
     }
 
     private ExplorerRow[] GetRowsWithoutDescription()
@@ -1104,14 +694,14 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
         return [.._session.State.Documents.Select(document => document.Id)];
     }
 
-    private void OnTreeSelectionChanged(object? sender, EventArgs eventArgs)
+    private void OnNavigatorObjectsChanging(object? sender, EventArgs eventArgs)
     {
-        OpenSelectedRowsCommand.Execute(null);
+        _deletionCheck = null;
     }
 
-    private void OnRowSelectionNextRowSelected(object? sender, EventArgs eventArgs)
+    private void OnNavigatorPathShown(object? sender, EventArgs eventArgs)
     {
-        OpenSelectedRowsCommand.Execute(null);
+        IsSearchOpen = false;
     }
 
     private void OnRequestsIsWaitingChanged(object? sender, EventArgs eventArgs)
@@ -1181,7 +771,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
             }
 
             Load(TimeSpan.Zero);
-            ReloadObjects();
+            Navigator.ReloadObjects();
         }
     }
 
@@ -1232,10 +822,10 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
         if (Loader.IsPostponed)
         {
             Load(TimeSpan.Zero);
-            ReloadObjects();
+            Navigator.ReloadObjects();
         }
 
-        if (_isSelectionPending && !IsOpeningObjects)
+        if (_isSelectionPending && !Navigator.IsOpening)
         {
             FollowRevit();
         }

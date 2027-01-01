@@ -264,7 +264,7 @@ internal sealed class WorkspaceViewTests
 
         // Act
         await OpenValueAsync(window, "LevelId", cancellationToken);
-        await window.Explorer.ShowCommand.ExecutionTask!.WaitAsync(cancellationToken);
+        await window.Explorer.Navigator.Change.WaitAsync(cancellationToken);
 
         // Assert
         await Assert.That(wallRows.Single().Object!.Element!.ElementId).IsEqualTo(wall.Id);
@@ -284,7 +284,7 @@ internal sealed class WorkspaceViewTests
 
         // Act
         await OpenValueAsync(window, "Category", cancellationToken);
-        await window.Explorer.ShowCommand.ExecutionTask!.WaitAsync(cancellationToken);
+        await window.Explorer.Navigator.Change.WaitAsync(cancellationToken);
         var valueRows = window.Explorer.Tree.SelectedRows;
         FocusPart(window, SectionPart.Content);
         window.Press(PhysicalKey.Backspace);

@@ -17,7 +17,7 @@ using RevitLookup.Desktop.Inspector.Paths;
 namespace RevitLookup.Desktop.Explorer;
 
 /// <summary>
-///     Represents the data of the <see cref="ExplorerViewModel.PathOpened" /> event.
+///     Represents the data of the <see cref="ObjectNavigator.PathOpened" /> event.
 /// </summary>
 /// <param name="path">The path with its first object.</param>
 internal sealed class PathOpenedEventArgs(OpenedPath path) : EventArgs

@@ -465,8 +465,8 @@ internal sealed class DocumentWindowTests
         var level = desktop.Addin.Revit.Session.ActiveDocument!.GetElements("Levels")[0];
         await desktop.Addin.OpenWindowAsync(level.Object);
         await projectWindow.WaitForObjectAsync(cancellationToken);
-        await window.Explorer.OpenCommand.ExecuteAsync(projectWindow.Explorer.ObjectPath.ObjectIds);
-        await projectWindow.Explorer.OpenCommand.ExecuteAsync(Array.Empty<string>());
+        await window.Explorer.Navigator.OpenAsync(projectWindow.Explorer.ObjectPath.ObjectIds);
+        await projectWindow.Explorer.Navigator.OpenAsync(Array.Empty<string>());
 
         // Act
         await window.Explorer.SelectInRevitCommand.ExecuteAsync(null);

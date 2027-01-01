@@ -47,7 +47,8 @@ internal abstract class WorkspaceViewModel : SectionViewModel
         explorer.ObjectPath.PropertyChanged += OnObjectPathPropertyChanged;
         explorer.RowSelection.PropertyChanged += OnRowSelectionPropertyChanged;
         explorer.RowSelection.OwnerFound += OnRowSelectionOwnerFound;
-        explorer.PathOpened += OnExplorerPathOpened;
+        explorer.Navigator.PropertyChanged += OnNavigatorPropertyChanged;
+        explorer.Navigator.PathOpened += OnNavigatorPathOpened;
         inspector.PropertyChanged += OnInspectorPropertyChanged;
         inspector.Navigated += OnInspectorNavigated;
         inspector.DeletionStarted += OnInspectorDeletionStarted;
@@ -173,19 +174,13 @@ internal abstract class WorkspaceViewModel : SectionViewModel
     {
         Explorer.CopyFrom(source.Explorer);
         Inspector.CopyFrom(source.Inspector, path);
-        Explorer.ShowCommand.Execute(Inspector.ObjectPath);
+        _ = Explorer.Navigator.ShowAsync(Inspector.ObjectPath);
     }
 
     private void OnExplorerPropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)
     {
         switch (eventArgs.PropertyName)
         {
-            case nameof(ExplorerViewModel.IsFindingObjects) when Explorer.IsFindingObjects:
-                Inspector.Pause();
-                break;
-            case nameof(ExplorerViewModel.IsFindingObjects):
-                Inspector.Resume();
-                break;
             case nameof(ExplorerViewModel.IsWaiting):
                 OnPropertyChanged(nameof(IsWaiting));
                 break;
@@ -240,7 +235,24 @@ internal abstract class WorkspaceViewModel : SectionViewModel
         Inspector.ShowOwner(eventArgs.Owner);
     }
 
-    private void OnExplorerPathOpened(object? sender, PathOpenedEventArgs eventArgs)
+    private void OnNavigatorPropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)
+    {
+        if (eventArgs.PropertyName is not nameof(ObjectNavigator.IsFindingObjects))
+        {
+            return;
+        }
+
+        if (Explorer.Navigator.IsFindingObjects)
+        {
+            Inspector.Pause();
+        }
+        else
+        {
+            Inspector.Resume();
+        }
+    }
+
+    private void OnNavigatorPathOpened(object? sender, PathOpenedEventArgs eventArgs)
     {
         Inspector.Open(eventArgs.Path);
     }
@@ -262,13 +274,13 @@ internal abstract class WorkspaceViewModel : SectionViewModel
     {
         if (MissingCount > 0 && !_isRefreshingList)
         {
-            Explorer.ReloadObjects();
+            Explorer.Navigator.ReloadObjects();
         }
     }
 
     private void OnInspectorNavigated(object? sender, EventArgs eventArgs)
     {
-        Explorer.ShowCommand.Execute(Inspector.ObjectPath);
+        _ = Explorer.Navigator.ShowAsync(Inspector.ObjectPath);
     }
 
     private void OnInspectorSelectionSending(object? sender, SelectionSendingEventArgs eventArgs)
@@ -296,7 +308,7 @@ internal abstract class WorkspaceViewModel : SectionViewModel
 
     private void OnInspectorBranchOpened(object? sender, BranchOpenedEventArgs eventArgs)
     {
-        Explorer.OpenGroupCommand.Execute(eventArgs.Group);
+        _ = Explorer.Navigator.OpenGroupAsync(eventArgs.Group);
     }
 
     private void OnInspectorNewWindowRequested(object? sender, InspectorTargetsEventArgs eventArgs)
