@@ -294,6 +294,36 @@ internal sealed class ValueEditingTests
     }
 
     [Test]
+    public async Task RestoreValue_Set_WritesOriginalValueOfEachObject(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var doors = desktop.Addin.Revit.Session.ActiveDocument!.GetElements("Doors").Take(3).ToArray();
+        var window = await desktop.RequestWindowAsync(cancellationToken, doors);
+        await window.WaitForSetAsync(doors.Length, cancellationToken);
+        window.Inspector.Comparison.HasCommonValues = false;
+        var row = window.Comparison.Rows.OfType<ComparedMemberRow>().First(static row => row.Name == "Mark");
+        await window.Inspector.EditValueCommand.ExecuteAsync(row);
+        row.Editor!.Text = "D";
+        await row.Editor.CommitAsync();
+        var isVisibleWithCommonValue = window.Comparison.Rows.Contains(row);
+        var canRestoreAfterChange = row.CanRestore;
+
+        // Act
+        await window.Inspector.RestoreValueCommand.ExecuteAsync(row);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(isVisibleWithCommonValue).IsFalse().Because("the list contains only the members with different values");
+            await Assert.That(window.Comparison.Rows).Contains(row);
+            await Assert.That(doors).All(static door => door.Mark == door.OriginalMark);
+            await Assert.That(canRestoreAfterChange).IsTrue();
+            await Assert.That(row.CanRestore).IsFalse();
+        }
+    }
+
+    [Test]
     [Arguments(1, "D")]
     [Arguments(2, "")]
     public async Task EditValue_Set_ShowsOnlyCommonValueInField(int valueCount, string expectedText, CancellationToken cancellationToken)
