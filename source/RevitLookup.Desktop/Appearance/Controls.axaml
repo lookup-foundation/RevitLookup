@@ -9,10 +9,6 @@
                 <ListBoxItem Content="Selected row" />
                 <ListBoxItem Content="Row" />
             </ListBox>
-            <ui:Segmented>
-                <ui:SegmentedItem Content="Day" />
-                <ui:SegmentedItem Content="Month" />
-            </ui:Segmented>
             <ui:SettingsGroup Header="Group">
                 <ui:SettingsCard Header="Setting" />
                 <ui:SettingsCard Header="Setting" Description="Description" />
@@ -21,7 +17,6 @@
     </Design.PreviewWith>
 
     <Style Selector="ListBox.rows">
-        <Setter Property="Background" Value="Transparent" />
         <Setter Property="Padding" Value="4" />
     </Style>
 
@@ -33,10 +28,6 @@
 
     <Style Selector="ListBox.rows ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter, ListBox.rows ListBoxItem:selected:pointerover /template/ ContentPresenter#PART_ContentPresenter">
         <Setter Property="Background" Value="{DynamicResource RowFillSelectedBrush}" />
-    </Style>
-
-    <Style Selector="SelectableTextBlock">
-        <Setter Property="SelectionForegroundBrush" Value="{DynamicResource TextOnAccentFillColorSelectedTextBrush}" />
     </Style>
 
     <Style Selector="SelectableTextBlock.title">
@@ -83,21 +74,10 @@
         <Setter Property="Height" Value="208" />
     </Style>
 
-    <Style Selector="ui|InfoBar:not(:open)">
-        <Setter Property="IsVisible" Value="False" />
-    </Style>
     <Style Selector="ui|InfoBar.waiting">
         <Setter Property="IsClosable" Value="False" />
         <Setter Property="Severity" Value="Warning" />
         <Setter Property="Title" Value="Waiting for Revit" />
-    </Style>
-
-    <Style Selector="ui|Segmented">
-        <Setter Property="ItemsPanel">
-            <ItemsPanelTemplate>
-                <ui:EqualPanel HorizontalAlignment="{Binding $parent[ui:Segmented].HorizontalAlignment}" Spacing="{DynamicResource SegmentedItemSpacing}" />
-            </ItemsPanelTemplate>
-        </Setter>
     </Style>
 
     <Style Selector="ui|SettingsGroup">

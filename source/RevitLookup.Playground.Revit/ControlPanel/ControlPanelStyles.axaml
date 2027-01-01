@@ -66,20 +66,9 @@
         <Setter Property="Margin" Value="20,20,20,24" />
         <Setter Property="Spacing" Value="24" />
     </Style>
-    <Style Selector="ui|InfoBar:not(:open)">
-        <Setter Property="IsVisible" Value="False" />
-    </Style>
     <Style Selector="ui|InfoBar.message, ui|SettingsCard.message">
         <Setter Property="MaxWidth" Value="{StaticResource ControlPanelContentMaxWidth}" />
         <Setter Property="Margin" Value="20,8,20,16" />
-    </Style>
-
-    <Style Selector="ui|Segmented">
-        <Setter Property="ItemsPanel">
-            <ItemsPanelTemplate>
-                <ui:EqualPanel HorizontalAlignment="{Binding $parent[ui:Segmented].HorizontalAlignment}" Spacing="{DynamicResource SegmentedItemSpacing}" />
-            </ItemsPanelTemplate>
-        </Setter>
     </Style>
 
     <Style Selector="ui|SettingsGroup">
