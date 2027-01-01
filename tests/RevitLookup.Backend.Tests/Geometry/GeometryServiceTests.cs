@@ -24,18 +24,18 @@ using RevitLookup.Testing.Timing;
 
 namespace RevitLookup.Backend.Tests.Geometry;
 
-internal sealed class RevitGeometryTests : IDisposable
+internal sealed class GeometryServiceTests : IDisposable
 {
     private static readonly ShapeStyle BlueStyle = new() { Color = "#1E90FF", TransparencyPercent = 20 };
 
     private readonly InspectionClient _client = new();
-    private readonly RevitGeometry<SampleDocument> _geometry;
+    private readonly GeometryService<SampleDocument> _geometry;
     private readonly List<GeometryState> _states = [];
     private readonly FakeRevitViews _views = new();
 
-    public RevitGeometryTests()
+    public GeometryServiceTests()
     {
-        _geometry = ActivatorUtilities.CreateInstance<RevitGeometry<SampleDocument>>(_client.Services, _views, NullLogger<RevitGeometry<SampleDocument>>.Instance);
+        _geometry = ActivatorUtilities.CreateInstance<GeometryService<SampleDocument>>(_client.Services, _views, NullLogger<GeometryService<SampleDocument>>.Instance);
         _geometry.Changed += (_, state) => _states.Add(state);
     }
 

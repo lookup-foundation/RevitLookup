@@ -38,7 +38,7 @@ internal static class ScriptsRegistration
         public IServiceCollection AddScripts<TDocument>(ScriptReferences references) where TDocument : class
         {
             services.AddSingleton(references);
-            services.AddScoped<IScripts, RevitScripts<TDocument>>();
+            services.AddScoped<IScripts, ScriptService<TDocument>>();
 
             return services;
         }

@@ -59,7 +59,7 @@ public class ReadTreeBenchmarks
     private ObjectRegistry<SampleDocument> _registry = null!;
     private string _sequenceId = null!;
     private ServiceProvider _services = null!;
-    private RevitTree<SampleDocument> _tree = null!;
+    private TreeService<SampleDocument> _tree = null!;
     private string _typeRowId = null!;
 
     /// <summary>
@@ -184,7 +184,7 @@ public class ReadTreeBenchmarks
     /// <summary>
     ///     Reads the rows of the document and of its groups.
     /// </summary>
-    private async Task<TreeRows> ReadGroupsAsync(RevitTree<SampleDocument> tree, TreeGrouping grouping)
+    private async Task<TreeRows> ReadGroupsAsync(TreeService<SampleDocument> tree, TreeGrouping grouping)
     {
         var roots = await ReleaseAsync(tree.GetRootsAsync(new GetRootsRequest { Grouping = grouping }, CancellationToken.None));
 
@@ -202,8 +202,8 @@ public class ReadTreeBenchmarks
         return rows;
     }
 
-    private RevitTree<SampleDocument> CreateTree()
+    private TreeService<SampleDocument> CreateTree()
     {
-        return ActivatorUtilities.CreateInstance<RevitTree<SampleDocument>>(_connection.ServiceProvider);
+        return ActivatorUtilities.CreateInstance<TreeService<SampleDocument>>(_connection.ServiceProvider);
     }
 }

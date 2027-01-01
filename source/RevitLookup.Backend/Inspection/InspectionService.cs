@@ -39,7 +39,7 @@ namespace RevitLookup.Backend.Inspection;
 /// <param name="parameters">The parameters of the objects.</param>
 /// <param name="previewReader">The reader of the drawings.</param>
 /// <param name="actions">The commands of the objects.</param>
-internal sealed class RevitInspection<TDocument>(OpenObjects<TDocument> objects, ObjectFinder<TDocument> finder, ObjectDescriber<TDocument> describer, MemberReader<TDocument> memberReader, IRevitObjects<TDocument> revitObjects, ElementParameters<TDocument> parameters, PreviewReader<TDocument> previewReader, ObjectActions<TDocument> actions) : IInspection where TDocument : class
+internal sealed class InspectionService<TDocument>(OpenObjects<TDocument> objects, ObjectFinder<TDocument> finder, ObjectDescriber<TDocument> describer, MemberReader<TDocument> memberReader, IRevitObjects<TDocument> revitObjects, ElementParameters<TDocument> parameters, PreviewReader<TDocument> previewReader, ObjectActions<TDocument> actions) : IInspection where TDocument : class
 {
     /// <inheritdoc />
     public Task<InspectedObject> OpenAsync(OpenObjectRequest request, CancellationToken cancellationToken)

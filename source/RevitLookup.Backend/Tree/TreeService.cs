@@ -28,7 +28,7 @@ namespace RevitLookup.Backend.Tree;
 /// </summary>
 /// <typeparam name="TDocument">The type of a document.</typeparam>
 /// <remarks>Each open document and the running Revit have a row in the first level.</remarks>
-internal sealed class RevitTree<TDocument> : ITree, IDisposable where TDocument : class
+internal sealed class TreeService<TDocument> : ITree, IDisposable where TDocument : class
 {
     private readonly BranchFinder<TDocument> _branches;
     private readonly IRevitDocuments<TDocument> _documents;
@@ -40,7 +40,7 @@ internal sealed class RevitTree<TDocument> : ITree, IDisposable where TDocument 
     private readonly TreeSearch<TDocument> _search;
 
     /// <summary>
-    ///     Initializes a new instance of the <see cref="RevitTree{TDocument}" /> class.
+    ///     Initializes a new instance of the <see cref="TreeService{TDocument}" /> class.
     /// </summary>
     /// <param name="objects">The open objects of the client.</param>
     /// <param name="documents">The documents of Revit.</param>
@@ -49,7 +49,7 @@ internal sealed class RevitTree<TDocument> : ITree, IDisposable where TDocument 
     /// <param name="rows">The factory of the rows.</param>
     /// <param name="branches">The finder of the rows above an object.</param>
     /// <param name="search">The searches of the client.</param>
-    public RevitTree(OpenObjects<TDocument> objects, IRevitDocuments<TDocument> documents, IRevitElements<TDocument> elements, IRevitEntryPoints entryPoints, RowFactory<TDocument> rows, BranchFinder<TDocument> branches, TreeSearch<TDocument> search)
+    public TreeService(OpenObjects<TDocument> objects, IRevitDocuments<TDocument> documents, IRevitElements<TDocument> elements, IRevitEntryPoints entryPoints, RowFactory<TDocument> rows, BranchFinder<TDocument> branches, TreeSearch<TDocument> search)
     {
         _objects = objects;
         _documents = documents;

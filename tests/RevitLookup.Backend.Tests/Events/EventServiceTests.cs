@@ -31,21 +31,21 @@ using TUnit.Assertions.Enums;
 
 namespace RevitLookup.Backend.Tests.Events;
 
-internal sealed class RevitEventsTests : IDisposable
+internal sealed class EventServiceTests : IDisposable
 {
     private const string DocumentChanged = "RevitLookup.Backend.Tests.Events.SampleApplication.DocumentChanged";
     private const string Idling = "RevitLookup.Backend.Tests.Events.SampleApplication.Idling";
     private const string Saving = "RevitLookup.Backend.Tests.Inspection.Model.SampleDocument.Saving";
 
     private readonly InspectionClient _client = new();
-    private readonly RevitEvents<SampleDocument> _events;
+    private readonly EventService<SampleDocument> _events;
     private readonly Channel<RecordedEvent> _recordedEvents = Channel.CreateUnbounded<RecordedEvent>();
     private readonly FakeEventSenders _senders;
 
-    public RevitEventsTests()
+    public EventServiceTests()
     {
         _senders = new FakeEventSenders(_client.Model);
-        _events = ActivatorUtilities.CreateInstance<RevitEvents<SampleDocument>>(_client.Services, _senders, new AddinCallFinder(typeof(RecordedEvent).Assembly), NullLogger<RevitEvents<SampleDocument>>.Instance);
+        _events = ActivatorUtilities.CreateInstance<EventService<SampleDocument>>(_client.Services, _senders, new AddinCallFinder(typeof(RecordedEvent).Assembly), NullLogger<EventService<SampleDocument>>.Instance);
         _events.Raised += (_, recordedEvent) => _recordedEvents.Writer.TryWrite(recordedEvent);
     }
 

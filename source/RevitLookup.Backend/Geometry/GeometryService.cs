@@ -29,7 +29,7 @@ namespace RevitLookup.Backend.Geometry;
 /// </summary>
 /// <typeparam name="TDocument">The type of a document.</typeparam>
 /// <remarks>Only the Revit thread reads and changes the list of the shapes.</remarks>
-internal sealed partial class RevitGeometry<TDocument> : IGeometry, IDisposable where TDocument : class
+internal sealed partial class GeometryService<TDocument> : IGeometry, IDisposable where TDocument : class
 {
     private readonly ObjectDescriber<TDocument> _describer;
     private readonly IRevitDocuments<TDocument> _documents;
@@ -43,7 +43,7 @@ internal sealed partial class RevitGeometry<TDocument> : IGeometry, IDisposable 
     private int _lastShapeNumber;
 
     /// <summary>
-    ///     Initializes a new instance of the <see cref="RevitGeometry{TDocument}" /> class.
+    ///     Initializes a new instance of the <see cref="GeometryService{TDocument}" /> class.
     /// </summary>
     /// <param name="queue">The queue of the Revit thread.</param>
     /// <param name="objects">The objects that the client opened.</param>
@@ -52,7 +52,7 @@ internal sealed partial class RevitGeometry<TDocument> : IGeometry, IDisposable 
     /// <param name="previews">The geometry of the objects.</param>
     /// <param name="views">The views of Revit.</param>
     /// <param name="logger">The logger of the failures.</param>
-    public RevitGeometry(RevitQueue queue, OpenObjects<TDocument> objects, ObjectDescriber<TDocument> describer, IRevitDocuments<TDocument> documents, IRevitPreviews<TDocument> previews, IRevitViews<TDocument> views, ILogger<RevitGeometry<TDocument>> logger)
+    public GeometryService(RevitQueue queue, OpenObjects<TDocument> objects, ObjectDescriber<TDocument> describer, IRevitDocuments<TDocument> documents, IRevitPreviews<TDocument> previews, IRevitViews<TDocument> views, ILogger<GeometryService<TDocument>> logger)
     {
         _queue = queue;
         _objects = objects;

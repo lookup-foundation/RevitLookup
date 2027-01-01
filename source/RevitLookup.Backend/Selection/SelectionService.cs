@@ -24,7 +24,7 @@ namespace RevitLookup.Backend.Selection;
 ///     Represents the selection in Revit for one client.
 /// </summary>
 /// <typeparam name="TDocument">The type of a document.</typeparam>
-internal sealed class RevitSelection<TDocument> : ISelection, IDisposable where TDocument : class
+internal sealed class SelectionService<TDocument> : ISelection, IDisposable where TDocument : class
 {
     private readonly IRevitDocuments<TDocument> _documents;
 
@@ -43,13 +43,13 @@ internal sealed class RevitSelection<TDocument> : ISelection, IDisposable where 
     private IReadOnlyList<InspectedSource<TDocument>> _sentSources = [];
 
     /// <summary>
-    ///     Initializes a new instance of the <see cref="RevitSelection{TDocument}" /> class.
+    ///     Initializes a new instance of the <see cref="SelectionService{TDocument}" /> class.
     /// </summary>
     /// <param name="objects">The open objects of the client.</param>
     /// <param name="documents">The documents of Revit.</param>
     /// <param name="selection">The selection in the window of Revit.</param>
     /// <param name="picker">The picks in the active view.</param>
-    public RevitSelection(OpenObjects<TDocument> objects, IRevitDocuments<TDocument> documents, IRevitSelection<TDocument> selection, ObjectPicker<TDocument> picker)
+    public SelectionService(OpenObjects<TDocument> objects, IRevitDocuments<TDocument> documents, IRevitSelection<TDocument> selection, ObjectPicker<TDocument> picker)
     {
         _objects = objects;
         _documents = documents;

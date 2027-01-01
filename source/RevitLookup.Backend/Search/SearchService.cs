@@ -27,7 +27,7 @@ namespace RevitLookup.Backend.Search;
 /// <param name="describer">The describer of the found elements.</param>
 /// <param name="elements">The elements of the documents.</param>
 /// <param name="parameters">The parameters of the elements.</param>
-internal sealed class RevitSearch<TDocument>(OpenObjects<TDocument> objects, ObjectDescriber<TDocument> describer, IRevitElements<TDocument> elements, ElementParameters<TDocument> parameters) : ISearch where TDocument : class
+internal sealed class SearchService<TDocument>(OpenObjects<TDocument> objects, ObjectDescriber<TDocument> describer, IRevitElements<TDocument> elements, ElementParameters<TDocument> parameters) : ISearch where TDocument : class
 {
     /// <inheritdoc />
     /// <remarks>The result contains no types of elements. A category, a class, or a level that the document doesn't contain has no elements.</remarks>

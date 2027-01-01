@@ -99,13 +99,13 @@ internal static class BackendRegistration
             services.AddScoped<TreeSearch<TDocument>>();
 
             services.AddScoped<WindowSession<TDocument>>();
-            services.AddScoped<ITree, RevitTree<TDocument>>();
-            services.AddScoped<IInspection, RevitInspection<TDocument>>();
-            services.AddScoped<ISearch, RevitSearch<TDocument>>();
-            services.AddScoped<ISelection, RevitSelection<TDocument>>();
-            services.AddScoped<IGeometry, RevitGeometry<TDocument>>();
-            services.AddScoped<IEditing, RevitEditing<TDocument>>();
-            services.AddScoped<IEvents, RevitEvents<TDocument>>();
+            services.AddScoped<ITree, TreeService<TDocument>>();
+            services.AddScoped<IInspection, InspectionService<TDocument>>();
+            services.AddScoped<ISearch, SearchService<TDocument>>();
+            services.AddScoped<ISelection, SelectionService<TDocument>>();
+            services.AddScoped<IGeometry, GeometryService<TDocument>>();
+            services.AddScoped<IEditing, EditingService<TDocument>>();
+            services.AddScoped<IEvents, EventService<TDocument>>();
             services.AddSingleton<IModules, ModuleService>();
             services.AddScoped<IIdentifiers, IdentifierService<TDocument>>();
 

@@ -23,16 +23,16 @@ using TUnit.Assertions.Enums;
 
 namespace RevitLookup.Backend.Tests.Scripts;
 
-internal sealed class RevitScriptsTests : IDisposable
+internal sealed class ScriptServiceTests : IDisposable
 {
     private readonly InspectionClient _client = new();
-    private readonly RevitScripts<SampleDocument> _scripts;
+    private readonly ScriptService<SampleDocument> _scripts;
     private readonly FakeScriptTransactions _transactions;
 
-    public RevitScriptsTests()
+    public ScriptServiceTests()
     {
         _transactions = new FakeScriptTransactions(_client.Elements);
-        _scripts = ActivatorUtilities.CreateInstance<RevitScripts<SampleDocument>>(_client.Services, _transactions, new ScriptReferences("2027", typeof(SampleDocument).Assembly));
+        _scripts = ActivatorUtilities.CreateInstance<ScriptService<SampleDocument>>(_client.Services, _transactions, new ScriptReferences("2027", typeof(SampleDocument).Assembly));
     }
 
     [After(Test)]

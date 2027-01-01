@@ -32,7 +32,7 @@ namespace RevitLookup.Backend.Editing;
 /// <param name="elements">The elements of the documents.</param>
 /// <param name="transactions">The transactions of the documents.</param>
 /// <remarks>A change has one step. The person can't change the model between the search and the transaction. A client repeats a request after a timeout, and a dialog of Revit between the transaction and the response would run the transaction twice.</remarks>
-internal sealed class RevitEditing<TDocument>(OpenObjects<TDocument> objects, MemberReader<TDocument> memberReader, MemberWriter<TDocument> memberWriter, IRevitElements<TDocument> elements, IRevitTransactions<TDocument> transactions) : IEditing where TDocument : class
+internal sealed class EditingService<TDocument>(OpenObjects<TDocument> objects, MemberReader<TDocument> memberReader, MemberWriter<TDocument> memberWriter, IRevitElements<TDocument> elements, IRevitTransactions<TDocument> transactions) : IEditing where TDocument : class
 {
     /// <inheritdoc />
     /// <exception cref="ContractException">The objects belong to several documents, or Revit rejected one value.</exception>

@@ -24,7 +24,7 @@ namespace RevitLookup.Backend.Events;
 ///     Records the events of Revit for one client.
 /// </summary>
 /// <typeparam name="TDocument">The type of a document.</typeparam>
-internal sealed class RevitEvents<TDocument> : IEvents, IDisposable where TDocument : class
+internal sealed class EventService<TDocument> : IEvents, IDisposable where TDocument : class
 {
     private readonly IEventCallerFinder _callerFinder;
     private readonly Dictionary<string, RevitEvent> _events;
@@ -41,7 +41,7 @@ internal sealed class RevitEvents<TDocument> : IEvents, IDisposable where TDocum
     private IReadOnlyList<RevitEvent> _selectedEvents = [];
 
     /// <summary>
-    ///     Initializes a new instance of the <see cref="RevitEvents{TDocument}" /> class.
+    ///     Initializes a new instance of the <see cref="EventService{TDocument}" /> class.
     /// </summary>
     /// <param name="queue">The queue of the Revit thread.</param>
     /// <param name="objects">The open objects of the client.</param>
@@ -50,7 +50,7 @@ internal sealed class RevitEvents<TDocument> : IEvents, IDisposable where TDocum
     /// <param name="callerFinder">The finder of the method that causes an event.</param>
     /// <param name="timeProvider">The clock of the events.</param>
     /// <param name="logger">The logger of the failures.</param>
-    public RevitEvents(RevitQueue queue, OpenObjects<TDocument> objects, IRevitObjects<TDocument> revitObjects, IRevitEventSenders senders, IEventCallerFinder callerFinder, TimeProvider timeProvider, ILogger<RevitEvents<TDocument>> logger)
+    public EventService(RevitQueue queue, OpenObjects<TDocument> objects, IRevitObjects<TDocument> revitObjects, IRevitEventSenders senders, IEventCallerFinder callerFinder, TimeProvider timeProvider, ILogger<EventService<TDocument>> logger)
     {
         _queue = queue;
         _objects = objects;

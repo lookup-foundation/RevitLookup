@@ -19,14 +19,14 @@ using RevitLookup.Contracts.Errors;
 
 namespace RevitLookup.Backend.Tests.Editing;
 
-internal sealed class RevitEditingTests : IDisposable
+internal sealed class EditingServiceTests : IDisposable
 {
     private const string Comments = "Parameters[\"Comments\"]";
 
     private readonly InspectionClient _client = new();
     private readonly SampleWall[] _walls;
 
-    public RevitEditingTests()
+    public EditingServiceTests()
     {
         _walls = Enumerable.Range(1, 10).Select(number => _client.Document.Add(CreateWall(number))).ToArray();
     }

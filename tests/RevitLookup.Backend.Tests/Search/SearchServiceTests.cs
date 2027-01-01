@@ -24,7 +24,7 @@ using TUnit.Assertions.Enums;
 
 namespace RevitLookup.Backend.Tests.Search;
 
-internal sealed class RevitSearchTests : IDisposable
+internal sealed class SearchServiceTests : IDisposable
 {
     private const string CommentsGuid = "8d6b4f0a-3c52-4e1b-9a77-2f5e6c1d0b94";
 

@@ -25,16 +25,16 @@ using TUnit.Assertions.Enums;
 
 namespace RevitLookup.Backend.Tests.Selection;
 
-internal sealed class RevitSelectionTests : IDisposable
+internal sealed class SelectionServiceTests : IDisposable
 {
     private readonly InspectionClient _client = new();
-    private readonly RevitSelection<SampleDocument> _selection;
+    private readonly SelectionService<SampleDocument> _selection;
     private readonly FakeRevitSelection _window;
 
-    public RevitSelectionTests()
+    public SelectionServiceTests()
     {
         _window = _client.Selection;
-        _selection = ActivatorUtilities.CreateInstance<RevitSelection<SampleDocument>>(_client.Services);
+        _selection = ActivatorUtilities.CreateInstance<SelectionService<SampleDocument>>(_client.Services);
     }
 
     [Before(Test)]
