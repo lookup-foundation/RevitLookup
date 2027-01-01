@@ -48,9 +48,20 @@ internal sealed partial class RowListView : UserControl
     public const double RowHeight = 32;
 
     /// <summary>
+    ///     The smallest width of the first column that a person sets.
+    /// </summary>
+    public const double MinChosenNameWidth = MinNameWidth / 2;
+
+    /// <summary>
+    ///     The width of the values that the names don't occupy.
+    /// </summary>
+    /// <remarks>The view of an <see cref="InvalidOperationException" /> has a width of 177 pixels.</remarks>
+    public const double MinValueWidth = 184;
+
+    /// <summary>
     ///     Identifies the <see cref="NameWidth" /> property.
     /// </summary>
-    public static readonly DirectProperty<RowListView, double> NameWidthProperty = AvaloniaProperty.RegisterDirect<RowListView, double>(nameof(NameWidth), view => view.NameWidth);
+    public static readonly DirectProperty<RowListView, double> NameWidthProperty = AvaloniaProperty.RegisterDirect<RowListView, double>(nameof(NameWidth), view => view.NameWidth, (view, width) => view.NameWidth = width);
 
     /// <summary>
     ///     The width of the first column for short names.
@@ -63,12 +74,6 @@ internal sealed partial class RowListView : UserControl
     /// </summary>
     /// <remarks>The longest name is narrower in 98 of 100 classes of the Revit API.</remarks>
     private const double MaxNameWidth = 300;
-
-    /// <summary>
-    ///     The width of the values that the names don't occupy.
-    /// </summary>
-    /// <remarks>The view of an <see cref="InvalidOperationException" /> has a width of 177 pixels.</remarks>
-    private const double MinValueWidth = 184;
 
     /// <summary>
     ///     The width of the names and the values with icons in a list with a width of 400.
@@ -84,6 +89,7 @@ internal sealed partial class RowListView : UserControl
     private bool _isNewWindowClick;
     private bool _isUpdatingRows;
     private double _longestNameWidth;
+    private double _nameWidth = MinNameWidth;
     private InspectorStep? _step;
     private Range? _visibleRange;
 
@@ -104,9 +110,18 @@ internal sealed partial class RowListView : UserControl
     }
 
     /// <summary>
-    ///     Gets the width of the first column.
+    ///     Gets or sets the width of the first column.
     /// </summary>
-    public double NameWidth { get; private set => SetAndRaise(NameWidthProperty, ref field, value); } = MinNameWidth;
+    /// <value>Defaults to the width of the longest name.</value>
+    public double NameWidth
+    {
+        get => _nameWidth;
+        set
+        {
+            _chosenNameWidth = value;
+            UpdateNameWidth();
+        }
+    }
 
     /// <summary>
     ///     Gets or sets the open object, whose commands act on the selected rows.
@@ -242,10 +257,11 @@ internal sealed partial class RowListView : UserControl
         var textWidth = Bounds.Width - nameStart - GapWidth - RowEnd;
 
         var sharedWidth = Math.Min(Math.Floor(textWidth * MinNameWidth / SufficientTextWidth), MinNameWidth);
-        var maxWidth = Math.Max(textWidth - MinValueWidth, sharedWidth);
+        var maxWidth = Math.Max(Math.Max(textWidth - MinValueWidth, sharedWidth), MinChosenNameWidth);
         var width = _chosenNameWidth ?? Math.Clamp(_longestNameWidth, MinNameWidth, MaxNameWidth);
 
-        NameWidth = Math.Clamp(width, MinNameWidth / 2, Math.Max(maxWidth, MinNameWidth / 2));
+        SetAndRaise(NameWidthProperty, ref _nameWidth, Math.Clamp(width, MinChosenNameWidth, maxWidth));
+        NameSplitter.Maximum = maxWidth;
         NameSplitter.Margin = new Thickness(nameStart + NameWidth + (GapWidth - NameSplitter.Width) / 2, 0, 0, 0);
     }
 
@@ -531,12 +547,6 @@ internal sealed partial class RowListView : UserControl
         member.EvaluateInTransaction();
 
         return true;
-    }
-
-    private void OnNameSplitterDragDelta(object? sender, VectorEventArgs eventArgs)
-    {
-        _chosenNameWidth = NameWidth + eventArgs.Vector.X;
-        UpdateNameWidth();
     }
 
     private void OnNameSplitterDoubleTapped(object? sender, TappedEventArgs eventArgs)
