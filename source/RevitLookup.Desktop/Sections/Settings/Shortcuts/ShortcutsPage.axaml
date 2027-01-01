@@ -8,17 +8,6 @@
     AutomationProperties.Name="{Binding Name}"
     Focusable="True">
 
-    <UserControl.Styles>
-        <Style Selector="Border.key">
-            <Setter Property="MinWidth" Value="28" />
-            <Setter Property="Padding" Value="8,4" />
-            <Setter Property="Background" Value="{DynamicResource ControlFillColorDefaultBrush}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource ControlStrokeColorDefaultBrush}" />
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="CornerRadius" Value="{DynamicResource ControlCornerRadius}" />
-        </Style>
-    </UserControl.Styles>
-
     <ItemsControl ItemsSource="{Binding Groups}">
         <ItemsControl.ItemsPanel>
             <ItemsPanelTemplate>
@@ -43,13 +32,11 @@
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate x:DataType="shortcuts:ShortcutPart">
                                             <Panel>
-                                                <Border Classes="key" IsVisible="{Binding IsKey}">
-                                                    <TextBlock HorizontalAlignment="Center" Text="{Binding Text}" />
-                                                </Border>
+                                                <ui:KeyVisual Content="{Binding Text}" IsVisible="{Binding IsKey}" />
                                                 <TextBlock
+                                                    Classes="secondary"
                                                     Margin="4,0"
                                                     VerticalAlignment="Center"
-                                                    Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                                                     IsVisible="{Binding !IsKey}"
                                                     Text="{Binding Text}" />
                                             </Panel>
