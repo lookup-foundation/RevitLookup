@@ -118,4 +118,23 @@ internal sealed class MemberListStateTests
         // Assert
         await Assert.That(desktop.GetService<SettingsFile<MemberListSettings>>().Current.HasMethodsWithParameters).IsFalse();
     }
+
+    [Test]
+    public async Task OpenNewWindow_IncludedMember_HasSameOptions(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0]);
+        await window.WaitForMembersAsync(cancellationToken);
+        await window.SearchAsync($"{desktop.Walls[0].Id}.IsWrappingAtLocationAllowed", cancellationToken);
+        await window.WaitAsync(() => window.Inspector.MemberList.HasMethodsWithParameters, cancellationToken);
+        window.RowList.SelectedItem = null;
+        window.RowList.Focus();
+
+        // Act
+        window.Press(PhysicalKey.Enter, RawInputModifiers.Shift);
+
+        // Assert
+        await Assert.That(desktop.Windows[1].Inspector.MemberList.HasMethodsWithParameters).IsTrue();
+    }
 }

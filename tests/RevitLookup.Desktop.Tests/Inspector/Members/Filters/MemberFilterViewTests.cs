@@ -46,7 +46,8 @@ internal sealed class MemberFilterViewTests
             window.Click(option);
         }
 
-        var (changedOptions, changedSettings) = (ReadOptions(), settings.Current);
+        var changedOptions = ReadOptions();
+        var changedSettings = settings.Current;
         window.Click(FindReset()!);
 
         // Assert
@@ -54,16 +55,7 @@ internal sealed class MemberFilterViewTests
         {
             await Assert.That(optionsAtStart).IsEquivalentTo([true, false, true, false, false, false, false, false, true], CollectionOrdering.Matching);
             await Assert.That(changedOptions).IsEquivalentTo(optionsAtStart.Select(static isSelected => !isSelected), CollectionOrdering.Matching);
-            await Assert.That(changedSettings).IsEqualTo(new MemberListSettings
-            {
-                IsAlphabetical = true,
-                IsReversed = true,
-                HasFields = true,
-                HasRootMembers = true,
-                HasMethodsWithParameters = true,
-                HasPrivateMembers = true,
-                HasStaticMembers = false
-            });
+            await Assert.That(changedSettings).IsEqualTo(new MemberListSettings { IsAlphabetical = true, IsReversed = true, HasFields = true, HasRootMembers = true, HasMethodsWithParameters = true, HasPrivateMembers = true, HasStaticMembers = false });
             await Assert.That(ReadOptions()).IsEquivalentTo(optionsAtStart, CollectionOrdering.Matching);
             await Assert.That(settings.Current).IsEqualTo(new MemberListSettings());
             await Assert.That(FindReset()).IsNull();
