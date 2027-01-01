@@ -31,11 +31,11 @@ namespace RevitLookup.Backend.Benchmarks;
 //
 // Job=InProcess  Toolchain=InProcessEmitToolchain
 //
-// | Method    | Mean      | Error     | StdDev    | Ratio | RatioSD | Gen0   | Gen1   | Allocated | Alloc Ratio |
-// |---------- |----------:|----------:|----------:|------:|--------:|-------:|-------:|----------:|------------:|
-// | Decompose | 33.239 us | 0.3147 us | 0.2628 us |  1.00 |    0.01 | 3.2959 | 1.0376 |  168162 B |       1.000 |
-// | RunSteps  |  6.663 us | 0.0378 us | 0.0354 us |  0.20 |    0.00 | 0.0076 |      - |     424 B |       0.003 |
-// | Read      | 99.071 us | 1.9790 us | 2.1175 us |  2.98 |    0.07 | 8.1787 | 3.5400 |  415181 B |       2.469 |
+// | Method    | Mean       | Error     | StdDev    | Ratio | RatioSD | Gen0   | Gen1   | Allocated | Alloc Ratio |
+// |---------- |-----------:|----------:|----------:|------:|--------:|-------:|-------:|----------:|------------:|
+// | Decompose |  24.353 us | 0.2248 us | 0.2103 us |  1.00 |    0.01 | 2.5635 | 0.7324 |  129437 B |       1.000 |
+// | RunSteps  |   6.696 us | 0.0071 us | 0.0059 us |  0.27 |    0.00 | 0.0076 |      - |     424 B |       0.003 |
+// | Read      | 103.152 us | 0.3242 us | 0.2708 us |  4.24 |    0.04 | 8.6670 | 3.7842 |  436040 B |       3.369 |
 
 /// <summary>
 ///     Measures what the add-in adds to the calls of 200 members of one object.
