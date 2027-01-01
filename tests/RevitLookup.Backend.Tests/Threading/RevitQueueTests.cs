@@ -29,12 +29,12 @@ internal sealed class RevitQueueTests
     [Arguments(1, 50)]
     [Arguments(20, 2)]
     [Arguments(50, 1)]
-    public async Task RunAsync_LongRequest_RunsInPortionsWithinFiftyMilliseconds(int stepMilliseconds, int expectedSteps, CancellationToken cancellationToken)
+    public async Task RunAsync_LongRequest_RunsInTimeSlicesWithinFiftyMilliseconds(int stepMilliseconds, int expectedSteps, CancellationToken cancellationToken)
     {
         // Arrange
         using var queue = new RevitQueue(_revitThread, _timeProvider);
         var steps = new List<int>();
-        var portions = new List<(TimeSpan Time, int StepCount)>();
+        var timeSlices = new List<(TimeSpan Time, int StepCount)>();
 
         // Act
         var request = queue.RunAsync(CreateSteps(200, steps, TimeSpan.FromMilliseconds(stepMilliseconds)), cancellationToken);
@@ -44,7 +44,7 @@ internal sealed class RevitQueueTests
             var start = _timeProvider.GetTimestamp();
             var completedSteps = steps.Count;
             _revitThread.RunIdle();
-            portions.Add((_timeProvider.GetElapsedTime(start), steps.Count - completedSteps));
+            timeSlices.Add((_timeProvider.GetElapsedTime(start), steps.Count - completedSteps));
         }
 
         // Assert
@@ -52,13 +52,13 @@ internal sealed class RevitQueueTests
 
         using (Assert.Multiple())
         {
-            await Assert.That(portions).All(portion => portion.Time <= TimeSpan.FromMilliseconds(50));
-            await Assert.That(portions[0].StepCount).IsEqualTo(expectedSteps);
+            await Assert.That(timeSlices).All(timeSlice => timeSlice.Time <= TimeSpan.FromMilliseconds(50));
+            await Assert.That(timeSlices[0].StepCount).IsEqualTo(expectedSteps);
         }
     }
 
     [Test]
-    public async Task RunAsync_StepLongerThanPortion_EndsThePortionAfterTheStep(CancellationToken cancellationToken)
+    public async Task RunAsync_StepLongerThanTimeSlice_EndsTheTimeSliceAfterTheStep(CancellationToken cancellationToken)
     {
         // Arrange
         using var queue = new RevitQueue(_revitThread, _timeProvider);
@@ -153,7 +153,7 @@ internal sealed class RevitQueueTests
     }
 
     [Test]
-    public async Task RunAsync_CanceledBetweenPortions_RunsNoFurtherStep(CancellationToken cancellationToken)
+    public async Task RunAsync_CanceledBetweenTimeSlices_RunsNoFurtherStep(CancellationToken cancellationToken)
     {
         // Arrange
         using var queue = new RevitQueue(_revitThread, _timeProvider);
@@ -205,7 +205,7 @@ internal sealed class RevitQueueTests
     }
 
     [Test]
-    public async Task RunAsync_CanceledBetweenPortions_EndsItsStepsOnRevitThread(CancellationToken cancellationToken)
+    public async Task RunAsync_CanceledBetweenTimeSlices_EndsItsStepsOnRevitThread(CancellationToken cancellationToken)
     {
         // Arrange
         using var queue = new RevitQueue(_revitThread, _timeProvider);
@@ -499,7 +499,7 @@ internal sealed class RevitQueueTests
     }
 
     [Test]
-    public async Task RunAsync_RequestLongerThanTimeout_CompletesWhileRevitRunsPortions(CancellationToken cancellationToken)
+    public async Task RunAsync_RequestLongerThanTimeout_CompletesWhileRevitRunsTimeSlices(CancellationToken cancellationToken)
     {
         // Arrange
         using var queue = new RevitQueue(_revitThread, _timeProvider);
@@ -514,7 +514,7 @@ internal sealed class RevitQueueTests
     }
 
     [Test]
-    public async Task RunAsync_RefusedEvent_PostsThePortionAgain(CancellationToken cancellationToken)
+    public async Task RunAsync_RefusedEvent_PostsTheTimeSliceAgain(CancellationToken cancellationToken)
     {
         // Arrange
         using var queue = new RevitQueue(_revitThread, _timeProvider);

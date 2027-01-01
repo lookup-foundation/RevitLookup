@@ -24,7 +24,7 @@ namespace RevitLookup.Backend.Inspection.Objects;
 /// <param name="registry">The registry that contains the objects.</param>
 /// <param name="documents">The documents of Revit.</param>
 /// <remarks>
-///     <para>Between two portions, the person can delete an object and close its document. <see cref="OpenObjects{TDocument}" /> calls <see cref="EnsureExists" /> before each step.</para>
+///     <para>Between two time slices, the person can delete an object and close its document. <see cref="OpenObjects{TDocument}" /> calls <see cref="EnsureExists" /> before each step.</para>
 ///     <para>Only the Revit thread calls the methods. Any thread can call <see cref="Release" />.</para>
 /// </remarks>
 public sealed class ObjectBatch<TDocument>(ObjectRegistry<TDocument> registry, IRevitDocuments<TDocument> documents) where TDocument : class

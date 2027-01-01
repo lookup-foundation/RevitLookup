@@ -56,7 +56,7 @@ public sealed partial class EmulatedUpdates : ISignatureVerifier, IRevitProcesse
     private TaskCompletionSource _exit = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private Task _firstCheck = Task.CompletedTask;
     private string? _packagePath;
-    private UpdateRelay _relay;
+    private UpdatesProxy _proxy;
     private int _revitVersion;
     private UpdateService? _service;
 
@@ -76,7 +76,7 @@ public sealed partial class EmulatedUpdates : ISignatureVerifier, IRevitProcesse
         _timeProvider = timeProvider;
         _loggerFactory = loggerFactory;
         _logger = loggerFactory.CreateLogger<EmulatedUpdates>();
-        _relay = new UpdateRelay(ConnectionTimeout, timeProvider);
+        _proxy = new UpdatesProxy(ConnectionTimeout, timeProvider);
         LoadedVersion = InstalledProduct.Version;
 
         StartService();
@@ -90,7 +90,7 @@ public sealed partial class EmulatedUpdates : ISignatureVerifier, IRevitProcesse
     /// <summary>
     ///     Gets the implementation of the contract for the open Revit.
     /// </summary>
-    public IUpdates Contract => _relay;
+    public IUpdates Contract => _proxy;
 
     /// <summary>
     ///     Gets the version that the open Revit loaded at its start.
@@ -138,12 +138,12 @@ public sealed partial class EmulatedUpdates : ISignatureVerifier, IRevitProcesse
             }
 
             _revitVersion = revitVersion;
-            _relay = new UpdateRelay(ConnectionTimeout, _timeProvider);
+            _proxy = new UpdatesProxy(ConnectionTimeout, _timeProvider);
             LoadedVersion = InstalledProduct.Version;
 
             if (_installations.TryGetValue(revitVersion, out var installation) && !installation.IsCompleted)
             {
-                _relay.ReportInstallation();
+                _proxy.ReportInstallation();
             }
             else
             {
@@ -311,7 +311,7 @@ public sealed partial class EmulatedUpdates : ISignatureVerifier, IRevitProcesse
     {
         _service = new UpdateService(InstalledProduct, CreateStore(_revitVersion), _releases, this, this, this, _timeProvider, _loggerFactory.CreateLogger<UpdateService>());
         _service.Start();
-        _relay.Connect(_service);
+        _proxy.Connect(_service);
         _firstCheck = _service.CheckAsync(CancellationToken.None);
     }
 
@@ -322,7 +322,7 @@ public sealed partial class EmulatedUpdates : ISignatureVerifier, IRevitProcesse
             return;
         }
 
-        _relay.Disconnect(service);
+        _proxy.Disconnect(service);
         await _firstCheck;
         await service.StopAsync();
         _service = null;

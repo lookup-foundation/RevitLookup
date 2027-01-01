@@ -19,7 +19,7 @@ using RevitLookup.Testing.Updates;
 
 namespace RevitLookup.Ipc.Tests.Updates;
 
-internal sealed class UpdateRelayTests
+internal sealed class UpdatesProxyTests
 {
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(15);
 
@@ -31,12 +31,12 @@ internal sealed class UpdateRelayTests
         // Arrange
         var updates = new FakeUpdates();
         updates.Report(new UpdateState { Stage = UpdateStage.Available });
-        var relay = new UpdateRelay(Timeout, _timeProvider);
+        var proxy = new UpdatesProxy(Timeout, _timeProvider);
 
         // Act
-        var state = relay.GetStateAsync(cancellationToken);
+        var state = proxy.GetStateAsync(cancellationToken);
         var isCompletedBefore = state.IsCompleted;
-        relay.Connect(updates);
+        proxy.Connect(updates);
 
         // Assert
         await Assert.That(isCompletedBefore).IsFalse();
@@ -47,10 +47,10 @@ internal sealed class UpdateRelayTests
     public async Task GetState_WithoutConnection_ThrowsAfterTimeout(CancellationToken cancellationToken)
     {
         // Arrange
-        var relay = new UpdateRelay(Timeout, _timeProvider);
+        var proxy = new UpdatesProxy(Timeout, _timeProvider);
 
         // Act
-        var state = relay.GetStateAsync(cancellationToken);
+        var state = proxy.GetStateAsync(cancellationToken);
         _timeProvider.Advance(Timeout);
 
         // Assert
@@ -63,12 +63,12 @@ internal sealed class UpdateRelayTests
         // Arrange
         var previousUpdates = new FakeUpdates();
         var nextUpdates = new FakeUpdates();
-        var relay = new UpdateRelay(Timeout, _timeProvider);
-        relay.Connect(previousUpdates);
-        relay.Disconnect(previousUpdates);
-        relay.Connect(nextUpdates);
+        var proxy = new UpdatesProxy(Timeout, _timeProvider);
+        proxy.Connect(previousUpdates);
+        proxy.Disconnect(previousUpdates);
+        proxy.Connect(nextUpdates);
         var states = new List<UpdateState>();
-        relay.StateChanged += (_, state) => states.Add(state);
+        proxy.StateChanged += (_, state) => states.Add(state);
         var available = new UpdateState { Stage = UpdateStage.Available };
 
         // Act
@@ -85,13 +85,13 @@ internal sealed class UpdateRelayTests
         // Arrange
         var previousUpdates = new FakeUpdates();
         var nextUpdates = new FakeUpdates();
-        var relay = new UpdateRelay(Timeout, _timeProvider);
-        relay.Connect(previousUpdates);
-        relay.Disconnect(previousUpdates);
-        relay.Connect(nextUpdates);
+        var proxy = new UpdatesProxy(Timeout, _timeProvider);
+        proxy.Connect(previousUpdates);
+        proxy.Disconnect(previousUpdates);
+        proxy.Connect(nextUpdates);
 
         // Act
-        await relay.CheckAsync(cancellationToken);
+        await proxy.CheckAsync(cancellationToken);
 
         // Assert
         await Assert.That(previousUpdates.Commands).IsEmpty();
@@ -102,14 +102,14 @@ internal sealed class UpdateRelayTests
     public async Task ReportInstallation_WithoutConnection_ReturnsInstalling(CancellationToken cancellationToken)
     {
         // Arrange
-        var relay = new UpdateRelay(Timeout, _timeProvider);
+        var proxy = new UpdatesProxy(Timeout, _timeProvider);
         var states = new List<UpdateState>();
-        relay.StateChanged += (_, state) => states.Add(state);
+        proxy.StateChanged += (_, state) => states.Add(state);
 
         // Act
-        var pendingState = relay.GetStateAsync(cancellationToken);
-        relay.ReportInstallation();
-        relay.ReportInstallation();
+        var pendingState = proxy.GetStateAsync(cancellationToken);
+        proxy.ReportInstallation();
+        proxy.ReportInstallation();
 
         // Assert
         await Assert.That((await pendingState).Stage).IsEqualTo(UpdateStage.Installing);
@@ -122,13 +122,13 @@ internal sealed class UpdateRelayTests
         // Arrange
         var updates = new FakeUpdates();
         updates.Report(new UpdateState { Stage = UpdateStage.Latest });
-        var relay = new UpdateRelay(Timeout, _timeProvider);
-        relay.ReportInstallation();
+        var proxy = new UpdatesProxy(Timeout, _timeProvider);
+        proxy.ReportInstallation();
 
         // Act
-        relay.Connect(updates);
+        proxy.Connect(updates);
 
         // Assert
-        await Assert.That((await relay.GetStateAsync(cancellationToken)).Stage).IsEqualTo(UpdateStage.Latest);
+        await Assert.That((await proxy.GetStateAsync(cancellationToken)).Stage).IsEqualTo(UpdateStage.Latest);
     }
 }

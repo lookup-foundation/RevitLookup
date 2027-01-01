@@ -88,7 +88,7 @@ internal sealed class SampleObjectDescriptor : Descriptor, IDescriptorConfigurat
 }
 
 /// <summary>
-///     Represents a thread that runs a portion during the call that posts it.
+///     Represents a thread that runs a time slice during the call that posts it.
 /// </summary>
 internal sealed class ImmediateRevitThread : IRevitThread
 {

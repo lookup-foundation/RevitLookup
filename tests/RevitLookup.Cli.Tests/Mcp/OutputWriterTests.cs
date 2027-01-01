@@ -34,12 +34,12 @@ internal sealed class OutputWriterTests
         using (Assert.Multiple())
         {
             await Assert.That(writer.ToString()).IsEqualTo(text);
-            await Assert.That(writer.OmittedLength).IsEqualTo(0);
+            await Assert.That(writer.TruncatedLength).IsEqualTo(0);
         }
     }
 
     [Test]
-    public async Task Write_LongerText_CountsOmittedCharacters()
+    public async Task Write_LongerText_CountsTruncatedCharacters()
     {
         // Arrange
         await using var writer = new OutputWriter();
@@ -55,7 +55,7 @@ internal sealed class OutputWriterTests
         {
             await Assert.That(writer.ToString()).EndsWith("ab");
             await Assert.That(writer.ToString().Length).IsEqualTo(MaxLength);
-            await Assert.That(writer.OmittedLength).IsEqualTo(4);
+            await Assert.That(writer.TruncatedLength).IsEqualTo(4);
         }
     }
 }

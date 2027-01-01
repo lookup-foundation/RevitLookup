@@ -33,7 +33,7 @@ internal sealed class OutputWriter : TextWriter
     /// <summary>
     ///     Gets the number of characters that the writer didn't store.
     /// </summary>
-    public long OmittedLength { get; private set; }
+    public long TruncatedLength { get; private set; }
 
     /// <inheritdoc />
     public override Encoding Encoding => Encoding.UTF8;
@@ -61,7 +61,7 @@ internal sealed class OutputWriter : TextWriter
     {
         var length = Math.Min(buffer.Length, MaxLength - _text.Length);
         _text.Append(buffer[..length]);
-        OmittedLength += buffer.Length - length;
+        TruncatedLength += buffer.Length - length;
     }
 
     /// <summary>

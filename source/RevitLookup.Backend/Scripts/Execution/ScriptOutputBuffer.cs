@@ -45,7 +45,7 @@ internal sealed class ScriptOutputBuffer
     public ScriptOutputBuffer(CancellationToken cancellationToken)
     {
         _cancellationToken = cancellationToken;
-        cancellationToken.Register(Wake);
+        cancellationToken.Register(PulseAll);
     }
 
     /// <summary>
@@ -159,7 +159,7 @@ internal sealed class ScriptOutputBuffer
         return _isCompleted || _cancellationToken.IsCancellationRequested;
     }
 
-    private void Wake()
+    private void PulseAll()
     {
         lock (_lock)
         {

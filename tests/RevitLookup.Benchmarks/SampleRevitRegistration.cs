@@ -42,7 +42,7 @@ internal static class SampleRevitRegistration
     extension(IServiceCollection services)
     {
         /// <summary>
-        ///     Adds a Revit that runs each portion immediately to the specified <see cref="IServiceCollection" />.
+        ///     Adds a Revit that runs each time slice immediately to the specified <see cref="IServiceCollection" />.
         /// </summary>
         /// <param name="document">The open document.</param>
         /// <returns>The <see cref="IServiceCollection" /> for chaining.</returns>

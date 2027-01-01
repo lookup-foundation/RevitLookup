@@ -137,7 +137,7 @@ internal sealed class InspectionClient : IDisposable
     }
 
     /// <summary>
-    ///     Sends a request and runs the portions of Revit until the response.
+    ///     Sends a request and runs the time slices of Revit until the response.
     /// </summary>
     /// <typeparam name="TResult">The type of the response.</typeparam>
     /// <param name="request">The function that sends the request.</param>
@@ -151,7 +151,7 @@ internal sealed class InspectionClient : IDisposable
     }
 
     /// <summary>
-    ///     Runs the portions of Revit until the response to a request.
+    ///     Runs the time slices of Revit until the response to a request.
     /// </summary>
     /// <typeparam name="TResult">The type of the response.</typeparam>
     /// <param name="response">The task of the request.</param>

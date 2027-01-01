@@ -40,7 +40,7 @@ public static class LauncherLayout
         ///     Windows Installer removes a component together with the last version of Revit that installed it.
         ///     The method changes nothing in a package without the launcher.
         /// </remarks>
-        public void ShareLauncher(InstallScope scope)
+        public void AddSharedLauncher(InstallScope scope)
         {
             project.WixSourceGenerated += document => WriteLauncherToWixSource(document, scope);
         }

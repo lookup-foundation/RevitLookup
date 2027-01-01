@@ -51,7 +51,7 @@ internal sealed class RunActionTests : IDisposable
     }
 
     [Test]
-    public async Task RunAction_Command_CompletesTheRequestInTheSamePortion(CancellationToken cancellationToken)
+    public async Task RunAction_Command_CompletesTheRequestInTheSameTimeSlice(CancellationToken cancellationToken)
     {
         // Arrange
         var request = new RunActionRequest { ObjectId = Open(new SampleCommand("Door")), ActionId = "runInRevit" };
@@ -64,7 +64,7 @@ internal sealed class RunActionTests : IDisposable
 
         // Assert
         await Assert.That(_client.Actions.Runs).Count().IsEqualTo(1);
-        await Assert.That(_client.RevitThread.HasPostedAction).IsFalse().Because("a command of Revit that starts between two portions repeats the request");
+        await Assert.That(_client.RevitThread.HasPostedAction).IsFalse().Because("a command of Revit that starts between two time slices repeats the request");
         await response;
     }
 

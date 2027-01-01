@@ -47,7 +47,7 @@ public sealed partial class SessionRegistryConnection(string executablePath, str
     private readonly ConcurrentDictionary<AddinServer, bool> _clients = new();
     private readonly RestartPolicy _restartPolicy = new(timeProvider);
     private readonly CancellationTokenSource _shutdown = new();
-    private readonly UpdateRelay _updates = new(StartTimeout, timeProvider);
+    private readonly UpdatesProxy _updates = new(StartTimeout, timeProvider);
     private bool _isStartAllowed = true;
 
     /// <summary>

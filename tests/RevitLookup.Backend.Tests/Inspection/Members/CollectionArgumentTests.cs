@@ -17,7 +17,7 @@ using TUnit.Assertions.Enums;
 
 namespace RevitLookup.Backend.Tests.Inspection.Members;
 
-internal sealed class ArgumentCollectionTests
+internal sealed class CollectionArgumentTests
 {
     [Test]
     [Arguments("", new string[0])]
@@ -25,7 +25,7 @@ internal sealed class ArgumentCollectionTests
     [Arguments("(0, 0, 1), (1, 0, 0)", new[] { "(0, 0, 1)", "(1, 0, 0)" })]
     public async Task Split_Text_ReturnsItems(string text, string[] expectedItems)
     {
-        await Assert.That(ArgumentCollection.Split(text)).IsEquivalentTo(expectedItems, CollectionOrdering.Matching);
+        await Assert.That(CollectionArgument.Split(text)).IsEquivalentTo(expectedItems, CollectionOrdering.Matching);
     }
 
     [Test]
@@ -41,8 +41,8 @@ internal sealed class ArgumentCollectionTests
     public async Task Create_CollectionOfNumbers_ReturnsInstance(Type type)
     {
         // Act
-        var itemType = ArgumentCollection.FindItemType(type);
-        var collection = ArgumentCollection.Create(type, new[] { 1, 2 });
+        var itemType = CollectionArgument.FindItemType(type);
+        var collection = CollectionArgument.Create(type, new[] { 1, 2 });
 
         // Assert
         await Assert.That(itemType).IsEqualTo(typeof(int));
@@ -58,6 +58,6 @@ internal sealed class ArgumentCollectionTests
     [Arguments(typeof(IDictionary<int, int>))]
     public async Task FindItemType_OtherType_ReturnsNull(Type type)
     {
-        await Assert.That(ArgumentCollection.FindItemType(type)).IsNull();
+        await Assert.That(CollectionArgument.FindItemType(type)).IsNull();
     }
 }

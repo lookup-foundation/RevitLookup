@@ -56,7 +56,7 @@ internal static class ResponseText
             yield return data;
         }
 
-        var length = text.Length + response.OmittedLength;
+        var length = text.Length + response.TruncatedLength;
         if (data.Length < length)
         {
             yield return $"The response is cut. Showing {data.Length:N0} of {length:N0} characters, about {CountTokens(data.Length):N0} of {CountTokens(length):N0} tokens. {continuationHint}";

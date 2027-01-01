@@ -33,7 +33,7 @@ namespace RevitLookup.Backend.Inspection.Elements;
 /// <remarks>Only the Revit thread calls the methods.</remarks>
 internal sealed class ElementParameters<TDocument>(IRevitParameters parameters, IRevitElements<TDocument> elements, IRevitObjects<TDocument> objects, IRevitUnits<TDocument> units) where TDocument : class
 {
-    private YesNoWords Words => field ??= YesNoWords.Parse(parameters.YesNoLabel);
+    private YesNoLabels Labels => field ??= YesNoLabels.Parse(parameters.YesNoLabel);
 
     /// <summary>
     ///     Returns the parameters of an object.
@@ -92,7 +92,7 @@ internal sealed class ElementParameters<TDocument>(IRevitParameters parameters, 
             DeclaringType = element.GetType().ToString(),
             ReturnType = definition.ValueType.ToString(),
             CanWrite = !definition.IsReadOnly,
-            Options = definition.Storage is ParameterStorage.YesNo ? [Words.Yes, Words.No] : null,
+            Options = definition.Storage is ParameterStorage.YesNo ? [Labels.Yes, Labels.No] : null,
             State = MemberState.Pending
         };
     }
@@ -134,7 +134,7 @@ internal sealed class ElementParameters<TDocument>(IRevitParameters parameters, 
             ParameterStorage.Text => parameters.TryWrite(parameter, text),
             ParameterStorage.Number when content.Specification is { } specification => parameters.TryParseNumber(parameter, specification, text, out var number, out reason) && parameters.TryWrite(parameter, number),
             ParameterStorage.Number => double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var number) && parameters.TryWrite(parameter, number),
-            ParameterStorage.YesNo when (Words.FindNumber(text) ?? YesNoWords.English.FindNumber(text)) is { } number => parameters.TryWrite(parameter, number),
+            ParameterStorage.YesNo when (Labels.FindNumber(text) ?? YesNoLabels.English.FindNumber(text)) is { } number => parameters.TryWrite(parameter, number),
             ParameterStorage.YesNo or ParameterStorage.Integer when int.TryParse(text, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var number) => parameters.TryWrite(parameter, number),
             ParameterStorage.YesNo or ParameterStorage.Integer => parameters.TryWriteText(parameter, text),
             ParameterStorage.ElementId => ArgumentText.ParseId(text) is { } elementId && parameters.TryWrite(parameter, elementId),
@@ -221,7 +221,7 @@ internal sealed class ElementParameters<TDocument>(IRevitParameters parameters, 
 
     private EnumValue ReadYesNo(object parameter, int number)
     {
-        var name = number == 0 ? Words.No : Words.Yes;
+        var name = number == 0 ? Labels.No : Labels.Yes;
 
         return new EnumValue { Name = name, Text = parameters.GetText(parameter) is { Length: > 0 } text ? text : name };
     }

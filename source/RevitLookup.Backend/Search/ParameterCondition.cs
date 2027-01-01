@@ -66,14 +66,14 @@ internal sealed record ParameterCondition(string ParameterName, ComparisonOperat
     ///     A conversion from the internal units changes the last digits of a number.
     ///     Two numbers are equal if their difference is at most half of <paramref name="accuracy" />.
     /// </remarks>
-    public bool IsMet(double number, double accuracy)
+    public bool IsMatch(double number, double accuracy)
     {
         if (!double.TryParse(Value, NumberStyles.Float, CultureInfo.InvariantCulture, out var expectedNumber))
         {
             return false;
         }
 
-        return IsMet(Math.Abs(number - expectedNumber) <= accuracy / 2 ? 0 : number.CompareTo(expectedNumber));
+        return IsMatch(Math.Abs(number - expectedNumber) <= accuracy / 2 ? 0 : number.CompareTo(expectedNumber));
     }
 
     /// <summary>
@@ -82,12 +82,12 @@ internal sealed record ParameterCondition(string ParameterName, ComparisonOperat
     /// <param name="text">The text of the value as Revit shows it.</param>
     /// <returns><see langword="true" /> if the text meets the condition; otherwise, <see langword="false" />.</returns>
     /// <remarks>The comparison ignores the case.</remarks>
-    public bool IsMet(string text)
+    public bool IsMatch(string text)
     {
-        return IsMet(string.Compare(text, Value, StringComparison.OrdinalIgnoreCase));
+        return IsMatch(string.Compare(text, Value, StringComparison.OrdinalIgnoreCase));
     }
 
-    private bool IsMet(int order)
+    private bool IsMatch(int order)
     {
         return Operator switch
         {

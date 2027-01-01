@@ -243,7 +243,7 @@ public sealed class MemberCatalog(Func<Type, ArgumentKind> getArgumentKind)
     private MemberParameter CreateParameter(ParameterInfo parameter)
     {
         var type = Nullable.GetUnderlyingType(parameter.ParameterType) ?? parameter.ParameterType;
-        var itemType = ArgumentCollection.FindItemType(type);
+        var itemType = CollectionArgument.FindItemType(type);
         var kind = parameter.Member is MethodInfo { IsGenericMethodDefinition: true } ? ArgumentKind.Unsupported : getArgumentKind(type);
         IReadOnlyList<string>? options = kind switch
         {

@@ -150,7 +150,7 @@ internal sealed class InspectionService<TDocument>(OpenObjects<TDocument> object
     {
         var source = batch.Resolve(request.ObjectId);
 
-        // A change of the model between two portions invalidates an open enumerator
+        // A change of the model between two time slices invalidates an open enumerator
         var items = objects.Converter.GetItems(source).ToList();
         objects.Registry.ReleaseItems(request.ObjectId);
         var objectIds = new List<string>(items.Count);

@@ -38,7 +38,7 @@ internal sealed class ArgumentParser<TDocument>(IRevitDocuments<TDocument> docum
     {
         var valueType = Nullable.GetUnderlyingType(type) ?? type;
 
-        return valueType == typeof(TDocument) ? ArgumentKind.Document : GetItemKind(ArgumentCollection.FindItemType(valueType) ?? valueType);
+        return valueType == typeof(TDocument) ? ArgumentKind.Document : GetItemKind(CollectionArgument.FindItemType(valueType) ?? valueType);
     }
 
     /// <summary>
@@ -89,7 +89,7 @@ internal sealed class ArgumentParser<TDocument>(IRevitDocuments<TDocument> docum
         value = valueType switch
         {
             _ when valueType == typeof(TDocument) => FindDocument(text, document),
-            _ when ArgumentCollection.FindItemType(valueType) is { } itemType => ParseCollection(text, valueType, itemType, document),
+            _ when CollectionArgument.FindItemType(valueType) is { } itemType => ParseCollection(text, valueType, itemType, document),
             _ => ParseItem(text, valueType, document)
         };
 
@@ -112,8 +112,8 @@ internal sealed class ArgumentParser<TDocument>(IRevitDocuments<TDocument> docum
             return text.Length == 0 ? "Select one of the open documents." : "Revit closed the document. Select another one.";
         }
 
-        return ArgumentCollection.FindItemType(valueType) is { } itemType
-            ? DescribeError(ArgumentCollection.Split(text).First(item => ParseItem(item, itemType, document) is null), itemType, isItem: true)
+        return CollectionArgument.FindItemType(valueType) is { } itemType
+            ? DescribeError(CollectionArgument.Split(text).First(item => ParseItem(item, itemType, document) is null), itemType, isItem: true)
             : DescribeError(text, valueType, isItem: false);
     }
 
@@ -142,7 +142,7 @@ internal sealed class ArgumentParser<TDocument>(IRevitDocuments<TDocument> docum
 
     private object? ParseCollection(string text, Type type, Type itemType, TDocument? document)
     {
-        var texts = ArgumentCollection.Split(text);
+        var texts = CollectionArgument.Split(text);
         var items = Array.CreateInstance(itemType, texts.Count);
 
         for (var i = 0; i < texts.Count; i++)
@@ -155,7 +155,7 @@ internal sealed class ArgumentParser<TDocument>(IRevitDocuments<TDocument> docum
             items.SetValue(item, i);
         }
 
-        return ArgumentCollection.Create(type, items);
+        return CollectionArgument.Create(type, items);
     }
 
     private object? ParseItem(string text, Type type, TDocument? document)

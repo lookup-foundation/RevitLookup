@@ -65,7 +65,7 @@ public sealed class EmulatedAddin : IDisposable
         builder.Services.AddSingleton(loggerFactory);
         builder.Services.AddBackend<Document>();
         builder.Services.AddEmulatedRevit(revitVersion, updates is null ? ProductVersion.Current : $"{updates.LoadedVersion}");
-        builder.Services.AddSingleton(updates?.Contract ?? new UpdateRelay(EmulatedUpdates.ConnectionTimeout, timeProvider));
+        builder.Services.AddSingleton(updates?.Contract ?? new UpdatesProxy(EmulatedUpdates.ConnectionTimeout, timeProvider));
 
         addWindowProcess?.Invoke(builder.Services);
         builder.Services.TryAddSingleton<IWindowProcess, ConnectedWindow>();

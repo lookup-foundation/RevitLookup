@@ -41,9 +41,9 @@ internal sealed class ClosedDocumentTests
     [Arguments("Get branches")]
     [Arguments("Find rows")]
     [Arguments("Find path")]
-    public async Task Send_DocumentClosedBetweenPortions_ThrowsDocumentClosed(string request, CancellationToken cancellationToken)
+    public async Task Send_DocumentClosedBetweenTimeSlices_ThrowsDocumentClosed(string request, CancellationToken cancellationToken)
     {
-        var portionCount = 0;
+        var timeSliceCount = 0;
 
         while (true)
         {
@@ -51,7 +51,7 @@ internal sealed class ClosedDocumentTests
             using var client = new TreeClient();
             var response = await SendAsync(client, request, cancellationToken);
 
-            for (var portion = 0; portion <= portionCount; portion++)
+            for (var timeSlice = 0; timeSlice <= timeSliceCount; timeSlice++)
             {
                 client.Connection.RevitThread.RunIdle();
             }
@@ -64,18 +64,18 @@ internal sealed class ClosedDocumentTests
             // Act
             client.Connection.Model.CloseDocument(client.Document);
             client.Connection.RevitThread.RunAll();
-            portionCount++;
+            timeSliceCount++;
 
             // Assert
-            var exception = await Assert.That(async () => await response).Throws<ContractException>().Because($"the document closed after the portion {portionCount}");
+            var exception = await Assert.That(async () => await response).Throws<ContractException>().Because($"the document closed after the time slice {timeSliceCount}");
             await Assert.That(exception!.Error).IsEqualTo(new DocumentClosedError());
         }
 
-        await Assert.That(portionCount).IsGreaterThan(0).Because("a request of one portion doesn't test the rule");
+        await Assert.That(timeSliceCount).IsGreaterThan(0).Because("a request of one time slice doesn't test the rule");
     }
 
     /// <summary>
-    ///     Sends a request whose steps run in separate portions.
+    ///     Sends a request whose steps run in separate time slices.
     /// </summary>
     /// <returns>
     ///     A task that represents the asynchronous preparation.

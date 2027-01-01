@@ -299,7 +299,7 @@ internal sealed class TreeBranchTests : IDisposable
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(_client.Elements.ReadElements.Count).IsEqualTo(2).Because("a third element exceeds the portion of 50 ms");
+            await Assert.That(_client.Elements.ReadElements.Count).IsEqualTo(2).Because("a third element exceeds the time slice of 50 ms");
             await Assert.That(response.IsCompleted).IsFalse();
         }
 

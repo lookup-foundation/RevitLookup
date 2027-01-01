@@ -67,16 +67,16 @@ internal sealed class ParameterConditionTests
     [Arguments("Length < -1.5e3", -2000, true)]
     [Arguments("Length != long", 6000, false)]
     [Arguments("Length < 6000,5", 5999, false)]
-    public async Task IsMet_Number_ComparesWithAccuracy(string text, double number, bool expectedResult)
+    public async Task IsMatch_Number_ComparesWithAccuracy(string text, double number, bool expectedResult)
     {
         // Arrange
         ParameterCondition.TryParse(text, out var condition);
 
         // Act
-        var isMet = condition!.IsMet(number, accuracy: 1);
+        var isMatch = condition!.IsMatch(number, accuracy: 1);
 
         // Assert
-        await Assert.That(isMet).IsEqualTo(expectedResult);
+        await Assert.That(isMatch).IsEqualTo(expectedResult);
     }
 
     [Test]
@@ -85,16 +85,16 @@ internal sealed class ParameterConditionTests
     [Arguments("Comments =", "", true)]
     [Arguments("Comments > a", "b", true)]
     [Arguments("Structural = Yes", "No", false)]
-    public async Task IsMet_Text_IgnoresCase(string text, string value, bool expectedResult)
+    public async Task IsMatch_Text_IgnoresCase(string text, string value, bool expectedResult)
     {
         // Arrange
         ParameterCondition.TryParse(text, out var condition);
 
         // Act
-        var isMet = condition!.IsMet(value);
+        var isMatch = condition!.IsMatch(value);
 
         // Assert
-        await Assert.That(isMet).IsEqualTo(expectedResult);
+        await Assert.That(isMatch).IsEqualTo(expectedResult);
     }
 
     private static ComparisonOperator GetOperator(string text)

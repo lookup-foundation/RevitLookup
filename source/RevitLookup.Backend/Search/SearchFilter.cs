@@ -73,7 +73,7 @@ internal sealed class SearchFilter<TDocument> where TDocument : class
             return false;
         }
 
-        return _elements.FindElement(_document, elementId) is { } element && HasName(element) && (_findParameter is null || _findParameter.Invoke(element) is not null) && _conditions.TrueForAll(item => IsMet(item.Condition, item.ReadParameter(element)));
+        return _elements.FindElement(_document, elementId) is { } element && HasName(element) && (_findParameter is null || _findParameter.Invoke(element) is not null) && _conditions.TrueForAll(item => IsMatch(item.Condition, item.ReadParameter(element)));
     }
 
     private bool HasProperties(ElementProperties properties)
@@ -134,13 +134,13 @@ internal sealed class SearchFilter<TDocument> where TDocument : class
         return isMatch;
     }
 
-    private static bool IsMet(ParameterCondition condition, ProjectValue? value)
+    private static bool IsMatch(ParameterCondition condition, ProjectValue? value)
     {
         return value switch
         {
             null => false,
-            { Number: { } number } => condition.IsMet(number, value.Accuracy),
-            _ => condition.IsMet(value.Text)
+            { Number: { } number } => condition.IsMatch(number, value.Accuracy),
+            _ => condition.IsMatch(value.Text)
         };
     }
 }

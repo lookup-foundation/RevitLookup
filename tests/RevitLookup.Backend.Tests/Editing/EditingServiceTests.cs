@@ -218,7 +218,7 @@ internal sealed class EditingServiceTests : IDisposable
     }
 
     [Test]
-    public async Task Write_Transaction_CompletesTheRequestInTheSamePortion(CancellationToken cancellationToken)
+    public async Task Write_Transaction_CompletesTheRequestInTheSameTimeSlice(CancellationToken cancellationToken)
     {
         // Arrange
         var objectIds = await OpenAsync(cancellationToken, "1", "2");
@@ -230,7 +230,7 @@ internal sealed class EditingServiceTests : IDisposable
         }
 
         // Assert
-        await Assert.That(_client.RevitThread.HasPostedAction).IsFalse().Because("a dialog between two portions repeats the request with its transaction");
+        await Assert.That(_client.RevitThread.HasPostedAction).IsFalse().Because("a dialog between two time slices repeats the request with its transaction");
         await response;
     }
 

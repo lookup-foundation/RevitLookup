@@ -21,9 +21,9 @@ namespace RevitLookup.Backend.Threading;
 ///     Represents the queue of the requests that call the Revit API.
 /// </summary>
 /// <remarks>
-///     <para>A request consists of steps. The Revit thread runs the steps in portions, and Revit processes the input of the person between two portions.</para>
+///     <para>A request consists of steps. The Revit thread runs the steps in time slices, and Revit processes the input of the person between two time slices.</para>
 ///     <para>The requests run in the order of their arrival. The objects that a person selects in Revit open before the waiting requests, because the window cancels these requests.</para>
-///     <para>A canceled request remains in the queue until the next portion, which ends its steps on the Revit thread.</para>
+///     <para>A canceled request remains in the queue until the next time slice, which ends its steps on the Revit thread.</para>
 /// </remarks>
 public sealed class RevitQueue : IDisposable
 {
@@ -36,15 +36,15 @@ public sealed class RevitQueue : IDisposable
     public static readonly TimeSpan WaitNoticeTime = TimeSpan.FromSeconds(1);
 
     /// <summary>
-    ///     The time of a portion.
+    ///     The duration of a time slice.
     /// </summary>
     /// <remarks>
     ///     The value follows <see href="https://web.dev/articles/rail">RAIL</see>: a response to input within 100 ms requires that other work takes at most 50 ms.
     /// </remarks>
-    private static readonly TimeSpan PortionTime = TimeSpan.FromMilliseconds(50);
+    private static readonly TimeSpan TimeSlice = TimeSpan.FromMilliseconds(50);
 
     /// <summary>
-    ///     The time that Revit has to start the next portion of a request.
+    ///     The time that Revit has to start the next time slice of a request.
     /// </summary>
     /// <remarks>
     ///     The <see href="https://github.com/modelcontextprotocol/typescript-sdk/blob/1.32.3/src/shared/protocol.ts">SDK of the Model Context Protocol</see> ends a request after 60 seconds (<c>DEFAULT_REQUEST_TIMEOUT_MSEC</c>).
@@ -59,24 +59,24 @@ public sealed class RevitQueue : IDisposable
     private readonly ITimer _waitTimer;
 
     private bool _isDisposed;
-    private bool _isPortionPosted;
-    private bool _isPortionRunning;
+    private bool _isTimeSlicePosted;
+    private bool _isTimeSliceRunning;
     private bool _isWaitTimerActive;
-    private long _lastPortionEnd;
-    private int _portionNumber;
+    private long _lastTimeSliceEnd;
     private RevitRequest? _runningRequest;
+    private int _timeSliceNumber;
     private WaitReason? _waitReason;
 
     /// <summary>
     ///     Initializes a new instance of the <see cref="RevitQueue" /> class.
     /// </summary>
-    /// <param name="revitThread">The thread that runs the portions.</param>
-    /// <param name="timeProvider">The clock of the portions and the waits.</param>
+    /// <param name="revitThread">The thread that runs the time slices.</param>
+    /// <param name="timeProvider">The clock of the time slices and the waits.</param>
     public RevitQueue(IRevitThread revitThread, TimeProvider timeProvider)
     {
         _revitThread = revitThread;
         _timeProvider = timeProvider;
-        _lastPortionEnd = timeProvider.GetTimestamp();
+        _lastTimeSliceEnd = timeProvider.GetTimestamp();
         _waitTimer = timeProvider.CreateTimer(_ => CheckWait(), state: null, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
     }
 
@@ -124,7 +124,7 @@ public sealed class RevitQueue : IDisposable
     ///     A task that represents the asynchronous request.
     ///     The task result contains the first result of a step.
     /// </returns>
-    /// <exception cref="ContractException">Revit didn't start the next portion within its time limit.</exception>
+    /// <exception cref="ContractException">Revit didn't start the next time slice within its time limit.</exception>
     /// <exception cref="ObjectDisposedException">The queue is disposed.</exception>
     /// <remarks>The order of the calls determines the order of the requests.</remarks>
     public Task<TResult> RunAsync<TResult>(IEnumerable<TResult?> steps, CancellationToken cancellationToken) where TResult : class
@@ -142,7 +142,7 @@ public sealed class RevitQueue : IDisposable
     ///     A task that represents the asynchronous request.
     ///     The task result contains the first result of a step.
     /// </returns>
-    /// <exception cref="ContractException">Revit didn't start the next portion within its time limit.</exception>
+    /// <exception cref="ContractException">Revit didn't start the next time slice within its time limit.</exception>
     /// <exception cref="ObjectDisposedException">The queue is disposed.</exception>
     /// <remarks>A request that ran a part of its steps continues after this one.</remarks>
     public Task<TResult> RunFirstAsync<TResult>(IEnumerable<TResult?> steps, CancellationToken cancellationToken) where TResult : class
@@ -216,7 +216,7 @@ public sealed class RevitQueue : IDisposable
             UpdateWaitTimer();
         }
 
-        PostPortion();
+        PostTimeSlice();
 
         using (cancellationToken.Register(() => request.Cancel(cancellationToken)))
         {
@@ -233,33 +233,33 @@ public sealed class RevitQueue : IDisposable
         }
     }
 
-    private void PostPortion()
+    private void PostTimeSlice()
     {
         lock (_lock)
         {
-            if (_isPortionPosted || _isPortionRunning || !IsWaiting())
+            if (_isTimeSlicePosted || _isTimeSliceRunning || !IsWaiting())
             {
                 return;
             }
 
-            _isPortionPosted = true;
+            _isTimeSlicePosted = true;
         }
 
-        if (!_revitThread.TryPost(RunPortion))
+        if (!_revitThread.TryPost(RunTimeSlice))
         {
             lock (_lock)
             {
-                _isPortionPosted = false;
+                _isTimeSlicePosted = false;
             }
         }
     }
 
-    private void RunPortion()
+    private void RunTimeSlice()
     {
-        BeginPortion();
+        BeginTimeSlice();
 
-        var portionStart = _timeProvider.GetTimestamp();
-        var stepStart = portionStart;
+        var timeSliceStart = _timeProvider.GetTimestamp();
+        var stepStart = timeSliceStart;
         var longestStep = TimeSpan.Zero;
 
         while (FindNextRequest() is { } request)
@@ -276,24 +276,24 @@ public sealed class RevitQueue : IDisposable
             longestStep = stepTime > longestStep ? stepTime : longestStep;
             stepStart = stepEnd;
 
-            if (_timeProvider.GetElapsedTime(portionStart, stepEnd) + longestStep > PortionTime)
+            if (_timeProvider.GetElapsedTime(timeSliceStart, stepEnd) + longestStep > TimeSlice)
             {
                 break;
             }
         }
 
-        EndPortion();
+        EndTimeSlice();
     }
 
-    private void BeginPortion()
+    private void BeginTimeSlice()
     {
         bool isWaitOver;
 
         lock (_lock)
         {
-            _isPortionPosted = false;
-            _isPortionRunning = true;
-            _portionNumber++;
+            _isTimeSlicePosted = false;
+            _isTimeSliceRunning = true;
+            _timeSliceNumber++;
 
             isWaitOver = _waitReason is not null;
             _waitReason = null;
@@ -305,17 +305,17 @@ public sealed class RevitQueue : IDisposable
         }
     }
 
-    private void EndPortion()
+    private void EndTimeSlice()
     {
         lock (_lock)
         {
-            _isPortionRunning = false;
+            _isTimeSliceRunning = false;
             _runningRequest = null;
-            _lastPortionEnd = _timeProvider.GetTimestamp();
+            _lastTimeSliceEnd = _timeProvider.GetTimestamp();
             UpdateWaitTimer();
         }
 
-        PostPortion();
+        PostTimeSlice();
     }
 
     private RevitRequest? FindNextRequest()
@@ -330,19 +330,19 @@ public sealed class RevitQueue : IDisposable
 
     private void CheckWait()
     {
-        PostPortion();
+        PostTimeSlice();
 
-        int portionNumber;
+        int timeSliceNumber;
         RevitRequest? runningRequest;
 
         lock (_lock)
         {
-            if ((_isPortionRunning && _runningRequest is null) || (_waitReason is null && !_requests.Exists(request => IsWaitingFor(request, WaitNoticeTime))))
+            if ((_isTimeSliceRunning && _runningRequest is null) || (_waitReason is null && !_requests.Exists(request => IsWaitingFor(request, WaitNoticeTime))))
             {
                 return;
             }
 
-            portionNumber = _portionNumber;
+            timeSliceNumber = _timeSliceNumber;
             runningRequest = _runningRequest;
         }
 
@@ -351,7 +351,7 @@ public sealed class RevitQueue : IDisposable
 
         lock (_lock)
         {
-            if (_portionNumber != portionNumber || _runningRequest != runningRequest)
+            if (_timeSliceNumber != timeSliceNumber || _runningRequest != runningRequest)
             {
                 return;
             }
@@ -385,7 +385,7 @@ public sealed class RevitQueue : IDisposable
 
     private bool IsWaitingFor(RevitRequest request, TimeSpan time)
     {
-        return request != _runningRequest && !request.IsCompleted && _timeProvider.GetElapsedTime(Math.Max(request.ArrivalTime, _lastPortionEnd)) >= time;
+        return request != _runningRequest && !request.IsCompleted && _timeProvider.GetElapsedTime(Math.Max(request.ArrivalTime, _lastTimeSliceEnd)) >= time;
     }
 
     private bool IsWaiting()

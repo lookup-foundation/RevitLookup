@@ -85,18 +85,18 @@ internal sealed class IdentifierServiceTests : IDisposable
     {
         // Arrange
         _client.Identifiers.ReadTime = TimeSpan.FromMilliseconds(40);
-        var portionCount = 0;
+        var timeSliceCount = 0;
 
         // Act
         var response = _identifiers.ReadAsync(new ReadIdentifiersRequest { Class = "BuiltInParameter" }, cancellationToken);
         while (_client.RevitThread.RunIdle())
         {
-            portionCount++;
+            timeSliceCount++;
         }
 
         // Assert
         await Assert.That((await response).Identifiers).Count().IsEqualTo(3);
-        await Assert.That(portionCount).IsGreaterThanOrEqualTo(3);
+        await Assert.That(timeSliceCount).IsGreaterThanOrEqualTo(3);
     }
 
     [Test]

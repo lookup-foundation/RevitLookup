@@ -110,7 +110,7 @@ internal sealed class RunTool(ModelOperations model) : ModelTool(Definition)
 
         return new ModelResponse(output.ToString(), [..result.Messages, ..result.ExitCode == ExitCode.Success ? [] : new[] { $"The exit code of the script is {result.ExitCode}." }])
         {
-            OmittedLength = output.OmittedLength,
+            TruncatedLength = output.TruncatedLength,
             IsFailed = result.ExitCode != ExitCode.Success
         };
     }

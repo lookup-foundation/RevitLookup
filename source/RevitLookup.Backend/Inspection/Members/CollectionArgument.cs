@@ -19,7 +19,7 @@ namespace RevitLookup.Backend.Inspection.Members;
 /// <summary>
 ///     Creates the collections that a method receives as arguments.
 /// </summary>
-internal static class ArgumentCollection
+internal static class CollectionArgument
 {
     /// <summary>
     ///     The pattern of a comma outside parentheses.

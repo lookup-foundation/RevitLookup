@@ -25,7 +25,7 @@ internal sealed record ModelResponse(string Text, IReadOnlyList<string> Messages
     ///     Gets or initializes the number of characters that <see cref="Text" /> doesn't contain.
     /// </summary>
     /// <value>Defaults to 0. Only the output of a script has a limit.</value>
-    public long OmittedLength { get; init; }
+    public long TruncatedLength { get; init; }
 
     /// <summary>
     ///     Gets or initializes a value indicating whether a script ended with an exit code that isn't 0.

@@ -39,7 +39,7 @@ internal sealed class DirectInspection(IInspection inspection, DirectRequests re
     /// <summary>
     ///     Gets or sets a value indicating whether a description arrives after the values that Revit reads together with it.
     /// </summary>
-    /// <remarks>Revit completes the requests of one portion together, and their responses have no fixed order.</remarks>
+    /// <remarks>Revit completes the requests of one time slice together, and their responses have no fixed order.</remarks>
     public bool IsDescriptionLast { get; set; }
 
     /// <summary>

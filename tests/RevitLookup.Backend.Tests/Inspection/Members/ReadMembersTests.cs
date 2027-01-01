@@ -49,7 +49,7 @@ internal sealed class ReadMembersTests : IDisposable
     {
         // Arrange
         var objectIds = await OpenLayersAsync(count: 1, cancellationToken);
-        var portions = new List<TimeSpan>();
+        var timeSlices = new List<TimeSpan>();
 
         // Act
         var request = _client.Inspection.ReadMembersAsync(InspectionClient.CreateReadRequest(objectIds), cancellationToken);
@@ -58,7 +58,7 @@ internal sealed class ReadMembersTests : IDisposable
         {
             var start = _client.TimeProvider.GetTimestamp();
             _client.RevitThread.RunIdle();
-            portions.Add(_client.TimeProvider.GetElapsedTime(start));
+            timeSlices.Add(_client.TimeProvider.GetElapsedTime(start));
         }
 
         // Assert
@@ -67,8 +67,8 @@ internal sealed class ReadMembersTests : IDisposable
         using (Assert.Multiple())
         {
             await Assert.That(result.Objects[0].Members.Count(static member => member is { Kind: MemberKind.Extension, State: MemberState.Evaluated })).IsEqualTo(MemberCount);
-            await Assert.That(portions).Count().IsGreaterThanOrEqualTo(12);
-            await Assert.That(portions).All(static portion => portion <= TimeSpan.FromMilliseconds(50));
+            await Assert.That(timeSlices).Count().IsGreaterThanOrEqualTo(12);
+            await Assert.That(timeSlices).All(static timeSlice => timeSlice <= TimeSpan.FromMilliseconds(50));
         }
     }
 
@@ -311,7 +311,7 @@ internal sealed class ReadMembersTests : IDisposable
     [Test]
     [Arguments(false)]
     [Arguments(true)]
-    public async Task Read_ElementDeletedBetweenPortions_CallsNoFurtherMember(bool hasPaths, CancellationToken cancellationToken)
+    public async Task Read_ElementDeletedBetweenTimeSlices_CallsNoFurtherMember(bool hasPaths, CancellationToken cancellationToken)
     {
         // Arrange
         var objectIds = await OpenLayersAsync(count: 1, cancellationToken);

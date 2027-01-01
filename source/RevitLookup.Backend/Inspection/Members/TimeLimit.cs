@@ -32,5 +32,5 @@ internal sealed class TimeLimit(TimeProvider timeProvider, TimeSpan duration)
     ///     Gets a value indicating whether the request returns the remaining members without their values.
     /// </summary>
     /// <remarks>The request reads at least one member, regardless of its time.</remarks>
-    public bool IsReached => IsMemberRead && timeProvider.GetElapsedTime(_start) >= duration;
+    public bool IsExpired => IsMemberRead && timeProvider.GetElapsedTime(_start) >= duration;
 }

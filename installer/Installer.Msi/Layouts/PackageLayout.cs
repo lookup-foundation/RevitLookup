@@ -76,7 +76,7 @@ public static class PackageLayout
 
             project.ResolveWildCards(pruneEmptyDirectories: true);
 
-            project.ShareLauncher(scope);
+            project.AddSharedLauncher(scope);
             project.SeparateComponents(scope);
             project.RegisterVersion(manifest, scope);
             project.AddCustomActions(manifest.CustomActionsLibrary, manifest.AddinDirectoryId, scope);

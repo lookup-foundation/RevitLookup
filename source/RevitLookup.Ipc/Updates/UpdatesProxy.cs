@@ -23,7 +23,7 @@ namespace RevitLookup.Ipc.Updates;
 /// <param name="timeout">The time to wait for the connection to the background process.</param>
 /// <param name="timeProvider">The clock of the timeout.</param>
 /// <remarks>If the background process ends, a call waits for the next one.</remarks>
-public sealed class UpdateRelay(TimeSpan timeout, TimeProvider timeProvider) : IUpdates
+public sealed class UpdatesProxy(TimeSpan timeout, TimeProvider timeProvider) : IUpdates
 {
     private readonly Lock _lock = new();
     private TaskCompletionSource<IUpdates> _connection = new(TaskCreationOptions.RunContinuationsAsynchronously);

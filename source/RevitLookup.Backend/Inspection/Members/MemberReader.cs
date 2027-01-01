@@ -70,7 +70,7 @@ internal sealed class MemberReader<TDocument>(IRevitObjects<TDocument> revitObje
             var members = new List<InspectedMember>();
             objects.Add(new InspectedMembers { ObjectId = objectId, Members = members });
 
-            if (timeLimit.IsReached)
+            if (timeLimit.IsExpired)
             {
                 members.AddRange(CreatePendingMembers(objectId, paths));
                 yield return null;
@@ -108,7 +108,7 @@ internal sealed class MemberReader<TDocument>(IRevitObjects<TDocument> revitObje
 
         foreach (var member in new MemberList<TDocument>(composer, source).Members)
         {
-            if (member.State is EngineState.Pending && !timeLimit.IsReached)
+            if (member.State is EngineState.Pending && !timeLimit.IsExpired)
             {
                 composer.Evaluate(member);
                 timeLimit.IsMemberRead = true;
@@ -119,7 +119,7 @@ internal sealed class MemberReader<TDocument>(IRevitObjects<TDocument> revitObje
 
         foreach (var parameter in elementParameters.GetParameters(source.Value))
         {
-            if (timeLimit.IsReached)
+            if (timeLimit.IsExpired)
             {
                 yield return elementParameters.Describe(parameter, source.Value);
                 continue;
@@ -137,7 +137,7 @@ internal sealed class MemberReader<TDocument>(IRevitObjects<TDocument> revitObje
 
         foreach (var path in paths)
         {
-            if (timeLimit.IsReached)
+            if (timeLimit.IsExpired)
             {
                 yield return CreatePendingMember(type, registry.GetParameters(objectId), path);
                 continue;

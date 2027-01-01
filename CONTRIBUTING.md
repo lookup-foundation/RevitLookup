@@ -530,7 +530,7 @@ If the helper requires the window, write it in [RevitLookup.Desktop.Testing](tes
 ### Tests of the add-in
 
 `RevitLookup.Backend.Tests` checks the [implementation of the contracts](source/RevitLookup.Backend) against a fake Revit.
-A test calls `RunIdle` of the fake Revit thread to run one portion of the requests, and it moves the clock with `FakeTimeProvider`.
+A test calls `RunIdle` of the fake Revit thread to run one time slice of the requests, and it moves the clock with `FakeTimeProvider`.
 The tests of the identifiers read `RevitAPI.dll` of every supported version from its NuGet package.
 
 The fake Revit, the emulated Revit, and a real one pass the same tests.

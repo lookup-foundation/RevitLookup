@@ -16,7 +16,7 @@ using RevitLookup.Backend.Inspection.Elements;
 
 namespace RevitLookup.Backend.Tests.Inspection.Elements;
 
-internal sealed class YesNoWordsTests
+internal sealed class YesNoLabelsTests
 {
     [Test]
     [Arguments("Yes/No", "Yes", "No")]
@@ -24,17 +24,17 @@ internal sealed class YesNoWordsTests
     [Arguments("Ja / Nein", "Ja", "Nein")]
     [Arguments("Boolean", "Yes", "No")]
     [Arguments("Yes/", "Yes", "No")]
-    public async Task Parse_Label_ReturnsWords(string label, string expectedYes, string expectedNo)
+    public async Task Parse_Label_ReturnsLabels(string label, string expectedYes, string expectedNo)
     {
-        await Assert.That(YesNoWords.Parse(label)).IsEqualTo(new YesNoWords(expectedYes, expectedNo));
+        await Assert.That(YesNoLabels.Parse(label)).IsEqualTo(new YesNoLabels(expectedYes, expectedNo));
     }
 
     [Test]
     [Arguments("Ja", 1)]
     [Arguments("Nein", 0)]
     [Arguments("Yes", null)]
-    public async Task FindNumber_Word_ReturnsStoredNumber(string word, int? expectedNumber)
+    public async Task FindNumber_Label_ReturnsStoredNumber(string label, int? expectedNumber)
     {
-        await Assert.That(new YesNoWords("Ja", "Nein").FindNumber(word)).IsEqualTo(expectedNumber);
+        await Assert.That(new YesNoLabels("Ja", "Nein").FindNumber(label)).IsEqualTo(expectedNumber);
     }
 }
