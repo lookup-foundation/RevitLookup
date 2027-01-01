@@ -65,6 +65,7 @@ internal sealed class McpPageTests
                 ("Gemini CLI", "Can't read the settings file: error in line 3"),
                 ("Junie", "Not configured")
             ], CollectionOrdering.Matching);
+
             await Assert.That(ReadActions(window, "Codex")).IsEmpty();
             await Assert.That(ReadActions(window, "Cursor")).IsEquivalentTo(["Auto-Configure"]);
             await Assert.That(ReadActions(window, "Gemini CLI")).IsEquivalentTo(["Open Settings File"]);
@@ -86,7 +87,7 @@ internal sealed class McpPageTests
         // Assert
         var texts = window.FindVisible<TextBlock>().Select(static text => text.Text).ToArray();
         await Assert.That(texts).Contains("No supported clients detected");
-        await Assert.That(window.FindVisible<SelectableTextBlock>().Single().Text).IsEqualTo(new JsonFormat().Write("", ServerEntry.Installed).TrimEnd());
+        await Assert.That(window.FindVisible<SelectableTextBlock>().Single().Text).IsEqualTo(new JsonFormat().Write(string.Empty, ServerEntry.Installed).TrimEnd());
 
         // Act
         Directory.CreateDirectory(desktop.ClientFolders.Codex);

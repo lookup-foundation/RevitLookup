@@ -227,6 +227,7 @@ internal sealed partial class ComparisonUnitsTests
 
             return window.Inspector.CurrentStep is ComparisonStep { Comparison.ReadCount: > 0 };
         }, cancellationToken);
+
         window.Inspector.CancelCommand.Execute(null);
         Advance();
         var readCount = window.Comparison.Comparison.ReadCount;

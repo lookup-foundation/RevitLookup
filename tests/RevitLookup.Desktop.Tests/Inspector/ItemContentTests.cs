@@ -43,7 +43,7 @@ internal sealed class ItemContentTests
         using (Assert.Multiple())
         {
             await Assert.That(rows.Select(static row => row.Name)).IsEquivalentTo(Enumerable.Range(0, items.Count).Select(static index => $"[{index}]"), CollectionOrdering.Matching);
-            await Assert.That(rows.Take(9).Select(static row => row.Value!.Text)).IsEquivalentTo(["Brick", "42", "true", "null", "", "#EFA7AE", "1, 2, 3", "no element", "3 items"], CollectionOrdering.Matching);
+            await Assert.That(rows.Take(9).Select(static row => row.Value!.Text)).IsEquivalentTo(["Brick", "42", "true", "null", string.Empty, "#EFA7AE", "1, 2, 3", "no element", "3 items"], CollectionOrdering.Matching);
             await Assert.That(rows[5].Value).IsTypeOf<ColorValue>();
             await Assert.That(rows[6].Value).IsTypeOf<VectorValue>();
             await Assert.That(rows[9].Value).IsTypeOf<LinkValue>();
@@ -298,6 +298,7 @@ internal sealed class ItemContentTests
     {
         return desktop.Walls[0].Object[new Options()]!.OfType<Solid>().First();
     }
+
     private sealed class VariantOwner(IVariant variants)
     {
         public IVariant Variants => variants;

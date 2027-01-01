@@ -136,6 +136,7 @@ internal sealed class ValueEditorTests
 
             return Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken);
         }) { Name = "Mark", InitialText = "1", Options = null, Placeholder = null };
+
         editor.Text = "2";
         var writing = editor.CommitAsync();
 

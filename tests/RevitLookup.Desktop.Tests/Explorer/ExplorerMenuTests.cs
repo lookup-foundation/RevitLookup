@@ -44,8 +44,8 @@ internal sealed class ExplorerMenuTests
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(texts).IsEquivalentTo(["Open in New Window (Shift+Enter)", "", "Select in Revit (F6)", "Zoom to Selection (F7)", "Delete (Delete)", "", "Copy", "", "External Documentation (F1)"], CollectionOrdering.Matching);
-            await Assert.That(window.MenuTexts.Skip(texts.Count)).IsEquivalentTo(["Path", "Terminal Command", "C# Expression", "", "ID (Ctrl+C)", "Object Name", "JSON"], CollectionOrdering.Matching);
+            await Assert.That(texts).IsEquivalentTo(["Open in New Window (Shift+Enter)", string.Empty, "Select in Revit (F6)", "Zoom to Selection (F7)", "Delete (Delete)", string.Empty, "Copy", string.Empty, "External Documentation (F1)"], CollectionOrdering.Matching);
+            await Assert.That(window.MenuTexts.Skip(texts.Count)).IsEquivalentTo(["Path", "Terminal Command", "C# Expression", string.Empty, "ID (Ctrl+C)", "Object Name", "JSON"], CollectionOrdering.Matching);
         }
     }
 
@@ -64,7 +64,7 @@ internal sealed class ExplorerMenuTests
         var text = await window.CopyAsync(() => window.ClickMenu("Object Name"), cancellationToken);
 
         // Assert
-        await Assert.That(texts).IsEquivalentTo(["Open in New Window (Shift+Enter)", "", "Copy"], CollectionOrdering.Matching);
+        await Assert.That(texts).IsEquivalentTo(["Open in New Window (Shift+Enter)", string.Empty, "Copy"], CollectionOrdering.Matching);
         await Assert.That(text).IsEqualTo("Materials");
     }
 

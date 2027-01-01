@@ -70,6 +70,7 @@ internal sealed class SectionLayoutTests
             Directory.CreateDirectory(Path.GetDirectoryName(GetSettingsPath(desktop))!);
             File.WriteAllText(GetSettingsPath(desktop), settings);
         });
+
         var restartedWindow = await restartedDesktop.RequestWindowAsync(cancellationToken);
         restartedWindow.Resize(width: 1200, height: 800);
         restartedWindow.Open(Section.Model);

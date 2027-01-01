@@ -81,7 +81,7 @@ internal sealed class OpenedParametersTests
         await window.WaitAsync(() => step is { Failure: null, IsLoading: false }, cancellationToken);
 
         // Assert
-        await Assert.That(countTexts.Distinct()).IsEquivalentTo(["", "25 parameters"], CollectionOrdering.Matching);
+        await Assert.That(countTexts.Distinct()).IsEquivalentTo([string.Empty, "25 parameters"], CollectionOrdering.Matching);
         await Assert.That(step.CountText).IsEqualTo("25 parameters");
     }
 
@@ -207,7 +207,7 @@ internal sealed class OpenedParametersTests
         window.Inspector.GoBackCommand.Execute(null);
         await window.WaitForMembersAsync(cancellationToken);
         var firstRowsOfWall = GetFirstRows();
-        await desktop.Addin.OpenWindowAsync([nextElement.Object]);
+        await desktop.Addin.OpenWindowAsync(nextElement.Object);
         await window.WaitAsync(() => window.OpenedObject?.Element?.ElementId == nextElement.Id, cancellationToken);
         await window.WaitForMembersAsync(cancellationToken);
         var firstRowsOfNextElement = GetFirstRows();

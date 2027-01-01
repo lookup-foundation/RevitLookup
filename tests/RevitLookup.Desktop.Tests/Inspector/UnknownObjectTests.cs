@@ -338,7 +338,7 @@ internal sealed class UnknownObjectTests
         ConnectedDesktop.Settle();
         var emptyState = window.FindVisible<EmptyState>().Single();
 
-        return (emptyState.Header as string, emptyState.Description as string);
+        return (emptyState.Header, emptyState.Description);
     }
 
     private static void ClickTryAgain(MainWindow window)

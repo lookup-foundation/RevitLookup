@@ -11,6 +11,7 @@
 // NO IMPLIED WARRANTY OF MERCHANTABILITY OR FITNESS FOR A PARTICULAR USE IS PROVIDED.
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
+
 using System.Globalization;
 using Avalonia;
 using Avalonia.Controls;
@@ -215,9 +216,9 @@ internal sealed class IdentifierTreeTests
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(classTexts).IsEquivalentTo(["Open in New Window (Shift+Enter)", "", "Copy Name (Ctrl+C)", "", "External Documentation (F1)"], CollectionOrdering.Matching);
+            await Assert.That(classTexts).IsEquivalentTo(["Open in New Window (Shift+Enter)", string.Empty, "Copy Name (Ctrl+C)", string.Empty, "External Documentation (F1)"], CollectionOrdering.Matching);
             await Assert.That(className).IsEqualTo("DisciplineTypeId");
-            await Assert.That(identifierTexts).IsEquivalentTo(["Open in New Window (Shift+Enter)", "", "Copy Name (Ctrl+C)", "Copy Label", "Copy Value", "Copy C# Expression", "", "External Documentation (F1)"], CollectionOrdering.Matching);
+            await Assert.That(identifierTexts).IsEquivalentTo(["Open in New Window (Shift+Enter)", string.Empty, "Copy Name (Ctrl+C)", "Copy Label", "Copy Value", "Copy C# Expression", string.Empty, "External Documentation (F1)"], CollectionOrdering.Matching);
             await Assert.That(code).IsEqualTo($"DisciplineTypeId.{name}");
             await Assert.That(copiedName).IsEqualTo(name);
         }

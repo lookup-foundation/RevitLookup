@@ -14,7 +14,6 @@
 
 using Avalonia.Controls;
 using Avalonia.Headless;
-using Avalonia.Input;
 using LookupFoundation.UI.Avalonia.Controls;
 using RevitLookup.Desktop.Events;
 using RevitLookup.Desktop.Tests.Inspector;
@@ -145,6 +144,7 @@ internal sealed class EventFilterViewTests
             Directory.CreateDirectory(Path.GetDirectoryName(GetSettingsPath(desktop))!);
             File.WriteAllText(GetSettingsPath(desktop), settings);
         });
+
         var restartedWindow = await restartedDesktop.RequestWindowAsync(cancellationToken);
         var restoredFilter = await OpenFilterAsync(restartedWindow, restartedDesktop, cancellationToken);
 

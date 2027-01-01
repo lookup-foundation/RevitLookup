@@ -202,6 +202,7 @@ internal sealed class DetailsFrameTests
 
             return window.Inspector.Details.Picture is not PendingPicture;
         }, cancellationToken);
+
         ConnectedDesktop.Settle();
         var inspection = (DirectInspection)desktop.GetService<IInspection>();
         var previousRequestCount = inspection.PreviewRequestCount;

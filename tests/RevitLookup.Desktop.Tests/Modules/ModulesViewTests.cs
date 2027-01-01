@@ -55,6 +55,7 @@ internal sealed class ModulesViewTests
             ("13.0.0.0", "Office Tools"),
             ("12.0.0.0", "Batch Print")
         ]);
+
         await Assert.That(window.FindVisible<InfoBar>()).IsEmpty();
     }
 

@@ -232,6 +232,7 @@ internal static class InspectorExtensions
 
                 return window is { IsReplacing: false, Inspector: { CurrentStep.CanCancel: false, Details.ReadCommand.IsRunning: false } };
             }, cancellationToken);
+
             ConnectedDesktop.Settle();
         }
     }

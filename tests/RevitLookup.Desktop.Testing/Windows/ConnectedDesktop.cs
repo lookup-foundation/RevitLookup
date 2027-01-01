@@ -397,7 +397,10 @@ internal sealed class ConnectedDesktop : IDisposable
             session.UnitsChanged -= OnUnitsChanged;
         }
 
-        void OnUnitsChanged(object? sender, EventArgs eventArgs) => completion.TrySetResult();
+        void OnUnitsChanged(object? sender, EventArgs eventArgs)
+        {
+            completion.TrySetResult();
+        }
     }
 
     /// <summary>
@@ -452,7 +455,7 @@ internal sealed class ConnectedDesktop : IDisposable
             return reader.ReadToEnd();
         }
 
-        return "";
+        return string.Empty;
     }
 
     /// <summary>

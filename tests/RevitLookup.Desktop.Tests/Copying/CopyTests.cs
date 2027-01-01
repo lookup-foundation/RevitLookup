@@ -229,7 +229,7 @@ internal sealed class CopyTests
         var path = await window.CopyAsync(() => window.ClickMenu("Path"), cancellationToken);
 
         // Act
-        await desktop.Addin.OpenWindowAsync([desktop.Walls[1].Object]);
+        await desktop.Addin.OpenWindowAsync(desktop.Walls[1].Object);
         await window.WaitAsync(() => window.OpenedObject?.Element?.ElementId == desktop.Walls[1].Id, cancellationToken);
         await window.SearchAsync(path, cancellationToken);
         await window.WaitAsync(() => !window.IsReplacing && window.Inspector.CurrentStep is { Rows.Count: > 0 }, cancellationToken);
@@ -333,7 +333,7 @@ internal sealed class CopyTests
 
         // Act
         var copiedWall = CopiedObject.Create(window.OpenedObject!, desktop.GetService<RevitSession>());
-        await desktop.Addin.OpenWindowAsync([desktop.Walls[1].Object]);
+        await desktop.Addin.OpenWindowAsync(desktop.Walls[1].Object);
         await window.WaitAsync(() => window.OpenedObject?.Element?.ElementId == desktop.Walls[1].Id, cancellationToken);
         await window.SearchAsync(copiedWall.Path!, cancellationToken);
         await window.WaitForMembersAsync(cancellationToken);

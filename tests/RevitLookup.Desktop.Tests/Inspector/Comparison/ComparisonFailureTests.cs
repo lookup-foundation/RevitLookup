@@ -395,6 +395,6 @@ internal sealed class ComparisonFailureTests
         ConnectedDesktop.Settle();
         var emptyState = window.FindVisible<EmptyState>().Single();
 
-        return (emptyState.Header as string, emptyState.FindVisible<Button>().SingleOrDefault()?.Content as string);
+        return (emptyState.Header, emptyState.FindVisible<Button>().SingleOrDefault()?.Content as string);
     }
 }

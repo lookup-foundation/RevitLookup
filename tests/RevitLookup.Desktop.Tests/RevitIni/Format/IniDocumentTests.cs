@@ -35,8 +35,8 @@ internal sealed class IniDocumentTests
         // Assert
         await Assert.That(document.Entries.Values).IsEquivalentTo(
         [
-            new IniEntry(new EntryKey("", "Office standard"), "12", IsEnabled: false),
-            new IniEntry(new EntryKey("", "Orphan"), "1", IsEnabled: true),
+            new IniEntry(new EntryKey(string.Empty, "Office standard"), "12", IsEnabled: false),
+            new IniEntry(new EntryKey(string.Empty, "Orphan"), "1", IsEnabled: true),
             new IniEntry(AntiAliasing, "1", IsEnabled: true),
             new IniEntry(Shadows, "0", IsEnabled: false),
             new IniEntry(PressAndDrag, "0", IsEnabled: true)
@@ -65,7 +65,7 @@ internal sealed class IniDocumentTests
         // Assert
         await Assert.That(document.Encode()).IsEquivalentTo(content, CollectionOrdering.Matching);
         await Assert.That(changedDocument.Encode()).IsEquivalentTo(expectedContent, CollectionOrdering.Matching);
-        await Assert.That(document.Entries.ContainsKey(new EntryKey("", "Bürostandard"))).IsTrue();
+        await Assert.That(document.Entries.ContainsKey(new EntryKey(string.Empty, "Bürostandard"))).IsTrue();
     }
 
     [Test]
@@ -116,7 +116,7 @@ internal sealed class IniDocumentTests
     public async Task Set_NewEntryWithoutSection_IsTheFirstLine()
     {
         // Act
-        var document = Parse("[Graphics]\r\n").Set(new IniEntry(new EntryKey("", "Orphan"), "1", IsEnabled: true));
+        var document = Parse("[Graphics]\r\n").Set(new IniEntry(new EntryKey(string.Empty, "Orphan"), "1", IsEnabled: true));
 
         // Assert
         await Assert.That(document.ToString()).IsEqualTo("Orphan=1\r\n[Graphics]\r\n");

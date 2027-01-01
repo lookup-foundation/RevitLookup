@@ -12,7 +12,6 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using Avalonia.Controls;
 using Avalonia.Input;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Desktop.Menus;

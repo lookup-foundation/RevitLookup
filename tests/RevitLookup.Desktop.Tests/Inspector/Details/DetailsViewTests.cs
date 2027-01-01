@@ -609,7 +609,7 @@ internal sealed class DetailsViewTests
         window.Press(PhysicalKey.F4);
 
         // Act
-        await desktop.Addin.OpenWindowAsync([GetWall(desktop).Object]);
+        await desktop.Addin.OpenWindowAsync(GetWall(desktop).Object);
         await window.WaitForMembersAsync(cancellationToken);
         timeProvider.Advance(DetailsViewModel.RequestDelay);
         ConnectedDesktop.Settle();

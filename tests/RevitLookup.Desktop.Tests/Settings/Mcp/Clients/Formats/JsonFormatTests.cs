@@ -30,7 +30,7 @@ internal sealed class JsonFormatTests
         var format = new JsonFormat { HasType = true, HasTools = true };
 
         // Act
-        var text = format.Write("", Server);
+        var text = format.Write(string.Empty, Server);
 
         // Assert
         await Assert.That(text).IsEqualTo("""

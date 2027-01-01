@@ -15,7 +15,6 @@
 using Autodesk.Revit.DB;
 using RevitLookup.Desktop.Inspector.Details.Pictures;
 using RevitLookup.Desktop.Inspector.Items;
-using RevitLookup.Desktop.Tests.Explorer;
 using RevitLookup.Desktop.Windows;
 using TUnit.Assertions.Enums;
 using TUnit.Core.Executors;

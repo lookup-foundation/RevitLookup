@@ -16,7 +16,6 @@ using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Desktop.Inspector.Comparison;
 using RevitLookup.Desktop.Inspector.Comparison.Table;
 using RevitLookup.Desktop.Inspector.Items;
-using RevitLookup.Desktop.Inspector.Values;
 using TUnit.Assertions.Enums;
 
 namespace RevitLookup.Desktop.Tests.Inspector.Comparison.Table;

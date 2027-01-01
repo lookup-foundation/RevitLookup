@@ -462,6 +462,7 @@ internal sealed class RowFinderTests
 
             return states[^1].ElementId == walls[1].Id;
         }, cancellationToken);
+
         await window.WaitForObjectAsync(cancellationToken);
 
         // Assert

@@ -385,6 +385,7 @@ internal sealed class ObjectTableViewTests
 
             return window.Inspector.CurrentStep is ComparisonStep { Comparison.ReadCount: > 0, Table.Columns.Count: > 0 };
         }, cancellationToken);
+
         ConnectedDesktop.Settle();
         var skeletonCount = window.ObjectTable.FindVisible<Skeleton>().Count();
         DirectRequests.Current!.Duration = TimeSpan.FromMilliseconds(1);
