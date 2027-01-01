@@ -153,7 +153,7 @@ internal sealed class ObjectReplacementTests
             await Assert.That(stepBeforeDelay.Target.Name).IsEqualTo($"Wall {desktop.Walls[0].Id}");
             await Assert.That(rowCountBeforeDelay).IsGreaterThan(0);
             await Assert.That(barsBeforeDelay).IsEmpty();
-            await Assert.That(window.FindVisible<RowListView>().Single().FindVisible<Skeleton>()).IsNotEmpty();
+            await Assert.That(window.FindVisible<RowListView>().Single().FindVisible<Skeleton>()).IsNotEmpty().And.All(static bar => bar.FindResource("SkeletonDelay") is TimeSpan { Ticks: 0 }).Because("the bars don't wait a second time");
         }
     }
 
@@ -295,6 +295,51 @@ internal sealed class ObjectReplacementTests
         // Assert
         await Assert.That(window.Inspector.CurrentStep!.SearchText).IsEqualTo("Flipped");
         await Assert.That(window.Members.Select(member => member.Name)).Contains("Flipped").And.DoesNotContain("WallType");
+    }
+
+    [Test]
+    public async Task Type_SearchDuringRequestOfParameters_FiltersParameters(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider, isDirect: true);
+        var window = await OpenWallAsync(desktop, cancellationToken);
+        DirectRequests.Current!.Duration = TimeSpan.FromMilliseconds(20);
+        window.GetMember("GetOrderedParameters()").OpenCommand.Execute(null);
+        ConnectedDesktop.Settle();
+
+        // Act
+        window.Inspector.CurrentStep!.SearchText = "Height";
+        await window.WaitAsync(() =>
+        {
+            _timeProvider.Advance(TimeSpan.FromMilliseconds(5));
+
+            return window.Inspector.CurrentStep is MembersStep { HasKinds: false };
+        }, cancellationToken);
+
+        // Assert
+        await Assert.That(window.Inspector.CurrentStep!.SearchText).IsEqualTo("Height");
+    }
+
+    [Test]
+    public async Task Open_ParametersWithoutValues_ShowsThemAfterOneDelay(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider, isDirect: true);
+        var window = await OpenWallAsync(desktop, cancellationToken);
+        DirectRequests.Current!.Duration = TimeSpan.FromMilliseconds(100);
+        var start = _timeProvider.GetTimestamp();
+
+        // Act
+        window.GetMember("GetOrderedParameters()").OpenCommand.Execute(null);
+        await window.WaitAsync(() =>
+        {
+            _timeProvider.Advance(TimeSpan.FromMilliseconds(5));
+
+            return !window.IsReplacing;
+        }, cancellationToken);
+
+        // Assert
+        await Assert.That(_timeProvider.GetElapsedTime(start)).IsLessThan(ContentDelays.Replacement + TimeSpan.FromMilliseconds(20));
     }
 
     [Test]
