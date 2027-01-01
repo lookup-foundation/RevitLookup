@@ -7,10 +7,6 @@
     </PropertyGroup>
 
     <ItemGroup>
-        <Compile Include="..\TestTimeLimit.cs" Link="TestTimeLimit.cs"/>
-    </ItemGroup>
-
-    <ItemGroup>
         <PackageReference Include="TUnit"/>
     </ItemGroup>
 
