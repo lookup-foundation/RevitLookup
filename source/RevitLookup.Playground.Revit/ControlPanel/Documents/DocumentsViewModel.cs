@@ -33,12 +33,6 @@ namespace RevitLookup.Playground.Revit.ControlPanel.Documents;
 /// </summary>
 internal sealed partial class DocumentsViewModel : ObservableObject, IDisposable
 {
-    /// <summary>
-    ///     The seed of the random events.
-    /// </summary>
-    /// <remarks>With a constant seed, a defect of the window repeats after a restart of the emulator.</remarks>
-    private const int EventSeed = 1;
-
     private static readonly SelectionOption EmptySelection = new("None", static _ => []);
 
     private static readonly SelectionOption[] ElementSelections =
@@ -328,7 +322,7 @@ internal sealed partial class DocumentsViewModel : ObservableObject, IDisposable
 
     private EventGenerator CreateEventGenerator()
     {
-        return new EventGenerator(_addin.Revit, _addin.Events.ArgumentTypes, EventSeed);
+        return new EventGenerator(_addin.Revit, _addin.Events.ArgumentTypes);
     }
 
     private void Commit(Action transaction)
