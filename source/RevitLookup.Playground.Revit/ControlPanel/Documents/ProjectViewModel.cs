@@ -17,7 +17,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using RevitLookup.Playground.Revit.Model.Documents;
 using RevitLookup.Playground.Revit.Model.Elements;
 
-namespace RevitLookup.Playground.Revit.ControlPanel;
+namespace RevitLookup.Playground.Revit.ControlPanel.Documents;
 
 /// <summary>
 ///     Represents an open project that a person activates and closes.

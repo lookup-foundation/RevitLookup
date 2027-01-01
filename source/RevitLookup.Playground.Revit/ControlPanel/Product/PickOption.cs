@@ -15,7 +15,7 @@
 using LookupFoundation.UI.Avalonia.Icons;
 using RevitLookup.Contracts.Selection;
 
-namespace RevitLookup.Playground.Revit.ControlPanel;
+namespace RevitLookup.Playground.Revit.ControlPanel.Product;
 
 /// <summary>
 ///     Represents a command on the ribbon that opens a picked object.

@@ -14,17 +14,17 @@
 
 using Avalonia.Controls;
 
-namespace RevitLookup.Playground.Revit.ControlPanel;
+namespace RevitLookup.Playground.Revit.ControlPanel.Revit;
 
 /// <summary>
-///     Represents the tab with the commands of RevitLookup and its window process.
+///     Represents the tab with the settings and the state of Revit.
 /// </summary>
-internal sealed partial class RevitLookupView : UserControl
+internal sealed partial class RevitView : UserControl
 {
     /// <summary>
-    ///     Initializes a new instance of the <see cref="RevitLookupView" /> class.
+    ///     Initializes a new instance of the <see cref="RevitView" /> class.
     /// </summary>
-    public RevitLookupView()
+    public RevitView()
     {
         InitializeComponent();
     }

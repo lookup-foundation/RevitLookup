@@ -19,7 +19,7 @@ using RevitLookup.Playground.Revit.Desktop;
 using RevitLookup.Playground.Revit.Model;
 using RevitLookup.Playground.Revit.Model.Sessions;
 
-namespace RevitLookup.Playground.Revit.ControlPanel;
+namespace RevitLookup.Playground.Revit.ControlPanel.Revit;
 
 /// <summary>
 ///     Represents the settings and the state of the emulated Revit.

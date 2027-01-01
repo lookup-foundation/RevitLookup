@@ -1,11 +1,12 @@
 <UserControl
-    x:Class="RevitLookup.Playground.Revit.ControlPanel.RevitView"
+    x:Class="RevitLookup.Playground.Revit.ControlPanel.Revit.RevitView"
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:controlPanel="using:RevitLookup.Playground.Revit.ControlPanel"
+    xmlns:revit="using:RevitLookup.Playground.Revit.ControlPanel.Revit"
     xmlns:system="using:System"
     xmlns:ui="https://github.com/lookup-foundation"
-    x:DataType="controlPanel:RevitViewModel">
+    x:DataType="revit:RevitViewModel">
 
     <UserControl.Resources>
         <DataTemplate x:Key="DelayTemplate" x:DataType="system:TimeSpan">
@@ -78,7 +79,7 @@
                             </ItemsPanelTemplate>
                         </ItemsControl.ItemsPanel>
                         <ItemsControl.ItemTemplate>
-                            <DataTemplate x:DataType="controlPanel:RevitFeature">
+                            <DataTemplate x:DataType="revit:RevitFeature">
                                 <StackPanel Orientation="Horizontal" Spacing="6">
                                     <ui:SymbolIcon
                                         AutomationProperties.Name="Available"

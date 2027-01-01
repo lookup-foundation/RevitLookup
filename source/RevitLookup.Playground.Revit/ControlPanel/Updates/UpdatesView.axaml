@@ -1,14 +1,15 @@
 <UserControl
-    x:Class="RevitLookup.Playground.Revit.ControlPanel.UpdatesView"
+    x:Class="RevitLookup.Playground.Revit.ControlPanel.Updates.UpdatesView"
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:controlPanel="using:RevitLookup.Playground.Revit.ControlPanel"
     xmlns:installation="using:RevitLookup.Updates.Installation"
+    xmlns:modelUpdates="using:RevitLookup.Playground.Revit.Model.Updates"
     xmlns:settings="using:RevitLookup.Playground.GitHub.Settings"
     xmlns:system="using:System"
     xmlns:ui="https://github.com/lookup-foundation"
-    xmlns:updates="using:RevitLookup.Playground.Revit.Model.Updates"
-    x:DataType="controlPanel:UpdatesViewModel">
+    xmlns:updates="using:RevitLookup.Playground.Revit.ControlPanel.Updates"
+    x:DataType="updates:UpdatesViewModel">
 
     <UserControl.Resources>
         <DataTemplate x:Key="DelayTemplate" x:DataType="system:TimeSpan">
@@ -188,7 +189,7 @@
                             ItemsSource="{Binding InstallationErrors}"
                             SelectedItem="{Binding InstallationError}">
                             <ComboBox.ItemTemplate>
-                                <DataTemplate x:DataType="updates:InstallationError">
+                                <DataTemplate x:DataType="modelUpdates:InstallationError">
                                     <TextBlock Text="{Binding Converter={x:Static controlPanel:ControlPanelConverters.InstallationErrorToText}}" />
                                 </DataTemplate>
                             </ComboBox.ItemTemplate>

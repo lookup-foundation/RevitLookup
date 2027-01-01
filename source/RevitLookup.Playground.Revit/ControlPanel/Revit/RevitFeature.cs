@@ -12,7 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-namespace RevitLookup.Playground.Revit.ControlPanel;
+namespace RevitLookup.Playground.Revit.ControlPanel.Revit;
 
 /// <summary>
 ///     Represents a feature of RevitLookup that requires a version of Revit.

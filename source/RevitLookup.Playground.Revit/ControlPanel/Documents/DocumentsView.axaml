@@ -1,11 +1,12 @@
 <UserControl
-    x:Class="RevitLookup.Playground.Revit.ControlPanel.DocumentsView"
+    x:Class="RevitLookup.Playground.Revit.ControlPanel.Documents.DocumentsView"
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:controlPanel="using:RevitLookup.Playground.Revit.ControlPanel"
-    xmlns:elements="using:RevitLookup.Playground.Revit.Model.Documents"
+    xmlns:documents="using:RevitLookup.Playground.Revit.ControlPanel.Documents"
+    xmlns:modelDocuments="using:RevitLookup.Playground.Revit.Model.Documents"
     xmlns:ui="https://github.com/lookup-foundation"
-    x:DataType="controlPanel:DocumentsViewModel">
+    x:DataType="documents:DocumentsViewModel">
 
     <Grid RowDefinitions="Auto,Auto,*,Auto">
         <controlPanel:PageHeader
@@ -31,11 +32,11 @@
                             </ItemsPanelTemplate>
                         </ItemsControl.ItemsPanel>
                         <ItemsControl.ItemTemplate>
-                            <DataTemplate x:DataType="elements:ModelSize">
+                            <DataTemplate x:DataType="modelDocuments:ModelSize">
                                 <Button
                                     Classes="tile"
                                     AutomationProperties.Name="{Binding Converter={x:Static controlPanel:ControlPanelConverters.ModelSizeToText}}"
-                                    Command="{Binding $parent[controlPanel:DocumentsView].((controlPanel:DocumentsViewModel)DataContext)?.OpenProjectCommand}"
+                                    Command="{Binding $parent[documents:DocumentsView].((documents:DocumentsViewModel)DataContext)?.OpenProjectCommand}"
                                     CommandParameter="{Binding}">
                                     <StackPanel Spacing="8">
                                         <Border Classes="tile" Height="80">
@@ -62,11 +63,11 @@
                     IsVisible="{Binding HasActiveDocument}"
                     ItemsSource="{Binding Projects}">
                     <ui:SettingsGroup.ItemTemplate>
-                        <DataTemplate x:DataType="controlPanel:ProjectViewModel">
+                        <DataTemplate x:DataType="documents:ProjectViewModel">
                             <ui:SettingsCard
                                 Header="{Binding Name}"
                                 Description="{Binding SizeText}"
-                                Command="{Binding $parent[controlPanel:DocumentsView].((controlPanel:DocumentsViewModel)DataContext)?.ActivateProjectCommand}"
+                                Command="{Binding $parent[documents:DocumentsView].((documents:DocumentsViewModel)DataContext)?.ActivateProjectCommand}"
                                 CommandParameter="{Binding}"
                                 IsActionIconVisible="False"
                                 IsClickEnabled="{Binding !IsActive}">
@@ -78,7 +79,7 @@
                                     <Button
                                         Classes="subtle icon"
                                         AutomationProperties.Name="{Binding Name, StringFormat='Close {0}'}"
-                                        Command="{Binding $parent[controlPanel:DocumentsView].((controlPanel:DocumentsViewModel)DataContext)?.CloseProjectCommand}"
+                                        Command="{Binding $parent[documents:DocumentsView].((documents:DocumentsViewModel)DataContext)?.CloseProjectCommand}"
                                         CommandParameter="{Binding}"
                                         ToolTip.Tip="Close"
                                         Click="OnCloseButtonClick">
@@ -115,7 +116,7 @@
                             PlaceholderText="Other elements"
                             SelectedItem="{Binding Selection}">
                             <ComboBox.ItemTemplate>
-                                <DataTemplate x:DataType="controlPanel:SelectionOption">
+                                <DataTemplate x:DataType="documents:SelectionOption">
                                     <TextBlock Text="{Binding Name}" />
                                 </DataTemplate>
                             </ComboBox.ItemTemplate>

@@ -1,10 +1,11 @@
 <UserControl
-    x:Class="RevitLookup.Playground.Revit.ControlPanel.RevitLookupView"
+    x:Class="RevitLookup.Playground.Revit.ControlPanel.Product.RevitLookupView"
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:controlPanel="using:RevitLookup.Playground.Revit.ControlPanel"
+    xmlns:product="using:RevitLookup.Playground.Revit.ControlPanel.Product"
     xmlns:ui="https://github.com/lookup-foundation"
-    x:DataType="controlPanel:RevitLookupViewModel">
+    x:DataType="product:RevitLookupViewModel">
 
     <Grid RowDefinitions="Auto,Auto,*">
         <controlPanel:PageHeader
@@ -68,7 +69,7 @@
                                 ItemsSource="{Binding Picks}"
                                 SelectedItem="{Binding SelectedPick}">
                                 <ComboBox.ItemTemplate>
-                                    <DataTemplate x:DataType="controlPanel:PickOption">
+                                    <DataTemplate x:DataType="product:PickOption">
                                         <StackPanel Orientation="Horizontal" Spacing="12">
                                             <ui:SymbolIcon FontSize="16" Symbol="{Binding Icon}" />
                                             <TextBlock Text="{Binding ObjectName}" />
@@ -76,7 +77,7 @@
                                     </DataTemplate>
                                 </ComboBox.ItemTemplate>
                                 <ComboBox.SelectionBoxItemTemplate>
-                                    <DataTemplate x:DataType="controlPanel:PickOption">
+                                    <DataTemplate x:DataType="product:PickOption">
                                         <TextBlock Text="{Binding ObjectName}" />
                                     </DataTemplate>
                                 </ComboBox.SelectionBoxItemTemplate>

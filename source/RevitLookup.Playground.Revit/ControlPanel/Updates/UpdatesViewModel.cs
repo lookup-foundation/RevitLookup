@@ -22,7 +22,7 @@ using RevitLookup.Playground.Revit.Updates;
 using RevitLookup.Updates.Installation;
 using RevitLookup.Updates.Releases;
 
-namespace RevitLookup.Playground.Revit.ControlPanel;
+namespace RevitLookup.Playground.Revit.ControlPanel.Updates;
 
 /// <summary>
 ///     Represents the releases on the emulated GitHub and the installation of the emulated RevitLookup.

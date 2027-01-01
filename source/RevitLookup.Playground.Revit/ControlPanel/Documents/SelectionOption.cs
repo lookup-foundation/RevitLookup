@@ -15,7 +15,7 @@
 using RevitLookup.Playground.Revit.Model.Documents;
 using RevitLookup.Playground.Revit.Model.Elements;
 
-namespace RevitLookup.Playground.Revit.ControlPanel;
+namespace RevitLookup.Playground.Revit.ControlPanel.Documents;
 
 /// <summary>
 ///     Represents an option for the elements that a person selects in the active project.

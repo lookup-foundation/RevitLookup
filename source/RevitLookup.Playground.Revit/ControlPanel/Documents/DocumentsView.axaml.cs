@@ -18,7 +18,7 @@ using Avalonia.Interactivity;
 using Avalonia.VisualTree;
 using LookupFoundation.UI.Avalonia.Controls;
 
-namespace RevitLookup.Playground.Revit.ControlPanel;
+namespace RevitLookup.Playground.Revit.ControlPanel.Documents;
 
 /// <summary>
 ///     Represents the tab with the documents in Revit.

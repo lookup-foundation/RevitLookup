@@ -22,7 +22,7 @@ using RevitLookup.Contracts.Selection;
 using RevitLookup.Ipc.Desktop;
 using RevitLookup.Playground.Revit.Desktop;
 
-namespace RevitLookup.Playground.Revit.ControlPanel;
+namespace RevitLookup.Playground.Revit.ControlPanel.Product;
 
 /// <summary>
 ///     Represents the installed RevitLookup, its commands on the ribbon, and the window process that they start.

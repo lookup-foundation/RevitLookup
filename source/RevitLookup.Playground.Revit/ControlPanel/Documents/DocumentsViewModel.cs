@@ -26,7 +26,7 @@ using RevitLookup.Playground.Revit.Model.Events;
 using RevitLookup.Playground.Revit.Model.Sessions;
 using RevitLookup.Playground.Revit.Model.Units;
 
-namespace RevitLookup.Playground.Revit.ControlPanel;
+namespace RevitLookup.Playground.Revit.ControlPanel.Documents;
 
 /// <summary>
 ///     Represents the documents in Revit and the actions of a person and of other add-ins.
