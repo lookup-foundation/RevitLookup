@@ -16,7 +16,7 @@
             <Setter Property="Opacity" Value="0" />
         </Style>
         <Style Selector="ui|KeyValueItem">
-            <Setter Property="Padding" Value="0,7.5" />
+            <Setter Property="Padding" Value="0,8" />
         </Style>
         <Style Selector="ui|KeyValueItem /template/ SelectableTextBlock#PART_ValueText[IsEnabled=True]">
             <Setter Property="ContextFlyout" Value="{x:Null}" />
