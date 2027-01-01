@@ -108,7 +108,7 @@ public class ObjectTableBenchmarks
     [GlobalCleanup]
     public void Close()
     {
-        _host.Dispose();
+        _session.Dispatch(_host.Dispose, CancellationToken.None).GetAwaiter().GetResult();
         _session.Dispose();
 
         if (Directory.Exists(_path))
