@@ -59,6 +59,23 @@ internal sealed class UpdateStoreTests : IDisposable
     }
 
     [Test]
+    public async Task WriteRecord_RejectedWrite_LogsCause()
+    {
+        // Arrange
+        var logger = new FakeLogger();
+        var store = new UpdateStore(_folder, logger);
+        Directory.CreateDirectory(Path.Combine(_folder, "update.json"));
+
+        // Act
+        store.WriteRecord(new UpdateRecord { FailureCount = 2 });
+
+        // Assert
+        var record = logger.Collector.GetSnapshot().Single();
+        await Assert.That(record.Message).IsEqualTo("The write of the update file update.json failed");
+        await Assert.That(record.Exception).IsNotNull();
+    }
+
+    [Test]
     public async Task TakeResult_WrittenResult_ReturnsItOnce()
     {
         // Arrange

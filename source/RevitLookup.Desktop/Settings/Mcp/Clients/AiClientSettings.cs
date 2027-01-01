@@ -16,6 +16,7 @@ using System.Text;
 using Microsoft.Extensions.Logging;
 using RevitLookup.Desktop.Settings.CommandLine;
 using RevitLookup.Desktop.Settings.Mcp.Clients.Formats;
+using RevitLookup.ServiceDefaults;
 
 namespace RevitLookup.Desktop.Settings.Mcp.Clients;
 
@@ -177,30 +178,21 @@ internal sealed partial class AiClientSettings(AiClientFolders folders, Launcher
 
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
 
-        var temporaryPath = $"{path}.{Environment.ProcessId}.tmp";
+        var isTemporaryFileComplete = false;
         try
         {
-            if (File.Exists(path))
+            AtomicFile.Replace(path, temporaryPath =>
             {
-                File.Copy(path, temporaryPath, overwrite: true);
-            }
+                if (File.Exists(path))
+                {
+                    File.Copy(path, temporaryPath, overwrite: true);
+                }
 
-            File.WriteAllBytes(temporaryPath, content);
-            Replace(path, temporaryPath, content);
+                File.WriteAllBytes(temporaryPath, content);
+                isTemporaryFileComplete = true;
+            });
         }
-        finally
-        {
-            File.Delete(temporaryPath);
-        }
-    }
-
-    private static void Replace(string path, string temporaryPath, byte[] content)
-    {
-        try
-        {
-            File.Move(temporaryPath, path, overwrite: true);
-        }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        catch (Exception exception) when (isTemporaryFileComplete && exception is IOException or UnauthorizedAccessException)
         {
             // A client that has the file open can block the replacement and accept a write
             File.WriteAllBytes(path, content);

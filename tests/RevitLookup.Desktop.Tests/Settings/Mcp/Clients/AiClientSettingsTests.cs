@@ -305,6 +305,45 @@ internal sealed class AiClientSettingsTests : IDisposable
     }
 
     [Test]
+    public async Task Configure_FileThatClientReads_ChangesFile(CancellationToken cancellationToken)
+    {
+        // Arrange
+        var client = _settings.Clients.Single(client => client.Name == "Cursor");
+        Directory.CreateDirectory(Path.GetDirectoryName(client.SettingsPath)!);
+        await File.WriteAllTextAsync(client.SettingsPath, "{}", cancellationToken);
+
+        // Act
+        await using (new FileStream(client.SettingsPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
+        {
+            _settings.Configure(client);
+        }
+
+        // Assert
+        await Assert.That(_settings.Read(client)).IsEqualTo(AiClientState.Configured);
+        await Assert.That(Directory.GetFiles(Path.GetDirectoryName(client.SettingsPath)!)).HasSingleItem().Because("the temporary file is removed");
+    }
+
+    [Test]
+    [ExcludeOn(OS.Windows)]
+    [UnsupportedOSPlatform("windows")]
+    public async Task Configure_FolderRejectsNewFile_ThrowsAndPreservesFile(CancellationToken cancellationToken)
+    {
+        // Arrange
+        var client = _settings.Clients.Single(client => client.Name == "Cursor");
+        var folder = Directory.CreateDirectory(Path.GetDirectoryName(client.SettingsPath)!);
+        await File.WriteAllTextAsync(client.SettingsPath, "{}", cancellationToken);
+        var mode = folder.UnixFileMode;
+        folder.UnixFileMode = UnixFileMode.UserRead | UnixFileMode.UserExecute;
+
+        // Act
+        await Assert.That(() => _settings.Configure(client)).Throws<AiClientException>().WithMessage("Can't open the settings file: it is read-only, or access is denied");
+        folder.UnixFileMode = mode;
+
+        // Assert
+        await Assert.That(await File.ReadAllTextAsync(client.SettingsPath, cancellationToken)).IsEqualTo("{}").Because("a write without the temporary file can damage the settings");
+    }
+
+    [Test]
     [Arguments(unchecked((int)0x80070020), "Can't open the settings file: it is open in another program")]
     [Arguments(unchecked((int)0x80070021), "Can't open the settings file: it is open in another program")]
     [Arguments(unchecked((int)0x80070027), "Can't save the settings file: the disk is full")]

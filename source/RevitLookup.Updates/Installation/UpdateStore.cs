@@ -15,6 +15,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization.Metadata;
 using Microsoft.Extensions.Logging;
+using RevitLookup.ServiceDefaults;
 using RevitLookup.Updates.Releases;
 
 namespace RevitLookup.Updates.Installation;
@@ -131,14 +132,10 @@ public sealed partial class UpdateStore(string folder, ILogger logger)
 
     private void Write<T>(string fileName, T value, JsonTypeInfo<T> typeInfo)
     {
-        var path = Path.Combine(folder, fileName);
-        var temporaryPath = $"{path}.tmp";
-
         try
         {
             Directory.CreateDirectory(folder);
-            File.WriteAllBytes(temporaryPath, JsonSerializer.SerializeToUtf8Bytes(value, typeInfo));
-            File.Move(temporaryPath, path, overwrite: true);
+            AtomicFile.Replace(Path.Combine(folder, fileName), temporaryPath => File.WriteAllBytes(temporaryPath, JsonSerializer.SerializeToUtf8Bytes(value, typeInfo)));
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
