@@ -41,7 +41,7 @@ internal sealed class RowReaderTests
     }
 
     [Test]
-    public async Task Resplit_RequestsWaitForEachOther_SendsOnlyFirstRequest()
+    public async Task ReduceRequests_RequestsWaitForEachOther_SendsOnlyFirstRequest()
     {
         // Arrange
         var rows = new[] { new SampleRow("CrossSection"), new SampleRow("CurtainGrid"), new SampleRow("Flipped") };
@@ -51,7 +51,7 @@ internal sealed class RowReaderTests
 
         // Act
         reader.PartLength = 2;
-        reader.Resplit();
+        reader.ReduceRequests();
         Dispatcher.UIThread.RunJobs();
 
         // Assert

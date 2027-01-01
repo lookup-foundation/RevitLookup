@@ -46,8 +46,8 @@ internal sealed class ResponseTimeTests
         // Act
         var objectReader = desktop.GetService<ObjectReader>();
         await (isSet
-            ? new ComparisonReader(objectReader, _timeProvider) { Comparison = new ObjectComparison(rows.Length) }.ReadUnreadAsync(rows, cancellationToken)
-            : new ItemReader(objectReader, _timeProvider).ReadUnreadAsync(rows, cancellationToken));
+            ? new ComparisonReader(objectReader, _timeProvider) { Comparison = new ObjectComparison(rows.Length) }.ReadMissingAsync(rows, cancellationToken)
+            : new ItemReader(objectReader, _timeProvider).ReadMissingAsync(rows, cancellationToken));
 
         // Assert
         await Assert.That(GetPortions(inspection, rows)).IsEquivalentTo(DoubledPortions, CollectionOrdering.Matching);

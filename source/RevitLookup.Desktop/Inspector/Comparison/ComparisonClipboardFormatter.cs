@@ -85,7 +85,7 @@ internal sealed class ComparisonClipboardFormatter(ItemsTarget set, ObjectTable 
     /// <remarks>Revit reads the objects without values first.</remarks>
     public async Task<string> CreateAsync(CopyFormat format, IReadOnlyList<ItemRow> rows, CancellationToken cancellationToken)
     {
-        await reader.ReadUnreadAsync(rows, cancellationToken);
+        await reader.ReadMissingAsync(rows, cancellationToken);
         var comparison = reader.Comparison;
 
         return format switch

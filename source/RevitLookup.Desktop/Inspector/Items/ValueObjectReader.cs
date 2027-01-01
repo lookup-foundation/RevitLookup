@@ -67,7 +67,7 @@ internal sealed class ValueObjectReader(ValuesTarget target, ObjectReader object
     /// <inheritdoc />
     protected override Task ReadAsync(IReadOnlyList<ItemRow> rows, CancellationToken cancellationToken)
     {
-        return ReadReadableAsync(rows, portion => ReadContentAsync(portion, cancellationToken));
+        return ReadAvailableAsync(rows, portion => ReadContentAsync(portion, cancellationToken));
     }
 
     /// <inheritdoc />
@@ -120,7 +120,7 @@ internal sealed class ValueObjectReader(ValuesTarget target, ObjectReader object
     private async Task<IEnumerable<string>> SelectUniqueItemsAsync(CancellationToken cancellationToken)
     {
         var rows = CreateRows(_objects.Select(static item => item.ObjectId));
-        await new ItemReader(objectReader, timeProvider).ReadUnreadAsync(rows, cancellationToken);
+        await new ItemReader(objectReader, timeProvider).ReadMissingAsync(rows, cancellationToken);
 
         return rows.DistinctBy(static row => row.Item?.Identity ?? row.ObjectId).Select(static row => row.ObjectId);
     }

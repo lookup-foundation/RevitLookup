@@ -93,7 +93,7 @@ internal sealed class ItemRowReaderTests
 
         protected override Task ReadAsync(IReadOnlyList<ItemRow> rows, CancellationToken cancellationToken)
         {
-            return ReadReadableAsync(rows, ReadContentAsync);
+            return ReadAvailableAsync(rows, ReadContentAsync);
         }
 
         protected override ItemRow[] SelectNextRows(IEnumerable<ItemRow> rows)

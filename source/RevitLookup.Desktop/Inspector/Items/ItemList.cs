@@ -178,7 +178,7 @@ internal sealed class ItemList : IDisposable
     /// <returns>A task that represents the asynchronous reading.</returns>
     public Task ReadAsync(IReadOnlyList<ItemRow> rows, CancellationToken cancellationToken)
     {
-        return _itemReader.ReadUnreadAsync(rows, cancellationToken);
+        return _itemReader.ReadMissingAsync(rows, cancellationToken);
     }
 
     /// <summary>
@@ -306,7 +306,7 @@ internal sealed class ItemList : IDisposable
 
         try
         {
-            await _itemReader.ReadUnreadAsync(rows, waiting.Token);
+            await _itemReader.ReadMissingAsync(rows, waiting.Token);
         }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         {

@@ -472,7 +472,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     ///     Preserves the open path when Revit reports a selection that this window sends.
     /// </summary>
     /// <param name="objects">The objects of the selection. Revit reports the elements of another open document as the selection of that document.</param>
-    public void IgnoreSelection(IReadOnlyList<InspectedObject> objects)
+    public void SkipNextSelection(IReadOnlyList<InspectedObject> objects)
     {
         _sentObjects = [..objects.Where(sentObject => sentObject.Element?.DocumentId is not { } documentId || documentId == _document.Id || !_documentIds.Contains(documentId))];
     }
@@ -1532,7 +1532,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
         {
             if ((await DescribeSelectionAsync()).Where(static rowObject => rowObject.IsSelectable).ToArray() is { Length: > 0 } objects)
             {
-                IgnoreSelection(objects);
+                SkipNextSelection(objects);
                 await send(GetObjectIds(objects), token);
             }
         }, cancellationToken, static exception => exception.SelectionMessage);

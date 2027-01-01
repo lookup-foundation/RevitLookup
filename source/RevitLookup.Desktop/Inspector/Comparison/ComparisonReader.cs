@@ -73,7 +73,7 @@ internal sealed class ComparisonReader(ObjectReader objectReader, TimeProvider t
     /// <param name="rows">The rows.</param>
     /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
     /// <returns>A task that represents the asynchronous reading.</returns>
-    public async Task ReadUnreadAsync(IReadOnlyList<ItemRow> rows, CancellationToken cancellationToken)
+    public async Task ReadMissingAsync(IReadOnlyList<ItemRow> rows, CancellationToken cancellationToken)
     {
         var unreadRows = rows.Where(row => row.IsUnread).ToArray();
 
@@ -97,7 +97,7 @@ internal sealed class ComparisonReader(ObjectReader objectReader, TimeProvider t
     public async Task<IReadOnlyList<InspectedObject>> DescribeAsync(IReadOnlyList<ItemRow> rows, bool includesUnread, CancellationToken cancellationToken)
     {
         var unreadRows = includesUnread ? rows.Where(row => row.Item is null).Select(row => new ItemRow(row.Index, row.ObjectId, content: null, static (_, _) => { })).ToArray() : [];
-        await new ItemReader(objectReader, timeProvider).ReadUnreadAsync(unreadRows, cancellationToken);
+        await new ItemReader(objectReader, timeProvider).ReadMissingAsync(unreadRows, cancellationToken);
         var descriptions = unreadRows.Where(row => row.Item is not null).ToDictionary(row => row.Index, row => row.Item!);
 
         return [..rows.Select(row => row.Item ?? descriptions.GetValueOrDefault(row.Index)).OfType<InspectedObject>()];
@@ -107,7 +107,7 @@ internal sealed class ComparisonReader(ObjectReader objectReader, TimeProvider t
     protected override async Task ReadAsync(IReadOnlyList<ItemRow> rows, CancellationToken cancellationToken)
     {
         var timer = new ResponseTimer(timeProvider);
-        await ReadReadableAsync(rows, portion => ReadContentAsync(portion, timer, cancellationToken));
+        await ReadAvailableAsync(rows, portion => ReadContentAsync(portion, timer, cancellationToken));
 
         var readCount = rows.Count(row => !row.IsUnread);
         _portionSize = readCount < rows.Count || timer.Elapsed > ObjectReader.PortionTime ? Math.Max(readCount, 1) : Math.Max(rows.Count * 2, _portionSize);

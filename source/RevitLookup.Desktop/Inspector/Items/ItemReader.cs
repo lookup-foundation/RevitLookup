@@ -32,7 +32,7 @@ internal sealed class ItemReader(ObjectReader objectReader, TimeProvider timePro
     /// <param name="rows">The rows.</param>
     /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
     /// <returns>A task that represents the asynchronous reading.</returns>
-    public async Task ReadUnreadAsync(IReadOnlyList<ItemRow> rows, CancellationToken cancellationToken)
+    public async Task ReadMissingAsync(IReadOnlyList<ItemRow> rows, CancellationToken cancellationToken)
     {
         var unreadRows = rows.Where(row => row.IsUnread).ToArray();
 
@@ -48,7 +48,7 @@ internal sealed class ItemReader(ObjectReader objectReader, TimeProvider timePro
     protected override async Task ReadAsync(IReadOnlyList<ItemRow> rows, CancellationToken cancellationToken)
     {
         var timer = new ResponseTimer(timeProvider);
-        await ReadReadableAsync(rows, portion => ReadContentAsync(portion, timer, cancellationToken));
+        await ReadAvailableAsync(rows, portion => ReadContentAsync(portion, timer, cancellationToken));
 
         _portionSize = timer.Elapsed > ObjectReader.PortionTime ? Math.Max(rows.Count / 2, 1) : Math.Max(rows.Count * 2, _portionSize);
     }

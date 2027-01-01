@@ -261,7 +261,7 @@ internal abstract class WorkspaceViewModel : SectionViewModel
 
     private void OnInspectorSelectionSending(object? sender, IReadOnlyList<InspectedObject> objects)
     {
-        Explorer.IgnoreSelection(objects);
+        Explorer.SkipNextSelection(objects);
     }
 
     private void OnInspectorDeletionStarted(object? sender, Task deletion)

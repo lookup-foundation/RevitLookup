@@ -106,7 +106,7 @@ internal abstract class RowReader<TRow> where TRow : InspectorRow
     ///     Splits the visible rows into requests again if this results in fewer requests.
     /// </summary>
     /// <remarks>If <see cref="IsSequential" /> is <see langword="true" />, the first request remains, because a new one would follow the requests of the other parts of the window.</remarks>
-    public void Resplit()
+    public void ReduceRequests()
     {
         if (_run is not { } run)
         {

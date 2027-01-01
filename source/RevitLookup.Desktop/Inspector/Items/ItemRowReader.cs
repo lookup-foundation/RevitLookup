@@ -41,7 +41,7 @@ internal abstract class ItemRowReader : RowReader<ItemRow>
     ///     Revit rejects the whole request because of one object. The error names the deleted objects, and the method requests the other ones again.
     ///     After any other error, the method divides the request until it contains only the object with the error.
     /// </remarks>
-    protected static async Task ReadReadableAsync(IReadOnlyList<ItemRow> rows, Func<IReadOnlyList<ItemRow>, Task> readAsync)
+    protected static async Task ReadAvailableAsync(IReadOnlyList<ItemRow> rows, Func<IReadOnlyList<ItemRow>, Task> readAsync)
     {
         try
         {
@@ -57,7 +57,7 @@ internal abstract class ItemRowReader : RowReader<ItemRow>
             var remainingRows = rows.Where(row => !deletedIds.Contains(row.ObjectId)).ToArray();
             if (remainingRows.Length > 0)
             {
-                await ReadReadableAsync(remainingRows, readAsync);
+                await ReadAvailableAsync(remainingRows, readAsync);
             }
         }
         catch (RemoteRpcException exception) when (exception.DeserializedErrorData is ObjectDeletedError or NotFoundError or CommonErrorData)
@@ -69,8 +69,8 @@ internal abstract class ItemRowReader : RowReader<ItemRow>
             }
 
             var middle = rows.Count / 2;
-            await ReadReadableAsync(rows.Take(middle).ToArray(), readAsync);
-            await ReadReadableAsync(rows.Skip(middle).ToArray(), readAsync);
+            await ReadAvailableAsync(rows.Take(middle).ToArray(), readAsync);
+            await ReadAvailableAsync(rows.Skip(middle).ToArray(), readAsync);
         }
     }
 }
