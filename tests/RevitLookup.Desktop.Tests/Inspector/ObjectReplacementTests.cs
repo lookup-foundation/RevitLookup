@@ -18,6 +18,7 @@ using LookupFoundation.UI.Avalonia.Controls;
 using Microsoft.Extensions.Time.Testing;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Values;
+using RevitLookup.Desktop.Inspector.Comparison;
 using RevitLookup.Desktop.Inspector.Items;
 using RevitLookup.Desktop.Inspector.Members;
 using RevitLookup.Desktop.Inspector.Rows;
@@ -366,6 +367,43 @@ internal sealed class ObjectReplacementTests
 
         // Assert
         await Assert.That(_timeProvider.GetElapsedTime(start)).IsLessThan(ContentDelays.Replacement + TimeSpan.FromMilliseconds(20));
+    }
+
+    [Test]
+    public async Task Layout_ChangedDuringRequestOfDetails_ShowsNextObjects(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider, isDirect: true);
+        var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0], desktop.Walls[1]);
+        window.Resize(width: 1400, height: 860);
+        await window.WaitForSetAsync(objectCount: 2, cancellationToken);
+        var inspection = (DirectInspection)desktop.GetService<IInspection>();
+        var requests = DirectRequests.Current!;
+        requests.Duration = TimeSpan.FromMilliseconds(1);
+        desktop.Addin.Selection.Select([desktop.Walls[2]]);
+        await window.WaitAsync(() =>
+        {
+            _timeProvider.Advance(requests.Duration);
+
+            return inspection.PreviewRequestCount > 0;
+        }, cancellationToken);
+
+        // Act
+        window.Inspector.Comparison.Layout = ComparisonLayout.Table;
+
+        for (var elapsed = TimeSpan.Zero; elapsed < ContentDelays.Replacement; elapsed += requests.Duration)
+        {
+            _timeProvider.Advance(requests.Duration);
+            ConnectedDesktop.RunJobs();
+        }
+
+        var nextStep = window.Inspector.CurrentStep;
+        requests.Duration = TimeSpan.Zero;
+        desktop.Addin.Selection.Select([.. desktop.Walls.Take(3)]);
+
+        // Assert
+        await Assert.That(nextStep).IsTypeOf<MembersStep>();
+        await window.WaitForSetAsync(objectCount: 3, cancellationToken);
     }
 
     [Test]
