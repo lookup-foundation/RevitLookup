@@ -142,6 +142,19 @@ internal sealed class ComparedMember
     }
 
     /// <summary>
+    ///     Creates the same member of a set that Revit hasn't read.
+    /// </summary>
+    /// <param name="maxObjectCount">The number of the objects in the set.</param>
+    /// <returns>A <see cref="ComparedMember" /> with one pending value and without an object.</returns>
+    public ComparedMember CreateUnread(int maxObjectCount)
+    {
+        var unread = new ComparedMember(Declaration, maxObjectCount);
+        unread._frequencies.Add(new ValueFrequency(Declaration));
+
+        return unread;
+    }
+
+    /// <summary>
     ///     Creates the values of a part of the objects.
     /// </summary>
     /// <param name="objectIndexes">The indexes of the objects. The position in the list is the index of the object in the part.</param>

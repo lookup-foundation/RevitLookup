@@ -80,7 +80,7 @@ internal sealed class Distribution
     /// <summary>
     ///     Gets the text with the number of the different values.
     /// </summary>
-    public string CountText => FormatCount(ValueCount, IsUnique ? "unique values" : "values");
+    public string CountText => FormatCount(ValueCount, ValueCount == 1 ? "value" : IsUnique ? "unique values" : "values");
 
     /// <summary>
     ///     Finds the values that most objects have.

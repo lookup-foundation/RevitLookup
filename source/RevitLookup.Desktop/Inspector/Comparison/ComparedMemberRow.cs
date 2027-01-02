@@ -63,6 +63,11 @@ internal sealed partial class ComparedMemberRow : MemberRowBase
     public ComparedMember Values { get; private set; }
 
     /// <summary>
+    ///     Gets a value indicating whether Revit hasn't returned a value.
+    /// </summary>
+    public bool IsPending => Values.ObjectCount == 0;
+
+    /// <summary>
     ///     Gets the values as the window shows them.
     /// </summary>
     public Distribution Distribution => _distribution ??= new Distribution(Values, _step.NumberFormat);
@@ -231,6 +236,7 @@ internal sealed partial class ComparedMemberRow : MemberRowBase
         _distribution = null;
         _frequentValues = null;
         OnPropertyChanged(nameof(Values));
+        OnPropertyChanged(nameof(IsPending));
         OnPropertyChanged(nameof(Distribution));
         OnPropertyChanged(nameof(CommonValue));
         OnPropertyChanged(nameof(HasCommonValue));

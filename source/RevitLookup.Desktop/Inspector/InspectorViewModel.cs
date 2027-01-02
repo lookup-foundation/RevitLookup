@@ -294,6 +294,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, ISelectionC
     /// <param name="groups">The branches that contain the first objects, or <see langword="null" />.</param>
     /// <remarks>
     ///     The next object opens with the search text of the last members.
+    ///     The next set shows the members of the visible one until Revit returns its objects.
     ///     If the objects are still visible, their path remains open.
     ///     After <see cref="Pause" />, the previous object is visible until the call of <see cref="Resume" />, but at most during <see cref="ContentDelays.Replacement" />.
     /// </remarks>
@@ -320,6 +321,11 @@ internal sealed partial class InspectorViewModel : ObservableObject, ISelectionC
         if (path is [var nextStep] && HasMemberSearch(nextStep))
         {
             nextStep.SearchText = _searchText;
+        }
+
+        if (path is [ComparisonStep nextSet] && CurrentStep is ComparisonStep { Failure: null } visibleSet)
+        {
+            nextSet.RetainMembers(visibleSet);
         }
 
         Show(path, shouldWaitForResume: true);

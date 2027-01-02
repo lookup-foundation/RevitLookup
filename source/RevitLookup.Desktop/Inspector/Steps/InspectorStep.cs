@@ -148,7 +148,7 @@ internal abstract partial class InspectorStep : ObservableObject, IDisposable
     /// <summary>
     ///     Gets a value indicating whether the list waits for its first rows.
     /// </summary>
-    public bool IsPending => IsLoading && !IsLoaded;
+    public virtual bool IsPending => IsLoading && !IsLoaded;
 
     /// <summary>
     ///     Gets a value indicating whether the step has rows or the reason why it can't show them.
