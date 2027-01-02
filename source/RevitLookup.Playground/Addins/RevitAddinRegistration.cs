@@ -50,6 +50,8 @@ internal static class RevitAddinRegistration
                 builder.AddExecutable($"{ResourceNamePrefix}{installation.Version}", DotnetCommand, project.DirectoryName!, "run", "--project", project.FullName, "--configuration", installation.Configuration)
                     .WithOtlpExporter(OtlpProtocol.HttpProtobuf)
                     .WithGitHubEmulator(gitHub)
+                    .WithTags(ResourceTags.Revit)
+                    .WithDisplayOrder(installation.Version)
                     .WithExplicitStart();
             }
 
