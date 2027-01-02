@@ -41,7 +41,7 @@
                 </ComboBox>
             </StackPanel>
             <ScrollViewer x:Name="Scroll">
-                <ItemsControl x:Name="Lines" Margin="16,12,16,4">
+                <ItemsControl x:Name="Lines" Margin="0,12,0,4">
                     <ItemsControl.ItemsPanel>
                         <ItemsPanelTemplate>
                             <VirtualizingStackPanel />
@@ -49,7 +49,7 @@
                     </ItemsControl.ItemsPanel>
                     <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="charts:ChartLine">
-                            <ItemsControl Margin="0,0,0,12" ItemsSource="{Binding Cards}">
+                            <ItemsControl Padding="16,0,16,12" ItemsSource="{Binding Cards}">
                                 <ItemsControl.ItemsPanel>
                                     <ItemsPanelTemplate>
                                         <UniformGrid
