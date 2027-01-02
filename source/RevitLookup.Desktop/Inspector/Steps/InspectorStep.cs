@@ -138,7 +138,7 @@ internal abstract partial class InspectorStep : ObservableObject, IDisposable
     /// <summary>
     ///     Gets a value indicating whether the content is known and no row corresponds to the filter.
     /// </summary>
-    public bool IsEmpty => HasList && Rows.Count == 0;
+    public bool IsEmpty => HasList && !IsPending && Rows.Count == 0;
 
     /// <summary>
     ///     Gets a value indicating whether <see cref="ShowAll" /> can add rows to an empty list.
@@ -180,6 +180,11 @@ internal abstract partial class InspectorStep : ObservableObject, IDisposable
     ///     Gets the text in place of the list without rows.
     /// </summary>
     public abstract string EmptyText { get; }
+
+    /// <summary>
+    ///     Gets the next action of a person under <see cref="EmptyText" />, or <see langword="null" /> if the text requires none.
+    /// </summary>
+    public virtual string? EmptyDescription => null;
 
     /// <summary>
     ///     Gets the number of the rows without a filter, or an empty text if the list of the kinds shows it or the number is unknown.
@@ -633,6 +638,7 @@ internal abstract partial class InspectorStep : ObservableObject, IDisposable
         OnPropertyChanged(nameof(IsEmpty));
         OnPropertyChanged(nameof(CanShowAll));
         OnPropertyChanged(nameof(EmptyText));
+        OnPropertyChanged(nameof(EmptyDescription));
     }
 
     /// <summary>

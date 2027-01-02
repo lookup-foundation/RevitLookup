@@ -305,6 +305,52 @@ internal sealed class ComparisonFailureTests
     }
 
     [Test]
+    [Arguments(ComparisonLayout.List, "No common members", "Select objects of the same class to compare", null)]
+    [Arguments(ComparisonLayout.Table, "No objects found", null, "Show All")]
+    [Arguments(ComparisonLayout.Charts, "No common members", "Select objects of the same class to compare", null)]
+    public async Task Search_ObjectsWithoutCommonMembers_ShowsNextAction(ComparisonLayout layout, string header, string? description, string? button, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Addin.Revit.Session.ActiveDocument!, desktop.Walls[0]);
+        window.Inspector.Comparison.Layout = layout;
+        window.Inspector.Comparison.HasCommonValues = false;
+        await window.WaitAsync(() => window.Inspector.CurrentStep is ComparisonStep { IsReading: false, Comparison.ReadCount: 2 }, cancellationToken);
+
+        // Act
+        window.Comparison.SearchText = "zzzz";
+        var message = await WaitForMessageAsync(window, cancellationToken);
+
+        // Assert
+        await Assert.That(message).IsEqualTo((header, button));
+        await Assert.That(window.FindVisible<EmptyState>().Single().Description).IsEqualTo(description);
+    }
+
+    [Test]
+    [Arguments(ComparisonLayout.List)]
+    [Arguments(ComparisonLayout.Charts)]
+    public async Task Select_ObjectsWithoutCommonMembers_ShowsMessageOnlyAfterReading(ComparisonLayout layout, CancellationToken cancellationToken)
+    {
+        // Arrange
+        var timeProvider = new FakeTimeProvider();
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: timeProvider, isDirect: true);
+        var window = await OpenSetAsync(desktop, layout, cancellationToken);
+        DirectRequests.Current!.Duration = TimeSpan.FromMilliseconds(200);
+        var recorder = new FrameRecorder<(bool IsReading, int ReadCount, bool HasMessage)>(timeProvider, () => (window.Comparison.IsReading, window.Comparison.Comparison.ReadCount, window.FindVisible<EmptyState>().Any()));
+
+        // Act
+        recorder.Record(TimeSpan.FromSeconds(5), () => _ = desktop.Addin.OpenWindowAsync([desktop.Addin.Revit.Session.ActiveDocument!.Object, .. desktop.Walls.Take(4).Select(static wall => wall.Object)]));
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(recorder.Frames).Contains(static frame => frame.Content is { IsReading: true, ReadCount: > 1 });
+            await Assert.That(recorder.Frames).All(static frame => !frame.Content.IsReading || !frame.Content.HasMessage);
+            await Assert.That(recorder.Frames[^1].Content).IsEqualTo((IsReading: false, ReadCount: 5, HasMessage: true));
+        }
+    }
+
+    [Test]
     [Arguments(ComparisonLayout.Table, "No items")]
     [Arguments(ComparisonLayout.Charts, "Nothing to show")]
     public async Task Open_EmptyCollection_ShowsMessageWithoutButton(ComparisonLayout layout, string header, CancellationToken cancellationToken)
