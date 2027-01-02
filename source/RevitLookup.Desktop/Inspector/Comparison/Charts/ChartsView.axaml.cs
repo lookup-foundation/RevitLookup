@@ -31,6 +31,11 @@ internal sealed partial class ChartsView : UserControl
     public static readonly DirectProperty<ChartsView, int> ColumnCountProperty = AvaloniaProperty.RegisterDirect<ChartsView, int>(nameof(ColumnCount), view => view.ColumnCount);
 
     /// <summary>
+    ///     The height of a card in the skeleton.
+    /// </summary>
+    public const double PendingCardHeight = 256;
+
+    /// <summary>
     ///     The smallest width of a card with a neighbor.
     /// </summary>
     private const double MinCardWidth = 400;
@@ -86,13 +91,34 @@ internal sealed partial class ChartsView : UserControl
     {
         base.OnPropertyChanged(change);
 
-        if (change.Property != BoundsProperty || Math.Max(1, (int)(Bounds.Width / MinCardWidth)) is var columnCount && columnCount == ColumnCount)
+        if (change.Property != BoundsProperty)
         {
             return;
         }
 
-        ColumnCount = columnCount;
-        ShowCards();
+        var columnCount = Math.Max(1, (int)(Bounds.Width / MinCardWidth));
+        if (ColumnCount != columnCount)
+        {
+            ColumnCount = columnCount;
+            ShowCards();
+        }
+
+        UpdatePendingCards();
+    }
+
+    private void UpdatePendingCards()
+    {
+        var cardCount = ColumnCount * (int)Math.Ceiling(Bounds.Height / PendingCardHeight);
+
+        while (PendingCards.ItemCount < cardCount)
+        {
+            PendingCards.Items.Add(PendingCards.ItemCount);
+        }
+
+        while (PendingCards.ItemCount > cardCount)
+        {
+            PendingCards.Items.RemoveAt(PendingCards.ItemCount - 1);
+        }
     }
 
     private void ShowCards()

@@ -42,7 +42,7 @@ internal sealed class PendingContentTests
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider);
         var window = await OpenDoorsAsync(desktop, layout, cancellationToken);
         var step = window.Comparison;
-        window.Inspector.PropertyChanged += OnInspectorPropertyChanged;
+        OpenDialogBeforeNextRequest(desktop, window);
 
         // Act
         window.Click(window.FindRow("Curtain Panels"));
@@ -60,15 +60,6 @@ internal sealed class PendingContentTests
             await Assert.That(barsBeforeDelay).IsEmpty();
             await Assert.That(window.Comparison.Target.Name).StartsWith("Curtain Panels");
             await Assert.That(window.FindVisible<Skeleton>()).IsNotEmpty();
-        }
-
-        void OnInspectorPropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)
-        {
-            // The window requests the content of the branch directly after this event. A dialog that opens later doesn't block the request
-            if (eventArgs.PropertyName is nameof(InspectorViewModel.RequestedPath))
-            {
-                desktop.Addin.Revit.IsDialogOpen = true;
-            }
         }
     }
 
@@ -102,6 +93,33 @@ internal sealed class PendingContentTests
         }
     }
 
+    [Test]
+    public async Task Resize_PendingCharts_ChangesNumberOfCards(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider);
+        var window = await OpenDoorsAsync(desktop, ComparisonLayout.Charts, cancellationToken);
+        OpenDialogBeforeNextRequest(desktop, window);
+        window.Click(window.FindRow("Curtain Panels"));
+        await window.WaitAsync(() => window.IsReplacing, cancellationToken);
+        _timeProvider.Advance(ContentDelays.Replacement);
+        await window.WaitAsync(() => !window.IsReplacing, cancellationToken);
+        var charts = window.FindVisible<ChartsView>().Single();
+        var bars = charts.FindVisible<Skeleton>().ToArray();
+
+        // Act
+        window.Resize(width: 2560, height: 1440);
+        var barsOfLargeWindow = charts.FindVisible<Skeleton>().ToArray();
+        window.Resize(width: 1400, height: 1000);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(barsOfLargeWindow.Length).IsGreaterThan(bars.Length);
+            await Assert.That(charts.FindVisible<Skeleton>()).IsEquivalentTo(bars, ReferenceEqualityComparer.Instance).Because("a new bar is invisible during its delay");
+        }
+    }
+
     private static async Task<LookupWindow> OpenDoorsAsync(ConnectedDesktop desktop, ComparisonLayout layout, CancellationToken cancellationToken)
     {
         var doors = desktop.Addin.Revit.Session.ActiveDocument!.GetElements("Doors");
@@ -111,5 +129,19 @@ internal sealed class PendingContentTests
         await window.OpenBranchAsync("Doors", doors.Count, cancellationToken);
 
         return window;
+    }
+
+    private static void OpenDialogBeforeNextRequest(ConnectedDesktop desktop, LookupWindow window)
+    {
+        window.Inspector.PropertyChanged += OnInspectorPropertyChanged;
+
+        void OnInspectorPropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)
+        {
+            // The window requests the content of the branch directly after this event. A dialog that opens later doesn't block the request
+            if (eventArgs.PropertyName is nameof(InspectorViewModel.RequestedPath))
+            {
+                desktop.Addin.Revit.IsDialogOpen = true;
+            }
+        }
     }
 }
