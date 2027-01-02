@@ -162,7 +162,10 @@ internal sealed partial class DetailsViewModel : ObservableObject, IDisposable
     /// <param name="step">The step.</param>
     /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
     /// <returns>A task that represents the asynchronous reading.</returns>
-    /// <remarks>If the window shows the step before the response, the pane waits for the same request.</remarks>
+    /// <remarks>
+    ///     If the window shows the step before the response, the pane waits for the same request.
+    ///     The reading ends without the data when <see cref="IsVisible" /> changes to <see langword="false" />.
+    /// </remarks>
     public async Task PrepareAsync(InspectorStep step, CancellationToken cancellationToken)
     {
         CancelRequest();
@@ -172,7 +175,14 @@ internal sealed partial class DetailsViewModel : ObservableObject, IDisposable
             var cancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
             var request = new DetailsRequest(step, subject, ReadAdditionalDetailsAsync(subject, row: null, cancellation.Token), cancellation);
             _request = request;
-            _descriptions.AddOrUpdate(step, new DetailsDescription(step, subject, await request.Reading));
+
+            try
+            {
+                _descriptions.AddOrUpdate(step, new DetailsDescription(step, subject, await request.Reading));
+            }
+            catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+            {
+            }
         }
     }
 
