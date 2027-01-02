@@ -445,7 +445,7 @@ In an installed RevitLookup, the page **Settings | MCP Server** of the window ad
 It writes the full path of the launcher, which starts the server of any installed version.
 If no launcher is installed, the page writes the path of the program next to the window.
 In the playground, this page changes the same settings files of your account.
-After a test, select **Remove** in the menu of the client.
+After a test, select **Remove Configuration** in the menu of the client.
 
 ### Running the add-in
 
@@ -732,6 +732,33 @@ The workflow reads the following secrets of the repository:
 |----------------------------------------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------|
 | `AZURE_VAULT_URI`, `AZURE_VAULT_TENANT_ID`, `AZURE_VAULT_CLIENT_ID`, `AZURE_VAULT_CLIENT_SECRET`, `AZURE_VAULT_CERTIFICATE_NAME` | The address of the Azure Key Vault, the name of the certificate, and the account that signs the files.           |
 | `WINGET_TOKEN`                                                                                                                   | The token of the account that submits the packages to WinGet. Without it, the pipeline publishes only on GitHub. |
+
+## Documentation
+
+The folder [wiki](wiki) is the source of the [wiki](https://github.com/lookup-foundation/RevitLookup/wiki) on GitHub.
+The [Publish wiki](.github/workflows/PublishWiki.yml) workflow publishes it when a change of the folder arrives in the branch `main`.
+Each publication overwrites the changes that somebody made on the site of the wiki.
+
+To add a page:
+
+1. Create the file in `wiki`, for example `wiki/Member-values.md`.
+   The name of the file is the title of the page.
+2. Add the page to [_Sidebar.md](wiki/_Sidebar.md).
+
+Never rename an existing file: other sites link to the pages.
+
+The pictures are in `wiki/images`, one for the light theme and one for the dark theme.
+They show the window with the model of the playground and a size of 1200×780.
+The following code adds them to a page:
+
+```html
+<picture>
+    <source media="(prefers-color-scheme: dark)" srcset="images/window-member-dark.png">
+    <img alt="The members of a wall" src="images/window-member-light.png">
+</picture>
+```
+
+`Home.md` contains one light picture in Markdown: on the start page of the wiki, GitHub doesn't resolve the relative path in `srcset`.
 
 ## Troubleshooting
 

@@ -1,48 +1,67 @@
-The **Revit.ini** is a configuration file in Revit that stores settings related to user preferences, system behavior, and project defaults. 
+The section **Revit.ini** shows and changes the configuration file of Revit.
+It lists the entries of your file together with the entries and the values of a new installation.
+To open the section, press Ctrl+5.
 
-The **Revit.ini File Editor** provides a simple way to manage these settings without manual editing.
+<picture>
+    <source media="(prefers-color-scheme: dark)" srcset="images/revit-ini-dark.png">
+    <img alt="The entries of Revit.ini with one changed value and the message about the restart of Revit" src="images/revit-ini-light.png">
+</picture>
 
-![image](https://github.com/user-attachments/assets/701a0a97-1906-419d-950b-b70f9b852966)
+The tool bar shows the path of the file.
+Revit reads the file when it starts.
 
-## Managing Entries
+## Change an entry
 
-The **Revit.ini File Editor** allows you to add new settings or update existing ones within the **Revit.ini** file.
+1. Find the entry with the search or with the list **All sections**.
+2. Select the row and press F2.
+3. Enter the value and press Enter.
+4. Restart Revit.
 
-To add or update an entry:
+A changed row has a badge with the previous value, for example `was 2171169`.
+The bar above the table shows the number of changes.
+Its button **Undo** reverts all changes that you made in the window.
 
-- **Select an existing entry** to update it, or click **New Entry** at the top to create a new one.
-- **Enter the Category:** Specify the section where the setting belongs (e.g., `UserInterface`, `Snapping`).
-- **Enter the Property:** Provide the key name for the setting (e.g., `RecentFiles`, `DefaultTemplate`).
-- **Enter the Value:** Set the appropriate value for the key (e.g., `%USERPROFILE%\Documents\` for `ProjectPath` or a list of increments for `SnapIncrements`).
-- Click **Create** to create a new entry, or **Update** to save changes to an existing entry.
+> [!NOTE]
+> Before the first change, RevitLookup copies the file to `Revit_RevitLookupBackup_<date and time>.ini` in the same folder.
 
-![image](https://github.com/user-attachments/assets/6d596fb9-dcdf-4456-bd5b-15ffda6a696b)
+## Enable and disable an entry
 
-## Filtering Settings
+Revit reads only the entries with a mark in the column **Enabled**.
+The other rows come from the file of a new installation or are disabled in your file.
+When you change the value of such an entry, RevitLookup enables it.
 
-The **Revit.ini File Editor** includes a filtering tool to help you quickly locate specific settings:
+The buttons above the table limit the rows:
 
-- Click the **Filter** icon in the toolbar.
-- Enter search criteria in the **Category**, **Property**, or **Value** fields.
-- The results will filter dynamically based on your input, allowing for quick access to the relevant settings.
+| Button       | Shows                                                         |
+|--------------|---------------------------------------------------------------|
+| **All**      | All entries.                                                  |
+| **Enabled**  | The entries that Revit reads from your file.                  |
+| **Modified** | The entries with a value that differs from a new installation. |
 
-There is also an option to display only user-defined settings by toggling the **Show only user settings** switch.
+## Add and delete an entry
 
-![image](https://github.com/user-attachments/assets/b3efdc7c-f365-410b-ae3b-d5a31dbfe52b)
+To add an entry, select **New Entry** and enter the section, the name, and the value.
 
-## List Controls
+The buttons at the end of a row and its menu change the entry:
 
-In the **Revit.ini File Editor**, several controls are available for managing settings:
+| Command               | Effect                                                             |
+|-----------------------|--------------------------------------------------------------------|
+| **Revert to Default** | Writes the value of a new installation.                            |
+| **Delete**            | Removes the entry from your file.                                  |
+| **Edit…**             | Changes the section, the name, and the value.                      |
+| **Copy Line**         | Copies the entry in the format of the file, for example `ViewCubeSize=2`. |
 
-![image](https://github.com/user-attachments/assets/81799c61-1646-4fd1-8365-d7f0546e731a)
+## Open the file and its documentation
 
-- **Restore Button:** restores a modified setting to its default value. The default values are retrieved from the `UserDataCache` directory.
-- **Delete Button:** permanently removes the selected entry from the `Revit.ini` file. Once deleted, the setting cannot be restored unless manually added again.
-- **Toggle Switch:** temporarily enable or disable a setting. You can toggle it back on at any time to restore the setting without losing its value.
+The menu **More** at the end of the tool bar contains:
 
-    ![image](https://github.com/user-attachments/assets/7ee0e92b-2bc8-41e8-b609-5e262f87f16e)
+- **Open File** — opens the file in the default editor of Windows.
+- **Copy Path** — copies the path of the file.
+- **Description of the Entries** — opens the documentation of Autodesk.
 
-## Backing Up the Revit.ini File
+If another program changes the file, the section shows the change when you return to the window.
 
-Before any edits are made, the **Revit.ini File Editor** automatically creates a backup of the file. 
-These backup files are stored in the same directory as the original `Revit.ini` file and follow the naming convention `Revit_RevitLookupBackup_YYYYMMDDHHMMSS`, ensuring that you can easily restore previous settings if necessary.
+## See also
+
+* [Troubleshooting](Troubleshooting#reading-revitini-failed) — what to do if the section doesn't open.
+* [Revit.ini in the documentation of Autodesk](https://help.autodesk.com/view/RVT/2027/ENU/?guid=GUID-9ECD669E-81D3-43E5-9970-9FA1C38E8507) — the meaning of each entry.

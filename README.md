@@ -14,13 +14,18 @@
 
 Interactive Revit project database exploration tool to view and navigate BIM element parameters, properties and relationships.
 
-Whether you are a seasoned professional or just starting out, the RevitLookup is an indispensable tool for anyone who works with Revit projects. Its ease of use and advanced features make it the perfect solution for exploring, analyzing and manipulating Revit databases.
+RevitLookup shows the objects of the Revit API and the values of their members while Revit runs.
+It is for developers of add-ins and for everyone who examines the data of a Revit model.
+
+- [The window](https://github.com/lookup-foundation/RevitLookup/wiki/Member-explorer) shows the elements of the model, their members, and their geometry.
+- [The command line](https://github.com/lookup-foundation/RevitLookup/wiki/Command-line) finds, reads, and changes elements from a terminal.
+- [The MCP server](https://github.com/lookup-foundation/RevitLookup/wiki/MCP-server) gives an AI client the same commands.
 
 <br/>
 <div align="center">
     <picture>
-        <source media="(prefers-color-scheme: dark)" srcset="https://github.com/user-attachments/assets/e291769a-e400-401c-aa23-052e083e5cfd">
-        <img alt="RevitLookup" src="https://github.com/user-attachments/assets/516e648a-18fe-43cc-98d5-393eb57adb01">
+        <source media="(prefers-color-scheme: dark)" srcset="wiki/images/window-dark.png">
+        <img alt="The window of RevitLookup with the members of a wall" src="wiki/images/window-light.png">
     </picture>
 </div>
 
@@ -34,6 +39,7 @@ Whether you are a seasoned professional or just starting out, the RevitLookup is
 
 - [Wiki](https://github.com/lookup-foundation/RevitLookup/wiki) — project documentation and usage guides.
 - [Releases](https://github.com/lookup-foundation/RevitLookup/releases) — download packages for all supported Revit versions.
+- [RevitLookup.Descriptors](source/RevitLookup.Descriptors/README.md) — the NuGet package that describes the types of the Revit API for your add-in.
 - [Changelog](CHANGELOG.md) — release history and what's new in each version.
 - [Discussions](https://github.com/lookup-foundation/RevitLookup/discussions) — questions, ideas, and community conversation.
 - [Issues](https://github.com/lookup-foundation/RevitLookup/issues) — bug reports and feature requests.

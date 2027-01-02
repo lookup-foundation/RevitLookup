@@ -1,5 +1,75 @@
 # Changelog
 
+# **2027.X.X**
+
+RevitLookup has a new window, a command line, and a server for AI clients.
+The page [From the previous version](https://github.com/lookup-foundation/RevitLookup/wiki/From-the-previous-version) lists the new place of each tool.
+
+## Before you update
+
+- The window is a separate process. It closes together with Revit.
+- The first start copies your theme, the background, the size of the window, the button on the tab **Modify**, and the colors of the geometry. The previous files don't change.
+- The settings are in the folder `%AppData%\LookupFoundation\RevitLookup\<version of Revit>\Settings`.
+- The installer replaces the installed version. It has a new component **Command line and MCP server**, selected by default.
+- The button **RevitLookup** on the tab **Add-Ins** opens the window. Its menu contains **Inspect Selection**, **Inspect Active View**, **Inspect Document**, and the commands that pick a face, an edge, a point, a subelement, or a linked element.
+- F12 opens the selected elements. If another command has this shortcut, RevitLookup doesn't replace it. The shortcut SS is deleted.
+- Esc cancels a reading or a pick and doesn't close the window.
+
+## Window
+
+- One [tree](https://github.com/lookup-foundation/RevitLookup/wiki/Member-explorer) shows the elements by category, level, or class. It replaces the Dashboard.
+- The window opens the elements that you select in Revit.
+- A click on a value opens it in the same window. Backspace returns to the previous object. Ctrl+Click opens the value in a new window.
+- The details show the signature of a member, its value in other units, the time of the call, and a picture of the geometry.
+- F2 [edits a value](https://github.com/lookup-foundation/RevitLookup/wiki/Member-values#edit-a-value): a parameter or a property of one object or of several objects. The row shows the previous value, and **Restore Value** writes it again.
+- The command [Delete](https://github.com/lookup-foundation/RevitLookup/wiki/Member-explorer#delete-an-element) deletes one or several elements after a confirmation. **Undo** in Revit returns them.
+- The window [calls methods with arguments](https://github.com/lookup-foundation/RevitLookup/wiki/Member-values#call-a-method-with-arguments). The details contain a field for each argument.
+- In place of an empty list, the window shows the reason: Revit is busy, the object is deleted, the document is closed, or the reading failed.
+- The [search](https://github.com/lookup-foundation/RevitLookup/wiki/Search-elements) accepts names, IDs, a column of a spreadsheet, and the path of a value.
+- The section [Reference](https://github.com/lookup-foundation/RevitLookup/wiki/Reference) finds `BuiltInParameter`, `BuiltInCategory`, and `ForgeTypeId` identifiers by their labels.
+
+## Comparison of objects
+
+- Several selected objects have [one list, one table, or charts](https://github.com/lookup-foundation/RevitLookup/wiki/Compare-objects).
+- A click on a value opens only the objects with this value.
+- The charts show which elements have an empty parameter, for example walls without a mark.
+
+## Events and profiler
+
+- The tab [Events](https://github.com/lookup-foundation/RevitLookup/wiki/Events-and-profiler) shows the add-in that caused an event. The recording starts with the button **Record**.
+- The tab [Profiler](https://github.com/lookup-foundation/RevitLookup/wiki/Events-and-profiler#profiler) shows the slowest members of an object.
+
+## Command line, scripts, and MCP server
+
+- The command [revitlookup](https://github.com/lookup-foundation/RevitLookup/wiki/Command-line) finds, reads, and changes elements from a terminal.
+- `revitlookup run` runs a [C# script](https://github.com/lookup-foundation/RevitLookup/wiki/Scripts) inside Revit 2025 and later. Without `--commit`, the model doesn't change.
+- The [MCP server](https://github.com/lookup-foundation/RevitLookup/wiki/MCP-server) gives an AI client the same commands. The page **Settings** > **MCP Server** adds it to a client.
+
+## NuGet package
+
+- The package [RevitLookup.Descriptors](https://github.com/lookup-foundation/RevitLookup/blob/develop/source/RevitLookup.Descriptors/README.md) describes the types of the Revit API for LookupEngine. An add-in reads the same names, members, and extensions as RevitLookup.
+
+## Update
+
+- **About** shows the notes of a release before the download.
+- RevitLookup checks the signature of the downloaded installer before the installation.
+
+## Fixes
+
+- The setting **Axes** of a bounding box is saved separately from its edges https://github.com/lookup-foundation/RevitLookup/issues/495
+- The name of a `Solid` contains its volume in `ft³` https://github.com/lookup-foundation/RevitLookup/issues/496
+- Each variant of `SpatialElement.GetBoundarySegments` contains the result of the options in its name https://github.com/lookup-foundation/RevitLookup/issues/497
+- A `RebarShape` has the name, the ID, and the commands of an element https://github.com/lookup-foundation/RevitLookup/issues/498
+- F8 evaluates a member that returns geometry https://github.com/lookup-foundation/RevitLookup/issues/499
+- The menu on the ribbon has a command for a subelement https://github.com/lookup-foundation/RevitLookup/issues/500
+- **About** shows a failed check for updates https://github.com/lookup-foundation/RevitLookup/issues/501
+
+## Deleted
+
+- The theme **High contrast**. The window uses the theme of Revit or of Windows in its place.
+- The settings **Smooth navigation** and **Hardware graphics acceleration**.
+- The search in DuckDuckGo with F1. F1 opens only an existing page of the documentation.
+
 # **2027.0.4**
 
 A new minor release with installer fixes and improvements.

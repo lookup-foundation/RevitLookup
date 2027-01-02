@@ -1,62 +1,67 @@
-## Revit shortcuts
+The window of RevitLookup has shortcuts for its sections, the search, and the commands of a member.
+The page **Settings** > **Shortcuts** shows all of them except the keys of the fields.
 
-Global shortcuts work at Revit level, you can override it in the settings.
+## Revit
 
-| Action          | Shortcut | Description                                               |
-|-----------------|----------|-----------------------------------------------------------|
-| Snoop selection | SS, Fn12 | Open the RevitLookup window and analyze selected elements |
+| Shortcut | Action                                            |
+|----------|---------------------------------------------------|
+| F12      | Open the selected elements in RevitLookup.        |
 
-## RevitLookup shortcuts
+F12 belongs to the command **Inspect Selection**.
+You can change it in the dialog **Keyboard Shortcuts** of Revit.
+If another command already has F12, assign another shortcut to **Inspect Selection**.
 
-These shortcuts only work within the RevitLookup window and only in the specified scope.
+## Window
 
-| Scope         | Action            | Shortcut     | Description                      |
-|---------------|-------------------|--------------|----------------------------------|
-| Global        | Close window      | Esc          | Close current RevitLookup window |
-| Global        | Close windows     | Shift + Esc  | Close all RevitLookup windows    |
-| Summary       | Refresh           | F5           | Refresh all members data         |
-| Summary       | Open in a new tab | Ctrl + Click | Open selected item in a new tab  |
-| Event Monitor | Refresh           | F5           | Refresh all members data         |
-| Event Monitor | Open in a new tab | Ctrl + Click | Open selected item in a new tab  |
+| Shortcut         | Action                                                       |
+|------------------|--------------------------------------------------------------|
+| Ctrl+1 to Ctrl+7 | Open a section.                                              |
+| Ctrl+K           | Search in the tree.                                          |
+| Ctrl+F           | Search in the members or on the page.                        |
+| F1               | Open the external documentation.                             |
+| F4               | Show or hide the details.                                    |
+| Shift+Enter      | Open the selected object in a new window.                    |
+| Ctrl+Click       | Open a value in a new window.                                |
+| F2               | Edit a value of `Revit.ini`.                                 |
+| Esc              | Cancel the reading, the copying, or the pick in Revit.       |
 
-### Context menu shortcuts
+To start a search without a shortcut, type the text.
+The tree or the list with the focus shows the results.
 
-Context menus are available for most tables in RevitLookup, and you can invoke some commands both with shortcuts for the highlighted row, and in the right-click context menu.
+## Members
 
-| Item type        | Action                    | Shortcut         | Description                                           |
-|------------------|---------------------------|------------------|-------------------------------------------------------|
-| Anything         | Copy                      | Ctrl + C         | Copies the text of the selected line                  |
-| Anything         | Copy value                | Ctrl + Shift + C | Copies the value of the selected line                 |
-| Anything         | Help                      | F1               | Shows the documentation for the selected type         |
-| Member           | Evaluate                  | F8               | Evaluate a deferred member                            |
-| Member           | Evaluate with transaction | Alt + F8         | Evaluate a deferred member inside a Revit transaction |
-| Parameter        | Edit value                | F2               | Edit parameter value                                  |
-| Element          | Delete                    | Delete           | Delete an element from project                        |
-| Element          | Select                    | F6               | Select the element in model                           |
-| Element          | Show in model             | F7               | Shows and select the element by zoom to fit           |
-| Element          | Visualize                 | F8               | Visualize geometry                                    |
-| Face             | Select                    | F6               | Select the face in model                              |
-| Face             | Show in model             | F7               | Shows and select the face by zoom to fit              |
-| Face             | Visualize                 | F8               | Visualize geometry                                    |
-| Edge             | Select                    | F6               | Select the edge in model                              |
-| Edge             | Show in model             | F7               | Shows and select the edge by zoom to fit              |
-| Edge             | Visualize                 | F8               | Visualize geometry                                    |
-| Curve            | Select                    | F6               | Select the curve in model                             |
-| Curve            | Show in model             | F7               | Shows and select the curve by zoom to fit             |
-| Curve            | Visualize                 | F8               | Visualize geometry                                    |
-| Solid            | Select                    | F6               | Select the solid in model                             |
-| Solid            | Show in model             | F7               | Shows and select the solid by zoom to fit             |
-| Solid            | Visualize                 | F8               | Visualize geometry                                    |
-| Reference        | Select                    | F6               | Select the reference in model                         |
-| Postable command | Execute                   | Ctrl + X         | Execute Postable command                              |
+| Shortcut  | Action                                         |
+|-----------|------------------------------------------------|
+| Enter     | Open the value or evaluate the method.         |
+| F2        | Edit the value.                                |
+| Backspace | Go back to the previous object.                |
+| F5        | Read the values again.                         |
+| F8        | Evaluate the selected member again.            |
+| Alt+F8    | Evaluate the selected member in a transaction. |
+| Ctrl+C    | Copy the value.                                |
+| Ctrl+A    | Select all rows.                               |
 
-All actions available via keyboard shortcuts can also be accessed through the RevitLookup user interface.
+## Elements
 
-Objects tree menu:
-![image](https://github.com/lookup-foundation/RevitLookup/assets/20504884/069424c2-feb2-4be4-b221-c7a781afc320)
+| Shortcut       | Action                              |
+|----------------|-------------------------------------|
+| F6             | Select the element in Revit.        |
+| F7             | Show the element in Revit.          |
+| Delete         | Delete the element.                 |
+| Ctrl+C         | Copy the ID in the tree.            |
+| Ctrl+Click     | Select several objects in the tree. |
+| Right and Left | Expand and collapse a branch.       |
 
-Member context menu:
-![image](https://github.com/lookup-foundation/RevitLookup/assets/20504884/06477b2b-ff03-4ada-815e-80781da0e5e0)
+## Fields
 
-Members grid menu:
-![image](https://github.com/lookup-foundation/RevitLookup/assets/20504884/1cd56f53-c896-4dbf-968b-9032ded75d93)
+The following keys work in the field of a value and in the fields for the arguments of a method:
+
+| Shortcut | Action                                                                |
+|----------|-----------------------------------------------------------------------|
+| Enter    | Write the value, or call the method.                                  |
+| Esc      | Close the field of the value, or return from an argument to the list. |
+
+## See also
+
+* [Member explorer](Member-explorer) — the window and its commands.
+* [Member values](Member-values) — the edit of a value and the difference between F8 and Alt+F8.

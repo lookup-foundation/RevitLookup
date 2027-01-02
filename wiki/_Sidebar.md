@@ -1,15 +1,34 @@
-## Shipped utilities
+## Overview
 
-* [Members Explorer](https://github.com/lookup-foundation/RevitLookup/wiki/member-explorer)
-* [Search Elements](https://github.com/lookup-foundation/RevitLookup/wiki/search-elements)
-* [Visualization](https://github.com/lookup-foundation/RevitLookup/wiki/visualization)
-* [Revit.ini file editor](https://github.com/lookup-foundation/RevitLookup/wiki/revit-ini-file-editor)
+* [Home](Home)
+* [Versions](Versions)
+* [From the previous version](From-the-previous-version)
 
-## User interface
+## Model
 
-* [Keyboard Shortcuts](https://github.com/lookup-foundation/RevitLookup/wiki/keyboard-shortcuts)
-* [Extensions](https://github.com/lookup-foundation/RevitLookup/wiki/extensions)
+* [Member explorer](Member-explorer)
+* [Member values](Member-values)
+* [Search elements](Search-elements)
+* [Compare objects](Compare-objects)
+* [Visualization](Visualization)
+* [Events and profiler](Events-and-profiler)
 
-## Installation
+## Revit
 
-* [Versions](https://github.com/lookup-foundation/RevitLookup/wiki/versions)
+* [Revit session](Revit-session)
+* [Reference](Reference)
+* [Modules](Modules)
+* [Revit.ini file editor](Revit-ini-file-editor)
+
+## Automation
+
+* [Command line](Command-line)
+* [Scripts](Scripts)
+* [MCP server](MCP-server)
+
+## Help
+
+* [Settings](Settings)
+* [Keyboard shortcuts](Keyboard-shortcuts)
+* [Extensions](extensions)
+* [Troubleshooting](Troubleshooting)
