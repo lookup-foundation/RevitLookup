@@ -50,6 +50,22 @@ internal sealed class DistributionTests
     }
 
     [Test]
+    [Arguments(new double[] { 7, 7 }, "1 value")]
+    [Arguments(new double[] { 7, 7, 8 }, "2 values")]
+    [Arguments(new double[] { 7, 8 }, "2 unique values")]
+    public async Task CountText_ValuesOfObjects_ReturnsNumberOfDifferentValues(double[] numbers, string expectedText)
+    {
+        // Arrange
+        var member = SampleSet.CreateValues([.. numbers.Select(SampleSet.CreateNumber)]);
+
+        // Act
+        var distribution = new Distribution(member, NumberFormat.AllDigits);
+
+        // Assert
+        await Assert.That(distribution.CountText).IsEqualTo(expectedText);
+    }
+
+    [Test]
     public async Task GetFrequentValues_ValuesOfSingleObjects_JoinsThem()
     {
         // Arrange

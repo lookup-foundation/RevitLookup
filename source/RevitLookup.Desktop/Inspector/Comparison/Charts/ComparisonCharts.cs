@@ -89,7 +89,7 @@ internal sealed partial class ComparisonCharts(ComparisonStep step, int barCount
     public void Update(IReadOnlyList<ComparedMemberRow> members, IReadOnlyList<ObjectGroup> groups)
     {
         var measure = SelectedMeasure ?? ChartMeasure.ObjectCount;
-        var chartMembers = members.Where(member => member.Values.IsDifferent && ChartFactory.HasGroups(member)).ToArray();
+        var chartMembers = members.Where(member => FindRetainedPosition(member) is not null || member.Values.IsDifferent && ChartFactory.HasGroups(member)).ToArray();
         ComparedMemberRow[] commonMembers = [..members.Where(member => member.Values.HasOneValue)];
         CommonMembers = commonMembers.Length > 0 ? RowCountFormat.Find(commonMembers).Format(commonMembers.Length) : string.Empty;
         UniqueMembers = [..members.Where(member => member.HasOnlyUniqueValues && !ChartFactory.HasGroups(member)).Select(member => member.Name).Distinct()];
@@ -104,7 +104,7 @@ internal sealed partial class ComparisonCharts(ComparisonStep step, int barCount
         {
             var partition = new Partition(member, member.Values.Frequencies.Count, member.Values.GetValueIndex);
 
-            if (!member.Distribution.HasRanges && partitions.Find(other => HasSameGroups(partition, other)) is { } samePartition)
+            if (FindRetainedPosition(member) is null && !member.Distribution.HasRanges && partitions.Find(other => HasSameGroups(partition, other)) is { } samePartition)
             {
                 samePartition.SameMembers.Add(member.Name);
             }
@@ -117,7 +117,7 @@ internal sealed partial class ComparisonCharts(ComparisonStep step, int barCount
         _hasMeasuredBars = partitions.Count > 0;
         Cards =
         [
-            ..partitions.OrderBy(GetRank).Select(partition => partition.Member is { } member ? ShowMember(partition, member, measure) : ShowContents(partition, groups, measure)),
+            ..partitions.OrderBy(partition => partition.Member is { } member ? FindRetainedPosition(member) ?? int.MaxValue : -1).ThenBy(GetRank).Select(partition => partition.Member is { } member ? ShowMember(partition, member, measure) : ShowContents(partition, groups, measure)),
             ..ShowEmptyParameters(members)
         ];
 
@@ -147,6 +147,11 @@ internal sealed partial class ComparisonCharts(ComparisonStep step, int barCount
         {
             step.UpdateRows();
         }
+    }
+
+    private int? FindRetainedPosition(ComparedMemberRow member)
+    {
+        return step.Layout is ComparisonLayout.Charts ? step.FindRetainedPosition(member) : null;
     }
 
     private static int GetRank(Partition partition)

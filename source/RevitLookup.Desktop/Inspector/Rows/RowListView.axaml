@@ -196,13 +196,17 @@
                     Text="{Binding Name}"
                     TextTrimming="CharacterEllipsis"
                     ToolTip.Tip="{Binding Signature}" />
-                <ContentControl
+                <Panel
                     Classes="value"
                     Grid.Column="2"
-                    HorizontalContentAlignment="Stretch"
-                    VerticalContentAlignment="Center"
-                    Content="{Binding CommonValue, Converter={x:Static values:ContentConverters.Member}}"
-                    IsVisible="{Binding HasCommonValue}" />
+                    IsVisible="{Binding HasCommonValue}">
+                    <ui:Skeleton Width="{Binding Name, Converter={x:Static values:ContentConverters.PendingWidth}}" IsVisible="{Binding IsPending}" />
+                    <ContentControl
+                        HorizontalContentAlignment="Stretch"
+                        VerticalContentAlignment="Center"
+                        Content="{Binding CommonValue, Converter={x:Static values:ContentConverters.Member}}"
+                        IsVisible="{Binding !IsPending}" />
+                </Panel>
                 <distributions:ValueSummaryView
                     Classes="value"
                     Grid.Column="2"

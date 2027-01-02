@@ -166,7 +166,7 @@ internal sealed partial class ObjectTable(ComparisonStep step, ComparisonState c
     /// <returns><see langword="true" /> if the table shows the member; otherwise, <see langword="false" />.</returns>
     public bool IsColumn(ComparedMemberRow member)
     {
-        return comparisonState.Columns.FindChoice(member.Values.Key) ?? (member.IsPinned || (comparisonState.HasCommonValues || member.Values.IsDifferent) && !HasObjectNames(member));
+        return comparisonState.Columns.FindChoice(member.Values.Key) ?? (member.IsPinned || step.FindRetainedPosition(member) is not null || (comparisonState.HasCommonValues || member.Values.IsDifferent) && !HasObjectNames(member));
     }
 
     /// <summary>

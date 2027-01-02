@@ -16,6 +16,7 @@ using System.ComponentModel;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.DataGridSorting;
+using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.VisualTree;
@@ -94,6 +95,7 @@ internal sealed partial class ObjectTableView : UserControl
 
         _step = DataContext as ComparisonStep;
         this.ShowBars(_step, PendingRows);
+        UpdateHeaderHeight();
         if (_step is null)
         {
             _rows.Show([]);
@@ -167,6 +169,17 @@ internal sealed partial class ObjectTableView : UserControl
         return hasNewRows;
     }
 
+    /// <summary>
+    ///     Retains the height of the header during a reading, because the first values have no charts.
+    /// </summary>
+    private void UpdateHeaderHeight()
+    {
+        if (Objects.FindDescendantOfType<DataGridColumnHeadersPresenter>() is { } header)
+        {
+            header.MinHeight = _step is { IsReading: true, Table.Columns.Count: > 0 } ? header.Bounds.Height : 0;
+        }
+    }
+
     private void UpdateCells()
     {
         foreach (var cell in _loadedRows.SelectMany(row => row.GetVisualDescendants().OfType<ComparedCell>()))
@@ -208,6 +221,9 @@ internal sealed partial class ObjectTableView : UserControl
                 break;
             case nameof(ComparisonStep.IsPending):
                 this.ShowBars(_step, PendingRows);
+                break;
+            case nameof(ComparisonStep.IsReading):
+                UpdateHeaderHeight();
                 break;
             case nameof(ComparisonStep.Comparison):
                 UpdateCells();

@@ -66,6 +66,11 @@ internal sealed partial class ComparisonStep : MemberListStep
     private IReadOnlyList<string> _receivedIds = [];
 
     /// <summary>
+    ///     The positions of the members that the layout shows until Revit returns all objects, because the values of the previous set were different.
+    /// </summary>
+    private Dictionary<MemberKey, int> _retainedMembers = [];
+
+    /// <summary>
     ///     Initializes a new instance of the <see cref="ComparisonStep" /> class.
     /// </summary>
     /// <param name="target">The set.</param>
@@ -194,6 +199,10 @@ internal sealed partial class ComparisonStep : MemberListStep
     public override bool CanCancel => IsLoading || ComparedObjects.HasUnreadRows;
 
     /// <inheritdoc />
+    /// <remarks>The rows of the previous set appear before the first response. The charts require the values.</remarks>
+    public override bool IsPending => base.IsPending && (Rows.Count == 0 || Layout is ComparisonLayout.Charts);
+
+    /// <inheritdoc />
     public override bool HasOutdatedQuantities => ComparedObjects.HasOutdatedQuantities;
 
     /// <inheritdoc />
@@ -236,9 +245,33 @@ internal sealed partial class ComparisonStep : MemberListStep
                 break;
         }
 
+        OnPropertyChanged(nameof(IsPending));
         OnPropertyChanged(nameof(SearchPrompt));
         OnPropertyChanged(nameof(EmptyText));
         OnPropertyChanged(nameof(CanShowAll));
+    }
+
+    /// <summary>
+    ///     Shows the members and the order of another set until Revit returns the objects.
+    /// </summary>
+    /// <param name="previousSet">The visible set.</param>
+    /// <remarks>A member that the objects don't have in common disappears after the response that shows it. The members with one value disappear together after the reading.</remarks>
+    public void RetainMembers(ComparisonStep previousSet)
+    {
+        _retainedMembers = previousSet.FindDifferentMembers();
+        _members = [..previousSet._members.Select(member => new ComparedMemberRow(this, member.Values.CreateUnread(Target.ObjectIds.Count)))];
+        Table.Sort(previousSet.Table.Order);
+        UpdateRows();
+    }
+
+    /// <summary>
+    ///     Finds the position of a member that the layout shows until Revit returns all objects, also if the returned ones have the same value.
+    /// </summary>
+    /// <param name="member">The member.</param>
+    /// <returns>The position among the members of the previous set, or <see langword="null" /> if only the values determine whether the layout shows the member.</returns>
+    public int? FindRetainedPosition(ComparedMemberRow member)
+    {
+        return _retainedMembers.TryGetValue(member.Values.Key, out var position) ? position : null;
     }
 
     /// <summary>
@@ -264,6 +297,7 @@ internal sealed partial class ComparisonStep : MemberListStep
         }
 
         _isObjectSearch = Layout is ComparisonLayout.Table;
+        _retainedMembers = [];
         SelectedRow = null;
         OnPropertyChanged(nameof(Layout));
 
@@ -554,6 +588,13 @@ internal sealed partial class ComparisonStep : MemberListStep
                 break;
             case SelectionTarget selection when ComparedObjects.Rows.Length == 0:
                 ComparedObjects.Show(selection.SelectedIds, selection.Comparison, ComparedMembers);
+
+                if (_members.Count > 0)
+                {
+                    ReplaceComparison();
+                    UpdateRows();
+                }
+
                 break;
         }
 
@@ -725,6 +766,7 @@ internal sealed partial class ComparisonStep : MemberListStep
         if (!ComparedObjects.HasUnreadRows)
         {
             ComparedObjects.RemovePreviousValues();
+            _retainedMembers = [];
             Table.SortAgain();
         }
 
@@ -778,7 +820,7 @@ internal sealed partial class ComparisonStep : MemberListStep
 
     private SetOverview CreateOverview()
     {
-        var groups = CreateGroups(_members.Where(_memberListState.Contains).ToArray());
+        var groups = CreateGroups(_members.Where(member => !member.IsPending && _memberListState.Contains(member)).ToArray());
         _overviewCharts.Update([..groups.SelectMany(group => group.Members)], Groups);
         var signature = (Target as SelectionTarget)?.Signature;
         var commonObject = signature is null ? Comparison.FindCommonObject() : null;
@@ -813,8 +855,23 @@ internal sealed partial class ComparisonStep : MemberListStep
         return Layout switch
         {
             ComparisonLayout.Table or ComparisonLayout.Charts => true,
-            _ => _comparisonState.HasCommonValues || member.Values.IsDifferent || member.IsPinned
+            _ => _comparisonState.HasCommonValues || member.Values.IsDifferent || member.IsPinned || FindRetainedPosition(member) is not null
         };
+    }
+
+    /// <summary>
+    ///     Finds the members that the layout shows because of their different values.
+    /// </summary>
+    private Dictionary<MemberKey, int> FindDifferentMembers()
+    {
+        var members = Layout switch
+        {
+            ComparisonLayout.Table => Table.Columns,
+            ComparisonLayout.Charts => Charts.Cards.Select(static card => card.Member).OfType<ComparedMemberRow>(),
+            _ => _members
+        };
+
+        return members.Where(member => member.Values.IsDifferent || FindRetainedPosition(member) is not null).Index().ToDictionary(static item => item.Item.Values.Key, static item => item.Index);
     }
 
     private void UpdateStatus()
