@@ -105,6 +105,13 @@ internal sealed class MemberColumns(DataGrid table, ObjectRows objectRows)
             _columns.Remove(key);
         }
 
+        if (objectRows.Count == 0 && members.Any(member => !_columns.ContainsKey(member.Values.Key)))
+        {
+            // ProDataGrid 12.2.0.1 doesn't add the cells of a new column to the recycled rows of an empty table, and the next new column throws an exception
+            table.ItemsSource = null!;
+            table.ItemsSource = objectRows;
+        }
+
         foreach (var (index, member) in members.Index())
         {
             if (_columns.TryGetValue(member.Values.Key, out var column))
