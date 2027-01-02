@@ -14,10 +14,10 @@
 
 namespace Installer.Tests.Packages;
 
-internal sealed class RequiresPackageToolsAttribute() : SkipAttribute("The creation of a package requires Windows, the WiX Toolset, and the published custom actions. The 'pack' stage of the build pipeline runs this test.")
+internal sealed class RequiresPackageToolsAttribute() : SkipAttribute("The creation of a package requires the WiX Toolset and the published custom actions. The 'pack' stage of the build pipeline runs this test.")
 {
     public override Task<bool> ShouldSkip(TestRegisteredContext context)
     {
-        return Task.FromResult(!OperatingSystem.IsWindows() || Environment.GetEnvironmentVariable(PackageContent.CustomActionsVariable) is null);
+        return Task.FromResult(Environment.GetEnvironmentVariable(PackageContent.CustomActionsVariable) is null);
     }
 }

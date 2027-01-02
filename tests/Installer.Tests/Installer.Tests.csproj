@@ -4,7 +4,13 @@
         <OutputType>Exe</OutputType>
         <TargetFramework>net11.0-windows</TargetFramework>
         <EnableWindowsTargeting>true</EnableWindowsTargeting>
-        <DisableTransitiveFrameworkReferences>true</DisableTransitiveFrameworkReferences>
+    </PropertyGroup>
+
+    <!-- Linux has no desktop runtime: the tests only compile there -->
+    <PropertyGroup Condition="!$([MSBuild]::IsOSPlatform('Windows'))">
+        <OutputType>Library</OutputType>
+        <IsTestProject>false</IsTestProject>
+        <IsTestingPlatformApplication>false</IsTestingPlatformApplication>
     </PropertyGroup>
 
     <ItemGroup>

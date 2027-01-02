@@ -15,7 +15,6 @@
 using Installer.Updater;
 using RevitLookup.Ipc.Updates;
 using RevitLookup.Updates.Installation;
-using TUnit.Core.Enums;
 
 namespace Installer.Tests.Updater;
 
@@ -155,7 +154,6 @@ internal sealed class UpdateInstallerTests
     }
 
     [Test]
-    [RunOn(OS.Windows)]
     public async Task Run_DuringInstallation_BlocksChangesOfPackage()
     {
         // Arrange

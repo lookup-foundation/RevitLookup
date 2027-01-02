@@ -67,7 +67,7 @@ They follow the guidelines of JetBrains for a [short text](https://plugins.jetbr
 
 * A project of the product with logic has the test project `tests/<Project>.Tests`. The projects of the playground share one, and so do the projects of the installer. The build pipeline has none.
 * A test protects a rule of the product or a contract. It never repeats a value of the markup or of a project file.
-* A test that doesn't require Revit runs on Linux and Windows.
+* A test that doesn't require Revit runs on Linux and Windows. The tests of the add-in and of the installer run only on Windows.
 * The solution and the workflow never start a test that requires Revit.
 
 ## Folders

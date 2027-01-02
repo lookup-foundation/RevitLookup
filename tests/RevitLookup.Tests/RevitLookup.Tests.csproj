@@ -7,6 +7,13 @@
         <Configurations>$(Configurations);Release.R21;Release.R22;Release.R23;Release.R24;Release.R25;Release.R26;Release.R27</Configurations>
     </PropertyGroup>
 
+    <!-- Linux has no desktop runtime: the tests only compile there -->
+    <PropertyGroup Condition="!$([MSBuild]::IsOSPlatform('Windows'))">
+        <OutputType>Library</OutputType>
+        <IsTestProject>false</IsTestProject>
+        <IsTestingPlatformApplication>false</IsTestingPlatformApplication>
+    </PropertyGroup>
+
     <ItemGroup>
         <PackageReference Include="TUnit"/>
     </ItemGroup>
@@ -14,12 +21,5 @@
     <ItemGroup>
         <ProjectReference Include="..\..\source\RevitLookup\RevitLookup.csproj"/>
     </ItemGroup>
-
-    <!-- Linux has no desktop runtime, and a program that requires it doesn't start there -->
-    <Target Name="RemoveDesktopRuntime" BeforeTargets="GenerateBuildRuntimeConfigurationFiles" Condition="!$([MSBuild]::IsOSPlatform('Windows'))">
-        <ItemGroup>
-            <RuntimeFramework Remove="@(RuntimeFramework)" Condition="$([System.String]::Copy('%(RuntimeFramework.FrameworkName)').StartsWith('Microsoft.WindowsDesktop.App'))"/>
-        </ItemGroup>
-    </Target>
 
 </Project>

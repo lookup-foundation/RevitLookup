@@ -49,10 +49,7 @@ internal sealed class PackageContent : IDisposable
         WriteFile($"{publishPath}/RevitLookup/Cli/RevitLookup.Cli.exe", version);
         WriteFile("launcher/revitlookup.exe", "launcher");
 
-        if (OperatingSystem.IsWindows())
-        {
-            TestPrograms.Copy(Path.Combine(Root.FullName, publishPath, "RevitLookup", "Cli", "RevitLookup.Cli.exe"));
-        }
+        TestPrograms.Copy(Path.Combine(Root.FullName, publishPath, "RevitLookup", "Cli", "RevitLookup.Cli.exe"));
 
         var files = new List<InstallerManifest.FileSet>
         {
