@@ -42,7 +42,9 @@ internal static class GitHubEmulatorRegistration
             return builder.AddDotnetProject(ResourceName, Sourcy.DotNet.Projects.RevitLookup_Playground_GitHub.FullName)
                 .WithHttpEndpoint(name: EndpointName)
                 .WithHttpHealthCheck(HealthPath, endpointName: EndpointName)
-                .WithOtlpExporter(OtlpProtocol.HttpProtobuf);
+                .WithOtlpExporter(OtlpProtocol.HttpProtobuf)
+                .WithTags(ResourceTags.Emulators)
+                .WithDisplayOrder(int.MaxValue);
         }
     }
 

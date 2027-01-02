@@ -481,12 +481,14 @@ Its dashboard starts the emulated Revit, the emulated GitHub, the gallery, and e
 
 The dashboard lists the following resources:
 
-| Resource             | Starts                                                                                                                             |
-|----------------------|------------------------------------------------------------------------------------------------------------------------------------|
-| `github`             | The emulated GitHub with the releases, together with the dashboard. The tab **Updates** of the emulated Revit controls it.         |
-| `revit`              | The [emulated Revit](#running-the-window-without-revit), after the start of `github`.                                              |
-| `revit-addin-<year>` | An installed Revit from 2021 to 2027 with [your build of the add-in](#running-the-add-in). The dashboard lists it only on Windows. |
-| `gallery`            | The [gallery](#checking-a-control-in-the-gallery) with the controls and the dialogs of the window.                                 |
+| Resource             | Tag         | Starts                                                                                                                             |
+|----------------------|-------------|------------------------------------------------------------------------------------------------------------------------------------|
+| `github`             | `Emulators` | The emulated GitHub with the releases, together with the dashboard. The tab **Updates** of the emulated Revit controls it.         |
+| `revit`              | `Emulators` | The [emulated Revit](#running-the-window-without-revit), after the start of `github`.                                              |
+| `revit-addin-<year>` | `Revit`     | An installed Revit from 2021 to 2027 with [your build of the add-in](#running-the-add-in). The dashboard lists it only on Windows. |
+| `gallery`            | `Tools`     | The [gallery](#checking-a-control-in-the-gallery) with the controls and the dialogs of the window.                                 |
+
+To group the resources by their tags, select **Group resources | Tags**.
 
 The page **Structured logs** has a separate source for each process, for example `github`, `revit`, `revit-desktop`, and `revit-cli`.
 Only a development build sends its log to the dashboard.
