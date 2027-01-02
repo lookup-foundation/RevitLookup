@@ -5,6 +5,7 @@
     xmlns:charts="using:RevitLookup.Desktop.Inspector.Comparison.Charts"
     xmlns:comparison="using:RevitLookup.Desktop.Inspector.Comparison"
     xmlns:ui="https://github.com/lookup-foundation"
+    xmlns:values="using:RevitLookup.Desktop.Inspector.Values"
     x:Name="View"
     x:DataType="comparison:ComparisonStep">
 
@@ -70,26 +71,30 @@
                 </ItemsControl>
             </ScrollViewer>
         </DockPanel>
-        <UniformGrid
-            x:Name="PendingCards"
-            Margin="16,12"
-            VerticalAlignment="Top"
-            ColumnSpacing="12"
-            Columns="{Binding #View.ColumnCount}"
-            RowSpacing="12">
-            <ui:Card Height="248">
-                <StackPanel Spacing="12">
-                    <ui:Skeleton Width="96" />
-                    <ui:Skeleton Height="{StaticResource PictureHeight}" />
-                </StackPanel>
-            </ui:Card>
-            <ui:Card Height="248">
-                <StackPanel Spacing="12">
-                    <ui:Skeleton Width="128" />
-                    <ui:Skeleton Height="{StaticResource PictureHeight}" />
-                </StackPanel>
-            </ui:Card>
-        </UniformGrid>
+        <ScrollViewer IsHitTestVisible="False" VerticalScrollBarVisibility="Hidden">
+            <ItemsControl x:Name="PendingCards" Padding="16,12">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <UniformGrid
+                            ColumnSpacing="12"
+                            Columns="{Binding #View.ColumnCount}"
+                            RowSpacing="12" />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="x:Int32">
+                        <ui:Card Height="{x:Static charts:ChartsView.PendingCardHeight}">
+                            <StackPanel Spacing="8">
+                                <Panel Height="{StaticResource BodyTextBlockLineHeight}">
+                                    <ui:Skeleton Width="{Binding Converter={x:Static values:ContentConverters.PendingRowWidth}}" />
+                                </Panel>
+                                <ui:Skeleton Height="{StaticResource PictureHeight}" />
+                            </StackPanel>
+                        </ui:Card>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </ScrollViewer>
     </Panel>
 
 </UserControl>
