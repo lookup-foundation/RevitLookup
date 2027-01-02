@@ -68,6 +68,7 @@
         <ui:EmptyState
             Grid.Row="2"
             Margin="24"
+            Description="{Binding CurrentStep?.EmptyDescription}"
             Header="{Binding CurrentStep?.EmptyText}"
             IsVisible="{Binding CurrentStep?.IsEmpty, TargetNullValue=False}">
             <ui:EmptyState.Icon>

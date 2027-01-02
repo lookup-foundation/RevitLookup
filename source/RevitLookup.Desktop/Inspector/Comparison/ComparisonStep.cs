@@ -184,12 +184,16 @@ internal sealed partial class ComparisonStep : MemberListStep
     public override string EmptyText => Layout switch
     {
         ComparisonLayout.Table => CanShowAll ? "No objects found" : "No items",
+        _ when HasNoCommonMembers => "No common members",
         ComparisonLayout.Charts => "Nothing to show",
         _ => base.EmptyText
     };
 
     /// <inheritdoc />
-    public override bool CanShowAll => base.CanShowAll || Layout is ComparisonLayout.List && !_comparisonState.HasCommonValues;
+    public override string? EmptyDescription => HasNoCommonMembers ? "Select objects of the same class to compare" : null;
+
+    /// <inheritdoc />
+    public override bool CanShowAll => !HasNoCommonMembers && (base.CanShowAll || Layout is ComparisonLayout.List && !_comparisonState.HasCommonValues);
 
     /// <inheritdoc />
     /// <remarks>In the table, the current cell has the value.</remarks>
@@ -199,8 +203,11 @@ internal sealed partial class ComparisonStep : MemberListStep
     public override bool CanCancel => IsLoading || ComparedObjects.HasUnreadRows;
 
     /// <inheritdoc />
-    /// <remarks>The rows of the previous set appear before the first response. The charts require the values.</remarks>
-    public override bool IsPending => base.IsPending && (Rows.Count == 0 || Layout is ComparisonLayout.Charts);
+    /// <remarks>
+    ///     The rows of the previous set appear before the first response. The charts require the values.
+    ///     The next objects can add rows to an empty list. After a refresh, its message remains until the first response.
+    /// </remarks>
+    public override bool IsPending => base.IsPending && (Rows.Count == 0 || Layout is ComparisonLayout.Charts) || Rows.Count == 0 && Comparison == ComparedObjects.NextComparison && ComparedObjects.HasUnreadRows;
 
     /// <inheritdoc />
     public override bool HasOutdatedQuantities => ComparedObjects.HasOutdatedQuantities;
@@ -849,6 +856,11 @@ internal sealed partial class ComparisonStep : MemberListStep
     private MemberFilter ComparedMembers => HasKinds ? _memberListState.ComparedMembers : new MemberFilter();
 
     private IReadOnlyList<ObjectGroup> Groups => (Target as SelectionTarget)?.Groups ?? [];
+
+    /// <summary>
+    ///     Gets a value indicating whether the list and the charts have no rows, because the objects that Revit returned have no common member.
+    /// </summary>
+    private bool HasNoCommonMembers => Layout is not ComparisonLayout.Table && Comparison is { ReadCount: > 1, Members.Count: 0 };
 
     private bool IsInLayout(ComparedMemberRow member)
     {
