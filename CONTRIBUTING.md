@@ -41,6 +41,7 @@ The [proposal of the new version](https://github.com/lookup-foundation/RevitLook
 
 You can build the solution and run the tests on Windows and Linux.
 Neither requires Revit: the build downloads the Revit API from NuGet.
+The tests of the add-in and of the installer run only on Windows.
 
 - [.NET SDK](https://dotnet.microsoft.com/download) — the build and the tests. [global.json](global.json) selects the version.
 - [JetBrains Rider](https://www.jetbrains.com/rider/) or [Visual Studio](https://visualstudio.microsoft.com/) — editing and debugging.
@@ -532,8 +533,6 @@ If the helper requires the window, write it in [RevitLookup.Desktop.Testing](tes
 
 `RevitLookup.Backend.Tests` checks the [implementation of the contracts](source/RevitLookup.Backend) against a fake Revit.
 A test calls `RunIdle` of the fake Revit thread to run one time slice of the requests, and it moves the clock with `FakeTimeProvider`.
-The tests of the identifiers read `RevitAPI.dll` of every supported version from its NuGet package.
-
 The fake Revit, the emulated Revit, and a real one pass the same tests.
 Their base classes are in [Revit](tests/RevitLookup.Testing/Revit), and a class with the attribute `[InheritsTests]` runs them for one implementation.
 
