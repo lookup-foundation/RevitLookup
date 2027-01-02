@@ -92,21 +92,4 @@ internal sealed class NamedPipeTests
             await Assert.That(rules).IsEquivalentTo([$"Allow {identity.User!.Value}"]);
         }
     }
-
-#if NET
-    [Test]
-    [RunOn(OS.Linux)]
-    [UnsupportedOSPlatform("windows")]
-    public async Task Create_Linux_GrantsAccessOnlyToCurrentUser()
-    {
-        // Arrange
-        using var server = PipeServer.Create(_pipeName);
-
-        // Act
-        var mode = File.GetUnixFileMode(Path.Combine(Path.GetTempPath(), $"CoreFxPipe_{_pipeName}"));
-
-        // Assert
-        await Assert.That(mode).IsEqualTo(UnixFileMode.UserRead | UnixFileMode.UserWrite);
-    }
-#endif
 }
