@@ -205,6 +205,26 @@ internal sealed class ObjectTableViewTests
     }
 
     [Test]
+    public async Task HasCommonValues_SelectedInSetAfterSingleObject_AddsColumns(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await OpenTableAsync(desktop, cancellationToken);
+        desktop.Addin.Selection.Select([desktop.Walls[0]]);
+        await window.WaitForMembersAsync(cancellationToken);
+        desktop.Addin.Selection.Select([.. desktop.Addin.Revit.Session.ActiveDocument!.GetElements("Casework").Take(2)]);
+        await window.WaitForSetAsync(objectCount: 2, cancellationToken);
+
+        // Act
+        window.Inspector.Comparison.HasCommonValues = true;
+        ConnectedDesktop.RunJobs();
+
+        // Assert
+        await Assert.That(window.Comparison.Table.Columns).Contains(static member => !member.Values.IsDifferent);
+        await AssertTableAsync(window);
+    }
+
+    [Test]
     public async Task HasCommonValues_ClearedWithPointerOverRemovedColumn_PreservesRows(CancellationToken cancellationToken)
     {
         // Arrange
